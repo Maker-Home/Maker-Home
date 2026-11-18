@@ -15,12 +15,16 @@ final readonly class ChangeSavedViewRequest
      * The fields, as the contract names them.
      *
      * @param  string|Omitted  $name  A new name, its own among the caller's views of the report.
+     * @param  bool|Omitted  $shared  Whether everyone who may open the report's list sees it, to read and not to change.
      * @param  string|null|Omitted  $groupBy  The key of one of the report's columns that is not added up, to group its rows by; null for none.
+     * @param  string|null|Omitted  $sort  The order of the report's list, one of the orders the report lists; null for the list's own.
      * @param  array<string, string>|Omitted  $parameters  The report's own parameters, by name, sent whole.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
+        public bool|Omitted $shared = Omitted::Field,
         public string|null|Omitted $groupBy = Omitted::Field,
+        public string|null|Omitted $sort = Omitted::Field,
         public array|Omitted $parameters = Omitted::Field,
     ) {}
 
@@ -35,7 +39,9 @@ final readonly class ChangeSavedViewRequest
     {
         return new self(
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
+            shared: array_key_exists('shared', $data) ? (Decode::asBool($data['shared'])) : Omitted::Field,
             groupBy: array_key_exists('groupBy', $data) ? (($data['groupBy']) === null ? null : Decode::asString($data['groupBy'])) : Omitted::Field,
+            sort: array_key_exists('sort', $data) ? (($data['sort']) === null ? null : Decode::asString($data['sort'])) : Omitted::Field,
             parameters: array_key_exists('parameters', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asObject($data['parameters']))) : Omitted::Field,
         );
     }
@@ -51,8 +57,14 @@ final readonly class ChangeSavedViewRequest
         if ($this->name !== Omitted::Field) {
             $fields['name'] = $this->name;
         }
+        if ($this->shared !== Omitted::Field) {
+            $fields['shared'] = $this->shared;
+        }
         if ($this->groupBy !== Omitted::Field) {
             $fields['groupBy'] = $this->groupBy;
+        }
+        if ($this->sort !== Omitted::Field) {
+            $fields['sort'] = $this->sort;
         }
         if ($this->parameters !== Omitted::Field) {
             $fields['parameters'] = $this->parameters;

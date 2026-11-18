@@ -17,6 +17,7 @@ final readonly class RunReportRequest
      * @param  string|Omitted  $to  The last day of a report of a period, not before the first nor after today, and a year and a day after it at most.
      * @param  bool|Omitted  $comparePrevious  Whether the totals of the period of the same length just before are set beside the run's own; only a report that compares periods takes it.
      * @param  string|Omitted  $groupBy  The key of one of the report's columns that is not added up, to group the rows by: one row for each value, with the sums of the columns added up.
+     * @param  string|Omitted  $sort  The order the rows are given in, one of the orders the report lists; left out, its list's own. Only a report of a list takes it, and an order on a field the caller may not see for everyone is refused, as the list refuses it.
      * @param  array<string, string>|Omitted  $parameters  The report's own parameters, by name, each one it lists and, where it lists choices, one of them.
      */
     public function __construct(
@@ -25,6 +26,7 @@ final readonly class RunReportRequest
         public string|Omitted $to = Omitted::Field,
         public bool|Omitted $comparePrevious = Omitted::Field,
         public string|Omitted $groupBy = Omitted::Field,
+        public string|Omitted $sort = Omitted::Field,
         public array|Omitted $parameters = Omitted::Field,
     ) {}
 
@@ -43,6 +45,7 @@ final readonly class RunReportRequest
             to: array_key_exists('to', $data) ? (Decode::asString($data['to'])) : Omitted::Field,
             comparePrevious: array_key_exists('comparePrevious', $data) ? (Decode::asBool($data['comparePrevious'])) : Omitted::Field,
             groupBy: array_key_exists('groupBy', $data) ? (Decode::asString($data['groupBy'])) : Omitted::Field,
+            sort: array_key_exists('sort', $data) ? (Decode::asString($data['sort'])) : Omitted::Field,
             parameters: array_key_exists('parameters', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asObject($data['parameters']))) : Omitted::Field,
         );
     }
@@ -69,6 +72,9 @@ final readonly class RunReportRequest
         }
         if ($this->groupBy !== Omitted::Field) {
             $fields['groupBy'] = $this->groupBy;
+        }
+        if ($this->sort !== Omitted::Field) {
+            $fields['sort'] = $this->sort;
         }
         if ($this->parameters !== Omitted::Field) {
             $fields['parameters'] = $this->parameters;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Reports;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 
 /**
@@ -12,7 +13,9 @@ use App\Enums\Catalogue\VisibilityClass;
  *
  * A parameter that keeps the rows to those whose field has a value tells that field of every row it
  * keeps, so it says the visibility class of that field, and a run given it is refused to a caller who
- * does not see that class for everyone (SEC-10, API-5, REP-7), as a list refuses such a filter.
+ * does not see that class for everyone (SEC-10, API-5, REP-7), as a list refuses such a filter. One
+ * that filters on what no visibility class shows, as a saved payment method, names the permission it asks
+ * for everyone instead, as its list does.
  */
 final readonly class ReportParameter
 {
@@ -23,6 +26,8 @@ final readonly class ReportParameter
      * @param  bool  $required  Whether a run must give it.
      * @param  ?VisibilityClass  $filters  The class of the person's field it keeps the rows to; null for a
      *                                     parameter that filters on nothing of a person.
+     * @param  ?Permission  $asks  The permission it asks for everyone, where it filters on what no
+     *                             visibility class shows; null for none.
      *
      * @throws \InvalidArgumentException For a name that is not lowerCamelCase.
      */
@@ -32,6 +37,7 @@ final readonly class ReportParameter
         public array $choices = [],
         public bool $required = false,
         public ?VisibilityClass $filters = null,
+        public ?Permission $asks = null,
     ) {
         if (preg_match('/^[a-z][A-Za-z0-9]{0,39}$/', $name) !== 1) {
             throw new \InvalidArgumentException("A report parameter's name is lowerCamelCase: {$name}.");

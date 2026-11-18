@@ -31,6 +31,7 @@ final readonly class KeptReportRun
      * @param  ?KeptReportResult  $result  What it found, once done.
      * @param  CarbonImmutable  $createdAt  When it was asked for.
      * @param  ?CarbonImmutable  $finishedAt  When it was done or failed.
+     * @param  ?string  $sort  The order of a list's report it was run in; null for the list's own.
      */
     public function __construct(
         public int $id,
@@ -48,6 +49,7 @@ final readonly class KeptReportRun
         public ?KeptReportResult $result,
         public CarbonImmutable $createdAt,
         public ?CarbonImmutable $finishedAt,
+        public ?string $sort = null,
     ) {}
 
     /**
@@ -55,6 +57,6 @@ final readonly class KeptReportRun
      */
     public function query(): ReportQuery
     {
-        return new ReportQuery($this->from, $this->to, $this->at->toDateTimeImmutable(), $this->parameters);
+        return new ReportQuery($this->from, $this->to, $this->at->toDateTimeImmutable(), $this->parameters, $this->sort);
     }
 }

@@ -49,8 +49,11 @@ use Psr\Log\LoggerInterface;
  * Reports sent on a schedule (docs/design.md REP-5, REP-7, SLK-10): made and removed by an admin who
  * manages schedules, each with a reauthentication, and sent for each day one is due by {@see sendDue()}.
  *
- * A schedule is made with the parameters and the group of the saved view it names, copied then, so it
- * sends what was confirmed with a reauthentication whatever is done to the view later. A schedule to a role is an
+ * A schedule is made with the parameters, the group and the order of the saved view it names, copied
+ * then, so it sends what was confirmed with a reauthentication whatever is done to the view later. Only
+ * its maker's own view is named so: a view another person shares is answered as one that is not there,
+ * and its reader saves a copy of their own. Until the migration that adds a schedule's order has run
+ * ({@see ReportOrderColumns}), a schedule keeps none and sends its list's own order. A schedule to a role is an
  * export path for a report that holds personal data, so its maker needs the permission to export
  * personal data as well as the report's own (REP-7). A shared place it posts to is at an installed
  * message transport that carries chat to a shared place.
@@ -64,7 +67,7 @@ use Psr\Log\LoggerInterface;
  *
  * A schedule checks its maker again at every send: it sends only while its maker is on file, is not
  * suspended, and their roles still give the permission to manage schedules, the report's own, the
- * permission that shows each class its run tells beside its cells for everyone (as
+ * permissions its run asks for everyone by its parameters, its order and its day (as
  * {@see ReportEngine::mayAsk()} asks of a caller) and, for a report that holds personal data sent to a
  * role, the permission to export it. Where one is gone it has
  * outlived its maker, which is derived and not stored: nothing is sent, each day that was due logs an
@@ -103,6 +106,7 @@ final readonly class ReportSchedules
      * @param  HookAnnouncer  $hooks  Announces a schedule made.
      * @param  MembershipDays  $days  The organization's days.
      * @param  LoggerInterface  $log  The log.
+     * @param  ReportOrderColumns  $orderColumns  Whether a schedule keeps its order yet.
      */
     public function __construct(
         private CursorPager $pager,
@@ -122,6 +126,7 @@ final readonly class ReportSchedules
         private HookAnnouncer $hooks,
         private MembershipDays $days,
         private LoggerInterface $log,
+        private ReportOrderColumns $orderColumns,
     ) {}
 
     /**
@@ -159,7 +164,7 @@ final readonly class ReportSchedules
         if ($view !== null && ($view->report_key !== $definition->key() || $this->permissions->forRecord($caller, Permission::ReportsSavedViewOwn, $view) !== true)) {
             return self::unknownReference('savedViewId');
         }
-        $asked = $this->engine->mayAsk($caller, $definition, $view->parameters ?? [], $this->lastDaySent());
+        $asked = $this->engine->mayAsk($caller, $definition, $view->parameters ?? [], $this->lastDaySent(), $view?->sort);
         if ($asked !== true) {
             return $asked;
         }
@@ -175,6 +180,7 @@ final readonly class ReportSchedules
             'saved_view' => $view?->public_id,
             'parameters' => (object) ($view->parameters ?? []),
             'group_by' => $view?->group_by,
+            ...($this->orderColumns->areThere() ? ['sort' => $view?->sort] : []),
             'made_by_person_id' => $maker->id,
             'frequency' => $frequency,
             'role_id' => $role?->id,
@@ -468,8 +474,8 @@ final readonly class ReportSchedules
             if ($schedule->role_id !== null && $definition->holdsPersonalData()) {
                 $needed[] = Permission::ReportsPersonalDataExport;
             }
-            foreach ($this->engine->classesAsked($definition, $schedule->parameters, $this->lastDaySent()) as $class) {
-                $needed[] = $class->seenWith();
+            foreach ($this->engine->permissionsAsked($definition, $schedule->parameters, $this->lastDaySent(), $schedule->sort) as $permission) {
+                $needed[] = $permission;
             }
         }
         $held = $this->holdings->of($maker->id);
@@ -526,7 +532,7 @@ final readonly class ReportSchedules
             $from = $to;
         }
 
-        return new ReportQuery($from, $to, $this->days->momentOf($to), $schedule->parameters);
+        return new ReportQuery($from, $to, $this->days->momentOf($to), $schedule->parameters, $schedule->sort);
     }
 
     /**

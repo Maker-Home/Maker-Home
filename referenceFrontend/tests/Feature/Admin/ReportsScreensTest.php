@@ -172,7 +172,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
      */
     private static function savedView(string $word, string $reportKey = 'peopleList'): array
     {
-        return ['id' => A::id($word), 'reportKey' => $reportKey, 'name' => 'Lapsed by standing', 'groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed'], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        return ['id' => A::id($word), 'reportKey' => $reportKey, 'name' => 'Lapsed by standing', 'groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed'], 'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**
@@ -240,7 +240,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $this->assertSame(['GET /api/v1/reports/peopleList', 'GET /api/v1/savedViews'], $this->called());
-        $this->assertSame(['reportKey' => 'peopleList', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/savedViews')[0]['query']);
+        $this->assertSame(['reportKey' => 'peopleList', 'mine' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/savedViews')[0]['query']);
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('/<input type="date" class="form-control" id="run-on" name="on"\s+value=""/', $html);
         $this->assertStringNotContainsString('name="from"', $html);
@@ -450,7 +450,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-mh-modal-body'));
-        $this->assertSame([['reportKey' => 'peopleList', 'limit' => '200'], ['reportKey' => 'peopleList', 'cursor' => 'viewsNext', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'));
+        $this->assertSame([['reportKey' => 'peopleList', 'mine' => 'true', 'limit' => '200'], ['reportKey' => 'peopleList', 'mine' => 'true', 'cursor' => 'viewsNext', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'));
         $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'"', false);
         $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/'.A::id('second').'"', false);
     }
@@ -517,7 +517,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $this->assertSame(['GET /api/v1/reportSchedules', 'GET /api/v1/reports', 'GET /api/v1/savedViews', 'GET /api/v1/roles', 'GET /api/v1/plugins'], $this->called());
-        $this->assertSame(['reportKey' => 'peopleList', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/savedViews')[0]['query'], 'Only the reports of schedules that name a view are asked for views.');
+        $this->assertSame(['reportKey' => 'peopleList', 'mine' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/savedViews')[0]['query'], 'Only the reports of schedules that name a view are asked for views.');
         $page->assertSeeInOrder(['Income by type', 'None', 'Monthly', 'Role: Treasurer', 'You', 'Active'], false);
         $page->assertSeeInOrder(['People', 'Lapsed by standing', 'Weekly', 'Chat: board-reports', 'Another admin', 'Not sending: its maker can no longer send it'], false);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('another').'"', false);

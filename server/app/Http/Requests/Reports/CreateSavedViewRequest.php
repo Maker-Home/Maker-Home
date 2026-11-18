@@ -7,15 +7,20 @@ namespace App\Http\Requests\Reports;
 use App\Http\Requests\ApiRequest;
 use App\Services\Reports\ReportKeyPathResolver;
 use App\Support\Contract\Describes;
+use App\Support\Contract\InputDefault;
 
 /**
- * The input of saving a view (docs/design.md REP-3): the report, a name, and the report's own
- * parameters with the column its rows are grouped by, each checked against the report.
+ * The input of saving a view (docs/design.md REP-3): the report, a name, the report's own parameters
+ * with the column its rows are grouped by and the order of its list, each checked against the report, and
+ * whether it is shared, which it is unless the caller says not.
  */
 #[Describes('The key of the report it is a view of, one the caller may run.', field: 'reportKey')]
 #[Describes('Its name, its own among the caller\'s views of the report.', field: 'name')]
 #[Describes('The key of one of the report\'s columns that is not added up, to group its rows by.', field: 'groupBy')]
 #[Describes('The report\'s own parameters, by name.', field: 'parameters')]
+#[Describes('The order of the report\'s list, one of the orders the report lists; left out, the list\'s own.', field: 'sort')]
+#[Describes('Whether everyone who may open the report\'s list sees it, to read and not to change; left out, true.', field: 'shared')]
+#[InputDefault('shared', true)]
 final class CreateSavedViewRequest extends ApiRequest
 {
     use ReadsReportParameters;
@@ -31,6 +36,7 @@ final class CreateSavedViewRequest extends ApiRequest
         return [
             'reportKey' => ['required', 'string', 'max:'.ReportKeyPathResolver::KEY_MAX_LENGTH, 'regex:/'.ReportKeyPathResolver::KEY_PATTERN.'/'],
             'name' => ['required', 'string', 'min:1', 'max:100'],
+            'shared' => ['sometimes', 'boolean'],
             ...self::parameterRules(),
         ];
     }
@@ -49,5 +55,15 @@ final class CreateSavedViewRequest extends ApiRequest
     public function name(): string
     {
         return (string) $this->validated('name');
+    }
+
+    /**
+     * Whether it is shared.
+     */
+    public function shared(): bool
+    {
+        $shared = $this->validated('shared');
+
+        return is_bool($shared) ? $shared : InputDefault::of(self::class, 'shared') === true;
     }
 }

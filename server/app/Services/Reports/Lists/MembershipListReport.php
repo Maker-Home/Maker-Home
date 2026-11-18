@@ -5,37 +5,56 @@ declare(strict_types=1);
 namespace App\Services\Reports\Lists;
 
 use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Reports\SortedReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Memberships\MembershipSort;
 use App\Enums\Memberships\Standing;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
+use App\Http\Requests\Memberships\ListMembershipsRequest;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipPlans;
+use App\Services\Memberships\MembershipService;
+use App\Support\Memberships\MembershipFilter;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
+use App\Support\Reports\ReportSort;
 
 /**
  * The list of memberships, declared as a report (docs/design.md REP-3, ADM-1): every membership on
  * file on a day, with its holder, its plan and where it stood at that day's end. It needs the
  * permission that lists memberships, and holds personal data. A row tells that its holder holds a
  * membership, which is of the class `account`, so a row is kept only for a caller who sees that class on
- * its holder, and a run kept to one standing filters on a field of that class (SEC-10).
+ * its holder.
+ *
+ * It takes every filter of the list of memberships and each of its orders, by the list's own names, and
+ * reads its rows through the list's own query ({@see MembershipService::listQuery()}), each value checked
+ * by the list's own rules, so a view of the list keeps what the list was filtered by. The standing is
+ * where each stood at the run's moment; the plan and the household are as the list reads them, now.
+ * Every field of a membership is of the class `account`, so a filter or an order on one is refused to a
+ * caller who does not see that class for everyone, as the list refuses it (SEC-10).
  */
-final readonly class MembershipListReport implements ReportDefinition
+final readonly class MembershipListReport implements SortedReport
 {
     /**
      * @param  MembershipStandings  $standings  Where a membership stood at a moment.
      * @param  MembershipPlans  $plans  The plan a membership was on at a moment.
+     * @param  MembershipService  $memberships  The list's own query.
+     * @param  ListFilters  $filters  Checks the values by the list's rules.
      */
-    public function __construct(private MembershipStandings $standings, private MembershipPlans $plans) {}
+    public function __construct(
+        private MembershipStandings $standings,
+        private MembershipPlans $plans,
+        private MembershipService $memberships,
+        private ListFilters $filters,
+    ) {}
 
     /**
      * Its key.
@@ -79,14 +98,29 @@ final readonly class MembershipListReport implements ReportDefinition
     }
 
     /**
-     * It may be kept to one standing.
+     * The filters of the list of memberships.
      *
      * @return list<ReportParameter>
      */
     #[\Override]
     public function parameters(): array
     {
-        return [new ReportParameter('standing', 'Only the memberships that stood so.', array_map(static fn (Standing $standing): string => $standing->value, Standing::cases()), filters: VisibilityClass::Account)];
+        return [
+            new ReportParameter('standing', 'Only the memberships that stood so.', array_map(static fn (Standing $standing): string => $standing->value, Standing::cases()), filters: VisibilityClass::Account),
+            new ReportParameter('planId', 'Only the memberships on this plan now, by its id.', filters: VisibilityClass::Account),
+            new ReportParameter('householdId', 'Only the memberships of this household, by its id.', filters: VisibilityClass::Account),
+        ];
+    }
+
+    /**
+     * The orders of the list of memberships, each on a field of the class `account`.
+     *
+     * @return list<ReportSort>
+     */
+    #[\Override]
+    public function sorts(): array
+    {
+        return array_map(static fn (MembershipSort $sort): ReportSort => new ReportSort($sort->value, VisibilityClass::Account), MembershipSort::cases());
     }
 
     /**
@@ -181,9 +215,10 @@ final readonly class MembershipListReport implements ReportDefinition
     }
 
     /**
-     * The memberships on file at the query's moment, the oldest first.
+     * The memberships on file at the query's moment that the list's filters keep, in the list's order.
+     * Values the list would refuse find no rows.
      *
-     * @param  ReportQuery  $query  The day, and the standing to keep to.
+     * @param  ReportQuery  $query  The day, the filters and the order.
      * @param  int  $limit  The most rows a run keeps.
      * @return list<ReportRowValues>
      */
@@ -195,8 +230,17 @@ final readonly class MembershipListReport implements ReportDefinition
         foreach (Plan::query()->get() as $plan) {
             $plans[$plan->id] = $plan->name;
         }
+        $given = $query->sort === null ? $query->parameters : [...$query->parameters, 'sort' => $query->sort];
+        if (! $this->filters->accepts(new ListMembershipsRequest, $given)) {
+            return [];
+        }
+        $filter = new MembershipFilter(
+            planId: $query->parameter('planId'),
+            householdId: $query->parameter('householdId'),
+            sort: $query->sort === null ? null : MembershipSort::from($query->sort),
+        );
         $rows = [];
-        foreach (Membership::query()->where('created_at', '<=', $query->atText())->orderBy('id')->lazy(500)->chunk(500) as $chunk) {
+        foreach ($this->memberships->listQuery($filter, null)->where('created_at', '<=', $query->atText())->lazy(500)->chunk(500) as $chunk) {
             /** @var list<Membership> $memberships */
             $memberships = array_values($chunk->all());
             $standings = $this->standings->ownStandingsAt($memberships, $query->at);

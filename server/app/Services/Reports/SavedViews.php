@@ -19,18 +19,29 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Saved views (docs/design.md REP-3): one person's named sets of a report's own parameters, written
- * through the audit path in the caller's transaction. A view's parameters and group are checked against
- * its report as a run's are, and its name is its own among the person's views of that report. A schedule
- * made from a view holds a copy of its parameters and group, so changing or removing the view changes
- * nothing a schedule sends.
+ * Saved views (docs/design.md REP-3): one person's named sets of a report's own parameters, with a
+ * group and an order, written through the audit path in the caller's transaction. A view's parameters,
+ * group and order are checked against its report as a run's are, and its name is its own among the
+ * person's views of that report. A view is shared with everyone who may open its report's list unless
+ * its maker turns that off, and only its maker changes or removes it. A schedule made from a view holds a
+ * copy of its parameters, group and order, so changing or removing the view changes nothing a schedule
+ * sends.
+ *
+ * Until the migration that adds a view's order and sharing has run ({@see ReportOrderColumns}), a view
+ * is saved and changed without either and is its maker's alone, as before views were shared.
  */
 final readonly class SavedViews
 {
     /**
      * @param  CursorPager  $pager  Pages a person's views.
+     * @param  ReportDefinitions  $definitions  The catalogue, for whom a view may be shared with.
+     * @param  ReportOrderColumns  $columns  Whether a view keeps its order and sharing yet.
      */
-    public function __construct(private CursorPager $pager) {}
+    public function __construct(
+        private CursorPager $pager,
+        private ReportDefinitions $definitions,
+        private ReportOrderColumns $columns,
+    ) {}
 
     /**
      * Save a view.
@@ -40,12 +51,14 @@ final readonly class SavedViews
      * @param  string  $name  Its name.
      * @param  ?string  $groupBy  The column its rows are grouped by.
      * @param  array<string, string>  $parameters  The report's own parameters.
-     * @return SavedView|Refusal `malformed` for parameters or a group the report does not take, or
-     *                           `savedViewNameTaken` for a name the person has for that report already.
+     * @param  ?string  $sort  The order of its report's list; null for the list's own.
+     * @param  bool  $shared  Whether its maker shares it.
+     * @return SavedView|Refusal `malformed` for parameters, a group or an order the report does not take,
+     *                           or `savedViewNameTaken` for a name the person has for that report already.
      */
-    public function create(Person $person, ReportDefinition $definition, string $name, ?string $groupBy, array $parameters): SavedView|Refusal
+    public function create(Person $person, ReportDefinition $definition, string $name, ?string $groupBy, array $parameters, ?string $sort = null, bool $shared = true): SavedView|Refusal
     {
-        $faults = self::faults($definition, $groupBy, $parameters);
+        $faults = self::faults($definition, $groupBy, $parameters, $sort);
         if ($faults !== null) {
             return $faults;
         }
@@ -53,13 +66,16 @@ final readonly class SavedViews
             return self::nameTakenRefusal();
         }
 
-        return SavedView::query()->create([
+        $view = SavedView::query()->create([
             'person_id' => $person->id,
             'report_key' => $definition->key(),
             'name' => $name,
             'group_by' => $groupBy,
             'parameters' => (object) $parameters,
+            ...($this->columns->areThere() ? ['sort' => $sort, 'shared' => $shared] : []),
         ]);
+
+        return $view->shareWith($definition->permission());
     }
 
     /**
@@ -71,13 +87,17 @@ final readonly class SavedViews
      * @param  bool  $changesGroup  Whether the group is given, null for none.
      * @param  ?string  $groupBy  The new group.
      * @param  ?array<string, string>  $parameters  The new parameters, whole; null to keep them.
+     * @param  bool  $changesSort  Whether the order is given, null for the list's own.
+     * @param  ?string  $sort  The new order.
+     * @param  ?bool  $shared  Whether its maker now shares it; null to keep it.
      * @return SavedView|Refusal As {@see create()}.
      */
-    public function change(SavedView $view, ReportDefinition $definition, ?string $name, bool $changesGroup, ?string $groupBy, ?array $parameters): SavedView|Refusal
+    public function change(SavedView $view, ReportDefinition $definition, ?string $name, bool $changesGroup, ?string $groupBy, ?array $parameters, bool $changesSort = false, ?string $sort = null, ?bool $shared = null): SavedView|Refusal
     {
         $groupBy = $changesGroup ? $groupBy : $view->group_by;
         $parameters ??= $view->parameters;
-        $faults = self::faults($definition, $groupBy, $parameters);
+        $sort = $changesSort ? $sort : $view->sort;
+        $faults = self::faults($definition, $groupBy, $parameters, $sort);
         if ($faults !== null) {
             return $faults;
         }
@@ -85,9 +105,12 @@ final readonly class SavedViews
             return self::nameTakenRefusal();
         }
         $view->fill(['name' => $name ?? $view->name, 'group_by' => $groupBy, 'parameters' => (object) $parameters]);
+        if ($this->columns->areThere()) {
+            $view->fill(['sort' => $sort, 'shared' => $shared ?? $view->shared]);
+        }
         $view->save();
 
-        return $view;
+        return $view->shareWith($definition->permission());
     }
 
     /**
@@ -121,23 +144,55 @@ final readonly class SavedViews
     }
 
     /**
-     * One page of a person's views, of every report or of one, the oldest first.
+     * The view an id names, with whom it may be shared set on it; null for none.
+     *
+     * @param  string  $publicId  Its id.
+     */
+    public function findShared(string $publicId): ?SavedView
+    {
+        $view = $this->find($publicId);
+
+        return $view?->shareWith($this->definitions->find($view->report_key)?->permission());
+    }
+
+    /**
+     * One page of the views a person is given, of every report or of one, the oldest first: their own,
+     * and unless only their own are asked, the views other people share of the reports given, each with
+     * whom it may be shared set on it.
      *
      * @param  Person  $person  Whose.
      * @param  PageRequest  $page  The page.
      * @param  ?string  $reportKey  Only the views of this report; null for every report.
+     * @param  list<string>  $sharedOf  The keys of the reports whose shared views are given: those whose
+     *                                  list the caller may open. Empty for their own alone.
      * @return Page<SavedView>|Refusal `malformed` for a cursor this list did not give.
      */
-    public function page(Person $person, PageRequest $page, ?string $reportKey = null): Page|Refusal
+    public function page(Person $person, PageRequest $page, ?string $reportKey = null, array $sharedOf = []): Page|Refusal
     {
-        /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = SavedView::query()->where('person_id', $person->id)->orderBy('id');
+        $query = SavedView::query()->orderBy('id');
+        if ($sharedOf === [] || ! $this->columns->areThere()) {
+            $query->where('person_id', $person->id);
+        } else {
+            $query->where(static fn (Builder $given): Builder => $given->where('person_id', $person->id)
+                ->orWhere(static fn (Builder $shared): Builder => $shared->where('shared', true)->whereIn('report_key', $sharedOf)));
+        }
         if ($reportKey !== null) {
             $query->where('report_key', $reportKey);
         }
+        /** @var Builder<Model> $any The pager takes any model's query. */
+        $any = $query;
+        $found = $this->pager->page($any, $page);
+        if ($found instanceof Refusal) {
+            return $found;
+        }
+        $items = [];
+        foreach ($found->items as $view) {
+            if ($view instanceof SavedView) {
+                $items[] = $view->shareWith($this->definitions->find($view->report_key)?->permission());
+            }
+        }
 
-        /** @var Page<SavedView>|Refusal */
-        return $this->pager->page($query, $page);
+        return new Page($items, $found->nextCursor);
     }
 
     /**
@@ -157,15 +212,20 @@ final readonly class SavedViews
     }
 
     /**
-     * What is wrong with a view's group and parameters for its report; null for nothing.
+     * What is wrong with a view's group, parameters and order for its report; null for nothing.
      *
      * @param  ReportDefinition  $definition  The report.
      * @param  ?string  $groupBy  The group.
      * @param  array<string, string>  $parameters  The parameters.
+     * @param  ?string  $sort  The order.
      */
-    private static function faults(ReportDefinition $definition, ?string $groupBy, array $parameters): ?Refusal
+    private static function faults(ReportDefinition $definition, ?string $groupBy, array $parameters, ?string $sort): ?Refusal
     {
         $faults = ReportEngine::parameterFaults($definition, $parameters);
+        $sortFault = ReportEngine::sortFault($definition, $sort);
+        if ($sortFault !== null) {
+            $faults['sort'] = $sortFault;
+        }
         if ($groupBy !== null && ! in_array($groupBy, array_map(static fn (ReportColumn $column): ?string => $column->totaled ? null : $column->key, $definition->columns()), true)) {
             $faults['groupBy'] = 'A view is grouped by one of the report\'s columns that is not added up.';
         }

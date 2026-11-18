@@ -32,6 +32,9 @@ use Psr\Clock\ClockInterface;
  * setting's hours from when it was made; a schedule's run stands until that schedule is next due, and
  * those hours more, and no longer once its schedule is removed. A run that no longer stands is not
  * found, and the purge collects it.
+ *
+ * A run keeps the order a list's report was asked in once the column for it is there
+ * ({@see ReportOrderColumns}); until then it keeps none, and is worked in its list's own order.
  */
 final readonly class ReportRuns
 {
@@ -44,6 +47,7 @@ final readonly class ReportRuns
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  How long a run stands.
      * @param  MembershipDays  $days  The organization's days.
+     * @param  ReportOrderColumns  $orderColumns  Whether a run keeps its order yet.
      */
     public function __construct(
         private WorkingStore $store,
@@ -51,6 +55,7 @@ final readonly class ReportRuns
         private ClockInterface $clock,
         private SettingsReader $settings,
         private MembershipDays $days,
+        private ReportOrderColumns $orderColumns,
     ) {}
 
     /**
@@ -75,7 +80,9 @@ final readonly class ReportRuns
         }
         $publicId = $this->ids->next();
         $now = CarbonImmutable::instance($this->clock->now());
+        $order = $this->orderColumns->areThere() ? ['sort' => $query->sort] : [];
         $inserted = $this->store->write(WorkingTable::ReportRuns, fn (Builder $table): bool => $table->insertOrIgnore([
+            ...$order,
             'public_id' => $publicId->value,
             'report_key' => $reportKey,
             'person_id' => $personKey,
@@ -281,6 +288,7 @@ final readonly class ReportRuns
             $result === null ? null : KeptReportResult::fromStored($result),
             CarbonImmutable::parse((string) $row->created_at),
             $row->finished_at === null ? null : CarbonImmutable::parse((string) $row->finished_at),
+            isset($row->sort) ? (string) $row->sort : null,
         );
     }
 }

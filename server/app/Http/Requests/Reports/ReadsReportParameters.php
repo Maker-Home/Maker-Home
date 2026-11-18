@@ -6,21 +6,22 @@ namespace App\Http\Requests\Reports;
 
 /**
  * The rules and the reading of a report's own parameters, as a run and a saved view both take them: an
- * object of text values by the parameters' names. Which names and values a report takes is checked
- * against its definition, by the engine.
+ * object of text values by the parameters' names, the column to group by, and the order of a list's
+ * report. Which names, values and orders a report takes is checked against its definition, by the engine.
  */
 trait ReadsReportParameters
 {
     /**
-     * The rules of the parameters and of the column to group by.
+     * The rules of the parameters, of the column to group by and of the order.
      *
-     * @param  bool  $groupMayBeCleared  Whether the group may be sent as null to clear it.
+     * @param  bool  $groupMayBeCleared  Whether the group and the order may be sent as null to clear them.
      * @return array<string, list<string>>
      */
     protected static function parameterRules(bool $groupMayBeCleared = false): array
     {
         return [
             'groupBy' => ['sometimes', ...($groupMayBeCleared ? ['nullable'] : []), 'string', 'regex:/^[a-z][A-Za-z0-9]{0,39}$/'],
+            'sort' => ['sometimes', ...($groupMayBeCleared ? ['nullable'] : []), 'string', 'regex:/^-?[a-z][A-Za-z0-9]{0,39}$/'],
             'parameters' => ['sometimes', 'array', 'max:20'],
             'parameters.*' => ['string', 'min:1', 'max:200'],
         ];
@@ -53,5 +54,15 @@ trait ReadsReportParameters
         $groupBy = $this->validated('groupBy');
 
         return is_string($groupBy) ? $groupBy : null;
+    }
+
+    /**
+     * The order of a list's report; null for the list's own or where it was not sent.
+     */
+    public function sort(): ?string
+    {
+        $sort = $this->validated('sort');
+
+        return is_string($sort) ? $sort : null;
     }
 }

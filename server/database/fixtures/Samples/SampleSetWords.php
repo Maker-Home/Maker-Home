@@ -314,12 +314,15 @@ final class SampleSetWords
         'ended' => ['SPRINGBUILD', 'Spring build season, a quarter off'],
     ];
 
-    /** The saved views of the lists of people and of memberships: the report, the view's name and its standing. */
+    /**
+     * The saved views of the lists of people and of memberships: the report, the view's name, its
+     * standing, its order (null for the list's own) and whether it is shared.
+     */
     public const array SAVED_VIEWS = [
-        ['peopleList', 'Members in grace', 'grace'],
-        ['peopleList', 'Lapsed members', 'lapsed'],
-        ['membershipList', 'Memberships in grace', 'grace'],
-        ['membershipList', 'Waiting to finish joining', 'pending'],
+        ['peopleList', 'Members in grace', 'grace', null, true],
+        ['peopleList', 'Lapsed members', 'lapsed', '-createdAt', true],
+        ['membershipList', 'Memberships in grace', 'grace', 'paidThrough', true],
+        ['membershipList', 'Waiting to finish joining', 'pending', null, false],
     ];
 
     /** What the sample set says, as people read it, of its own acts. */

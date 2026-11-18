@@ -18,6 +18,7 @@ final readonly class ReportRunInput
      * @param  bool  $comparePrevious  Whether the totals of the period just before are set beside.
      * @param  ?string  $groupBy  The key of a column to group the rows by; null for none.
      * @param  array<string, string>  $parameters  The report's own parameters, by name.
+     * @param  ?string  $sort  The order of a list's report; null for the list's own.
      */
     public function __construct(
         public ?string $on = null,
@@ -26,5 +27,6 @@ final readonly class ReportRunInput
         public bool $comparePrevious = false,
         public ?string $groupBy = null,
         public array $parameters = [],
+        public ?string $sort = null,
     ) {}
 }

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Support\Reports;
 
+use App\Contracts\Reports\SortedReport;
+
 /**
  * What a report is asked for (docs/design.md REP-2): the days, both counted, in the organization's time
  * zone, the moment the state is read at, and the values of its own parameters. A report for one day has
  * the same first and last day. The moment is the last day's end, or now where the last day is today, so
- * a report for a past day reads what was true then.
+ * a report for a past day reads what was true then. A list's report is given the order it is run in,
+ * one of its list's own ({@see SortedReport}), or none for the list's own order.
  */
 final readonly class ReportQuery
 {
@@ -17,12 +20,14 @@ final readonly class ReportQuery
      * @param  string  $to  The last day, `Y-m-d`, not before the first.
      * @param  \DateTimeImmutable  $at  The moment the state is read at.
      * @param  array<string, string>  $parameters  Each parameter given, by name.
+     * @param  ?string  $sort  The order, a value of the list's `sort`; null for the list's own.
      */
     public function __construct(
         public string $from,
         public string $to,
         public \DateTimeImmutable $at,
         public array $parameters = [],
+        public ?string $sort = null,
     ) {}
 
     /**

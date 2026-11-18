@@ -9,22 +9,28 @@ use App\Http\Requests\Reports\ChangeSavedViewRequest;
 use App\Http\Resources\Reports\SavedView;
 use App\Models\Reports\SavedView as SavedViewRecord;
 use App\Services\Reports\ReportDefinitions;
+use App\Services\Reports\SavedViewAnswers;
 use App\Services\Reports\SavedViews;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change one of the caller's saved views (docs/design.md REP-3): its name, its group or its parameters,
- * each checked against its report.
+ * Change one of the caller's saved views (docs/design.md REP-3): its name, its group, its parameters, its
+ * order, or whether it is shared, each checked against its report. Only its maker changes it: a person it
+ * is shared with is refused the permission to, and anyone else is answered as for a view that is not
+ * there, by the step for records.
  */
 final readonly class ChangeSavedView
 {
     /**
      * @param  SavedViews  $views  The saved views.
      * @param  ReportDefinitions  $definitions  The catalogue.
+     * @param  SavedViewAnswers  $answers  The view as the caller is given it.
      */
     public function __construct(
         private SavedViews $views,
         private ReportDefinitions $definitions,
+        private SavedViewAnswers $answers,
     ) {}
 
     /**
@@ -33,7 +39,8 @@ final readonly class ChangeSavedView
      * @param  ChangeSavedViewRequest  $request  What changes.
      * @param  SavedViewRecord  $savedViewId  The view the path names.
      * @return SavedView|Refusal `unknownReference` where its report is no longer in the catalogue;
-     *                           `malformed` for parameters it does not take; or `savedViewNameTaken`.
+     *                           `malformed` for parameters or an order it does not take; or
+     *                           `savedViewNameTaken`.
      */
     public function __invoke(ChangeSavedViewRequest $request, SavedViewRecord $savedViewId): SavedView|Refusal
     {
@@ -41,8 +48,8 @@ final readonly class ChangeSavedView
         if ($definition === null) {
             return new Refusal(RefusalCode::UnknownReference, 'This view\'s report is no longer offered.', 'The saved view names a report the catalogue no longer holds.');
         }
-        $view = $this->views->change($savedViewId, $definition, $request->name(), $request->changesGroup(), $request->groupBy(), $request->parameters());
+        $view = $this->views->change($savedViewId, $definition, $request->name(), $request->changesGroup(), $request->groupBy(), $request->parameters(), $request->changesSort(), $request->sort(), $request->shared());
 
-        return $view instanceof Refusal ? $view : SavedView::of($view);
+        return $view instanceof Refusal ? $view : $this->answers->one($view, Caller::of($request));
     }
 }

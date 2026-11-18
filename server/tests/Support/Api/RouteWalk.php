@@ -355,6 +355,7 @@ final readonly class RouteWalk
         return [
             'listPlugins state' => 'A plugin\'s state is no field of a row of the list, which leaves out the facts that only a plugin\'s own read gives; that read asks the list\'s own permission, so every caller of the list may see it.',
             'listSearchGroups resultLimit' => 'It says how many lines each group answers, as a page\'s limit does, and filters on no field.',
+            'listSavedViews mine' => 'It asks for the caller\'s own views alone, by who the caller is, and reads no field of a view.',
         ];
     }
 

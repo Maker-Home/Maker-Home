@@ -36,7 +36,7 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
      */
     private static function savedView(string $word, string $reportKey, array $parameters): array
     {
-        return ['id' => A::id($word), 'reportKey' => $reportKey, 'name' => 'Open and overdue', 'groupBy' => null, 'parameters' => $parameters === [] ? new \stdClass : $parameters, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        return ['id' => A::id($word), 'reportKey' => $reportKey, 'name' => 'Open and overdue', 'groupBy' => null, 'parameters' => $parameters === [] ? new \stdClass : $parameters, 'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**
@@ -181,7 +181,7 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
         $opened = $this->get('/admin/invoices?savedViewId='.A::id('mine'));
 
         $opened->assertRedirect('/admin/invoices?state=open&overdue=yes&raisedFrom='.$day);
-        $this->assertSame([['reportKey' => 'invoiceList', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'));
+        $this->assertSame([['reportKey' => 'invoiceList', 'mine' => 'true', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices'));
     }
 

@@ -51,8 +51,8 @@ final readonly class CreateSavedView
         $made = $this->api->createSavedView(new CreateSavedViewRequest(
             $reportKey,
             FormInput::text($request, 'name'),
-            $choices->groupBy === '' ? Omitted::Field : $choices->groupBy,
-            $parameters === [] ? Omitted::Field : $parameters,
+            groupBy: $choices->groupBy === '' ? Omitted::Field : $choices->groupBy,
+            parameters: $parameters === [] ? Omitted::Field : $parameters,
         ), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'createSavedView', self::FORM, $this->urls->route('admin.reports.views.create', ['reportKey' => $reportKey, ...$choices->query(), ...($list === null ? [] : [ListViews::LIST => $list])]));

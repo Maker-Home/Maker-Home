@@ -27,6 +27,7 @@ use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\RoleReachedRecord;
 use App\Contracts\Permissions\ScopedRecord;
 use App\Contracts\Permissions\ScopeSubjects;
+use App\Contracts\Permissions\SharedRecord;
 use App\Contracts\Permissions\StandingPermissions;
 use App\Contracts\Permissions\TaughtRecords;
 use App\Contracts\Permissions\TellsOfPerson;
@@ -87,7 +88,10 @@ use Psr\Clock\ClockInterface;
  *   reached through the relationship to that person; a record given to roles ({@see RoleReachedRecord})
  *   through holding one of them (`queueRole`). A record that tells something of a person
  *   ({@see TellsOfPerson}), such as a queue's item about them, is reached only by a caller who may see
- *   all it tells on that person, and is otherwise not found (R106). A token whose scope reaches nobody else (a personal
+ *   all it tells on that person, and is otherwise not found (R106). A record its maker shares
+ *   ({@see SharedRecord}), such as a saved view, is reached as one person's record all the same; a caller
+ *   who does not reach it but holds the permission it is shared with is refused the permission missing,
+ *   since it is no secret to them, and anyone else is answered not found. A token whose scope reaches nobody else (a personal
  *   token, API-18) reaches through `own` alone: a household only as the own account of its payer or
  *   of one of its adults, and no other person's record through it.
  * - A holding that carries a limit (PRM-5) gives each permission of its role that may be limited to the
@@ -295,6 +299,10 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         $audience = $record instanceof AudienceRecord ? $record->audience() : null;
         if ($audience !== null && in_array(Relationship::Audience, $through, true)) {
             return $this->audienceExcludes($audience);
+        }
+        $sharedWith = $record instanceof SharedRecord ? $record->sharedWith() : null;
+        if ($sharedWith !== null && $this->forOperation($caller, $sharedWith) === true) {
+            return self::sharedNotChanged($permission);
         }
 
         return $limited ?? StandardRefusals::notFound();
@@ -1089,6 +1097,22 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         });
 
         return in_array($record->instructedCourseKey(), $listedOn, true);
+    }
+
+    /**
+     * The answer to a caller who is not a shared record's maker but holds the permission it is shared
+     * with: they read it and do not change it, so the permission the operation needs is missing for it.
+     *
+     * @param  Permission  $permission  The permission the operation requires.
+     */
+    private static function sharedNotChanged(Permission $permission): Refusal
+    {
+        return new Refusal(
+            RefusalCode::PermissionMissing,
+            'Only the person who saved this can change it. You can save a copy of your own.',
+            'The record is shared with the caller to read; the operation requires the permission '.$permission->value.' for it, which only its maker holds.',
+            permission: $permission,
+        );
     }
 
     /**

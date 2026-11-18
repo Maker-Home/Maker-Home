@@ -211,6 +211,20 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $this->assertSame([['colour' => 'red']], array_map(static fn (ReportQuery $query): array => $query->parameters, $sample->asked), 'The schedule sends what was confirmed when it was made.');
     }
 
+    public function test_a_schedule_copies_its_views_order_and_sends_in_it_whatever_is_done_to_the_view_after(): void
+    {
+        $plugin = $this->realNotifier();
+        [, $maker] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList]);
+        $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Newest first', 'sort' => '-createdAt'], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'savedViewId' => $viewId, 'frequency' => 'daily', 'place' => ['pluginId' => $plugin->id->value, 'place' => 'placeholderChannel']], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['sort' => 'name'], $maker)->assertStatus(200);
+        $this->travel(1)->days();
+        $this->runScheduled(SendReportSchedules::class);
+
+        $this->assertSame('-createdAt', $this->stored(ReportSchedule::class)->where('public_id', $made->json('id'))->value('sort'), 'The schedule keeps the order confirmed when it was made.');
+        $this->assertSame(['-createdAt'], DB::table('report_runs')->where('schedule_public_id', $made->json('id'))->pluck('sort')->all(), 'Its send is run in that order.');
+    }
+
     #[Group('slow')]
     public function test_a_post_of_a_report_that_holds_personal_data_carries_no_count_and_a_place_no_transport_posts_to_is_refused(): void
     {

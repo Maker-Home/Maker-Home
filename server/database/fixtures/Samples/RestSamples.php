@@ -53,8 +53,8 @@ use Carbon\CarbonImmutable;
  * version is published three months before the real now, when everyone who signed the first signs it
  * again, and the member agreement. The organization's three profile fields. Six pages, one of them
  * retired and one given a second version. Three discount codes: one live, one for an amount, one ended.
- * Four saved views of the lists of people and of memberships, the sample admin's. Each is found by its name
- * or its key and made where it is not there.
+ * Four saved views of the lists of people and of memberships, the sample admin's, two in an order of their
+ * list's and three shared. Each is found by its name or its key and made where it is not there.
  */
 final readonly class RestSamples implements SampleChapter
 {
@@ -418,12 +418,12 @@ final readonly class RestSamples implements SampleChapter
             $there[$view->report_key.':'.$view->name] = true;
         }
         $made = 0;
-        foreach (SampleSetWords::SAVED_VIEWS as [$report, $name, $standing]) {
+        foreach (SampleSetWords::SAVED_VIEWS as [$report, $name, $standing, $sort, $shared]) {
             $definition = $this->reports->find($report);
             if ($definition === null || isset($there[$report.':'.$name])) {
                 continue;
             }
-            self::accepted($this->views->create($context->admin(), $definition, $name, null, ['standing' => $standing]));
+            self::accepted($this->views->create($context->admin(), $definition, $name, null, ['standing' => $standing], $sort, $shared));
             $made++;
         }
 

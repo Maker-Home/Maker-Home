@@ -8,6 +8,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Reports\SortedReport;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -30,6 +31,7 @@ use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use App\Support\Reports\ReportRunInput;
+use App\Support\Reports\ReportSort;
 use App\Support\Reports\ReportsSettings;
 use App\Support\Reports\ReportView;
 use Carbon\CarbonImmutable;
@@ -43,8 +45,9 @@ use Illuminate\Contracts\Bus\Dispatcher;
  * data, a key only where it also holds the permission to export personal data, since a key can give no
  * reauthentication (PRM-12); anyone else is refused `exportPermissionNeeded`. A run that tells a field beside its
  * cells is refused to a caller who does not see that field's class for everyone, as a list refuses a
- * filter on such a field (SEC-10, API-5): a run given a parameter that filters on a person's field, and a
- * run for a day before today of a report whose past day tells a field ({@see mayAsk()}). All of it is
+ * filter on such a field (SEC-10, API-5): a run given a parameter that filters on a person's field, or on
+ * what a permission shows, a run of a list's report in an order on a person's field, and a run for a day
+ * before today of a report whose past day tells a field ({@see mayAsk()}). All of it is
  * asked when the run begins and again each time it is read or exported ({@see mayRead()}), so a
  * permission taken away since is taken away from the kept result too.
  *
@@ -119,27 +122,28 @@ final readonly class ReportEngine
     {
         $allowed = $this->mayRun($caller, $definition);
 
-        return $allowed === true ? $this->mayAsk($caller, $definition, $run->parameters, $run->to) : $allowed;
+        return $allowed === true ? $this->mayAsk($caller, $definition, $run->parameters, $run->to, $run->sort) : $allowed;
     }
 
     /**
-     * Whether a caller may be given a run asked for with some parameters up to a last day: each class a
-     * given parameter filters on, and the class a day before today tells where the report declares one,
-     * is seen by the caller for every record, as the permission function says. A refusal is counted as
-     * a security event once the operation's transaction has ended (SEC-28), as a list's is.
+     * Whether a caller may be given a run asked for with some parameters and an order up to a last day:
+     * each permission {@see permissionsAsked()} names is held by the caller for every record, as the
+     * permission function says. A refusal is counted as a security event once the operation's
+     * transaction has ended (SEC-28), as a list's is.
      *
      * @param  Caller  $caller  Who asks.
      * @param  ReportDefinition  $definition  The report.
      * @param  array<string, string>  $parameters  The report's own parameters, by name.
      * @param  string  $to  The run's last day, `Y-m-d`.
-     * @return true|Refusal `permissionMissing` naming the permission that would show the first class the
-     *                      caller does not see for everyone, or `secondFactorNeeded` where only roles
-     *                      whose powers are not live would give it.
+     * @param  ?string  $sort  The order of a list's report; null for the list's own.
+     * @return true|Refusal `permissionMissing` naming the first permission the caller does not hold for
+     *                      everyone, or `secondFactorNeeded` where only roles whose powers are not live
+     *                      would give it.
      */
-    public function mayAsk(Caller $caller, ReportDefinition $definition, array $parameters, string $to): true|Refusal
+    public function mayAsk(Caller $caller, ReportDefinition $definition, array $parameters, string $to, ?string $sort = null): true|Refusal
     {
-        foreach ($this->classesAsked($definition, $parameters, $to) as $class) {
-            $everyone = $this->permissions->holdsForEveryRecord($caller, $class->seenWith());
+        foreach ($this->permissionsAsked($definition, $parameters, $to, $sort) as $permission) {
+            $everyone = $this->permissions->holdsForEveryRecord($caller, $permission);
             if ($everyone !== true) {
                 $this->after->run(function () use ($caller): void {
                     $this->refusals->refusedPermission($caller->logName());
@@ -153,30 +157,90 @@ final readonly class ReportEngine
     }
 
     /**
-     * The classes a run asked for with some parameters up to a last day tells beside its cells, each of
-     * which {@see mayAsk()} asks the caller to see for every record: the class each given parameter
-     * filters on, and the class a day before today tells where the report declares one. A schedule asks
-     * them of its maker at each send, where there is no caller.
+     * The permissions a run asked for with some parameters and an order up to a last day asks of whoever
+     * is given it, each for every record, since the run tells what they show beside its cells: the one
+     * that shows the class each given parameter filters on, or that the parameter asks itself; the one
+     * that shows the class its order is on; and the one that shows the class a day before today tells,
+     * where the report declares one. {@see mayAsk()} asks them of a caller, a schedule of its maker at
+     * each send, where there is no caller.
      *
      * @param  ReportDefinition  $definition  The report.
      * @param  array<string, string>  $parameters  The report's own parameters, by name.
      * @param  string  $to  The run's last day, `Y-m-d`.
-     * @return list<VisibilityClass>
+     * @param  ?string  $sort  The order of a list's report; null for the list's own.
+     * @return list<Permission>
      */
-    public function classesAsked(ReportDefinition $definition, array $parameters, string $to): array
+    public function permissionsAsked(ReportDefinition $definition, array $parameters, string $to, ?string $sort = null): array
     {
+        $classes = [];
         $asked = [];
         foreach ($definition->parameters() as $parameter) {
-            if ($parameter->filters !== null && isset($parameters[$parameter->name])) {
-                $asked[$parameter->filters->value] = $parameter->filters;
+            if (! isset($parameters[$parameter->name])) {
+                continue;
             }
+            if ($parameter->filters !== null) {
+                $classes[$parameter->filters->value] = $parameter->filters;
+            }
+            if ($parameter->asks !== null) {
+                $asked[$parameter->asks->value] = $parameter->asks;
+            }
+        }
+        $order = self::sortOf($definition, $sort)?->orders;
+        if ($order !== null) {
+            $classes[$order->value] = $order;
         }
         $pastDay = $definition->pastDayClass();
         if ($pastDay !== null && $to < $this->days->today()) {
-            $asked[$pastDay->value] = $pastDay;
+            $classes[$pastDay->value] = $pastDay;
+        }
+        $needed = [];
+        foreach ($classes as $class) {
+            $permission = $class->seenWith();
+            $needed[$permission->value] = $permission;
+        }
+        foreach ($asked as $permission) {
+            $needed[$permission->value] = $permission;
         }
 
-        return array_values($asked);
+        return array_values($needed);
+    }
+
+    /**
+     * The order of a list's report a value names; null for none, or for a report that takes no order.
+     *
+     * @param  ReportDefinition  $definition  The report.
+     * @param  ?string  $sort  The value.
+     */
+    public static function sortOf(ReportDefinition $definition, ?string $sort): ?ReportSort
+    {
+        if ($sort === null || ! $definition instanceof SortedReport) {
+            return null;
+        }
+        foreach ($definition->sorts() as $order) {
+            if ($order->value === $sort) {
+                return $order;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * What is wrong with an order asked of a report; null for nothing: an order is one of its list's.
+     *
+     * @param  ReportDefinition  $definition  The report.
+     * @param  ?string  $sort  The order; null for the list's own.
+     */
+    public static function sortFault(ReportDefinition $definition, ?string $sort): ?string
+    {
+        if ($sort === null || self::sortOf($definition, $sort) !== null) {
+            return null;
+        }
+        if (! $definition instanceof SortedReport) {
+            return 'This report takes no order.';
+        }
+
+        return 'The order is one of: '.implode(', ', array_map(static fn (ReportSort $order): string => $order->value, $definition->sorts())).'.';
     }
 
     /**
@@ -199,7 +263,7 @@ final readonly class ReportEngine
         if ($query instanceof Refusal) {
             return $query;
         }
-        $asked = $this->mayAsk($caller, $definition, $query->parameters, $query->to);
+        $asked = $this->mayAsk($caller, $definition, $query->parameters, $query->to, $query->sort);
         if ($asked !== true) {
             return $asked;
         }
@@ -219,7 +283,8 @@ final readonly class ReportEngine
      * Check what a run is asked for against its report, and give the query it is run with: the day of a
      * report of one day, today where none is given; both days of a report of a period; neither after
      * today; a period before set beside only where the report compares periods; a group only by one of
-     * its columns; and only its own parameters, each with one of its choices where it lists them.
+     * its columns; only its own parameters, each with one of its choices where it lists them; and an order
+     * only of a list's report, one of its list's.
      *
      * @param  ReportDefinition  $definition  The report.
      * @param  ReportRunInput  $input  What it is asked for.
@@ -261,12 +326,16 @@ final readonly class ReportEngine
         if ($input->groupBy !== null && (! isset($columns[$input->groupBy]) || $columns[$input->groupBy]->totaled || $columns[$input->groupBy]->type === ReportColumnType::Money)) {
             $faults['groupBy'] = 'A run is grouped by one of the report\'s columns that is not added up and holds no money.';
         }
+        $sortFault = self::sortFault($definition, $input->sort);
+        if ($sortFault !== null) {
+            $faults['sort'] = $sortFault;
+        }
         $faults = [...$faults, ...self::parameterFaults($definition, $input->parameters)];
         if ($faults !== []) {
             return StandardRefusals::malformed($faults, 'A run of a report is checked against its definition; fields names what is at fault.');
         }
 
-        return new ReportQuery($from, $to, $this->days->momentOf($to), $input->parameters);
+        return new ReportQuery($from, $to, $this->days->momentOf($to), $input->parameters, $input->sort);
     }
 
     /**
@@ -404,7 +473,7 @@ final readonly class ReportEngine
         $length = (int) $from->diffInDays(CarbonImmutable::parse($query->to)) + 1;
         $to = $from->subDay();
 
-        return new ReportQuery($to->subDays($length - 1)->format('Y-m-d'), $to->format('Y-m-d'), $this->days->momentOf($to->format('Y-m-d')), $query->parameters);
+        return new ReportQuery($to->subDays($length - 1)->format('Y-m-d'), $to->format('Y-m-d'), $this->days->momentOf($to->format('Y-m-d')), $query->parameters, $query->sort);
     }
 
     /**

@@ -806,13 +806,15 @@ final readonly class MembershipService implements Memberships
 
     /**
      * The query of every membership a filter keeps, but for its standing, kept to the holders a caller may
-     * be told of and ordered by the filter's order and then by row key, so the order is total.
+     * be told of and ordered by the filter's order and then by row key, so the order is total. The
+     * memberships' report reads its rows through it (docs/design.md REP-3), so a view of the list keeps
+     * to what the list does.
      *
      * @param  MembershipFilter  $filter  The filters and the order.
      * @param  ?list<Person>  $shownHolders  The people the caller may name; null for every one.
      * @return Builder<Membership>
      */
-    private function listQuery(MembershipFilter $filter, ?array $shownHolders): Builder
+    public function listQuery(MembershipFilter $filter, ?array $shownHolders): Builder
     {
         $inner = $this->ordered();
         if ($shownHolders !== null) {

@@ -38,7 +38,7 @@ final readonly class ReportViews
         $views = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $this->api->listSavedViews($reportKey, $cursor, self::PAGE);
+            $list = $this->api->listSavedViews($reportKey, mine: true, cursor: $cursor, limit: self::PAGE);
             if (! $list instanceof SavedViewList) {
                 return $list;
             }

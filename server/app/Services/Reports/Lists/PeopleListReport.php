@@ -5,31 +5,43 @@ declare(strict_types=1);
 namespace App\Services\Reports\Lists;
 
 use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Reports\SortedReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Memberships\Standing;
+use App\Enums\People\PersonSort;
+use App\Enums\People\SavedMethodFilter;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
+use App\Http\Requests\People\ListPeopleRequest;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
+use App\Services\People\PersonListing;
 use App\Support\Memberships\Money;
+use App\Support\People\PersonFilter;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
+use App\Support\Reports\ReportSort;
 
 /**
  * The list of people, declared as a report (docs/design.md REP-3, ADM-1), so it can be saved as a view,
  * exported and sent on a schedule: everyone on file on a day, with where each stood at that day's end.
  * It needs the permission that lists people, and holds personal data. Standings are derived a batch
- * of people at a time (MEM-6), so a run costs a few reads for each batch and not for each person. A run
- * kept to one standing filters on a field of the class `account`, and a run for a day before today
- * tells the day each person came on file, which is of the class `admin`, so each is refused to a caller
- * who does not see that class for everyone (SEC-10).
+ * of people at a time (MEM-6), so a run costs a few reads for each batch and not for each person.
+ *
+ * It takes every filter of the list of people and each of its orders, by the list's own names, and reads
+ * its rows through the list's own query ({@see PersonListing::query()}), each value checked by the
+ * list's own rules, so a view of the list keeps what the list was filtered by. The standing is where
+ * each stood at the run's moment, and takes `none` for those with no membership; every other filter is
+ * as the list reads it, now. Words are found in names alone, since a run is worked for no caller. Each
+ * filter and order says the class of the person's field it reads, or the permission it asks, as the list
+ * does, and a run for a day before today tells the day each person came on file, which is of the class
+ * `admin`, so each is refused to a caller who does not see it for everyone (SEC-10).
  */
-final readonly class PeopleListReport implements ReportDefinition
+final readonly class PeopleListReport implements SortedReport
 {
     /** What a person stands as who has no membership. */
     public const string NO_STANDING = 'none';
@@ -40,10 +52,14 @@ final readonly class PeopleListReport implements ReportDefinition
     /**
      * @param  MembershipStandings  $standings  Where a person stood at a moment.
      * @param  MembershipDays  $days  The day a record was made.
+     * @param  PersonListing  $listing  The list's own query.
+     * @param  ListFilters  $filters  Checks the values by the list's rules.
      */
     public function __construct(
         private MembershipStandings $standings,
         private MembershipDays $days,
+        private PersonListing $listing,
+        private ListFilters $filters,
     ) {}
 
     /**
@@ -88,14 +104,35 @@ final readonly class PeopleListReport implements ReportDefinition
     }
 
     /**
-     * It may be kept to one standing.
+     * The filters of the list of people.
      *
      * @return list<ReportParameter>
      */
     #[\Override]
     public function parameters(): array
     {
-        return [new ReportParameter('standing', 'Only the people who stood so, or none for those with no membership.', [...array_map(static fn (Standing $standing): string => $standing->value, Standing::cases()), self::NO_STANDING], filters: VisibilityClass::Account)];
+        $yesOrNo = ['true', 'false'];
+
+        return [
+            new ReportParameter('standing', 'Only the people who stood so, or none for those with no membership.', [...array_map(static fn (Standing $standing): string => $standing->value, Standing::cases()), self::NO_STANDING], filters: VisibilityClass::Account),
+            new ReportParameter('planId', 'Only the people with a membership on this plan now, by its id.', filters: VisibilityClass::Account),
+            new ReportParameter('suspended', 'Only the people who are suspended now, with true; only those who are not, with false.', $yesOrNo, filters: VisibilityClass::Account),
+            new ReportParameter('hasSignIn', 'Only the people who have a sign-in, with true; only those who have none, with false.', $yesOrNo, filters: VisibilityClass::SignIn),
+            new ReportParameter('hasChatAccount', 'Only the people who have an account tied at a chat transport, with true; only those who have none, with false.', $yesOrNo, filters: VisibilityClass::Profile),
+            new ReportParameter('savedMethod', 'Only the people whose saved payment method is so now.', array_map(static fn (SavedMethodFilter $filter): string => $filter->value, SavedMethodFilter::cases()), asks: Permission::MoneyPaymentMethodView),
+            new ReportParameter('search', 'Words each found in the name, two characters or more.', filters: VisibilityClass::Name),
+        ];
+    }
+
+    /**
+     * The orders of the list of people, each on the field the list sorts it by.
+     *
+     * @return list<ReportSort>
+     */
+    #[\Override]
+    public function sorts(): array
+    {
+        return array_map(static fn (PersonSort $sort): ReportSort => new ReportSort($sort->value, $sort->visibility()), PersonSort::cases());
     }
 
     /**
@@ -190,9 +227,10 @@ final readonly class PeopleListReport implements ReportDefinition
     }
 
     /**
-     * The people on file at the query's moment, by name, their standings derived a batch at a time.
+     * The people on file at the query's moment that the list's filters keep, in the list's order, their
+     * standings derived a batch at a time. Values the list would refuse find no rows.
      *
-     * @param  ReportQuery  $query  The day, and the standing to keep to.
+     * @param  ReportQuery  $query  The day, the filters and the order.
      * @param  int  $limit  The most rows a run keeps.
      * @return list<ReportRowValues>
      */
@@ -200,8 +238,13 @@ final readonly class PeopleListReport implements ReportDefinition
     public function rows(ReportQuery $query, int $limit): array
     {
         $only = $query->parameter('standing');
+        // The standing is where each stood at the run's moment, and takes none, so the list's rule is not its rule.
+        $listed = array_diff_key($query->parameters, ['standing' => true]);
+        if (! $this->filters->accepts(new ListPeopleRequest, $query->sort === null ? $listed : [...$listed, 'sort' => $query->sort])) {
+            return [];
+        }
         $rows = [];
-        $people = Person::query()->whereNull('merged_into_person_id')->where('created_at', '<=', $query->atText())->orderBy('name')->orderBy('id');
+        $people = $this->listing->query(self::filterOf($query))->where('created_at', '<=', $query->atText());
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<Person> $batch */
             $batch = array_values($chunk->all());
@@ -224,5 +267,30 @@ final readonly class PeopleListReport implements ReportDefinition
         }
 
         return $rows;
+    }
+
+    /**
+     * The list's filter for a query's values, already accepted, but for the standing.
+     *
+     * @param  ReportQuery  $query  The query.
+     */
+    private static function filterOf(ReportQuery $query): PersonFilter
+    {
+        $search = $query->parameter('search');
+        $planId = $query->parameter('planId');
+        $savedMethod = $query->parameter('savedMethod');
+        $sort = $query->sort;
+        $yes = static fn (string $name): ?bool => $query->parameter($name) === null ? null : $query->parameter($name) === 'true';
+        $words = $search === null ? [] : preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY);
+
+        return new PersonFilter(
+            words: $words === false ? [] : $words,
+            planId: $planId,
+            suspended: $yes('suspended'),
+            hasSignIn: $yes('hasSignIn'),
+            hasChatAccount: $yes('hasChatAccount'),
+            sort: $sort === null ? PersonSort::Name : PersonSort::from($sort),
+            savedMethod: $savedMethod === null ? null : SavedMethodFilter::from($savedMethod),
+        );
     }
 }

@@ -20,8 +20,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A report sent on a schedule (docs/design.md REP-5, SLK-10): the report, with the parameters and the
- * group of the saved view it was made with, copied then so that it sends what was confirmed with a
+ * A report sent on a schedule (docs/design.md REP-5, SLK-10): the report, with the parameters, the
+ * group and the order of the saved view it was made with, copied then so that it sends what was confirmed with a
  * reauthentication, how often, and where it goes: to the holders of a role, worked out each time it is sent, or to
  * a shared place. It names who made it, and the view it was made from by its public id alone, so a later
  * change or removal of the view changes nothing it sends. It is never changed, only removed. Written
@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $saved_view The public id of the view it was made from; null for none.
  * @property array<string, string> $parameters The report's own parameters it is run with.
  * @property ?string $group_by The column its rows are grouped by; null for none.
+ * @property ?string $sort The order of its report's list; null for the list's own.
  * @property int $made_by_person_id Who made it.
  * @property ReportScheduleFrequency $frequency
  * @property ?int $role_id The role whose holders it goes to; null for a shared place.
@@ -42,7 +43,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('report_schedules')]
-#[Fillable(['report_key', 'saved_view', 'parameters', 'group_by', 'made_by_person_id', 'frequency', 'role_id', 'place_plugin', 'place'])]
+#[Fillable(['report_key', 'saved_view', 'parameters', 'group_by', 'sort', 'made_by_person_id', 'frequency', 'role_id', 'place_plugin', 'place'])]
 final class ReportSchedule extends Model implements AuditedRecord
 {
     use Audited;
@@ -63,6 +64,7 @@ final class ReportSchedule extends Model implements AuditedRecord
             'saved_view' => AuditClass::Ordinary,
             'parameters' => AuditClass::Ordinary,
             'group_by' => AuditClass::Ordinary,
+            'sort' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,
             'frequency' => AuditClass::Ordinary,
             'role_id' => AuditClass::Ordinary,

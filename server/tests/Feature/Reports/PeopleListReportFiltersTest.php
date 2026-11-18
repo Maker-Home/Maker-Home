@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Reports;
+
+use App\Enums\Catalogue\Permission;
+use App\Models\Memberships\Plan;
+use App\Models\People\Person;
+
+/**
+ * The people's report takes every filter and order of the list of people (docs/design.md REP-3, ADM-1,
+ * API-5), through the whole API layer: for each filter it keeps exactly the people the list keeps, and
+ * in an order it gives them as the list does.
+ */
+final class PeopleListReportFiltersTest extends ReportsTestCase
+{
+    /** What lets the caller filter the list of people on every field. */
+    private const array SEES_EVERY_FILTER = [Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView, Permission::MoneyPaymentMethodView];
+
+    public function test_the_peoples_report_keeps_to_each_filter_of_the_list_as_the_list_does(): void
+    {
+        $membership = $this->fixture->inGoodStanding();
+        $member = $this->stored(Person::class)->whereKey($membership->person_id)->sole();
+        $suspended = $this->people->suspended();
+        $signsIn = $this->people->withSignIn();
+        $plan = $this->stored(Plan::class)->whereKey($membership->plan_id)->sole();
+        [, $as] = $this->signedIn(self::SEES_EVERY_FILTER);
+        $made = [$member->public_id, $suspended->public_id, $signsIn->public_id];
+        $filters = [
+            'search' => [$member->name, [$member]],
+            'standing' => ['good', [$member]],
+            'planId' => [$plan->public_id, [$member]],
+            'suspended' => ['true', [$suspended]],
+            'hasSignIn' => ['true', [$signsIn]],
+            'hasChatAccount' => ['false', [$member, $suspended, $signsIn]],
+            'savedMethod' => ['none', [$member, $suspended, $signsIn]],
+        ];
+
+        foreach ($filters as $filter => [$value, $kept]) {
+            $expected = array_map(static fn (Person $person): string => $person->public_id, $kept);
+            $listed = array_values(array_intersect($this->listed($as, [$filter => $value]), $made));
+            $reported = array_values(array_intersect($this->reported($as, [$filter => $value]), $made));
+            $this->assertEqualsCanonicalizing($expected, $listed, "The list kept to {$filter}.");
+            $this->assertEqualsCanonicalizing($listed, $reported, "The report kept to {$filter} as the list is.");
+        }
+        $this->assertEqualsCanonicalizing([$member->public_id, $signsIn->public_id], array_values(array_intersect($this->reported($as, ['suspended' => 'false']), $made)));
+    }
+
+    public function test_a_run_in_an_order_of_the_list_gives_its_rows_in_it_and_any_other_order_is_refused(): void
+    {
+        $made = [$this->people->person()->public_id, $this->people->person()->public_id, $this->people->person()->public_id];
+        [, $as] = $this->signedIn(self::SEES_EVERY_FILTER);
+
+        $newestFirst = array_values(array_intersect($this->reported($as, [], '-createdAt'), $made));
+        $this->assertSame(array_reverse($made), $newestFirst, 'Newest first.');
+        $this->assertSame(array_values(array_intersect($this->listed($as, ['sort' => '-name']), $made)), array_values(array_intersect($this->reported($as, [], '-name'), $made)), 'By name, last first, as the list orders it.');
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['sort' => 'colour'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['sort']]]);
+    }
+
+    /**
+     * The ids of the people the list gives a caller, every page.
+     *
+     * @param  array<string, string>  $as  The caller's headers.
+     * @param  array<string, string>  $query  The list's filters and order.
+     * @return list<string>
+     */
+    private function listed(array $as, array $query): array
+    {
+        $ids = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/people?'.http_build_query([...$query, 'limit' => 100, ...($cursor === null ? [] : ['cursor' => $cursor])]), null, $as)->assertStatus(200);
+            $ids = [...$ids, ...array_map(strval(...), array_column((array) $page->json('items'), 'id'))];
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
+
+        return $ids;
+    }
+
+    /**
+     * The ids of the people a run of the people's report gives a caller, in its order.
+     *
+     * @param  array<string, string>  $as  The caller's headers.
+     * @param  array<string, string>  $parameters  The report's parameters.
+     * @param  ?string  $sort  Its order.
+     * @return list<string>
+     */
+    private function reported(array $as, array $parameters, ?string $sort = null): array
+    {
+        $body = ['parameters' => $parameters === [] ? new \stdClass : $parameters, ...($sort === null ? [] : ['sort' => $sort])];
+        $run = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', $body, $as)->assertStatus(202)->assertJsonPath('state', 'done');
+
+        return array_map(strval(...), array_column((array) $run->json('result.rows'), 'personId'));
+    }
+}

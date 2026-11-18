@@ -24,6 +24,7 @@ use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\ReportExports;
 use App\Services\Reports\ReportKeyPathResolver;
 use App\Services\Reports\ReportNotices;
+use App\Services\Reports\ReportOrderColumns;
 use App\Services\Reports\ReportRunPathResolver;
 use App\Services\Reports\ReportRuns;
 use App\Services\Reports\ReportSchedulePathResolver;
@@ -63,13 +64,15 @@ use Illuminate\Support\ServiceProvider;
 final class ReportsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the catalogue of reports and that of metrics.
+     * Bind the catalogue of reports and that of metrics, and the one answer of whether the reports' order
+     * and sharing columns are there yet.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(ReportDefinitions::class);
         $this->app->singleton(MetricSources::class);
+        $this->app->singleton(ReportOrderColumns::class);
     }
 
     /**

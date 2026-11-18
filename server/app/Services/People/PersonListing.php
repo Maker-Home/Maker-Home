@@ -142,12 +142,14 @@ final readonly class PersonListing
     }
 
     /**
-     * The query of people a filter keeps, ordered by its sort and then by row key, so the order is total.
+     * The query of people a filter keeps, but for its standing, ordered by its sort and then by row key, so
+     * the order is total. The people's report reads its rows through it (docs/design.md REP-3), so a view
+     * of the list keeps to what the list does.
      *
      * @param  PersonFilter  $filter  The filter.
      * @return Builder<Person>
      */
-    private function query(PersonFilter $filter): Builder
+    public function query(PersonFilter $filter): Builder
     {
         $query = Person::query()->whereNull('merged_into_person_id');
         foreach ($filter->words as $word) {

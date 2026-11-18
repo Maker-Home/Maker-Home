@@ -13,6 +13,7 @@ use App\ApiClient\ReportPeriodType;
 use App\ApiClient\ReportRun;
 use App\ApiClient\ReportScheduleFrequency;
 use App\ApiClient\SavedView;
+use App\ApiClient\SavedViewYours;
 use App\ApiClient\VisibilityClass;
 use App\Http\Controllers\Admin\Reports\ListReports;
 use App\Http\Controllers\Admin\Reports\ReportChoices;
@@ -104,7 +105,7 @@ final class ReportWordsTest extends TestCase
         $this->assertSame(['', 'first', 'last', true, 'standing'], [$ofPeriod->on, $ofPeriod->from, $ofPeriod->to, $ofPeriod->comparePrevious, $ofPeriod->groupBy]);
         $this->assertSame(['groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed']], $ofPeriod->query());
 
-        $view = new SavedView('view', 'report', 'Mine', null, ['plan' => 'basic'], new \DateTimeImmutable, new \DateTimeImmutable);
+        $view = new SavedView('view', 'report', 'Mine', null, ['plan' => 'basic'], null, true, null, new SavedViewYours(true), new \DateTimeImmutable, new \DateTimeImmutable);
         $this->assertSame(['parameters' => ['plan' => 'basic']], ReportChoices::ofView($view)->query());
 
         $ofQuery = ReportChoices::ofQuery(Request::create('/', 'GET', ['groupBy' => 'plan', 'parameters' => ['standing' => 'lapsed', 'blank' => '']]));
@@ -114,7 +115,7 @@ final class ReportWordsTest extends TestCase
 
     public function test_a_view_is_found_by_its_id_among_the_views_of_its_report(): void
     {
-        $view = new SavedView('mine', 'report', 'Mine', null, [], new \DateTimeImmutable, new \DateTimeImmutable);
+        $view = new SavedView('mine', 'report', 'Mine', null, [], null, true, null, new SavedViewYours(true), new \DateTimeImmutable, new \DateTimeImmutable);
 
         $this->assertSame($view, ReportViews::find([$view], 'mine'));
         $this->assertNull(ReportViews::find([$view], 'another'));

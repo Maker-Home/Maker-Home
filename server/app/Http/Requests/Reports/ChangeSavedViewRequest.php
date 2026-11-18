@@ -10,13 +10,16 @@ use App\Support\Contract\MinimumFields;
 
 /**
  * The input of changing a saved view (docs/design.md REP-3): its name, its group, its parameters sent
- * whole, any or all. Only what is sent is changed, and something must be.
+ * whole, its order, and whether it is shared, any or all. Only what is sent is changed, and something
+ * must be.
  */
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[Describes('A new name, its own among the caller\'s views of the report.', field: 'name')]
 #[Describes('The key of one of the report\'s columns that is not added up, to group its rows by; null for none.', field: 'groupBy')]
 #[Describes('The report\'s own parameters, by name, sent whole.', field: 'parameters')]
+#[Describes('The order of the report\'s list, one of the orders the report lists; null for the list\'s own.', field: 'sort')]
+#[Describes('Whether everyone who may open the report\'s list sees it, to read and not to change.', field: 'shared')]
 final class ChangeSavedViewRequest extends ApiRequest
 {
     use ReadsReportParameters;
@@ -31,6 +34,7 @@ final class ChangeSavedViewRequest extends ApiRequest
     {
         return [
             'name' => ['sometimes', 'string', 'min:1', 'max:100'],
+            'shared' => ['sometimes', 'boolean'],
             ...self::parameterRules(groupMayBeCleared: true),
         ];
     }
@@ -51,5 +55,23 @@ final class ChangeSavedViewRequest extends ApiRequest
     public function changesGroup(): bool
     {
         return array_key_exists('groupBy', $this->validated());
+    }
+
+    /**
+     * Whether the order was sent, null included.
+     */
+    public function changesSort(): bool
+    {
+        return array_key_exists('sort', $this->validated());
+    }
+
+    /**
+     * Whether it is now shared; null to keep it.
+     */
+    public function shared(): ?bool
+    {
+        $shared = $this->validated('shared');
+
+        return is_bool($shared) ? $shared : null;
     }
 }

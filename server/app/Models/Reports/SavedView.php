@@ -6,7 +6,9 @@ namespace App\Models\Reports;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
+use App\Contracts\Permissions\SharedRecord;
 use App\Enums\AuditClass;
+use App\Enums\Catalogue\Permission;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
@@ -20,9 +22,13 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A saved view (docs/design.md REP-3): one person's named set of a report's own parameters, with the
- * column its rows are grouped by. It holds no day: a run of it is for the day or period asked then. It
- * belongs to the person who saved it, who alone reaches it (`reports.savedView.own`). Written only
- * through {@see SavedViews}.
+ * column its rows are grouped by and the order of its list. It holds no day: a run of it is for the day
+ * or period asked then. It belongs to the person who saved it, who alone changes it
+ * (`reports.savedView.own`). Its maker shares it, to be read and not changed, with everyone who may open
+ * its report's list ({@see SharedRecord}), unless they turn that off: whom that is, its report's own
+ * permission, is a fact of the catalogue and not of the row, so it is set on a view as it is read
+ * ({@see shareWith()}), and a view it is not set on is shared with nobody. Written only through
+ * {@see SavedViews}.
  *
  * @property int $id
  * @property string $public_id
@@ -31,16 +37,21 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $name Unique among the person's views of the report.
  * @property ?string $group_by The key of the column its rows are grouped by; null for none.
  * @property array<string, string> $parameters The report's own parameters, by name.
+ * @property ?string $sort The order of its report's list; null for the list's own.
+ * @property ?bool $shared Whether its maker shares it; null only while the migration that adds it is pending.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('saved_views')]
-#[Fillable(['person_id', 'report_key', 'name', 'group_by', 'parameters'])]
-final class SavedView extends Model implements AuditedRecord, RecordOfPerson
+#[Fillable(['person_id', 'report_key', 'name', 'group_by', 'parameters', 'sort', 'shared'])]
+final class SavedView extends Model implements AuditedRecord, RecordOfPerson, SharedRecord
 {
     use Audited;
     use HasPublicId;
     use WritesMoments;
+
+    /** The permission of the list of its report, set as it is read; null where it is not set. */
+    private ?Permission $listPermission = null;
 
     /**
      * Each column's audit class: a view names a report and the values it narrows to, nothing of a person.
@@ -57,6 +68,8 @@ final class SavedView extends Model implements AuditedRecord, RecordOfPerson
             'name' => AuditClass::Ordinary,
             'group_by' => AuditClass::Ordinary,
             'parameters' => AuditClass::Ordinary,
+            'sort' => AuditClass::Ordinary,
+            'shared' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -83,6 +96,27 @@ final class SavedView extends Model implements AuditedRecord, RecordOfPerson
     }
 
     /**
+     * Set whom it may be shared with: those who hold the permission of its report's list.
+     *
+     * @param  ?Permission  $listPermission  The permission; null where its report is no longer offered.
+     */
+    public function shareWith(?Permission $listPermission): self
+    {
+        $this->listPermission = $listPermission;
+
+        return $this;
+    }
+
+    /**
+     * The permission of its report's list where its maker shares it and that is set; null otherwise.
+     */
+    #[\Override]
+    public function sharedWith(): ?Permission
+    {
+        return $this->shared === true ? $this->listPermission : null;
+    }
+
+    /**
      * The columns' PHP types.
      *
      * @return array<string, string>
@@ -93,6 +127,7 @@ final class SavedView extends Model implements AuditedRecord, RecordOfPerson
         return [
             'person_id' => 'integer',
             'parameters' => 'array',
+            'shared' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
