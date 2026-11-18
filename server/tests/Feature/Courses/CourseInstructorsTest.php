@@ -11,13 +11,17 @@ use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
 
 /**
  * A course's list of instructors (docs/design.md CERT-11, CERT-4, CERT-9): the people who hold the
  * certification it names for its teachers, current or due for renewal. Adding one grants it by hand and
  * makes the certification first, once; taking one off revokes it with a reason. Each asks of the caller
  * what managing the course, granting or revoking that certification, and defining one, ask. The
- * certification is not deleted, nor named by another course, while the course names it.
+ * certification is not deleted while the course names it, retired or not, and no course, this one among
+ * them, grants, refreshes or requires it. A retired course takes nobody new and still lets one go. The
+ * list and the course's read keep to the people and the certifications the caller may see.
  */
 final class CourseInstructorsTest extends CoursesTestCase
 {
@@ -117,6 +121,117 @@ final class CourseInstructorsTest extends CoursesTestCase
         $this->callOperation('PATCH', '/api/v1/courses/'.$other->public_id, ['grantedCertificationIds' => [$certification]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
         $this->callOperation('PATCH', '/api/v1/certifications/'.$certification, ['courseId' => $other->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
         $this->assertNull($this->stored(Certification::class)->where('public_id', $certification)->value('retired_at'));
+    }
+
+    public function test_no_course_this_one_among_them_grants_refreshes_or_requires_the_certification_of_its_teachers(): void
+    {
+        [, $as] = $this->courseAdmin();
+        $course = $this->courses->forMembers();
+        $other = $this->courses->forMembers();
+        $this->callOperation('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(200);
+        $certification = (string) $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->value('public_id');
+
+        foreach ([$course, $other] as $which) {
+            $this->callOperation('PATCH', '/api/v1/courses/'.$which->public_id, ['grantedCertificationIds' => [$certification]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+            $this->callOperation('PATCH', '/api/v1/courses/'.$which->public_id, ['requiredCertificationIds' => [$certification]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+            $this->callOperation('PATCH', '/api/v1/certifications/'.$certification, ['courseId' => $which->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+            $this->callOperation('PATCH', '/api/v1/certifications/'.$certification, ['refresherCourseId' => $which->public_id], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+        }
+        $stored = $this->stored(Certification::class)->where('public_id', $certification)->firstOrFail();
+        $this->assertNull($stored->course_id);
+        $this->assertNull($stored->refresher_course_id);
+    }
+
+    public function test_a_retired_course_takes_no_new_instructor_lets_one_go_and_keeps_its_certification(): void
+    {
+        [, $as] = $this->courseAdmin();
+        $course = $this->courses->forMembers();
+        $kept = $this->people->person();
+        $this->callOperation('PUT', $this->pathOf($course, $kept), headers: $as)->assertStatus(200);
+        $this->callOperation('DELETE', '/api/v1/courses/'.$course->public_id, headers: $as)->assertSuccessful();
+        $certification = (string) $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->value('public_id');
+        $newcomer = $this->people->person();
+
+        $this->callOperation('PUT', $this->pathOf($course, $newcomer), headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['courseId' => 'No course in use has that id.']);
+        $this->assertFalse($this->stored(CertificationHolding::class)->where('person_id', $newcomer->id)->exists());
+        $this->callOperation('DELETE', '/api/v1/certifications/'.$certification, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationInUse');
+        $this->assertNull($this->stored(Certification::class)->where('public_id', $certification)->value('retired_at'));
+        $this->callOperation('DELETE', $this->pathOf($course, $kept), headers: $as)->assertStatus(204);
+        $this->callOperation('GET', $this->listOf($course), headers: $as)->assertStatus(200)->assertJsonPath('items', []);
+
+        $fresh = $this->courses->forMembers();
+        $this->callOperation('DELETE', '/api/v1/courses/'.$fresh->public_id, headers: $as)->assertSuccessful();
+        $this->callOperation('PUT', $this->pathOf($fresh, $newcomer), headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->assertNull($this->stored(Course::class)->whereKey($fresh->id)->value('instructor_certification_id'), 'A retired course is made no certification.');
+    }
+
+    public function test_the_list_leaves_out_before_the_page_is_cut_the_people_the_caller_may_not_name(): void
+    {
+        $course = $this->courses->forMembers();
+        $instructors = $this->app->make(CourseInstructors::class);
+        $this->assertTrue($instructors->add(null, $course, $this->people->person(name: 'Avery Example')));
+        $this->assertTrue($instructors->add(null, $course, $this->people->person(name: 'Blake Example')));
+        [, $naming] = $this->courseAdmin();
+        [, $blind] = $this->signedIn([Permission::EventsCourseView]);
+
+        $this->callOperation('GET', $this->listOf($course).'?limit=1', headers: $naming)->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.name', 'Avery Example');
+        $hidden = $this->callOperation('GET', $this->listOf($course).'?limit=1', headers: $blind)->assertStatus(200)->assertJsonPath('items', [])->assertJsonPath('nextCursor', null);
+        $this->assertStringNotContainsString('Example', (string) $hidden->getContent());
+    }
+
+    public function test_the_course_s_read_names_the_certification_of_its_teachers_only_to_a_caller_who_may_see_it_and_never_one_deleted(): void
+    {
+        [, $as] = $this->courseAdmin();
+        $course = $this->courses->forMembers();
+        $this->callOperation('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(200);
+        $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->firstOrFail();
+        [, $courseViewer] = $this->signedIn([Permission::EventsCourseView]);
+        $read = '/api/v1/courses/'.$course->public_id;
+
+        $this->callOperation('GET', $read, headers: $as)->assertStatus(200)->assertJsonPath('instructorCertification.id', $certification->public_id);
+        $this->callOperation('GET', $read, headers: $courseViewer)->assertStatus(200)->assertJsonPath('instructorCertification', null);
+
+        $this->actors->actingAs(FakeActorContext::person(), static fn (): bool => DB::transaction(static fn (): bool => $certification->forceFill(['retired_at' => now()])->save()));
+        $this->callOperation('GET', $read, headers: $as)->assertStatus(200)->assertJsonPath('instructorCertification', null);
+    }
+
+    public function test_a_caller_who_manages_the_course_and_may_not_revoke_is_refused_and_the_holding_stands(): void
+    {
+        $course = $this->courses->forMembers();
+        $person = $this->people->person();
+        $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $person));
+        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsHoldingGrant, Permission::MembersPersonView]);
+
+        $this->callOperation('DELETE', $this->pathOf($course, $person), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.holding.revoke');
+        $this->assertNull($this->stored(CertificationHolding::class)->where('person_id', $person->id)->sole()->revoked_at);
+    }
+
+    public function test_the_first_addition_by_a_caller_who_may_grant_and_may_not_define_is_refused_and_nothing_is_made(): void
+    {
+        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsHoldingGrant, Permission::MembersPersonView]);
+        $course = $this->courses->forMembers();
+        $certifications = $this->stored(Certification::class)->count();
+
+        $this->callOperation('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certification.manage');
+        $this->assertNull($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'));
+        $this->assertSame($certifications, $this->stored(Certification::class)->count());
+    }
+
+    public function test_adding_or_removing_a_person_the_caller_may_not_name_is_answered_as_nobody(): void
+    {
+        $course = $this->courses->forMembers();
+        $listed = $this->people->person();
+        $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $listed));
+        [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsCertificationManage, Permission::CertificationsHoldingGrant, Permission::CertificationsHoldingRevoke]);
+        $nobody = '/api/v1/courses/'.$course->public_id.'/instructors/'.$this->unknownId()->value;
+        $unseen = $this->people->person();
+
+        $added = $this->callOperation('PUT', $this->pathOf($course, $unseen), headers: $as)->assertStatus(404);
+        $this->assertSame($this->callOperation('PUT', $nobody, headers: $as)->assertStatus(404)->json('error'), $added->json('error'));
+        $removed = $this->callOperation('DELETE', $this->pathOf($course, $listed), headers: $as)->assertStatus(404);
+        $this->assertSame($this->callOperation('DELETE', $nobody, headers: $as)->assertStatus(404)->json('error'), $removed->json('error'));
+        $this->assertFalse($this->stored(CertificationHolding::class)->where('person_id', $unseen->id)->exists());
+        $this->assertNull($this->stored(CertificationHolding::class)->where('person_id', $listed->id)->sole()->revoked_at);
     }
 
     /**

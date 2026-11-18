@@ -143,7 +143,20 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
 
         $page->assertSee('data-testid="setUpDue"', false)->assertSee('href="/portal/security/secondFactors"', false)
             ->assertDontSee('name="answer"', false);
+        $page->assertSee('Your role asks for a second factor')->assertDontSee('attendance');
         self::assertAdminPage($page, 403);
+    }
+
+    public function test_a_person_who_teaches_a_class_and_holds_no_role_is_led_to_set_one_up_in_words_that_name_no_role(): void
+    {
+        $this->signInHolding([]);
+        $this->api->answer('GET', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain('setUpDue'));
+
+        $page = $this->get('/admin/roles');
+
+        $page->assertSee('data-testid="setUpDue"', false)->assertSee('You need a second factor to take attendance for a class you teach')
+            ->assertDontSee('Your role asks')->assertSee('href="/portal/security/secondFactors"', false);
     }
 
     public function test_a_role_holder_with_no_second_factor_refused_on_a_form_whose_operation_asks_a_reauthentication_is_led_to_set_one_up_and_nothing_is_kept(): void

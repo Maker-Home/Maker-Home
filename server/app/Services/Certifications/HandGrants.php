@@ -161,18 +161,21 @@ final readonly class HandGrants implements CertificationGrants
     }
 
     /**
-     * One page of the holders.
+     * One page of the holders a caller may be shown: every holder is read, those not shown are left out,
+     * and only then is the page cut.
      *
      * @param  int  $certificationKey  The certification's row key.
      * @param  PageRequest  $page  The page asked for.
+     * @param  \Closure(list<Person>): list<Person>  $shown  Of every holder, those the page may show.
      * @return Page<Person>|Refusal
      */
     #[\Override]
-    public function holdersPage(int $certificationKey, PageRequest $page): Page|Refusal
+    public function holdersPage(int $certificationKey, PageRequest $page, \Closure $shown): Page|Refusal
     {
-        $holders = $this->counting($certificationKey)->select('certification_holdings.person_id');
+        $holders = Person::query()->whereIn('id', $this->counting($certificationKey)->select('certification_holdings.person_id'))->orderBy('id')->get()->all();
+        $kept = array_map(static fn (Person $person): int => $person->id, $shown(array_values($holders)));
         /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = Person::query()->whereIn('id', $holders)->orderBy('name')->orderBy('id');
+        $ordered = Person::query()->whereKey($kept)->orderBy('name')->orderBy('id');
 
         /** @var Page<Person>|Refusal */
         return $this->pager->page($ordered, $page);

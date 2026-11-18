@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Billing;
 
 use App\Contracts\Memberships\Memberships;
+use App\Enums\Integrations\PluginState;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Payments\PaymentsMethodEnd;
@@ -13,6 +14,7 @@ use App\Jobs\Billing\ChargeDueAccounts;
 use App\Jobs\Billing\SendBillingNotice;
 use App\Services\Billing\BillingNotices;
 use App\Services\Billing\ComingCharges;
+use App\Services\Billing\RenewalsByInvoice;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Billing\BillingSettings;
 use App\Support\Billing\CardExpiringReason;
@@ -31,7 +33,8 @@ use Tests\Support\FakeActorContext;
  * What is told ahead of a renewal (docs/design.md PAY-20, MSG-2, NTF-4): a yearly renewal coming, and a
  * saved card that runs out before a renewal, each once for that renewal however often the job runs, each
  * with its reason checked when it is sent; a monthly renewal is not told; and a saved card that has run
- * out, once, where something would still be charged to it. And the billing part's two jobs
+ * out, once, where something would still be charged to it and its plugin can still charge it, and never
+ * for a renewal by invoice. And the billing part's two jobs
  * are schedulable, on their schedules.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
@@ -127,6 +130,27 @@ final class ComingChargesTest extends BillingTestCase
         $this->assertCount(1, $sent);
         $this->assertSame($payer->id, $sent[0]['target']->recipient->person?->id);
         $this->assertSame($due, $sent[0]['target']->parameters['renewsOn']);
+    }
+
+    public function test_a_saved_card_run_out_is_not_told_for_a_renewal_by_invoice_nor_where_its_plugin_can_no_longer_charge_it(): void
+    {
+        $today = $this->billingToday();
+        $ended = CarbonImmutable::parse($today)->startOfMonth()->subMonth();
+        $due = MembershipTermDays::after($today, 20);
+        $this->settings->set(BillingSettings::CARD_EXPIRY_NOTICE_DAYS, 25);
+        $byInvoice = $this->payer(null);
+        $invoiced = $this->payments->savedMethod($byInvoice, $this->plugin, $this->fakeMethod('succeeded', (int) $ended->format('Y'), (int) $ended->format('n')));
+        $this->app->make(RenewalsByInvoice::class)->change($this->paidMembership($byInvoice, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1)), true);
+        $stopped = $this->fakePlugin();
+        $unchargeable = $this->payer(null);
+        $kept = $this->payments->savedMethod($unchargeable, $stopped, $this->fakeMethod('succeeded', (int) $ended->format('Y'), (int) $ended->format('n')));
+        $this->enable($stopped->name(), PluginState::HistoryOnly);
+        $this->paidMembership($unchargeable, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1));
+
+        $this->announce();
+
+        $this->assertSame([], array_values(array_filter($this->noticesFor([$invoiced->public_id, $kept->public_id]), static fn (array $notice): bool => $notice[0] === BillingNotices::CARD_EXPIRED)));
+        $this->assertSame([[BillingNotices::NO_SAVED_METHOD, $unchargeable->public_id, $due]], $this->noticesFor([$unchargeable->public_id]), 'Its holder is told they hold no saved method that can be charged, and only that.');
     }
 
     public function test_the_billing_jobs_are_schedulable_hourly_and_daily(): void

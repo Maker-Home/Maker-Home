@@ -6,6 +6,7 @@ namespace App\Services\Events;
 
 use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
+use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\SettingsReader;
@@ -21,6 +22,7 @@ use App\Models\Events\EventAccessTool;
 use App\Models\Events\EventAgeLine;
 use App\Models\Events\EventCategoryLink;
 use App\Models\Events\EventMeeting;
+use App\Models\People\Person;
 use App\Services\Courses\CourseCertifications;
 use App\Services\EventGround\AgeLineCheck;
 use App\Support\Api\StandardRefusals;
@@ -61,7 +63,9 @@ use Illuminate\Database\ConnectionInterface;
  * general event's own, a class's course's as it is at that moment. An event's course is named
  * when it is made and changes only while it is not published. Its facts are kept consistent with how a
  * person comes ({@see EventFacts::settled()}). A new event names no retired area, category or course; a
- * change keeps one the event names already.
+ * change keeps one the event names already. An event given a course, or another course, while anyone named
+ * on it is not on that course's list of instructors is refused, so a class's instructors are always from
+ * its course's list (CERT-11).
  *
  * What its registrations open (EVT-34) is taken when it is made: a previous event's where one is named, else
  * a class's course's usual arrangement, else what a new arrangement starts with, and a repeat takes its
@@ -101,6 +105,8 @@ final readonly class EventBook
      * @param  EventRules  $rules  What an event is and who can come, a class's from its course.
      * @param  ClassRecords  $records  Records what a class ran at when it is canceled.
      * @param  CourseCertifications  $certifications  Whether a class's course requires a certification, which takes away its guests.
+     * @param  EventInstructors  $instructors  Who is named on an event given another course.
+     * @param  CourseInstructorList  $courseInstructors  Who is on that course's list of instructors.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -114,6 +120,8 @@ final readonly class EventBook
         private EventRules $rules,
         private ClassRecords $records,
         private CourseCertifications $certifications,
+        private EventInstructors $instructors,
+        private CourseInstructorList $courseInstructors,
     ) {}
 
     /**
@@ -190,13 +198,18 @@ final readonly class EventBook
      *
      * @param  Event  $event  The event; it is given the stored values after the change.
      * @param  EventInput  $input  What changes.
+     * @param  ?\Closure(Person): bool  $mayName  Whether the caller may see a person's name, for the words of
+     *                                            a refusal that names who is not on a course's list; null to
+     *                                            name nobody.
      * @return Event|Refusal A refusal: `eventCanceled` for a canceled event; `privateNotPublished` for a
      *                       published event made private; `courseFixed` for a published event, or a class
-     *                       that keeps what it ran at, given another course; and those of {@see create()} for its facts.
+     *                       that keeps what it ran at, given another course; `notCourseInstructor` naming
+     *                       `courseId` for an event given a course while a person named on it is not on that
+     *                       course's list of instructors; and those of {@see create()} for its facts.
      */
-    public function change(Event $event, EventInput $input): Event|Refusal
+    public function change(Event $event, EventInput $input, ?\Closure $mayName = null): Event|Refusal
     {
-        return $this->database->transaction(function () use ($event, $input): Event|Refusal {
+        return $this->database->transaction(function () use ($event, $input, $mayName): Event|Refusal {
             $locked = self::lock($event);
             if ($locked->canceled_at !== null) {
                 return self::canceled();
@@ -208,6 +221,10 @@ final readonly class EventBook
             $after = $this->applied($before, $input, $before, $locked);
             if ($after instanceof Refusal) {
                 return $after;
+            }
+            $notListed = $after->courseKey !== null && $after->courseKey !== $before->courseKey ? $this->notOnCourseList($locked, $after->courseKey, $mayName) : null;
+            if ($notListed !== null) {
+                return $notListed;
             }
             $changed = self::changedFields($before, $after);
             if ($changed !== []) {
@@ -222,6 +239,39 @@ final readonly class EventBook
 
             return $event;
         });
+    }
+
+    /**
+     * The refusal of an event given a course while someone named on it is not on that course's list of
+     * instructors (CERT-11, EVT-11); null where everyone named is on it. The words name each such person
+     * only where the caller may see every one of their names, and otherwise say only that one is not.
+     *
+     * @param  Event  $event  The event, locked, so nobody is named on it meanwhile.
+     * @param  int  $courseKey  The row key of the course it is given.
+     * @param  ?\Closure(Person): bool  $mayName  Whether the caller may see a person's name; null for nobody.
+     */
+    private function notOnCourseList(Event $event, int $courseKey, ?\Closure $mayName): ?Refusal
+    {
+        $named = $this->instructors->of([$event])[$event->id] ?? [];
+        if ($named === []) {
+            return null;
+        }
+        $on = $this->courseInstructors->instructorsAmong($courseKey, array_map(static fn (Person $person): int => $person->id, $named));
+        $off = array_values(array_filter($named, static fn (Person $person): bool => ! in_array($person->id, $on, true)));
+        if ($off === []) {
+            return null;
+        }
+        $course = $this->courses->byKeys([$courseKey])[$courseKey] ?? throw new \LogicException('A course given to an event is on record.');
+        $nameable = $mayName !== null && array_filter($off, static fn (Person $person): bool => ! $mayName($person)) === [];
+        $names = array_map(static fn (Person $person): string => $person->name, $off);
+        $last = array_pop($names);
+        $message = match (true) {
+            ! $nameable => "An instructor of this event is not an instructor of {$course->name}.",
+            $names === [] => "{$last} is not an instructor of {$course->name}.",
+            default => implode(', ', $names)." and {$last} are not instructors of {$course->name}.",
+        };
+
+        return new Refusal(RefusalCode::NotCourseInstructor, $message, 'A person named on the event is not on the list of instructors of the course it is given.', ['courseId' => "Every instructor of the event must be an instructor of {$course->name}."]);
     }
 
     /**

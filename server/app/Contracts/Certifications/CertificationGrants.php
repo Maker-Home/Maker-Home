@@ -81,13 +81,15 @@ interface CertificationGrants
     public function holdersAmong(int $certificationKey, array $personKeys): array;
 
     /**
-     * One page of the people who hold a certification in a state that counts today, by name.
+     * One page of the people who hold a certification in a state that counts today, by name, of those a
+     * caller may be shown: the others are left out before the page is cut.
      *
      * @param  int  $certificationKey  The certification's row key.
      * @param  PageRequest  $page  The page asked for.
+     * @param  \Closure(list<Person>): list<Person>  $shown  Of every holder, those the page may show.
      * @return Page<Person>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function holdersPage(int $certificationKey, PageRequest $page): Page|Refusal;
+    public function holdersPage(int $certificationKey, PageRequest $page, \Closure $shown): Page|Refusal;
 
     /**
      * Some certifications by their row keys, deleted or not.

@@ -81,7 +81,7 @@ Route::put('/courses/{courseId}/instructors/{personId}', [AddCourseInstructor::c
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotGrantedByHand, RefusalCode::RenewalMethodNotAllowed),
+    DeclareRefusals::using(RefusalCode::NotGrantedByHand, RefusalCode::RenewalMethodNotAllowed, RefusalCode::UnknownReference),
 ]);
 Route::delete('/courses/{courseId}/instructors/{personId}', [RemoveCourseInstructor::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsCourseManage),

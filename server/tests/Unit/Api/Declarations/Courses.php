@@ -26,7 +26,7 @@ final class Courses
             'namesPerson' => true,
             'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
-            'refusals' => ['notGrantedByHand', 'renewalMethodNotAllowed'],
+            'refusals' => ['notGrantedByHand', 'renewalMethodNotAllowed', 'unknownReference'],
         ],
         'changeCourse' => [
             'permission' => 'events.course.manage',

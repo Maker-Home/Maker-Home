@@ -63,11 +63,22 @@ final class SecondFactorsTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $page->assertSee('data-testid="setUpDue"', false)->assertSee('You have no authenticator app set up.')->assertSee('You have no passkey or security key.');
+        $page->assertSee('You teach a class. You need a second factor to take its attendance')->assertDontSee('admin role');
         $page->assertSee('data-testid="codesNeedAFactor"', false)->assertSee('Recovery codes come with a second factor. Set one up first.')->assertDontSee('Generate new recovery codes');
         $page->assertDontSee('data-testid="noRecoveryCodes"', false)->assertDontSee('recovery codes left')->assertDontSee('You have 0 recovery codes left.');
 
         $this->get('/portal/security/secondFactors')->assertSee('data-testid="noRecoveryCodes"', false)->assertSee('You have no recovery codes left.')
             ->assertDontSee('You have 0 recovery codes left.')->assertDontSee('data-testid="codesNeedAFactor"', false)->assertDontSee('data-testid="setUpDue"', false);
+    }
+
+    public function test_a_set_up_due_for_a_role_holder_names_their_admin_role(): void
+    {
+        $this->signInAsMember(permissions: ['system.role.view']);
+        $this->scriptFactors([], [], 0, true);
+
+        $page = $this->get('/portal/security/secondFactors');
+
+        $page->assertSee('data-testid="setUpDue"', false)->assertSee('You have an admin role. Your admin access starts once you set up a second factor')->assertDontSee('attendance');
     }
 
     public function test_a_read_the_api_refuses_is_the_refusal_page_in_its_words(): void

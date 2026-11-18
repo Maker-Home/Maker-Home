@@ -6,7 +6,8 @@
     to /confirm for a page. Without script it is a box at the top of the page and every way but a passkey
     works; assets/confirm.js opens it as a modal and sends Escape to Cancel, assets/sendOnce.js, which
     every page loads, switches a button off once it is pressed, and assets/passkey.js answers a passkey's
-    challenge. No field is ever drawn with a value
+    challenge. Where a set-up is due it says so, of a role to a person who holds one and of taking a class's
+    attendance to one who only teaches. No field is ever drawn with a value
     but the state and the way. Cancel drops the kept form.
 --}}
 @props(['dialog'])
@@ -50,7 +51,11 @@
             @endif
 
             @if ($dialog->setUpDue)
-                <p data-testid="setUpDue">Your role asks for a second factor, and you have none yet. Set one up, then do what you asked again.</p>
+                @if (app(\App\Services\Admin\CurrentPerson::class)->holdsRolePermission())
+                    <p data-testid="setUpDue">Your role asks for a second factor, and you have none yet. Set one up, then do what you asked again.</p>
+                @else
+                    <p data-testid="setUpDue">You need a second factor to take attendance for a class you teach, and you have none yet. Set one up, then do what you asked again.</p>
+                @endif
                 <a class="btn btn-primary" href="/portal/security/secondFactors">Set up a second factor</a>
             @else
                 @foreach ($codeWays as $way => $words)

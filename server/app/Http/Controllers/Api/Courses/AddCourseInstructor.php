@@ -18,7 +18,8 @@ use Illuminate\Http\Request;
  * teachers, by hand, and makes that certification first where the course names none yet, named
  * "Instructor: " and the course's name. The caller must be allowed to grant that certification, and to
  * define one where it is yet to be made. A person on the list already is answered as they stand, and
- * nothing changes. It asks a recent reauthentication, as any grant does.
+ * nothing changes. A retired course takes no new instructor. It asks a recent reauthentication, as any
+ * grant does.
  */
 final readonly class AddCourseInstructor
 {
@@ -35,7 +36,8 @@ final readonly class AddCourseInstructor
      * @param  Person  $personId  The person the path names.
      * @return PersonSummary|Refusal The person as the list answers them, or a refusal with code
      *                               `permissionMissing` for a caller who may not grant the certification or
-     *                               define it, `notGrantedByHand`, or `renewalMethodNotAllowed`.
+     *                               define it, `notGrantedByHand`, `renewalMethodNotAllowed`, or
+     *                               `unknownReference` naming `courseId` for a retired course.
      */
     public function __invoke(Request $request, Course $courseId, Person $personId): PersonSummary|Refusal
     {

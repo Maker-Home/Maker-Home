@@ -191,6 +191,21 @@ final class BillingReadsTest extends BillingTestCase
         $this->assertSame([], $this->noticesFor([$payer->public_id]));
     }
 
+    #[Group('slow')]
+    public function test_a_saved_card_run_out_whose_renewal_is_held_is_told_nothing(): void
+    {
+        $today = $this->billingToday();
+        $ended = CarbonImmutable::parse($today)->startOfMonth()->subMonth();
+        $payer = $this->payer(null);
+        $method = $this->payments->savedMethod($payer, $this->plugin, $this->fakeMethod('succeeded', (int) $ended->format('Y'), (int) $ended->format('n')));
+        [, , $heldOn] = $this->heldByLegacySubscription($payer, $today);
+        $this->settings->set(BillingSettings::CARD_EXPIRY_NOTICE_DAYS, (int) CarbonImmutable::parse($today)->diffInDays(CarbonImmutable::parse($heldOn)) + 5);
+
+        $this->announce();
+
+        $this->assertSame([], $this->noticesFor([$method->public_id]));
+    }
+
     /**
      * A membership of a payer that a subscription at the payment company paid the term of, so the next
      * renewal is held, with the day that renewal falls due.

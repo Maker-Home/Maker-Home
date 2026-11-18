@@ -36,6 +36,7 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipInvitation;
 use App\Models\People\Household;
@@ -584,18 +585,27 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      * The records of a list the caller holds the permission for, by a live role or a key's grant for every
      * record, or through the relationship `instructor` with the roles' powers live, as {@see forRecord()}
      * answers each of them there. No holding is stamped, since showing whether an action is offered is no
-     * use of a role (PRM-8), and who teaches the records is asked once for the list.
+     * use of a role (PRM-8), and who teaches the records is asked once for the list. It answers for events
+     * alone: it asks neither a limited holding nor what a record tells of a person, which an event needs
+     * neither of, so a record of another type is a fault of the code.
      *
      * @template TRecord of InstructedRecord
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
-     * @param  list<TRecord>  $records  The records.
+     * @param  list<TRecord>  $records  The records, each an event.
      * @return list<TRecord>
+     *
+     * @throws \LogicException When a record is not an event.
      */
     #[\Override]
     public function offered(Caller $caller, Permission $permission, array $records): array
     {
+        foreach ($records as $record) {
+            if (! $record instanceof Event) {
+                throw new \LogicException('Whether an action is offered is answered for events alone, never for a '.$record::class.'.');
+            }
+        }
         if ($records === []) {
             return [];
         }

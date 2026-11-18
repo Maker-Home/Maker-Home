@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Courses;
 
 use App\Contracts\Certifications\CertificationGrants;
-use App\Models\Certifications\Certification;
+use App\Enums\Catalogue\RefusalCode;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
@@ -25,8 +25,8 @@ use Illuminate\Database\ConnectionInterface;
  * The certification is made with the first instructor added, named "Instructor: " and the course's name,
  * and is an ordinary certification from then on. The course's row is taken for update before it is read,
  * so two additions at once take turns and the certification is made once. A person taken off the list
- * stays on the classes they are named on. Who is on the list is answered to the events part by
- * {@see CourseInstructorCheck}.
+ * stays on the classes they are named on. A retired course takes nobody new, and a person is still taken
+ * off it. Who is on the list is answered to the events part by {@see CourseInstructorCheck}.
  */
 final readonly class CourseInstructors
 {
@@ -49,19 +49,21 @@ final readonly class CourseInstructors
     ) {}
 
     /**
-     * One page of a course's instructors, by name.
+     * One page of a course's instructors, by name, of those a caller may be shown: the others are left
+     * out before the page is cut, so neither a count nor an empty page tells of them.
      *
      * @param  Course  $course  The course.
      * @param  PageRequest  $page  The page asked for.
+     * @param  \Closure(list<Person>): list<Person>  $shown  Of every instructor, those the page may show.
      * @return Page<Person>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(Course $course, PageRequest $page): Page|Refusal
+    public function page(Course $course, PageRequest $page, \Closure $shown): Page|Refusal
     {
         if ($course->instructor_certification_id === null) {
             return $page->cursor === null ? new Page([], null) : StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
         }
 
-        return $this->grants->holdersPage($course->instructor_certification_id, $page);
+        return $this->grants->holdersPage($course->instructor_certification_id, $page, $shown);
     }
 
     /**
@@ -73,14 +75,18 @@ final readonly class CourseInstructors
      * @param  Course  $course  The course; it is given the certification it names after the addition.
      * @param  Person  $person  Who is added.
      * @return true|Refusal A refusal with code `permissionMissing` or `secondFactorNeeded` for a caller who
-     *                      may not grant it or define it; `notFound` where the certification it names is
-     *                      deleted, as for a retired course; or what the grant refuses:
+     *                      may not grant it or define it; `unknownReference` naming `courseId` for a
+     *                      retired course; `notFound` where the certification it names is deleted; or
+     *                      what the grant refuses:
      *                      `notGrantedByHand` or `renewalMethodNotAllowed`.
      */
     public function add(?Caller $caller, Course $course, Person $person): true|Refusal
     {
         return $this->database->transaction(function () use ($caller, $course, $person): true|Refusal {
             $locked = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
+            if ($locked->retired_at !== null) {
+                return new Refusal(RefusalCode::UnknownReference, 'That names nothing on record that is in use.', 'courseId names a retired course, which takes no new instructor.', ['courseId' => 'No course in use has that id.']);
+            }
             $certification = $locked->instructor_certification_id === null ? null : $this->grants->inUseForUpdate($locked->instructor_certification_id);
             if ($locked->instructor_certification_id !== null && $certification === null) {
                 return StandardRefusals::notFound();
@@ -127,30 +133,5 @@ final readonly class CourseInstructors
 
             return $revoked ? true : StandardRefusals::notFound();
         });
-    }
-
-    /**
-     * The certification each of some courses names for its teachers, in one statement.
-     *
-     * @param  list<Course>  $courses  The courses.
-     * @return array<int, Certification> By the course's row key; a course that names none is left out.
-     */
-    public function certificationsOf(array $courses): array
-    {
-        $keys = [];
-        foreach ($courses as $course) {
-            if ($course->instructor_certification_id !== null) {
-                $keys[$course->id] = $course->instructor_certification_id;
-            }
-        }
-        $found = $this->grants->byKeys(array_values($keys));
-        $named = [];
-        foreach ($keys as $courseKey => $certificationKey) {
-            if (isset($found[$certificationKey])) {
-                $named[$courseKey] = $found[$certificationKey];
-            }
-        }
-
-        return $named;
     }
 }

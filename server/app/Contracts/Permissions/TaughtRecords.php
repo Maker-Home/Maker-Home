@@ -19,14 +19,16 @@ interface TaughtRecords
      * The records the caller holds the permission for, by a live role or a key's grant for every record,
      * or through the relationship `instructor` with their second factor live. Asking is no use of a role,
      * so no holding is stamped, and who teaches the records is found once for the list, never once for
-     * each.
+     * each. It is for events alone, and a record of another type is refused as a fault of the code.
      *
      * @template TRecord of InstructedRecord
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
-     * @param  list<TRecord>  $records  The records.
+     * @param  list<TRecord>  $records  The records, each an event.
      * @return list<TRecord> Those held, in the list's order.
+     *
+     * @throws \LogicException When a record is not an event.
      */
     public function offered(Caller $caller, Permission $permission, array $records): array;
 }

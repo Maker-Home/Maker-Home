@@ -89,8 +89,8 @@ final readonly class Certifications
      * @return Certification|Refusal The certification as it now stands, or a refusal with code `notFound`
      *                               for one deleted, `malformed` naming `courseId` for a course that
      *                               requires it before registering, which never also grants it (CERT-5), or
-     *                               `certificationInUse` naming `courseId` or `refresherCourseId` for a
-     *                               course other than the one that names it for its teachers (CERT-11).
+     *                               `certificationInUse` naming `courseId` or `refresherCourseId` for any
+     *                               course, while a course names it for its teachers (CERT-11).
      */
     public function change(Certification $certification, CertificationChange $change): Certification|Refusal
     {
@@ -114,7 +114,7 @@ final readonly class Certifications
             }
             $teachers = $this->teachersCourseOf($locked->id);
             foreach (['courseId' => $change->changesCourse ? $change->course : null, 'refresherCourseId' => $change->changesRefresherCourse ? $change->refresherCourse : null] as $field => $named) {
-                if ($teachers !== null && $named !== null && $named->id !== $teachers) {
+                if ($teachers !== null && $named !== null) {
                     return self::forTeachers($field);
                 }
             }
@@ -146,8 +146,8 @@ final readonly class Certifications
      * One a tool or an area that is not retired still requires is refused, as the decider counts it, and so
      * is one a course not retired requires before registering: setting what they require takes the
      * certification for update too, so the two take turns (CERT-2, CERT-5). One a course only grants or
-     * refreshes is deleted and keeps its courses. One a course not retired names for its teachers is
-     * refused, since the course's instructors are its holders (CERT-11). The caller has its actor set.
+     * refreshes is deleted and keeps its courses. One a course names for its teachers, retired or not,
+     * is refused, since the course's instructors are its holders (CERT-11). The caller has its actor set.
      *
      * @param  Certification  $certification  The certification the path named.
      * @return Certification|Refusal The certification as it now stands, or a refusal with code
@@ -286,30 +286,30 @@ final readonly class Certifications
     }
 
     /**
-     * The course not retired that names a certification for its teachers (CERT-11); null for none.
+     * The course that names a certification for its teachers, retired or not (CERT-11); null for none.
      *
      * @param  int  $key  The certification's row key.
      * @return ?int The course's row key.
      */
     public function teachersCourseOf(int $key): ?int
     {
-        $course = Course::query()->where('instructor_certification_id', $key)->whereNull('retired_at')->value('id');
+        $course = Course::query()->where('instructor_certification_id', $key)->value('id');
 
         return $course === null ? null : (int) $course;
     }
 
     /**
      * The refusal of a change that would delete a certification a course names for its teachers, or have
-     * another course name it.
+     * a course grant, refresh or require it.
      *
-     * @param  ?string  $field  The field that named another course; null for a deletion.
+     * @param  ?string  $field  The field that named a course; null for a deletion.
      */
     public static function forTeachers(?string $field = null): Refusal
     {
         return new Refusal(
             RefusalCode::CertificationInUse,
-            $field === null ? 'A course asks this certification of its instructors, so it cannot be deleted.' : 'A course asks this certification of its instructors, so no other course can use it.',
-            $field === null ? 'A course not retired names the certification for its teachers.' : "{$field} names a course other than the one that names the certification for its teachers.",
+            $field === null ? 'A course asks this certification of its instructors, so it cannot be deleted.' : 'A course asks this certification of its instructors, so no course can grant, refresh or require it.',
+            $field === null ? 'A course names the certification for its teachers.' : "{$field} names a course while a course names the certification for its teachers.",
             $field === null ? [] : [$field => 'Its instructors hold it. Choose another certification for this course.'],
         );
     }

@@ -163,7 +163,7 @@ final readonly class CourseCertifications
      *                                           found, deleted or not the caller's to reach; `malformed`
      *                                           naming the field where the course would require one it
      *                                           grants, or more than eight; `certificationInUse` naming the
-     *                                           field for one another course names for its teachers.
+     *                                           field for one a course, this one or another, names for its teachers.
      */
     public function choose(Caller $caller, ?Course $course, ?array $grantedIds, ?array $requiredIds): CourseCertificationChoice|Refusal
     {
@@ -187,7 +187,7 @@ final readonly class CourseCertifications
             if ($named instanceof Refusal) {
                 return $named;
             }
-            $teachers = $this->teachersOfAnother($course, $named, self::GRANTED);
+            $teachers = $this->forTeachers($named, self::GRANTED);
             if ($teachers instanceof Refusal) {
                 return $teachers;
             }
@@ -202,7 +202,7 @@ final readonly class CourseCertifications
             if ($named instanceof Refusal) {
                 return $named;
             }
-            $teachers = $this->teachersOfAnother($course, $named, self::REQUIRED);
+            $teachers = $this->forTeachers($named, self::REQUIRED);
             if ($teachers instanceof Refusal) {
                 return $teachers;
             }
@@ -221,12 +221,12 @@ final readonly class CourseCertifications
     }
 
     /**
-     * The three lists of some courses, each of the certifications the caller may see and not deleted, by
-     * name, in a fixed number of statements.
+     * The three lists of some courses, and the certification each names for its teachers, each of the
+     * certifications the caller may see and not deleted, by name, in a fixed number of statements.
      *
      * @param  list<Course>  $courses  The courses.
      * @param  Caller  $caller  Who is calling.
-     * @return array<int, array{granted: list<Certification>, refreshed: list<Certification>, required: list<Certification>}> By the course's row key.
+     * @return array<int, array{granted: list<Certification>, refreshed: list<Certification>, required: list<Certification>, teachers: ?Certification}> By the course's row key; `teachers` is null where the course names none, or names one deleted or the caller may not see.
      */
     public function listsOf(array $courses, Caller $caller): array
     {
@@ -234,10 +234,17 @@ final readonly class CourseCertifications
         $granted = [];
         $refreshed = [];
         $requiredOf = [];
+        $teachers = [];
+        foreach ($courses as $course) {
+            if ($course->instructor_certification_id !== null) {
+                $teachers[$course->id] = $course->instructor_certification_id;
+            }
+        }
+        $teachersOf = [];
         if ($keys !== []) {
             $required = $this->requiredRows($keys);
-            $query = Certification::query()->whereNull('retired_at')->where(static function (Builder $named) use ($keys, $required): void {
-                $named->whereIn('course_id', $keys)->orWhereIn('refresher_course_id', $keys)->orWhereIn('id', array_values(array_unique(array_merge([], ...array_values($required)))));
+            $query = Certification::query()->whereNull('retired_at')->where(static function (Builder $named) use ($keys, $required, $teachers): void {
+                $named->whereIn('course_id', $keys)->orWhereIn('refresher_course_id', $keys)->orWhereIn('id', array_values(array_unique([...array_merge([], ...array_values($required)), ...array_values($teachers)])));
             });
             $reach = $this->limits->reach($caller, Permission::CertificationsCertificationView);
             if ($reach !== null) {
@@ -255,11 +262,14 @@ final readonly class CourseCertifications
                         $requiredOf[$courseKey][] = $certification;
                     }
                 }
+                foreach (array_keys($teachers, $certification->id, true) as $courseKey) {
+                    $teachersOf[$courseKey] = $certification;
+                }
             }
         }
         $lists = [];
         foreach ($keys as $key) {
-            $lists[$key] = ['granted' => $granted[$key] ?? [], 'refreshed' => $refreshed[$key] ?? [], 'required' => $requiredOf[$key] ?? []];
+            $lists[$key] = ['granted' => $granted[$key] ?? [], 'refreshed' => $refreshed[$key] ?? [], 'required' => $requiredOf[$key] ?? [], 'teachers' => $teachersOf[$key] ?? null];
         }
 
         return $lists;
@@ -381,18 +391,17 @@ final readonly class CourseCertifications
     }
 
     /**
-     * The refusal of a list that names a certification another course names for its teachers (CERT-11);
-     * null where it names none.
+     * The refusal of a list that names a certification a course names for its teachers, this course
+     * among them, retired or not (CERT-11): a course never grants, refreshes or requires the certification
+     * its own teachers or another course's hold. Null where it names none.
      *
-     * @param  ?Course  $course  The course as it stands; null for one being made.
      * @param  list<int>  $keys  The row keys named.
      * @param  string  $field  The field that named them.
      */
-    private function teachersOfAnother(?Course $course, array $keys, string $field): ?Refusal
+    private function forTeachers(array $keys, string $field): ?Refusal
     {
         foreach ($keys as $key) {
-            $teachers = $this->certifications->teachersCourseOf($key);
-            if ($teachers !== null && $teachers !== $course?->id) {
+            if ($this->certifications->teachersCourseOf($key) !== null) {
                 return Certifications::forTeachers($field);
             }
         }

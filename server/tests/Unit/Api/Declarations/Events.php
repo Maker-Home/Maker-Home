@@ -35,7 +35,7 @@ final class Events
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => ['ageBandUnknown', 'courseFixed', 'currencyRefused', 'eventCanceled', 'guestsNotAllowed', 'privateNotPublished', 'setOnTheCourse', 'unknownReference'],
+            'refusals' => ['ageBandUnknown', 'courseFixed', 'currencyRefused', 'eventCanceled', 'guestsNotAllowed', 'notCourseInstructor', 'privateNotPublished', 'setOnTheCourse', 'unknownReference'],
         ],
         'createEvent' => [
             'permission' => 'events.event.manage',

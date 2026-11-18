@@ -219,8 +219,9 @@ final readonly class ChannelChoice
         if ($person === null || $entry->everywhere || $recipient->email !== null) {
             $channels = match (true) {
                 $person === null => $step,
-                // Every channel of the notice, in a step of a sequence too, but a text only in a step that names it (NTF-4, D94).
-                $entry->everywhere => array_values(array_filter($entry->channels, static fn (Channel $channel): bool => $channel !== Channel::Text || $inStep(Channel::Text))),
+                // Every channel of the notice, in a step of a sequence too, but a text only in a step that names it,
+                // and never outside a sequence, as an admin's reminder is sent (NTF-4, NTF-9, D94).
+                $entry->everywhere => array_values(array_filter($entry->channels, static fn (Channel $channel): bool => $channel !== Channel::Text || ($named !== null && $inStep(Channel::Text)))),
                 default => array_values(array_filter([Channel::Email], $inStep)),
             };
             $channels = array_values(array_filter($channels, $works));

@@ -18,7 +18,8 @@ use App\Support\Refusal;
  * List a course's instructors (docs/design.md CERT-11): the people who hold the certification the course
  * names for its teachers, current or due for renewal, by name, a page at a time. One whose holding has
  * expired, lapsed or been revoked is on it no more. The Instructors card of the course's admin page reads
- * it. A person whose name the caller may not see is on no page (R129).
+ * it. A person whose name the caller may not see is on no page, and is left out before the page is cut,
+ * so neither a count nor an empty page tells of them (R129).
  */
 final readonly class ListCourseInstructors
 {
@@ -40,11 +41,12 @@ final readonly class ListCourseInstructors
      */
     public function __invoke(PagedListRequest $request, Course $courseId): Page|Refusal
     {
-        $page = $this->instructors->page($courseId, $request->page());
+        $caller = Caller::of($request);
+        $page = $this->instructors->page($courseId, $request->page(), fn (array $people): array => $this->views->nameable($people, $caller));
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        return new Page(array_map(static fn (Person $person): PersonSummary => PersonSummary::of($person), $this->views->nameable($page->items, Caller::of($request))), $page->nextCursor);
+        return new Page(array_map(static fn (Person $person): PersonSummary => PersonSummary::of($person), $page->items), $page->nextCursor);
     }
 }

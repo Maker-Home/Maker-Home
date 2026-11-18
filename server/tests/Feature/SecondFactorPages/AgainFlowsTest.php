@@ -20,6 +20,7 @@ use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Http\Request;
+use Tests\Support\Events\ClassTaught;
 
 /**
  * The second factor given again, the one flow of the server's step page and of a first-party frontend's
@@ -81,6 +82,17 @@ final class AgainFlowsTest extends FlowsTestCase
         $this->assertFalse($nothing->given);
         $this->assertNull($nothing->refusal);
         $this->assertNull($nothing->next);
+        $this->assertSame(SecondFactorAgainState::SetUpDue, $due->state);
+        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $due->next);
+    }
+
+    public function test_a_person_who_teaches_a_class_and_holds_no_role_with_no_second_factor_is_told_a_set_up_is_due(): void
+    {
+        $signedIn = $this->browserSignedIn();
+        $this->app->make(ClassTaught::class)->by($signedIn['person']);
+
+        $due = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->begin($request));
+
         $this->assertSame(SecondFactorAgainState::SetUpDue, $due->state);
         $this->assertSame(SecondFactorPagesAddresses::FACTORS, $due->next);
     }

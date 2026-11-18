@@ -1,7 +1,8 @@
 {{--
     A person's own second factors (App\Http\Controllers\Portal\SecondFactors\ShowSecondFactors), under the
     tab How you sign in. The page leads with its two actions, adding an authenticator app and adding a
-    passkey or security key. Under them: whether a set-up is due, their authenticator apps, each with a
+    passkey or security key. Under them: whether a set-up is due, said of an admin role to a person who
+    holds one and of taking a class's attendance to one who only teaches, their authenticator apps, each with a
     button that removes it, their passkeys and security keys by name with the way to their own page, and
     their recovery codes, counted, with the button that makes new ones once they have a second factor.
     Each of those presses may ask the person to confirm it is them. Continue is drawn only while a sign-in
@@ -33,7 +34,11 @@
             <x-refusal :refusal="$faults->refusalFor($addForm)" />
         @endif
         @if ($factors->setUpDue)
-            <div class="alert alert-warning" role="status" data-testid="setUpDue">You have an admin role. Your admin access starts once you set up a second factor: add an authenticator app here, or a passkey or security key.</div>
+            @if (app(\App\Services\Admin\CurrentPerson::class)->holdsRolePermission())
+                <div class="alert alert-warning" role="status" data-testid="setUpDue">You have an admin role. Your admin access starts once you set up a second factor: add an authenticator app here, or a passkey or security key.</div>
+            @else
+                <div class="alert alert-warning" role="status" data-testid="setUpDue">You teach a class. You need a second factor to take its attendance: add an authenticator app here, or a passkey or security key.</div>
+            @endif
         @endif
         <x-grid>
             <x-card title="Authenticator apps" id="appsTitle" testid="authenticators" flush>

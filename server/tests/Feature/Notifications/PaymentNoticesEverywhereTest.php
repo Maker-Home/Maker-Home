@@ -38,9 +38,10 @@ use Tests\Support\Notifications\ScriptedSequenceReceivers;
  * NTF-4, PAY-20, PAY-23, MSG-6): a payment that failed, each notice of its recovery to the payer; a saved
  * card about to expire; a saved card that has expired; and a dispute. Each goes on every channel the person
  * has whatever they chose, and on the one they have where they have one; an address listed for a complaint
- * is not sent them, though it is still sent a security notice; a receipt still goes by the person's choice
- * alone; and a step of a case's sequence that names email alone goes on every channel too, checking first
- * that its reason still holds. The reason of each is answered by the test, so what is decided here is the
+ * is not sent them, though it is still sent a security notice, and their other channels still are; one
+ * sent outside a sequence, as an admin's reminder is, sends no text; a receipt still goes by the person's
+ * choice alone; and a step of a case's sequence that names email alone goes on every channel too, checking
+ * first that its reason still holds. The reason of each is answered by the test, so what is decided here is the
  * channels alone.
  */
 final class PaymentNoticesEverywhereTest extends NotificationChoicesTestCase
@@ -117,6 +118,33 @@ final class PaymentNoticesEverywhereTest extends NotificationChoicesTestCase
 
         // A reset is told to every system admin as well, so the person's own notice is looked for among what was carried.
         $this->assertContains(['email', $this->emailOf($person)], $this->carried(), 'A security notice that goes everywhere still does.');
+    }
+
+    #[DataProvider('paymentNotices')]
+    public function test_an_address_listed_for_a_complaint_is_left_out_and_the_person_s_other_channels_are_still_sent_it(string $key): void
+    {
+        $this->transport();
+        $chat = $this->transport(['carriesChat']);
+        $person = $this->knownPerson();
+        $account = $this->tieChat($person, $chat);
+        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($this->emailOf($person), NotWorkingReason::Complained, null)));
+
+        $this->send($key, $person);
+
+        $this->assertSame([['chat', $account]], $this->carried());
+    }
+
+    public function test_a_notice_sent_outside_a_sequence_as_an_admin_s_reminder_is_goes_on_every_other_channel_and_sends_no_text(): void
+    {
+        $plugin = $this->transport(['carriesEmail', 'carriesChat', 'carriesText']);
+        $person = $this->knownPerson();
+        $account = $this->tieChat($person, $plugin);
+        $this->consent($person, $this->phone($person));
+        $this->preferences->channels[RecoveryNotices::PAYMENT_PROBLEM] = [Channel::Email];
+
+        $this->send(RecoveryNotices::PAYMENT_PROBLEM, $person);
+
+        $this->assertSame([['email', $this->emailOf($person)], ['chat', $account]], $this->carried());
     }
 
     public function test_a_receipt_still_goes_by_the_person_s_choice_alone(): void

@@ -8,6 +8,7 @@ use App\Contracts\Permissions\SystemAdmins;
 use App\Services\SecondFactor\WrongAnswers;
 use App\Support\SecondFactor\SecondFactorSettings;
 use App\Support\SecondFactorPages\SecondPress;
+use Tests\Support\Events\ClassTaught;
 
 /**
  * The second factor given again on a first-party frontend (docs/design.md SEC-21, SEC-2, R127, R128,
@@ -116,6 +117,15 @@ final class SecondFactorAgainTest extends AgainTestCase
     {
         $person = $this->people->withSignIn();
         $this->app->make(SystemAdmins::class)->make($person);
+        $browser = $this->signedInAs($person, secondFactor: false);
+
+        $this->begin($browser)->assertStatus(200)->assertExactJson(['state' => 'setUpDue', 'ways' => [], 'passkeyOptions' => null, 'elsewhere' => false]);
+    }
+
+    public function test_a_person_who_teaches_a_class_and_holds_no_role_with_no_second_factor_is_told_a_set_up_is_due(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->app->make(ClassTaught::class)->by($person);
         $browser = $this->signedInAs($person, secondFactor: false);
 
         $this->begin($browser)->assertStatus(200)->assertExactJson(['state' => 'setUpDue', 'ways' => [], 'passkeyOptions' => null, 'elsewhere' => false]);

@@ -30,7 +30,8 @@ use Illuminate\Database\ConnectionInterface;
  * a setting's days is told to its payer, since the amount is large and long forgotten; a saved card that
  * runs out before a renewal within a setting's days is announced as `paymentMethod.expiring` and told to
  * its holder; a saved card whose last month has ended is told to its holder once, where something billed
- * here would next be charged to it, and a card that nothing would charge tells nothing; and a payer who
+ * here would next be charged to it and its plugin can still charge it, and a card that nothing would
+ * charge tells nothing; and a payer who
  * holds no saved method that can be charged is told within the same days before a renewal that would be
  * charged. Only what this system bills is asked about, so a member the
  * import source bills is told nothing. A renewal held, and one that renews by invoice and so is never
@@ -127,7 +128,9 @@ final readonly class ComingCharges
 
     /**
      * Tell the holder of each saved card whose last month has ended, once for that card, of the next day
-     * something billed here would be charged to it; a card that nothing would charge tells nothing.
+     * something billed here would be charged to it; a card that nothing would charge tells nothing, and
+     * nor does one whose plugin can no longer charge it, whose holder is told they hold no saved method
+     * that can be charged in its place. Only the cards not yet told of are read.
      *
      * @param  string  $today  Today, `Y-m-d`.
      * @return int How many were announced now.
@@ -135,11 +138,16 @@ final readonly class ComingCharges
     private function expiredCards(string $today): int
     {
         [$year, $month] = array_map(intval(...), explode('-', $today));
+        $told = $this->store->table(WorkingTable::ComingChargeAnnouncements)->where('type', self::CARD_EXPIRED)
+            ->whereColumn('subject_id', 'payment_methods.public_id')
+            ->whereRaw("renews_on = (make_date(payment_methods.expiry_year, payment_methods.expiry_month, 1) + interval '1 month' - interval '1 day')::date");
         $expired = PaymentMethod::query()->whereNotNull('saved_at')->whereNull('ended_at')
             ->whereNotNull('expiry_year')->whereNotNull('expiry_month')
             ->whereRaw('expiry_year * 12 + expiry_month < ?', [$year * 12 + $month])
+            ->whereIn('person_id', $this->chargeable->holders())
+            ->whereNotExists($told)
             ->orderBy('id')->get();
-        $told = 0;
+        $announced = 0;
         foreach ($expired as $method) {
             $holder = Person::query()->whereKey($method->person_id)->first();
             $chargedOn = $holder === null ? null : $this->nextChargedDay($holder, $today, null);
@@ -147,12 +155,12 @@ final readonly class ComingCharges
                 continue;
             }
             $lastDay = self::lastDayOf($method);
-            $told += $this->once(self::CARD_EXPIRED, $method->public_id, $lastDay, function () use ($method, $chargedOn): void {
+            $announced += $this->once(self::CARD_EXPIRED, $method->public_id, $lastDay, function () use ($method, $chargedOn): void {
                 $this->jobs->dispatch(new SendBillingNotice(BillingNotices::CARD_EXPIRED, $method->public_id, $chargedOn));
             });
         }
 
-        return $told;
+        return $announced;
     }
 
     /**

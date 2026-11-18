@@ -13,10 +13,12 @@ use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\LinkMessages;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInLinks;
+use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Str;
+use Tests\Support\Events\ClassTaught;
 
 /**
  * Choosing a password from a set-up link or a reset link (docs/design.md SEC-16, SEC-20, SEC-21, OPS-31):
@@ -137,5 +139,17 @@ final class NewPasswordTest extends SignInPagesTestCase
 
         $this->assertSame('/signIn/security', $this->pathOf($set));
         $this->assertCount(1, $this->openSessionsOf($person));
+    }
+
+    public function test_a_set_up_link_of_a_person_who_teaches_a_class_goes_on_to_set_up_a_second_factor(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->app->make(ClassTaught::class)->by($person);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp);
+        $this->follow($this->browse('GET', self::linkPath($issued->address)))->assertStatus(200);
+
+        $set = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
+
+        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->pathOf($set));
     }
 }

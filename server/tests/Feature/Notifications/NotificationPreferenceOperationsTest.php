@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Notifications\Audience;
 use App\Models\Notifications\NotificationPreference;
+use App\Services\Recovery\RecoveryNotices;
 
 /**
  * What a person chose for each notification, through its operations (docs/design.md NTF-3, NTF-9, MSG-9,
@@ -35,6 +36,16 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $this->assertArrayNotHasKey($posted->key, $items, 'A post to a shared place is nobody\'s to choose.');
         $this->assertSame(self::FIELDS, array_keys($items[$optional->key]));
         $this->assertSame(['notificationKey' => $optional->key, 'channels' => ['email', 'chatDirectMessage'], 'canBeTurnedOff' => true, 'everywhere' => false, 'chosen' => false, 'wanted' => true, 'chosenChannels' => ['email', 'chatDirectMessage']], $items[$optional->key]);
+    }
+
+    public function test_a_notice_about_a_failed_payment_is_listed_as_going_everywhere(): void
+    {
+        [$person, $own] = $this->signedIn([Permission::MessagesPreferenceView], TokenScope::PersonalToken);
+
+        $items = array_column((array) $this->callOperation('GET', "/api/v1/people/{$person->public_id}/notificationPreferences?limit=200", headers: $own)->assertStatus(200)->json('items'), null, 'notificationKey');
+
+        $this->assertTrue($items[RecoveryNotices::PAYMENT_FAILED]['everywhere']);
+        $this->assertFalse($items[RecoveryNotices::PAYMENT_FAILED]['canBeTurnedOff']);
     }
 
     public function test_a_person_changes_a_choice_and_the_notice_goes_on_the_channels_chosen_in_their_order(): void

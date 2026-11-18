@@ -7,17 +7,21 @@ namespace App\Http\Controllers\Api\Events;
 use App\Http\Requests\Events\ChangeEventRequest;
 use App\Http\Resources\Events\ManagedEvent;
 use App\Models\Events\Event;
+use App\Models\People\Person;
 use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventBook;
+use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
  * Change an event's facts (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-28, EVT-29): everything but its
  * times and its place, which setEventMeetings changes. Only what is sent changes. A published event is
- * never made private, and a canceled one changes no more. A change to a published event announces
- * `event.changed` with the fields that changed.
+ * never made private, and a canceled one changes no more. A draft given a course, or another course, is
+ * refused while anyone named on it is not on that course's list of instructors (CERT-11); the refusal
+ * names them only where the caller may see each of their names (SEC-10). A change to a published event
+ * announces `event.changed` with the fields that changed.
  */
 final readonly class ChangeEvent
 {
@@ -25,11 +29,13 @@ final readonly class ChangeEvent
      * @param  EventBook  $book  The events.
      * @param  EventAnswers  $answers  The answer.
      * @param  EventAudiences  $audiences  Which price the caller would pay.
+     * @param  PersonViews  $views  Whether the caller may see the name of a person a refusal would name.
      */
     public function __construct(
         private EventBook $book,
         private EventAnswers $answers,
         private EventAudiences $audiences,
+        private PersonViews $views,
     ) {}
 
     /**
@@ -39,12 +45,13 @@ final readonly class ChangeEvent
      * @param  Event  $eventId  The event the path names.
      * @return ManagedEvent|Refusal A refusal: `eventCanceled`; `privateNotPublished` naming `audience`;
      *                              `unknownReference`, `currencyRefused`, `ageBandUnknown` or `malformed`
-     *                              naming the fact at fault.
+     *                              naming the fact at fault; `notCourseInstructor` naming `courseId`.
      */
     public function __invoke(ChangeEventRequest $request, Event $eventId): ManagedEvent|Refusal
     {
-        $event = $this->book->change($eventId, $request->facts());
+        $caller = Caller::of($request);
+        $event = $this->book->change($eventId, $request->facts(), fn (Person $person): bool => $this->views->mayName($person, $caller));
 
-        return $event instanceof Refusal ? $event : $this->answers->managed([$event], $this->audiences->viewerOf(Caller::of($request)))[0];
+        return $event instanceof Refusal ? $event : $this->answers->managed([$event], $this->audiences->viewerOf($caller))[0];
     }
 }
