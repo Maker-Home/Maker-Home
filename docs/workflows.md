@@ -794,7 +794,7 @@ The check is built for who the event is for, for age and for the certifications 
 **Needs:** EVT-12, CERT-5, PAY-19.
 
 ### W-126 An instructor asks for a class to be moved or canceled
-**Who:** an instructor of the class, and an admin who manages events. **Starts when:** the instructor cannot teach the class as it is scheduled.
+**Who:** an instructor of the class, and an admin who manages events. **Starts when:** the instructor cannot teach the class as it is scheduled, and somebody is signed up for it. While nobody is signed up, the instructor moves or cancels the class themselves from the same page, at once, and the events role is told: nothing waits for an admin.
 1. On the class's roster the instructor chooses to ask for a move or for a cancel. For a move they give the new times, another area, or both. They say why.
 2. The request waits in the events role's queue, Requests from instructors. One request of a class waits at a time, and the instructor can withdraw it.
 3. An admin who manages events opens it and sees what stands beside what is asked.
@@ -804,7 +804,7 @@ The check is built for who the event is for, for age and for the certifications 
 
 **Goes wrong:** the class is moved or canceled by an admin while a request waits (the request is withdrawn, and nothing is sent for it); the move would take away or change the time of a meeting that already has attendance (refused, and nothing is changed); two admins decide at once (one change is made, and the second is told the request is decided); the instructor's right over the class has ended (they can no longer ask).
 
-Built.
+Built, but for the instructor's own move or cancel of a class that nobody is signed up for.
 
 **Needs:** EVT-11, EVT-8, EVT-25, EVT-9, QUE-2, QUE-3.
 
@@ -888,7 +888,7 @@ The other way in, the instructor opening the room and the tools, is W-92.
 2. A check-in tablet is hardware that the hackerspace keeps for this (W-32). An instructor of the class points an idle tablet at their own class, from the class's page or the teacher card. From then until the class's window ends the tablet serves that one class, and it holds no person's sign-in. So it can be left at the door.
 3. At the tablet an attendee scans their badge or confirmation code, or types their name. The tablet finds a name only as it is typed. It never shows the roster, and shows nothing else about a person.
 4. A person who is not current in the waiver is asked to sign on the tablet or their own phone, and is then checked in. A waiver signed on the tablet names the tablet and the instructor who pointed it, and is accepted like one signed anywhere else.
-5. A person not on the roster can be added if a seat is free, paying on their own phone. When the teacher card scans the badge of a member who is not registered, it says so and offers this.
+5. A person not on the roster is added by the instructor, at any time and whether or not a seat is free, and pays on their own phone (EVT-11, R677). When the teacher card scans the badge of a member who is not registered, it says so and offers this. Not built.
 6. The tablet goes back to idle when the class's window ends, or sooner when the instructor releases it.
 
 An instructor who opens the roster page on a tablet of their own is signed in as themselves. That is the roster page of step 1, and the tablet is not hardware.
