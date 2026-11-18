@@ -1090,6 +1090,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         $what = match ($permission) {
             Permission::EventsChangeRequestMake, Permission::EventsChangeRequestView => 'ask for a change to a class you teach',
             Permission::EventsTimeEntryRecord, Permission::EventsTimeEntryView => 'record or read the times of a class you teach',
+            Permission::EventsWalkInCodeMake => 'add a walk-in to an event you teach',
             default => 'take attendance for a class you teach',
         };
 

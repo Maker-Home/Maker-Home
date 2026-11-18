@@ -69,11 +69,14 @@ use Illuminate\Database\Eloquent\Model;
  *                                           confirmed.
  * @property ?CarbonImmutable $completion_took_effect_at When its completion first took effect, so it is
  *                                                       announced once; null for one that never did.
+ * @property ?int $event_walk_in_code_id The event walk-in code a registration made with a saved method was made
+ *                                       with; null for one made otherwise, and for one a purchase made, which
+ *                                       names its code through its purchase (EVT-40).
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_registrations')]
-#[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at'])]
+#[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id'])]
 final class Registration extends Model implements AuditedRecord, InstructedRecord, RecordOfPerson
 {
     use Audited;
@@ -93,7 +96,7 @@ final class Registration extends Model implements AuditedRecord, InstructedRecor
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -116,6 +119,7 @@ final class Registration extends Model implements AuditedRecord, InstructedRecor
             'canceled_by_person_id' => AuditReference::toRecord(Person::class),
             'refund_order_id' => AuditReference::toRecord(RefundOrder::class),
             'purchase_id' => AuditReference::toRecord(Purchase::class),
+            'event_walk_in_code_id' => AuditReference::toRecord(EventWalkInCode::class),
         ];
     }
 
@@ -202,6 +206,7 @@ final class Registration extends Model implements AuditedRecord, InstructedRecor
             'completed_at' => 'immutable_datetime',
             'certification_on_its_way' => 'boolean',
             'completion_took_effect_at' => 'immutable_datetime',
+            'event_walk_in_code_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

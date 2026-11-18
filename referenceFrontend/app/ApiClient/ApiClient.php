@@ -10846,6 +10846,28 @@ final readonly class ApiClient
     }
 
     /**
+     * Read an event walk-in code.
+     *
+     * `GET /api/v1/eventWalkInCodes/{eventWalkInCodeId}`, public.
+     *
+     * @param  string  $eventWalkInCodeId  The event walk in code's id.
+     * @param  string  $secret  The secret the code was made with, which with its id is the credential: its id alone is none.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readEventWalkInCode(string $eventWalkInCodeId, string $secret): EventWalkInCode|Refusal
+    {
+        $query = [];
+        $query['secret'] = $secret;
+        $response = $this->transport->send('GET', strtr('/api/v1/eventWalkInCodes/{eventWalkInCodeId}', ['{eventWalkInCodeId}' => rawurlencode((string) $eventWalkInCodeId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventWalkInCode::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Submit a class's attendance, the last act of the teacher card, by an instructor of the class or an admin who takes attendance, from the start of its last meeting.
      *
      * `POST /api/v1/events/{eventId}/attendanceSubmission`, permission events.attendance.take.
@@ -11109,6 +11131,58 @@ final readonly class ApiClient
         }
 
         return WaitlistEntry::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List an event's walk-in codes, newest first, each with where it stands, who made it and the registration made with it once used.
+     *
+     * `GET /api/v1/events/{eventId}/walkInCodes`, permission events.roster.view.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listEventWalkInCodes(string $eventId, ?string $cursor = null, ?int $limit = null): EventWalkInCodeList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/walkInCodes', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventWalkInCodeList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Add a walk-in.
+     *
+     * `POST /api/v1/events/{eventId}/walkInCodes`, permission events.walkInCode.make.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createEventWalkInCode(string $eventId, ?string $idempotencyKey = null): EventWalkInCode|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/walkInCodes', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventWalkInCode::fromArray(Decode::asObject($response->object()));
     }
 
     /**

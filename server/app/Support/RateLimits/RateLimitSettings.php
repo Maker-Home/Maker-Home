@@ -155,14 +155,18 @@ final class RateLimitSettings
     }
 
     /**
-     * The name of a class's setting for one source in its window: a minute, or a day for a class that
-     * counts a day.
+     * The name of a class's setting for one source in its window: a minute, an hour for a class that
+     * counts an hour, or a day for a class that counts a day.
      *
      * @param  RateLimitClass  $class  The class.
      */
     public static function perSource(RateLimitClass $class): string
     {
-        return 'rateLimit'.ucfirst($class->value).($class->windowSeconds() === 86_400 ? 'PerDay' : 'PerMinute');
+        return 'rateLimit'.ucfirst($class->value).match ($class->windowSeconds()) {
+            86_400 => 'PerDay',
+            3_600 => 'PerHour',
+            default => 'PerMinute',
+        };
     }
 
     /**
@@ -240,9 +244,9 @@ final class RateLimitSettings
 
     /**
      * The calls one source may make in its class's window until the setting is changed: ten classes a
-     * day for an instructor's scheduling. The steps of signing in that
-     * check nothing are allowed several a sign-in, for the pages a person draws on the way, and for
-     * several people behind one address.
+     * day for an instructor's scheduling, and twenty event walk-in codes an hour for an instructor at the
+     * door. The steps of signing in that check nothing are allowed several a sign-in, for the pages a
+     * person draws on the way, and for several people behind one address.
      *
      * @param  RateLimitClass  $class  The class.
      */
@@ -262,6 +266,7 @@ final class RateLimitSettings
             RateLimitClass::HardwareSetUp => 10,
             RateLimitClass::ClassScheduling => 10,
             RateLimitClass::CheckIn => 120,
+            RateLimitClass::EventWalkInCode => 20,
         };
     }
 

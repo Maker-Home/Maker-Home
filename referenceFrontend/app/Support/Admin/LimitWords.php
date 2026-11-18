@@ -35,6 +35,7 @@ final readonly class LimitWords
             RateLimitClass::HardwareSetUp => 'Setting up hardware',
             RateLimitClass::ClassScheduling => 'Instructors scheduling classes',
             RateLimitClass::CheckIn => 'Checking people in at classes',
+            RateLimitClass::EventWalkInCode => 'Instructors adding walk-ins',
             null => Words::of($class),
         };
     }

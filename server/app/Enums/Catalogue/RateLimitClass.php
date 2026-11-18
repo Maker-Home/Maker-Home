@@ -88,6 +88,13 @@ enum RateLimitClass: string
     case CheckIn = 'checkIn';
 
     /**
+     * An instructor making event walk-in codes at the door (EVT-40): counted for the person, a number of
+     * codes made an hour, since each lets a person past what would stop them registering. A call that
+     * makes no code is not counted.
+     */
+    case EventWalkInCode = 'eventWalkInCode';
+
+    /**
      * What the limits of the class are counted by.
      *
      * @return list<CountedBy>
@@ -108,6 +115,7 @@ enum RateLimitClass: string
             self::AccessCheck => [CountedBy::Key, CountedBy::Target],
             self::ClassScheduling => [CountedBy::Person],
             self::CheckIn => [CountedBy::Person, CountedBy::Token],
+            self::EventWalkInCode => [CountedBy::Person],
         };
     }
 
@@ -119,7 +127,7 @@ enum RateLimitClass: string
      */
     public function countsWhatIsMade(): bool
     {
-        return $this === self::ClassScheduling;
+        return $this === self::ClassScheduling || $this === self::EventWalkInCode;
     }
 
     /**
@@ -141,6 +149,7 @@ enum RateLimitClass: string
     {
         return match ($this) {
             self::ClassScheduling => 86_400,
+            self::EventWalkInCode => 3_600,
             default => 60,
         };
     }

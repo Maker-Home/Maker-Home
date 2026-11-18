@@ -203,6 +203,7 @@ enum PermissionKey: string
     case EventsTimeEntryRecord = 'events.timeEntry.record';
     case EventsTimeEntryView = 'events.timeEntry.view';
     case MoneyTimeEntryCorrect = 'money.timeEntry.correct';
+    case EventsWalkInCodeMake = 'events.walkInCode.make';
     case SystemSearchOwn = 'system.search.own';
     case SystemSearchView = 'system.search.view';
     case SystemSearchManage = 'system.search.manage';

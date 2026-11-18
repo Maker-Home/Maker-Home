@@ -43,6 +43,8 @@ use App\Services\Registrations\ClassPassResolver;
 use App\Services\Registrations\EventPurchaseNotices;
 use App\Services\Registrations\EventPurchases;
 use App\Services\Registrations\EventPurchaseType;
+use App\Services\Registrations\EventWalkInCodePathResolver;
+use App\Services\Registrations\EventWalkInCodeReferenceHolder;
 use App\Services\Registrations\LeavingRegistrations;
 use App\Services\Registrations\MeetingAttendanceReader;
 use App\Services\Registrations\RegistrationAccessReader;
@@ -154,10 +156,12 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(CredentialResolvers::class)->add(AccessCredentialType::ClassPass, fn (): CredentialResolver => $this->app->make(ClassPassResolver::class));
         $this->app->make(PathRecords::class)->register('eventRegistrationId', fn (): PathRecordResolver => $this->app->make(RegistrationPathResolver::class));
         $this->app->make(PathRecords::class)->register('eventWaitlistEntryId', fn (): PathRecordResolver => $this->app->make(WaitlistPathResolver::class));
+        $this->app->make(PathRecords::class)->register('eventWalkInCodeId', fn (): PathRecordResolver => $this->app->make(EventWalkInCodePathResolver::class));
         foreach (['eventCheckInId', 'meetingId'] as $parameter) {
             $this->app->make(PathRecords::class)->register($parameter, fn (): PathRecordResolver => $this->app->make(CheckInPathResolver::class, ['parameter' => $parameter]));
         }
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(WaitlistReferenceHolder::class));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventWalkInCodeReferenceHolder::class));
         $this->app->make(SchedulableJobs::class)->register(OfferWaitlistSeats::class);
         $this->app->make(SchedulableJobs::class)->register(AnnounceAttendanceDue::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
@@ -182,6 +186,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $checks->add(RegistrationSettings::WAITLIST_REMINDER_SECONDS, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::WAITLIST_ENTRIES_PER_ADDRESS, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::ATTENDANCE_DUE_DAYS, SettingChecks::atLeast(1));
+        $checks->add(RegistrationSettings::WALK_IN_CODE_SECONDS, SettingChecks::atLeast(60));
         $checks->add(WaitlistSettings::MODE, WaitlistSettings::modeProblem(...));
         $checks->add(WaitlistSettings::WINDOW_MINUTES, SettingChecks::atLeast(0));
         $listeners = $this->app->make(HookListeners::class);

@@ -1446,6 +1446,16 @@ enum Permission: string
      * @see docs/design.md INS-2
      */
     case MoneyTimeEntryCorrect = 'money.timeEntry.correct';
+    // The event walk-ins part.
+
+    /**
+     * Make an event walk-in code for an event one teaches, so a person at the door registers and pays on
+     * their own phone: through the relationship `instructor` over that one event while the second factor
+     * is live, and no role gives it.
+     *
+     * @see docs/design.md EVT-40
+     */
+    case EventsWalkInCodeMake = 'events.walkInCode.make';
 
     // The search part.
 
@@ -1784,6 +1794,8 @@ enum Permission: string
             self::EventsTimeEntryRecord,
             self::EventsTimeEntryView => Area::Events,
             self::MoneyTimeEntryCorrect => Area::Money,
+            // The event walk-ins part.
+            self::EventsWalkInCodeMake => Area::Events,
             // The search part.
             self::SystemSearchOwn,
             self::SystemSearchView,
@@ -2046,6 +2058,8 @@ enum Permission: string
             self::EventsTimeEntryRecord => Level::None,
             self::EventsTimeEntryView => Level::View,
             self::MoneyTimeEntryCorrect => Level::Manage,
+            // The event walk-ins part: an instructor makes a code through the relationship alone.
+            self::EventsWalkInCodeMake => Level::None,
             // The search part.
             self::SystemSearchOwn => Level::None,
             self::SystemSearchView => Level::View,
@@ -2194,6 +2208,8 @@ enum Permission: string
             self::EventsTimeEntryRecord => [Relationship::Own, Relationship::Instructor],
             self::EventsTimeEntryView => [Relationship::Instructor],
             self::MoneyTimeEntryCorrect => [],
+            // The event walk-ins part: an instructor lets a person into an event they teach.
+            self::EventsWalkInCodeMake => [Relationship::Instructor],
 
             // The certifications part: a person sees their own holdings, and an adult of a household those
             // of its people (D142). A definition is the organization's, and nobody's own.
@@ -2317,6 +2333,8 @@ enum Permission: string
             self::EventsTimeEntryView => true,
             self::EventsTimeEntryRecord,
             self::MoneyTimeEntryCorrect => false,
+            // The event walk-ins part: a code names nobody.
+            self::EventsWalkInCodeMake => false,
 
             // The certifications part: a holding names its person; a definition names nobody.
             self::CertificationsHoldingView => true,
@@ -2662,6 +2680,8 @@ enum Permission: string
             self::EventsTimeEntryRecord,
             self::MoneyTimeEntryCorrect => true,
             self::EventsTimeEntryView => false,
+            // The event walk-ins part: letting a person in is the instructor's own call, so no key makes a code.
+            self::EventsWalkInCodeMake => true,
             // The search part: a search is one person's own, so no key searches; a key may read and order the copy.
             self::SystemSearchOwn => true,
             self::SystemSearchView,

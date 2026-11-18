@@ -30,11 +30,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $purchase_id
  * @property int $event_id
  * @property ?RegistrationAccountOutcome $address_outcome What the press that confirms the address gave; null before it.
+ * @property ?int $event_walk_in_code_id The event walk-in code it was opened with; null for one opened without (EVT-40).
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_purchases')]
-#[Fillable(['purchase_id', 'event_id', 'address_outcome'])]
+#[Fillable(['purchase_id', 'event_id', 'address_outcome', 'event_walk_in_code_id'])]
 final class EventPurchase extends Model implements AuditedRecord
 {
     use Audited;
@@ -54,6 +55,7 @@ final class EventPurchase extends Model implements AuditedRecord
             'purchase_id' => AuditClass::Ordinary,
             'event_id' => AuditClass::Ordinary,
             'address_outcome' => AuditClass::Ordinary,
+            'event_walk_in_code_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -70,6 +72,7 @@ final class EventPurchase extends Model implements AuditedRecord
         return [
             'purchase_id' => AuditReference::toRecord(Purchase::class),
             'event_id' => AuditReference::toRecord(Event::class),
+            'event_walk_in_code_id' => AuditReference::toRecord(EventWalkInCode::class),
         ];
     }
 
@@ -85,6 +88,7 @@ final class EventPurchase extends Model implements AuditedRecord
             'purchase_id' => 'integer',
             'event_id' => 'integer',
             'address_outcome' => RegistrationAccountOutcome::class,
+            'event_walk_in_code_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

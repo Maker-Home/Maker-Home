@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Registrations;
+
+use App\Contracts\People\PersonRecords;
+use App\Http\Resources\Registrations\EventWalkInCode;
+use App\Models\Events\Event;
+use App\Services\Registrations\EventWalkInCodeAnswers;
+use App\Services\Registrations\EventWalkInCodes;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
+use Illuminate\Http\Request;
+
+/**
+ * Add a walk-in: make an event walk-in code for an event one teaches (docs/design.md EVT-40), good for one
+ * seat until it runs out, which a person at the door scans to register and pay on their own phone. The
+ * answer carries the code's secret, this once. A new press ends the caller's earlier code for the event
+ * that nobody used.
+ */
+final readonly class CreateEventWalkInCode
+{
+    /**
+     * @param  EventWalkInCodes  $codes  Makes the code.
+     * @param  EventWalkInCodeAnswers  $answers  The answer.
+     * @param  PersonRecords  $people  Who presses.
+     */
+    public function __construct(
+        private EventWalkInCodes $codes,
+        private EventWalkInCodeAnswers $answers,
+        private PersonRecords $people,
+    ) {}
+
+    /**
+     * Make it.
+     *
+     * @param  Request  $request  The call, which carries nothing.
+     * @param  Event  $eventId  The event the path names.
+     * @return EventWalkInCode|Refusal A refusal: `eventCanceled`; `registrationNotHere` for an event that
+     *                                 is private or not registered for here; `attendanceSubmitted`.
+     */
+    public function __invoke(Request $request, Event $eventId): EventWalkInCode|Refusal
+    {
+        $signedIn = Caller::of($request)->signedInPersonId();
+        $by = $signedIn === null ? null : $this->people->find($signedIn->value);
+        if ($by === null) {
+            return StandardRefusals::notFound();
+        }
+        $made = $this->codes->make($eventId, $by);
+
+        return $made instanceof Refusal ? $made : $this->answers->one($made->code, $made->secret);
+    }
+}

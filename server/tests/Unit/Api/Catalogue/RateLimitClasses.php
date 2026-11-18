@@ -25,5 +25,6 @@ final class RateLimitClasses
         'hardwareSetUp' => ['address'],
         'classScheduling' => ['person'],
         'checkIn' => ['person', 'token'],
+        'eventWalkInCode' => ['person'],
     ];
 }

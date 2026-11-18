@@ -6,8 +6,8 @@
  * holds of seats an admin sees and lets go, a person's own registrations, the press that proves a
  * registration's address, who is registered for an event, and taking a class's attendance: checking
  * people in, marking no-shows and who completed, the ID check step with the orientation photo (CERT-15),
- * and submitting it (EVT-9, EVT-10). Loaded under /api/v1
- * in the api group.
+ * and submitting it (EVT-9, EVT-10); and the event walk-in codes an instructor makes to let a person in at
+ * the door (EVT-40). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -25,18 +25,21 @@ use App\Http\Controllers\Api\Registrations\CheckInRegistration;
 use App\Http\Controllers\Api\Registrations\ClearRegistrationCompletion;
 use App\Http\Controllers\Api\Registrations\ClearRegistrationNoShow;
 use App\Http\Controllers\Api\Registrations\ConfirmRegistrationAddress;
+use App\Http\Controllers\Api\Registrations\CreateEventWalkInCode;
 use App\Http\Controllers\Api\Registrations\JoinEventWaitlist;
 use App\Http\Controllers\Api\Registrations\LeaveEventWaitlist;
 use App\Http\Controllers\Api\Registrations\ListEventCheckIns;
 use App\Http\Controllers\Api\Registrations\ListEventPurchases;
 use App\Http\Controllers\Api\Registrations\ListEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ListEventWaitlistEntries;
+use App\Http\Controllers\Api\Registrations\ListEventWalkInCodes;
 use App\Http\Controllers\Api\Registrations\ListPersonEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ListPersonEventWaitlistEntries;
 use App\Http\Controllers\Api\Registrations\MarkRegistrationNoShow;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistration;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistrationPhoto;
 use App\Http\Controllers\Api\Registrations\ReadEventWaitlistEntry;
+use App\Http\Controllers\Api\Registrations\ReadEventWalkInCode;
 use App\Http\Controllers\Api\Registrations\RecordRegistrationIdentityCheck;
 use App\Http\Controllers\Api\Registrations\RegisterForEvent;
 use App\Http\Controllers\Api\Registrations\RegisterPersonForEvent;
@@ -298,4 +301,30 @@ Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::cl
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::LastMeetingNotStarted),
     KeepIdempotency::class,
+]);
+// An event walk-in code: an instructor of the event makes one, through the relationship alone while their
+// second factor is live, counted a code made and never a refused call (EVT-40).
+Route::post('/events/{eventId}/walkInCodes', [CreateEventWalkInCode::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsWalkInCodeMake),
+    RateLimit::using(RateLimitClass::EventWalkInCode),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::RegistrationNotHere, RefusalCode::AttendanceSubmitted),
+    // A press sent twice with one key makes one code, and the secret the first answer gave stands (API-4).
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+// An event's codes, to its instructors and an admin who reads its roster.
+Route::get('/events/{eventId}/walkInCodes', [ListEventWalkInCodes::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRosterView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// Anyone who holds a code reads it with its secret; a wrong secret is counted as a refused credential.
+Route::get('/eventWalkInCodes/{eventWalkInCodeId}', [ReadEventWalkInCode::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
 ]);

@@ -14,7 +14,7 @@ use App\Support\SettingDeclaration;
  * its purchase is paid, how many free seats at one event one caller's address is given in a day, and, for
  * buyers not signed in, how many seats one address holds at one event at a time and how many of its holds
  * there may lapse in a day with no checkout begun. How many days after an event's last meeting ends its
- * attendance is due (EVT-24).
+ * attendance is due (EVT-24). How long an event walk-in code is good for (EVT-40).
  */
 final readonly class RegistrationSettings
 {
@@ -44,6 +44,12 @@ final readonly class RegistrationSettings
 
     /** How many places not ended one caller's address holds on one event's waitlist (SEC-13). */
     public const string WAITLIST_ENTRIES_PER_ADDRESS = 'eventWaitlistEntriesPerAddress';
+
+    /** How many seconds an event walk-in code is good for once made (EVT-40). */
+    public const string WALK_IN_CODE_SECONDS = 'eventWalkInCodeSeconds';
+
+    /** The default seconds an event walk-in code is good for: ten minutes. */
+    public const int DEFAULT_WALK_IN_CODE_SECONDS = 600;
 
     /** How many days after an event's last meeting ends its attendance is due, 1 at least (EVT-24). */
     public const string ATTENDANCE_DUE_DAYS = 'eventAttendanceDueDays';
@@ -81,6 +87,7 @@ final readonly class RegistrationSettings
             new SettingDeclaration(self::WAITLIST_REMINDER_SECONDS, SettingType::Integer, 7_200),
             new SettingDeclaration(self::WAITLIST_ENTRIES_PER_ADDRESS, SettingType::Integer, 2),
             new SettingDeclaration(self::ATTENDANCE_DUE_DAYS, SettingType::Integer, self::DEFAULT_ATTENDANCE_DUE_DAYS),
+            new SettingDeclaration(self::WALK_IN_CODE_SECONDS, SettingType::Integer, self::DEFAULT_WALK_IN_CODE_SECONDS),
         ];
     }
 }
