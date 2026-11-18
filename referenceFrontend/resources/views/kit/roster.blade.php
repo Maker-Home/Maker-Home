@@ -1,7 +1,8 @@
 {{--
     The roster's parts (App\Http\Controllers\Kit\ShowRosterParts), in the member's layout, with sample
     words: the scan panel (<x-scan-panel>) closed, open with a stand-in for the camera's view, and open
-    under an answer in each of its three tones; then the roster (<x-roster>) with a row in each state,
+    under an answer in each of its three tones; the code panel (<x-code-panel>) in each of its four
+    states, open with a stand-in for the code, its buttons sending the page's own forms to $send; then the roster (<x-roster>) with a row in each state,
     with a photo, marked a no-show, late or left early, with marks that can no longer be changed, and
     arrived while the waiver is not signed.
     The panel's button opens nothing and nothing reads a code. Each row's forms send to $send, which
@@ -18,7 +19,7 @@
         <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header title="Roster parts" :back="$components" back-label="Components">
-        The scan panel and the roster's row, in each of their states.
+        The scan panel, the code panel and the roster's row, in each of their states.
     </x-page-header>
 
     <section class="mh-kit-part" aria-labelledby="scanPartsTitle" data-testid="scanParts">
@@ -52,6 +53,34 @@
                 <x-scan-panel id="sampleScanRefused" testid="sampleScanRefused" :open="true" answer="This code is too old. Ask for a new one." :tone="\App\Enums\ScanTone::Refused">
                     <span class="mh-scan__stand-in"><x-icon name="qrcode" /> The camera's view</span>
                 </x-scan-panel>
+            </div>
+        </div>
+    </section>
+
+    <section class="mh-kit-part" aria-labelledby="codePartsTitle" data-testid="codeParts">
+        <h2 class="mh-kit-part__title" id="codePartsTitle">The code panel</h2>
+        <p class="mh-kit-part__line">The code's drawing comes with the page that uses it. Each button sends its form to an address that keeps nothing.</p>
+        <form id="sampleCodeNewCode" method="post" action="{{ $send }}">@csrf</form>
+        <form id="sampleCodeClose" method="post" action="{{ $send }}">@method('DELETE')@csrf</form>
+        <form id="sampleCodeLetIn" method="post" action="{{ $send }}">@csrf</form>
+        <div class="mh-kit-samples">
+            <div class="mh-kit-sample">
+                <h3 class="mh-kit-sample__title">Open, the code shown</h3>
+                <x-code-panel testid="sampleCodeOpen" :state="\App\Enums\CodePanelState::Open" new-code-form="sampleCodeNewCode" close-form="sampleCodeClose">
+                    <span class="mh-scan__stand-in"><x-icon name="qrcode" /> The code</span>
+                </x-code-panel>
+            </div>
+            <div class="mh-kit-sample">
+                <h3 class="mh-kit-sample__title">A person paying</h3>
+                <x-code-panel testid="sampleCodePaying" :state="\App\Enums\CodePanelState::Paying" let-in-form="sampleCodeLetIn" />
+            </div>
+            <div class="mh-kit-sample">
+                <h3 class="mh-kit-sample__title">Used, the person on the roster</h3>
+                <x-code-panel testid="sampleCodeUsed" :state="\App\Enums\CodePanelState::Used" name="Sample Person" />
+            </div>
+            <div class="mh-kit-sample">
+                <h3 class="mh-kit-sample__title">Ended, nobody used it</h3>
+                <x-code-panel testid="sampleCodeEnded" :state="\App\Enums\CodePanelState::Ended" />
             </div>
         </div>
     </section>

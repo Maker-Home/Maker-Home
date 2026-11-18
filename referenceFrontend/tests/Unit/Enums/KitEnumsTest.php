@@ -10,6 +10,7 @@ use App\Enums\CalendarTone;
 use App\Enums\CalendarView;
 use App\Enums\CertificationGrantMethod;
 use App\Enums\CertificationState;
+use App\Enums\CodePanelState;
 use App\Enums\PageArea;
 use App\Enums\PageWidth;
 use App\Enums\ScanTone;
@@ -58,6 +59,16 @@ final class KitEnumsTest extends TestCase
         $this->assertSame(['Accepted', 'Warning', 'Not accepted'], array_map(static fn (ScanTone $tone): string => $tone->word(), ScanTone::cases()));
         foreach (ScanTone::cases() as $tone) {
             $this->assertFileExists(dirname(__DIR__, 3).'/resources/icons/'.$tone->icon().'.svg');
+        }
+    }
+
+    public function test_each_state_of_the_code_panel_has_its_own_word_and_each_line_its_own_icon(): void
+    {
+        $this->assertSame(['open', 'paying', 'used', 'ended'], array_map(static fn (CodePanelState $state): string => $state->value, CodePanelState::cases()));
+        $this->assertSame([null, 'hourglass', 'circle-check', 'hourglass-off'], array_map(static fn (CodePanelState $state): ?string => $state->icon(), CodePanelState::cases()));
+        $this->assertSame(['Open', 'Paying', 'Used', 'Ended'], array_map(static fn (CodePanelState $state): string => $state->word(), CodePanelState::cases()));
+        foreach ([CodePanelState::Paying, CodePanelState::Used, CodePanelState::Ended] as $state) {
+            $this->assertFileExists(dirname(__DIR__, 3).'/resources/icons/'.$state->icon().'.svg');
         }
     }
 

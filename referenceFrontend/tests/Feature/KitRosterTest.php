@@ -15,8 +15,9 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The roster's two parts of the kit (resources/views/components): the roster's row in each state, with
- * its two forms, and the scan panel closed, open, and under an answer in each tone; and their page in
+ * The roster's parts of the kit (resources/views/components): the roster's row in each state, with
+ * its two forms, the scan panel closed, open, and under an answer in each tone, and the code panel in
+ * each of its four states; and their page in
  * the kit (/components/roster), with the address its sample forms send to.
  */
 final class KitRosterTest extends TestCase
@@ -327,6 +328,91 @@ final class KitRosterTest extends TestCase
         }
     }
 
+    public function test_the_code_panel_open_is_its_square_place_its_list_of_four_and_its_two_buttons_naming_the_pages_forms(): void
+    {
+        $html = (string) $this->blade('<x-code-panel :state="\App\Enums\CodePanelState::Open" new-code-form="pageNewCode" close-form="pageClose"><span>The drawing</span></x-code-panel>');
+
+        $this->assertSeeInOrderIn($html, [
+            '<div class="mh-code mh-code--open" data-testid="codePanel">',
+            '<p class="mh-code__status visually-hidden" role="status" data-testid="codePanelStatus"><span class="mh-code__word">Open</span></p>',
+            '<div class="mh-code__body">',
+            '<div class="mh-code__place" data-testid="codePanelPlace"><span>The drawing</span></div>',
+            '<ol class="mh-code__steps" data-testid="codePanelSteps">',
+            '<li>They scan this code with their phone.</li>',
+            '<li>They register and pay there.</li>',
+            '<li>Once paid, their name is on the roster. Check them in.</li>',
+            '<li>One seat. The code lasts 10 minutes.</li>',
+            '</ol>',
+            '<div class="mh-code__actions">',
+            '<button type="submit" form="pageNewCode" class="btn btn-outline-primary" data-testid="codePanelNewCode">New code</button>',
+            '<button type="submit" form="pageClose" class="btn btn-outline-secondary" data-testid="codePanelClose">Close</button>',
+        ]);
+        $this->assertSame(4, substr_count($html, '<li>'));
+        $this->assertSame(2, substr_count($html, '<button '));
+        foreach (['<script', '<form', '<svg', '<canvas', '<img'] as $absent) {
+            $this->assertStringNotContainsString($absent, $html, 'The panel sends nothing and draws no code.');
+        }
+    }
+
+    public function test_the_code_panel_says_the_minutes_the_page_gives_and_draws_plain_buttons_where_no_form_is_named(): void
+    {
+        $html = (string) $this->blade('<x-code-panel :minutes="15"><span>The drawing</span></x-code-panel>');
+
+        $this->assertStringContainsString('<li>One seat. The code lasts 15 minutes.</li>', $html);
+        $this->assertStringContainsString('<button type="button" class="btn btn-outline-primary" data-testid="codePanelNewCode">New code</button>', $html);
+        $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" data-testid="codePanelClose">Close</button>', $html);
+        $this->assertStringNotContainsString(' form="', $html);
+    }
+
+    public function test_each_later_state_of_the_code_panel_is_one_live_line_with_its_icon_and_its_word_and_no_code(): void
+    {
+        $states = [
+            'Paying' => ['paying', 'hourglass', 'Paying', 'A person is paying.'],
+            'Used' => ['used', 'circle-check', 'Used', '&lt;b&gt;Sample&lt;/b&gt; Person is on the roster. Check them in.'],
+            'Ended' => ['ended', 'hourglass-off', 'Ended', 'The code ran out. Nobody used it.'],
+        ];
+        foreach ($states as $case => [$class, $icon, $word, $line]) {
+            $html = (string) $this->blade('<x-code-panel testid="panel" :state="\App\Enums\CodePanelState::'.$case.'" name="<b>Sample</b> Person" let-in-form="pageLetIn"><span>The drawing</span></x-code-panel>');
+
+            $this->assertSeeInOrderIn($html, [
+                '<div class="mh-code mh-code--'.$class.'" data-testid="panel">',
+                '<p class="mh-code__status" role="status" data-testid="panelStatus"><svg aria-hidden="true" focusable="false"',
+                'icon-tabler-'.$icon,
+                '</svg>', ' <span class="mh-code__word visually-hidden">'.$word.':</span> '.$line.'</p>',
+            ], $case);
+            foreach (['The drawing', 'mh-code__place', 'mh-code__steps', '<b>'] as $absent) {
+                $this->assertStringNotContainsString($absent, $html, $case);
+            }
+        }
+    }
+
+    public function test_only_a_person_paying_offers_to_let_someone_else_in_and_a_used_or_ended_code_offers_nothing(): void
+    {
+        $paying = (string) $this->blade('<x-code-panel :state="\App\Enums\CodePanelState::Paying" new-code-form="a" close-form="b" let-in-form="pageLetIn" />');
+
+        $this->assertStringContainsString('<div class="mh-code__actions">', $paying);
+        $this->assertStringContainsString('<button type="submit" form="pageLetIn" class="btn btn-outline-primary" data-testid="codePanelLetIn">Let someone else in</button>', $paying);
+        $this->assertSame(1, substr_count($paying, '<button '));
+        foreach (['Used', 'Ended'] as $case) {
+            $html = (string) $this->blade('<x-code-panel :state="\App\Enums\CodePanelState::'.$case.'" new-code-form="a" close-form="b" let-in-form="c" />');
+
+            $this->assertStringNotContainsString('<button', $html, $case);
+            $this->assertStringNotContainsString('mh-code__actions', $html, $case);
+        }
+    }
+
+    public function test_the_code_is_on_white_with_a_quiet_zone_beside_its_list_in_a_wide_panel_with_a_thumbs_height_of_button(): void
+    {
+        $sheet = (string) file_get_contents(public_path('assets/app.css'));
+
+        $this->assertMatchesRegularExpression('#\.mh-code \{[^}]*container-type: inline-size;#', $sheet);
+        $this->assertMatchesRegularExpression('#\.mh-code__place \{[^}]*width: 100%;[^}]*max-width: 16rem;[^}]*aspect-ratio: 1;[^}]*padding: 1rem;[^}]*background: \#fff;#', $sheet);
+        $this->assertMatchesRegularExpression('#\.mh-code__body \{\s*display: grid;\s*gap: 1rem;\s*\}#', $sheet, 'Narrow, the list stands under the code.');
+        $this->assertMatchesRegularExpression('#@container \(min-width: 30rem\) \{\s*\.mh-code__body \{\s*grid-template-columns: 14rem minmax\(0, 1fr\);#', $sheet);
+        $this->assertMatchesRegularExpression('#\.mh-code__actions \.btn \{\s*min-height: var\(--mh-control\);\s*\}#', $sheet);
+        $this->assertMatchesRegularExpression('#\.mh-code__actions \{[^}]*grid-auto-columns: minmax\(0, 1fr\);#', $sheet, 'The buttons share the row at 360 pixels and never push it wider.');
+    }
+
     public function test_the_kit_page_draws_each_state_of_each_part_under_the_policy_with_nothing_inline(): void
     {
         $response = $this->get('/components/roster')->assertOk();
@@ -347,6 +433,13 @@ final class KitRosterTest extends TestCase
             'data-testid="sampleScanAccepted"', 'mh-scan__answer--accepted', 'Sample Person is checked in.',
             'data-testid="sampleScanWarning"', 'mh-scan__answer--warning', 'already checked in',
             'data-testid="sampleScanRefused"', 'mh-scan__answer--refused', 'This code is too old.',
+            'data-testid="codeParts"',
+            '<form id="sampleCodeNewCode" method="post" action="'.$send.'">', '<form id="sampleCodeClose" method="post" action="'.$send.'">', 'value="DELETE"', '<form id="sampleCodeLetIn" method="post" action="'.$send.'">',
+            'data-testid="sampleCodeOpen"', 'data-testid="sampleCodeOpenPlace"', 'The code</span>', 'The code lasts 10 minutes.', 'form="sampleCodeNewCode"', 'form="sampleCodeClose"',
+            'data-testid="sampleCodePaying"', 'A person is paying.', 'form="sampleCodeLetIn"',
+            'data-testid="sampleCodeUsed"', 'Sample Person is on the roster. Check them in.',
+            'data-testid="sampleCodeEnded"', 'The code ran out. Nobody used it.',
+            'data-testid="liveScan"',
             'data-testid="rosterParts"', 'data-testid="sampleRoster"',
             'data-testid="sampleRowWaiting"', 'Not checked in',
             'data-testid="sampleRowGuests"', '2 guests',
@@ -364,7 +457,7 @@ final class KitRosterTest extends TestCase
             'data-testid="sampleRowLockedNoShow"', ' No-show</span>',
             'data-testid="sampleRowArrived"', 'Waiver not signed', 'mh-roster__mark--arrived', 'Arrived, waiver not signed', 'Undo<span class="visually-hidden"> check-in for A Fifteenth Person',
         ]);
-        $this->assertSame(28, substr_count($html, 'action="'.$send.'"'), 'Every form of the rows that can be changed sends to the kit\'s own address.');
+        $this->assertSame(31, substr_count($html, 'action="'.$send.'"'), 'Every form of the rows that can be changed, and the code panel\'s three, sends to the kit\'s own address.');
     }
 
     public function test_a_sample_rows_form_keeps_nothing_and_comes_back_to_the_page(): void
@@ -418,13 +511,14 @@ final class KitRosterTest extends TestCase
      *
      * @param  string  $html  The page or part.
      * @param  list<string>  $texts  The texts, in the order they must stand.
+     * @param  string  $where  What is being looked at, for the message.
      */
-    private function assertSeeInOrderIn(string $html, array $texts): void
+    private function assertSeeInOrderIn(string $html, array $texts, string $where = ''): void
     {
         $from = 0;
         foreach ($texts as $text) {
             $at = strpos($html, $text, $from);
-            $this->assertNotFalse($at, 'The markup holds "'.$text.'" after what came before it.');
+            $this->assertNotFalse($at, trim($where.' The markup holds "'.$text.'" after what came before it.'));
             $from = $at + strlen($text);
         }
     }
