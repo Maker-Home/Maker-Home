@@ -285,14 +285,14 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['meetings.1.startsAt' => 'A meeting starts later than now.']));
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['meetings.1.startsAt' => 'The start time must be in the future.']));
         $sent = $this->moveSent();
         $sent['meetings'][1]['startTime'] = '07:00';
 
         $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $sent)->assertRedirect(self::card('/changeRequests/move'));
 
         $page = $this->get(self::card('/changeRequests/move'))->assertOk();
-        $page->assertSee('data-testid="refusal"', false)->assertSeeTextInOrder(['Meeting 2', 'Start time', 'A meeting starts later than now.']);
+        $page->assertSee('data-testid="refusal"', false)->assertSeeTextInOrder(['Meeting 2', 'Start time', 'The start time must be in the future.']);
         $page->assertSeeInOrder(['name="meetings[1][startTime]"', 'value="07:00"'], false);
     }
 

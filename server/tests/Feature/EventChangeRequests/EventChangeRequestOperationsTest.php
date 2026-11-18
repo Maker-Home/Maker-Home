@@ -53,7 +53,7 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
         $this->ask($event, $move([['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(366))]]), $as)
             ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.startsAt' => 'A class you schedule starts at most a year ahead.']);
         $this->ask($event, $move([['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(-30))]]), $as)
-            ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.startsAt' => 'A class is scheduled to start later than now.']);
+            ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.startsAt' => 'The start time must be in the future.']);
         $this->ask($event, ['type' => 'cancel', 'reason' => str_repeat('a', 501)], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->assertSame($before, $this->stored(EventChangeRequest::class)->count(), 'Nothing is asked past a bound.');
         $this->ask($event, $move([['id' => $meeting->public_id, 'startsAt' => self::iso($meeting->starts_at->addDay()), 'endsAt' => self::iso($meeting->ends_at->addDay())]]), $as)

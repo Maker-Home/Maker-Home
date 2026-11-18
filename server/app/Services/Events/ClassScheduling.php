@@ -202,7 +202,7 @@ final readonly class ClassScheduling
             return null;
         }
 
-        return StandardRefusals::malformed(["meetings.{$first}.startsAt" => 'A class is scheduled to start later than now.'], 'The first meeting starts before now.');
+        return StandardRefusals::malformed(["meetings.{$first}.startsAt" => 'The start time must be in the future.'], 'The first meeting starts before now.');
     }
 
     /**

@@ -105,7 +105,7 @@ final readonly class RoleGrantService implements SystemAdmins
         }
         $end = $endsAt === null ? null : CarbonImmutable::instance($endsAt)->utc();
         if ($end !== null && ! $end->greaterThan($this->clock->now())) {
-            return StandardRefusals::malformed(['endsAt' => 'A role ends later than now.'], 'endsAt is not later than now, so the role would be over before it was given.');
+            return StandardRefusals::malformed(['endsAt' => 'The end time must be in the future.'], 'endsAt is not later than now, so the role would be over before it was given.');
         }
 
         return $this->database->transaction(function () use ($person, $role, $end, $by, $limit): RoleGrant|Refusal {

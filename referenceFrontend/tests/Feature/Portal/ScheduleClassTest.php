@@ -145,11 +145,11 @@ final class ScheduleClassTest extends PortalTestCase
     public function test_another_refusal_is_shown_in_the_servers_words_at_its_field(): void
     {
         $this->signInScheduling();
-        $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['meetings.0.startsAt' => 'A class is scheduled to start later than now.']));
+        $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['meetings.0.startsAt' => 'The start time must be in the future.']));
 
         $this->from(self::FORM)->post('/portal/teaching/schedule', self::sent())->assertRedirect(self::FORM);
 
-        $this->get(self::FORM)->assertOk()->assertSee('data-testid="refusal"', false)->assertSeeTextInOrder(['Start time', 'A class is scheduled to start later than now.'])
+        $this->get(self::FORM)->assertOk()->assertSee('data-testid="refusal"', false)->assertSeeTextInOrder(['Start time', 'The start time must be in the future.'])
             ->assertDontSee('data-testid="scheduleAnyway"', false);
     }
 

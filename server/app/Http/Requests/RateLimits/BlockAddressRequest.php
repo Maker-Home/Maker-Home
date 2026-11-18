@@ -68,7 +68,7 @@ final class BlockAddressRequest extends ApiRequest
             'endsAt' => function (Validator $validator) use ($clock): void {
                 $endsAt = $this->input('endsAt');
                 if ($validator->errors()->isEmpty() && is_string($endsAt) && CarbonImmutable::parse($endsAt)->lessThanOrEqualTo($clock->now())) {
-                    $validator->errors()->add('endsAt', 'A block ends later than now.');
+                    $validator->errors()->add('endsAt', 'The end time must be in the future.');
                 }
             },
         ];

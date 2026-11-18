@@ -62,7 +62,7 @@ final class SetHardwareDemonstrationRequest extends ApiRequest
                 $now = CarbonImmutable::instance($clock->now());
                 $end = CarbonImmutable::parse($endsAt);
                 if ($end->lessThanOrEqualTo($now)) {
-                    $validator->errors()->add('endsAt', 'A demonstration ends later than now.');
+                    $validator->errors()->add('endsAt', 'The end time must be in the future.');
                 } elseif ($end->greaterThan($now->addMinutes(Demonstration::MOST_MINUTES))) {
                     $validator->errors()->add('endsAt', 'A demonstration ends at most a day from now.');
                 }

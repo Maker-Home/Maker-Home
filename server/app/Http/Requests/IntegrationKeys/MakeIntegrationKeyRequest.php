@@ -58,7 +58,7 @@ final class MakeIntegrationKeyRequest extends ApiRequest
         return ['expiresAt' => function (Validator $validator) use ($clock): void {
             $expiresAt = $this->input('expiresAt');
             if ($validator->errors()->isEmpty() && is_string($expiresAt) && CarbonImmutable::parse($expiresAt)->lessThanOrEqualTo($clock->now())) {
-                $validator->errors()->add('expiresAt', 'A key ends later than now.');
+                $validator->errors()->add('expiresAt', 'The end time must be in the future.');
             }
         }];
     }
