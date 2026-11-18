@@ -23,8 +23,8 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/classes`: the courses the person can come to, and their requests for classes
  * (docs/design.md EVT-17, POR-8), in two columns. The main one holds a card for each course the server
- * lists, by name, each one link to the course's page in the modal ({@see CourseCard}); with none, "No
- * classes to show". The side holds "You're interested in", each open request of the person by its
+ * lists, those with a class scheduled first and the soonest first, then the rest by name, each one link
+ * to the course's page in the modal ({@see CourseCard}); with none, "No classes to show". The side holds "You're interested in", each open request of the person by its
  * course's name or the name typed for a suggestion, with the days and times in one line and Not
  * interested behind the kit's "are you sure" ({@see WithdrawClassRequest}), or "Nothing yet"; and "Suggest a class", which opens its
  * form ({@see ShowSuggestClass}). Both lists are read whole ({@see ClassesReader}). A refusal of either is
@@ -65,7 +65,7 @@ final readonly class ShowClasses
         $requests = $token instanceof CurrentToken ? $this->reader->openRequests($token->personId) : ($token ?? PortalRefusals::unreadable());
 
         return new Response($this->views->make('portal.classes.index', [
-            'cards' => is_array($courses) ? array_map(fn (Course $course): CourseCard => CourseCard::of($course, $this->urls->route('portal.classes.course', ['courseId' => $course->id]), $zone), $courses) : [],
+            'cards' => is_array($courses) ? array_map(fn (Course $course): CourseCard => CourseCard::of($course, $this->urls->route('portal.classes.course', ['courseId' => $course->id]), $zone), self::scheduledFirst($courses)) : [],
             'coursesRefused' => $courses instanceof Refusal ? $this->refusals->forPerson($courses, 'listCourses') : null,
             'requests' => is_array($requests) ? array_map(fn (ClassRequest $request): array => [
                 'id' => $request->id,
@@ -77,5 +77,22 @@ final readonly class ShowClasses
             'suggest' => $this->urls->route('portal.classes.suggest'),
             'faults' => FormFaults::fromSession($this->session),
         ])->render());
+    }
+
+    /**
+     * The courses in the order the page draws them: those with a class scheduled first, the soonest
+     * first, so a person new to the hackerspace sees what they can sign up for before anything else; then
+     * the courses with nothing scheduled. Otherwise each stays in the order the server listed it, by name.
+     *
+     * @param  list<Course>  $courses  The courses, as listed.
+     * @return list<Course>
+     */
+    private static function scheduledFirst(array $courses): array
+    {
+        $scheduled = array_values(array_filter($courses, static fn (Course $course): bool => $course->nextClass !== null));
+        $rest = array_values(array_filter($courses, static fn (Course $course): bool => $course->nextClass === null));
+        usort($scheduled, static fn (Course $one, Course $other): int => ($one->nextClass?->startsAt?->getTimestamp() ?? PHP_INT_MAX) <=> ($other->nextClass?->startsAt?->getTimestamp() ?? PHP_INT_MAX));
+
+        return [...$scheduled, ...$rest];
     }
 }

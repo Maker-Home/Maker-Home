@@ -465,7 +465,7 @@ final readonly class ClassRequests
      */
     private static function alreadyRequested(): Refusal
     {
-        return new Refusal(RefusalCode::AlreadyRequested, 'You\'re already interested in this class. You\'ll be told when it is scheduled.', 'The person has an open request for the course.', ['courseId' => 'You\'re already interested.']);
+        return new Refusal(RefusalCode::AlreadyRequested, 'You\'re already interested in this class. You\'ll be told if it is scheduled.', 'The person has an open request for the course.', ['courseId' => 'You\'re already interested.']);
     }
 
     /**

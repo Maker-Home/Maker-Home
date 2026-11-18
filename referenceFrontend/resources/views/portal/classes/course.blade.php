@@ -59,7 +59,7 @@
                                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
                                 @include('portal.classes.times', ['form' => RequestCourseClass::FORM, 'prefix' => 'courseAsk'])
                                 <button type="submit" class="btn btn-primary w-100">Submit</button>
-                                <p class="text-secondary small mt-2 mb-0">You will be told first when it is scheduled.</p>
+                                <p class="text-secondary small mt-2 mb-0">You will be told first if it is scheduled.</p>
                             </form>
                         @elseif ($side === ShowCourse::ASKED && $asked !== null)
                             <p class="fw-bold mb-1" data-testid="courseAsked">You're interested</p>

@@ -183,6 +183,22 @@ final class ClassesTest extends PortalTestCase
         $this->assertSame(['status' => 'open'], $this->api->callsTo('GET', $this->requestsPath())[0]['query']);
     }
 
+    public function test_courses_with_a_class_scheduled_come_first_the_soonest_first(): void
+    {
+        $this->signInAsMember();
+        $later = ['id' => A::id('laterClass'), 'title' => 'Welding basics', 'startsAt' => $this->now->addDays(9)->format('Y-m-d\TH:i:s\Z')];
+        $this->scriptList([
+            self::course('quietOne', 'Casting basics'),
+            self::course('soon', 'Laser basics', ['nextClass' => $this->nextClass()]),
+            self::course('quietTwo', 'Lathe basics'),
+            self::course('later', 'Welding basics', ['nextClass' => $later]),
+            self::course('sooner', 'Woodshop basics', ['nextClass' => ['id' => A::id('today'), 'title' => 'Woodshop basics', 'startsAt' => $this->now->addHours(3)->format('Y-m-d\TH:i:s\Z')]]),
+        ]);
+
+        $this->get('/portal/classes')->assertOk()
+            ->assertSeeTextInOrder(['Woodshop basics', 'Laser basics', 'Welding basics', 'Casting basics', 'Lathe basics']);
+    }
+
     public function test_the_list_reads_every_page_of_courses(): void
     {
         $this->signInAsMember();
@@ -235,7 +251,7 @@ final class ClassesTest extends PortalTestCase
         $page->assertSeeTextInOrder(['Class', 'Welding basics', 'How to use the sample machine safely.', 'Bring closed shoes.',
             'Length', '2 hours', 'Member price', 'Free', 'Price', '$40.00', 'Who can come', 'Ages 16 and up',
             'I\'m interested!', 'Days that suit you', 'Monday', 'Sunday', 'Times that suit you', 'Morning', 'Afternoon', 'Evening', 'Submit',
-            'You will be told first when it is scheduled.']);
+            'You will be told first if it is scheduled.']);
         $page->assertSee('action="'.url('/portal/classes/'.A::id('quiet').'/requests').'"', false)
             ->assertSee('data-mh-modal-stays', false)
             ->assertSee('href="'.url('/portal/classes').'" data-mh-modal-close', false)
