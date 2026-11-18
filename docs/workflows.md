@@ -67,6 +67,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-36 | Renewing a certification, before or after it expires | Member, events |
 | W-37 | Earning a certification from an online course (*Next*) | Member |
 | W-128 | Orientation by video, with the ID checked in person (*Next*) | New member, admin |
+| W-129 | Setting up an online course (*Next*) | Events |
 | W-38 | Revoking a certification | Board, shop steward |
 | **Events and classes** | | |
 | W-39 | Scheduling a class or an event | Events, instructor |
@@ -731,24 +732,41 @@ A course's name, description, prices, materials fee, length and seats are built 
 **Needs:** CERT-6, CERT-7, CERT-8, CERT-13, EVT-20, SLK-12. **Open:** question 24.
 
 ### W-37 Earning a certification from an online course (*Next*)
-1. The member, who holds what the certification requires, takes the online course and passes its quiz.
-2. The course site reports the pass. The certification is granted with the online course as its source.
+**Who:** a member. **Starts when:** a certification they want is granted by an online course.
+1. The member opens the course in the portal. Where they may not take it, the page says what is missing and how to get it, as at a class's registration.
+2. They take each lesson in turn. A video lesson is done once the parts they played cover the share that the lesson sets, and a part they skipped is not counted. A package lesson is done when the package reports that they completed it, or passed its quiz.
+3. They may stop at any time. When they come back, a video keeps what has played and a package opens where they left it.
+4. When every lesson is done, the course is completed. Each certification that it grants is granted, with the online course as its source, to a person who holds what that certification requires.
 
-**Needs:** CERT-14. **Open:** question 24.
+**Goes wrong:** the package reports a fail (they take it again from the start); the video's owner removed it or stopped it being embedded (the lesson's page says so, and whoever manages courses replaces the lesson); a lesson was replaced while they were part of the way through it (they start the new one from its beginning); the course is kept at an outside course site (the site reports the pass through its plugin, and the certification is granted the same way).
+
+**Needs:** CERT-14, ONL-1 to ONL-6, EVT-12. **Open:** question 24.
 
 ### W-128 Orientation by video, with the ID checked in person (*Next*)
 **Who:** a new member, and a person who may record ID checks. **Starts when:** the hackerspace gives its orientation as an online course, and a new member has joined.
-1. The member takes the orientation's online course in their own time: they watch the video and pass its quiz (W-37).
-2. The course site reports the pass. The orientation certification requires an ID check (CERT-15). Where the member's check is on record, the certification is granted at once. Where it is not, the pass is kept, and the member's portal says the one thing still ahead: their ID is checked in person, with when and where.
+1. The member takes the orientation's online course in their own time: they watch its video, and pass its quiz where it has one (W-37).
+2. The course is completed. The orientation certification requires an ID check (CERT-15). Where the member's check is on record, the certification is granted at once. Where it is not, the completion is kept, and the member's portal says the one thing still ahead: their ID is checked in person, with when and where.
 3. The member comes in. A person who may record ID checks checks the document, records its type, takes the orientation photo, and binds the access card (W-3, steps 2, 3 and 5).
 4. The certification is granted the moment the check is recorded. The building requires it, so its doors now accept the member.
 
 **Ends with:** a member with access who was never in an orientation class.
-**Goes wrong:** the ID was checked first, at a tour or at the desk (the pass grants the certification at once); the member never comes in (they have no access, and the "Members without access yet" queue shows them); the certification requires no ID check (the pass grants it at once, W-37).
+**Goes wrong:** the ID was checked first, at a tour or at the desk (completing the course grants the certification at once); the member never comes in (they have no access, and the "Members without access yet" queue shows them); the certification requires no ID check (completing the course grants it at once, W-37).
 
 Not built: earning a certification from an online course is Next (CERT-14). What is built now keeps it open: a certification's own setting says whether it requires an ID check, and every way of granting one asks it.
 
-**Needs:** CERT-14, CERT-15, MEM-18, MEM-5, ACC-18.
+**Needs:** CERT-14, CERT-15, ONL-2, ONL-5, MEM-18, MEM-5, ACC-18.
+
+### W-129 Setting up an online course (*Next*)
+**Who:** whoever manages courses. **Starts when:** a course is to be taken online, in place of a class or beside its classes.
+1. They open the course and add a lesson: a video, by its address on YouTube, or a package, by uploading its SCORM file.
+2. For a video, the form plays it once in their browser before it saves. A video that cannot be embedded is refused there, and the video's length is kept with the lesson. They set the share of it that must be played, or leave it as it starts.
+3. For a package, the server reads the file and says what it found: its version of SCORM and the item that it launches. A file that is no SCORM package, is too large, or launches several items in an order of its own is refused, with the reason.
+4. They put the lessons in order. The course's who can come and what completing it grants are the course's own, set as for any course (W-34).
+5. The course's page now shows who has completed it online, with each person's attempts.
+
+**Goes wrong:** a lesson is replaced while people are part of the way through it (each starts the new one from its beginning, and nobody who had completed the course loses that); a video is later removed from YouTube (its lesson's page says so to whoever opens it, until the lesson is replaced).
+
+**Needs:** ONL-1 to ONL-6, EVT-1, CERT-14.
 
 ### W-38 Revoking a certification
 1. Admins open the member, choose the certification, give the reason and confirm.
