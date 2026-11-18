@@ -28,6 +28,18 @@ All of them are in the [`docs/`](docs/) folder.
 - `production/` holds what runs the system on a real host: its own compose file, the web server's site file, templates for the host's settings, and the written install.
 - `CLAUDE.md` is the set of instructions for coding assistants working in this repository.
 
+## Contributing
+
+MakerHome is open source, not open contribution, as SQLite is.
+
+- The project takes no code from outside. Bug reports, ideas, forks and plugins are welcome.
+- When the project opens to contributions, each one comes in under an agreement that follows the Harmony Agreements, version 1.0.
+- The contributor keeps the copyright in their contribution.
+- The contributor gives the project a permanent license to use it as part of MakerHome.
+- The project may license it under any license, open source or commercial.
+- In return, the project also licenses it under the license MakerHome is under on the day it is given: version 3 or later of the GNU Affero General Public License.
+- Whoever takes over the project's rights must agree in writing to keep these terms.
+
 ## License
 
-The code is open source, under version 3 of the GNU Affero General Public License or any later version. The text of the license is in [`LICENSE`](LICENSE). Who holds the copyright is not yet settled.
+The code is open source, under version 3 of the GNU Affero General Public License or any later version. The text of the license is in [`LICENSE`](LICENSE).
