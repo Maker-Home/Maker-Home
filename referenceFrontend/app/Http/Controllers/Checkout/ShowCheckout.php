@@ -163,7 +163,7 @@ final readonly class ShowCheckout
         if ($kept->linkRecordId === null) {
             return;
         }
-        $type = $kept->linkType ?? SinglePurposeLinkType::PayOverdue->value;
+        $type = SinglePurposeLinkType::PayOverdue->value;
         $token = $this->links->tokenFor($kept->linkRecordId, $type, $this->clock->now()->getTimestamp());
         if ($token !== null) {
             $this->linkApi->client($token)->endLinkSession();

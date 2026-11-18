@@ -12,6 +12,7 @@ use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationLimits;
 use App\Services\Certifications\Certifications;
+use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -22,7 +23,8 @@ use App\Support\Refusal;
  * certification's page reads it, filtered to that certification, to show its holders, and an admin
  * filters it by state to find those due for renewal or expired. An area's steward is given the holdings of
  * the certifications managed from their area alone, and an instructor for their own classes those their
- * course grants or refreshes. A holding of a person whose name the caller may not see is left out.
+ * course grants or refreshes. A holding of a person whose name the caller may not see is left out, before
+ * the page is cut, so neither a count nor an empty page tells of them (R129).
  */
 final readonly class ListCertificationHoldings
 {
@@ -32,6 +34,7 @@ final readonly class ListCertificationHoldings
      * @param  CertificationLimits  $limits  What a limited caller reaches.
      * @param  PermissionAnswer  $permissions  Whether a caller with no limit holds the permission for every record.
      * @param  CertificationAnswers  $answers  Each row.
+     * @param  PersonViews  $views  Whose names the caller may see.
      */
     public function __construct(
         private CertificationHoldings $holdings,
@@ -39,6 +42,7 @@ final readonly class ListCertificationHoldings
         private CertificationLimits $limits,
         private PermissionAnswer $permissions,
         private CertificationAnswers $answers,
+        private PersonViews $views,
     ) {}
 
     /**
@@ -64,7 +68,7 @@ final readonly class ListCertificationHoldings
         if ($request->certificationId() !== null && $certification === null) {
             return new Page([], null);
         }
-        $page = $this->holdings->page($request->page(), $reach, $certification, $request->state());
+        $page = $this->holdings->page($request->page(), $reach, $certification, $request->state(), fn (array $people): array => $this->views->nameable($people, $caller));
         if ($page instanceof Refusal) {
             return $page;
         }

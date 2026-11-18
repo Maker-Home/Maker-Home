@@ -96,10 +96,9 @@ final readonly class CheckoutStarts
      * @param  CheckoutRedirectInput|Omitted  $redirect  What the start was given for a company's own page.
      * @param  string  $backTo  The path on the frontend the person goes back to once it is done.
      * @param  string  $backLabel  What the link back says.
-     * @param  ?string  $linkRecordId  The record of the link it was started from; null for none.
-     * @param  ?string  $linkType  The type of that link; null for none.
+     * @param  ?string  $linkRecordId  The record of the pay link it was started from; null for none.
      */
-    public function keep(#[\SensitiveParameter] CheckoutsStarted $started, CheckoutRedirectInput|Omitted $redirect, string $backTo, string $backLabel, ?string $linkRecordId = null, ?string $linkType = null): string
+    public function keep(#[\SensitiveParameter] CheckoutsStarted $started, CheckoutRedirectInput|Omitted $redirect, string $backTo, string $backLabel, ?string $linkRecordId = null): string
     {
         $this->checkouts->keep(new KeptCheckout(
             $started->checkout->id,
@@ -109,7 +108,6 @@ final readonly class CheckoutStarts
             $backTo,
             $backLabel,
             $linkRecordId,
-            $linkType,
         ));
 
         return $this->urls->route('checkout.show', ['checkoutId' => $started->checkout->id], false);

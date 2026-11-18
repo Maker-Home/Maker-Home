@@ -51,7 +51,7 @@ final class LegacySubscriptionActsRacesTest extends LegacySubscriptionsTestCase
 
     public function test_an_admin_s_end_beside_the_company_s_own_report_of_it_ends_it_once(): void
     {
-        ['person' => $person, 'email' => $email] = $this->member();
+        ['email' => $email] = $this->member();
         $now = $this->app->make(ClockInterface::class)->now();
         $this->send($this->paymentReport('I-SUB-RACE-HANDEND', 'PAY-RACE-HANDEND', 2500, $email, $now->modify('-3 days')));
         $subscription = $this->subscription('I-SUB-RACE-HANDEND');

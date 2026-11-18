@@ -256,6 +256,14 @@ final class CheckoutPageTest extends CheckoutTestCase
         $this->assertSame(1, substr_count(strtolower($html), 'nothing was charged'), 'The sentence says nothing was charged once.');
     }
 
+    public function test_an_expired_checkout_that_only_saves_a_card_says_nothing_was_saved_and_not_that_a_payment_expired(): void
+    {
+        $this->keepCheckout(self::fields());
+        $this->api->answer('GET', $this->api(), 200, $this->checkout('expired', null, null, true, 0));
+
+        $this->get($this->path())->assertOk()->assertSee('nothing was saved')->assertDontSee('This payment expired')->assertDontSee('nothing was charged');
+    }
+
     public function test_a_dropped_checkout_says_nothing_was_charged_and_offers_the_way_back(): void
     {
         $this->keepCheckout(self::fields());

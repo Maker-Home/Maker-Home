@@ -35,6 +35,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Laravel\Passport\Passport;
 use Laravel\Passport\PersonalAccessTokenFactory;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -271,6 +272,23 @@ final class SinglePurposeLinksTest extends SignInTestCase
         }
         $this->exchange($secret)->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
         $this->assertSame(2, $this->exchangesOf($secret), 'Each opening is recorded.');
+    }
+
+    public function test_a_token_of_a_scope_the_server_does_not_know_is_refused_as_no_credential_on_a_live_link_session(): void
+    {
+        $person = $this->people->person();
+        $this->tokenFor(SinglePurposeLinkType::PayOverdue, $person);
+        $known = Passport::$scopes;
+        // A token signed while the server still knew a scope it no longer has.
+        Passport::tokensCan([...$known, 'retiredScope' => 'retiredScope']);
+        try {
+            $retired = $this->linkSession()->createToken('retired', ['retiredScope'])->accessToken;
+        } finally {
+            Passport::$scopes = $known;
+        }
+
+        $this->callOperation('GET', '/api/v1/linkSubjects/'.$person->public_id, headers: ['Authorization' => 'Bearer '.$retired])
+            ->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
     }
 
     public function test_a_token_stops_the_moment_its_record_stops_standing(): void

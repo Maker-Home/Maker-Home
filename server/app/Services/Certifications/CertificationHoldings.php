@@ -299,15 +299,18 @@ final readonly class CertificationHoldings
     }
 
     /**
-     * One page of the holdings a caller reaches, revoked ones included, by the holder's name.
+     * One page of the holdings a caller reaches, revoked ones included, by the holder's name, of the
+     * holders a caller may be shown: the others are left out before the page is cut, so neither a count
+     * nor an empty page tells of them.
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  ?CertificationReach  $reach  Only the holdings of the certifications a caller's limits reach; null for every holding.
      * @param  ?Certification  $certification  Only the holdings of this certification; null for any.
      * @param  ?CertificationState  $state  Only the holdings that stand so today; null for any.
+     * @param  \Closure(list<Person>): list<Person>  $shown  Of every holder found, those the page may show.
      * @return Page<CertificationHolding>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?CertificationReach $reach, ?Certification $certification, ?CertificationState $state): Page|Refusal
+    public function page(PageRequest $page, ?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, \Closure $shown): Page|Refusal
     {
         $query = CertificationHolding::query()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
@@ -323,6 +326,8 @@ final readonly class CertificationHoldings
             [$condition, $bindings] = $this->standings->condition($state, $this->days->today());
             $query->whereRaw($condition, $bindings);
         }
+        $holders = Person::query()->whereIn('id', (clone $query)->getQuery()->reorder()->select('certification_holdings.person_id'))->orderBy('id')->get()->all();
+        $query->whereIn('certification_holdings.person_id', array_map(static fn (Person $holder): int => $holder->id, $shown(array_values($holders))));
         /** @var Builder<Model> $ordered The pager takes any model's query. */
         $ordered = $query->orderBy('people.name')->orderBy('certification_holdings.id');
 

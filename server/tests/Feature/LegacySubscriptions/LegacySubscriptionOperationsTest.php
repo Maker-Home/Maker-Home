@@ -218,6 +218,8 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $days = $this->app->make(MembershipDays::class);
         $yesterday = MembershipTermDays::after($days->today(), -1);
         $steps = DB::table('notification_step_sends')->count();
+        $told = count($this->notifier->sent);
+        $messages = DB::table('messages')->where('person_id', $person->id)->count();
 
         $this->callOperation('PUT', $path, ['endedOn' => $yesterday, 'note' => 'Seen canceled at the company.'], $member)->assertStatus(403);
         $this->callOperation('PUT', $path, ['endedOn' => MembershipTermDays::after($days->today(), 1), 'note' => 'Tomorrow.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -229,6 +231,8 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $this->callOperation('PUT', $path, ['endedOn' => $days->today(), 'note' => 'Again.'], $as)->assertStatus(200)->assertJsonPath('endedAt', $ended->json('endedAt'))->assertJsonPath('canceledAtCompanyOn', $yesterday);
         $this->assertContains(['recent', 'endLegacySubscription'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
         $this->assertSame($steps, DB::table('notification_step_sends')->count(), 'Nothing is sent at the end.');
+        $this->assertSame($told, count($this->notifier->sent), 'No notice is sent at the end.');
+        $this->assertSame($messages, DB::table('messages')->where('person_id', $person->id)->count(), 'No message is the payer\'s at the end.');
         $this->callOperation('GET', '/api/v1/legacySubscriptions/'.$subscription->public_id, headers: $member)->assertStatus(200)->assertJsonPath('canceledAtCompanyOn', $yesterday)->assertJsonMissingPath('endNote');
     }
 

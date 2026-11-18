@@ -245,6 +245,8 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         $this->announce();
         $this->assertSame(0, $this->noMethodAnnouncements($person), 'A renewal the subscription holds is not told.');
         $steps = DB::table('notification_step_sends')->count();
+        $told = count($this->notifier->sent);
+        $messages = DB::table('messages')->where('person_id', $person->id)->count();
 
         $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-NONE', $this->now(), companyStatus: 'subscr_cancel'));
 
@@ -252,6 +254,8 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         $this->assertNull($this->app->make(LegacySubscriptionHold::class)->reason($membership, $today), 'The hold lifts.');
         $this->assertNull($this->freshMembership($membership)->canceled_at, 'An end is not taken as resigning.');
         $this->assertSame($steps, DB::table('notification_step_sends')->count(), 'Nothing is sent at the end.');
+        $this->assertSame($told, count($this->notifier->sent), 'No notice is sent at the end.');
+        $this->assertSame($messages, DB::table('messages')->where('person_id', $person->id)->count(), 'No message is the payer\'s at the end.');
         $this->announce();
         $this->assertSame(1, $this->noMethodAnnouncements($person), 'The payer is told ahead of the renewal that follows.');
     }

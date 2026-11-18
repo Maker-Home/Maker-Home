@@ -28,8 +28,8 @@ use Illuminate\Database\ConnectionInterface;
 /**
  * Heads off what a renewal would meet (docs/design.md PAY-20, R669, MSG-2): a yearly renewal coming within
  * a setting's days is told to its payer, since the amount is large and long forgotten; a saved card that
- * runs out before a renewal within a setting's days is announced as `paymentMethod.expiring` and told to
- * its holder; a saved card whose last month has ended is told to its holder once, where something billed
+ * still works today and runs out before the next renewal within a setting's days that would be charged to
+ * it, its plugin able to charge it, is announced as `paymentMethod.expiring` and told to its holder; a saved card whose last month has ended is told to its holder once, where something billed
  * here would next be charged to it and its plugin can still charge it, and a card that nothing would
  * charge tells nothing; and a payer who
  * holds no saved method that can be charged is told within the same days before a renewal that would be
@@ -109,12 +109,17 @@ final readonly class ComingCharges
         $through = MembershipFacts::addDays($today, $this->settings->integer(BillingSettings::CARD_EXPIRY_NOTICE_DAYS));
         foreach ($this->schedule->payersDue($through, MembershipBiller::Here) as $payerId) {
             $payer = Person::query()->where('public_id', $payerId)->first();
-            if ($payer !== null && ! $this->chargeable->holdsOne($payer)) {
-                $noMethod += $this->noMethodAhead($payer, $today, $through);
+            if ($payer === null) {
+                continue;
             }
-            $method = $payer === null ? null : $this->methods->savedFor($payer);
-            $renewsOn = $this->nextRenewal($payerId, $today, $through);
-            if ($payer === null || $method === null || $renewsOn === null || ! self::runsOutBefore($method, $renewsOn)) {
+            if (! $this->chargeable->holdsOne($payer)) {
+                $noMethod += $this->noMethodAhead($payer, $today, $through);
+
+                continue;
+            }
+            $method = $this->methods->savedFor($payer);
+            $renewsOn = $this->nextChargedDay($payer, $today, $through);
+            if ($method === null || $renewsOn === null || ! self::runsOutBetween($method, $today, $renewsOn)) {
                 continue;
             }
             $cards += $this->once(self::CARD, $method->public_id, $renewsOn, function () use ($method, $payer, $renewsOn): void {
@@ -231,26 +236,6 @@ final readonly class ComingCharges
     }
 
     /**
-     * The soonest day after today and on or before a day that something billed to a payer falls due.
-     *
-     * @param  string  $payerId  The payer's public id.
-     * @param  string  $today  Today, `Y-m-d`.
-     * @param  string  $through  The last day, `Y-m-d`.
-     */
-    private function nextRenewal(string $payerId, string $today, string $through): ?string
-    {
-        $soonest = null;
-        foreach ($this->schedule->billedThings($payerId, $today) as $thing) {
-            $due = $thing->nextDueOn;
-            if ($due !== null && $due > $today && $due <= $through && ($soonest === null || $due < $soonest)) {
-                $soonest = $due;
-            }
-        }
-
-        return $soonest;
-    }
-
-    /**
      * Claim one announcement and, where it is new, do what it announces, in one transaction.
      *
      * @param  string  $type  What is announced.
@@ -277,18 +262,21 @@ final readonly class ComingCharges
     }
 
     /**
-     * Whether a method runs out before a day: it works through the last day of the month it expires in.
+     * Whether a method still works today and runs out before a day: it works through the last day of the
+     * month it expires in.
      *
      * @param  PaymentMethod  $method  The method.
+     * @param  string  $today  Today, `Y-m-d`.
      * @param  string  $day  The day, `Y-m-d`.
      */
-    private static function runsOutBefore(PaymentMethod $method, string $day): bool
+    private static function runsOutBetween(PaymentMethod $method, string $today, string $day): bool
     {
         if ($method->expiry_month === null || $method->expiry_year === null) {
             return false;
         }
+        $lastDay = self::lastDayOf($method);
 
-        return self::lastDayOf($method) < $day;
+        return $lastDay >= $today && $lastDay < $day;
     }
 
     /**

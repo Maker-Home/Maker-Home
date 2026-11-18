@@ -64,7 +64,7 @@ final class LegacySubscriptionRacesTest extends LegacySubscriptionsTestCase
 
     public function test_the_end_of_a_subscription_reported_beside_a_payment_ends_it_once_and_records_the_payment_once(): void
     {
-        ['person' => $person, 'email' => $email] = $this->member();
+        ['email' => $email] = $this->member();
         $now = $this->app->make(ClockInterface::class)->now();
         $this->send($this->paymentReport('I-SUB-RACE-END', 'PAY-RACE-END-1', 2500, $email, $now->modify('-1 day')));
 

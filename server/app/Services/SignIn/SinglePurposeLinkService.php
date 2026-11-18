@@ -346,29 +346,6 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
     }
 
     /**
-     * When the newest link of a type for each of some records runs out, read for them all in one
-     * statement; a record none was issued for is left out.
-     *
-     * @param  SinglePurposeLinkType  $type  The type.
-     * @param  list<string>  $recordIds  The public ids of the records.
-     * @return array<string, CarbonImmutable> By the record's public id.
-     */
-    public function newestExpiresAtOf(SinglePurposeLinkType $type, array $recordIds): array
-    {
-        if ($recordIds === []) {
-            return [];
-        }
-        $rows = SinglePurposeLink::query()->where('type', $type->value)->whereIn('subject', $recordIds)
-            ->groupBy('subject')->selectRaw('subject, max(expires_at) as expires_at')->toBase()->get();
-        $expires = [];
-        foreach ($rows as $row) {
-            $expires[(string) $row->subject] = CarbonImmutable::parse((string) $row->expires_at);
-        }
-
-        return $expires;
-    }
-
-    /**
      * The SHA-256 of a secret, in hexadecimal: what a link keeps of it.
      *
      * @param  string  $secret  The secret.

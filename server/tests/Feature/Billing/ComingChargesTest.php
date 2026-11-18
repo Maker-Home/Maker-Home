@@ -95,7 +95,7 @@ final class ComingChargesTest extends BillingTestCase
         $this->announce();
 
         $this->assertSame(1, $this->hooksAbout('paymentMethod.expiring', 'paymentMethodId', $method->public_id));
-        $this->assertSame([[BillingNotices::CARD_EXPIRING, $method->public_id, $due]], $this->noticesFor([$method->public_id]));
+        $this->assertSame([[BillingNotices::CARD_EXPIRING, $method->public_id, $due]], $this->noticesFor([$payer->public_id, $method->public_id]), 'A card that still works and runs out before a renewal charged to it is told of, and nothing else is.');
         $this->assertSame(1, DB::table('coming_charge_announcements')->where('subject_id', $method->public_id)->count());
         $this->assertSame(0, DB::table('coming_charge_announcements')->whereIn('subject_id', [$this->app->make(PaymentMethods::class)->savedFor($later)?->public_id])->count(), 'A card that lasts past the renewal is not told.');
 
@@ -149,8 +149,24 @@ final class ComingChargesTest extends BillingTestCase
 
         $this->announce();
 
-        $this->assertSame([], array_values(array_filter($this->noticesFor([$invoiced->public_id, $kept->public_id]), static fn (array $notice): bool => $notice[0] === BillingNotices::CARD_EXPIRED)));
-        $this->assertSame([[BillingNotices::NO_SAVED_METHOD, $unchargeable->public_id, $due]], $this->noticesFor([$unchargeable->public_id]), 'Its holder is told they hold no saved method that can be charged, and only that.');
+        $this->assertSame([], $this->noticesFor([$byInvoice->public_id, $invoiced->public_id]), 'A renewal by invoice is told nothing of the card.');
+        $this->assertSame([[BillingNotices::NO_SAVED_METHOD, $unchargeable->public_id, $due]], $this->noticesFor([$unchargeable->public_id, $kept->public_id]), 'Its holder is told they hold no saved method that can be charged, and only that.');
+    }
+
+    public function test_a_saved_card_run_out_ahead_of_a_renewal_charged_to_it_is_told_as_run_out_and_not_as_about_to_expire(): void
+    {
+        $today = $this->billingToday();
+        $ended = CarbonImmutable::parse($today)->startOfMonth()->subMonth();
+        $due = MembershipTermDays::after($today, 10);
+        $this->settings->set(BillingSettings::CARD_EXPIRY_NOTICE_DAYS, 14);
+        $payer = $this->payer(null);
+        $method = $this->payments->savedMethod($payer, $this->plugin, $this->fakeMethod('succeeded', (int) $ended->format('Y'), (int) $ended->format('n')));
+        $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1));
+
+        $this->announce();
+
+        $this->assertSame([[BillingNotices::CARD_EXPIRED, $method->public_id, $due]], $this->noticesFor([$payer->public_id, $method->public_id]));
+        $this->assertSame(0, $this->hooksAbout('paymentMethod.expiring', 'paymentMethodId', $method->public_id));
     }
 
     public function test_the_billing_jobs_are_schedulable_hourly_and_daily(): void
