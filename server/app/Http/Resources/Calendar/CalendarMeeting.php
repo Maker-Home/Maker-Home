@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Calendar;
 
+use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 
 /**
@@ -17,11 +18,15 @@ final readonly class CalendarMeeting
      * @param  \DateTimeInterface  $startsAt  Its start.
      * @param  \DateTimeInterface  $endsAt  Its end, later than its start.
      * @param  string  $day  The day it starts on in the organization's time zone, `Y-m-d`.
+     * @param  ?int  $checkedInCount  How many are checked in at it; left out for a caller who may not read the roster.
+     * @param  ?int  $noShowCount  How many are marked no-shows at it; left out for a caller who may not read the roster.
      */
     public function __construct(
         public PublicId $id,
         public \DateTimeInterface $startsAt,
         public \DateTimeInterface $endsAt,
         public string $day,
+        #[MayBeLeftOut] public ?int $checkedInCount = null,
+        #[MayBeLeftOut] public ?int $noShowCount = null,
     ) {}
 }

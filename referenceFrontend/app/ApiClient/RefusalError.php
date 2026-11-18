@@ -19,6 +19,7 @@ final readonly class RefusalError
      * @param  string|null  $permission  For the code permissionMissing alone: the key of the permission that was missing, from x-catalogues.permissions (PRM-8). A screen may show it, and that a system admin can give a role that holds it.
      * @param  RefusalErrorAudience|null  $audience  For the code audienceExcludes alone: the set of people the record is for (CNT-2), so a screen can say whom it is for.
      * @param  list<RefusalErrorCertifications>|null  $certifications  For the code certificationRequired alone: the certifications the person does not hold that the class requires, by name (CERT-5), so a screen can name them.
+     * @param  RefusalErrorCheckIn|null  $checkIn  For the code alreadyCheckedIn alone: the check-in as it stands, as checking in answers it (EVT-9), so a screen can say when the person was checked in.
      */
     public function __construct(
         public string $code,
@@ -28,6 +29,7 @@ final readonly class RefusalError
         public ?string $permission,
         public ?RefusalErrorAudience $audience,
         public ?array $certifications,
+        public ?RefusalErrorCheckIn $checkIn,
     ) {}
 
     /**
@@ -47,6 +49,7 @@ final readonly class RefusalError
             permission: ($data['permission'] ?? null) === null ? null : Decode::asString($data['permission'] ?? null),
             audience: ($data['audience'] ?? null) === null ? null : RefusalErrorAudience::fromArray(Decode::asObject($data['audience'] ?? null)),
             certifications: ($data['certifications'] ?? null) === null ? null : array_map(static fn (mixed $item): RefusalErrorCertifications => RefusalErrorCertifications::fromArray(Decode::asObject($item)), Decode::asList($data['certifications'] ?? null)),
+            checkIn: ($data['checkIn'] ?? null) === null ? null : RefusalErrorCheckIn::fromArray(Decode::asObject($data['checkIn'] ?? null)),
         );
     }
 
@@ -65,6 +68,7 @@ final readonly class RefusalError
         $fields['permission'] = $this->permission;
         $fields['audience'] = $this->audience === null ? null : $this->audience->toArray();
         $fields['certifications'] = $this->certifications === null ? null : array_map(static fn (RefusalErrorCertifications $item): array => $item->toArray(), $this->certifications);
+        $fields['checkIn'] = $this->checkIn === null ? null : $this->checkIn->toArray();
 
         return $fields;
     }

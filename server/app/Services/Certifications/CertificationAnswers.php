@@ -8,12 +8,15 @@ use App\Http\Resources\Certifications\Certification as CertificationAnswer;
 use App\Http\Resources\Certifications\CertificationGrant as GrantAnswer;
 use App\Http\Resources\Certifications\CertificationHolding as HoldingAnswer;
 use App\Http\Resources\Certifications\CertificationRevocation;
+use App\Http\Resources\Certifications\CertificationSourceEvent;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
+use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Services\Events\EventRules;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
 
@@ -24,7 +27,8 @@ use App\Support\Api\Caller;
  * page of certifications is read in a fixed number of statements, and a page of holdings in a fixed
  * number and one more for each refresher course its certifications name. Who granted and who revoked are
  * named only to a caller who may see their names, and null to any other; the holder is always named, so a
- * holding of a person whose name the caller may not see is not given at all.
+ * holding of a person whose name the caller may not see is not given at all. A grant by completing a class
+ * names the class, by its title, read in one statement more.
  */
 final readonly class CertificationAnswers
 {
@@ -32,11 +36,13 @@ final readonly class CertificationAnswers
      * @param  CertificationHoldings  $holdings  The last grants and where each holding stands.
      * @param  NamesShown  $names  Whose names the caller may see.
      * @param  CertificationRefreshers  $refreshers  Each certification's refresher course and its next class.
+     * @param  EventRules  $rules  The title of each class a grant came from.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private NamesShown $names,
         private CertificationRefreshers $refreshers,
+        private EventRules $rules,
     ) {}
 
     /**
@@ -95,6 +101,7 @@ final readonly class CertificationAnswers
         $shown = $this->names->for($caller);
         $named = static fn (?int $key): ?PersonSummary => $key !== null && isset($people[$key]) && $shown($people[$key]) ? PersonSummary::of($people[$key]) : null;
         $today = $this->holdings->today();
+        $sources = $this->sources(array_values($last));
         $certifications = [];
         foreach ($holdings as $holding) {
             $certifications[$holding->certification_id] = $holding->certification;
@@ -113,7 +120,7 @@ final readonly class CertificationAnswers
                 $standing->validUntil,
                 $standing->renewableFrom,
                 $standing->renewableUntil,
-                GrantAnswer::of($grant, $named($grant->granted_by_person_id)),
+                GrantAnswer::of($grant, $named($grant->granted_by_person_id), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null)),
                 $refreshers[$holding->certification_id] ?? null,
                 $holding->revoked_at === null ? null : new CertificationRevocation($holding->revoked_at, $named($holding->revoked_by_person_id), (string) $holding->revocation_reason),
                 $holding->created_at,
@@ -135,12 +142,36 @@ final readonly class CertificationAnswers
     {
         $people = $this->people(array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_person_id, $grants));
         $shown = $this->names->for($caller);
+        $sources = $this->sources($grants);
 
-        return array_map(static function (CertificationGrant $grant) use ($people, $shown): GrantAnswer {
+        return array_map(static function (CertificationGrant $grant) use ($people, $shown, $sources): GrantAnswer {
             $by = $grant->granted_by_person_id === null ? null : $people[$grant->granted_by_person_id] ?? null;
 
-            return GrantAnswer::of($grant, $by !== null && $shown($by) ? PersonSummary::of($by) : null);
+            return GrantAnswer::of($grant, $by !== null && $shown($by) ? PersonSummary::of($by) : null, $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null));
         }, $grants);
+    }
+
+    /**
+     * The classes some grants came from, each by its title.
+     *
+     * @param  list<CertificationGrant>  $grants  The grants.
+     * @return array<int, CertificationSourceEvent> By the classes' row keys.
+     */
+    private function sources(array $grants): array
+    {
+        $keys = array_values(array_unique(array_filter(array_map(static fn (CertificationGrant $grant): ?int => $grant->event_id, $grants), static fn (?int $key): bool => $key !== null)));
+        if ($keys === []) {
+            return [];
+        }
+        /** @var list<Event> $events */
+        $events = array_values(Event::query()->whereKey($keys)->get()->all());
+        $rules = $this->rules->of($events);
+        $sources = [];
+        foreach ($events as $event) {
+            $sources[$event->id] = new CertificationSourceEvent($event->publicId(), $rules[$event->id]->title);
+        }
+
+        return $sources;
     }
 
     /**

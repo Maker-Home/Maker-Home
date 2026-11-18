@@ -4,8 +4,9 @@
  * The operations of the registrations tag (docs/design.md EVT-3, EVT-4, EVT-7, EVT-33, AGE-6, POR-8, ADM-1,
  * R524): registering for an event and canceling, sending a new class pass, buying seats as a purchase, the
  * holds of seats an admin sees and lets go, a person's own registrations, the press that proves a
- * registration's address, and who is registered for an event. Loaded under /api/v1 in
- * the api group.
+ * registration's address, who is registered for an event, and taking a class's attendance: checking
+ * people in, marking no-shows and who completed, and submitting it (EVT-9, EVT-10). Loaded under /api/v1
+ * in the api group.
  */
 
 declare(strict_types=1);
@@ -18,21 +19,30 @@ use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Registrations\AcceptWaitlistOffer;
 use App\Http\Controllers\Api\Registrations\CancelEventPurchase;
 use App\Http\Controllers\Api\Registrations\CancelEventRegistration;
+use App\Http\Controllers\Api\Registrations\ChangeEventCheckIn;
+use App\Http\Controllers\Api\Registrations\CheckInRegistration;
+use App\Http\Controllers\Api\Registrations\ClearRegistrationCompletion;
+use App\Http\Controllers\Api\Registrations\ClearRegistrationNoShow;
 use App\Http\Controllers\Api\Registrations\ConfirmRegistrationAddress;
 use App\Http\Controllers\Api\Registrations\JoinEventWaitlist;
 use App\Http\Controllers\Api\Registrations\LeaveEventWaitlist;
+use App\Http\Controllers\Api\Registrations\ListEventCheckIns;
 use App\Http\Controllers\Api\Registrations\ListEventPurchases;
 use App\Http\Controllers\Api\Registrations\ListEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ListEventWaitlistEntries;
 use App\Http\Controllers\Api\Registrations\ListPersonEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ListPersonEventWaitlistEntries;
+use App\Http\Controllers\Api\Registrations\MarkRegistrationNoShow;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistration;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistrationPhoto;
 use App\Http\Controllers\Api\Registrations\ReadEventWaitlistEntry;
 use App\Http\Controllers\Api\Registrations\RegisterForEvent;
 use App\Http\Controllers\Api\Registrations\RegisterPersonForEvent;
 use App\Http\Controllers\Api\Registrations\ReissueRegistrationPass;
+use App\Http\Controllers\Api\Registrations\RemoveEventCheckIn;
+use App\Http\Controllers\Api\Registrations\SetRegistrationCompletion;
 use App\Http\Controllers\Api\Registrations\StartEventPurchase;
+use App\Http\Controllers\Api\Registrations\SubmitEventAttendance;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -90,9 +100,9 @@ Route::post('/eventRegistrations/{eventRegistrationId}/passes', [ReissueRegistra
     KeepIdempotency::class,
     AnswerStatus::using(202),
 ]);
-// A registrant the caller may not see is left out of the list (R129).
+// A registrant the caller may not see is left out of the list (R129). An instructor of the class reads it too.
 Route::get('/events/{eventId}/registrations', [ListEventRegistrations::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRegistrationViewAll),
+    CheckPermission::using(Permission::EventsRosterView),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -196,4 +206,71 @@ Route::get('/people/{personId}/eventWaitlistEntries', [ListPersonEventWaitlistEn
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+]);
+// Taking a class's attendance, by an instructor of the class or an admin who takes attendance (EVT-9, EVT-10).
+Route::post('/events/{eventId}/checkIns', [CheckInRegistration::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsAttendanceTake),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::AlreadyCheckedIn),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+Route::get('/events/{eventId}/checkIns', [ListEventCheckIns::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRosterView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::patch('/eventCheckIns/{eventCheckInId}', [ChangeEventCheckIn::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsAttendanceTake),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::AttendanceSubmitted),
+]);
+Route::delete('/eventCheckIns/{eventCheckInId}', [RemoveEventCheckIn::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsAttendanceTake),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::AttendanceSubmitted),
+]);
+Route::put('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [MarkRegistrationNoShow::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsAttendanceTake),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::AlreadyCheckedIn),
+]);
+Route::delete('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [ClearRegistrationNoShow::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsAttendanceTake),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid),
+]);
+Route::put('/eventRegistrations/{eventRegistrationId}/completion', [SetRegistrationCompletion::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsAttendanceTake),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::NotCheckedIn),
+]);
+Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegistrationCompletion::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsAttendanceTake),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::AttendanceSubmitted),
+]);
+// A repeat is answered as it stands and changes nothing.
+Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsAttendanceTake),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::LastMeetingNotStarted),
+    KeepIdempotency::class,
 ]);

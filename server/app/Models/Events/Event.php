@@ -20,6 +20,7 @@ use App\Models\People\WritesMoments;
 use App\Services\Events\ClassRecords;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventRules;
+use App\Services\Registrations\AttendanceSubmissions;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -38,7 +39,8 @@ use Illuminate\Database\Eloquent\Model;
  * the record and never change. Its meetings are
  * {@see EventMeeting}s. What its registrations open is its window and the places of
  * {@see EventAccessArea} and {@see EventAccessTool} rows (EVT-34). Its state is worked out from its moments and whether it is private, never stored.
- * Written only through {@see EventBook}, and a class's record through {@see ClassRecords}.
+ * Written only through {@see EventBook}, a class's record through {@see ClassRecords}, and the moment its
+ * attendance was submitted through {@see AttendanceSubmissions}.
  *
  * @property int $id
  * @property string $public_id
@@ -77,11 +79,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $access_starts_before_seconds How long before each meeting starts its registrations open its places (EVT-34).
  * @property int $access_ends_after_seconds How long after each meeting ends they stop.
  * @property bool $instructor_first_at_outside_doors Whether an outside door waits for an instructor of the class (D122).
+ * @property ?CarbonImmutable $attendance_submitted_at When its attendance was submitted, which grants what its completions earned (EVT-10); null until then.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('events')]
-#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors'])]
+#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at'])]
 final class Event extends Model implements AuditedRecord, InstructedRecord
 {
     use Audited;
@@ -97,7 +100,7 @@ final class Event extends Model implements AuditedRecord, InstructedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -177,6 +180,7 @@ final class Event extends Model implements AuditedRecord, InstructedRecord
             'access_starts_before_seconds' => 'integer',
             'access_ends_after_seconds' => 'integer',
             'instructor_first_at_outside_doors' => 'boolean',
+            'attendance_submitted_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

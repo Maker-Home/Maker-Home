@@ -10559,6 +10559,45 @@ final readonly class ApiClient
     }
 
     /**
+     * Mark a person checked in as having come late or left early, or clear either mark, from the roster of the teacher card or the roster's page.
+     *
+     * `PATCH /api/v1/eventCheckIns/{eventCheckInId}`, permission events.attendance.take.
+     *
+     * @param  string  $eventCheckInId  The event check in's id.
+     * @param  ChangeEventCheckInRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeEventCheckIn(string $eventCheckInId, ChangeEventCheckInRequest $body): EventCheckIn|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/eventCheckIns/{eventCheckInId}', ['{eventCheckInId}' => rawurlencode((string) $eventCheckInId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventCheckIn::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Remove a check-in, which a second tap on a name does.
+     *
+     * `DELETE /api/v1/eventCheckIns/{eventCheckInId}`, permission events.attendance.take.
+     *
+     * @param  string  $eventCheckInId  The event check in's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeEventCheckIn(string $eventCheckInId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/eventCheckIns/{eventCheckInId}', ['{eventCheckInId}' => rawurlencode((string) $eventCheckInId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * Read a registration for an event.
      *
      * `GET /api/v1/eventRegistrations/{eventRegistrationId}`, permission events.registration.view.
@@ -10619,6 +10658,85 @@ final readonly class ApiClient
         }
 
         return RegistrationCancellation::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Mark a person completed, a tap on the roster by an instructor of the class or an admin who takes attendance.
+     *
+     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/completion`, permission events.attendance.take.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  SetRegistrationCompletionRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setRegistrationCompletion(string $eventRegistrationId, SetRegistrationCompletionRequest $body): Registrant|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/completion', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Registrant::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Clear a person's mark of completion, which a second tap does, with what it earned.
+     *
+     * `DELETE /api/v1/eventRegistrations/{eventRegistrationId}/completion`, permission events.attendance.take.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function clearRegistrationCompletion(string $eventRegistrationId): Registrant|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/completion', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Registrant::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Mark a person a no-show at a meeting of a class, there and then, from the roster of the teacher card or the roster's page.
+     *
+     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}`, permission events.attendance.take.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  string  $meetingId  The meeting's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function markRegistrationNoShow(string $eventRegistrationId, string $meetingId): Registrant|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId), '{meetingId}' => rawurlencode((string) $meetingId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Registrant::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Clear a person's no-show mark at a meeting of a class.
+     *
+     * `DELETE /api/v1/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}`, permission events.attendance.take.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  string  $meetingId  The meeting's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function clearRegistrationNoShow(string $eventRegistrationId, string $meetingId): Registrant|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId), '{meetingId}' => rawurlencode((string) $meetingId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Registrant::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -10728,6 +10846,87 @@ final readonly class ApiClient
     }
 
     /**
+     * Submit a class's attendance, the last act of the teacher card, by an instructor of the class or an admin who takes attendance, from the start of its last meeting.
+     *
+     * `POST /api/v1/events/{eventId}/attendanceSubmission`, permission events.attendance.take.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function submitEventAttendance(string $eventId, ?string $idempotencyKey = null): CalendarEvent|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/attendanceSubmission', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List a class's check-ins, newest first, for the teacher card and the roster's page.
+     *
+     * `GET /api/v1/events/{eventId}/checkIns`, permission events.roster.view.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string|null  $meetingId  Only the check-ins at this meeting of the class.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listEventCheckIns(string $eventId, ?string $meetingId = null, ?string $cursor = null, ?int $limit = null): EventCheckInList|Refusal
+    {
+        $query = [];
+        if ($meetingId !== null) {
+            $query['meetingId'] = $meetingId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/checkIns', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventCheckInList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Check a person in at a meeting of a class by hand, called by the teacher card and the roster's page when an instructor of the class, or an admin who takes attendance, taps a name.
+     *
+     * `POST /api/v1/events/{eventId}/checkIns`, permission events.attendance.take.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  CheckInRegistrationRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function checkInRegistration(string $eventId, CheckInRegistrationRequest $body, ?string $idempotencyKey = null): EventCheckIn|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/checkIns', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventCheckIn::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the purchases of seats at an event, for admins.
      *
      * `GET /api/v1/events/{eventId}/purchases`, permission events.registration.viewAll.
@@ -10805,9 +11004,9 @@ final readonly class ApiClient
     }
 
     /**
-     * List who is registered for an event, for admins.
+     * List who is registered for an event, the roster.
      *
-     * `GET /api/v1/events/{eventId}/registrations`, permission events.registration.viewAll.
+     * `GET /api/v1/events/{eventId}/registrations`, permission events.roster.view.
      *
      * @param  string  $eventId  The event's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).

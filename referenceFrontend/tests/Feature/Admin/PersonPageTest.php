@@ -563,7 +563,7 @@ final class PersonPageTest extends AdminTestCase
         return [
             'id' => $id, 'person' => ['id' => self::OTHER, 'name' => 'Sample Person'], 'certification' => ['id' => 'Cert'.substr($id, 4), 'name' => $name],
             'state' => $state, 'validFrom' => self::on('-1 year'), 'validUntil' => self::on('+20 days'), 'renewableFrom' => self::on('-40 days'), 'renewableUntil' => self::on('+110 days'),
-            'lastGrant' => ['id' => 'Grant'.substr($id, 5), 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => self::on('-1 year')],
+            'lastGrant' => ['id' => 'Grant'.substr($id, 5), 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => self::on('-1 year'), 'sourceEvent' => null],
             'refresher' => $refresher, 'revocation' => $revocation, 'createdAt' => self::at('-1 year'), 'updatedAt' => self::at('-1 day'),
         ];
     }

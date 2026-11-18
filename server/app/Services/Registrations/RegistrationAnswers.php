@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Contracts\Certifications\ClassCertifications;
 use App\Contracts\People\PersonPhotoFiles;
 use App\Enums\EventGround\RegistrationState;
+use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Payments\PaymentsCharge;
+use App\Http\Resources\Registrations\AttendeeSummary;
+use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
 use App\Http\Resources\Registrations\Registrant;
 use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
 use App\Http\Resources\Registrations\RegistrationCancellation;
@@ -15,14 +19,17 @@ use App\Http\Resources\Registrations\RegistrationsMade as RegistrationsMadeAnswe
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Agreements\AgreementVersion;
 use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
 use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
+use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventRules;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentsReader;
+use App\Support\Certifications\ClassCertification;
 use App\Support\Events\EventRuleSet;
 use App\Support\Memberships\Money as MoneyValue;
 use App\Support\PublicId;
@@ -46,6 +53,10 @@ final readonly class RegistrationAnswers
      * @param  MembershipDays  $days  Now.
      * @param  ClassPasses  $passes  When each registration's working class pass was issued.
      * @param  PersonPhotoFiles  $photos  Which people registered have a photo the roster shows.
+     * @param  AttendanceReader  $attendance  Whether each attended, and its no-show marks.
+     * @param  Completions  $completions  What each earned.
+     * @param  ClassCertifications  $certifications  The names of what was earned.
+     * @param  CheckIns  $checkIns  Whether each person is current in the waiver.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -56,6 +67,10 @@ final readonly class RegistrationAnswers
         private MembershipDays $days,
         private ClassPasses $passes,
         private PersonPhotoFiles $photos,
+        private AttendanceReader $attendance,
+        private Completions $completions,
+        private ClassCertifications $certifications,
+        private CheckIns $checkIns,
     ) {}
 
     /**
@@ -84,8 +99,9 @@ final readonly class RegistrationAnswers
         $invoiceKeys = array_values(array_filter(array_map(static fn (Registration $registration): ?int => $registration->invoice_id, $registrations)));
         $invoices = $invoiceKeys === [] ? [] : Invoice::query()->whereKey($invoiceKeys)->pluck('public_id', 'id')->all();
         $passes = $this->passes->issuedAtOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
+        $attended = $this->attendance->of($registrations);
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -115,6 +131,9 @@ final readonly class RegistrationAnswers
                 $terms[$event->id]->startsAt,
                 $registration->guest_count,
                 $passes[$registration->id] ?? null,
+                $attended[$registration->id]->checkedInAt,
+                $attended[$registration->id]->attendance,
+                $attended[$registration->id]->submitted ? $registration->completed_at : null,
                 $person->publicId(),
             );
         }, $registrations);
@@ -151,15 +170,18 @@ final readonly class RegistrationAnswers
     }
 
     /**
-     * Who is registered for an event, in the order given, each with whether they are current in its waiver,
-     * and whether the roster's photo of them is given: only for a registration confirmed, of a person with
-     * an orientation photo or one they gave.
+     * The roster of an event, in the order given: who is registered, with whether they are current in its
+     * waiver, whether the roster's photo of them is given (only for a registration confirmed, of a person
+     * with an orientation photo or one they gave), whether they attended, their no-show marks, and their
+     * mark of completion.
      *
      * @param  Event  $event  The event.
      * @param  list<Registration>  $registrations  Its registrations.
+     * @param  bool  $whole  Whether the caller reads the roster whole, as an admin; false for an instructor,
+     *                       who is not given when each was made.
      * @return list<Registrant>
      */
-    public function registrants(Event $event, array $registrations): array
+    public function registrants(Event $event, array $registrations, bool $whole = true): array
     {
         $people = $this->people($registrations);
         $version = $this->checks->waiverVersion($event);
@@ -168,19 +190,71 @@ final readonly class RegistrationAnswers
         $confirmed = array_values(array_filter($registrations, static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed));
         $withPhoto = $this->photos->rosterHolders(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed))));
 
-        return array_map(static function (Registration $registration) use ($people, $notCurrent, $asked, $version, $withPhoto): Registrant {
+        $attended = $this->attendance->of($registrations);
+        $earned = $this->completions->earnedOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
+        $names = $this->certifications->byKeys(array_values(array_unique(array_merge([], ...array_values($earned)))));
+        $meetings = [];
+        foreach ($this->events->meetingsOf([$event])[$event->id] ?? [] as $meeting) {
+            $meetings[$meeting->id] = $meeting->publicId();
+        }
+
+        return array_map(static function (Registration $registration) use ($people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
+            $standing = $attended[$registration->id];
 
             return new Registrant(
                 $registration->publicId(),
-                PersonSummary::of($person),
+                AttendeeSummary::of($person),
                 $registration->state(),
                 $asked ? ($version instanceof AgreementVersion && ! in_array($person->id, $notCurrent, true)) : null,
-                $registration->created_at,
+                $whole ? $registration->created_at : null,
                 $registration->guest_count,
                 $registration->state() === RegistrationState::Confirmed && isset($withPhoto[$registration->person_id]),
+                $standing->attendance,
+                $registration->completed_at,
+                array_values(array_map(static fn (ClassCertification $certification): CertificationSummary => new CertificationSummary($certification->id, $certification->name), array_filter(array_map(static fn (int $key): ?ClassCertification => $names[$key] ?? null, $earned[$registration->id] ?? [])))),
+                array_values(array_filter(array_map(static fn (int $key): ?PublicId => $meetings[$key] ?? null, $standing->noShowMeetingKeys))),
             );
         }, $registrations);
+    }
+
+    /**
+     * The check-ins of a class, in the order given.
+     *
+     * @param  Event  $event  The event.
+     * @param  list<EventCheckIn>  $checkIns  Its check-ins.
+     * @return list<CheckInAnswer>
+     */
+    public function checkIns(Event $event, array $checkIns): array
+    {
+        if ($checkIns === []) {
+            return [];
+        }
+        $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_registration_id, $checkIns))))->get()->keyBy('id')->all();
+        $people = $this->people(array_values($registrations));
+        $meetings = EventMeeting::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_meeting_id, $checkIns))))->get()->keyBy('id')->all();
+        $current = [];
+
+        return array_map(function (EventCheckIn $checkIn) use ($event, $registrations, $people, $meetings, &$current): CheckInAnswer {
+            $registration = $registrations[$checkIn->event_registration_id] ?? throw new \LogicException('A check-in names a registration on file.');
+            $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
+            if (! array_key_exists($person->id, $current)) {
+                $current[$person->id] = $this->checkIns->waiverCurrent($event, $person);
+            }
+
+            return new CheckInAnswer(
+                $checkIn->publicId(),
+                ($meetings[$checkIn->event_meeting_id] ?? throw new \LogicException('A check-in names a meeting on file.'))->publicId(),
+                $registration->publicId(),
+                AttendeeSummary::of($person),
+                $registration->guest_count,
+                $checkIn->arrived_at,
+                $checkIn->checked_in_at,
+                $current[$person->id],
+                $checkIn->late,
+                $checkIn->left_early,
+            );
+        }, $checkIns);
     }
 
     /**

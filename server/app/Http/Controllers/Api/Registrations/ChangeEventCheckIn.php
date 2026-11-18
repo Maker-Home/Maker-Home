@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Registrations;
+
+use App\Http\Requests\Registrations\ChangeEventCheckInRequest;
+use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
+use App\Models\Registrations\EventCheckIn;
+use App\Services\Registrations\CheckIns;
+use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RosterReach;
+use App\Support\Api\Caller;
+use App\Support\Refusal;
+
+/**
+ * Mark a person checked in as having come late or left early, or clear either mark (docs/design.md EVT-9),
+ * from the roster of the teacher card or the roster's page. Once attendance is submitted only an admin who
+ * manages events changes a mark.
+ */
+final readonly class ChangeEventCheckIn
+{
+    /**
+     * @param  CheckIns  $checkIns  Changes it.
+     * @param  RegistrationAnswers  $answers  The answer.
+     * @param  RosterReach  $reach  Whether the caller manages events.
+     */
+    public function __construct(
+        private CheckIns $checkIns,
+        private RegistrationAnswers $answers,
+        private RosterReach $reach,
+    ) {}
+
+    /**
+     * Change it.
+     *
+     * @param  ChangeEventCheckInRequest  $request  The marks to change.
+     * @param  EventCheckIn  $eventCheckInId  The check-in the path names.
+     * @return CheckInAnswer|Refusal A refusal: `attendanceSubmitted`.
+     */
+    public function __invoke(ChangeEventCheckInRequest $request, EventCheckIn $eventCheckInId): CheckInAnswer|Refusal
+    {
+        $event = $this->checkIns->eventOf($eventCheckInId);
+        $changed = $this->checkIns->change($eventCheckInId, $request->late(), $request->leftEarly(), $this->reach->manages(Caller::of($request), $event));
+
+        return $changed instanceof Refusal ? $changed : $this->answers->checkIns($event, [$changed])[0];
+    }
+}

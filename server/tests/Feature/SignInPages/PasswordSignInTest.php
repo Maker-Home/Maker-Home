@@ -165,6 +165,24 @@ final class PasswordSignInTest extends SignInPagesTestCase
         $page->assertSee('data-testid="teaching-needs-second-factor"', false)->assertDontSee('data-testid="role-needs-second-factor"', false);
     }
 
+    public function test_a_person_who_teaches_a_private_class_is_led_and_one_who_teaches_a_canceled_class_or_hosts_an_event_nobody_registers_for_is_not(): void
+    {
+        $private = $this->people->withSignIn();
+        $this->givePassword($private);
+        $this->app->make(ClassTaught::class)->privateBy($private);
+        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->pathOf($this->signInWithPassword($this->addressOf($private))), 'A private class counts as any other.');
+
+        $canceled = $this->people->withSignIn();
+        $this->givePassword($canceled);
+        $this->app->make(ClassTaught::class)->canceledBy($canceled);
+        $this->assertSame('/signIn/security', $this->pathOf($this->signInWithPassword($this->addressOf($canceled))), 'A canceled class counts for nothing.');
+
+        $host = $this->people->withSignIn();
+        $this->givePassword($host);
+        $this->app->make(ClassTaught::class)->hostedWithoutRegistration($host);
+        $this->assertSame('/signIn/security', $this->pathOf($this->signInWithPassword($this->addressOf($host))), 'An event nobody registers for here has no roster to take.');
+    }
+
     public function test_a_person_with_no_role_is_not_led_to_set_up_a_second_factor(): void
     {
         $person = $this->people->withSignIn();

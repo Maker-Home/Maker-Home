@@ -570,6 +570,31 @@ enum RefusalCode: string
      */
     case PaymentUnderWay = 'paymentUnderWay';
 
+    /**
+     * The registration is not one to check in, or to mark, at that meeting: it is of another event, it is
+     * not confirmed (waiting, held unpaid or canceled), the meeting is of another event, or the meeting's
+     * day has not come. The words say which (EVT-9).
+     */
+    case RegistrationNotValid = 'registrationNotValid';
+
+    /**
+     * The person is checked in at that meeting already, so nothing changes. The refusal carries the
+     * check-in as it stands, with when they were checked in (EVT-9).
+     */
+    case AlreadyCheckedIn = 'alreadyCheckedIn';
+
+    /**
+     * The class's attendance is submitted, so its marks are changed no more, but by an admin who manages
+     * events (EVT-10).
+     */
+    case AttendanceSubmitted = 'attendanceSubmitted';
+
+    /** The person is checked in at no meeting of the class, so they are not marked completed. Check them in first (EVT-10). */
+    case NotCheckedIn = 'notCheckedIn';
+
+    /** The class's last meeting has not started, so its attendance is not submitted yet (EVT-10). */
+    case LastMeetingNotStarted = 'lastMeetingNotStarted';
+
     // The class requests part.
 
     /** A class of the course is coming, so the person registers for it or joins its waitlist instead of asking (EVT-17). */
@@ -889,7 +914,12 @@ enum RefusalCode: string
             self::EventNotFull,
             self::RegistrationClosed,
             self::AlreadyRegistered,
-            self::PaymentUnderWay => RefusalType::Conflict,
+            self::PaymentUnderWay,
+            self::AlreadyCheckedIn,
+            self::AttendanceSubmitted => RefusalType::Conflict,
+            self::RegistrationNotValid,
+            self::NotCheckedIn,
+            self::LastMeetingNotStarted,
             self::RegistrationNotHere,
             self::PassNotIssued,
             self::AgeLineExcludes => RefusalType::Rule,

@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Registrations;
+
+use App\Contracts\People\PersonRecords;
+use App\Http\Requests\Registrations\SetRegistrationCompletionRequest;
+use App\Http\Resources\Registrations\Registrant;
+use App\Models\Registrations\Registration;
+use App\Services\Registrations\CheckIns;
+use App\Services\Registrations\Completions;
+use App\Services\Registrations\RegistrationAnswers;
+use App\Services\Registrations\RosterReach;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
+
+/**
+ * Mark a person completed (docs/design.md EVT-10, CERT-3), a tap on the roster by an instructor of the
+ * class or an admin who takes attendance: a registration confirmed and checked in at a meeting, with the
+ * certifications its course grants that the person earned, all of them where none is named. It takes
+ * effect when attendance is submitted; one an admin who manages events sets after that takes effect at
+ * once, and grants what was earned. The answer is the person's row of the roster.
+ */
+final readonly class SetRegistrationCompletion
+{
+    /**
+     * @param  Completions  $completions  Marks it.
+     * @param  RegistrationAnswers  $answers  The roster's row.
+     * @param  CheckIns  $checkIns  The event of the registration.
+     * @param  RosterReach  $reach  Whether the caller manages events, and reads the roster whole.
+     * @param  PersonRecords  $people  The caller.
+     */
+    public function __construct(
+        private Completions $completions,
+        private RegistrationAnswers $answers,
+        private CheckIns $checkIns,
+        private RosterReach $reach,
+        private PersonRecords $people,
+    ) {}
+
+    /**
+     * Mark it.
+     *
+     * @param  SetRegistrationCompletionRequest  $request  What was earned.
+     * @param  Registration  $eventRegistrationId  The registration the path names.
+     * @return Registrant|Refusal A refusal: `attendanceSubmitted`; `registrationNotValid`; `notCheckedIn`;
+     *                            `unknownReference` naming the certification.
+     */
+    public function __invoke(SetRegistrationCompletionRequest $request, Registration $eventRegistrationId): Registrant|Refusal
+    {
+        $caller = Caller::of($request);
+        $by = $caller->personId === null ? null : $this->people->find($caller->personId->value);
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
+        $marked = $this->completions->set($eventRegistrationId, $request->certificationIds(), $by, $this->reach->manages($caller, $event));
+
+        return $marked instanceof Refusal ? $marked : $this->answers->registrants($event, [$marked], $this->reach->whole($caller))[0];
+    }
+}

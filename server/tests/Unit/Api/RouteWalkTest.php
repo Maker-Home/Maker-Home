@@ -322,7 +322,7 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('DELETE api/v1/people/{personId}/sampleNotes: is given the person its path names and does not name them: it declares neither namingPerson nor an answer that is their record, and its permission is not one only the relationship own gives', $findings);
         $letOff = array_keys(RouteWalk::notNamingPerson());
         sort($letOff);
-        $this->assertSame(['acceptWaitlistOffer', 'changeSavedView', 'leaveEventWaitlist', 'readDirectoryEntry', 'readDirectoryPhoto', 'readEventInstructorPhoto', 'readEventRegistrationPhoto', 'readEventWaitlistEntry', 'readPersonCalendarFeed', 'removeSavedView'], $letOff, 'Only the directory\'s two reads, a saved view\'s two writes, a place on a waitlist\'s three, a person\'s private calendar feed, and the photos of a class\'s roster and of its instructors, each proven by its own test, are let off naming their path\'s person.');
+        $this->assertSame(['acceptWaitlistOffer', 'changeSavedView', 'clearRegistrationCompletion', 'clearRegistrationNoShow', 'leaveEventWaitlist', 'markRegistrationNoShow', 'readDirectoryEntry', 'readDirectoryPhoto', 'readEventInstructorPhoto', 'readEventRegistrationPhoto', 'readEventWaitlistEntry', 'readPersonCalendarFeed', 'removeSavedView', 'setRegistrationCompletion'], $letOff, 'Only the directory\'s two reads, a saved view\'s two writes, a place on a waitlist\'s three, a person\'s private calendar feed, the photos of a class\'s roster and of its instructors, and the four marks of a class\'s roster, each proven by its own test, are let off naming their path\'s person.');
     }
 
     public function test_a_route_file_named_frontend_makes_every_operation_in_it_first_party_only(): void

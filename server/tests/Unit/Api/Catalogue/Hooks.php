@@ -69,6 +69,8 @@ final class Hooks
         // The registrations part.
         'registration.confirmed' => 'events',
         'registration.canceled' => 'events',
+        'registration.checkedIn' => 'events',
+        'registration.completed' => 'events',
         'registration.waitlistOffered' => 'events',
         'classRequest.created' => 'events',
         'classRequest.scheduled' => 'events',

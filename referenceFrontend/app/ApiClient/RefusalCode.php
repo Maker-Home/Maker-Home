@@ -152,6 +152,11 @@ enum RefusalCode: string
     case PassNotIssued = 'passNotIssued';
     case AgeLineExcludes = 'ageLineExcludes';
     case PaymentUnderWay = 'paymentUnderWay';
+    case RegistrationNotValid = 'registrationNotValid';
+    case AlreadyCheckedIn = 'alreadyCheckedIn';
+    case AttendanceSubmitted = 'attendanceSubmitted';
+    case NotCheckedIn = 'notCheckedIn';
+    case LastMeetingNotStarted = 'lastMeetingNotStarted';
     case ClassScheduled = 'classScheduled';
     case AlreadyRequested = 'alreadyRequested';
     case SettingsNeeded = 'settingsNeeded';

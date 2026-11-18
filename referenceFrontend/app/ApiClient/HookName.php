@@ -66,6 +66,8 @@ enum HookName: string
     case EventCanceled = 'event.canceled';
     case RegistrationConfirmed = 'registration.confirmed';
     case RegistrationCanceled = 'registration.canceled';
+    case RegistrationCheckedIn = 'registration.checkedIn';
+    case RegistrationCompleted = 'registration.completed';
     case RegistrationWaitlistOffered = 'registration.waitlistOffered';
     case ClassRequestCreated = 'classRequest.created';
     case ClassRequestScheduled = 'classRequest.scheduled';

@@ -76,6 +76,15 @@ final class SignInWithPasswordTest extends FrontendSignInTestCase
         $this->askCode($signedIn['handle'])['response']->assertStatus(200)->assertJsonPath('secondFactorSetUpDue', true);
     }
 
+    public function test_the_host_of_an_event_nobody_registers_for_here_with_no_second_factor_is_told_no_set_up_is_due(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->app->make(ClassTaught::class)->hostedWithoutRegistration($person);
+        $signedIn = $this->signedIn($person);
+
+        $this->askCode($signedIn['handle'])['response']->assertStatus(200)->assertJsonPath('secondFactorSetUpDue', false);
+    }
+
     public function test_a_field_the_operation_does_not_declare_is_refused_and_signs_nobody_in(): void
     {
         $person = $this->people->withSignIn();

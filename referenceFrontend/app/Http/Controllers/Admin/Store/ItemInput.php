@@ -146,7 +146,7 @@ final readonly class ItemInput
             $faults['takenBy'] = 'Choose who can buy it.';
         }
         if ($faults !== [] || $takenBy === null || $days === false) {
-            return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send a field: a price or a number it cannot read, no price, or a choice not in the list.', $faults, null, null, null));
+            return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send a field: a price or a number it cannot read, no price, or a choice not in the list.', $faults, null, null, null, null));
         }
         $description = trim($this->text('description'));
 

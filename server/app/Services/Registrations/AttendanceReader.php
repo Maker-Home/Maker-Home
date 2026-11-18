@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Registrations;
+
+use App\Contracts\EventGround\RosterCounts;
+use App\Enums\EventGround\Attendance;
+use App\Models\Events\Event;
+use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\EventNoShow;
+use App\Models\Registrations\Registration;
+use App\Services\EventGround\EventTermsReader;
+use App\Services\Events\EventBook;
+use App\Support\EventGround\RosterCount;
+use App\Support\Registrations\RegistrationAttendance;
+
+/**
+ * Attendance as it is worked out, never stored (docs/design.md EVT-9, EVT-10, P6): for each registration,
+ * attended once it is checked in at any meeting; a no-show once its event's attendance is submitted, where
+ * it is checked in at none and was not canceled before the cancellation deadline, the end of the full
+ * refund; nothing otherwise. A row that waits for the waiver is no check-in, and a no-show mark changes
+ * nothing of it. For the events part, how many are registered and, at each meeting, how many are checked
+ * in and marked no-shows ({@see RosterCounts}). Each read takes a fixed number of statements.
+ */
+final readonly class AttendanceReader implements RosterCounts
+{
+    /**
+     * @param  EventBook  $events  Each event's meetings.
+     * @param  EventTermsReader  $terms  Each event's cancellation deadline.
+     */
+    public function __construct(
+        private EventBook $events,
+        private EventTermsReader $terms,
+    ) {}
+
+    /**
+     * How each of some registrations stands for attendance.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, RegistrationAttendance> By the registrations' row keys.
+     */
+    public function of(array $registrations): array
+    {
+        if ($registrations === []) {
+            return [];
+        }
+        $keys = array_map(static fn (Registration $registration): int => $registration->id, $registrations);
+        /** @var list<Event> $events */
+        $events = array_values(Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->all());
+        $meetings = $this->events->meetingsOf($events);
+        $deadlines = [];
+        $submitted = [];
+        foreach ($events as $event) {
+            $deadlines[$event->id] = $this->terms->termsOf($event, $meetings[$event->id] ?? [])->fullRefundUntil;
+            $submitted[$event->id] = $event->attendance_submitted_at !== null;
+        }
+        $latest = [];
+        foreach (EventCheckIn::query()->whereIn('event_registration_id', $keys)->whereNotNull('checked_in_at')->get()->all() as $checkIn) {
+            $at = $checkIn->checked_in_at?->toDateTimeImmutable();
+            $known = $latest[$checkIn->event_registration_id] ?? null;
+            if ($at !== null && ($known === null || $at > $known)) {
+                $latest[$checkIn->event_registration_id] = $at;
+            }
+        }
+        $noShows = [];
+        foreach (EventNoShow::query()->whereIn('event_registration_id', $keys)->orderBy('event_meeting_id')->get()->all() as $noShow) {
+            $noShows[$noShow->event_registration_id][] = $noShow->event_meeting_id;
+        }
+        $answers = [];
+        foreach ($registrations as $registration) {
+            $checkedInAt = $latest[$registration->id] ?? null;
+            $isSubmitted = $submitted[$registration->event_id] ?? false;
+            $deadline = $deadlines[$registration->event_id] ?? null;
+            $excused = $registration->canceled_at !== null && ($deadline === null || $registration->canceled_at <= $deadline);
+            $answers[$registration->id] = new RegistrationAttendance(
+                match (true) {
+                    $checkedInAt !== null => Attendance::Attended,
+                    $isSubmitted && ! $excused => Attendance::NoShow,
+                    default => null,
+                },
+                $checkedInAt,
+                $noShows[$registration->id] ?? [],
+                $isSubmitted,
+            );
+        }
+
+        return $answers;
+    }
+
+    /**
+     * How many are registered for each of some events, and checked in and marked no-shows at each meeting.
+     *
+     * @param  list<Event>  $events  The events.
+     * @return array<int, RosterCount> By the events' row keys, every event given among them.
+     */
+    #[\Override]
+    public function countsOf(array $events): array
+    {
+        if ($events === []) {
+            return [];
+        }
+        $eventKeys = array_map(static fn (Event $event): int => $event->id, $events);
+        $registered = Registration::query()->whereIn('event_id', $eventKeys)->whereNull('canceled_at')
+            ->selectRaw('event_id, count(*) as taken')->groupBy('event_id')->pluck('taken', 'event_id')->all();
+        $checkedIn = EventCheckIn::query()->join('event_meetings', 'event_meetings.id', '=', 'event_check_ins.event_meeting_id')
+            ->whereIn('event_meetings.event_id', $eventKeys)->whereNotNull('event_check_ins.checked_in_at')
+            ->selectRaw('event_check_ins.event_meeting_id as meeting, count(*) as taken')->groupBy('event_check_ins.event_meeting_id')->pluck('taken', 'meeting')->all();
+        $noShows = EventNoShow::query()->join('event_meetings', 'event_meetings.id', '=', 'event_no_shows.event_meeting_id')
+            ->whereIn('event_meetings.event_id', $eventKeys)
+            ->selectRaw('event_no_shows.event_meeting_id as meeting, count(*) as taken')->groupBy('event_no_shows.event_meeting_id')->pluck('taken', 'meeting')->all();
+        $counts = [];
+        foreach ($events as $event) {
+            $counts[$event->id] = new RosterCount(
+                (int) ($registered[$event->id] ?? 0),
+                array_map(intval(...), $checkedIn),
+                array_map(intval(...), $noShows),
+            );
+        }
+
+        return $counts;
+    }
+}

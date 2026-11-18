@@ -42,6 +42,8 @@ final readonly class CalendarEvent
      * @param  list<CertificationSummary>|null  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
      * @param  WaitlistMode|string|null  $waitlistMode  How its waiting list gives out a seat that frees, the way in force: its own, or the organization's default; left out of the short answer.
      * @param  list<CalendarInstructor>|null  $instructors  The people who teach it, by name, eight at most; empty for none, and left out of the short answer.
+     * @param  int|null  $registeredCount  How many registrations it has that are not canceled; left out for a caller who may not read its roster.
+     * @param  \DateTimeImmutable|null  $attendanceSubmittedAt  When its attendance was submitted, to a caller who may read its roster; left out before that, and for any other caller.
      */
     public function __construct(
         public string $id,
@@ -72,6 +74,8 @@ final readonly class CalendarEvent
         public ?array $requiredCertifications,
         public WaitlistMode|string|null $waitlistMode,
         public ?array $instructors,
+        public ?int $registeredCount,
+        public ?\DateTimeImmutable $attendanceSubmittedAt,
     ) {}
 
     /**
@@ -112,6 +116,8 @@ final readonly class CalendarEvent
             requiredCertifications: ($data['requiredCertifications'] ?? null) === null ? null : array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList($data['requiredCertifications'] ?? null)),
             waitlistMode: ($data['waitlistMode'] ?? null) === null ? null : Decode::caseOrValue(WaitlistMode::class, Decode::asString($data['waitlistMode'] ?? null)),
             instructors: ($data['instructors'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarInstructor => CalendarInstructor::fromArray(Decode::asObject($item)), Decode::asList($data['instructors'] ?? null)),
+            registeredCount: ($data['registeredCount'] ?? null) === null ? null : Decode::asInt($data['registeredCount'] ?? null),
+            attendanceSubmittedAt: ($data['attendanceSubmittedAt'] ?? null) === null ? null : Decode::asMoment($data['attendanceSubmittedAt'] ?? null),
         );
     }
 
@@ -151,6 +157,8 @@ final readonly class CalendarEvent
         $fields['requiredCertifications'] = $this->requiredCertifications === null ? null : array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->requiredCertifications);
         $fields['waitlistMode'] = $this->waitlistMode === null ? null : ($this->waitlistMode instanceof WaitlistMode ? $this->waitlistMode->value : $this->waitlistMode);
         $fields['instructors'] = $this->instructors === null ? null : array_map(static fn (CalendarInstructor $item): array => $item->toArray(), $this->instructors);
+        $fields['registeredCount'] = $this->registeredCount;
+        $fields['attendanceSubmittedAt'] = $this->attendanceSubmittedAt === null ? null : Decode::moment($this->attendanceSubmittedAt);
 
         return $fields;
     }

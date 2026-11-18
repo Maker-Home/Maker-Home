@@ -12,7 +12,8 @@ use Illuminate\Http\JsonResponse;
  * A refusal as it leaves the server: the one envelope, `{"error": {"code", "message", "devMessage",
  * "fields"}}` (docs/design.md API-3), with the status its type gives, and for a missing permission one
  * more field, `permission`, its key (PRM-8, R238); for a set of people, `audience`; and for certifications
- * a class requires, `certifications`, each by its id and name (CERT-5). It keeps the refusal, so a later step can read the
+ * a class requires, `certifications`, each by its id and name (CERT-5); and for a person checked in already,
+ * `checkIn`, the check-in as it stands (EVT-9). It keeps the refusal, so a later step can read the
  * code without parsing the body.
  */
 final class RefusalResponse extends JsonResponse
@@ -33,6 +34,7 @@ final class RefusalResponse extends JsonResponse
                     ...($refusal->permission === null ? [] : ['permission' => $refusal->permission->value]),
                     ...($refusal->audience === null ? [] : ['audience' => ['set' => $refusal->audience->key->value, 'recordId' => $refusal->audience->recordId]]),
                     ...($refusal->certifications === [] ? [] : ['certifications' => $refusal->certifications]),
+                    ...($refusal->checkIn === [] ? [] : ['checkIn' => $refusal->checkIn]),
                 ],
             ], AnswerWriter::JSON_FLAGS),
             self::statusOf($refusal->type()),

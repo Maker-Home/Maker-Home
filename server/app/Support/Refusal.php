@@ -20,7 +20,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * what is wrong with it. A refusal for a missing permission names that permission in a field of its own,
  * so a screen can say which one was missing (PRM-8, R238); no other refusal carries one. A refusal that a
  * record is for a set of people the caller is not in names that set the same way (CNT-2, R168), and one
- * that a class asks certifications the person does not hold names those (CERT-5).
+ * that a class asks certifications the person does not hold names those (CERT-5). One that a person is
+ * checked in already carries the check-in as it stands (EVT-9).
  */
 final readonly class Refusal
 {
@@ -32,8 +33,9 @@ final readonly class Refusal
      * @param  ?Permission  $permission  The permission that was missing, for the code `permissionMissing` alone.
      * @param  ?PeopleSetChoice  $audience  The set of people the record is for, for the code `audienceExcludes` alone.
      * @param  list<array{id: string, name: string}>  $certifications  The certifications the person does not hold, each by its id and name, for the code `certificationRequired` alone.
+     * @param  array<string, mixed>  $checkIn  The check-in as its answer writes it, for the code `alreadyCheckedIn` alone; empty for none.
      *
-     * @throws \InvalidArgumentException When a permission, a set or a certification is named on a refusal of any other code.
+     * @throws \InvalidArgumentException When a permission, a set, a certification or a check-in is named on a refusal of any other code.
      */
     public function __construct(
         public RefusalCode $code,
@@ -43,6 +45,7 @@ final readonly class Refusal
         public ?Permission $permission = null,
         public ?PeopleSetChoice $audience = null,
         public array $certifications = [],
+        public array $checkIn = [],
     ) {
         if ($permission !== null && $code !== RefusalCode::PermissionMissing) {
             throw new \InvalidArgumentException('Only a refusal for a missing permission names a permission.');
@@ -52,6 +55,9 @@ final readonly class Refusal
         }
         if ($certifications !== [] && $code !== RefusalCode::CertificationRequired) {
             throw new \InvalidArgumentException('Only a refusal that a certification is required names certifications.');
+        }
+        if ($checkIn !== [] && $code !== RefusalCode::AlreadyCheckedIn) {
+            throw new \InvalidArgumentException('Only a refusal that a person is checked in already carries a check-in.');
         }
     }
 

@@ -118,7 +118,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => [
             'id' => $id, 'eventId' => self::EVENT, 'eventTitle' => 'Safety class one', 'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null,
             'state' => 'canceled', 'priceFor' => 'member', 'price' => ['amount' => 2000, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'cancelReason' => 'Asked by phone.', 'mayCancel' => false, 'mayCancelUntil' => null, 'guestCount' => 0, 'passIssuedAt' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => A::MOMENT, 'cancelReason' => 'Asked by phone.', 'mayCancel' => false, 'mayCancelUntil' => null, 'guestCount' => 0, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ], 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'refundOrderId' => A::id('refund')]);
 
         $this->post('/admin/events/'.self::EVENT.'/registrations/'.$id.'/cancellation', ['reason' => 'Asked by phone.', 'idempotencyKey' => str_repeat('ef', 16)])
@@ -135,9 +135,9 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     {
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
-            ['id' => A::id('first'), 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'createdAt' => A::MOMENT, 'guestCount' => 2, 'hasPhoto' => true],
-            ['id' => A::id('second'), 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'waiverCurrent' => false, 'createdAt' => A::MOMENT, 'guestCount' => 0, 'hasPhoto' => false],
-            ['id' => A::id('third'), 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'waiverCurrent' => null, 'createdAt' => A::MOMENT, 'guestCount' => 0, 'hasPhoto' => false],
+            ['id' => A::id('first'), 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'createdAt' => A::MOMENT, 'guestCount' => 2, 'hasPhoto' => true, 'attendance' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
+            ['id' => A::id('second'), 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'waiverCurrent' => false, 'createdAt' => A::MOMENT, 'guestCount' => 0, 'hasPhoto' => false, 'attendance' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
+            ['id' => A::id('third'), 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'waiverCurrent' => null, 'createdAt' => A::MOMENT, 'guestCount' => 0, 'hasPhoto' => false, 'attendance' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
         ]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
     }
@@ -177,7 +177,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         return [
             'id' => A::id($word.'Holding'), 'person' => ['id' => A::id('found'), 'name' => 'Found Person'], 'certification' => ['id' => A::id($word), 'name' => $name],
             'state' => $state, 'validFrom' => $started, 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
-            'lastGrant' => ['id' => A::id($word.'Grant'), 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => A::MOMENT, 'periodStartsOn' => $started],
+            'lastGrant' => ['id' => A::id($word.'Grant'), 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => A::MOMENT, 'periodStartsOn' => $started, 'sourceEvent' => null],
             'refresher' => null, 'revocation' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }

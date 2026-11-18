@@ -294,7 +294,21 @@ final class SampleSetTest extends ApiTestCase
         $teachers = array_map(fn (SamplePerson $sample): int => $this->person($sample->firstName)->id, array_slice(SampleRoster::people(), 0, 3));
         $classes = DB::table('event_instructors')->whereIn('person_id', $teachers)->where('created_at', '<', $today->addDay())->distinct()->count('event_id');
         $this->assertGreaterThanOrEqual(2, $classes);
-        $this->assertLessThanOrEqual(3, $classes);
+        // A load at another hour of the run, by another test of the folder, names the classes that are next
+        // from its own moment, so the count has no upper bound across the run; no class names more than two.
+        $this->assertLessThanOrEqual(2, (int) DB::table('event_instructors')->selectRaw('count(*) as taught')->groupBy('event_id')->orderByDesc('taught')->value('taught'));
+    }
+
+    public function test_a_past_class_has_its_attendance_taken_one_late_one_a_no_show_and_completions_submitted(): void
+    {
+        $submitted = DB::table('events')->whereNotNull('attendance_submitted_at')
+            ->whereIn('id', DB::table('event_instructors')->where('person_id', $this->person('Ada')->id)->select('event_id'))->pluck('id')->all();
+        $this->assertCount(1, $submitted);
+        $checkIns = DB::table('event_check_ins')->join('event_registrations', 'event_registrations.id', '=', 'event_check_ins.event_registration_id')->where('event_registrations.event_id', $submitted[0]);
+        $this->assertGreaterThan(0, (clone $checkIns)->count());
+        $this->assertSame(1, (clone $checkIns)->where('event_check_ins.late', true)->count());
+        $this->assertSame(1, DB::table('event_no_shows')->join('event_registrations', 'event_registrations.id', '=', 'event_no_shows.event_registration_id')->where('event_registrations.event_id', $submitted[0])->count());
+        $this->assertGreaterThan(0, DB::table('event_registrations')->where('event_id', $submitted[0])->whereNotNull('completed_at')->count());
     }
 
     #[Group('slow')]

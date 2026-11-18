@@ -14,17 +14,17 @@ use App\Models\People\Person;
 interface Teaching
 {
     /**
-     * Whether the person is an instructor of a class that is coming up or under way, or whose attendance
-     * is not submitted: published, not canceled, and with a meeting that has not ended, or whose last
-     * meeting ended a short while ago.
+     * Whether the person is an instructor of an event that counts now: published or private, not
+     * canceled, taking registrations here, and with a meeting yet to end or its attendance not submitted.
      *
      * @param  Person  $person  The person.
      */
     public function teaches(Person $person): bool;
 
     /**
-     * Whether a person teaches one event now, as its row says: the question of the relationship
-     * `instructor`, asked each time so a person taken off it teaches it no more at once.
+     * Whether a person teaches one event now, by the same rule as {@see self::teaches()}: the question of
+     * the relationship `instructor`, asked each time so a person taken off it, or a class done with,
+     * reaches it no more at once.
      *
      * @param  int  $personKey  The person's row key.
      * @param  int  $eventKey  The event's row key.

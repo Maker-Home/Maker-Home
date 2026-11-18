@@ -1,0 +1,174 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures\Samples;
+
+use App\Enums\EventGround\RegistrationState;
+use App\Enums\Events\EventType;
+use App\Models\Events\Event;
+use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\Registration;
+use App\Services\Courses\CourseInstructors;
+use App\Services\Courses\Courses;
+use App\Services\Events\EventBook;
+use App\Services\Events\EventInstructors;
+use App\Services\Events\EventLists;
+use App\Services\Registrations\AttendanceSubmissions;
+use App\Services\Registrations\CheckIns;
+use App\Services\Registrations\Completions;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Events\CalendarFilter;
+use App\Support\Refusal;
+
+/**
+ * A past sample class with its attendance taken (docs/design.md EVT-9, EVT-10, CERT-3), through the
+ * registrations part as an instructor takes it, at the real now: of the classes that ended in the past
+ * weeks, the latest before the last with two people confirmed or more, taught by the first sample
+ * member who signs in, put on its course's list of instructors first, has each person
+ * confirmed checked in at its first meeting, the first of them late, but the last, who is marked a
+ * no-show; each person checked in is marked completed, and its attendance is submitted by the sample
+ * admin, which grants what its course grants. The last class that ended is left with nothing taken, as
+ * the instructors chapter leaves it. Once any class has its attendance submitted nothing more is taken, so
+ * a second load, or a load weeks on, adds nothing.
+ */
+final readonly class AttendanceSamples implements SampleChapter
+{
+    /** The roster number of the sample member who teaches it. */
+    private const int TEACHER = 0;
+
+    /** The fewest people confirmed for the class, so one comes late and one is a no-show. */
+    private const int FEWEST = 2;
+
+    /** How many days back the classes that ended are looked for. */
+    private const int DAYS_BACK = 28;
+
+    /**
+     * @param  EventLists  $lists  The calendar, for the classes.
+     * @param  EventBook  $book  Each class's meetings.
+     * @param  EventInstructors  $instructors  Who teaches it.
+     * @param  Courses  $courses  The class's course.
+     * @param  CourseInstructors  $courseInstructors  Its course's list of instructors, which the teacher is put on first.
+     * @param  CheckIns  $checkIns  Checks each person in, or marks them a no-show.
+     * @param  Completions  $completions  Marks each completed.
+     * @param  AttendanceSubmissions  $submissions  Submits its attendance.
+     */
+    public function __construct(
+        private EventLists $lists,
+        private EventBook $book,
+        private EventInstructors $instructors,
+        private Courses $courses,
+        private CourseInstructors $courseInstructors,
+        private CheckIns $checkIns,
+        private Completions $completions,
+        private AttendanceSubmissions $submissions,
+    ) {}
+
+    /**
+     * The chapter's key.
+     */
+    #[\Override]
+    public function key(): string
+    {
+        return 'attendance';
+    }
+
+    /**
+     * What the chapter holds.
+     */
+    #[\Override]
+    public function words(): string
+    {
+        return 'attendance taken at a past class';
+    }
+
+    /**
+     * Nothing is made at the start of the walk.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function start(SampleContext $context): int
+    {
+        return 0;
+    }
+
+    /**
+     * No act through the walk.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return list<SampleAction>
+     */
+    #[\Override]
+    public function actions(SampleContext $context): array
+    {
+        return [];
+    }
+
+    /**
+     * Take the attendance of a past class, where none of those weeks has its attendance submitted.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function catchUp(SampleContext $context): int
+    {
+        $teacher = $context->people[self::TEACHER] ?? null;
+        if ($teacher === null) {
+            return 0;
+        }
+        $from = $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days'));
+        $until = $context->dayOf($context->now->modify('+1 day'));
+        $found = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar(new CalendarFilter($from, $until, type: EventType::ClassOfCourse), true, $page));
+        $ended = array_values(array_filter($found, fn (Event $event): bool => $event->canceled_at === null && $this->book->isOver($this->book->meetingsOf([$event])[$event->id] ?? [])));
+        if ((new Event)->newQuery()->whereNotNull('attendance_submitted_at')->exists()) {
+            return 0;
+        }
+        $class = null;
+        $confirmed = [];
+        foreach (array_reverse(array_slice($ended, 0, -1)) as $candidate) {
+            $confirmed = array_values(array_filter(
+                (new Registration)->newQuery()->where('event_id', $candidate->id)->orderBy('id')->get()->all(),
+                static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed,
+            ));
+            if (count($confirmed) >= self::FEWEST) {
+                $class = $candidate;
+                break;
+            }
+        }
+        $meeting = $class === null ? null : (($this->book->meetingsOf([$class])[$class->id] ?? [])[0] ?? null);
+        if ($class === null || $meeting === null) {
+            return 0;
+        }
+        if (($this->instructors->of([$class])[$class->id] ?? []) === []) {
+            $facts = $class->course_id === null ? null : ($this->courses->byKeys([$class->course_id])[$class->course_id] ?? null);
+            $course = $facts === null ? null : $this->courses->record($facts->id);
+            $listed = $course === null ? true : $this->courseInstructors->add(null, $course, $teacher);
+            $named = $listed instanceof Refusal ? $listed : $this->instructors->set($class, [$teacher]);
+            if ($named instanceof Refusal) {
+                throw new \LogicException('A sample class refused its instructor: '.$named->devMessage);
+            }
+        }
+        $made = 0;
+        foreach ($confirmed as $place => $registration) {
+            $last = $place === count($confirmed) - 1 && $place > 0;
+            $done = $last
+                ? $this->checkIns->markNoShow($registration, $meeting, true)
+                : $this->checkIns->checkIn($class, $registration, $meeting, $place === 0, true);
+            if ($done instanceof Refusal) {
+                throw new \LogicException('A sample check-in was refused: '.$done->devMessage);
+            }
+            $made++;
+            if ($done instanceof EventCheckIn && $done->checked_in_at !== null && ! $this->completions->set($registration, null, $context->admin(), true) instanceof Refusal) {
+                $made++;
+            }
+        }
+        $submitted = $this->submissions->submit($class, $context->admin());
+        if ($submitted instanceof Refusal) {
+            throw new \LogicException('A sample class refused its attendance: '.$submitted->devMessage);
+        }
+
+        return $made + 1;
+    }
+}

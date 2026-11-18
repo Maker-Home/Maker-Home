@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Events;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\InstructedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -30,7 +31,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('event_meetings')]
 #[Fillable(['event_id', 'starts_at', 'ends_at'])]
-final class EventMeeting extends Model implements AuditedRecord
+final class EventMeeting extends Model implements AuditedRecord, InstructedRecord
 {
     use Audited;
     use HasPublicId;
@@ -63,6 +64,15 @@ final class EventMeeting extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['event_id' => AuditReference::toRecord(Event::class)];
+    }
+
+    /**
+     * The event it is of, whose instructors reach it to take its attendance (EVT-9).
+     */
+    #[\Override]
+    public function instructedEventKey(): int
+    {
+        return $this->event_id;
     }
 
     /**

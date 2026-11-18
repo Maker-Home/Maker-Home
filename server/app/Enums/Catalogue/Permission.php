@@ -1262,10 +1262,10 @@ enum Permission: string
     case EventsRegistrationViewAll = 'events.registration.viewAll';
 
     /**
-     * See an event's roster: who is registered and their attendance. An instructor of a class holds it for
-     * that class alone.
+     * See an event's roster: who is registered and their attendance. An instructor of the class holds it
+     * for that class alone, and is given of each person only what taking attendance needs.
      *
-     * @see docs/design.md POR-12, EVT-11, MEM-13
+     * @see docs/design.md EVT-9, EVT-11, PRM-15
      */
     case EventsRosterView = 'events.roster.view';
 

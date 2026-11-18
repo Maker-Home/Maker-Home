@@ -1,0 +1,198 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Registrations;
+
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Permission;
+use App\Listeners\Registrations\CheckInOnceWaiverSigned;
+use App\Models\Agreements\Agreement;
+use App\Models\Events\Event;
+use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\EventNoShow;
+use App\Services\Agreements\AgreementBook;
+use App\Support\Agreements\NewAgreement;
+use App\Support\Hooks\HookAnnouncement;
+use App\Support\Hooks\HookListeners;
+use App\Support\PublicId;
+use App\Support\Refusal;
+use App\Support\Registrations\RegistrationSettings;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Audit\AuditedModelCensus;
+
+/**
+ * Taking a class's attendance, one test for each behavior (docs/design.md EVT-9, EVT-10, AGR-6, POR-12): a
+ * check-in and its answer and hook, late and left early, a no-show marked and cleared and a check-in that
+ * clears it, the refusals that guard a state, the waiver that holds a check-in until the person signs,
+ * the roster's row and counts, the person's own read, and submitting with its repeat.
+ */
+final class AttendanceTest extends AttendanceTestCase
+{
+    public function test_the_tables_are_records_on_the_audit_path(): void
+    {
+        foreach (['event_check_ins', 'event_no_shows', 'event_registration_certifications'] as $table) {
+            $this->assertContains($table, AuditedModelCensus::recordTables());
+        }
+        $this->assertSame([], AuditedModelCensus::tableFindings(['event_check_ins', 'event_no_shows', 'event_registration_certifications']));
+    }
+
+    public function test_a_person_is_checked_in_by_hand_announced_and_answered_and_marked_late_and_left_early(): void
+    {
+        $event = $this->aClass();
+        $teacher = $this->people->withSignIn();
+        $this->teach($event, [$teacher]);
+        $registration = $this->registered($event);
+        [$meeting] = $this->meetings($event);
+        $this->travelTo($meeting->starts_at);
+        [, $as] = $this->signedIn(person: $teacher);
+
+        $made = $this->checkIn($event, $registration, $meeting, $as, ['late' => true])->assertStatus(201);
+
+        $this->assertSame('no-store', $made->headers->get('Cache-Control'));
+        $made->assertJsonPath('eventRegistrationId', $registration->public_id)->assertJsonPath('meetingId', $meeting->public_id)
+            ->assertJsonPath('late', true)->assertJsonPath('leftEarly', false)->assertJsonPath('waiverCurrent', true)->assertJsonPath('guestCount', 0);
+        $this->assertNotNull($made->json('checkedInAt'));
+        $this->assertSame(1, $this->hooksOf('registration.checkedIn', $registration->public_id));
+
+        $changed = $this->callOperation('PATCH', '/api/v1/eventCheckIns/'.$made->json('id'), ['late' => false, 'leftEarly' => true], $as)->assertStatus(200);
+        $changed->assertJsonPath('late', false)->assertJsonPath('leftEarly', true);
+        $this->checkIn($event, $registration, $meeting, $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn')->assertJsonPath('error.checkIn.id', $made->json('id'));
+
+        $this->callOperation('DELETE', '/api/v1/eventCheckIns/'.$made->json('id'), headers: $as)->assertStatus(204);
+        $this->assertFalse($this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->exists());
+    }
+
+    public function test_a_registration_not_valid_is_refused_saying_which_and_nothing_is_written(): void
+    {
+        $event = $this->aClass(days: 3);
+        $other = $this->aClass(days: 3);
+        $registration = $this->registered($event);
+        [$meeting] = $this->meetings($event);
+        [$otherMeeting] = $this->meetings($other);
+        $canceled = $this->registered($event);
+        $this->registrations->canceled($canceled, $this->people->person());
+        [, $early] = $this->signedIn([Permission::EventsAttendanceTake]);
+
+        $this->checkIn($event, $registration, $meeting, $early)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid');
+        $this->travelTo($meeting->starts_at);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake]);
+        $this->checkIn($other, $registration, $otherMeeting, $as)->assertStatus(422)->assertJsonPath('error.message', 'That registration is for another event.');
+        $this->checkIn($event, $registration, $otherMeeting, $as)->assertStatus(422)->assertJsonPath('error.message', 'That meeting is not one of this class.');
+        $this->checkIn($event, $canceled, $meeting, $as)->assertStatus(422)->assertJsonPath('error.message', 'That registration was canceled.');
+        $this->assertSame(0, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
+    }
+
+    public function test_a_no_show_is_marked_and_cleared_a_check_in_clears_it_and_one_checked_in_is_not_marked(): void
+    {
+        $event = $this->aClass();
+        $absent = $this->registered($event);
+        $late = $this->registered($event);
+        [$meeting] = $this->meetings($event);
+        $this->travelTo($meeting->starts_at);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake]);
+        $path = fn (string $registrationId): string => '/api/v1/eventRegistrations/'.$registrationId.'/noShows/'.$meeting->public_id;
+
+        $this->callOperation('PUT', $path($absent->public_id), headers: $as)->assertStatus(200)->assertJsonPath('noShowMeetingIds', [$meeting->public_id])->assertJsonPath('attendance', null);
+        $this->callOperation('PUT', $path($absent->public_id), headers: $as)->assertStatus(200)->assertJsonPath('noShowMeetingIds', [$meeting->public_id]);
+        $this->assertSame(1, $this->stored(EventNoShow::class)->where('event_registration_id', $absent->id)->count());
+        $this->callOperation('DELETE', $path($absent->public_id), headers: $as)->assertStatus(200)->assertJsonPath('noShowMeetingIds', []);
+
+        $this->callOperation('PUT', $path($late->public_id), headers: $as)->assertStatus(200);
+        $checkedIn = $this->checkIn($event, $late, $meeting, $as)->assertStatus(201);
+        $this->assertFalse($this->stored(EventNoShow::class)->where('event_registration_id', $late->id)->exists(), 'A check-in clears the mark.');
+        $this->callOperation('PUT', $path($late->public_id), headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn')->assertJsonPath('error.checkIn.id', $checkedIn->json('id'));
+        $this->assertFalse($this->stored(EventNoShow::class)->where('event_registration_id', $late->id)->exists());
+    }
+
+    public function test_a_person_not_current_in_the_waiver_arrives_and_is_checked_in_the_moment_they_sign(): void
+    {
+        $this->assertContains(CheckInOnceWaiverSigned::class, $this->app->make(HookListeners::class)->of(HookName::AgreementSigned));
+        $event = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
+        $person = $this->member(null);
+        $registration = $this->registered($event, $person);
+        $this->newWaiver();
+        [$meeting] = $this->meetings($event);
+        $this->travelTo($meeting->starts_at);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake]);
+
+        $arrived = $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null)->assertJsonPath('waiverCurrent', false);
+        $this->assertSame(0, $this->hooksOf('registration.checkedIn', $registration->public_id));
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->assertJsonPath('items.0.attendance', null);
+
+        $this->signWaiver($person);
+        $listener = $this->app->make(CheckInOnceWaiverSigned::class);
+        $hook = new HookAnnouncement(PublicId::fromBits(random_bytes(16)), HookName::AgreementSigned, 1, new \DateTimeImmutable, ['personId' => $person->public_id], [], [], null, null, null);
+        $listener->handle($hook);
+        $listener->handle($hook);
+
+        $stored = $this->stored(EventCheckIn::class)->where('public_id', $arrived->json('id'))->sole();
+        $this->assertNotNull($stored->checked_in_at);
+        $this->assertSame(1, $this->hooksOf('registration.checkedIn', $registration->public_id), 'A hook delivered twice checks in once.');
+    }
+
+    public function test_the_roster_counts_and_the_persons_own_read_follow_attendance_and_submission(): void
+    {
+        $event = $this->aClass();
+        $came = $this->member(null);
+        $cameRegistration = $this->registered($event, $came);
+        $absent = $this->registered($event);
+        [$meeting] = $this->meetings($event);
+        $this->travelTo($meeting->starts_at);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView], person: $this->member(null));
+        $this->checkIn($event, $cameRegistration, $meeting, $as)->assertStatus(201);
+        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$absent->public_id.'/noShows/'.$meeting->public_id, headers: $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$cameRegistration->public_id.'/completion', [], $as)->assertStatus(200)->assertJsonPath('attendance', 'attended');
+
+        $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200);
+        $read->assertJsonPath('registeredCount', 2)->assertJsonPath('meetings.0.checkedInCount', 1)->assertJsonPath('meetings.0.noShowCount', 1);
+        [, $member] = $this->signedIn(person: $this->member(null));
+        $this->assertArrayNotHasKey('registeredCount', (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $member)->json());
+        [, $own] = $this->signedIn(person: $came);
+        $mine = fn (): array => (array) $this->callOperation('GET', '/api/v1/eventRegistrations/'.$cameRegistration->public_id, headers: $own)->assertStatus(200)->json();
+        $this->assertSame('attended', $mine()['attendance']);
+        $this->assertNull($mine()['completedAt'], 'Completion shows once attendance is submitted.');
+
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200)->assertJsonPath('attendanceSubmittedAt', fn (mixed $at): bool => is_string($at));
+        $this->assertNotNull($mine()['completedAt']);
+        $rows = $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items');
+        $this->assertSame(['attended', 'noShow'], array_map(static fn (array $row): ?string => $row['attendance'], (array) $rows));
+        $before = DB::table('hook_outbox')->count();
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->assertSame($before, DB::table('hook_outbox')->count(), 'A repeat changes nothing.');
+    }
+
+    public function test_submitting_before_the_last_meeting_starts_and_completing_one_not_checked_in_are_refused(): void
+    {
+        $event = $this->aClass(days: 3, meetings: 2);
+        $registration = $this->registered($event);
+        [$first] = $this->meetings($event);
+        $this->travelTo($first->starts_at);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake]);
+
+        $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', [], $as)->assertStatus(422)->assertJsonPath('error.code', 'notCheckedIn');
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'lastMeetingNotStarted');
+        $this->assertNull($this->fresh($event)->attendance_submitted_at);
+    }
+
+    /**
+     * Name a new waiver in the setting, which nobody has signed yet.
+     */
+    private function newWaiver(): void
+    {
+        $made = DB::transaction(fn (): Agreement|Refusal => $this->app->make(AgreementBook::class)->create(new NewAgreement('waiver'.bin2hex(random_bytes(5)), 'Liability waiver', 'The new text.', false, null)));
+        $this->assertInstanceOf(Agreement::class, $made);
+        $this->waiver = $made;
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->key);
+    }
+
+    /**
+     * An event as it now stands.
+     *
+     * @param  Event  $event  The event.
+     */
+    private function fresh(Event $event): Event
+    {
+        return $this->stored(Event::class)->whereKey($event->id)->sole();
+    }
+}

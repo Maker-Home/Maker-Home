@@ -8,6 +8,7 @@ use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\EventGround\RegistrationFacts;
+use App\Contracts\EventGround\RosterCounts;
 use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\Permissions\TaughtRecords;
 use App\Enums\Catalogue\Permission;
@@ -50,6 +51,7 @@ use App\Support\Api\Caller;
 use App\Support\EventGround\AreaFacts;
 use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\RegistrationFact;
+use App\Support\EventGround\RosterCount;
 use App\Support\Events\AgeWords;
 use App\Support\Events\CalendarViewer;
 use App\Support\Events\EventRuleSet;
@@ -61,7 +63,8 @@ use Illuminate\Database\ConnectionInterface;
  * The answers of the tags events and calendar (docs/design.md EVT-1, EVT-2, EVT-6, EVT-12, EVT-29), built
  * in one place from the records and what the areas, categories and courses parts answer. The calendar's
  * answer names no person but those who teach each event, and never carries an online link; the admins'
- * adds it to it.
+ * adds it to it. A caller who may read an event's roster is also told how many are registered, when its
+ * attendance was submitted, and at each meeting how many are checked in and marked no-shows.
  */
 final readonly class EventAnswers
 {
@@ -81,8 +84,9 @@ final readonly class EventAnswers
      * @param  CourseCertifications  $certifications  What each class's course requires before registering.
      * @param  WaitlistModes  $modes  The way each event's waiting list works.
      * @param  EventInstructors  $instructors  Who teaches each event.
-     * @param  TaughtRecords  $permissions  Whether the caller may take each event's attendance.
+     * @param  TaughtRecords  $permissions  Whether the caller may take each event's attendance, and read its roster.
      * @param  PersonPhotoFiles  $photos  Which instructors gave a photo.
+     * @param  RosterCounts  $counts  How each roster stands, for a caller who may read it.
      */
     public function __construct(
         private EventBook $book,
@@ -102,6 +106,7 @@ final readonly class EventAnswers
         private EventInstructors $instructors,
         private TaughtRecords $permissions,
         private PersonPhotoFiles $photos,
+        private RosterCounts $counts,
     ) {}
 
     /**
@@ -173,8 +178,12 @@ final readonly class EventAnswers
         $taught = $this->instructors->of($events);
         $withPhoto = $this->photos->givenHolders(array_values(array_unique(array_map(static fn (Person $person): int => $person->id, array_merge([], ...array_values($taught))))));
         $takers = $caller === null || $asking === null ? [] : $this->attendanceTakers($asking, $events);
+        $readers = $asking === null ? [] : $this->rosterReaders($asking, $events);
+        // Counted for the whole page whoever asks, and kept only for the events whose roster the caller may
+        // read, so a page costs the same however many of its classes the caller teaches.
+        $counts = array_intersect_key($asking === null ? [] : $this->counts->countsOf($events), array_flip($readers));
 
-        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers): CalendarEvent {
+        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $counts): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
@@ -190,7 +199,7 @@ final readonly class EventAnswers
                 $event->publicId(),
                 $set->title,
                 $this->whoCanCome($set),
-                $this->meetingAnswers($own),
+                $this->meetingAnswers($own, $counts[$event->id] ?? null),
                 true,
                 cancellation: self::cancellation($event),
                 description: $set->description,
@@ -223,6 +232,8 @@ final readonly class EventAnswers
                 requiredCertifications: array_map(CertificationSummary::of(...), $event->course_id === null ? [] : ($required[$event->course_id] ?? [])),
                 waitlistMode: $this->modes->of($event),
                 instructors: array_map(static fn (Person $person): CalendarInstructor => CalendarInstructor::of($person, isset($withPhoto[$person->id])), $taught[$event->id] ?? []),
+                registeredCount: isset($counts[$event->id]) ? $counts[$event->id]->registered : null,
+                attendanceSubmittedAt: isset($counts[$event->id]) ? $event->attendance_submitted_at : null,
             );
         }, $events);
     }
@@ -303,11 +314,19 @@ final readonly class EventAnswers
      * An event's meetings as the calendar gives them.
      *
      * @param  list<EventMeeting>  $meetings  Its meetings, the first first.
+     * @param  ?RosterCount  $counts  How its roster stands, for a caller who may read it; null to leave the counts out.
      * @return list<CalendarMeeting>
      */
-    private function meetingAnswers(array $meetings): array
+    private function meetingAnswers(array $meetings, ?RosterCount $counts = null): array
     {
-        return array_map(fn (EventMeeting $meeting): CalendarMeeting => new CalendarMeeting($meeting->publicId(), $meeting->starts_at, $meeting->ends_at, $this->days->dayOf($meeting->starts_at)), $meetings);
+        return array_map(fn (EventMeeting $meeting): CalendarMeeting => new CalendarMeeting(
+            $meeting->publicId(),
+            $meeting->starts_at,
+            $meeting->ends_at,
+            $this->days->dayOf($meeting->starts_at),
+            $counts === null ? null : ($counts->checkedIn[$meeting->id] ?? 0),
+            $counts === null ? null : ($counts->noShows[$meeting->id] ?? 0),
+        ), $meetings);
     }
 
     /**
@@ -353,6 +372,20 @@ final readonly class EventAnswers
     private function attendanceTakers(Caller $asking, array $events): array
     {
         return array_map(static fn (Event $event): int => $event->id, $this->permissions->offered($asking, Permission::EventsAttendanceTake, $events));
+    }
+
+    /**
+     * The events whose roster the caller may read, as {@see TaughtRecords} answers it for the list at
+     * once: every one for a caller who holds the permission for every event, and otherwise those they
+     * teach that the relationship `instructor` reaches now.
+     *
+     * @param  Caller  $asking  The call.
+     * @param  list<Event>  $events  The events.
+     * @return list<int> Their row keys.
+     */
+    private function rosterReaders(Caller $asking, array $events): array
+    {
+        return array_map(static fn (Event $event): int => $event->id, $this->permissions->offered($asking, Permission::EventsRosterView, $events));
     }
 
     /**

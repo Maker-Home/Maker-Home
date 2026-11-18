@@ -82,7 +82,7 @@ final class HouseholdTest extends PortalTestCase
             'state' => $state, 'priceFor' => 'member', 'price' => S::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null,
             'mayCancel' => $state !== 'canceled' && $starts !== null && ! str_starts_with($starts, '-'),
-            'mayCancelUntil' => $starts === null ? null : CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'guestCount' => 0, 'passIssuedAt' => null,
+            'mayCancelUntil' => $starts === null ? null : CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'guestCount' => 0, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ];
     }
 

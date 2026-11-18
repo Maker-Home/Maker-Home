@@ -438,7 +438,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         return [
             'id' => A::id($word), 'person' => ['id' => A::id($personWord), 'name' => $personName], 'certification' => ['id' => A::id($certificationWord), 'name' => $certificationName],
             'state' => $state, 'validFrom' => self::day('-1 year'), 'validUntil' => self::day('+20 days'), 'renewableFrom' => self::day('-40 days'), 'renewableUntil' => self::day('+110 days'),
-            'lastGrant' => $grant + ['id' => A::id($word.'Grant'), 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::moment(), 'periodStartsOn' => self::day('-1 year')],
+            'lastGrant' => $grant + ['id' => A::id($word.'Grant'), 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::moment(), 'periodStartsOn' => self::day('-1 year'), 'sourceEvent' => null],
             'refresher' => $refresher, 'revocation' => $revocation, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
         ];
     }

@@ -8,6 +8,7 @@ use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\Events\Teaching;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
 use App\Models\People\Person;
@@ -22,20 +23,14 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * {@see EventInstructor} rows. An admin who manages events sets them whole, eight at most. A class's
  * instructors come from its course's list: a person named newly who is not on it is refused, and one named
  * already stays without being asked again, so a person taken off the course's list stays on the classes
- * they teach. An event with no course takes any person on record. Whether a person teaches now is worked
- * out when it is asked, and stored nowhere.
+ * they teach. An event with no course takes any person on record. Whether a person teaches now, and so
+ * whether the relationship `instructor` holds, is worked out when it is asked, by one rule
+ * ({@see self::counted()}), and stored nowhere.
  */
 final readonly class EventInstructors implements Teaching
 {
     /** The most people who teach one event. */
     public const int MOST = 8;
-
-    /**
-     * How long after a class's last meeting ends its instructor still has its attendance to submit, in
-     * days. Nothing records a submission yet, so every class whose last meeting ended this recently counts
-     * as one whose attendance is not submitted; the record of a submission replaces this line.
-     */
-    private const int UNSUBMITTED_DAYS = 14;
 
     /** How a moment is written into a query, with its microseconds and its offset. */
     private const string MOMENT = 'Y-m-d H:i:s.uP';
@@ -180,8 +175,9 @@ final readonly class EventInstructors implements Teaching
     }
 
     /**
-     * Which of some events a person teaches now, in one statement for all of them: the one rule of the
-     * relationship `instructor`, which {@see self::teachesEvent()} asks of one event.
+     * Which of some events a person teaches now, in one statement for all of them, by the one rule
+     * {@see self::counted()} states: that of the relationship `instructor`, which {@see self::teachesEvent()}
+     * asks of one event, so a person taken off a class, or a class done with, is reached no more at once.
      *
      * @param  int  $personKey  The person's row key.
      * @param  list<int>  $eventKeys  The events' row keys.
@@ -194,7 +190,7 @@ final readonly class EventInstructors implements Teaching
             return [];
         }
 
-        return array_values(array_map(intval(...), EventInstructor::query()->where('person_id', $personKey)->whereIn('event_id', $eventKeys)->pluck('event_id')->all()));
+        return array_values(array_map(intval(...), $this->counted($personKey)->whereIn('events.id', $eventKeys)->pluck('events.id')->all()));
     }
 
     /**
@@ -210,26 +206,42 @@ final readonly class EventInstructors implements Teaching
     }
 
     /**
-     * Whether the person teaches an event that is coming up or under way, or whose attendance is not
-     * submitted: published, not private and not canceled, with a meeting that ends after the start of the
-     * days counted back from now ({@see self::UNSUBMITTED_DAYS}).
+     * Whether the person teaches an event that counts now, by the one rule {@see self::counted()} states.
      *
      * @param  Person  $person  The person.
      */
     #[\Override]
     public function teaches(Person $person): bool
     {
-        $since = CarbonImmutable::instance($this->days->now())->subDays(self::UNSUBMITTED_DAYS)->format(self::MOMENT);
+        return $this->counted($person->id)->exists();
+    }
+
+    /**
+     * The events a person teaches that count now, as one rule for the menu's Teaching and the relationship
+     * `instructor` alike: they are an instructor of it, it is published, or private, which is never
+     * published and counts as any other event does, it is not canceled, it takes registrations here, and it
+     * has a meeting yet to end or its attendance is not submitted.
+     *
+     * @param  int  $personKey  The person's row key.
+     */
+    private function counted(int $personKey): QueryBuilder
+    {
+        $now = CarbonImmutable::instance($this->days->now())->format(self::MOMENT);
 
         return $this->database->table('event_instructors')
             ->join('events', 'events.id', '=', 'event_instructors.event_id')
-            ->where('event_instructors.person_id', $person->id)
-            ->whereNotNull('events.published_at')
-            ->whereNull('events.canceled_at')
-            ->where('events.private', false)
-            ->whereExists(static function (QueryBuilder $meetings) use ($since): void {
-                $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id')->where('event_meetings.ends_at', '>', $since);
+            ->where('event_instructors.person_id', $personKey)
+            // A private event is never published, and counts as any other does; a draft counts for nothing.
+            ->where(static function (QueryBuilder $shown): void {
+                $shown->whereNotNull('events.published_at')->orWhere('events.private', true);
             })
-            ->exists();
+            ->whereNull('events.canceled_at')
+            // An event nobody registers for here has no roster to take, so it counts for nothing.
+            ->where('events.registration', EventRegistration::Here->value)
+            ->where(static function (QueryBuilder $counts) use ($now): void {
+                $counts->whereExists(static function (QueryBuilder $meetings) use ($now): void {
+                    $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id')->where('event_meetings.ends_at', '>', $now);
+                })->orWhereNull('events.attendance_submitted_at');
+            });
     }
 }

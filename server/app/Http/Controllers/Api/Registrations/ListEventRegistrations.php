@@ -9,23 +9,29 @@ use App\Http\Resources\Registrations\RegistrantList;
 use App\Models\Events\Event;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationReader;
+use App\Services\Registrations\RosterReach;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationFilter;
 
 /**
- * List who is registered for an event, for admins (docs/design.md ADM-1, EVT-12): each person's name, where
- * their registration stands and whether they are current in the waiver the event asks, the first registered
- * first, canceled ones included. A person the caller may not see is left out (R129).
+ * List who is registered for an event, the roster (docs/design.md ADM-1, EVT-9, EVT-10, EVT-12): each
+ * person's name, where their registration stands and whether they are current in the waiver the event
+ * asks, whether they attended, their no-show marks and their mark of completion, the first registered
+ * first, canceled ones included. An admin is given the people they may see (R129); an instructor of the
+ * class every person, and only what taking attendance needs.
  */
 final readonly class ListEventRegistrations
 {
     /**
      * @param  RegistrationReader  $reader  The registrations.
      * @param  RegistrationAnswers  $answers  The answer for each.
+     * @param  RosterReach  $reach  Whom the caller is given, and how much of each.
      */
     public function __construct(
         private RegistrationReader $reader,
         private RegistrationAnswers $answers,
+        private RosterReach $reach,
     ) {}
 
     /**
@@ -42,6 +48,8 @@ final readonly class ListEventRegistrations
             return $page;
         }
 
-        return new RegistrantList($this->answers->registrants($eventId, $page->items), $page->nextCursor);
+        $caller = Caller::of($request);
+
+        return new RegistrantList($this->answers->registrants($eventId, $this->reach->given($caller, $page->items), $this->reach->whole($caller)), $page->nextCursor);
     }
 }

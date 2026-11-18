@@ -13,8 +13,8 @@ use App\Support\PublicId;
 
 /**
  * One grant of a certification under a holding, as the API gives it (docs/design.md CERT-4, CERT-7,
- * CERT-13): how it was made, by whom, its note, when, and the first day of the period it gives. Grants are
- * only ever added to.
+ * CERT-13, CERT-3): how it was made, by whom, its note, when, the first day of the period it gives, and the
+ * class it came from. Grants are only ever added to.
  */
 final readonly class CertificationGrant
 {
@@ -25,6 +25,7 @@ final readonly class CertificationGrant
      * @param  ?string  $note  What whoever granted it wrote, such as what the check covered; null for none.
      * @param  \DateTimeInterface  $grantedAt  When it was made.
      * @param  string  $periodStartsOn  The first day of the period it gives: the day it was made, or for a renewal the day after the period before it ends, early or late.
+     * @param  ?CertificationSourceEvent  $sourceEvent  The class it came from, for one granted by completing a class; null for any other.
      */
     public function __construct(
         public PublicId $id,
@@ -33,6 +34,7 @@ final readonly class CertificationGrant
         public ?string $note,
         public \DateTimeInterface $grantedAt,
         #[Format(StringFormat::Date)] public string $periodStartsOn,
+        public ?CertificationSourceEvent $sourceEvent,
     ) {}
 
     /**
@@ -40,9 +42,10 @@ final readonly class CertificationGrant
      *
      * @param  GrantRecord  $grant  The grant.
      * @param  ?PersonSummary  $grantedBy  Who granted it, where the caller may see their name; null otherwise.
+     * @param  ?CertificationSourceEvent  $sourceEvent  The class it came from; null for none.
      */
-    public static function of(GrantRecord $grant, ?PersonSummary $grantedBy): self
+    public static function of(GrantRecord $grant, ?PersonSummary $grantedBy, ?CertificationSourceEvent $sourceEvent): self
     {
-        return new self($grant->publicId(), $grant->method, $grantedBy, $grant->note, $grant->granted_at, $grant->period_starts_on);
+        return new self($grant->publicId(), $grant->method, $grantedBy, $grant->note, $grant->granted_at, $grant->period_starts_on, $sourceEvent);
     }
 }

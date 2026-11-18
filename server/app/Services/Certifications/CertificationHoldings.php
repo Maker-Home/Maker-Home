@@ -65,13 +65,14 @@ final readonly class CertificationHoldings
      * @param  GrantMethod  $method  How.
      * @param  ?Person  $by  Who grants it; null where nobody on record does, as for an import.
      * @param  ?string  $note  What they wrote, 1 to 500 characters; null for none.
+     * @param  ?int  $eventKey  The row key of the class it came from, for a grant by completing one (CERT-3); null for none.
      * @return CertificationHolding|Refusal The holding as it now stands, or a refusal with code
      *                                      `notGrantedByHand` for a grant by hand of a certification not
      *                                      granted so, `certificationHeld` for a holder still current before
      *                                      renewal opens, or `renewalMethodNotAllowed` for a renewal by hand
      *                                      of one not renewed by a new grant.
      */
-    public function grant(Person $person, Certification $certification, GrantMethod $method, ?Person $by, ?string $note): CertificationHolding|Refusal
+    public function grant(Person $person, Certification $certification, GrantMethod $method, ?Person $by, ?string $note, ?int $eventKey = null): CertificationHolding|Refusal
     {
         if ($method === GrantMethod::Hand && ! $certification->granted_by_hand) {
             return new Refusal(RefusalCode::NotGrantedByHand, 'This certification is not granted by hand. It is granted by completing its course.', 'The certification is not granted by hand.');
@@ -79,7 +80,7 @@ final readonly class CertificationHoldings
         $today = $this->days->today();
         $now = CarbonImmutable::instance($this->days->now())->utc();
 
-        return $this->database->transaction(function () use ($person, $certification, $method, $by, $note, $today, $now): CertificationHolding|Refusal {
+        return $this->database->transaction(function () use ($person, $certification, $method, $by, $note, $eventKey, $today, $now): CertificationHolding|Refusal {
             $holding = CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->whereNull('revoked_at')->lockForUpdate()->first();
             $startsOn = $today;
             $renewal = false;
@@ -111,7 +112,7 @@ final readonly class CertificationHoldings
                 'certification_holding_id' => $holding->id,
                 'method' => $method,
                 'granted_by_person_id' => $by?->id,
-                'event_id' => null,
+                'event_id' => $eventKey,
                 'note' => $note,
                 'granted_at' => $now,
                 'period_starts_on' => $startsOn,

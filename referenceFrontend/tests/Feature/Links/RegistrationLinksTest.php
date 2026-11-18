@@ -335,7 +335,7 @@ final class RegistrationLinksTest extends PortalTestCase
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,
             'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null,
             'mayCancel' => $state !== 'canceled' && ($mayCancelUntil === null || new \DateTimeImmutable($mayCancelUntil) > new \DateTimeImmutable),
-            'mayCancelUntil' => $mayCancelUntil, 'guestCount' => 0, 'passIssuedAt' => null,
+            'mayCancelUntil' => $mayCancelUntil, 'guestCount' => 0, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ];
     }
 }

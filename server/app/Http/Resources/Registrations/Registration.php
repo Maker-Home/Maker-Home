@@ -6,6 +6,7 @@ namespace App\Http\Resources\Registrations;
 
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\EventGround\Attendance;
 use App\Enums\EventGround\RegistrationState;
 use App\Enums\Events\EventPriceFor;
 use App\Http\Resources\Memberships\Money;
@@ -17,7 +18,7 @@ use App\Support\PublicId;
 /**
  * A registration for an event, as the API gives it (docs/design.md EVT-3, EVT-7, POR-8): the event, the
  * person and who registered them, where it stands, whether it may be canceled now and until when, the price the seat was given and whether as a member's
- * or a nonmember's, the invoice it is on, and its moments. It is its person's record, given only to a
+ * or a nonmember's, the invoice it is on, its moments, and whether the person attended and completed it. It is its person's record, given only to a
  * caller who may see that person's name (SEC-10); the price and the invoice only to one who may see their
  * money, and who registered them only to one who may see that person.
  */
@@ -44,6 +45,9 @@ final readonly class Registration implements PersonRecordAnswer
      * @param  ?\DateTimeInterface  $mayCancelUntil  When its first meeting starts, after which only an admin cancels it; null for an event with no meeting yet.
      * @param  int  $guestCount  How many guests the person brings, each taking a seat and none named.
      * @param  ?\DateTimeInterface  $passIssuedAt  When the class pass that works was last issued, for a seat priced as a nonmember's; null where it has no working pass.
+     * @param  ?\DateTimeInterface  $checkedInAt  When they were last checked in at a meeting; null for never.
+     * @param  ?Attendance  $attendance  Attended once checked in at any meeting; a no-show once attendance is submitted, where checked in at none and not canceled before the cancellation deadline; null otherwise.
+     * @param  ?\DateTimeInterface  $completedAt  When they were marked completed, once the class's attendance is submitted; null before that, and for one not marked.
      * @param  PublicId  $personId  Who is registered, whose record it is, whether named or not.
      */
     public function __construct(
@@ -66,6 +70,9 @@ final readonly class Registration implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $mayCancelUntil,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public int $guestCount,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $passIssuedAt,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $checkedInAt,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?Attendance $attendance,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $completedAt,
         private PublicId $personId,
     ) {}
 

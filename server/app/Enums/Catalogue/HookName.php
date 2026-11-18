@@ -209,6 +209,20 @@ enum HookName: string
     case RegistrationCanceled = 'registration.canceled';
 
     /**
+     * A person registered for an event was checked in at one of its meetings: at once, or, for a person
+     * the event's waiver waited for, the moment they signed it. It carries the registration's, the
+     * event's, the person's and the meeting's ids (EVT-9, AGR-6).
+     */
+    case RegistrationCheckedIn = 'registration.checkedIn';
+
+    /**
+     * A person completed a class: its attendance was submitted with them marked completed, or an admin
+     * who manages events marked them so after. It carries the registration's, the event's and the
+     * person's ids (EVT-10, SLK-12).
+     */
+    case RegistrationCompleted = 'registration.completed';
+
+    /**
      * A seat at an event was offered to a place on its waitlist, for that place alone or shared with every
      * place that fits. It carries the place's and the event's ids (EVT-31).
      */
@@ -342,6 +356,8 @@ enum HookName: string
             // The registrations part.
             self::RegistrationConfirmed,
             self::RegistrationCanceled,
+            self::RegistrationCheckedIn,
+            self::RegistrationCompleted,
             self::RegistrationWaitlistOffered => HookArea::Events,
             // The class requests part.
             self::ClassRequestCreated,

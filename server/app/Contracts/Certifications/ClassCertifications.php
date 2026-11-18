@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\Certifications;
+
+use App\Models\People\Person;
+use App\Support\Certifications\ClassCertification;
+use App\Support\Refusal;
+
+/**
+ * What a class's attendance asks of certifications (docs/design.md CERT-3, CERT-7, EVT-10), as the
+ * certifications part answers it: which certifications a course grants and which it refreshes, their names,
+ * and the grant to a person who completed a class, recorded with the class as its source. The events and
+ * registrations parts reach certifications through it alone.
+ */
+interface ClassCertifications
+{
+    /**
+     * The certifications a course grants, not deleted, by name.
+     *
+     * @param  int  $courseKey  The course's row key.
+     * @return list<ClassCertification>
+     */
+    public function grantedBy(int $courseKey): array;
+
+    /**
+     * The certifications whose refresher course a course is and that completing it renews, not deleted,
+     * by name (CERT-7).
+     *
+     * @param  int  $courseKey  The course's row key.
+     * @return list<ClassCertification>
+     */
+    public function refreshedBy(int $courseKey): array;
+
+    /**
+     * Some certifications by their row keys, deleted ones included, since a mark keeps what was earned.
+     *
+     * @param  list<int>  $keys  The row keys.
+     * @return array<int, ClassCertification> By row key.
+     */
+    public function byKeys(array $keys): array;
+
+    /**
+     * Grant a certification to a person who completed a class, inside the caller's transaction: a first
+     * grant, a renewal of one due for renewal or expired, or a grant after a lapse, recorded with the class
+     * as its source and as granted by completing a class.
+     *
+     * @param  Person  $person  Who completed it.
+     * @param  int  $certificationKey  The certification's row key.
+     * @param  int  $eventKey  The class's row key.
+     * @param  Person  $by  Who submitted the attendance, or marked the completion after.
+     * @return true|Refusal A refusal: `certificationHeld` for a person who holds it, current, before its
+     *                      renewal opens; `notFound` for a certification deleted.
+     */
+    public function grantForClass(Person $person, int $certificationKey, int $eventKey, Person $by): true|Refusal;
+
+    /**
+     * Renew a certification a person holds by its refresher course, inside the caller's transaction: only
+     * where they hold it, due for renewal or expired, and it is renewed by its refresher course (CERT-7).
+     *
+     * @param  Person  $person  Who completed the refresher.
+     * @param  int  $certificationKey  The certification's row key.
+     * @param  int  $eventKey  The class's row key.
+     * @param  Person  $by  Who submitted the attendance, or marked the completion after.
+     * @return bool Whether it was renewed; false where there was nothing to renew: not held, held and
+     *              current before renewal opens, lapsed, revoked, deleted, or not renewed by its refresher.
+     */
+    public function renewForClass(Person $person, int $certificationKey, int $eventKey, Person $by): bool;
+}
