@@ -25,6 +25,7 @@ use App\Models\Events\EventCategoryLink;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Services\Courses\CourseCertifications;
+use App\Services\EventChangeRequests\PendingChangeRequests;
 use App\Services\EventGround\AgeLineCheck;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventGround\AgeLines;
@@ -109,6 +110,7 @@ final readonly class EventBook
      * @param  EventInstructors  $instructors  Who is named on an event given another course.
      * @param  CourseInstructorList  $courseInstructors  Who is on that course's list of instructors.
      * @param  MeetingAttendance  $attendance  Which meetings hold attendance, so none of them is removed.
+     * @param  PendingChangeRequests  $changeRequests  Withdraws an instructor's request waiting on an event moved or canceled.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -125,6 +127,7 @@ final readonly class EventBook
         private EventInstructors $instructors,
         private CourseInstructorList $courseInstructors,
         private MeetingAttendance $attendance,
+        private PendingChangeRequests $changeRequests,
     ) {}
 
     /**
@@ -296,51 +299,11 @@ final readonly class EventBook
     {
         return $this->database->transaction(function () use ($event, $schedule, $allowDoubleBooking): Event|Refusal {
             $locked = self::lock($event);
-            if ($locked->canceled_at !== null) {
-                return self::canceled();
+            $checked = $this->checkedSchedule($locked, $schedule);
+            if ($checked instanceof Refusal) {
+                return $checked;
             }
-            $existing = $this->meetingsOf([$locked])[$locked->id] ?? [];
-            if ($this->isOver($existing)) {
-                return self::ended();
-            }
-            $published = $locked->state() === EventState::Published;
-            if ($published && $schedule->reason === null) {
-                return StandardRefusals::malformed(['reason' => 'A published event says why it moves.']);
-            }
-            $place = $this->placeOf($schedule->place, self::storedPlace($locked)?->areaKey);
-            if ($place instanceof Refusal) {
-                return $place;
-            }
-            $byId = [];
-            foreach ($existing as $meeting) {
-                $byId[$meeting->public_id] = $meeting;
-            }
-            foreach ($schedule->meetings as $index => $meeting) {
-                if ($meeting->id !== null && ! isset($byId[$meeting->id])) {
-                    return self::unknown("meetings.{$index}.id", 'This event has no meeting with that id.');
-                }
-            }
-            $ids = array_values(array_filter(array_map(static fn (MeetingInput $meeting): ?string => $meeting->id, $schedule->meetings), static fn (?string $id): bool => $id !== null));
-            if (count($ids) !== count(array_unique($ids))) {
-                return StandardRefusals::malformed(['meetings' => 'A meeting is sent once.']);
-            }
-            $dropped = array_values(array_filter($existing, static fn (EventMeeting $meeting): bool => ! in_array($meeting->public_id, $ids, true)));
-            $held = $this->attendance->holdingAttendance(array_map(static fn (EventMeeting $meeting): int => $meeting->id, $dropped));
-            if ($held !== []) {
-                $kept = array_values(array_filter($dropped, static fn (EventMeeting $meeting): bool => $meeting->id === $held[0]))[0];
-                $day = $this->days->local($kept->starts_at)->format('l, F j, g:i a');
-
-                return new Refusal(
-                    RefusalCode::MeetingHasAttendance,
-                    "The meeting of {$day} has people checked in or marked no-shows, so it is not removed. Send it again to keep it.",
-                    "Meeting {$kept->public_id} holds attendance and is not in the meetings sent.",
-                    ['meetings' => "The meeting of {$day} holds attendance and stays."],
-                );
-            }
-            $spans = $this->spansOf($schedule->meetings, $this->rules->one($locked)->lengthSeconds, $locked->course_id !== null);
-            if ($spans instanceof Refusal) {
-                return $spans;
-            }
+            [$place, $spans, $byId, $published] = $checked;
             if ($place->areaKey !== null) {
                 $clash = $this->areaClash($place->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), $locked->id, 'meetings');
                 if ($clash !== null && ! $allowDoubleBooking) {
@@ -364,6 +327,10 @@ final readonly class EventBook
             if ($locked->isDirty()) {
                 $locked->save();
             }
+            if ($changed !== []) {
+                // A request of its instructor's waiting on it is moot once it is moved (EVT-11).
+                $this->changeRequests->withdrawOf($locked);
+            }
             if ($changed !== [] && $published) {
                 $this->hooks->announce(HookName::EventChanged, ['eventId' => $locked->public_id], $changed);
             }
@@ -371,6 +338,98 @@ final readonly class EventBook
 
             return $event;
         });
+    }
+
+    /**
+     * Whether an event could be given some times and a place, and whether that would change anything, as
+     * {@see schedule()} judges it, with nothing written and nothing locked: for a request to move a class,
+     * which is asked of an admin to make (EVT-11). A double booking is not asked, since it is the admin's
+     * to see when the move is made.
+     *
+     * @param  Event  $event  The event.
+     * @param  EventSchedule  $schedule  Its meetings, place and reason as they would stand.
+     * @return bool|Refusal Whether it would change its meetings or its place; a refusal as {@see schedule()}
+     *                      gives one, but `areaClash`.
+     */
+    public function wouldSchedule(Event $event, EventSchedule $schedule): bool|Refusal
+    {
+        $stored = Event::query()->whereKey($event->id)->firstOrFail();
+        $checked = $this->checkedSchedule($stored, $schedule);
+        if ($checked instanceof Refusal) {
+            return $checked;
+        }
+        [$place, $spans, $byId] = $checked;
+        if (! $place->sameAs(self::storedPlace($stored)) || count($spans) !== count($byId)) {
+            return true;
+        }
+        foreach ($spans as [$input, $span]) {
+            $meeting = $input->id === null ? null : $byId[$input->id];
+            if ($meeting === null || ! $meeting->starts_at->equalTo(CarbonImmutable::instance($span->start)) || ! $meeting->ends_at->equalTo(CarbonImmutable::instance($span->end))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The checks of giving an event its times and its place that come before its area is asked: one
+     * canceled or over, a published one moved with no reason, an area not on record, a meeting the event
+     * does not have or sent twice, a meeting that holds attendance left out, and meetings at fault.
+     *
+     * @param  Event  $event  The event as it is stored.
+     * @param  EventSchedule  $schedule  Its meetings, place and reason.
+     * @return array{0: EventPlace, 1: list<array{0: MeetingInput, 1: MeetingSpan}>, 2: array<string, EventMeeting>, 3: bool}|Refusal The place, the meetings with their ends, the meetings it has by public id, and whether it is published; or a refusal as schedule() gives one.
+     */
+    private function checkedSchedule(Event $event, EventSchedule $schedule): array|Refusal
+    {
+        if ($event->canceled_at !== null) {
+            return self::canceled();
+        }
+        $existing = $this->meetingsOf([$event])[$event->id] ?? [];
+        if ($this->isOver($existing)) {
+            return self::ended();
+        }
+        $published = $event->state() === EventState::Published;
+        if ($published && $schedule->reason === null) {
+            return StandardRefusals::malformed(['reason' => 'A published event says why it moves.']);
+        }
+        $place = $this->placeOf($schedule->place, self::storedPlace($event)?->areaKey);
+        if ($place instanceof Refusal) {
+            return $place;
+        }
+        $byId = [];
+        foreach ($existing as $meeting) {
+            $byId[$meeting->public_id] = $meeting;
+        }
+        foreach ($schedule->meetings as $index => $meeting) {
+            if ($meeting->id !== null && ! isset($byId[$meeting->id])) {
+                return self::unknown("meetings.{$index}.id", 'This event has no meeting with that id.');
+            }
+        }
+        $ids = array_values(array_filter(array_map(static fn (MeetingInput $meeting): ?string => $meeting->id, $schedule->meetings), static fn (?string $id): bool => $id !== null));
+        if (count($ids) !== count(array_unique($ids))) {
+            return StandardRefusals::malformed(['meetings' => 'A meeting is sent once.']);
+        }
+        $dropped = array_values(array_filter($existing, static fn (EventMeeting $meeting): bool => ! in_array($meeting->public_id, $ids, true)));
+        $held = $this->attendance->holdingAttendance(array_map(static fn (EventMeeting $meeting): int => $meeting->id, $dropped));
+        if ($held !== []) {
+            $kept = array_values(array_filter($dropped, static fn (EventMeeting $meeting): bool => $meeting->id === $held[0]))[0];
+            $day = $this->days->local($kept->starts_at)->format('l, F j, g:i a');
+
+            return new Refusal(
+                RefusalCode::MeetingHasAttendance,
+                "The meeting of {$day} has people checked in or marked no-shows, so it is not removed. Send it again to keep it.",
+                "Meeting {$kept->public_id} holds attendance and is not in the meetings sent.",
+                ['meetings' => "The meeting of {$day} holds attendance and stays."],
+            );
+        }
+        $spans = $this->spansOf($schedule->meetings, $this->rules->one($event)->lengthSeconds, $event->course_id !== null);
+        if ($spans instanceof Refusal) {
+            return $spans;
+        }
+
+        return [$place, $spans, $byId, $published];
     }
 
     /**
@@ -512,6 +571,8 @@ final readonly class EventBook
                 } else {
                     $this->records->record($locked, $this->courses->byKeys([$locked->course_id])[$locked->course_id] ?? throw new \LogicException('A class names a course that is not on record.'));
                 }
+                // A request of its instructor's waiting on it is moot once it is canceled (EVT-11).
+                $this->changeRequests->withdrawOf($locked);
                 if ($published) {
                     $this->hooks->announce(HookName::EventCanceled, ['eventId' => $locked->public_id]);
                 }

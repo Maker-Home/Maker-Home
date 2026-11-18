@@ -205,6 +205,10 @@ final class RefusalCodes
         'classScheduled' => 409,
         'alreadyRequested' => 409,
 
+        // The class change requests part.
+        'changeRequestPending' => 409,
+        'changeRequestDecided' => 409,
+
         // The certifications part.
         'certificationHeld' => 409,
         'renewalMethodNotAllowed' => 422,

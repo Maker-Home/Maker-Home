@@ -47,7 +47,7 @@ final readonly class TieChatAccount
     {
         $pluginId = FormInput::filled($request, 'pluginId');
         $tied = $pluginId === null
-            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what you entered is not right.', 'The form sent no transport.', ['pluginId' => 'Choose the chat service.'], null, null, null, null, null))
+            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what you entered is not right.', 'The form sent no transport.', ['pluginId' => 'Choose the chat service.'], null, null, null, null, null, null))
             : $this->api->tieChatAccount($personId, $pluginId, new TieChatAccountRequest(FormInput::text($request, 'account')));
         if ($tied instanceof Refusal) {
             return $this->outcome->refused($request, $tied, 'tieChatAccount', ShowLinkChatAccount::FORM, $this->urls->route('admin.people.chatAccounts.create', ['personId' => $personId]));

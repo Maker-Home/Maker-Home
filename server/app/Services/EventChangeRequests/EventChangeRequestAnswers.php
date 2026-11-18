@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\EventChangeRequests;
+
+use App\Contracts\EventGround\AreaBook;
+use App\Enums\EventChangeRequests\EventChangeRequestType;
+use App\Http\Resources\Calendar\CalendarNamed;
+use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestAnswer;
+use App\Http\Resources\EventChangeRequests\EventChangeRequestEvent;
+use App\Http\Resources\EventChangeRequests\EventChangeRequestMeeting;
+use App\Http\Resources\EventChangeRequests\EventChangeRequestMove;
+use App\Http\Resources\Roles\PersonSummary;
+use App\Models\EventChangeRequests\EventChangeRequest;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Services\Events\EventRules;
+use Carbon\CarbonImmutable;
+
+/**
+ * The answers of requests to move or cancel a class (docs/design.md EVT-11): each with its class's title,
+ * who asked and who decided, and what a move asks, for a page in a fixed number of statements.
+ */
+final readonly class EventChangeRequestAnswers
+{
+    /**
+     * @param  EventRules  $rules  Each class's title.
+     * @param  AreaBook  $areas  The area a move asks.
+     */
+    public function __construct(
+        private EventRules $rules,
+        private AreaBook $areas,
+    ) {}
+
+    /**
+     * The answers for requests, in the order given.
+     *
+     * @param  list<EventChangeRequest>  $requests  The requests.
+     * @return list<EventChangeRequestAnswer>
+     */
+    public function of(array $requests): array
+    {
+        if ($requests === []) {
+            return [];
+        }
+        $events = array_values(Event::query()->whereKey(array_values(array_unique(array_map(static fn (EventChangeRequest $request): int => $request->event_id, $requests))))->get()->all());
+        $byKey = [];
+        foreach ($events as $event) {
+            $byKey[$event->id] = $event;
+        }
+        $titles = [];
+        foreach ($this->rules->of($events) as $key => $set) {
+            $titles[$key] = $set->title;
+        }
+        $personKeys = [];
+        foreach ($requests as $request) {
+            $personKeys[] = $request->requested_by_person_id;
+            if ($request->decided_by_person_id !== null) {
+                $personKeys[] = $request->decided_by_person_id;
+            }
+        }
+        $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id');
+        $areas = $this->areas->byKeys(array_values(array_unique(array_filter(array_map(static fn (EventChangeRequest $request): ?int => $request->area_id, $requests), static fn (?int $key): bool => $key !== null))));
+
+        return array_map(static function (EventChangeRequest $request) use ($byKey, $titles, $people, $areas): EventChangeRequestAnswer {
+            $asker = $people->get($request->requested_by_person_id);
+            $decider = $request->decided_by_person_id === null ? null : $people->get($request->decided_by_person_id);
+            $area = $request->area_id === null ? null : ($areas[$request->area_id] ?? null);
+            $move = $request->type !== EventChangeRequestType::Move ? null : new EventChangeRequestMove(
+                $request->meetings === null ? null : array_map(static fn (array $meeting): EventChangeRequestMeeting => new EventChangeRequestMeeting(
+                    $meeting['meetingId'],
+                    CarbonImmutable::parse($meeting['startsAt']),
+                    $meeting['endsAt'] === null ? null : CarbonImmutable::parse($meeting['endsAt']),
+                ), self::inOrder($request->meetings)),
+                $area === null ? null : new CalendarNamed($area->id, $area->name),
+            );
+
+            return new EventChangeRequestAnswer(
+                $request->publicId(),
+                new EventChangeRequestEvent($byKey[$request->event_id]->publicId(), $titles[$request->event_id] ?? ''),
+                $asker instanceof Person ? PersonSummary::of($asker) : null,
+                $request->type,
+                $move,
+                $request->reason,
+                $request->state,
+                $request->created_at,
+                $decider instanceof Person ? PersonSummary::of($decider) : null,
+                $request->decided_at,
+                $request->decline_reason,
+            );
+        }, $requests);
+    }
+
+    /**
+     * A move's meetings, the first first.
+     *
+     * @param  list<array{meetingId: ?string, startsAt: string, endsAt: ?string}>  $meetings  The meetings as kept.
+     * @return list<array{meetingId: ?string, startsAt: string, endsAt: ?string}>
+     */
+    private static function inOrder(array $meetings): array
+    {
+        usort($meetings, static fn (array $one, array $other): int => strcmp($one['startsAt'], $other['startsAt']));
+
+        return $meetings;
+    }
+}

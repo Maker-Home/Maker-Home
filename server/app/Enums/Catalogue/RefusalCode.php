@@ -616,6 +616,17 @@ enum RefusalCode: string
     /** The person has an open request for the course already (EVT-17). */
     case AlreadyRequested = 'alreadyRequested';
 
+    // The class change requests part.
+
+    /**
+     * The class has a request to move or cancel it waiting for an admin already, so a second is not made.
+     * The refusal carries the pending one, by its id and type (EVT-11).
+     */
+    case ChangeRequestPending = 'changeRequestPending';
+
+    /** The request to move or cancel the class was approved, declined or withdrawn already (EVT-11). */
+    case ChangeRequestDecided = 'changeRequestDecided';
+
     // The plugins part.
 
     /**
@@ -942,6 +953,9 @@ enum RefusalCode: string
             // The class requests part.
             self::ClassScheduled,
             self::AlreadyRequested => RefusalType::Conflict,
+            // The class change requests part.
+            self::ChangeRequestPending,
+            self::ChangeRequestDecided => RefusalType::Conflict,
             // The plugins part.
             self::SettingsNeeded => RefusalType::Rule,
             // The job queue part.

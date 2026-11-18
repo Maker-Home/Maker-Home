@@ -162,6 +162,8 @@ enum RefusalCode: string
     case MeetingHasAttendance = 'meetingHasAttendance';
     case ClassScheduled = 'classScheduled';
     case AlreadyRequested = 'alreadyRequested';
+    case ChangeRequestPending = 'changeRequestPending';
+    case ChangeRequestDecided = 'changeRequestDecided';
     case SettingsNeeded = 'settingsNeeded';
     case NotRunnable = 'notRunnable';
     case AlreadySetUp = 'alreadySetUp';

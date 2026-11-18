@@ -27,5 +27,6 @@ final class Queues
         'disputes' => ['startingRole' => 'Treasurer', 'tells' => ['name', 'money']],
         'paymentsWithNoMember' => ['startingRole' => 'Treasurer', 'tells' => ['name', 'money']],
         'certificationNotEarned' => ['startingRole' => 'Events', 'tells' => ['name']],
+        'instructorRequests' => ['startingRole' => 'Events', 'tells' => ['name']],
     ];
 }

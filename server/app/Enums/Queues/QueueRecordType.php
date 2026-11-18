@@ -69,4 +69,9 @@ enum QueueRecordType: string
 
     /** A registration for an event, read at `/eventRegistrations/{id}` (CERT-5). */
     case Registration = 'registration';
+
+    // The class change requests part.
+
+    /** A request to move or cancel a class, read at `/eventChangeRequests` (EVT-11). */
+    case EventChangeRequest = 'eventChangeRequest';
 }

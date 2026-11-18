@@ -136,7 +136,7 @@ final readonly class PlanInput
             $faults['term'] = 'Choose monthly or yearly.';
         }
         if ($faults !== [] || $term === null || $amount === null) {
-            return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send a field: an amount or a number it cannot read, or a term not in the list.', $faults, null, null, null, null, null));
+            return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send a field: an amount or a number it cannot read, or a term not in the list.', $faults, null, null, null, null, null, null));
         }
 
         return [

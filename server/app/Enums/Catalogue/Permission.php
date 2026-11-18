@@ -1356,6 +1356,24 @@ enum Permission: string
      */
     case EventsClassRequestManage = 'events.classRequest.manage';
 
+    // The class change requests part.
+
+    /**
+     * Ask for a class one teaches to be moved or canceled, and withdraw one's own request: no role gives
+     * it, only the relationship `instructor` over that one class, while the second factor is live.
+     *
+     * @see docs/design.md EVT-11
+     */
+    case EventsChangeRequestMake = 'events.changeRequest.make';
+
+    /**
+     * Read the requests to move or cancel a class: every one, for a role that runs events, and their own
+     * for an instructor of the class.
+     *
+     * @see docs/design.md EVT-11
+     */
+    case EventsChangeRequestView = 'events.changeRequest.view';
+
     // The search part.
 
     /**
@@ -1680,6 +1698,9 @@ enum Permission: string
             self::EventsClassRequestRequest,
             self::EventsClassRequestView,
             self::EventsClassRequestManage => Area::Events,
+            // The class change requests part.
+            self::EventsChangeRequestMake,
+            self::EventsChangeRequestView => Area::Events,
             // The search part.
             self::SystemSearchOwn,
             self::SystemSearchView,
@@ -1927,6 +1948,10 @@ enum Permission: string
             self::EventsClassRequestRequest => Level::None,
             self::EventsClassRequestView => Level::View,
             self::EventsClassRequestManage => Level::Edit,
+            // The class change requests part: an instructor asks through the relationship alone; a role
+            // that runs events reads every request.
+            self::EventsChangeRequestMake => Level::None,
+            self::EventsChangeRequestView => Level::Manage,
             // The search part.
             self::SystemSearchOwn => Level::None,
             self::SystemSearchView => Level::View,
@@ -2057,6 +2082,9 @@ enum Permission: string
             self::EventsClassRequestRequest,
             self::EventsClassRequestView,
             self::EventsClassRequestManage => [Relationship::Own],
+            // The class change requests part: an instructor asks of their own class, and reads its requests.
+            self::EventsChangeRequestMake,
+            self::EventsChangeRequestView => [Relationship::Instructor],
 
             // The certifications part: a person sees their own holdings, and an adult of a household those
             // of its people (D142). A definition is the organization's, and nobody's own.
@@ -2168,6 +2196,9 @@ enum Permission: string
             self::EventsWaitlistView => true,
             // The class requests part: a request names its person.
             self::EventsClassRequestView => true,
+            // The class change requests part: a request names who asked and who decided.
+            self::EventsChangeRequestView => true,
+            self::EventsChangeRequestMake => false,
 
             // The certifications part: a holding names its person; a definition names nobody.
             self::CertificationsHoldingView => true,
@@ -2497,6 +2528,9 @@ enum Permission: string
             self::EventsClassRequestRequest,
             self::EventsClassRequestView,
             self::EventsClassRequestManage => false,
+            // The class change requests part: asking is an instructor's own, so no key asks; a key may read them.
+            self::EventsChangeRequestMake => true,
+            self::EventsChangeRequestView => false,
             // The search part: a search is one person's own, so no key searches; a key may read and order the copy.
             self::SystemSearchOwn => true,
             self::SystemSearchView,

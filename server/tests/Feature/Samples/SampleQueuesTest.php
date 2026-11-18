@@ -74,6 +74,7 @@ final class SampleQueuesTest extends ApiTestCase
         $this->assertTrue($about(QueueKey::Leaving, 'Cora'), 'The lapsed member still holds a locker and a code.');
         $this->assertTrue($about(QueueKey::Unreachable, $this->firstName(104)), 'The address with no number beside it bounced for good.');
         $this->assertTrue($about(QueueKey::PaymentsWithNoMember, 'Dev'), 'A payment of the member is kept awaiting a decision.');
+        $this->assertTrue($about(QueueKey::InstructorRequests, SampleRoster::people()[2]->firstName), 'The sample member who teaches the class after next asks for it to be moved a week on.');
         $keys = DB::table('integration_keys')->whereIn('name', SampleSetWords::QUIET_KEYS)->whereNull('revoked_at')->pluck('public_id')->all();
         $quiet = array_filter($this->items(QueueKey::GoneQuiet), static fn (QueueFact $fact): bool => in_array($fact->recordId->value, $keys, true));
         $this->assertCount(2, $quiet, 'Both keys expected to call every day have not called for ten days.');

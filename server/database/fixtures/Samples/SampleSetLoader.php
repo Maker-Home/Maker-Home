@@ -47,6 +47,7 @@ final readonly class SampleSetLoader
      * @param  AttendanceSamples  $attendance  The attendance taken at a past class.
      * @param  PayoutSamples  $payouts  The development payment plugin's payouts.
      * @param  ClassRequestSamples  $classRequests  The class requests and suggestions.
+     * @param  EventChangeRequestSamples  $changeRequests  The request from an instructor to move a class.
      * @param  ShadowBillingSamples  $shadowBilling  The memberships the import source bills, and shadow billing beside them.
      * @param  RecoverySamples  $recovery  The cases of the members behind on their dues.
      * @param  CertificationSamples  $certifications  The certifications and who holds them.
@@ -72,6 +73,7 @@ final readonly class SampleSetLoader
         AttendanceSamples $attendance,
         PayoutSamples $payouts,
         ClassRequestSamples $classRequests,
+        EventChangeRequestSamples $changeRequests,
         ShadowBillingSamples $shadowBilling,
         RecoverySamples $recovery,
         CertificationSamples $certifications,
@@ -79,7 +81,7 @@ final readonly class SampleSetLoader
         ReportedPaymentSamples $reportedPayments,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $instructors, $payouts, $classRequests, $shadowBilling, $recovery, $certifications, $attendance, $queues, $reportedPayments, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $instructors, $payouts, $classRequests, $changeRequests, $shadowBilling, $recovery, $certifications, $attendance, $queues, $reportedPayments, $search];
     }
 
     /**

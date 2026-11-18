@@ -281,6 +281,7 @@ TEXT;
         'calendarFeeds' => 'The events as calendar files that any calendar program subscribes to: the public feed, and a person\'s private feed of what they are registered for, at a secret address the person makes (EVT-14, API-23).',
         'registrations' => 'Registering for an event and canceling, a person\'s own registrations, who is registered for an event, and taking a class\'s attendance (EVT-3, EVT-7, AGE-6, EVT-9, EVT-10).',
         'classRequests' => 'Asking for a course to be scheduled or suggesting a class, a person\'s own requests and every one, and withdrawing or closing one (EVT-17).',
+        'eventChangeRequests' => 'An instructor asking for a class they teach to be moved or canceled, the requests of a class and every one, withdrawing one\'s own, and an admin approving or declining one (EVT-11).',
         // The search part.
         'search' => 'Searching across the system for what the caller may read, the results grouped by type (ADM-13).',
         // The activity part.
@@ -598,6 +599,16 @@ TEXT;
                                     'eventTitle' => ['type' => 'string', 'description' => 'Its event\'s title.'],
                                     'startsOn' => ['type' => 'string', 'format' => 'date', 'description' => 'The day its event\'s first meeting starts, where the organization is.'],
                                 ],
+                            ],
+                        ],
+                        'changeRequest' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['id', 'type'],
+                            'description' => 'For the code changeRequestPending alone: the request to move or cancel the class that is waiting already (EVT-11), so a screen can open it.',
+                            'properties' => [
+                                'id' => ['type' => 'string', 'description' => 'The request\'s id.'],
+                                'type' => ['type' => 'string', 'enum' => ['move', 'cancel'], 'description' => 'What it asks: move or cancel.'],
                             ],
                         ],
                     ],

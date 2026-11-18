@@ -21,7 +21,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * so a screen can say which one was missing (PRM-8, R238); no other refusal carries one. A refusal that a
  * record is for a set of people the caller is not in names that set the same way (CNT-2, R168), and one
  * that a class asks certifications the person does not hold names those (CERT-5). One that a person is
- * checked in already carries the check-in as it stands (EVT-9).
+ * checked in already carries the check-in as it stands (EVT-9), and one that a class has a request to move
+ * or cancel it waiting already carries that request, by its id and type (EVT-11).
  */
 final readonly class Refusal
 {
@@ -35,8 +36,9 @@ final readonly class Refusal
      * @param  list<array{id: string, name: string}>  $certifications  The certifications the person does not hold, each by its id and name, for the code `certificationRequired` alone.
      * @param  array<string, mixed>  $checkIn  The check-in as its answer writes it, for the code `alreadyCheckedIn` alone; empty for none.
      * @param  list<array{id: string, eventId: string, eventTitle: string, startsOn: string}>  $heldUp  The later registrations that rest on the one asked of, for the code `registrationsRestOnThis` alone.
+     * @param  array{}|array{id: string, type: string}  $changeRequest  The request waiting, for the code `changeRequestPending` alone; empty for none.
      *
-     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in or a later registration is named on a refusal of any other code.
+     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a later registration or a request is named on a refusal of any other code.
      */
     public function __construct(
         public RefusalCode $code,
@@ -48,6 +50,7 @@ final readonly class Refusal
         public array $certifications = [],
         public array $checkIn = [],
         public array $heldUp = [],
+        public array $changeRequest = [],
     ) {
         if ($permission !== null && $code !== RefusalCode::PermissionMissing) {
             throw new \InvalidArgumentException('Only a refusal for a missing permission names a permission.');
@@ -63,6 +66,9 @@ final readonly class Refusal
         }
         if ($heldUp !== [] && $code !== RefusalCode::RegistrationsRestOnThis) {
             throw new \InvalidArgumentException('Only a refusal that later registrations rest on one names them.');
+        }
+        if ($changeRequest !== [] && $code !== RefusalCode::ChangeRequestPending) {
+            throw new \InvalidArgumentException('Only a refusal that a request is waiting already carries a request.');
         }
     }
 

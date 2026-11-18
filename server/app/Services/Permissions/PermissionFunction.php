@@ -1075,7 +1075,12 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      */
     private static function secondFactorNeededToTeach(Permission $permission): Refusal
     {
-        return new Refusal(RefusalCode::SecondFactorNeeded, 'Verify with your second factor to take attendance for a class you teach, or set one up on the security page if you have none.', "The relationship instructor gives {$permission->value} here only while the second factor is live in this session.");
+        $what = match ($permission) {
+            Permission::EventsChangeRequestMake, Permission::EventsChangeRequestView => 'ask for a change to a class you teach',
+            default => 'take attendance for a class you teach',
+        };
+
+        return new Refusal(RefusalCode::SecondFactorNeeded, "Verify with your second factor to {$what}, or set one up on the security page if you have none.", "The relationship instructor gives {$permission->value} here only while the second factor is live in this session.");
     }
 
     /**

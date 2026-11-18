@@ -1,0 +1,79 @@
+<?php
+
+/*
+ * The operations of the class change requests tag (docs/design.md EVT-11, QUE-3): an instructor asking for
+ * a class they teach to be moved or canceled, the requests of one class and every one for an admin who runs
+ * events, withdrawing one's own, and an admin's approval or decline. Loaded under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\EventChangeRequests\ApproveEventChangeRequest;
+use App\Http\Controllers\Api\EventChangeRequests\DeclineEventChangeRequest;
+use App\Http\Controllers\Api\EventChangeRequests\ListChangeRequests;
+use App\Http\Controllers\Api\EventChangeRequests\ListEventChangeRequests;
+use App\Http\Controllers\Api\EventChangeRequests\RequestEventChange;
+use App\Http\Controllers\Api\EventChangeRequests\WithdrawEventChangeRequest;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+// Only an instructor of the class asks, through the relationship, while their second factor is live.
+Route::post('/events/{eventId}/changeRequests', [RequestEventChange::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsChangeRequestMake),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::ChangeRequestPending, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::UnknownReference, RefusalCode::MeetingHasAttendance),
+    // A repeat answers the request the first call made, and makes no second one.
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+// An admin who runs events reads every request of the class; an instructor of it, their own.
+Route::get('/events/{eventId}/changeRequests', [ListEventChangeRequests::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsChangeRequestView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/eventChangeRequests', [ListChangeRequests::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A request another instructor of the class asked is answered as one that is not there.
+Route::delete('/eventChangeRequests/{eventChangeRequestId}', [WithdrawEventChangeRequest::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsChangeRequestMake),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::ChangeRequestDecided),
+]);
+// The move or the cancel is made as an admin's own is, and asks what that asks.
+Route::post('/eventChangeRequests/{eventChangeRequestId}/approval', [ApproveEventChangeRequest::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::ChangeRequestDecided, RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::UnknownReference, RefusalCode::MeetingHasAttendance),
+    KeepIdempotency::class,
+]);
+Route::post('/eventChangeRequests/{eventChangeRequestId}/decline', [DeclineEventChangeRequest::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::ChangeRequestDecided),
+    KeepIdempotency::class,
+]);

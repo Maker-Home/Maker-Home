@@ -45,6 +45,7 @@ final readonly class CalendarEvent
      * @param  list<CalendarInstructor>|null  $instructors  The people who teach it, by name, eight at most; empty for none, and left out of the short answer.
      * @param  int|null  $registeredCount  How many registrations it has that are not canceled; left out for a caller who may not read its roster.
      * @param  \DateTimeImmutable|null  $attendanceSubmittedAt  When its attendance was submitted, to a caller who may read its roster; left out before that, and for any other caller.
+     * @param  PendingChangeRequest|null  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the class and an admin who runs events; left out where none waits, and for any other caller.
      */
     public function __construct(
         public string $id,
@@ -78,6 +79,7 @@ final readonly class CalendarEvent
         public ?array $instructors,
         public ?int $registeredCount,
         public ?\DateTimeImmutable $attendanceSubmittedAt,
+        public ?PendingChangeRequest $pendingChangeRequest,
     ) {}
 
     /**
@@ -121,6 +123,7 @@ final readonly class CalendarEvent
             instructors: ($data['instructors'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarInstructor => CalendarInstructor::fromArray(Decode::asObject($item)), Decode::asList($data['instructors'] ?? null)),
             registeredCount: ($data['registeredCount'] ?? null) === null ? null : Decode::asInt($data['registeredCount'] ?? null),
             attendanceSubmittedAt: ($data['attendanceSubmittedAt'] ?? null) === null ? null : Decode::asMoment($data['attendanceSubmittedAt'] ?? null),
+            pendingChangeRequest: ($data['pendingChangeRequest'] ?? null) === null ? null : PendingChangeRequest::fromArray(Decode::asObject($data['pendingChangeRequest'] ?? null)),
         );
     }
 
@@ -163,6 +166,7 @@ final readonly class CalendarEvent
         $fields['instructors'] = $this->instructors === null ? null : array_map(static fn (CalendarInstructor $item): array => $item->toArray(), $this->instructors);
         $fields['registeredCount'] = $this->registeredCount;
         $fields['attendanceSubmittedAt'] = $this->attendanceSubmittedAt === null ? null : Decode::moment($this->attendanceSubmittedAt);
+        $fields['pendingChangeRequest'] = $this->pendingChangeRequest === null ? null : $this->pendingChangeRequest->toArray();
 
         return $fields;
     }

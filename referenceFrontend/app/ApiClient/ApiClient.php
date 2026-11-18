@@ -11284,6 +11284,159 @@ final readonly class ApiClient
     }
 
     /**
+     * List every request to move or cancel a class, newest first, for the admins who run events.
+     *
+     * `GET /api/v1/eventChangeRequests`, permission events.event.manage.
+     *
+     * @param  EventChangeRequestState|null  $state  Only the requests in this state.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listChangeRequests(?EventChangeRequestState $state = null, ?string $cursor = null, ?int $limit = null): EventChangeRequestList|Refusal
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/eventChangeRequests', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventChangeRequestList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Withdraw a request to move or cancel a class.
+     *
+     * `DELETE /api/v1/eventChangeRequests/{eventChangeRequestId}`, permission events.changeRequest.make.
+     *
+     * @param  string  $eventChangeRequestId  The event change request's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function withdrawEventChangeRequest(string $eventChangeRequestId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/eventChangeRequests/{eventChangeRequestId}', ['{eventChangeRequestId}' => rawurlencode((string) $eventChangeRequestId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Approve a request to move or cancel a class.
+     *
+     * `POST /api/v1/eventChangeRequests/{eventChangeRequestId}/approval`, permission events.event.manage.
+     *
+     * @param  string  $eventChangeRequestId  The event change request's id.
+     * @param  ApproveEventChangeRequestRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function approveEventChangeRequest(string $eventChangeRequestId, ApproveEventChangeRequestRequest $body, ?string $idempotencyKey = null): EventChangeRequest|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/eventChangeRequests/{eventChangeRequestId}/approval', ['{eventChangeRequestId}' => rawurlencode((string) $eventChangeRequestId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventChangeRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Decline a request to move or cancel a class, with words the instructor is told.
+     *
+     * `POST /api/v1/eventChangeRequests/{eventChangeRequestId}/decline`, permission events.event.manage.
+     *
+     * @param  string  $eventChangeRequestId  The event change request's id.
+     * @param  DeclineEventChangeRequestRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function declineEventChangeRequest(string $eventChangeRequestId, DeclineEventChangeRequestRequest $body, ?string $idempotencyKey = null): EventChangeRequest|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/eventChangeRequests/{eventChangeRequestId}/decline', ['{eventChangeRequestId}' => rawurlencode((string) $eventChangeRequestId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventChangeRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the requests to move or cancel one class, newest first.
+     *
+     * `GET /api/v1/events/{eventId}/changeRequests`, permission events.changeRequest.view.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listEventChangeRequests(string $eventId, ?string $cursor = null, ?int $limit = null): EventChangeRequestList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/changeRequests', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventChangeRequestList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Ask for a class one teaches to be moved or canceled.
+     *
+     * `POST /api/v1/events/{eventId}/changeRequests`, permission events.changeRequest.make.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  RequestEventChangeRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function requestEventChange(string $eventId, RequestEventChangeRequest $body, ?string $idempotencyKey = null): EventChangeRequest|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/changeRequests', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventChangeRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Search every group at once.
      *
      * `GET /api/v1/searchGroups`, permission system.search.own.
