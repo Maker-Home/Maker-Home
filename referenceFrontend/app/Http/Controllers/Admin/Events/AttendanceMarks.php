@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Events;
+
+use App\Services\Events\RosterActions;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * The marks of an event's roster on the admin's side (docs/design.md EVT-9, EVT-10), under
+ * `/admin/events/{eventId}/attendance/meetings/{meetingId}`: Check in, Late and Left early, No-show and
+ * Mark completed, each with its Undo, and Submit attendance. Each calls its one operation
+ * ({@see RosterActions}) and comes back to the roster at the meeting it was pressed at
+ * ({@see ShowAttendance}), with a refusal in the server's words where there is one.
+ */
+final readonly class AttendanceMarks
+{
+    /**
+     * @param  RosterActions  $actions  The roster's marks.
+     * @param  UrlGenerator  $urls  The roster's address.
+     */
+    public function __construct(
+        private RosterActions $actions,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * Check in, with the form's idempotency key.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting the roster shows.
+     * @param  string  $eventRegistrationId  The registration.
+     */
+    public function checkIn(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    {
+        return $this->actions->checkIn($request, $eventId, $meetingId, $eventRegistrationId, $this->roster($eventId, $meetingId));
+    }
+
+    /**
+     * Late or Left early: sets or clears the one mark the form sends.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting the roster shows.
+     * @param  string  $eventRegistrationId  The registration.
+     * @param  string  $eventCheckInId  The check-in.
+     */
+    public function changeCheckIn(Request $request, string $eventId, string $meetingId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
+    {
+        return $this->actions->changeCheckIn($request, $eventCheckInId, $eventRegistrationId, $this->roster($eventId, $meetingId));
+    }
+
+    /**
+     * Undo a check-in.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting the roster shows.
+     * @param  string  $eventRegistrationId  The registration.
+     * @param  string  $eventCheckInId  The check-in.
+     */
+    public function removeCheckIn(Request $request, string $eventId, string $meetingId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
+    {
+        return $this->actions->removeCheckIn($request, $eventCheckInId, $eventRegistrationId, $this->roster($eventId, $meetingId));
+    }
+
+    /**
+     * No-show, at the meeting.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting the roster shows.
+     * @param  string  $eventRegistrationId  The registration.
+     */
+    public function markNoShow(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    {
+        return $this->actions->markNoShow($request, $eventRegistrationId, $meetingId, $this->roster($eventId, $meetingId));
+    }
+
+    /**
+     * Undo a no-show, at the meeting.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting the roster shows.
+     * @param  string  $eventRegistrationId  The registration.
+     */
+    public function clearNoShow(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    {
+        return $this->actions->clearNoShow($request, $eventRegistrationId, $meetingId, $this->roster($eventId, $meetingId));
+    }
+
+    /**
+     * Mark completed.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting the roster shows.
+     * @param  string  $eventRegistrationId  The registration.
+     */
+    public function complete(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    {
+        return $this->actions->complete($request, $eventRegistrationId, $this->roster($eventId, $meetingId));
+    }
+
+    /**
+     * Undo Completed.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting the roster shows.
+     * @param  string  $eventRegistrationId  The registration.
+     */
+    public function clearCompletion(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    {
+        return $this->actions->clearCompletion($request, $eventRegistrationId, $this->roster($eventId, $meetingId));
+    }
+
+    /**
+     * Submit attendance, with the form's idempotency key: back to the roster at the meeting, which then
+     * says it is submitted, or shows the refusal.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting the roster shows.
+     */
+    public function submit(Request $request, string $eventId, string $meetingId): RedirectResponse
+    {
+        $roster = $this->roster($eventId, $meetingId);
+
+        return $this->actions->submit($request, $eventId, $roster, $roster);
+    }
+
+    /**
+     * The roster at the meeting.
+     *
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting.
+     */
+    private function roster(string $eventId, string $meetingId): string
+    {
+        return $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]);
+    }
+}

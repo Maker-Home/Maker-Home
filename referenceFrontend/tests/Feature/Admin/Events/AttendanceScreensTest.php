@@ -1,0 +1,273 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\Events;
+
+use App\ApiClient\PermissionKey;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * Taking an event's attendance on the admin's side (docs/design.md EVT-9, EVT-10), with the client faked:
+ * the roster page for an admin who may take it; each mark's call and where it comes back to; the choice
+ * of meeting; Submit attendance; after submission, with and without the right to manage events; a refusal
+ * shown; the link and the words on the event's page, and none for an admin who may not take attendance;
+ * and the words of attendance in the list of registrations.
+ */
+final class AttendanceScreensTest extends EventsScreenTestCase
+{
+    /**
+     * The event as readEvent answers it to the admin.
+     *
+     * @param  bool  $mayTake  Whether the server lets the admin take its attendance.
+     * @param  ?string  $submittedAt  When its attendance was submitted; null for not yet.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function readable(bool $mayTake = true, ?string $submittedAt = null, array $fields = []): array
+    {
+        $event = self::calendarEvent([
+            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => $mayTake],
+            'registeredCount' => 3,
+            ...$fields,
+        ]);
+        foreach ($event['meetings'] as $at => $meeting) {
+            $event['meetings'][$at] = [...$meeting, 'checkedInCount' => 1, 'noShowCount' => 0];
+        }
+        if ($submittedAt !== null) {
+            $event['attendanceSubmittedAt'] = $submittedAt;
+        }
+
+        return $event;
+    }
+
+    /**
+     * A registration as the roster lists it.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $name  The person's name.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function registrant(string $word, string $name, array $fields = []): array
+    {
+        return [
+            'id' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'createdAt' => A::MOMENT,
+            'guestCount' => 0, 'hasPhoto' => false, 'attendance' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
+        ];
+    }
+
+    /**
+     * A check-in as the roster's meeting lists it.
+     *
+     * @param  string  $registrationWord  Its registration's word.
+     * @param  string  $name  The person's name.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function checkIn(string $registrationWord, string $name, array $fields = []): array
+    {
+        $at = self::at('-10 minutes');
+
+        return [
+            'id' => A::id($registrationWord.'C'), 'meetingId' => self::MEETING, 'eventRegistrationId' => A::id($registrationWord), 'person' => ['id' => A::id($registrationWord.'P'), 'name' => $name],
+            'guestCount' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'late' => false, 'leftEarly' => false, ...$fields,
+        ];
+    }
+
+    /**
+     * Script the roster: the event, its registrations and its check-ins at the meeting.
+     *
+     * @param  array<string, mixed>  $event  The event, as readEvent answers it.
+     * @param  list<array<string, mixed>>  $registrants  Its registrations.
+     * @param  list<array<string, mixed>>  $checkIns  Its check-ins at the meeting.
+     */
+    private function scriptRoster(array $event, array $registrants, array $checkIns = []): void
+    {
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list($registrants));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/checkIns', 200, A::list($checkIns));
+    }
+
+    /**
+     * Script the event's admin page, with these registrations and, where given, its calendar answer.
+     *
+     * @param  list<array<string, mixed>>  $registrants  Its registrations.
+     * @param  ?array<string, mixed>  $event  The event as readEvent answers it; null where the page should not read it.
+     */
+    private function scriptPage(array $registrants, ?array $event = null): void
+    {
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list($registrants));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
+        if ($event !== null) {
+            $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
+        }
+    }
+
+    /**
+     * The roster's address at the event's meeting.
+     */
+    private static function roster(): string
+    {
+        return 'http://localhost/admin/events/'.self::EVENT.'/attendance/meetings/'.self::MEETING;
+    }
+
+    /**
+     * The address of one person's forms on the roster.
+     *
+     * @param  string  $registrationWord  The registration's word.
+     */
+    private static function person(string $registrationWord): string
+    {
+        return self::roster().'/registrations/'.A::id($registrationWord);
+    }
+
+    public function test_an_admin_who_may_take_attendance_sees_the_facts_and_the_roster_with_its_controls(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $this->scriptRoster(self::readable(), [
+            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'hasPhoto' => true]),
+            self::registrant('bob', 'Bob Absent', ['noShowMeetingIds' => [self::MEETING]]),
+            self::registrant('held', 'Held Unpaid', ['state' => 'awaitingPayment']),
+        ], [self::checkIn('amy', 'Amy Arrived', ['late' => true])]);
+
+        $page = $this->get('/admin/events/'.self::EVENT.'/attendance');
+
+        self::assertAdminPage($page);
+        $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'"', false);
+        $page->assertSeeTextInOrder(['Safety class one', 'When', 'Where', 'Area one', 'Registered', '3', 'Checked in', '1']);
+        $page->assertSeeTextInOrder(['Amy Arrived', 'Checked in', 'Undo', 'Mark completed', 'Late', 'Left early', 'Bob Absent', 'No-show', 'Check in', 'Undo']);
+        $page->assertDontSeeText('Held Unpaid');
+        $page->assertSee('src="http://localhost/admin/events/'.self::EVENT.'/attendance/registrations/'.A::id('amy').'/photo"', false);
+        $page->assertSee('action="'.self::person('bob').'/checkIn"', false);
+        $page->assertSeeTextInOrder(['Submit attendance', '1 checked in, 0 completed, 1 did not come.']);
+        $page->assertDontSee('data-testid="attendanceSubmitted"', false);
+    }
+
+    public function test_each_mark_calls_its_one_operation_and_comes_back_to_the_roster_at_the_meeting(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $registrant = self::registrant('amy', 'Amy Arrived');
+        $checkIn = self::checkIn('amy', 'Amy Arrived');
+        $marks = [
+            ['POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], 'POST', '/api/v1/events/'.self::EVENT.'/checkIns', 201, $checkIn, ['eventRegistrationId' => A::id('amy'), 'meetingId' => self::MEETING]],
+            ['PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['late' => '1'], 'PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn, ['late' => true]],
+            ['DELETE', self::person('amy').'/checkIns/'.A::id('amyC'), [], 'DELETE', '/api/v1/eventCheckIns/'.A::id('amyC'), 204, null, null],
+            ['PUT', self::person('amy').'/noShow', [], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/noShows/'.self::MEETING, 200, $registrant, null],
+            ['DELETE', self::person('amy').'/noShow', [], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/noShows/'.self::MEETING, 200, $registrant, null],
+            ['PUT', self::person('amy').'/completion', [], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, []],
+            ['DELETE', self::person('amy').'/completion', [], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, null],
+        ];
+        foreach ($marks as [$method, $address, $input, $apiMethod, $apiPath, $status, $answer, $body]) {
+            $this->api->answer($apiMethod, $apiPath, $status, $answer);
+
+            $this->from(self::roster())->call($method, $address, $input)->assertRedirect(self::roster());
+
+            $calls = $this->api->callsTo($apiMethod, $apiPath);
+            $this->assertSame($body, $calls[count($calls) - 1]['body'], $method.' '.$address);
+        }
+        $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/checkIns')[0]['headers']['Idempotency-Key'] ?? null);
+    }
+
+    public function test_an_event_of_several_meetings_offers_each_by_date_and_reads_the_one_chosen(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $meetings = [];
+        foreach (['+2 days', '+9 days'] as $at => $relative) {
+            $starts = self::at($relative);
+            $meetings[] = ['id' => A::id('meeting'.$at), 'startsAt' => $starts, 'endsAt' => self::at($relative.' +2 hours'), 'day' => substr($starts, 0, 10)];
+        }
+        $event = self::readable(true, null, ['meetings' => $meetings]);
+        $this->scriptRoster($event, [self::registrant('amy', 'Amy Arrived')]);
+
+        $first = $this->get('/admin/events/'.self::EVENT.'/attendance')->assertOk();
+
+        $first->assertSee('data-testid="meetingChoice"', false)
+            ->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/attendance/meetings/'.A::id('meeting1').'"', false);
+        $this->assertSame(A::id('meeting0'), $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/checkIns')[0]['query']['meetingId']);
+
+        $this->get('/admin/events/'.self::EVENT.'/attendance/meetings/'.A::id('meeting1'))->assertOk()
+            ->assertSee('action="http://localhost/admin/events/'.self::EVENT.'/attendance/meetings/'.A::id('meeting1').'/registrations/'.A::id('amy').'/checkIn"', false);
+        $this->assertSame(A::id('meeting1'), $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/checkIns')[1]['query']['meetingId']);
+    }
+
+    public function test_submit_attendance_calls_the_operation_and_comes_back_to_the_roster_at_the_meeting(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/attendanceSubmission', 200, self::readable(true, self::at('-1 minute')));
+
+        $this->post(self::roster().'/attendanceSubmission', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::roster());
+
+        $this->assertSame(str_repeat('b', 32), $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/attendanceSubmission')[0]['headers']['Idempotency-Key'] ?? null);
+    }
+
+    public function test_once_submitted_an_admin_who_manages_events_keeps_the_controls_and_no_submit_is_offered(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsEventManage);
+        $submitted = self::at('-1 hour');
+        $this->scriptRoster(self::readable(true, $submitted), [self::registrant('amy', 'Amy Arrived')]);
+
+        $page = $this->get(self::roster())->assertOk();
+
+        $page->assertSee('data-testid="attendanceSubmitted"', false)->assertSeeText('Attendance submitted')->assertSeeText(self::shown($submitted));
+        $page->assertSee('action="'.self::person('amy').'/checkIn"', false);
+        $page->assertDontSee('data-testid="submitAttendance"', false);
+    }
+
+    public function test_once_submitted_an_admin_who_does_not_manage_events_sees_the_marks_in_words_alone(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $this->scriptRoster(self::readable(true, self::at('-1 hour')), [self::registrant('amy', 'Amy Arrived')]);
+
+        $page = $this->get(self::roster())->assertOk();
+
+        $page->assertSeeText('Attendance submitted')->assertSeeTextInOrder(['Amy Arrived', 'Not checked in']);
+        $page->assertDontSee('action="'.self::person('amy').'/checkIn"', false);
+        $page->assertDontSee('data-testid="submitAttendance"', false);
+    }
+
+    public function test_a_refused_mark_is_shown_at_the_top_in_the_servers_words(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 409, A::refusal('attendanceSubmitted', 'This class\'s attendance is already submitted.'));
+
+        $this->from(self::roster())->put(self::person('amy').'/completion')->assertRedirect(self::roster());
+
+        $this->scriptRoster(self::readable(), [self::registrant('amy', 'Amy Arrived')]);
+        $this->get(self::roster())->assertOk()->assertSee('data-testid="markRefused"', false)
+            ->assertSeeTextInOrder(['This class\'s attendance is already submitted.', 'Amy Arrived']);
+    }
+
+    public function test_the_events_page_offers_take_attendance_and_says_when_it_was_submitted(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $submitted = self::at('-1 hour');
+        $this->scriptPage([self::registrant('amy', 'Amy Arrived')], self::readable(true, $submitted));
+
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+
+        $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/attendance" data-testid="takeAttendance">Take attendance</a>', false);
+        $page->assertSeeTextInOrder(['Who is registered', 'Attendance submitted', self::shown($submitted)]);
+    }
+
+    public function test_an_admin_the_server_does_not_let_take_attendance_is_not_offered_the_link(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::EventsRosterView);
+        $this->scriptPage([self::registrant('amy', 'Amy Arrived')], self::readable(false));
+
+        $this->get('/admin/events/'.self::EVENT)->assertOk()->assertSeeText('Who is registered')->assertDontSee('data-testid="takeAttendance"', false);
+    }
+
+    public function test_the_list_of_registrations_says_checked_in_completed_and_no_show(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
+        $this->scriptPage([
+            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'completedAt' => A::MOMENT]),
+            self::registrant('bob', 'Bob Absent', ['attendance' => 'noShow']),
+        ]);
+
+        $this->get('/admin/events/'.self::EVENT)->assertOk()
+            ->assertSeeTextInOrder(['Amy Arrived', 'Registered', 'Checked in', 'Completed', 'Bob Absent', 'Registered', 'No-show']);
+    }
+}

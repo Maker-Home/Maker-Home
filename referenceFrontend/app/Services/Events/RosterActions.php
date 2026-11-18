@@ -13,6 +13,7 @@ use App\ApiClient\SetRegistrationCompletionRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Events\RosterLine;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -57,6 +58,20 @@ final readonly class RosterActions
     public static function form(string $control, string $registrationId): string
     {
         return $control.'.'.$registrationId;
+    }
+
+    /**
+     * The words of the box that confirms Submit attendance: how many are checked in, how many completed
+     * and how many did not come, of the roster as it stands.
+     *
+     * @param  list<RosterLine>  $lines  The roster.
+     */
+    public static function counts(array $lines): string
+    {
+        $attended = count(array_filter($lines, static fn (RosterLine $line): bool => $line->attended));
+        $completed = count(array_filter($lines, static fn (RosterLine $line): bool => $line->completed));
+
+        return $attended.' checked in, '.$completed.' completed, '.(count($lines) - $attended).' did not come.';
     }
 
     /**

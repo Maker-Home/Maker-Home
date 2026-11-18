@@ -6,11 +6,16 @@
     page at a time. For an admin who may manage registrations, "Add a person", which leads to finding them
     and then to the form in a modal, and on each registration not canceled "Cancel", an "are you sure" box
     with a reason. A refusal of the list or of a cancel is drawn in the server's words. $registrantKey is
-    the cancel box's idempotency key.
+    the cancel box's idempotency key. Under each registration's state, where the server answers them,
+    "Checked in", "Completed" and "No-show" (App\Support\Portal\AttendanceWords). Where the server says
+    the admin may take the event's attendance, "Take attendance" leads to its roster ($attendance['take'],
+    App\Http\Controllers\Admin\Events\EventAttendance); once it is submitted the card says so with the
+    moment ($attendance['submittedAt']).
 --}}
 @use('App\Http\Controllers\Admin\Events\CancelRegistrant')
 @use('App\Http\Controllers\Admin\Events\EventRegistrants')
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Portal\AttendanceWords')
 @if ($registrants['shown'])
     @php
         $cancelRefused = $faults->refusalFor(CancelRegistrant::FORM);
@@ -18,12 +23,20 @@
     <section class="card mt-3" aria-labelledby="registrantsTitle" data-testid="registrants">
         <div class="card-header">
             <h2 class="card-title" id="registrantsTitle">Who is registered</h2>
-            @if ($registrants['manage'])
+            @if ($registrants['manage'] || $attendance['take'] !== null)
                 <div class="card-actions">
-                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.registrations.people', ['eventId' => $event->id]) }}" data-testid="addRegistrant">Add a person</a>
+                    @if ($attendance['take'] !== null)
+                        <a class="btn btn-outline-primary btn-sm" href="{{ $attendance['take'] }}" data-testid="takeAttendance">Take attendance</a>
+                    @endif
+                    @if ($registrants['manage'])
+                        <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.registrations.people', ['eventId' => $event->id]) }}" data-testid="addRegistrant">Add a person</a>
+                    @endif
                 </div>
             @endif
         </div>
+        @if ($attendance['submittedAt'] !== null)
+            <div class="card-body pb-0"><p class="mb-0" data-testid="attendanceSubmitted">Attendance submitted <x-moment :at="$attendance['submittedAt']" /></p></div>
+        @endif
         @if ($cancelRefused !== null)
             <div class="card-body pb-0"><x-refusal :refusal="$cancelRefused" /></div>
         @endif
@@ -36,7 +49,7 @@
                 @foreach ($registrants['list']->items as $registrant)
                     <tr data-testid="registrant">
                         <td><a href="{{ route('admin.people.show', ['personId' => $registrant->person->id]) }}">{{ $registrant->person->name }}</a></td>
-                        <td>{{ EventRegistrants::state($registrant->state) }}</td>
+                        <td>{{ EventRegistrants::state($registrant->state) }}@foreach (AttendanceWords::ofRegistrant($registrant) as $attendanceWord)<span class="d-block text-secondary" data-testid="registrantAttendance">{{ $attendanceWord }}</span>@endforeach</td>
                         <td data-testid="registrantGuests">{{ $registrant->guestCount }}</td>
                         <td>{{ EventRegistrants::waiver($registrant->waiverCurrent) }}</td>
                         <td><x-moment :at="$registrant->createdAt" /></td>

@@ -194,13 +194,10 @@ final readonly class ShowTeachingCard
      */
     private function submit(Request $request, CalendarEvent $event, CalendarMeeting $meeting, array $lines): array
     {
-        $attended = count(array_filter($lines, static fn (RosterLine $line): bool => $line->attended));
-        $completed = count(array_filter($lines, static fn (RosterLine $line): bool => $line->completed));
-
         return [
             'action' => $this->urls->route('portal.teaching.submit', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
             'key' => $this->keys->forForm($request, RosterActions::SUBMIT_FORM),
-            'words' => $attended.' checked in, '.$completed.' completed, '.(count($lines) - $attended).' did not come.',
+            'words' => RosterActions::counts($lines),
         ];
     }
 

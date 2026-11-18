@@ -26,7 +26,9 @@ use Illuminate\Http\Response;
  * move or a canceling with its reason, and for an event of a run the day the run ends, as the server
  * answers it. A canceled event shows why and offers nothing. Under them, for an admin the API says may
  * see every registration, who is registered ({@see EventRegistrants}), with Add a person and Cancel for
- * one it says may manage them, and the seats being held ({@see EventHolds}), with Let go.
+ * one it says may manage them, and, where the server says the admin may, the way to take its attendance
+ * with when it was submitted ({@see EventAttendance}); and the seats being held ({@see EventHolds}), with
+ * Let go.
  *
  * Publishing and canceling are each an "are you sure" box on this page; canceling asks its reason there.
  * Each carries an idempotency key, so a second press does it once.
@@ -48,6 +50,7 @@ final readonly class ShowEvent
      * @param  EventRegistrants  $registrants  Who is registered.
      * @param  EventHolds  $holds  The seats being held.
      * @param  EventInstructorCard  $instructors  Who teaches it.
+     * @param  EventAttendance  $attendance  The way to take its attendance, and when it was submitted.
      */
     public function __construct(
         private ApiClient $api,
@@ -58,6 +61,7 @@ final readonly class ShowEvent
         private EventRegistrants $registrants,
         private EventHolds $holds,
         private EventInstructorCard $instructors,
+        private EventAttendance $attendance,
     ) {}
 
     /**
@@ -73,13 +77,16 @@ final readonly class ShowEvent
             return $this->answers->refusedPage($event, 'readManagedEvent', 'Event');
         }
 
+        $registrants = $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR));
+
         return new Response($this->views->make('admin.events.show', [
             'managed' => $event,
             'event' => $event->event,
             'actions' => new EventActions($event, $this->person->holds(PermissionKey::EventsEventManage)),
             'publishKey' => $this->keys->forForm($request, self::PUBLISH_FORM),
             'cancelKey' => $this->keys->forForm($request, self::CANCEL_FORM),
-            'registrants' => $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR)),
+            'registrants' => $registrants,
+            'attendance' => $this->attendance->of($event->event, $registrants['list']),
             'registrantKey' => $this->keys->forForm($request, CancelRegistrant::FORM),
             'holds' => $this->holds->of($eventId),
             'instructors' => $this->instructors->of($event->event),
