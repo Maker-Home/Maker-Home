@@ -17,6 +17,7 @@ use App\Services\Permissions\RoleService;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event as Events;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -52,6 +53,34 @@ final class CourseGrantsByStewardTest extends CertificationsTestCase
         $this->callOperation('PATCH', '/api/v1/courses/'.$course, ['grantedCertificationIds' => []], $steward)->assertStatus(200);
         $this->assertNull($this->courseOf($ours), 'One dropped that the steward manages is cleared.');
         $this->assertSame($course, $this->courseOf($seen), 'One dropped that the steward may not manage stays.');
+    }
+
+    public function test_one_the_course_grants_already_and_moved_to_another_course_meanwhile_is_not_moved_back(): void
+    {
+        $admin = $this->keeper();
+        $shop = $this->area($admin['headers']);
+        $elsewhere = $this->area($admin['headers']);
+        $course = $this->course();
+        $other = $this->course();
+        $seen = $this->certification($admin['headers'], ['areaId' => $elsewhere, 'courseId' => $course]);
+        $ours = $this->certification($admin['headers'], ['areaId' => $shop]);
+        $steward = $this->stewardOfCourses($shop);
+        $seenKey = (int) $this->stored(Certification::class)->where('public_id', $seen)->value('id');
+        $otherKey = (int) $this->stored(Course::class)->where('public_id', $other)->value('id');
+        // Another admin moves the one the steward may not manage to another course after the steward's list
+        // is read and before it is written.
+        Events::listen('eloquent.saved: '.Course::class, static function () use ($seenKey, $otherKey): void {
+            $moved = (new Certification)->newQuery()->whereKey($seenKey)->sole();
+            if ($moved->course_id !== $otherKey) {
+                $moved->course_id = $otherKey;
+                $moved->save();
+            }
+        });
+
+        $this->callOperation('PATCH', '/api/v1/courses/'.$course, ['name' => 'Renamed '.$this->ids->next()->value, 'grantedCertificationIds' => [$seen, $ours]], $steward)->assertStatus(200);
+
+        $this->assertSame($course, $this->courseOf($ours), 'One newly named is written.');
+        $this->assertSame($other, $this->courseOf($seen), 'One the steward may not manage is not moved back to the course.');
     }
 
     public function test_setting_what_a_course_grants_clears_only_what_it_was_told_to(): void

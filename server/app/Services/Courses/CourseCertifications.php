@@ -146,7 +146,7 @@ final readonly class CourseCertifications
         if ($deleted !== [] || count($keys) > self::MOST_REQUIRED || array_intersect($keys, $this->grantedKeys($course)) !== []) {
             throw new \LogicException('A course requires at most '.self::MOST_REQUIRED.' certifications in use, none it grants.');
         }
-        $this->database->transaction(fn (): null => $this->set($course, new CourseCertificationChoice(null, [], $keys)));
+        $this->database->transaction(fn (): null => $this->set($course, new CourseCertificationChoice(null, [], [], $keys)));
     }
 
     /**
@@ -167,6 +167,7 @@ final readonly class CourseCertifications
     public function choose(Caller $caller, ?Course $course, ?array $grantedIds, ?array $requiredIds): CourseCertificationChoice|Refusal
     {
         $granted = null;
+        $newlyNamed = [];
         $cleared = [];
         if ($grantedIds !== null) {
             $may = $this->permissions->forOperation($caller, Permission::CertificationsCertificationManage);
@@ -187,6 +188,7 @@ final readonly class CourseCertifications
             }
             $kept = $this->unreached($caller, Permission::CertificationsCertificationManage, $grantsNow, $named);
             $granted = array_values(array_unique([...$named, ...$kept]));
+            $newlyNamed = array_values(array_diff($named, $grantsNow));
             $cleared = array_values(array_diff($grantsNow, $granted));
         }
         $required = null;
@@ -206,7 +208,7 @@ final readonly class CourseCertifications
             return StandardRefusals::malformed([$required !== null ? self::REQUIRED : self::GRANTED => 'A course does not require a certification it grants.'], 'A course may not require a certification it grants itself.');
         }
 
-        return new CourseCertificationChoice($granted, $cleared, $required);
+        return new CourseCertificationChoice($granted, $newlyNamed, $cleared, $required);
     }
 
     /**
@@ -309,7 +311,9 @@ final readonly class CourseCertifications
     private function set(Course $course, CourseCertificationChoice $choice): void
     {
         if ($choice->granted !== null) {
-            $this->certifications->setGrantedByCourse($course->id, $choice->granted, $choice->grantedCleared);
+            // Only those newly named, each locked and the caller's to manage: one granted already is not written
+            // again, so one another admin has just moved to another course is not moved back.
+            $this->certifications->setGrantedByCourse($course->id, $choice->grantedNamed, $choice->grantedCleared);
         }
         if ($choice->required === null) {
             return;

@@ -389,7 +389,9 @@ final readonly class Registrations
         $standing = $offer ?? $this->waitlist->standingOf($event, $ask->registrar);
         $refusal = $this->purchases->letGoSeatsOf($event, $people)
             ?? $this->checks->firstRefusal($event, $people, $ask->registrar, $ask->guestCount, $ask->adminReason === null)
-            ?? $this->openings->refusal($event, $standing !== null);
+            // An admin's registration goes on within the time a seat is for those waiting, as it does past a
+            // required certification; a person's own is held to it.
+            ?? ($ask->adminReason === null ? $this->openings->refusal($event, $standing !== null) : null);
         if ($refusal !== null) {
             throw new RegistrationRefused($refusal);
         }

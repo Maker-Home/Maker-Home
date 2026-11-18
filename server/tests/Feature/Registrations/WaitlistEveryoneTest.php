@@ -103,6 +103,20 @@ final class WaitlistEveryoneTest extends WaitlistTestCase
         $this->register($event, $other)->assertStatus(201);
     }
 
+    public function test_an_admin_registers_a_person_not_waiting_within_the_time(): void
+    {
+        [$event, [$registration]] = $this->fullClass();
+        $this->joinAs($event, $this->member());
+        $this->cancelOne($registration);
+        $this->offerSeats();
+        $other = $this->member();
+        $this->register($event, $other)->assertStatus(409)->assertJsonPath('error.code', 'eventFull');
+        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $other->public_id, 'reason' => 'Promised a seat at the open house.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+            ->assertStatus(201);
+    }
+
     public function test_a_visitor_waiting_buys_the_open_seat_within_the_time_and_leaves_the_list(): void
     {
         [$event, [$registration]] = $this->fullClass();

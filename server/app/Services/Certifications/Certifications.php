@@ -172,14 +172,16 @@ final readonly class Certifications
     }
 
     /**
-     * Set which certifications a course grants (CERT-1, CERT-3), from the course's own form: each named
-     * becomes the course's, leaving the course that granted it before, and each the caller chose to clear
-     * grants by no course, where it is still this course's. Nothing else is read again or cleared. Each is
+     * Set which certifications a course grants (CERT-1, CERT-3), from the course's own form: each newly
+     * named becomes the course's, leaving the course that granted it before, and each the caller chose to
+     * clear grants by no course, where it is still this course's. One the course granted already is not
+     * passed, so it is not written again. Nothing else is read again or cleared. Each is
      * taken for update, in the order of its row key, and only one that changes is written. The caller has
      * its actor set, and runs it in its transaction.
      *
      * @param  int  $courseKey  The course's row key.
-     * @param  list<int>  $namedKeys  The row keys of the certifications it grants from now, each not deleted.
+     * @param  list<int>  $namedKeys  The row keys of the certifications it grants from now that it did not grant
+     *                                before, each not deleted and one the caller may manage.
      * @param  list<int>  $clearedKeys  The row keys of those it granted that it grants no longer.
      */
     public function setGrantedByCourse(int $courseKey, array $namedKeys, array $clearedKeys): void

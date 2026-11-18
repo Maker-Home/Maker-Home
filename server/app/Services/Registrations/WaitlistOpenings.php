@@ -89,6 +89,8 @@ final readonly class WaitlistOpenings
 
     /**
      * The refusal of a seat taken within that time by someone not waiting; null where they may take it.
+     * Asked of a person's own registering and of a purchase of seats; an admin's registering of a person
+     * is not held by it.
      *
      * @param  Event  $event  The event, locked.
      * @param  bool  $waiting  Whether the one who takes it holds a place waiting on its list.

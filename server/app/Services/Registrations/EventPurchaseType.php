@@ -76,12 +76,12 @@ final readonly class EventPurchaseType implements PurchaseType
     /**
      * Whether its event still takes registrations, no other purchase of seats there for the same people
      * or email is being paid, nobody on record it names registered meanwhile, and each attendee holds what
-     * a class's course requires, an attendee typed holding none. Asked under the event's lock, so of two
-     * purchases of one person only one orders a charge.
+     * a class's course requires, an attendee typed holding none, and the event still takes the guests the
+     * buyer brings. Asked under the event's lock, so of two purchases of one person only one orders a charge.
      *
      * @param  PurchaseFacts  $purchase  The purchase.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded`, `registrationClosed`,
-     *                  `paymentUnderWay`, `alreadyRegistered` or `certificationRequired`.
+     *                  `paymentUnderWay`, `alreadyRegistered`, `certificationRequired` or `guestsNotAllowed`.
      */
     #[\Override]
     public function refusalNow(PurchaseFacts $purchase): ?Refusal
@@ -107,7 +107,10 @@ final readonly class EventPurchaseType implements PurchaseType
             }
         }
 
-        return $this->checks->certificationsRefusal($event, $this->onRecord($purchase, self::details($purchase)), $purchase->buyer);
+        $details = self::details($purchase);
+        $refusal = $this->checks->certificationsRefusal($event, $this->onRecord($purchase, $details), $purchase->buyer);
+
+        return $refusal ?? $this->checks->guestsRefusal($event, $details->guestCount);
     }
 
     /**

@@ -61,7 +61,7 @@ final class Checkouts
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'alreadyRegistered', 'certificationRequired', 'checkoutExpired', 'checkoutPaused', 'codeRefused', 'currencyRefused', 'eventCanceled', 'eventEnded', 'inChargeElsewhere', 'itemNotOffered', 'nothingOwed', 'overLimit', 'paymentUnderWay', 'pluginNotOffered', 'purchaseExpired', 'registrationClosed', 'registrationNotHere', 'stillDependedOn', 'termEnded', 'unavailable'],
+            'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'alreadyRegistered', 'certificationRequired', 'checkoutExpired', 'checkoutPaused', 'codeRefused', 'currencyRefused', 'eventCanceled', 'eventEnded', 'guestsNotAllowed', 'inChargeElsewhere', 'itemNotOffered', 'nothingOwed', 'overLimit', 'paymentUnderWay', 'pluginNotOffered', 'purchaseExpired', 'registrationClosed', 'registrationNotHere', 'stillDependedOn', 'termEnded', 'unavailable'],
             'answerStatus' => 202,
             'idempotencyKeyRequired' => true,
         ],
@@ -83,7 +83,7 @@ final class Checkouts
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'alreadyRegistered', 'certificationRequired', 'challengeNeeded', 'checkoutExpired', 'checkoutPaused', 'eventCanceled', 'eventEnded', 'itemNotOffered', 'notFailed', 'nothingOwed', 'overLimit', 'paymentUnderWay', 'pluginNotOffered', 'purchaseExpired', 'registrationClosed', 'registrationNotHere', 'returnAddressRefused', 'stillDependedOn', 'unavailable'],
+            'refusals' => ['accountExists', 'agreementNeeded', 'alreadyMember', 'alreadyRegistered', 'certificationRequired', 'challengeNeeded', 'checkoutExpired', 'checkoutPaused', 'eventCanceled', 'eventEnded', 'guestsNotAllowed', 'itemNotOffered', 'notFailed', 'nothingOwed', 'overLimit', 'paymentUnderWay', 'pluginNotOffered', 'purchaseExpired', 'registrationClosed', 'registrationNotHere', 'returnAddressRefused', 'stillDependedOn', 'unavailable'],
             'idempotencyKeyRequired' => true,
         ],
         'savePaymentMethod' => [

@@ -127,7 +127,7 @@ final readonly class RegistrationChecks
                 return $refusal;
             }
         }
-        $refusal = $this->guests($event, $guestCount);
+        $refusal = $this->guestsRefusal($event, $guestCount);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -179,7 +179,7 @@ final readonly class RegistrationChecks
             // Nobody typed is on record, so nobody typed holds a certification.
             return self::certificationRequired($required, $attendees[0]->isBuyer ? null : $attendees[0]->name, [$attendees[0]->field => self::lacks($required)]);
         }
-        $refusal = $this->guests($event, $guestCount);
+        $refusal = $this->guestsRefusal($event, $guestCount);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -549,13 +549,15 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * Whether the event takes this many guests now (R569).
+     * Whether the event takes this many guests now (R569): asked among the checks of registering, and
+     * again of a purchase of seats before it is paid or completed, since a class's course may have come to
+     * require a certification meanwhile.
      *
      * @param  Event  $event  The event.
      * @param  int  $guestCount  How many guests are asked.
      * @return ?Refusal `guestsNotAllowed` naming `guestCount`.
      */
-    private function guests(Event $event, int $guestCount): ?Refusal
+    public function guestsRefusal(Event $event, int $guestCount): ?Refusal
     {
         if ($guestCount === 0) {
             return null;

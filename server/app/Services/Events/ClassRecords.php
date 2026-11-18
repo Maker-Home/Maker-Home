@@ -54,12 +54,12 @@ final readonly class ClassRecords
         if ($this->database->transactionLevel() === 0) {
             throw new \LogicException('A class is recorded inside a transaction.');
         }
-        $classes = $this->unrecordedOver()->where('course_id', $course->key)->orderBy('id')->lockForUpdate()->get()->all();
-        foreach ($classes as $class) {
-            $this->record($class, $course);
+        $recorded = 0;
+        foreach ($this->unrecordedOver()->where('course_id', $course->key)->orderBy('id')->lockForUpdate()->get()->all() as $class) {
+            $recorded += $this->record($class, $course) ? 1 : 0;
         }
 
-        return count($classes);
+        return $recorded;
     }
 
     /**
@@ -67,41 +67,46 @@ final readonly class ClassRecords
      * course as it stands, in a transaction of its own.
      *
      * @param  CourseBook  $courses  The classes' courses.
-     * @return int How many classes were recorded; zero when none was left.
+     * @return int How many classes were recorded; zero when none was left, or none of those found was over
+     *             once its lock was taken.
      */
     public function recordSomeOver(CourseBook $courses): int
     {
         return $this->database->transaction(function () use ($courses): int {
             $classes = $this->unrecordedOver()->orderBy('id')->limit(self::BATCH)->lockForUpdate()->get()->all();
             $facts = $courses->byKeys(array_values(array_unique(array_map(static fn (Event $class): int => (int) $class->course_id, $classes))));
+            $recorded = 0;
             foreach ($classes as $class) {
-                $this->record($class, $facts[(int) $class->course_id] ?? throw new \LogicException('A class names a course that is not on record.'));
+                $recorded += $this->record($class, $facts[(int) $class->course_id] ?? throw new \LogicException('A class names a course that is not on record.')) ? 1 : 0;
             }
 
-            return count($classes);
+            return $recorded;
         });
     }
 
     /**
      * Record one class from its course, in the open transaction, and save it with whatever else it holds
-     * unsaved: a cancel's moment and reason. A class recorded already is only saved.
+     * unsaved: a cancel's moment and reason. A class recorded already is only saved, and so is one that,
+     * its meetings read again now that its lock is held, is neither canceled nor over: a meeting may have
+     * been added while a caller waited on the lock, after it had found the class over.
      *
      * @param  Event  $class  The class, locked.
      * @param  CourseFacts  $course  Its course, as it stands.
+     * @return bool Whether it was recorded now.
      *
      * @throws \LogicException When the event is no class of that course, or no transaction is open.
      */
-    public function record(Event $class, CourseFacts $course): void
+    public function record(Event $class, CourseFacts $course): bool
     {
         if ($class->course_id !== $course->key || $this->database->transactionLevel() === 0) {
             throw new \LogicException('A class is recorded from its own course, inside a transaction.');
         }
-        if ($class->recorded_at !== null) {
+        if ($class->recorded_at !== null || ($class->canceled_at === null && ! $this->over($class))) {
             if ($class->isDirty()) {
                 $class->save();
             }
 
-            return;
+            return false;
         }
         $class->fill([
             'title' => $course->name,
@@ -125,6 +130,21 @@ final readonly class ClassRecords
         foreach ($course->whoCanCome->ageLines->all() as $fromAge => $line) {
             (new EventAgeLine(['event_id' => $class->id, 'from_age' => $fromAge, 'line' => $line]))->save();
         }
+
+        return true;
+    }
+
+    /**
+     * Whether a class has meetings and every one of them has ended, read afresh.
+     *
+     * @param  Event  $class  The class, locked.
+     */
+    private function over(Event $class): bool
+    {
+        $now = CarbonImmutable::instance($this->days->now())->format('Y-m-d H:i:s.uP');
+        $meetings = $this->database->table('event_meetings')->where('event_id', $class->id);
+
+        return (clone $meetings)->exists() && ! $meetings->where('ends_at', '>', $now)->exists();
     }
 
     /**

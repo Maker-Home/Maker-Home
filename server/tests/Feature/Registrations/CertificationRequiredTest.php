@@ -182,6 +182,26 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $this->assertSame('Guests come only to a class whose course requires no certification.', $refused->fields['courseId'] ?? null);
     }
 
+    public function test_a_purchase_with_guests_opened_before_the_course_required_a_certification_seats_no_guests(): void
+    {
+        $safety = $this->certificationNamed('Laser cutter safety');
+        $course = $this->app->make(Courses::class)->create(new NewCourse('Sample open course '.bin2hex(random_bytes(3)), 'Text.', $this->money(0), $this->money(0), null, 7200, 10, [], EventAudience::Everyone, false, [$this->category->id]));
+        $this->assertInstanceOf(Course::class, $course);
+        $class = $this->guestClass($course, 2);
+        $this->assertInstanceOf(Event::class, $class);
+        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->publish($class));
+        $member = $this->member();
+        [, $as] = $this->signedIn(person: $member);
+        $this->hold($member, $safety);
+        $held = $this->buy($class, ['guestCount' => 1], $as)->assertStatus(201);
+
+        $this->app->make(CourseCertifications::class)->setRequired($course, [$safety]);
+
+        $this->callOperation('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/completion', ['secret' => (string) $held->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])
+            ->assertStatus(422)->assertJsonPath('error.code', 'guestsNotAllowed');
+        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $class->id)->count(), 'Nobody is seated.');
+    }
+
     public function test_a_child_registered_with_their_guardian_is_judged_by_their_own_holdings(): void
     {
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);

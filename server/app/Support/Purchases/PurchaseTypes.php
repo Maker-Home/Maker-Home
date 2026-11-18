@@ -29,8 +29,8 @@ final class PurchaseTypes
         RefusalCode::AccountExists,
         RefusalCode::AlreadyMember,
         RefusalCode::StillDependedOn,
-        // A seat at an event: the event no longer takes registrations, someone it names registered since, or an attendee lacks what the class requires.
-        RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AlreadyRegistered, RefusalCode::CertificationRequired,
+        // A seat at an event: the event no longer takes registrations, someone it names registered since, an attendee lacks what the class requires, or it no longer takes the guests.
+        RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AlreadyRegistered, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed,
         // An item: it is no longer offered at the price, or no longer to anyone.
         RefusalCode::ItemNotOffered,
     ];
