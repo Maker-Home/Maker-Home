@@ -15,9 +15,8 @@ use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
 /**
- * An identity check, as the API gives it (docs/design.md MEM-18, SEC-35): the type of document looked at,
- * who looked at it and when, and whether an image of it is kept. Never the image, and nothing the
- * document says. It belongs to the person whose document it was, and is given whole to a caller who may
+ * An identity check, as the API gives it (docs/design.md MEM-18): the type of document looked at, who
+ * looked at it and when, and nothing the document says. It belongs to the person whose document it was, and is given whole to a caller who may
  * see that person's name, or not at all. Who checked it is named where the caller may see that person's
  * name too, and is left out otherwise.
  */
@@ -29,8 +28,6 @@ final readonly class IdentityCheck implements PersonRecordAnswer
      * @param  IdentityDocumentType  $documentType  The type of document.
      * @param  PersonSummary  $checkedBy  Who looked at it. Left out where the caller may not see their name.
      * @param  \DateTimeInterface  $checkedAt  When.
-     * @param  bool  $hasImage  Whether an image of the document is kept with the check, which is opened by
-     *                          its own operation; a check never assumes one (MEM-18).
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
@@ -38,7 +35,6 @@ final readonly class IdentityCheck implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public IdentityDocumentType $documentType,
         #[Visibility(VisibilityClass::Name)] public PersonSummary $checkedBy,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public \DateTimeInterface $checkedAt,
-        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $hasImage,
     ) {}
 
     /**
@@ -47,11 +43,10 @@ final readonly class IdentityCheck implements PersonRecordAnswer
      * @param  IdentityCheckRecord  $check  The check.
      * @param  Person  $person  Whose document it was.
      * @param  Person  $checkedBy  Who looked at it.
-     * @param  bool  $hasImage  Whether an image of the document is kept with it.
      */
-    public static function of(IdentityCheckRecord $check, Person $person, Person $checkedBy, bool $hasImage): self
+    public static function of(IdentityCheckRecord $check, Person $person, Person $checkedBy): self
     {
-        return new self($check->publicId(), $person->publicId(), $check->document_type, PersonSummary::of($checkedBy), $check->checked_at, $hasImage);
+        return new self($check->publicId(), $person->publicId(), $check->document_type, PersonSummary::of($checkedBy), $check->checked_at);
     }
 
     /**

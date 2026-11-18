@@ -274,14 +274,6 @@ enum HookName: string
      */
     case CertificationExpired = 'certification.expired';
 
-    // The identity checks part.
-
-    /**
-     * The image kept of a person's identity document was opened, by an admin or by the person. It carries
-     * the person's id and the check's, and never the image (SEC-35).
-     */
-    case IdentityDocumentOpened = 'identityDocument.opened';
-
     /**
      * What the hook is about, as the catalogue groups hooks.
      */
@@ -363,8 +355,6 @@ enum HookName: string
             self::CertificationRevoked,
             self::CertificationExpiring,
             self::CertificationExpired => HookArea::Certifications,
-            // The identity checks part: an image opened is a matter of the person's security.
-            self::IdentityDocumentOpened => HookArea::SignInAndSecurity,
         };
     }
 }

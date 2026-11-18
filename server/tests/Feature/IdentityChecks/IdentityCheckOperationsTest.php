@@ -12,7 +12,7 @@ use App\Models\IdentityChecks\IdentityCheck;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations of identity checks (docs/design.md MEM-18, SEC-35, SEC-10, PRM-14, AUD-3): an admin
+ * The operations of identity checks (docs/design.md MEM-18, SEC-10, PRM-14, AUD-3): an admin
  * whose role edits members records that a person's document was looked at, by its type, as the one who
  * looked and now, and the trail says so; a repeat with the same idempotency key answers the first; a
  * caller who only views, the person themselves, a key and a personal token record none. A person lists
@@ -29,8 +29,8 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         $response = $this->callOperation('POST', $this->checksOf($person), ['documentType' => 'passport'], $this->signedIn($admin));
 
         $response->assertStatus(201)->assertJsonPath('personId', $person->public_id)->assertJsonPath('documentType', 'passport')
-            ->assertJsonPath('checkedBy.id', $admin->public_id)->assertJsonPath('checkedBy.name', $admin->name)->assertJsonPath('hasImage', false);
-        $this->assertSame(['id', 'personId', 'documentType', 'checkedBy', 'checkedAt', 'hasImage'], array_keys((array) $response->json()));
+            ->assertJsonPath('checkedBy.id', $admin->public_id)->assertJsonPath('checkedBy.name', $admin->name);
+        $this->assertSame(['id', 'personId', 'documentType', 'checkedBy', 'checkedAt'], array_keys((array) $response->json()));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $stored = $this->stored(IdentityCheck::class)->where('public_id', $response->json('id'))->sole();
         $this->assertSame([$person->id, IdentityDocumentType::Passport, $admin->id], [$stored->person_id, $stored->document_type, $stored->checked_by_person_id]);
@@ -114,7 +114,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
 
         $first->assertStatus(200)->assertJsonPath('items.0.id', $newer->public_id)->assertJsonPath('items.0.documentType', 'proofOfAddress');
         $next->assertStatus(200)->assertJsonPath('items.0.id', $older->public_id)->assertJsonPath('items.0.documentType', 'drivingLicense')->assertJsonPath('nextCursor', null);
-        $this->assertSame(['id', 'personId', 'documentType', 'checkedAt', 'hasImage'], array_keys((array) $first->json('items.0')), 'Who checked is left out for a caller who may not see their name.');
+        $this->assertSame(['id', 'personId', 'documentType', 'checkedAt'], array_keys((array) $first->json('items.0')), 'Who checked is left out for a caller who may not see their name.');
         $this->assertStringNotContainsString($admin->name, (string) $first->getContent());
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
     }
@@ -128,7 +128,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         $this->callOperation('GET', $this->checksOf($person), headers: $this->signedIn($this->staff(Level::View)))
             ->assertStatus(200)->assertJsonPath('items.0.id', $check->public_id)->assertJsonPath('items.0.personId', $person->public_id)
             ->assertJsonPath('items.0.checkedBy.id', $checker->public_id)->assertJsonPath('items.0.checkedBy.name', $checker->name)
-            ->assertJsonPath('items.0.hasImage', false)->assertJsonPath('nextCursor', null);
+            ->assertJsonPath('nextCursor', null);
     }
 
     public function test_another_persons_checks_are_answered_as_nobodys_for_each_relationship_and_a_key_without_the_permission(): void

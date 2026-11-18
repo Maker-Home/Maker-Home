@@ -15,8 +15,8 @@ use App\Support\Api\Caller;
  * Record an identity check (docs/design.md MEM-18): an admin's page of a person, or the instructor of an
  * orientation, calls it once the person's identity document has been looked at in person, before an access
  * card is handed over. It records the type of document, that the caller looked at it, and when; nothing
- * the document says, and no image. Recording a check is a permission of its own, apart from opening a
- * stored image, and for a person only. A repeat sent with the same idempotency key answers the first
+ * the document says, and no image. Recording a check is a permission of its own, and for a person only.
+ * A repeat sent with the same idempotency key answers the first
  * check, and records one.
  */
 final readonly class RecordIdentityCheck
@@ -48,6 +48,6 @@ final readonly class RecordIdentityCheck
         }
         $check = $this->checks->record($personId, $request->documentType(), $checkedBy);
 
-        return IdentityCheck::of($check, $personId, $checkedBy, false);
+        return IdentityCheck::of($check, $personId, $checkedBy);
     }
 }

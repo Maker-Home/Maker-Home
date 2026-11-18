@@ -206,8 +206,6 @@ final class RefusalCodes
         // The access cards part.
         'accessCardTaken' => 409,
         'signInNotSetUp' => 422,
-        // The identity checks part.
-        'imageNotKept' => 422,
         // The legacy subscriptions part.
         'paidAfterEnd' => 422,
         // The channels part.

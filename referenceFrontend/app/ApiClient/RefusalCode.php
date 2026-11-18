@@ -182,7 +182,6 @@ enum RefusalCode: string
     case CertificationRequired = 'certificationRequired';
     case AccessCardTaken = 'accessCardTaken';
     case SignInNotSetUp = 'signInNotSetUp';
-    case ImageNotKept = 'imageNotKept';
     case PaidAfterEnd = 'paidAfterEnd';
     case ChannelAlreadyAutomatic = 'channelAlreadyAutomatic';
     case ChannelNameTaken = 'channelNameTaken';

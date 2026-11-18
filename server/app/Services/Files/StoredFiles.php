@@ -56,12 +56,12 @@ use Psr\Log\LoggerInterface;
  * Keeping a file reads it once: its type is decided from its bytes, never from its name, and it is held
  * to its purpose's largest size ({@see FileIntake}); a file that fails is answered as {@see FileRefused}
  * and nothing of it is kept. A file whose purpose asks is encrypted as it is read, under a key of its own,
- * which is kept under the keyring on the file's record: under the keyring's purpose for files, or under
- * a derived key of the file purpose's own where it declares one ({@see FilePurpose::$keyPurpose}). It then goes to the storage plugin the setting
- * `filesStoragePlugin` names, or the one in use when it names none, under a random name, and its record
- * is written. A file kept encrypted has no fingerprint of its plain bytes in its record, which the sealed
- * stream proves already, so neither the record nor the audit trail can confirm a guessed document. A file
- * is kept inside the transaction of the change it belongs to: the removal at the plugin is promised
+ * which is kept under the keyring's purpose for files on the file's record. It then goes to the storage
+ * plugin the setting `filesStoragePlugin` names, or the one in use when it names none, under a random
+ * name, and its record is written. A file kept encrypted has no fingerprint of its plain bytes in its
+ * record, which the sealed stream proves already, so neither the record nor the audit trail can
+ * confirm a guessed document. A file is kept inside the transaction of the change it belongs to: the
+ * removal at the plugin is promised
  * the moment the put is answered, before anything else can fail, so that transaction rolling back
  * removes it again, and a put that is refused is followed by a removal of the name, since a put the guard
  * discards as late or nonsense may have stored it. So no file stands without a record; only a process
@@ -167,7 +167,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
         $recordId = (int) $plugin->recordId;
         $key = $declared->encrypted ? $this->random->bytes(EncryptedFileWriter::KEY_BYTES) : null;
         // Wrapped before the put, so nothing that can fail stands between the put and its removal's promise.
-        $encryptedKey = $key === null ? null : $this->keyring->encrypt($this->keyPurposeOf($purpose), $key);
+        $encryptedKey = $key === null ? null : $this->keyring->encrypt(self::keyPurpose(), $key);
         $local = $this->unnamedFile();
         $taken = FileIntake::take($content, $declared, $key, $local);
         if ($taken instanceof FileRefused) {
@@ -268,7 +268,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
 
             return $kept;
         }
-        $key = $file->encrypted_key === null ? null : $this->keyring->decrypt($this->keyPurposeOf($purpose), $file->encrypted_key);
+        $key = $file->encrypted_key === null ? null : $this->keyring->decrypt(self::keyPurpose(), $file->encrypted_key);
 
         return new OpenedFile($file->public_id, $file->file_type, $file->size_bytes, $file->sha256, $kept, $key);
     }
@@ -514,7 +514,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
     {
         foreach (StoredFile::query()->whereNotNull('encrypted_key')->select(['id', 'public_id', 'purpose', 'encrypted_key'])->lazyById() as $file) {
             $key = (string) $file->encrypted_key;
-            if ($this->keyring->needsReencryption($this->keyPurposeOf($file->purpose), $key)) {
+            if ($this->keyring->needsReencryption(self::keyPurpose(), $key)) {
                 yield new StoredSecret($file->public_id, StoredSecret::keysOf($key));
             }
         }
@@ -532,7 +532,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
     public function reencryptKey(string $fileId): bool
     {
         $file = StoredFile::query()->where('public_id', $fileId)->lockForUpdate()->first();
-        $keyPurpose = $file === null ? self::keyPurpose() : $this->keyPurposeOf($file->purpose);
+        $keyPurpose = self::keyPurpose();
         if ($file === null || $file->encrypted_key === null || ! $this->keyring->needsReencryption($keyPurpose, $file->encrypted_key)) {
             return false;
         }
@@ -588,17 +588,6 @@ final readonly class StoredFiles implements PersonReferenceHolder
         }
 
         return $changed;
-    }
-
-    /**
-     * The keyring's purpose a file of a purpose has its own key kept under: the purpose's own where it
-     * declares one, and the files' shared one otherwise, as for a purpose no part of this process declares.
-     *
-     * @param  string  $purpose  The file's purpose.
-     */
-    private function keyPurposeOf(string $purpose): KeyPurpose
-    {
-        return $this->purposes->find($purpose)->keyPurpose ?? self::keyPurpose();
     }
 
     /**

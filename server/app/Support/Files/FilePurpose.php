@@ -8,15 +8,13 @@ use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Files\StoredFileType;
-use App\Support\Secrets\KeyPurpose;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * What a part keeps files for (docs/design.md SEC-17, CNT-3, decision 51 of the plan): a person's photo,
  * a page's file, an export. The part that owns the purpose declares it once, in its service provider,
  * through {@see FilePurposes}: the type of record each such file belongs to, the types it takes, the
- * largest file it takes, whether its files are kept encrypted and, where they are, whether each file's
- * own key is kept under a derived key of the purpose's own. A file of a purpose is never reached
+ * largest file it takes and whether its files are kept encrypted. A file of a purpose is never reached
  * without its record, so the operation that serves it asks the permission function about that record.
  */
 final readonly class FilePurpose
@@ -34,9 +32,6 @@ final readonly class FilePurpose
      *                                        person to be answered one of its files (SEC-10); the API layer
      *                                        answers a person's file only where its purpose declares one.
      *                                        Null for a purpose whose record is no person's.
-     * @param  ?KeyPurpose  $keyPurpose  For a purpose kept encrypted, the keyring's purpose its files' own
-     *                                   keys are kept under, a derived key of its own (SEC-4, SEC-35); null
-     *                                   for the one every other file's key is kept under.
      *
      * @throws \InvalidArgumentException When the name is not lowerCamelCase, no type is given or the
      *                                   largest size is below one byte.
@@ -48,7 +43,6 @@ final readonly class FilePurpose
         public int $maxBytes,
         public bool $encrypted,
         public ?VisibilityClass $visibility = null,
-        public ?KeyPurpose $keyPurpose = null,
     ) {
         if (preg_match('/^[a-z][A-Za-z0-9]{0,63}$/', $key) !== 1) {
             throw new \InvalidArgumentException("A file purpose's name is lowerCamelCase.");

@@ -1342,47 +1342,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Open the image of an identity document, called when an admin or the person presses Open image on a check that has one.
-     *
-     * `GET /api/v1/identityChecks/{identityCheckId}/image`, permission members.identityDocument.open.
-     *
-     * @param  string  $identityCheckId  The identity check's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readIdentityCheckImage(string $identityCheckId): FileAnswer|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/identityChecks/{identityCheckId}/image', ['{identityCheckId}' => rawurlencode((string) $identityCheckId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return FileAnswer::of($response);
-    }
-
-    /**
-     * Keep the image of an identity document.
-     *
-     * `PUT /api/v1/identityChecks/{identityCheckId}/image`, permission members.identityDocument.set.
-     *
-     * @param  string  $identityCheckId  The identity check's id.
-     * @param  string  $file  The file's bytes, sent as they are.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setIdentityCheckImage(string $identityCheckId, string $file): IdentityCheck|Refusal
-    {
-        $headers = [];
-        $headers['Content-Type'] = 'application/octet-stream';
-        $response = $this->transport->send('PUT', strtr('/api/v1/identityChecks/{identityCheckId}/image', ['{identityCheckId}' => rawurlencode((string) $identityCheckId)]), [], $file, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return IdentityCheck::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * List a person's identity checks.
      *
      * `GET /api/v1/people/{personId}/identityChecks`, permission members.identityCheck.view.

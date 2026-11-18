@@ -22,10 +22,9 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One identity check (docs/design.md MEM-18): a person's identity document looked at in person, its type,
- * who looked at it and when. Nothing the document says of the person is kept. A check is kept as it was
- * written, never changed and never removed; a merge alone moves the people it names. Whether an image
- * is kept beside it is a setting, and an image is the file store's, so nothing here assumes one. Written
- * only through {@see IdentityChecks}.
+ * who looked at it and when. Nothing the document says of the person is kept, and no image of it. A check
+ * is kept as it was written, never changed and never removed; a merge alone moves the people it names.
+ * Written only through {@see IdentityChecks}.
  *
  * @property int $id
  * @property string $public_id

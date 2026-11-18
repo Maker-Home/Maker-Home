@@ -1377,7 +1377,7 @@ enum Permission: string
 
     /**
      * Record that a person's identity document was looked at in person: its type, by whom and when. Apart
-     * from opening a stored image, and for a person only.
+     * for a person only.
      *
      * @see docs/design.md MEM-18
      */
@@ -1385,28 +1385,11 @@ enum Permission: string
 
     /**
      * List the identity checks recorded for a person, a person their own: each one's type, who checked
-     * and when, and never an image.
+     * and when.
      *
-     * @see docs/design.md MEM-18, SEC-35
+     * @see docs/design.md MEM-18
      */
     case MembersIdentityCheckView = 'members.identityCheck.view';
-
-    /**
-     * Open the image kept of a person's identity document, a person their own, each opening behind a
-     * reauthentication and recorded. It stands apart from the levels, and is for a person only: no key,
-     * personal token, link or hand-over reaches an image.
-     *
-     * @see docs/design.md SEC-35, MEM-18, PRM-14
-     */
-    case MembersIdentityDocumentOpen = 'members.identityDocument.open';
-
-    /**
-     * Keep the image of a person's identity document on a check, in place of the one it had, a person
-     * their own. It stands apart from the levels, and is for a person only, as opening one is.
-     *
-     * @see docs/design.md SEC-35, MEM-18, PRM-14
-     */
-    case MembersIdentityDocumentSet = 'members.identityDocument.set';
 
     // The certifications part.
 
@@ -1677,9 +1660,7 @@ enum Permission: string
             self::AccessRecordView => Area::Access,
             // The identity checks part.
             self::MembersIdentityCheckRecord,
-            self::MembersIdentityCheckView,
-            self::MembersIdentityDocumentOpen,
-            self::MembersIdentityDocumentSet => Area::Members,
+            self::MembersIdentityCheckView => Area::Members,
 
             // The certifications part.
             self::CertificationsCertificationView,
@@ -1923,9 +1904,6 @@ enum Permission: string
             // The identity checks part.
             self::MembersIdentityCheckRecord => Level::Edit,
             self::MembersIdentityCheckView => Level::View,
-            // Opening an image stands apart, given to the roles PRM-3 names, and keeping one with it.
-            self::MembersIdentityDocumentOpen,
-            self::MembersIdentityDocumentSet => null,
 
             // The certifications part.
             self::CertificationsCertificationView,
@@ -2052,11 +2030,8 @@ enum Permission: string
             self::CertificationsHoldingRevoke => [],
             // The search part.
             self::SystemSearchOwn => [Relationship::Own],
-            // The identity checks part: a person sees their own checks, and records none; a person keeps
-            // and opens the image of their own document.
-            self::MembersIdentityCheckView,
-            self::MembersIdentityDocumentOpen,
-            self::MembersIdentityDocumentSet => [Relationship::Own],
+            // The identity checks part: a person sees their own checks, and records none.
+            self::MembersIdentityCheckView => [Relationship::Own],
             default => [],
         };
     }
@@ -2147,8 +2122,6 @@ enum Permission: string
             // The identity checks part: listing reads whose checks they are; recording reads nothing.
             self::MembersIdentityCheckView => true,
             self::MembersIdentityCheckRecord => false,
-            self::MembersIdentityDocumentOpen => true,
-            self::MembersIdentityDocumentSet => false,
             // The registrations part: a registration names its person.
             self::EventsRegistrationView,
             self::EventsRegistrationViewAll,
@@ -2487,9 +2460,6 @@ enum Permission: string
             // The identity checks part: a check is recorded by a person who saw the document, never by a key.
             self::MembersIdentityCheckRecord => true,
             self::MembersIdentityCheckView => false,
-            // Opening an image is on PRM-14's own list, and keeping one goes with it.
-            self::MembersIdentityDocumentOpen,
-            self::MembersIdentityDocumentSet => true,
 
             // The certifications part: granting and revoking change who may use a tool, which a key alone
             // never does.

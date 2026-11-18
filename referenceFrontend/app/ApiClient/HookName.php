@@ -76,5 +76,4 @@ enum HookName: string
     case CertificationRevoked = 'certification.revoked';
     case CertificationExpiring = 'certification.expiring';
     case CertificationExpired = 'certification.expired';
-    case IdentityDocumentOpened = 'identityDocument.opened';
 }

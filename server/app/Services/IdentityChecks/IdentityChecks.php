@@ -24,8 +24,8 @@ use Psr\Log\LoggerInterface;
  * recorded, a person's checks are listed, and a merge moves the people a check names.
  *
  * A check records that a person's identity document was looked at in person, its type, who looked and
- * when, and nothing the document says. It is kept as it was written. Whether an image is kept beside it
- * is a setting, and nothing here takes, reads or assumes one. The log names a check by its id alone.
+ * when, and nothing the document says: no image of the document is taken or kept. It is kept as it was
+ * written. The log names a check by its id alone.
  */
 final readonly class IdentityChecks
 {
