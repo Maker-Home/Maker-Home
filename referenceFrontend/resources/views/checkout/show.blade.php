@@ -123,7 +123,7 @@
                     <button type="submit" class="btn btn-primary w-100" data-testid="checkoutRetry">Try again</button>
                 </form>
             @elseif ($state === CheckoutsState::Expired)
-                <div class="alert alert-danger" role="alert" data-testid="checkoutExpired">{{ $fromSaveLink ? 'This expired before it was finished, and nothing was saved. Open the link from your message again.' : 'This payment expired before it was finished, and nothing was charged. Go back and start it again.' }}</div>
+                <div class="alert alert-danger" role="alert" data-testid="checkoutExpired">This payment expired before it was finished, and nothing was charged. Go back and start it again.</div>
                 <a class="btn btn-primary w-100" href="{{ $kept->backTo }}" data-testid="checkoutBack">{{ $kept->backLabel }}</a>
             @else
                 <div class="alert alert-danger" role="alert" data-testid="checkoutDropped">{{ CheckoutWords::NOT_TAKEN }}</div>

@@ -40,9 +40,6 @@ enum QueueRecordType: string
     /** A case of a failed payment (PAY-22). */
     case RecoveryCase = 'recoveryCase';
 
-    /** A request that a member save a payment method (PAY-49, MIG-5). */
-    case MethodRequest = 'methodRequest';
-
     // The memberships part.
 
     /** A membership. */

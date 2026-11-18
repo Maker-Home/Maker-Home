@@ -1,10 +1,9 @@
 <?php
 
 /*
- * The admin's follow-up of failed payments and of requests to save a payment method (docs/design.md
- * PAY-21 to PAY-26, PAY-35, PAY-49, MIG-5): the payments board, one case of a failed payment with its
- * notes, a contact logged, a reminder, a hold and its release, closed with a reason, and the requests to
- * save a payment method, listed, started and reminded.
+ * The admin's follow-up of failed payments (docs/design.md PAY-21 to PAY-26, PAY-35): the payments board,
+ * one case of a failed payment with its notes, a contact logged, a reminder, a hold and its release, and
+ * closed with a reason.
  */
 
 declare(strict_types=1);

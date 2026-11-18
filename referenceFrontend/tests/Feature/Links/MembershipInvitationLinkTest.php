@@ -45,7 +45,7 @@ final class MembershipInvitationLinkTest extends PortalTestCase
 
     public function test_a_link_of_another_type_leads_to_the_page_that_says_it_no_longer_works(): void
     {
-        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged('saveMethod'));
+        $this->api->answer('POST', '/api/v1/linkExchanges', 201, $this->exchanged('payOverdue'));
 
         $this->get('/membershipInvitation?link='.self::LINK_SECRET)->assertRedirect('/membershipInvitation/notWorking');
         $this->get('/membershipInvitation')->assertRedirect('/membershipInvitation/notWorking');

@@ -7,12 +7,8 @@ namespace Tests\Feature\Recovery;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Queues\QueueRecordType;
-use App\Enums\Recovery\RecoveryMethodRequestReason;
-use App\Models\People\Person;
-use App\Models\Recovery\MethodRequest;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Recovery\MethodRequests;
 use App\Services\Recovery\PaymentsToRecover;
 use App\Services\Recovery\RecoveryCaseNotes;
 use App\Services\Recovery\RecoveryHolds;
@@ -21,11 +17,9 @@ use App\Support\Queues\QueueFact;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The queue Payments to recover (docs/design.md QUE-3, PAY-26, PAY-49, R173, P6): the recovery part
- * declares it, and an open case comes to it on its day for a personal contact and leaves when a contact is
- * logged or it is held, coming back when a hold passes its day; a request to save a method comes to it on
- * its own day, counted from when it was asked, and leaves once a method is saved. Nothing is stored to say
- * an item is there.
+ * The queue Payments to recover (docs/design.md QUE-3, PAY-26, R173, P6): the recovery part declares
+ * it, and an open case comes to it on its day for a personal contact and leaves when a contact is logged
+ * or it is held, coming back when a hold passes its day. Nothing is stored to say an item is there.
  */
 final class PaymentsToRecoverTest extends RecoveryTestCase
 {
@@ -92,33 +86,14 @@ final class PaymentsToRecoverTest extends RecoveryTestCase
         $this->assertNull($this->itemOf($case), 'Recovered, it leaves.');
     }
 
-    public function test_a_request_to_save_a_method_comes_on_its_day_and_leaves_once_one_is_saved(): void
-    {
-        $person = $this->people->person();
-        $request = $this->ask($person);
-
-        $this->travel(6)->days();
-        $before = $this->itemOf($request);
-        $this->travel(1)->days();
-        $item = $this->itemOf($request);
-
-        $this->assertNull($before);
-        $this->assertNotNull($item);
-        $this->assertSame(QueueRecordType::MethodRequest, $item->type);
-        $this->assertSame($person->id, $item->person?->id);
-        $this->assertContains($request->public_id, $this->itemIds());
-        $this->savedFake($person, $this->plugin);
-        $this->assertNull($this->itemOf($request), 'A method saved takes it off.');
-    }
-
     /**
-     * The item of a case or a request, as the queue finds it now.
+     * The item of a case, as the queue finds it now.
      *
-     * @param  RecoveryCase|MethodRequest  $record  The record.
+     * @param  RecoveryCase  $case  The case.
      */
-    private function itemOf(RecoveryCase|MethodRequest $record): ?QueueFact
+    private function itemOf(RecoveryCase $case): ?QueueFact
     {
-        return $this->app->make(PaymentsToRecover::class)->find($record->publicId());
+        return $this->app->make(PaymentsToRecover::class)->find($case->publicId());
     }
 
     /**
@@ -129,18 +104,5 @@ final class PaymentsToRecoverTest extends RecoveryTestCase
     private function itemIds(): array
     {
         return array_map(static fn (QueueFact $fact): string => $fact->recordId->value, $this->app->make(PaymentsToRecover::class)->items());
-    }
-
-    /**
-     * Ask a person to save a method, as an admin does.
-     *
-     * @param  Person  $person  The person.
-     */
-    private function ask(Person $person): MethodRequest
-    {
-        $made = DB::transaction(fn (): array => $this->app->make(MethodRequests::class)->start([$person], RecoveryMethodRequestReason::CardNotTakenOver, null));
-        $this->assertInstanceOf(MethodRequest::class, $made[0]);
-
-        return $made[0];
     }
 }

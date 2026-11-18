@@ -218,25 +218,4 @@ final class BillingAnswers
             'releasedAt' => null,
         ], ...$fields];
     }
-
-    /**
-     * A request that a person save a payment method.
-     *
-     * @param  string  $word  Its id's word.
-     * @param  array<string, mixed>  $fields  Fields over these.
-     * @return array<string, mixed>
-     */
-    public static function methodRequest(string $word, array $fields = []): array
-    {
-        return [...[
-            'id' => A::id($word),
-            'person' => A::personSummary('payer', 'Sample Payer'),
-            'reason' => 'pluginClosing',
-            'requestedAt' => A::MOMENT,
-            'savedAt' => null,
-            'state' => 'pending',
-            'linkOpenedAt' => null,
-            'linkExpiresAt' => null,
-        ], ...$fields];
-    }
 }

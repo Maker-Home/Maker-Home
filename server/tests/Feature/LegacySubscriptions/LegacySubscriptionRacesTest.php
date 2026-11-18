@@ -9,7 +9,6 @@ use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 use App\Models\Ledger\Payment;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\LegacySubscriptions\LegacySubscriptionReport;
-use App\Models\Recovery\MethodRequest;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -22,7 +21,7 @@ use Tests\Support\LegacySubscriptions\ConcurrentSubscriptionReports;
  * The same report taken twice at once is kept once and records one payment; two payments of one
  * subscription reported at once link it once and are each recorded, one after the other, each paying a
  * term of its own. The end of a subscription reported beside a payment of it is taken one after the other:
- * the payment is recorded once, the subscription ends once, and its payer is asked once to save a method.
+ * the payment is recorded once, and the subscription ends once.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -68,7 +67,6 @@ final class LegacySubscriptionRacesTest extends LegacySubscriptionsTestCase
         ['person' => $person, 'email' => $email] = $this->member();
         $now = $this->app->make(ClockInterface::class)->now();
         $this->send($this->paymentReport('I-SUB-RACE-END', 'PAY-RACE-END-1', 2500, $email, $now->modify('-1 day')));
-        $requests = $this->stored(MethodRequest::class)->where('person_id', $person->id)->count();
 
         $answers = $this->runTogether([
             [$this->plugin->id->value, 'I-SUB-RACE-END', 'PAY-RACE-END-2', '2500', $email, (string) $now->modify('-1 hour')->getTimestamp()],
@@ -79,7 +77,6 @@ final class LegacySubscriptionRacesTest extends LegacySubscriptionsTestCase
         $subscription = $this->subscription('I-SUB-RACE-END');
         $this->assertSame([LegacySubscriptionStatus::Ended, $now->getTimestamp()], [$subscription->status(), $subscription->ended_at?->getTimestamp()]);
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', LegacySubscriptionPayments::reference($this->plugin, 'PAY-RACE-END-2'))->count(), 'The payment is recorded once, whichever came first.');
-        $this->assertSame($requests + 1, $this->stored(MethodRequest::class)->where('person_id', $person->id)->count(), 'The payer is asked once to save a method.');
     }
 
     /**

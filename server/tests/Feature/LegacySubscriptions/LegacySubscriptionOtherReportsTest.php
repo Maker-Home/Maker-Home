@@ -12,7 +12,6 @@ use App\Enums\LegacySubscriptions\LegacyShadowRowType;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Recovery\RecoveryCause;
-use App\Enums\Recovery\RecoveryMethodRequestReason;
 use App\Jobs\LegacySubscriptions\OpenLateLegacySubscriptionCases;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
@@ -23,9 +22,9 @@ use App\Models\LegacySubscriptions\HeldPayment;
 use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
-use App\Models\Recovery\MethodRequest;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryHold;
+use App\Services\Billing\ComingCharges;
 use App\Services\LegacySubscriptions\LegacyShadowRows;
 use App\Services\LegacySubscriptions\LegacySubscriptionHold;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
@@ -37,6 +36,7 @@ use App\Services\Recovery\RecoveryCaseService;
 use App\Services\Recovery\RecoveryHolds;
 use App\Services\Recovery\RecoveryNotices;
 use App\Services\Recovery\RecoveryReader;
+use App\Support\Billing\BillingSettings;
 use App\Support\LegacySubscriptions\LegacySubscriptionSettings;
 use App\Support\Memberships\Money;
 use App\Support\Scheduling\SchedulableJobs;
@@ -54,7 +54,8 @@ use Tests\Support\FakeActorContext;
  * or was skipped opening one case of the subscription's own cause and sequence, which charges nothing and
  * is recovered by the payment that follows; a payment that did not come doing the same from the daily
  * run, once; an end marking the subscription ended and lifting its hold, billing a payer with a saved
- * method from the next term and asking one with none to save one; a failure or an end older than a
+ * method from the next term, sending nothing at the end, and telling a payer with no method that can be
+ * charged ahead of the renewal that follows (PAY-20); a failure or an end older than a
  * payment changing nothing; and, while the import source bills the membership, a shadow row for each
  * and nothing in the ledger.
  */
@@ -223,7 +224,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         $this->savedFake($person, $this->plugin);
         $this->send($this->paymentReport('I-SUB-MOVED', 'PAY-MOVED', 2500, $email, $this->now()->modify('-1 hour')));
         $this->assertNotNull($this->app->make(LegacySubscriptionHold::class)->reason($membership, $today));
-        $requests = $this->stored(MethodRequest::class)->where('person_id', $person->id)->count();
+        $steps = DB::table('notification_step_sends')->count();
 
         $at = $this->now();
         $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-MOVED', $at, companyStatus: 'subscr_cancel'));
@@ -232,19 +233,27 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         $subscription = $this->subscription('I-SUB-MOVED');
         $this->assertSame([LegacySubscriptionStatus::Ended, $at->getTimestamp()], [$subscription->status(), $subscription->ended_at?->getTimestamp()], 'It ended at the company\'s own time, the first report of it.');
         $this->assertNull($this->app->make(LegacySubscriptionHold::class)->reason($membership, $today), 'The hold lifts.');
-        $this->assertSame($requests, $this->stored(MethodRequest::class)->where('person_id', $person->id)->count(), 'Nothing is sent to a payer whose method can be charged.');
+        $this->assertSame($steps, DB::table('notification_step_sends')->count(), 'Nothing is sent to a payer whose method can be charged.');
         $this->assertNull($this->freshMembership($membership)->canceled_at, 'An end is not taken as resigning.');
     }
 
-    public function test_an_end_with_no_saved_method_asks_the_payer_to_save_one(): void
+    public function test_an_end_with_no_saved_method_sends_nothing_and_its_payer_is_told_ahead_of_the_renewal(): void
     {
-        ['person' => $person, 'email' => $email] = $this->member();
-        $this->send($this->paymentReport('I-SUB-ASK', 'PAY-ASK', 2500, $email, $this->now()->modify('-1 hour')));
+        ['person' => $person, 'membership' => $membership, 'email' => $email, 'today' => $today] = $this->member();
+        $this->send($this->paymentReport('I-SUB-NONE', 'PAY-NONE', 2500, $email, $this->now()->modify('-1 hour')));
+        $this->settings->set(BillingSettings::CARD_EXPIRY_NOTICE_DAYS, 40);
+        $this->announce();
+        $this->assertSame(0, $this->noMethodAnnouncements($person), 'A renewal the subscription holds is not told.');
+        $steps = DB::table('notification_step_sends')->count();
 
-        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-ASK', $this->now(), companyStatus: 'subscr_cancel'));
+        $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-NONE', $this->now(), companyStatus: 'subscr_cancel'));
 
-        $this->assertSame(LegacySubscriptionStatus::Ended, $this->subscription('I-SUB-ASK')->status());
-        $this->assertSame([RecoveryMethodRequestReason::LegacySubscriber], array_map(static fn (MethodRequest $request): RecoveryMethodRequestReason => $request->reason, array_values($this->stored(MethodRequest::class)->where('person_id', $person->id)->get()->all())));
+        $this->assertSame(LegacySubscriptionStatus::Ended, $this->subscription('I-SUB-NONE')->status());
+        $this->assertNull($this->app->make(LegacySubscriptionHold::class)->reason($membership, $today), 'The hold lifts.');
+        $this->assertNull($this->freshMembership($membership)->canceled_at, 'An end is not taken as resigning.');
+        $this->assertSame($steps, DB::table('notification_step_sends')->count(), 'Nothing is sent at the end.');
+        $this->announce();
+        $this->assertSame(1, $this->noMethodAnnouncements($person), 'The payer is told ahead of the renewal that follows.');
     }
 
     public function test_an_end_older_than_a_payment_on_record_changes_nothing(): void
@@ -396,5 +405,23 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
     private static function monthAfter(string $day): string
     {
         return (new \DateTimeImmutable($day, new \DateTimeZone('UTC')))->modify('+1 month')->format('Y-m-d');
+    }
+
+    /**
+     * Run the daily announcer of coming charges, as the scheduler does.
+     */
+    private function announce(): void
+    {
+        $this->actors->actingAs(FakeActorContext::job('scheduledJob:billing.announceComingCharges'), fn (): array => $this->app->make(ComingCharges::class)->announce());
+    }
+
+    /**
+     * How many times a payer was told they hold no method that can be charged before a renewal.
+     *
+     * @param  Person  $payer  The payer.
+     */
+    private function noMethodAnnouncements(Person $payer): int
+    {
+        return DB::table('coming_charge_announcements')->where('type', 'noSavedMethod')->where('subject_id', $payer->public_id)->count();
     }
 }

@@ -46,12 +46,6 @@ enum TokenScope: string
     case WaitlistEntryLink = 'waitlistEntryLink';
 
     /**
-     * A link that starts the checkout saving a payment method for the person one request to save a method
-     * asks, while they hold none, and reads nothing (PAY-49, D130).
-     */
-    case SaveMethodLink = 'saveMethodLink';
-
-    /**
      * A link that reads one invitation to take a place on a plan, and accepts or declines it, sent to the
      * address invited (MEM-2, D271).
      */
@@ -77,7 +71,6 @@ enum TokenScope: string
             self::StopDonationLink,
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
-            self::SaveMethodLink,
             self::WaitlistEntryLink,
             self::MembershipInvitationLink,
             self::HandOver => false,
@@ -99,7 +92,6 @@ enum TokenScope: string
             self::StopDonationLink,
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
-            self::SaveMethodLink,
             self::WaitlistEntryLink,
             self::MembershipInvitationLink,
             self::HandOver => false,
@@ -123,7 +115,6 @@ enum TokenScope: string
             self::StopDonationLink,
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
-            self::SaveMethodLink,
             self::WaitlistEntryLink,
             self::MembershipInvitationLink,
             self::HandOver => true,
@@ -153,7 +144,6 @@ enum TokenScope: string
             self::StopDonationLink,
             self::ManageRegistrationLink,
             self::ConfirmRegistrationAddressLink,
-            self::SaveMethodLink,
             self::WaitlistEntryLink,
             self::MembershipInvitationLink,
             self::HandOver => false,

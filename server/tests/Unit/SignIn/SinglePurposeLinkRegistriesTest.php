@@ -83,7 +83,6 @@ final class SinglePurposeLinkRegistriesTest extends TestCase
             'stopDonation' => 31_536_000,
             'manageRegistration' => 31_536_000,
             'confirmRegistrationAddress' => 31_536_000,
-            'saveMethod' => 2_592_000,
             'waitlistEntry' => 31_536_000,
             'membershipInvitation' => 2_592_000,
         ], array_combine(

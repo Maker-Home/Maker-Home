@@ -28,7 +28,6 @@
             'webhookDelivery' => 'A webhook delivery that failed',
             'logEntry' => 'An error in the system log',
             'recoveryCase' => 'A failed payment',
-            'methodRequest' => 'A request to save a payment method',
             'recurringItem' => 'An extra service',
             'dispute' => 'A payment dispute',
             'heldPayment' => 'Unmatched payment',

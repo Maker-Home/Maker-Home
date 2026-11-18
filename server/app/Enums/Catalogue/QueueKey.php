@@ -28,7 +28,7 @@ enum QueueKey: string
 
     // The recovery part.
 
-    /** A case of a failed payment, or a request to save a method, that has come to the admins (PAY-23, PAY-26). */
+    /** A case of a failed payment that has come to the admins (PAY-23, PAY-26). */
     case PaymentsToRecover = 'paymentsToRecover';
 
     // The membership changes part.

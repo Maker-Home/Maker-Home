@@ -14,9 +14,8 @@ use App\ApiClient\TaxRate;
 
 /**
  * The words of the admin's billing, recovery, tax and discount code pages (docs/design.md PAY-6, PAY-17,
- * PAY-21 to PAY-26, PAY-33, PAY-49, PAY-65 to PAY-72): what a billing run did, why a case of a failed
- * payment opened and where it stands, why a person is asked to save a payment method, why a renewal is
- * on hold, a rate as a percentage, and where a discount code stands on a day. A value a newer server
+ * PAY-21 to PAY-26, PAY-33, PAY-65 to PAY-72): what a billing run did, why a case of a failed
+ * payment opened and where it stands, why a renewal is on hold, a rate as a percentage, and where a discount code stands on a day. A value a newer server
  * sends that this frontend does not know is read as its key in words ({@see Words::of()}).
  */
 final class BillingWords

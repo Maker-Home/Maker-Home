@@ -21,9 +21,6 @@ use App\Models\Payments\Charge;
 use App\Models\Payments\PaymentMethod;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Includes\RecordIncludes;
-use App\Services\Recovery\MethodRequestPathResolver;
-use App\Services\Recovery\MethodRequests;
-use App\Services\Recovery\MethodSavedNotices;
 use App\Services\Recovery\PaymentsToRecover;
 use App\Services\Recovery\RecoveryCaseMessagesInclude;
 use App\Services\Recovery\RecoveryCaseNotesInclude;
@@ -55,9 +52,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The recovery part (docs/design.md PAY-9, PAY-21 to PAY-25, PAY-28 to PAY-30, PAY-34, PAY-49, MSG-2): the
- * cases of failed payments, their retries, holds and closings, their sequences of messages with the link
- * of each case, and the requests to save a method. The admins' work on cases is added to the part later.
+ * The recovery part (docs/design.md PAY-9, PAY-21 to PAY-25, PAY-28 to PAY-30, PAY-34, MSG-2): the
+ * cases of failed payments, their retries, holds and closings, and their sequences of messages with the
+ * link of each case. The admins' work on cases is added to the part later.
  *
  * It fulfils the seam {@see RecoveryCases}, by which the follow-up of a failed charge opens a case. It
  * declares its settings, its notices and its sequences; resolves `recoveryCaseId`; owns the type of link
@@ -118,27 +115,12 @@ final class RecoveryServiceProvider extends ServiceProvider
 
             return $case !== null && $reader->standing($case)->isOpen();
         });
-        // A request's link saves a method for the person it asks, while it still asks and they hold none
-        // (D130, D227); its token reaches the request alone, and reads nothing.
-        $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::MethodRequest, function (string $requestId): ?LinkSubject {
-            $requests = $this->app->make(MethodRequests::class);
-            $request = $requests->find($requestId);
-
-            return $request === null ? null : new LinkSubject($request, $requests->personOf($request));
-        });
-        $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::SaveMethod, function (string $requestId): bool {
-            $requests = $this->app->make(MethodRequests::class);
-            $request = $requests->find($requestId);
-
-            return $request !== null && $requests->linkStands($request);
-        });
-        // The queue of payments to recover (QUE-3, PAY-26, PAY-49) with its own daily summary (PAY-27), and the includes of a case's read (R577).
+        // The queue of payments to recover (QUE-3, PAY-26) with its own daily summary (PAY-27), and the includes of a case's read (R577).
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::PaymentsToRecover, 'Payments to recover', [QueueKey::PaymentsToRecover->startingRole()], fn (): QueueReader => $this->app->make(PaymentsToRecover::class), fn (): QueueSummary => $this->app->make(RecoveryDailySummary::class)));
         $includes = $this->app->make(RecordIncludes::class);
         $includes->add(RecoveryCaseInclude::Messages, fn (): RecordInclude => $this->app->make(RecoveryCaseMessagesInclude::class));
         $includes->add(RecoveryCaseInclude::Notes, fn (): RecordInclude => $this->app->make(RecoveryCaseNotesInclude::class));
 
-        $this->app->make(PathRecords::class)->register('methodRequestId', fn (): PathRecordResolver => $this->app->make(MethodRequestPathResolver::class));
         $this->app->make(RecordsUnderSubjects::class)->add(RecoveryCase::class, fn (object $record, Model $case): bool => $case instanceof RecoveryCase && $this->app->make(RecoveryReader::class)->isUnder($record, $case));
 
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::RecoveryRetry, function (Charge $charge): void {
@@ -146,10 +128,6 @@ final class RecoveryServiceProvider extends ServiceProvider
         });
         $this->app->make(SavedMethodFollowUps::class)->add('recovery', function (PaymentMethod $method): void {
             $this->app->make(RecoveryRetries::class)->onSavedMethod($method);
-        });
-        // A person who was asked is told once a method is saved, by whatever route (R568).
-        $this->app->make(SavedMethodFollowUps::class)->add('recoveryMethodSaved', function (PaymentMethod $method): void {
-            $this->app->make(MethodSavedNotices::class)->onSavedMethod($method);
         });
 
         $jobs = $this->app->make(SchedulableJobs::class);

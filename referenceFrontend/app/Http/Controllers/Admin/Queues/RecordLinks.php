@@ -43,7 +43,7 @@ final readonly class RecordLinks
     /**
      * The types of record that lead to their own page even where the item is about a person: a payment
      * waiting for the treasurer's decision, a dispute and a case of a failed payment are worked on their
-     * own pages, and a request to save a payment method on the list of them (W-16, W-123, PAY-26, PAY-49).
+     * own pages (W-16, W-123, PAY-26).
      */
     public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase'];
 

@@ -6,19 +6,16 @@ namespace Tests\Feature\Recovery;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Models\Recovery\MethodRequest;
 use App\Models\Recovery\RecoveryClosure;
 use App\Services\Recovery\RecoveryNotices;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * The recovery tag's operations through the whole API layer (docs/design.md PAY-22, PAY-24, PAY-49,
- * SEC-10, SEC-32, SEC-62, R129, R178, R338): the payer reads their own case and another person's is not
- * found; the token of a case's link reads that case and that case's invoice and nothing else of the
- * payer; a person's cases are listed for them and not found for another; people are asked to save a
- * method once each, with a key, each a person the caller may be given, and their messages lead to the
- * portal and carry no link; the list of requests shows only people the caller may be given; an undeclared
- * field is refused; and no answer may be stored.
+ * The recovery tag's operations through the whole API layer (docs/design.md PAY-22, PAY-24, SEC-10,
+ * SEC-32, SEC-62, R129, R178, R338): the payer reads their own case and another person's is not found;
+ * the token of a case's link reads that case and that case's invoice and nothing else of the payer; a
+ * person's cases are listed for them and not found for another; an undeclared field is refused; and no
+ * answer may be stored.
  */
 final class RecoveryOperationsTest extends RecoveryTestCase
 {
@@ -135,76 +132,6 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/recoveryCases', headers: $other)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/recoveryCases', headers: $own)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/recoveryCases?open=1', headers: $own)->assertStatus(400);
-    }
-
-    public function test_people_are_asked_to_save_a_method_once_each_and_their_messages_carry_a_link_that_saves_one(): void
-    {
-        [, $admin] = $this->signedIn([Permission::MoneyRecoveryManage, Permission::MoneyRecoveryList, Permission::MembersPersonView, Permission::MoneyPaymentView]);
-        $first = $this->people->person();
-        $second = $this->people->person();
-        $body = ['reason' => 'pluginClosing', 'personIds' => [$first->public_id, $second->public_id]];
-        $key = ['Idempotency-Key' => 'ask-'.$this->unknownId()->value];
-
-        $response = $this->callOperation('POST', '/api/v1/methodRequests', $body, [...$admin, ...$key])->assertStatus(202)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('requests.0.person.id', $first->public_id)->assertJsonPath('requests.1.person.id', $second->public_id)
-            ->assertJsonPath('requests.0.reason', 'pluginClosing')->assertJsonPath('requests.0.savedAt', null);
-        $this->callOperation('POST', '/api/v1/methodRequests', $body, [...$admin, ...$key])->assertStatus(202)->assertJsonPath('requests.0.id', $response->json('requests.0.id'));
-        $this->callOperation('POST', '/api/v1/methodRequests', $body, $admin)->assertStatus(202)->assertJsonPath('requests.1.id', $response->json('requests.1.id'));
-        $this->assertSame(1, $this->stored(MethodRequest::class)->where('person_id', $first->id)->count(), 'A person asked already for the same reason is not asked again.');
-
-        $this->runSteps();
-        $sent = $this->sentTo(RecoveryNotices::METHOD_REQUESTED, $first);
-        $this->assertNotSame([], $sent);
-        $this->assertStringStartsWith(self::FRONTEND.RecoveryNotices::SAVE_LINK_PATH.'?link=', $sent[0]->secrets['address'] ?? '', 'A person who holds no method is sent a link that saves one, as a secret.');
-        $this->assertArrayNotHasKey('address', $sent[0]->parameters);
-        $this->savedFake($first, $this->plugin);
-        $this->travel(3)->days();
-        $this->runSteps();
-
-        $this->assertCount(count($sent), $this->sentTo(RecoveryNotices::METHOD_REQUESTED, $first), 'A person who saved a method is not asked again.');
-        $this->assertGreaterThan(count($sent), count($this->sentTo(RecoveryNotices::METHOD_REQUESTED, $second)));
-        [, $later] = $this->signedIn([Permission::MoneyRecoveryList, Permission::MembersPersonView, Permission::MoneyPaymentView]);
-        $listed = $this->callOperation('GET', '/api/v1/methodRequests?limit=200', headers: $later)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
-        $byPerson = [];
-        foreach ((array) $listed->json('items') as $item) {
-            $this->assertIsArray($item);
-            $byPerson[(string) data_get($item, 'person.id')] = data_get($item, 'savedAt');
-        }
-        $this->assertNotNull($byPerson[$first->public_id] ?? null);
-        $this->assertArrayHasKey($second->public_id, $byPerson);
-        $this->assertNull($byPerson[$second->public_id]);
-    }
-
-    public function test_asking_refuses_a_person_not_on_file_an_undeclared_field_and_a_call_with_no_key(): void
-    {
-        [, $admin] = $this->signedIn([Permission::MoneyRecoveryManage, Permission::MembersPersonView, Permission::MoneyPaymentView]);
-        $person = $this->people->person();
-
-        $this->callOperation('POST', '/api/v1/methodRequests', ['reason' => 'cardNotTakenOver', 'personIds' => [$person->public_id, $this->unknownId()->value]], $admin)
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', '/api/v1/methodRequests', ['reason' => 'cardNotTakenOver', 'personIds' => [$person->public_id], 'note' => 'x'], $admin)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->freshKeyForEachWrite = false;
-        $this->callOperation('POST', '/api/v1/methodRequests', ['reason' => 'cardNotTakenOver', 'personIds' => [$person->public_id]], $admin)
-            ->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
-        [, $unseeing] = $this->signedIn([Permission::MoneyRecoveryManage]);
-        $this->freshKeyForEachWrite = true;
-        $this->callOperation('POST', '/api/v1/methodRequests', ['reason' => 'cardNotTakenOver', 'personIds' => [$person->public_id]], $unseeing)
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-
-        $this->assertSame(0, $this->stored(MethodRequest::class)->where('person_id', $person->id)->count());
-    }
-
-    public function test_the_list_of_requests_shows_only_people_the_caller_may_be_given(): void
-    {
-        [, $admin] = $this->signedIn([Permission::MoneyRecoveryManage, Permission::MembersPersonView, Permission::MoneyPaymentView]);
-        $person = $this->people->person();
-        $this->callOperation('POST', '/api/v1/methodRequests', ['reason' => 'legacySubscriber', 'personIds' => [$person->public_id]], $admin)->assertStatus(202);
-        [, $unseeing] = $this->signedIn([Permission::MoneyRecoveryList]);
-
-        $listed = $this->callOperation('GET', '/api/v1/methodRequests?limit=200', headers: $unseeing)->assertStatus(200);
-
-        $this->assertNotContains($person->public_id, array_map(static fn (mixed $item): mixed => data_get($item, 'person.id'), (array) $listed->json('items')));
     }
 
     /**

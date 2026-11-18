@@ -37,8 +37,7 @@ use Tests\ApiTestCase;
 
 /**
  * The work the small sample set leaves in the queues an admin opens (docs/design.md QUE-1 to QUE-4),
- * each item made as the part makes it when the real event comes: a member asked to save a card nine days
- * ago in Payments to recover, a locker given two months ago and never paid for again in Expired services
+ * each item made as the part makes it when the real event comes: a locker given two months ago and never paid for again in Expired services
  * and, held by a lapsed member, in Leaving, a bounced address in Unreachable, a payment kept awaiting a
  * decision in Payments with no member, two keys that never called in Gone quiet, and two runs of wrong
  * passwords in Security events. A second load on the same day leaves every queue as it was, and a person

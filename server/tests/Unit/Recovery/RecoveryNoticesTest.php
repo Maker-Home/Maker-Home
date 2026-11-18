@@ -15,9 +15,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * The notices and sequences of recovery (docs/design.md PAY-21, PAY-23, PAY-24, MSG-9, NTF-3, NTF-4, D94,
  * R178): only the payment problem may go by text; none may be switched off; each names the check that its
- * reason still holds; every notice about a case carries its link as a secret, and a request to save a
- * method carries none; a case's sequence widens from an email on its first day; and what the member is
- * asked to do follows why the payment failed.
+ * reason still holds; every notice about a case carries its link as a secret; a case's sequence widens
+ * from an email on its first day; and what the member is asked to do follows why the payment failed.
  */
 final class RecoveryNoticesTest extends TestCase
 {
@@ -36,7 +35,7 @@ final class RecoveryNoticesTest extends TestCase
         $this->assertSame([TextNotice::PaymentProblem->value], $texted);
     }
 
-    public function test_a_notice_about_a_case_carries_its_link_as_a_secret_and_a_request_to_save_a_method_its_address(): void
+    public function test_a_notice_about_a_case_carries_its_link_as_a_secret(): void
     {
         $secrets = [];
         foreach (RecoveryNotices::entries() as $entry) {
@@ -48,8 +47,6 @@ final class RecoveryNoticesTest extends TestCase
         $this->assertSame(['payLink'], $secrets[RecoveryNotices::FINAL_NOTICE]);
         $this->assertSame([], $secrets[RecoveryNotices::FINAL_NOTICE_HOUSEHOLD]);
         $this->assertSame([], $secrets[RecoveryNotices::COME_BACK]);
-        $this->assertSame(['address'], $secrets[RecoveryNotices::METHOD_REQUESTED], 'Its address may be the link that saves a method.');
-        $this->assertSame([], $secrets[RecoveryNotices::METHOD_SAVED]);
     }
 
     public function test_a_case_s_sequence_widens_from_an_email_on_its_first_day(): void
@@ -69,7 +66,6 @@ final class RecoveryNoticesTest extends TestCase
         $this->assertSame(RecoveryNotices::DONATION, RecoveryNotices::sequenceOf(InvoiceLineType::Donation));
         $this->assertTrue(RecoveryNotices::carriesLink(RecoveryNotices::DUES));
         $this->assertFalse(RecoveryNotices::carriesLink(RecoveryNotices::COME_BACK_SEQUENCE));
-        $this->assertFalse(RecoveryNotices::carriesLink(RecoveryNotices::METHOD_REQUEST));
     }
 
     public function test_what_the_member_is_asked_follows_the_latest_failure(): void

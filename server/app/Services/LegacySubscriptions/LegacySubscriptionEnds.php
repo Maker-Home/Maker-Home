@@ -9,7 +9,6 @@ use App\Enums\Integrations\PluginWork;
 use App\Enums\LegacySubscriptions\HeldPaymentReason;
 use App\Enums\LegacySubscriptions\LegacyShadowRowType;
 use App\Enums\Memberships\MembershipBiller;
-use App\Enums\Recovery\RecoveryMethodRequestReason;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\LegacySubscriptions\LegacySubscriptionReport;
 use App\Models\Memberships\Membership;
@@ -18,7 +17,6 @@ use App\Models\People\Person;
 use App\Services\Billing\MembershipDueItems;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
-use App\Services\Recovery\MethodRequests;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Refusal;
@@ -31,9 +29,10 @@ use Psr\Log\LoggerInterface;
  * The subscription is marked ended at the company's own time, so it no longer holds its membership's
  * renewal here ({@see LegacySubscriptionHold}). The membership runs to its paid-through day, and the end is
  * not taken as resigning. Where its payer has a saved method that can be charged, the billing schedule
- * renews the membership from its next term with it, and nothing is sent. Where they have none, they are
- * sent the request to save one ({@see MethodRequests}). Whether a move is done is worked out from the
- * saved method and the subscription's record, and nothing is stored for it (P6).
+ * renews the membership from its next term with it. Where they have none, nothing is sent at the end: they
+ * are told ahead of the renewal that follows, as any payer with no method that can be charged is (PAY-20).
+ * Whether a move is done is worked out from the saved method and the subscription's record, and nothing is
+ * stored for it (P6).
  *
  * An end older than a payment on record changes nothing, and a second report of an end finds it ended.
  * While the import source bills the membership, a shadow row says it would have ended (MIG-37).
@@ -47,7 +46,6 @@ final readonly class LegacySubscriptionEnds
      * @param  LegacySubscriptions  $subscriptions  Finds the subscription, and whether another still holds the membership.
      * @param  MembershipDueItems  $dueItems  The membership's payer.
      * @param  PaymentMethods  $methods  The payer's saved method.
-     * @param  MethodRequests  $requests  Asks a payer with none to save one.
      * @param  LegacyShadowRows  $shadow  What an end would have done while the import source bills.
      * @param  MembershipDays  $days  The payment company's day of a moment.
      * @param  LoggerInterface  $log  The log.
@@ -56,7 +54,6 @@ final readonly class LegacySubscriptionEnds
         private LegacySubscriptions $subscriptions,
         private MembershipDueItems $dueItems,
         private PaymentMethods $methods,
-        private MethodRequests $requests,
         private LegacyShadowRows $shadow,
         private MembershipDays $days,
         private LoggerInterface $log,
@@ -131,8 +128,8 @@ final readonly class LegacySubscriptionEnds
     }
 
     /**
-     * Mark the subscription ended and lift its hold, then bill its membership with the saved method or
-     * ask its payer to save one; while the import source bills the membership, write a shadow row alone.
+     * Mark the subscription ended and lift its hold, so the billing schedule bills its membership from its
+     * next term; while the import source bills the membership, write a shadow row alone.
      *
      * @param  LegacySubscription  $subscription  The subscription, not ended.
      * @param  string  $onDay  The day it ended at the payment company, `Y-m-d`.
@@ -151,15 +148,9 @@ final readonly class LegacySubscriptionEnds
         $subscription->fill($end);
         $subscription->save();
         $this->log->info('A legacy subscription ended at the payment company', ['legacySubscriptionId' => $subscription->public_id, 'byAdmin' => $reportId === null]);
-        if ($this->subscriptions->membershipInForce($subscription) === null || $this->subscriptions->holding($membership) !== null) {
-            return;
-        }
-        $payer = $this->dueItems->payerOf($membership);
-        if ($this->chargeableMethodOf($payer) !== null) {
+        if ($this->subscriptions->membershipInForce($subscription) !== null && $this->subscriptions->holding($membership) === null
+            && $this->chargeableMethodOf($this->dueItems->payerOf($membership)) !== null) {
             $this->log->info('A legacy subscription\'s membership is billed here from its next term, with the saved method', ['legacySubscriptionId' => $subscription->public_id]);
-
-            return;
         }
-        $this->requests->start([$payer], RecoveryMethodRequestReason::LegacySubscriber, null);
     }
 }

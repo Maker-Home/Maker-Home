@@ -14,7 +14,6 @@ use App\Models\Ledger\Payment;
 use App\Models\LegacySubscriptions\HeldPayment;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\Memberships\Membership;
-use App\Models\Recovery\MethodRequest;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Memberships\MembershipFacts;
@@ -218,7 +217,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $path = '/api/v1/legacySubscriptions/'.$subscription->public_id.'/end';
         $days = $this->app->make(MembershipDays::class);
         $yesterday = MembershipTermDays::after($days->today(), -1);
-        $requests = $this->stored(MethodRequest::class)->where('person_id', $person->id)->count();
+        $steps = DB::table('notification_step_sends')->count();
 
         $this->callOperation('PUT', $path, ['endedOn' => $yesterday, 'note' => 'Seen canceled at the company.'], $member)->assertStatus(403);
         $this->callOperation('PUT', $path, ['endedOn' => MembershipTermDays::after($days->today(), 1), 'note' => 'Tomorrow.'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -229,7 +228,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
             ->assertJsonPath('status', 'ended')->assertJsonPath('canceledAtCompanyOn', $yesterday)->assertJsonPath('endNote', 'Seen canceled at the company.');
         $this->callOperation('PUT', $path, ['endedOn' => $days->today(), 'note' => 'Again.'], $as)->assertStatus(200)->assertJsonPath('endedAt', $ended->json('endedAt'))->assertJsonPath('canceledAtCompanyOn', $yesterday);
         $this->assertContains(['recent', 'endLegacySubscription'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
-        $this->assertSame($requests + 1, $this->stored(MethodRequest::class)->where('person_id', $person->id)->count(), 'The payer with no saved method is asked to save one, once.');
+        $this->assertSame($steps, DB::table('notification_step_sends')->count(), 'Nothing is sent at the end.');
         $this->callOperation('GET', '/api/v1/legacySubscriptions/'.$subscription->public_id, headers: $member)->assertStatus(200)->assertJsonPath('canceledAtCompanyOn', $yesterday)->assertJsonMissingPath('endNote');
     }
 

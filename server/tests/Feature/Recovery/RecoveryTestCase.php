@@ -16,7 +16,6 @@ use App\Http\Requests\Recovery\AddRecoveryCaseNoteRequest;
 use App\Http\Requests\Recovery\HoldRecoveryCaseRequest;
 use App\Http\Requests\Recovery\ListRecoveryCasesRequest;
 use App\Http\Requests\Recovery\ReadRecoveryCaseRequest;
-use App\Http\Requests\Recovery\StartMethodRequestsRequest;
 use App\Jobs\Notifications\SendDueSequenceSteps;
 use App\Jobs\Recovery\AnnounceRecoveryMoments;
 use App\Jobs\Recovery\RetryFailedCharges;
@@ -83,7 +82,7 @@ abstract class RecoveryTestCase extends PaymentsTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([StartMethodRequestsRequest::class, ReadRecoveryCaseRequest::class, ListRecoveryCasesRequest::class, AddRecoveryCaseNoteRequest::class, HoldRecoveryCaseRequest::class] as $formRequest) {
+        foreach ([ReadRecoveryCaseRequest::class, ListRecoveryCasesRequest::class, AddRecoveryCaseNoteRequest::class, HoldRecoveryCaseRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 

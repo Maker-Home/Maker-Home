@@ -22,7 +22,7 @@ use App\Services\Recovery\RecoveryReader;
 use Carbon\CarbonImmutable;
 
 /**
- * The cases of failed payments of the sample set (docs/design.md PAY-22, PAY-23, PAY-26, PAY-35, PAY-49),
+ * The cases of failed payments of the sample set (docs/design.md PAY-22, PAY-23, PAY-26, PAY-35),
  * so the payments board has rows to show and the queue Payments to recover has items, each at a step of
  * its own. The members in grace whose cases the admins follow pay without a saved card, and each case is
  * opened on the morning their unpaid term began, as the renewal that found nothing to charge opens it:
@@ -33,8 +33,7 @@ use Carbon\CarbonImmutable;
  *
  * A load makes what is not there: a membership with a case open on that morning keeps it, and the notes
  * and the hold are written only on a case this load opened, so a second load on the same day adds
- * nothing; a member brought back into grace by a later load has a new case for the new term. A person
- * asked already is not asked again.
+ * nothing; a member brought back into grace by a later load has a new case for the new term.
  */
 final readonly class RecoverySamples implements SampleChapter
 {

@@ -48,7 +48,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * - **Pending:** read a few times, a moment apart, and then a sentence and a link that checks again.
  * - **Succeeded, failed or dropped:** what came of it, in plain words, before the person moves on. A
  *   failure offers another try, which begins it again at its plugin. Once a checkout started from a pay
- *   link, or from a link that saves a card, has succeeded, the link's token is dropped, its one thing done.
+ *   link has succeeded, the link's token is dropped, its one thing done.
  * - **A checkout that charges nothing and saves a card:** each state says so in those words: nothing is
  *   charged, the card is being saved, it is saved, or nothing was saved.
  * - **A purchase's checkout, paid:** the browser goes straight back to the purchase's own page, which
@@ -137,7 +137,6 @@ final readonly class ShowCheckout
         return new Response($this->views->make('checkout.show', [
             'kept' => $kept,
             'signedIn' => $this->signedIn->isSignedIn(),
-            'fromSaveLink' => $kept->linkType === SinglePurposeLinkType::SaveMethod->value,
             'checkout' => $read instanceof CheckoutsCheckout ? $read : null,
             'readRefusal' => $read instanceof Refusal ? $this->refusals->forPerson($read, 'readCheckout') : null,
             'script' => $script instanceof CheckoutsScript ? $script : null,
@@ -153,8 +152,9 @@ final readonly class ShowCheckout
     }
 
     /**
-     * End the session of the link a checkout was started from, a pay link's or a link's that saves a card,
-     * once it has succeeded: the link's one thing is done. Where the API cannot end it now, the token is still forgotten here, and runs out by itself.
+     * End the session of the pay link a checkout was started from, once it has succeeded: the link's one
+     * thing is done. Where the API cannot end it now, the token is still forgotten here, and runs out by
+     * itself.
      *
      * @param  KeptCheckout  $kept  The checkout.
      */

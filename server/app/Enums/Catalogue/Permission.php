@@ -685,7 +685,7 @@ enum Permission: string
     // The recovery part.
 
     /**
-     * List the cases of failed payments and the requests to save a method.
+     * List the cases of failed payments.
      *
      * @see docs/design.md PAY-22
      */

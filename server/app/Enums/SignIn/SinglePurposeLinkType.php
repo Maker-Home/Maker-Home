@@ -32,9 +32,6 @@ enum SinglePurposeLinkType: string
     /** Proves the address a registration's confirmation was sent to (EVT-4). */
     case ConfirmRegistrationAddress = 'confirmRegistrationAddress';
 
-    /** Saves a payment method for the person one request to save a method asks, and never replaces one (PAY-49, D130, D227). */
-    case SaveMethod = 'saveMethod';
-
     /** Reads one place on an event's waitlist, leaves it, and takes a seat offered to it (EVT-31). */
     case WaitlistEntry = 'waitlistEntry';
 
@@ -53,7 +50,6 @@ enum SinglePurposeLinkType: string
             self::StopDonation => TokenScope::StopDonationLink,
             self::ManageRegistration => TokenScope::ManageRegistrationLink,
             self::ConfirmRegistrationAddress => TokenScope::ConfirmRegistrationAddressLink,
-            self::SaveMethod => TokenScope::SaveMethodLink,
             self::WaitlistEntry => TokenScope::WaitlistEntryLink,
             self::MembershipInvitation => TokenScope::MembershipInvitationLink,
         };
@@ -71,7 +67,6 @@ enum SinglePurposeLinkType: string
             self::StopDonation => SinglePurposeLinkSubject::RecurringItem,
             self::ManageRegistration,
             self::ConfirmRegistrationAddress => SinglePurposeLinkSubject::EventRegistration,
-            self::SaveMethod => SinglePurposeLinkSubject::MethodRequest,
             self::WaitlistEntry => SinglePurposeLinkSubject::EventWaitlistEntry,
             self::MembershipInvitation => SinglePurposeLinkSubject::MembershipInvitation,
         };

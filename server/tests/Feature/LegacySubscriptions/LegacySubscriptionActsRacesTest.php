@@ -11,7 +11,6 @@ use App\Enums\SignIn\SignInFactor;
 use App\Models\Ledger\Payment;
 use App\Models\LegacySubscriptions\HeldPayment;
 use App\Models\People\Person;
-use App\Models\Recovery\MethodRequest;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
 use App\Services\Memberships\MembershipDays;
 use Illuminate\Support\Facades\DB;
@@ -24,8 +23,7 @@ use Tests\Support\LegacySubscriptions\ConcurrentLegacySubscriptionActs;
  * An admin's acts on a legacy subscription sent beside others (docs/design.md PAY-55, PAY-56, INT-16): each
  * runs in a process of its own, released together from a gate, so they truly meet. One held payment
  * assigned twice at once is assigned once and recorded once, and the other is refused; an admin's end of a
- * subscription beside the payment company's own report of it ends it once, and its payer is asked once to
- * save a method.
+ * subscription beside the payment company's own report of it ends it once.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -58,7 +56,6 @@ final class LegacySubscriptionActsRacesTest extends LegacySubscriptionsTestCase
         $this->send($this->paymentReport('I-SUB-RACE-HANDEND', 'PAY-RACE-HANDEND', 2500, $email, $now->modify('-3 days')));
         $subscription = $this->subscription('I-SUB-RACE-HANDEND');
         [$admin] = $this->admin([Permission::MoneyLegacySubscriptionManage, Permission::MembersPersonView]);
-        $requests = $this->stored(MethodRequest::class)->where('person_id', $person->id)->count();
         $yesterday = MembershipTermDays::after($this->app->make(MembershipDays::class)->today(), -1);
 
         $answers = $this->runTogether([
@@ -68,7 +65,6 @@ final class LegacySubscriptionActsRacesTest extends LegacySubscriptionsTestCase
 
         $this->assertSame(['done', 'done'], $answers);
         $this->assertSame(LegacySubscriptionStatus::Ended, $this->subscription('I-SUB-RACE-HANDEND')->status());
-        $this->assertSame($requests + 1, $this->stored(MethodRequest::class)->where('person_id', $person->id)->count(), 'The payer is asked once to save a method.');
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'legacySubscription')->where('record_public_id', $subscription->public_id)->where('action', 'updated')->count(), 'It ends once.');
     }
 

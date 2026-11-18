@@ -5,8 +5,7 @@
  * charge, their invoices and payments, paying an invoice with the saved card or with a new one, the page
  * that says what came of a charge, and saving, replacing and removing the saved card. Every route passes
  * the sign-in door. Paying with a new card and saving a card go on to the checkout page under /checkout
- * (routes/web/checkout.php), which comes back here. The server's messages that ask a member to save a
- * card lead here, to /portal/payments.
+ * (routes/web/checkout.php), which comes back here.
  */
 
 declare(strict_types=1);
