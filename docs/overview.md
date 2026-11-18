@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 150 of 312. Partly built: 96. Not started: 66.
+In the whole section, built: 152 of 312. Partly built: 94. Not started: 66.
 
 ### Members and plans
 Built: 15 of 29.
@@ -236,16 +236,16 @@ Built: 10 of 25.
 | Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 | |
 
 ### Check-in, completion and no-shows
-Built: 0 of 15.
+Built: 1 of 15.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Teacher card on the instructor's phone, in the installed portal, reached from a Teaching entry in the member's menu that only an instructor sees: the instructor takes the roster by scanning each attendee's code, which is their ticket to the class. A member shows their badge, and a nonmember the pass from their confirmation, on their phone or printed on paper | Launch | Asked | POR-12, EVT-9, EVT-33 | Part: the server takes check-in by hand, the marks, completion and the submitting of attendance, for a class's instructors alone; the pages, and scanning a code, are not built |
+| Teacher card on the instructor's phone, in the installed portal, reached from a Teaching entry in the member's menu that only an instructor sees: the instructor takes the roster by scanning each attendee's code, which is their ticket to the class. A member shows their badge, and a nonmember the pass from their confirmation, on their phone or printed on paper | Launch | Asked | POR-12, EVT-9, EVT-33 | Part: the Teaching entry, the list of classes, the roster with check-in by hand, the marks, completion and Submit attendance are built; scanning a code, Start class and End class, the message to the class and the form of several certifications are not |
 | The teacher card answers every scan: checked in, already checked in, for another class or day, canceled, not registered, or not known | Launch | Useful | POR-12 | |
 | A check-in tablet at the room: hardware that an instructor points at their own class and leaves at the door. It shows no roster | Launch | Asked | ADM-7, HW-11, EVT-9 | |
-| Web page roster check-in | Launch | Asked | EVT-9 | Part: built on the server; no page yet |
-| The instructor marks who completed the class | Launch | Asked | EVT-10 | Part: built on the server; no page yet |
-| The instructor marks a person on the roster as a no-show, as late or as having left early | Launch | Asked | EVT-9, POR-12 | Part: built on the server, and the kit's roster row draws the three marks; no page yet |
+| Web page roster check-in | Launch | Asked | EVT-9 | Part: the instructor's roster is a web page on any computer; the admin's roster has no check-in yet |
+| The instructor marks who completed the class | Launch | Asked | EVT-10 | Part: built for an instructor, on their roster; where a course gives several certifications the instructor cannot yet say who earned which, and the admin's roster does not have it |
+| The instructor marks a person on the roster as a no-show, as late or as having left early | Launch | Asked | EVT-9, POR-12 | ✓ |
 | Attendance chased until handed in | Launch | Hand | EVT-24 | |
 | The no-show policy carried out: warning, rising fees, blocks | Launch | Hand | EVT-21 | |
 | Appeals | Launch | Hand | EVT-22 | |
@@ -271,7 +271,7 @@ Built: 1 of 7.
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
-Built: 13 of 22.
+Built: 14 of 22.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -286,7 +286,7 @@ Built: 13 of 22.
 | Events, registrations, class requests | Launch | WA | POR-8 | Part: the calendar and registrations; no class requests |
 | Profile, agreements, notification choices. A profile photo is chosen from a file or taken with the device's camera, a phone's or a webcam. A person opens and reads each agreement they signed, from their profile: the text of the version they signed, and when | Launch | Asked | POR-9, MEM-13 | ✓ |
 | Two photos of a person: one the hackerspace takes at orientation, which the person cannot delete and which admins and the person's instructors see, and one the person gives and may remove, which members see | Launch | Asked | MEM-13 | ✓ |
-| The roster shows each person's photo to the instructor, and a class's page shows its instructors' photos to a person signing up | Launch | Asked | POR-12, EVT-11 | Part: a class's page shows its instructors' photos; the roster's photos are given by the server and no page shows them yet |
+| The roster shows each person's photo to the instructor, and a class's page shows its instructors' photos to a person signing up | Launch | Asked | POR-12, EVT-11 | ✓ |
 | An instructor schedules a class of a course they teach, from the member's side of the site | Launch | Asked | EVT-11, POR-12 | |
 | An instructor asks for a class they teach to be moved or canceled, and an events admin approves or declines the request | Launch | Asked | EVT-11, QUE-3 | |
 | A person who is not signed in and opens something that is for members sees the two sides of the registration panel: the reasons to join on the left, and the sign-in on the right | Launch | Asked | POR-18, question 99 | Part: an event for members shows the sign-in side alone; the reasons to join are not built, and nothing else for members shows the panel |
