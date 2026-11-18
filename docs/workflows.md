@@ -410,7 +410,7 @@ Both ways are built, on the server and on the admin's payment page, and the queu
 **Needs:** PAY-14, PAY-15, PAY-69, REP-4.
 
 ### W-90 A member moves to another payment company
-**Who:** a member. **Starts when:** they choose a different way to pay on their Billing page in the portal. A link in a message takes them to that page, where they sign in (W-107).
+**Who:** a member. **Starts when:** they choose a different way to pay on their Billing page in the portal, signed in (W-107).
 1. The move replaces a saved method, so they reauthenticate (W-108).
 2. They pick the other payment company and enter a payment method in that company's own fields.
 3. In one step the new method becomes the one their renewals are charged to. The old method is removed at the old payment company.
@@ -428,13 +428,13 @@ This is built in part. A member replaces their saved method on their Billing pag
 **Who:** the treasurer, a system admin, and every member who pays by a saved method. **Starts when:** the board decides to use a different payment company.
 1. The new payment company's plugin is installed and tested (W-66). The old one is set to closing: it saves no new methods and goes on charging the members it already has.
 2. If the two companies will hand saved cards over between themselves, that is arranged, and each member's new reference is recorded. Those members do nothing.
-3. Everyone else is asked to save a method at the new payment company, by the same sequence of steps as a failed payment (W-6). The link in these messages takes the member to their Billing page in the portal, where they sign in (W-90).
-4. A list shows who has moved and who has not. After a set time the ones who have not are in an admin's queue to be contacted.
+3. The hackerspace asks everyone else, in person, to save a method at the new payment company (PAY-9). Each does it themselves on their Billing page in the portal, signed in (W-90).
+4. A list shows who has moved and who has not.
 5. Each member moves as in W-90, in one step when their new method is saved. Nobody is charged by both, and nobody loses access because the move is under way.
 6. When nobody is left at the old payment company, its plugin is set to history only, so refunds and disputes on past payments can still go through it. It is switched off once nothing can come back to it.
 
 **Ends with:** every member paying through the new payment company, with their memberships untouched.
-**Needs:** PAY-45 to PAY-51, INT-15, PAY-23, PAY-26.
+**Needs:** PAY-9, PAY-45 to PAY-51, INT-15.
 
 ### W-101 A legacy PayPal payment arrives
 **Who:** the system; the treasurer when something does not match. **Starts when:** PayPal takes a legacy subscriber's payment and sends its notification.
@@ -448,7 +448,7 @@ This is built in part. A member replaces their saved method on their Billing pag
 **Needs:** PAY-52 to PAY-58, INT-9, INT-16, QUE-3, OPS-13, SEC-26, SEC-28.
 
 ### W-102 A legacy PayPal subscriber moves to a saved card
-**Who:** a member who pays through a PayPal subscription. **Starts when:** they choose to, on their Billing page or from a request to save a method (PAY-49). Nothing moves them by itself, and no admin does.
+**Who:** a member who pays through a PayPal subscription. **Starts when:** they choose to, on their Billing page. Nothing moves them by itself, and no admin does.
 1. Their Billing page shows that they pay through PayPal, what they pay and when the next payment is expected. It shows the three steps of the move and where each stands, as the person's Billing tab does for an admin.
 2. First, they save a method: signed in, on their Billing page, in the payment company's fields, or by entering a card for anything they buy, a class, storage or a donation. No method was saved before, so no reauthentication is asked (PAY-9). Nothing is charged. The page then says that their dues can move to the saved method, and how.
 3. Second, they cancel the subscription at PayPal, by the steps and the address the page shows. Until PayPal reports the cancellation, the page says it is waiting for PayPal to confirm, the subscription goes on paying as before, and the member system does not bill the membership. PayPal's own report marks the step done, with its day (W-101). If the hackerspace's PayPal account is able to cancel a subscription itself, the page offers to do this step for the member (to confirm).
@@ -458,7 +458,7 @@ Where the move stands is worked out from the saved method and the subscription's
 
 **Ends with:** one way of paying, and it is the one the member system runs.
 **Goes wrong:** they save a method and never cancel at PayPal (they stay as they are, paying through PayPal with a method on file, and are never charged twice); a PayPal payment still arrives after the cancellation was reported (it is recorded as a credit and goes to the treasurer to refund or apply, never kept silently); the saved card fails on its first charge (W-6).
-**Needs:** PAY-9, PAY-49, PAY-56, PAY-59, PAY-46, PAY-47, MIG-14.
+**Needs:** PAY-9, PAY-56, PAY-59, PAY-46, PAY-47, MIG-14.
 
 ### W-103 A sale at the Square register reaches the ledger
 **Who:** the system; the treasurer reads the result. **Starts when:** someone buys something at the store, or gives a donation there.
@@ -1464,7 +1464,7 @@ Two parts of this exist from launch and are not Later. A member's own script has
 3. The comparison shows the counts and totals on both sides, and every record that could not be placed (MIG-3). It counts as memberships the records that the source has in force. The records that the source keeps switched off are a line of their own, and none of them may still stand good or in grace here. What the source says it gave back of its payments is one more line, against none here, since no refund is brought yet.
 4. Problems are fixed at the source or in the importer, and the run is repeated until the comparison is clean. Then it runs for real, and again on a schedule.
 5. A real account is too large to read in full in one run. So each run reads the contacts whole and the outlines of the invoices and payments whole, and reads in full only what is new here or changed at the source, the people whose membership is in force first. The first bring of an account takes several runs, and the comparison says how many documents are still to bring.
-6. Nothing is announced because a record was imported, and imported history is kept and never acted on (MIG-22, MIG-23). The import also keeps what the source says of each membership, whether it renews automatically among it. Nothing here acts on that: it is kept to name who is asked for a card and to hold the switch (W-78).
+6. Nothing is announced because a record was imported, and imported history is kept and never acted on (MIG-22, MIG-23). The import also keeps what the source says of each membership, whether it renews automatically among it. Nothing here acts on that: it is kept to name who gives a card and to hold the switch (W-78).
 7. What is not in Wild Apricot comes in by its own one-off import, each checked by the people who know it (MIG-9). Some of what Wild Apricot holds waits for the part that takes it: the member groups for certifications and for access, the access card numbers, the Meetup ids, the PayPal fields, the signatures, and the consent and directory choices. A group that is a role is never taken as a role. Events are mirrored once phase 3 has built the rest of them (MIG-6).
 
 Steps 2, 3 and 5 as they stand here, and what the import keeps of the source's word, are ruled from the check of the import against the real account. They are not yet built (MIG-2, MIG-3).
@@ -1512,31 +1512,31 @@ The inventory has been run, and its result is in the design (MIG-21). It changed
 ### W-78 Asking for a card, shadow billing, then switching in groups
 **Who:** the treasurer, the membership role and a system admin. **Starts when:** billing is built, the payment company is chosen and its plugin is in use.
 1. The list of the move shows every membership that Wild Apricot bills: how it renews there, the day it is paid through, and where it stands in the move. Who renews automatically comes from the import, which brings what Wild Apricot records on each member (W-71).
-2. For a full monthly cycle the member system works out each day what it would charge, charges nothing, and is compared with what Wild Apricot really charged. Every difference is explained. Members are asked for a card meanwhile.
-3. The first group, admins, is told what is coming and is then asked for a card. Asked: the payer of each membership that renews automatically, a household's payer once. Not asked: a payer who already holds a card here that can be charged, a member who pays by invoice, cash or check, and a legacy PayPal subscriber (W-104). Each gives a card by the link in the message (W-73).
+2. For a full monthly cycle the member system works out each day what it would charge, charges nothing, and is compared with what Wild Apricot really charged. Every difference is explained. Meanwhile the hackerspace asks members for a card, in person.
+3. The first group, admins, is told what is coming and is then asked for a card, in person. Who gives one: the payer of each membership that renews automatically, a household's payer for the household. None is needed from a payer who already holds a card here that can be charged, from a member who pays by invoice, cash or check, or from a legacy PayPal subscriber (W-104). Each saves a card on their Billing page, signed in (W-73).
 4. The group is told again before it is switched: the day, the card that will be charged, and what their statement will show.
 5. An admin switches each membership, one at a time, with a reauthentication (W-108). The member's record is refreshed from Wild Apricot first. The switch is refused while Wild Apricot still renews the membership automatically, so its renewal there is stopped first. It is refused as well while the payer has no card here that can be charged. The step writes the biller and the billing day, which is the day after the last day paid in Wild Apricot.
 6. The group's first charges are watched daily. Then a small group is asked and switched, then everyone else, each watched before the next. Members who pay by invoice, cash or check are switched as a group of their own, with no card. A renewal of theirs that is not paid is followed as a failed one is (W-6).
 7. A member who has saved no card stays billed by Wild Apricot, which goes on charging the card that it holds, until the last group (W-74).
 8. From its switch, a membership is kept in step in Wild Apricot for as long as Wild Apricot is still used: in force there at no charge while it stands good or in grace here, and not in force otherwise. In production the member system writes this there itself, every hour, and a development site never writes. What is out of step is an item of the "Wild Apricot out of step" queue, and the membership role works by hand whatever a write could not do (MIG-42).
 
-The request for a card and its link are built. The list of the move and the switch are not built yet, and neither are the queue of step 8 and the writing. Who is asked, the switch and the list are proposed (MIG-5, MIG-14, MIG-16).
+Saving a card on the Billing page is built. The list of the move and the switch are not built yet, and neither are the queue of step 8 and the writing. The switch and the list are proposed (MIG-14, MIG-16).
 
 **Ends with:** every membership billed by exactly one system at every moment.
 **Goes wrong:** a member is charged twice or not at all (flagged the same day and put right; that membership can be handed back to Wild Apricot, W-86); Wild Apricot takes a payment for a membership that is already switched (it is listed the same day and given back through AffiniPay's plugin, W-15); the member system is asked to charge a membership Wild Apricot still bills (it refuses); a member gives no card (W-73); a schedule at a payment company stands behind a renewal (it is canceled in the switch; none was found behind the one renewal read so far, which is to confirm for every member, question 43).
-**Needs:** MIG-2, MIG-5, MIG-14 to MIG-17, MIG-19, MIG-20, MIG-26, MIG-27, MIG-28, MIG-29, MIG-42, PAY-14, PAY-22, PAY-49, PAY-51, QUE-3, SEC-59. **Open:** questions 43 and 95.
+**Needs:** MIG-2, MIG-5, MIG-14 to MIG-17, MIG-19, MIG-20, MIG-26, MIG-27, MIG-28, MIG-29, MIG-42, PAY-9, PAY-14, PAY-22, PAY-51, QUE-3, SEC-59. **Open:** questions 43 and 95.
 
 ### W-73 A member gives a card again
 **Who:** a member who renews by card, and the membership role. **Starts when:** their group is asked (W-78).
-1. The member gets a message: their card cannot be moved from Wild Apricot, nothing is charged now, and their dues, their renewal day and their access card do not change. It comes by the same sequence of steps as a failed payment (W-6). It carries a link that opens the page for saving a card directly, with no sign-in, and that does that one thing (PAY-49).
-2. The page shows nothing of their billing. On one press it shows the payment company's fields, or leads to the payment company's page, and they save a card there. No method was saved before, so no reauthentication is asked (PAY-9). The page says that the card is saved and that nothing was charged, and a message tells them that a card was saved.
-3. Until they do, their membership stays billed by Wild Apricot, which goes on charging the card that it holds. Meanwhile they are an item of the "Payments to recover" queue, and the membership role follows through.
+1. The hackerspace tells the member, and asks them in person: their card cannot be moved from Wild Apricot, they save it once more, nothing is charged when they do, and their dues, their renewal day and their access card do not change (MIG-19, PAY-9).
+2. The member signs in, opens their Billing page and saves a card there, in the payment company's fields or on the payment company's page. No method was saved before, so no reauthentication is asked (PAY-9). The page says that the card is saved and that nothing was charged.
+3. Until they do, their membership stays billed by Wild Apricot, which goes on charging the card that it holds.
 4. A member who has still saved no card when the last group is switched is told, and is switched with no card (W-74). Their next renewal raises an invoice and opens a case, and the card they enter from its link pays the term and becomes the saved one (W-6).
 
-The request, its sequence, its link and the link's page are built. No admin screen sends the requests yet.
+Saving a card on the Billing page is built.
 
-**Goes wrong:** someone else holds the message (they can put a card on that member's record, which is accepted: the page shows nothing of the member's billing, and the member is told when a card is saved); the link has run out (the member saves a card on their Billing page, signed in); card after card is tried through one link (the tries are counted against the link, W-69).
-**Needs:** MIG-5, MIG-7, MIG-19, PAY-8, PAY-9, PAY-20, PAY-23, PAY-24, PAY-26, PAY-49, SEC-12, SEC-32, QUE-3.
+**Goes wrong:** the member cannot sign in (they set a password first, W-72); the member saves no card (step 4).
+**Needs:** MIG-4, MIG-5, MIG-7, MIG-19, PAY-8, PAY-9, PAY-20, PAY-24.
 
 ### W-74 The last group, and the end of billing in Wild Apricot
 1. A last import of memberships runs and its comparison is clean (W-71). The import goes on for what is still in Wild Apricot, such as events.

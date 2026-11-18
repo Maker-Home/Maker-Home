@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 149 of 312. Partly built: 98. Not started: 65.
+In the whole section, built: 149 of 312. Partly built: 97. Not started: 66.
 
 ### Members and plans
 Built: 15 of 29.
@@ -94,7 +94,7 @@ Built: 5 of 9.
 | A service that opens a door | Next | Useful | SVC-9 | |
 
 ### Payments
-Built: 14 of 26.
+Built: 13 of 26.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -103,7 +103,7 @@ Built: 14 of 26.
 | One checkout page for every payment with a card that is not saved: the payment company's own card fields, and its own button where it has one, as PayPal has, then the wait for the charge and what came of it | Launch | Useful | PAY-2, PAY-16 | ✓ |
 | A purchase: what a person buys before an invoice or a record of them exists, a seat at a class or a membership. Nothing of the person is made until it is paid, and a form that is filled in and left leaves nothing of a person behind | Launch | Safe | PAY-24, PAY-16 | ✓ |
 | A legacy PayPal subscription is recorded and never run. PayPal runs it as the member set it up, and the member system never charges it, retries it or changes its amount: it records each payment PayPal reports against the right member, in place of the legacy program | Launch | Asked | PAY-52 to PAY-58, PAY-60 | Part: every report is acted on, and an admin lists, reads, makes, links and ends a subscription and assigns a held payment through the API; no page shows a subscription |
-| A legacy PayPal subscriber moves to a saved card in three steps that their Billing page tracks: save a card (for anything they buy), cancel at PayPal, which PayPal's own notice confirms, then dues renew on the card. Never charged twice | Launch | Asked | PAY-59 | Part: the request to save a card, the hold, the end reported by the payment company or recorded by an admin, and the three steps read through the API; the member's Billing page does not show them yet |
+| A legacy PayPal subscriber moves to a saved card in three steps that their Billing page tracks: save a card (for anything they buy), cancel at PayPal, which PayPal's own notice confirms, then dues renew on the card. Never charged twice | Launch | Asked | PAY-59 | Part: the hold, the end reported by the payment company or recorded by an admin, and the three steps read through the API; the member's Billing page does not show them yet |
 | Sales at the Square register read into the one ledger; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 | Part: Square's plugin reads the register's payments; nothing writes them to the ledger |
 | Sales tax worked out by the member system from a table the treasurer keeps: untaxed until switched on, shown as its own amount, with a report for the return | Launch | Asked | PAY-65 to PAY-72 | Part: the server, the treasurer's screen for the table and the tax report on the server; no screen for the report |
 | Append-only ledger of invoices, payments, refunds, credits. The database itself refuses a change to a row, but for the move that a merge of two records makes | Launch | WA | PAY-5 | ✓ |
@@ -113,7 +113,7 @@ Built: 14 of 26.
 | Updating payment and details in the portal, or with a new card from the link in a failed-payment message | Launch | Asked | PAY-36, PAY-9 | ✓ |
 | For every new payer the member system owns the schedule: it decides when a renewal is due and tells the payment company to charge the saved method. No schedule is ever made at a payment company | Launch | Asked | PAY-6, PAY-7 | ✓ |
 | A member moved from one payment company to another with the membership untouched | Launch | Asked | PAY-45 to PAY-47 | ✓ |
-| The whole hackerspace moved to a new payment company, with a list of who has moved | Launch | Asked | PAY-49, INT-15 | ✓ |
+| The whole hackerspace moved to a new payment company, with a list of who has moved. Each member saves a method at the new company themselves, asked in person | Launch | Asked | PAY-49, INT-15 | Part: a plugin set to closing saves no new method and goes on charging the methods it keeps, and the API lists people by their saved method; no page shows who has moved |
 | Refunds, outside payments, one-off charges. Money given back outside the system is recorded by hand | Launch | WA | PAY-10, PAY-12, PAY-19 | ✓ |
 | A payment received for something that cannot be given is refunded at once to the method that paid. Only where no refund can be made does it wait in the treasurer's queue until it is refunded, whole or in part, or released as credit that the payer can spend | Launch | Asked | PAY-24 | Part: the treasurer's queue, with the refund or release of what waits there; the refund at once is not built, so every such payment waits for the treasurer |
 | A term of dues that was given back is not charged again: its renewal is held until an admin lets it go on | Launch | Safe | PAY-10, PAY-7 | ✓ |
@@ -435,7 +435,7 @@ Built: 10 of 11.
 | Every integration key, a hardware's included, shows when it last called, and going quiet is announced | Launch | Safe | INT-14, ACC-10 | ✓ |
 
 ### Leaving Wild Apricot
-Built: 10 of 26.
+Built: 11 of 26.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -455,11 +455,11 @@ Built: 10 of 26.
 | Members told, and admins shown, before each stage | Launch | Safe | MIG-31 | |
 | A written result accepted by two people at the end of each stage | Launch | Safe | MIG-20 | |
 | Opt-outs and consent to texts brought across before the first blast | Launch | Safe | MSG-11 | |
-| Each member gives a card again, once, by a link that needs no sign-in | Launch | Asked | MIG-5 | Part: the request, the link and its page; no admin screen sends the requests |
+| Each member gives a card again, once: they save it themselves, signed in, in the portal, and the hackerspace asks them in person. Nobody is sent a request to save a card | Launch | Asked | MIG-5, PAY-9 | ✓ |
 | A payment that Wild Apricot took is refunded from MakerHome, through AffiniPay, once one such refund is proven | Launch | Asked | PAY-10, MIG-11, D276 | Part: built; no such refund has been proven at AffiniPay yet |
 | One biller per membership, so nobody is charged twice | Launch | Safe | MIG-14 | Part: each membership records who bills it; the switch is not built |
 | Shadow billing compared with Wild Apricot before any switch | Launch | Safe | MIG-15 | ✓ |
-| Members asked for a card, then switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 | Part: members are asked for a card; the switch in groups is not built |
+| Members asked in person for a card, then switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 | |
 | A person brought over from Wild Apricot signs in with the email address on their record there. They set a password by the ordinary "forgot password" link, which is sent to that address. A person whose address is dead or shared is given a sign-in at the door, after a photo ID check | Launch | Asked | MIG-4, MEM-21, D283 | ✓ |
 | Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named and confirmed, and is checked against the live subscriptions at PayPal, and the small program that keeps them current in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 | Part: the import brings each subscriber's id and PayPal address as their legacy subscription; the count against PayPal's own list and the switch are not built |
 | Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added. In production MakerHome writes these three changes to Wild Apricot itself, every hour, with a key used for nothing else, and what it could not write is a queue for the membership role. A development site never writes there | Launch | Asked | MIG-26, MIG-42 | |
@@ -518,7 +518,7 @@ The full plan is `migrationPlan.md`. Whether the move goes in its stages or in o
 - Each membership is billed by one system at a time, so nobody can be charged twice.
 - Before any member is switched, MakerHome spends at least a month working out what it would charge, charging nothing, and is compared with what Wild Apricot really charged.
 - Billing moves first. Members are switched in groups, the admins first, and each group is watched.
-- Each member who renews by card is asked to give a card again, and stays billed by Wild Apricot until they do. Nothing is charged when they give it.
+- Each member who renews by card is asked in person to give a card again, saves it themselves in the portal, and stays billed by Wild Apricot until they do. Nothing is charged when they give it.
 - AffiniPay, which Wild Apricot charges through today, is kept only to refund what Wild Apricot charged. Payments from here on are taken through PayPal, for now, and Square's plugin is kept for history (D277, D294).
 - While classes and members-only pages are still in Wild Apricot, or the doors still follow it, a member already billed by MakerHome is kept active there at no charge. One who stops paying is ended there the same day, so their access card stops working, because the card system follows Wild Apricot. In production MakerHome writes these changes to Wild Apricot itself, and a development site never does (MIG-42).
 - Existing members need to do nothing new to keep getting in. Their access cards go on working.
@@ -527,7 +527,7 @@ The full plan is `migrationPlan.md`. Whether the move goes in its stages or in o
 
 What could go wrong, and the answer to each:
 
-- **Members do not give a card again.** Each is asked by the same messages as for a failed payment, with a link that needs no sign-in, and the membership role follows up. Until a member gives one, Wild Apricot goes on charging the card that it holds. A member who has given none when the last group moves is switched with no card, and their next renewal is recovered as a failed payment is.
+- **Members do not give a card again.** Each is asked in person, and the membership role asks again. Until a member gives one, Wild Apricot goes on charging the card that it holds. A member who has given none when the last group moves is switched with no card, and their next renewal is recovered as a failed payment is.
 - **A member is charged twice, or not at all, during the switch.** One system bills each membership, the month of comparison comes first, and the first groups are small.
 - **A stage goes badly.** Until the very end, a membership can be handed back to Wild Apricot.
 - **Everything depends on one server in the building.** It has a battery, it is backed up every night, and restoring from a backup is tested. Whether a copy of the backup is kept away from the building depends on how the backup folder is set up.
@@ -570,7 +570,7 @@ The hackerspace uses nearly every feature of Wild Apricot, so every row below ha
 | Wild Apricot does | What happens to it |
 |---|---|
 | Contact and member database | Replaced: MEM-1 |
-| Membership levels and automatic renewals | Replaced: MEM-3, PAY-6. Wild Apricot records on each member whether they renew automatically, and the import brings that, to name who is asked for a card (MIG-5) |
+| Membership levels and automatic renewals | Replaced: MEM-3, PAY-6. Wild Apricot records on each member whether they renew automatically, and the import brings that, to name who gives a card (MIG-5) |
 | Family bundles | Replaced: MEM-2. A bundle becomes a household on a family plan, and its coordinator the payer (MIG-2) |
 | Online join form and onboarding paperwork | Replaced: MEM-4, section 7.1 |
 | Card payments and saved cards | Replaced: section 8. Wild Apricot starts each renewal itself, from a card that it holds. That card is not taken over: each member who renews by card gives a card again, once (MIG-5, section 16.1) |
