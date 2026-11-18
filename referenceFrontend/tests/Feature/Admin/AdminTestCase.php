@@ -47,6 +47,8 @@ abstract class AdminTestCase extends TestCase
         foreach ([self::ME, self::OTHER, self::THIRD] as $personId) {
             $this->api->always('GET', '/api/v1/people/'.$personId.'/orientationPhoto', 404, self::refusal('notFound', 'There is no such photo.'));
         }
+        // Every person keeps saved views of what they may open, so a list or a report reads them.
+        $this->api->always('GET', '/api/v1/savedViews', 200, self::page([]));
         $this->app->instance(ApiTransport::class, $this->api);
     }
 

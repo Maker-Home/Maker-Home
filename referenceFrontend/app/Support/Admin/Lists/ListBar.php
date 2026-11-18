@@ -11,8 +11,8 @@ namespace App\Support\Admin\Lists;
  * filter with the rest, and Apply; then Clear all while anything is set. Nothing set in the form is sent
  * until Apply. Views lists the built-in views, then the person's own saved views and those others share
  * in one list by name, then Save view while the open view is the person's own, and Save as new view.
- * Clear all clears every filter and the search, and keeps the order. Each part is left out where the person is not shown its field; a control they lack the permission for
- * is drawn disabled.
+ * Clear all clears every filter and the search, and keeps the order. Each part is left out where the
+ * person is not shown its field. Every person who may open the list keeps views of it.
  */
 final readonly class ListBar
 {
@@ -25,7 +25,6 @@ final readonly class ListBar
      * @param  ?string  $openView  The saved view's id or the built-in view's key the address names (`view`), which the form carries on; null for none.
      * @param  ?string  $saveView  Where Save view sends the address's filters and order, while the open view is the person's own; null otherwise.
      * @param  ?string  $saveAsNew  The form that saves the address's filters and order as a new view; null where the list has no report.
-     * @param  bool  $mayKeepViews  Whether the person may keep saved views; their controls are drawn disabled where not.
      * @param  ?BarExport  $export  Export of the list's report, for the page's header; null where the list has none.
      * @param  ?BarPill  $sort  The Sort pill; null where the person is shown no order.
      * @param  list<BarPill>  $pills  The pills of the form: those shown from the start, and the others that are set.
@@ -44,7 +43,6 @@ final readonly class ListBar
         public ?string $openView,
         public ?string $saveView,
         public ?string $saveAsNew,
-        public bool $mayKeepViews,
         public ?BarExport $export,
         public ?BarPill $sort,
         public array $pills,

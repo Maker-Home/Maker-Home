@@ -5,18 +5,16 @@
     filters as the report's parameters by their names (`filters`), and the list's own address, its path
     alone (`list`). The pages and forms it leads to are the Reports screens' own.
 
-    For a person who keeps views: Saved views, which opens their views of the report in a modal, each a
-    link that opens the list with its filters; and Save view, whose form keeps the filters shown now and
-    comes back to the list. For a person who may run reports: Export (<x-admin.list-export>).
+    Saved views, which opens the person's views of the report in a modal, each a link that opens the list
+    with its filters; and Save view, whose form keeps the filters shown now and comes back to the list.
+    Every person who may open the list keeps views of it. For a person who may run reports: Export
+    (<x-admin.list-export>).
 --}}
 @props(['report', 'filters' => [], 'list'])
-@inject('access', 'App\Services\Admin\CurrentPerson')
 @php
     $given = array_filter($filters, static fn (?string $value): bool => $value !== null && $value !== '');
     $listField = \App\Http\Controllers\Admin\Reports\ListViews::LIST;
 @endphp
-@if ($access->holds(\App\ApiClient\PermissionKey::ReportsSavedViewOwn))
-    <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.index', ['reportKey' => $report, $listField => $list]) }}" data-mh-modal data-testid="savedViews">Saved views</a>
-    <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.create', ['reportKey' => $report, ...($given === [] ? [] : ['parameters' => $given]), $listField => $list]) }}" data-mh-modal data-testid="saveView">Save view</a>
-@endif
+<a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.index', ['reportKey' => $report, $listField => $list]) }}" data-mh-modal data-testid="savedViews">Saved views</a>
+<a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.create', ['reportKey' => $report, ...($given === [] ? [] : ['parameters' => $given]), $listField => $list]) }}" data-mh-modal data-testid="saveView">Save view</a>
 <x-admin.list-export :report="$report" :parameters="$given" :list="$list" />

@@ -167,7 +167,7 @@ final class PeopleListBarTest extends AdminTestCase
 
     public function test_an_address_the_reader_mends_is_answered_with_a_redirect_to_the_address_as_mended_before_anything_is_read(): void
     {
-        $this->holding(...self::SEES_ALL, ...[PermissionKey::ReportsSavedViewOwn]);
+        $this->holding(...self::SEES_ALL);
 
         $this->get('/admin/people?search=ada&standing=lapsed&hasSignIn=&sort=&typo=1')->assertStatus(303)->assertRedirect(self::LIST.'?search=ada&standing=lapsed');
         $this->get('/admin/people?hasSignIn=no&view=')->assertStatus(303)->assertRedirect(self::LIST.'?hasSignIn=no');
@@ -189,7 +189,7 @@ final class PeopleListBarTest extends AdminTestCase
 
         $bare = (string) $this->get('/admin/people')->assertOk()->getContent();
 
-        foreach (['data-testid="listSearch"', 'data-testid="sort"', 'data-testid="pill-', 'data-testid="addFilter"', 'mh-bar__choice" href'] as $part) {
+        foreach (['data-testid="listSearch"', 'data-testid="sort"', 'data-testid="pill-', 'data-testid="addFilter"', '>No sign-in</a>'] as $part) {
             $this->assertStringNotContainsString($part, $bare);
         }
     }

@@ -20,8 +20,6 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
 {
     private const string RUN = 'reports.report.run';
 
-    private const string VIEWS = 'reports.savedView.own';
-
     private const string PERSONAL = 'reports.personalData.export';
 
     /** The organization's time zone in these tests, so a day and a moment differ. */
@@ -117,7 +115,7 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
 
     public function test_the_invoices_header_offers_saved_views_save_view_and_export_with_the_filters_as_the_report_takes_them(): void
     {
-        $this->signInHolding(['money.invoice.list', self::RUN, self::VIEWS], self::ZONE);
+        $this->signInHolding(['money.invoice.list', self::RUN], self::ZONE);
         $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
         $day = self::today();
 
@@ -138,7 +136,7 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
 
     public function test_the_payments_and_audit_trail_headers_carry_their_reports_and_the_filters_each_takes(): void
     {
-        $this->signInHolding(['money.payment.list', 'system.audit.view', self::RUN, self::VIEWS], self::ZONE);
+        $this->signInHolding(['money.payment.list', 'system.audit.view', self::RUN], self::ZONE);
         $this->api->answer('GET', '/api/v1/payments', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
         $typed = self::today().'T08:00';
@@ -155,7 +153,7 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
         $this->assertStringContainsString('<input type="hidden" name="parameters[type]" value="sensitiveRead">', $audit);
     }
 
-    public function test_a_list_offers_no_views_to_who_keeps_none_and_no_export_to_who_may_not_run_reports(): void
+    public function test_a_list_offers_its_saved_views_to_everyone_who_opens_it_and_no_export_to_who_may_not_run_reports(): void
     {
         $this->signInHolding(['money.invoice.list']);
         $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
@@ -163,12 +161,12 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
         $page = $this->get('/admin/invoices');
 
         self::assertAdminPage($page);
-        $page->assertDontSee('data-testid="savedViews"', false)->assertDontSee('data-testid="saveView"', false)->assertDontSee('data-testid="exportForm"', false);
+        $page->assertSee('data-testid="savedViews"', false)->assertSee('data-testid="saveView"', false)->assertDontSee('data-testid="exportForm"', false);
     }
 
     public function test_a_view_chosen_on_a_list_is_read_by_its_reports_key_and_opens_the_list_with_its_filters(): void
     {
-        $this->signInHolding(['money.invoice.list', self::VIEWS], self::ZONE);
+        $this->signInHolding(['money.invoice.list'], self::ZONE);
         $day = self::today();
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine', 'invoiceList', ['state' => 'open', 'overdue' => 'true', 'raisedFrom' => self::dayBegins($day)])]));
 
@@ -181,7 +179,7 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
 
     public function test_a_view_that_is_not_one_of_the_callers_is_not_found_on_the_list(): void
     {
-        $this->signInHolding(['money.payment.list', self::VIEWS]);
+        $this->signInHolding(['money.payment.list']);
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine', 'paymentList', [])]));
 
         $this->get('/admin/payments?savedViewId='.A::id('someoneElses'))->assertNotFound()->assertSee('This saved view was not found.');
@@ -191,7 +189,7 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
 
     public function test_the_saved_views_of_a_list_each_open_the_list(): void
     {
-        $this->signInHolding([self::VIEWS]);
+        $this->signInHolding([]);
         $this->api->answer('GET', '/api/v1/reports/invoiceList', 200, self::invoiceReport());
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine', 'invoiceList', ['state' => 'open'])]));
 
@@ -205,7 +203,7 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
 
     public function test_an_address_off_the_admin_pages_is_never_a_list_to_go_back_to(): void
     {
-        $this->signInHolding([self::VIEWS]);
+        $this->signInHolding([]);
         $this->api->answer('GET', '/api/v1/reports/invoiceList', 200, self::invoiceReport());
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine', 'invoiceList', [])]));
 
@@ -217,7 +215,7 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
 
     public function test_saving_a_view_from_a_list_keeps_its_filters_and_comes_back_to_the_list_opened_with_it(): void
     {
-        $this->signInHolding(['money.invoice.list', self::VIEWS]);
+        $this->signInHolding(['money.invoice.list']);
         $this->api->answer('GET', '/api/v1/reports/invoiceList', 200, self::invoiceReport());
 
         $form = $this->get('/admin/reports/invoiceList/savedViews/new?'.http_build_query(['parameters' => ['state' => 'open'], 'list' => '/admin/invoices']));

@@ -57,6 +57,8 @@ abstract class AdminScreenTestCase extends TestCase
         $this->sessionId = A::id('thisBrowser');
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::ownRecord($this->personId));
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
+        // Every person keeps saved views of what they may open, so a list or a report reads them.
+        $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
     }
 

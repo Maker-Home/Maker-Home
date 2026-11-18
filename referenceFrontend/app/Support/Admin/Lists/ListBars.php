@@ -17,7 +17,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * reader kept it (docs/design.md ADM-1, SEC-10). A filter, an order or a built-in view on a field the person
  * is not shown, by the permissions the contract names for it, is left out; the API still refuses it. For
  * a list with a report, Views also lists the person's own saved views of it and those other people share,
- * as `listSavedViews` answers them to a person who may keep views, each read through the list's reader,
+ * as `listSavedViews` answers them to every person who may open the list, each read through the list's reader,
  * in one list by name. The open view is the saved view the address names by its id (`view`), where it is
  * one the person is listed; otherwise the view whose query equals the address's, the page left out: a
  * built-in view first, then one of the person's own, then a shared one. It is never stored. Every pill's
@@ -64,8 +64,7 @@ final readonly class ListBars
      */
     public function bar(ListDeclaration $list, ListQuery $query, ?string $view = null): ListBar
     {
-        $mayKeepViews = $this->access->holds(PermissionKey::ReportsSavedViewOwn);
-        $saved = $this->saved($list, $mayKeepViews);
+        $saved = $this->saved($list);
         $named = null;
         foreach ($saved as $one) {
             $named = $one->id === $view ? $one : $named;
@@ -148,7 +147,6 @@ final readonly class ListBars
             $hint[ListDeclaration::VIEW] ?? null,
             $openOwn === null ? null : $this->urls->route('admin.listViews.update', ['savedViewId' => $openOwn->id]),
             $list->report === null ? null : $this->urls->route('admin.listViews.create', [ListAddress::FIELD => $here]),
-            $mayKeepViews,
             $list->report === null ? null : new BarExport($list->report, $list->reportParameters($query), $query->get(ListDeclaration::SORT), $this->urls->route($list->routeName, [], false)),
             $this->sortPill($list, $query),
             $pills,
@@ -311,15 +309,15 @@ final readonly class ListBars
 
     /**
      * The saved views of the list's report the person is listed: their own and those others share, by
-     * name. None where the list has no report, the person may not keep views, or the API refuses.
+     * name. Every person who may open the list keeps views of it. None where the list has no report, or
+     * the API refuses.
      *
      * @param  ListDeclaration  $list  The list.
-     * @param  bool  $mayKeepViews  Whether the person may keep saved views.
      * @return list<SavedView>
      */
-    private function saved(ListDeclaration $list, bool $mayKeepViews): array
+    private function saved(ListDeclaration $list): array
     {
-        if ($list->report === null || ! $mayKeepViews) {
+        if ($list->report === null) {
             return [];
         }
         $views = $this->savedViews->of($list->report, mine: false);

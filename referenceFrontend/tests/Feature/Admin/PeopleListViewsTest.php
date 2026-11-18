@@ -34,7 +34,7 @@ final class PeopleListViewsTest extends AdminTestCase
     private const array KEEPS_VIEWS = [
         PermissionKey::MembersPersonList, PermissionKey::MembersPersonView, PermissionKey::MembersMembershipView,
         PermissionKey::MembersPlanView, PermissionKey::MoneyPaymentMethodView,
-        PermissionKey::ReportsSavedViewOwn, PermissionKey::ReportsReportRun,
+        PermissionKey::ReportsReportRun,
     ];
 
     public function test_the_views_menu_lists_the_built_in_views_then_every_saved_view_in_one_list_by_name(): void
@@ -276,18 +276,31 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->assertSame(['sort' => '-createdAt', 'parameters' => ['search' => 'ada', 'suspended' => 'true']], $this->api->callsTo('POST', '/api/v1/reports/peopleList/runs')[0]['body']);
     }
 
-    public function test_save_as_new_view_and_export_are_drawn_disabled_without_their_permission(): void
+    public function test_export_is_drawn_disabled_without_its_permission(): void
     {
         $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView, PermissionKey::MembersMembershipView);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
 
         $page = (string) $this->get('/admin/people')->assertOk()->getContent();
 
-        $views = self::views($page);
-        $this->assertStringContainsString('<button type="button" class="mh-bar__choice btn btn-link" disabled title="'.ListBars::NO_PERMISSION.'" data-testid="saveAsNewView">Save as new view…<span class="visually-hidden">, '.ListBars::NO_PERMISSION.'</span></button>', $views);
         $this->assertStringContainsString('disabled title="'.ListBars::NO_PERMISSION.'" data-testid="exportForm">Export', $page);
         $this->assertStringNotContainsString('action="http://localhost/admin/reports/peopleList/export"', $page);
-        $this->assertSame([], $this->api->callsTo('GET', self::VIEWS), 'A person who keeps no views is listed none.');
+    }
+
+    public function test_an_admin_whose_role_gives_what_it_gives_keeps_views_of_the_list(): void
+    {
+        $byRole = array_values(array_filter(PermissionKey::cases(), static fn (PermissionKey $permission): bool => $permission !== PermissionKey::ReportsSavedViewOwn));
+        $this->holding(...$byRole);
+        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
+        $this->api->always('GET', self::VIEWS, 200, self::page([self::savedView(self::MINE, 'Mine', ['standing' => 'lapsed'], null, true)]));
+
+        $views = self::views((string) $this->get('/admin/people')->assertOk()->getContent());
+
+        $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="[^"]+" data-mh-modal data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $views, 'No role gives keeping one\'s own views, and every person keeps them.');
+        $this->assertStringContainsString('>Mine</a>', $views);
+        $this->assertStringContainsString('>Unshare</button>', $views);
+        $this->assertStringNotContainsString('disabled', $views);
     }
 
     public function test_with_script_off_each_view_is_a_link_and_each_of_its_controls_a_form_of_its_own_outside_the_bars_form(): void

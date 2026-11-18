@@ -2,7 +2,7 @@
     A report's page (App\Http\Controllers\Admin\Reports\ShowReport, REP-1, REP-2, REP-3, REP-8, REP-9,
     ADM-1), drawn from what the report says of itself, for every report of the catalogue alike.
 
-    The header leads with the actions: for a person who keeps views ($keepsViews), Saved views, which opens
+    The header leads with the actions: Saved views, which opens
     the list of their views of it in a modal, and Save view, whose form keeps the group and the parameters
     shown now; with a view open ($view), Update view and Delete view; and Export, for a run that is done,
     whole, and that the person may export ($mayExport). A run cut short says to narrow it instead.
@@ -52,16 +52,14 @@
     <x-page-header :title="$report->name" :back="route('admin.reports.index')" back-label="Reports">
         {{ $report->description }}
         <x-slot:actions>
-            @if ($keepsViews)
-                <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.index', ['reportKey' => $report->key]) }}" data-mh-modal data-testid="savedViews">Saved views</a>
-                <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.create', ['reportKey' => $report->key, ...$viewQuery]) }}" data-mh-modal data-testid="saveView">Save view</a>
-                @if ($view !== null)
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.edit', ['reportKey' => $report->key, 'savedViewId' => $view->id, ...$viewQuery]) }}" data-mh-modal data-testid="updateView">Update view</a>
-                    <x-confirm-action id="removeView" testid="removeView" label="Delete view" title="Delete this view?" confirm="Delete it" method="delete"
-                                      :action="route('admin.reports.views.remove', ['reportKey' => $report->key, 'savedViewId' => $view->id])">
-                        <p class="mb-0">The view "{{ $view->name }}" is deleted. A schedule made from it goes on sending what it copied when it was made.</p>
-                    </x-confirm-action>
-                @endif
+            <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.index', ['reportKey' => $report->key]) }}" data-mh-modal data-testid="savedViews">Saved views</a>
+            <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.create', ['reportKey' => $report->key, ...$viewQuery]) }}" data-mh-modal data-testid="saveView">Save view</a>
+            @if ($view !== null)
+                <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.edit', ['reportKey' => $report->key, 'savedViewId' => $view->id, ...$viewQuery]) }}" data-mh-modal data-testid="updateView">Update view</a>
+                <x-confirm-action id="removeView" testid="removeView" label="Delete view" title="Delete this view?" confirm="Delete it" method="delete"
+                                  :action="route('admin.reports.views.remove', ['reportKey' => $report->key, 'savedViewId' => $view->id])">
+                    <p class="mb-0">The view "{{ $view->name }}" is deleted. A schedule made from it goes on sending what it copied when it was made.</p>
+                </x-confirm-action>
             @endif
             @if ($result !== null && ! $result->truncated && $mayExport)
                 <form method="post" action="{{ route('admin.reports.runs.export', ['reportKey' => $report->key, 'reportRunId' => $run->id]) }}" data-testid="exportForm">

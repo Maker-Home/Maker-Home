@@ -23,8 +23,8 @@ use Illuminate\Http\Response;
  * A report's page (docs/design.md REP-1, REP-2, REP-3, REP-8, REP-9, ADM-1): `GET /admin/reports/{reportKey}`,
  * and the same page for one of the caller's saved views of it (`/savedViews/{savedViewId}`), for a run of
  * it (`/runs/{reportRunId}`), and for a run asked from a view. It reads the report (`readReport`), with
- * its definitions, its parameters and its columns; the caller's saved views of it, for a person who keeps
- * views (`listSavedViews`); and the run the address names (`readReportRun`). The form is filled from that
+ * its definitions, its parameters and its columns; the caller's saved views of it (`listSavedViews`),
+ * which every person who may open the report keeps; and the run the address names (`readReportRun`). The form is filled from that
  * run, or from the view, or left empty. A run still being worked is read again by the page, as a pending
  * charge is; a run cut short cannot be exported. A run of another report is shown at its own report's
  * address.
@@ -66,8 +66,7 @@ final readonly class ShowReport
         if ($report instanceof Refusal) {
             return $this->answers->refusedPage($report, 'readReport', 'Report');
         }
-        $keepsViews = $this->access->holds(PermissionKey::ReportsSavedViewOwn);
-        $views = $keepsViews ? $this->views->of($reportKey) : [];
+        $views = $this->views->of($reportKey);
         if ($views instanceof Refusal) {
             return $this->answers->refusedPage($views, 'listSavedViews', $report->name);
         }
@@ -94,7 +93,6 @@ final readonly class ShowReport
         return new Response($this->pages->make('admin.reports.show', [
             'report' => $report,
             'forADay' => $forADay,
-            'keepsViews' => $keepsViews,
             'views' => $views,
             'view' => $view,
             'run' => $run,

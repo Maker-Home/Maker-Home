@@ -68,17 +68,13 @@ final readonly class ScheduleChoices
     }
 
     /**
-     * The caller's own saved views of some reports, by id, each report's read by its key; none for a
-     * person who keeps no views.
+     * The caller's own saved views of some reports, by id, each report's read by its key.
      *
      * @param  list<string>  $reportKeys  The reports whose views are named or offered.
      * @return array<string, SavedView>|ShownRefusal
      */
     public function views(array $reportKeys): array|ShownRefusal
     {
-        if (! $this->access->holds(PermissionKey::ReportsSavedViewOwn)) {
-            return [];
-        }
         $views = $this->views->ofEach($reportKeys);
         if (! is_array($views)) {
             return $this->refusals->forPerson($views, 'listSavedViews');

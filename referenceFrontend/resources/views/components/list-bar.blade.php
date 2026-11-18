@@ -23,16 +23,15 @@
     one press each, and "×", behind the kit's confirm box (<x-confirm-action>). Another person's reads
     "Shared by" and their name, in the muted style, or "Shared" where the API does not name them. At the
     foot: Save view, which saves the address's filters and order into the open view, while it is the
-    person's own; then Save as new view…, a form's own page that opens in a modal. With script each saves
-    what the bar's form holds now, applied or not; with script off, the address as last applied. Each is drawn disabled
-    for a person who may not keep views. Every menu is a <details> element, so it opens with script off;
+    person's own; then Save as new view…, a form's own page that opens in a modal. Every person who may
+    open the list keeps views of it. With script each saves what the bar's form holds now, applied or not;
+    with script off, the address as last applied. Every menu is a <details> element, so it opens with script off;
     assets/menu.js closes an open menu on Escape or a press elsewhere. On a phone the pills fold under
     "Filters", a link to their own id, which the stylesheet shows as the address's target; while a filter
     is set they are drawn open. `label` names the list, for the search field and the form.
 --}}
 @props(['bar', 'label'])
 @php
-    $noPermission = \App\Support\Admin\Lists\ListBars::NO_PERMISSION;
     $from = \App\Support\Admin\Lists\ListAddress::FIELD;
     $form = 'listBarForm';
 @endphp
@@ -82,11 +81,7 @@
                                 <button type="submit" class="mh-bar__choice btn btn-link">Save view</button>
                             </form>
                         @endif
-                        @if ($bar->mayKeepViews)
-                            <a class="mh-bar__choice" href="{{ $bar->saveAsNew }}" data-mh-modal data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>
-                        @else
-                            <button type="button" class="mh-bar__choice btn btn-link" disabled title="{{ $noPermission }}" data-testid="saveAsNewView">Save as new view…<span class="visually-hidden">, {{ $noPermission }}</span></button>
-                        @endif
+                        <a class="mh-bar__choice" href="{{ $bar->saveAsNew }}" data-mh-modal data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>
                     @endif
                 </div>
             </details>
