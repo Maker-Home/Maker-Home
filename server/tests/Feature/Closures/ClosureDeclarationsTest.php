@@ -70,8 +70,10 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $headers = [...$as, 'Idempotency-Key' => 'closure-'.$this->unknownId()->value];
         $before = $this->stored(Closure::class)->count();
 
-        $first = $this->declareClosure($this->closureBody([[$event, 'cancel']]), $headers)->assertStatus(201);
-        $second = $this->declareClosure($this->closureBody([[$event, 'cancel']]), $headers)->assertStatus(201);
+        // One body, sent twice: a body built again a second later would be another body under the same key.
+        $body = $this->closureBody([[$event, 'cancel']]);
+        $first = $this->declareClosure($body, $headers)->assertStatus(201);
+        $second = $this->declareClosure($body, $headers)->assertStatus(201);
 
         $this->assertSame($first->json('id'), $second->json('id'));
         $this->assertSame($before + 1, $this->stored(Closure::class)->count());

@@ -64,16 +64,16 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
         $this->travelBack();
     }
 
-    public function test_an_approved_request_that_drops_a_meeting_removes_its_entries(): void
+    public function test_an_instructors_own_move_that_drops_a_meeting_removes_its_entries(): void
     {
         [$event, $teacher, $first, $second] = $this->pressedOnTheFirst();
         [, $asTeacher] = $this->signedIn(person: $teacher);
         $asked = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/changeRequests', ['type' => 'move', 'reason' => 'One evening is enough.', 'meetings' => [
             ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at), 'endsAt' => self::iso($second->ends_at)],
         ]], $asTeacher)->assertStatus(201);
-        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView]);
 
-        $this->callOperation('POST', '/api/v1/eventChangeRequests/'.$asked->json('id').'/approval', [], $admin)->assertStatus(200);
+        // Nobody is signed up for the class, so the move is made at once, by what an approval calls (EVT-11).
+        $asked->assertJsonPath('automatic', true);
 
         $this->assertNull($this->stored(EventMeeting::class)->whereKey($first->id)->first());
         $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $first->id)->count());
