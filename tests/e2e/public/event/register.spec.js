@@ -1,7 +1,7 @@
 // A member registers for an event from its panel and cancels (docs/design.md EVT-3, EVT-7, EVT-12, POR-8),
 // on the events the memberRegisterScreens fixture makes: a free class, a priced class that asks the
-// waiver, which is signed on its own page and never by a tick, and a full one. Each is done at 360
-// pixels and on a wide screen, and with script off, where the panel is the box at the top of the event's
+// waiver, which is signed on its own page and never by a tick, and a full one, whose waiting list a member
+// joins and leaves at 360 pixels (EVT-31). The rest is done at 360 pixels and on a wide screen, and with script off, where the panel is the box at the top of the event's
 // own page and the "are you sure" box opens in place. Each
 // flow is proven twice: by the panel as it is drawn again, and by the member's page of registrations,
 // which reads the server.
@@ -118,16 +118,36 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await cancelFromPanel(page, 'Your seat is released, and everything you paid is refunded to your card.');
             await expect(page.getByTestId('eventDone')).toContainText('$160.00 is refunded to your card.');
         });
-
-        test('a full class says so in the server\'s words and offers no button', async ({ page, request }) => {
-            const { events } = await makeAndSignIn(page, request);
-            await openPage(page, pathOf(events.fullClass));
-
-            await expect(page.getByTestId('eventMissing')).toBeVisible();
-            await expect(page.getByTestId('eventRegisterMember').getByRole('button')).toHaveCount(0);
-        });
     });
 }
+
+test.describe('at 360 pixels, a full class', () => {
+    test.use({ viewport: { width: NARROWEST, height: 900 } });
+
+    test('a member joins its waiting list, sees their place on the panel and on their page, and leaves', async ({ page, request }) => {
+        const { events } = await makeAndSignIn(page, request);
+        await openPage(page, pathOf(events.fullClass));
+        const side = page.getByTestId('eventRegisterMember');
+
+        await expect(side.getByTestId('eventWaitlistPlace')).toHaveText('This class is full.');
+        await checkAccessibility(page);
+        await checkNoSidewaysScroll(page);
+        await side.getByRole('button', { name: 'Join the waiting list' }).click();
+
+        await expect(side.getByTestId('eventWaitlistPlace')).toHaveText('You are 1st on the waiting list.');
+        await expect(page.getByTestId('eventWaitlist')).toBeVisible();
+        await checkAccessibility(page);
+        await checkNoSidewaysScroll(page);
+        await openPage(page, '/portal/registrations');
+        await expect(page.getByTestId('waitlistPlace')).toHaveText('You are 1st on the waiting list.');
+        await checkNoSidewaysScroll(page);
+
+        await openPage(page, pathOf(events.fullClass));
+        await side.getByText('Leave the waiting list', { exact: true }).click();
+        await page.getByRole('button', { name: 'Leave the waiting list' }).click();
+        await expect(page.getByTestId('eventRegisterMember').getByRole('button', { name: 'Join the waiting list' })).toBeVisible();
+    });
+});
 
 test.describe('with script off', () => {
     test.use({ javaScriptEnabled: false, viewport: { width: NARROWEST, height: 900 } });

@@ -34,6 +34,10 @@ use App\Support\Api\ShownRefusal;
  * - {@see UNFULFILLED}: it was paid and what it bought could not be given: the server's words, and "Done".
  * - {@see UNKNOWN}: the seats held could not be read just now: the server's words, and a link that
  *   checks again.
+ * - {@see WAITLIST}: the event's waiting list is open (docs/design.md EVT-31): "This class is full." where
+ *   its seats stand full, the email address typed twice, as registering asks it, which the place's
+ *   messages go to, and "Join the waiting list"; nothing is paid to join. Once joined, the side says so
+ *   once, since the server gives a visitor no place in line.
  */
 final readonly class NonmemberSide
 {
@@ -54,6 +58,9 @@ final readonly class NonmemberSide
 
     /** The seats held could not be read just now. */
     public const string UNKNOWN = 'unknown';
+
+    /** The event's waiting list is open, and the side joins it. */
+    public const string WAITLIST = 'waitlist';
 
     /** The side's title (D214: never "guest"). */
     public const string TITLE = 'Not a member? Register here';
@@ -147,7 +154,7 @@ final readonly class NonmemberSide
      * @param  string  $closing  The closing line, from the event's terms; empty where there are none.
      * @param  ?ShownRefusal  $refusal  The server's refusal of the last press, drawn on the side.
      * @param  ?string  $done  What the last press did, drawn on the side.
-     * @param  ?string  $notice  One sentence above the form: the hold ran out; null for none.
+     * @param  ?string  $notice  One sentence above the form: the hold ran out, or that the event is full; null for none.
      * @param  string  $key  The idempotency key of the side's main form.
      * @param  bool  $asksDateOfBirth  Whether the form asks the buyer's date of birth whoever comes.
      * @param  bool  $takesChildren  Whether children may come, so the form offers to add one.

@@ -74,6 +74,7 @@ final class HoldsScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([self::hold('held', 3, false), self::hold('paying', 1, true)]));
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));
     }
 
     /**

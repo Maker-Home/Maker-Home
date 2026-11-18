@@ -1,0 +1,314 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\PublicEvents;
+
+use App\Http\Controllers\Public\Events\EventPanel;
+use App\Http\Controllers\Public\Events\HeldPurchases;
+use App\Http\Controllers\Public\Events\WaitlistWords;
+use Carbon\CarbonImmutable;
+use Dom\HTMLDocument;
+use Tests\Feature\Portal\PortalTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
+
+/**
+ * An event's waiting list on its panel (docs/design.md EVT-6, EVT-31, W-43), drawn from what the server
+ * answers: for a member who may join a full class, one waiting, one offered a seat, one waiting where
+ * everyone is told and a seat is open, one not waiting there, and one the server keeps out for another
+ * reason; for a visitor, the email address the place's messages go to. Joining, leaving and taking the
+ * seat, each with its call and back to the event, and a refusal drawn in the server's words.
+ */
+final class WaitlistTest extends PortalTestCase
+{
+    /** A purchase's secret, as the server shows it once. */
+    private const string SECRET = 'aWaitlistPurchaseSecretOfAtLeastOneHundredTwentyEight';
+
+    /** The event's id. */
+    private string $eventId;
+
+    /** The place's id. */
+    private string $entryId;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->eventId = A::id('event');
+        $this->entryId = A::id('entry');
+    }
+
+    public function test_a_member_who_may_join_a_full_class_reads_that_it_is_full_and_joins_without_paying(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(self::full(), self::yours(false, 'eventFull', 'This event is full.'));
+
+        $side = $this->side();
+
+        $this->assertInOrder($side, ['This class is full.', 'action="http://localhost/events/'.$this->eventId.'/waitlistEntries"', 'name="idempotencyKey"', '>'.WaitlistWords::JOIN.'</button>']);
+        $this->assertStringNotContainsString('This event is full.', $side, 'The panel says it once, as the class it is.');
+        $this->assertStringNotContainsString(WaitlistWords::LEAVE, $side);
+    }
+
+    public function test_a_member_waiting_reads_their_place_how_a_seat_is_given_out_and_may_leave(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(self::full(), [...self::yours(false, 'eventFull', 'This event is full.'), 'waitlistEntry' => $this->entry('waiting', 2)]);
+
+        $page = (string) $this->get($this->path())->assertOk()->getContent();
+        $side = self::part($page, 'eventRegisterMember');
+
+        $this->assertStringContainsString(EventPanel::WAITLIST_IN_TURN, self::part($page, 'eventWaitlist'));
+        $this->assertInOrder($side, ['You are 2nd on the waiting list.', 'btn-outline-secondary', WaitlistWords::LEAVE, 'name="_method" value="DELETE"']);
+        $this->assertStringContainsString('action="http://localhost/events/'.$this->eventId.'/waitlistEntries/'.$this->entryId.'"', $side);
+        $this->assertStringNotContainsString(WaitlistWords::JOIN, $side);
+        $this->assertStringNotContainsString(WaitlistWords::TAKE, $side);
+    }
+
+    public function test_a_member_offered_a_seat_reads_until_when_and_may_take_it_or_leave(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(self::full(), [...self::yours(false, 'eventFull', 'This event is full.'), 'waitlistEntry' => $this->entry('offered', 1, CarbonImmutable::now('UTC')->addMinutes(30))]);
+
+        $page = (string) $this->get($this->path())->assertOk()->getContent();
+        $side = self::part($page, 'eventRegisterMember');
+
+        $this->assertInOrder($side, ['A seat is offered to you until ', 'action="http://localhost/events/'.$this->eventId.'/waitlistEntries/'.$this->entryId.'/purchases"', '>'.WaitlistWords::TAKE.'</button>', WaitlistWords::LEAVE]);
+        $this->assertStringNotContainsString('data-testid="eventWaitlist"', $page, 'The side says it; the line of how a seat is given out is not drawn.');
+    }
+
+    public function test_where_everyone_is_told_a_member_waiting_reads_that_the_seat_is_open_and_registers_as_usual(): void
+    {
+        $this->signInAsMember();
+        $until = CarbonImmutable::now('UTC')->addMinutes(20)->format(C::MOMENT);
+        $this->scriptEvent(['waitlistMode' => 'everyone', 'seats' => ['limit' => 8, 'left' => 1, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => $until]],
+            [...self::yours(true), 'waitlistEntry' => $this->entry('waiting', 3)]);
+
+        $side = $this->side();
+
+        $this->assertInOrder($side, [WaitlistWords::OPEN, 'action="http://localhost/events/'.$this->eventId.'/registrations"', '>Register</button>', WaitlistWords::LEAVE]);
+    }
+
+    public function test_where_everyone_is_told_a_member_not_waiting_reads_that_the_seat_is_for_the_waiting_list(): void
+    {
+        $this->signInAsMember();
+        $until = CarbonImmutable::now('UTC')->addMinutes(20)->format(C::MOMENT);
+        $this->scriptEvent(['waitlistMode' => 'everyone', 'seats' => ['limit' => 8, 'left' => 1, 'standing' => 'few', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => $until]],
+            self::yours(false, 'eventFull', 'A seat is open for the waiting list until 3:30 pm.'));
+
+        $page = (string) $this->get($this->path())->assertOk()->getContent();
+        $side = self::part($page, 'eventRegisterMember');
+
+        $this->assertStringContainsString('A seat is open for the waiting list until ', self::part($page, 'eventWaitlist'));
+        $this->assertStringNotContainsString('is full.', $side);
+        $this->assertStringNotContainsString('>Register</button>', $side);
+        $this->assertStringContainsString('>'.WaitlistWords::JOIN.'</button>', $side);
+    }
+
+    public function test_a_member_the_server_keeps_out_for_another_reason_reads_it_and_has_no_button(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(self::full(), self::yours(false, 'certificationRequired', 'This class needs the laser certification first.'));
+
+        $side = $this->side();
+
+        $this->assertStringContainsString('This class needs the laser certification first.', $side);
+        $this->assertStringNotContainsString('<button', $side);
+    }
+
+    public function test_a_visitor_types_the_email_address_twice_and_joins_and_the_side_says_so(): void
+    {
+        $this->scriptEvent(self::full(), null);
+        $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterNonmember');
+        $this->assertInOrder($side, ['This class is full.', 'action="http://localhost/events/'.$this->eventId.'/waitlistEntries"', 'name="email"', 'name="emailConfirmation"', '>'.WaitlistWords::JOIN.'</button>']);
+        $this->assertStringNotContainsString('name="name"', $side, 'Nothing is asked but the address.');
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'waiting']);
+
+        $this->post($this->path().'/waitlistEntries', ['idempotencyKey' => str_repeat('a', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertRedirect('http://localhost'.$this->path());
+
+        $call = $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries')[0];
+        $this->assertSame(['email' => 'visitor@example.org'], $call['body']);
+        $this->assertSame(str_repeat('a', 32), $call['headers']['Idempotency-Key'] ?? null);
+        $this->scriptEvent(self::full(), null);
+        $this->assertStringContainsString(WaitlistWords::JOINED, self::part((string) $this->get($this->path())->getContent(), 'eventRegisterNonmember'));
+    }
+
+    public function test_a_member_joins_sending_nothing_and_comes_back_to_the_event(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, $this->entry('waiting', 1));
+
+        $this->post($this->path().'/waitlistEntries', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect('http://localhost'.$this->path());
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries')[0]['body']);
+    }
+
+    public function test_a_refused_join_is_drawn_on_the_panel_in_the_servers_words(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 409, A::refusal('eventNotFull', 'Seats are still left at this event. Register in place of waiting.'));
+
+        $this->post($this->path().'/waitlistEntries', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect('http://localhost'.$this->path());
+
+        $this->scriptEvent(self::full(), self::yours(false, 'eventFull', 'This event is full.'));
+        $this->assertStringContainsString('Seats are still left at this event. Register in place of waiting.', $this->side());
+    }
+
+    public function test_leaving_ends_the_place_and_comes_back_to_the_event(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, $this->entry('left', null));
+
+        $this->delete($this->path().'/waitlistEntries/'.$this->entryId)->assertRedirect('http://localhost'.$this->path());
+
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId));
+    }
+
+    public function test_taking_a_free_seat_opens_its_purchase_completes_it_and_comes_back_registered(): void
+    {
+        $this->signInAsMember();
+        $purchaseId = A::id('purchase');
+        $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId), 'secret' => self::SECRET]);
+        $this->api->answer('POST', '/api/v1/purchases/'.$purchaseId.'/completion', 200, self::purchase($purchaseId, $this->eventId, ['state' => 'completed', 'completedAt' => A::MOMENT]));
+
+        $this->post($this->path().'/waitlistEntries/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect('http://localhost'.$this->path());
+
+        $accept = $this->api->callsTo('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases')[0];
+        $this->assertSame([], $accept['body'], 'The person is on record: nothing typed is sent.');
+        $this->assertSame(str_repeat('d', 32), $accept['headers']['Idempotency-Key'] ?? null);
+        $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$purchaseId.'/completion')[0]['body']);
+        $this->assertSame($purchaseId, $this->app->make(HeldPurchases::class)->find($this->eventId)['purchaseId'] ?? null, 'Kept, as a seat held for another card is.');
+    }
+
+    /**
+     * The member's side as the event's page draws it.
+     */
+    private function side(): string
+    {
+        return self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
+    }
+
+    /**
+     * Script readEvent's answer: a free class one meeting away in a week, with these fields.
+     *
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @param  ?array<string, mixed>  $yours  What it is to the caller; null for a visitor.
+     */
+    private function scriptEvent(array $fields, ?array $yours): void
+    {
+        $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
+        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
+            'priceFor' => $yours === null ? 'nonmember' : 'member',
+            'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
+            'waitlistMode' => 'inTurn',
+            'yours' => $yours,
+            ...$fields,
+        ]));
+    }
+
+    /**
+     * The seats of a full event whose waiting list is open.
+     *
+     * @return array<string, mixed>
+     */
+    private static function full(): array
+    {
+        return ['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]];
+    }
+
+    /**
+     * What the event is to the caller, as the server answers it.
+     *
+     * @param  bool  $may  Whether they may register.
+     * @param  ?string  $code  What is missing; null for nothing.
+     * @param  string  $words  Its words.
+     * @return array<string, mixed>
+     */
+    private static function yours(bool $may, ?string $code = null, string $words = ''): array
+    {
+        return [
+            'registrationId' => null, 'registrationState' => null, 'mayRegister' => $may,
+            'missing' => $code === null ? null : ['code' => $code, 'words' => $words], 'toSign' => null,
+            'paymentUnderWay' => false, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
+        ];
+    }
+
+    /**
+     * The person's place, as the server answers it to them.
+     *
+     * @param  string  $state  Where it stands.
+     * @param  ?int  $position  Its place in line; null for one ended.
+     * @param  ?\DateTimeImmutable  $offerEnds  Until when a seat is offered; null for none.
+     * @return array<string, mixed>
+     */
+    private function entry(string $state, ?int $position, ?\DateTimeImmutable $offerEnds = null): array
+    {
+        return array_filter([
+            'id' => $this->entryId, 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => $state,
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'position' => $position,
+            'offerExpiresAt' => $offerEnds?->format(C::MOMENT), 'offerShared' => $offerEnds === null ? null : false,
+            'createdAt' => A::MOMENT, 'endedAt' => $state === 'left' ? A::MOMENT : null,
+        ], static fn (mixed $value): bool => $value !== null);
+    }
+
+    /**
+     * A purchase of one free seat, as the server answers it.
+     *
+     * @param  string  $purchaseId  Its id.
+     * @param  string  $eventId  Its event.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function purchase(string $purchaseId, string $eventId, array $fields = []): array
+    {
+        $money = C::money(0);
+
+        return [
+            'id' => $purchaseId, 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT),
+            'subject' => ['type' => 'event', 'id' => $eventId, 'name' => 'Sample class'], 'quantity' => 1,
+            'price' => ['lines' => [], 'beforeTax' => $money, 'tax' => $money, 'total' => $money],
+            'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null,
+            'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null, ...$fields,
+        ];
+    }
+
+    /**
+     * The event's page's path.
+     */
+    private function path(): string
+    {
+        return '/events/'.$this->eventId;
+    }
+
+    /**
+     * Assert that the parts are in the page in this order.
+     *
+     * @param  string  $html  The page or a part of it.
+     * @param  list<string>  $parts  The parts, in order.
+     */
+    private function assertInOrder(string $html, array $parts): void
+    {
+        $at = 0;
+        foreach ($parts as $part) {
+            $found = strpos($html, $part, $at);
+            $this->assertNotFalse($found, 'In order: '.$part);
+            $at = $found + strlen($part);
+        }
+    }
+
+    /**
+     * The element whose id or test id is given, as the page draws it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $id  The element's id.
+     */
+    private static function part(string $html, string $id): string
+    {
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $element = $document->getElementById($id) ?? $document->querySelector('[data-testid="'.$id.'"]');
+        self::assertNotNull($element, 'The page draws '.$id.'.');
+
+        return $document->saveHtml($element);
+    }
+}

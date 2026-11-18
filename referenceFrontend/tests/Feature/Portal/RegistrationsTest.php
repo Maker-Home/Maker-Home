@@ -22,6 +22,16 @@ use Tests\Support\CalendarAnswers as C;
  */
 final class RegistrationsTest extends PortalTestCase
 {
+    /**
+     * The person stands on no waiting list, unless a test says otherwise.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
+    }
+
     public function test_the_page_lists_what_is_coming_with_a_cancel_box_that_says_what_is_given_back_then_the_past_and_canceled(): void
     {
         $this->signInAsMember();

@@ -205,7 +205,7 @@ final readonly class StartEventPurchase
      *
      * @param  string  $typed  The address as typed.
      */
-    private static function comparable(string $typed): string
+    public static function comparable(string $typed): string
     {
         $typed = trim($typed);
         $at = strrpos($typed, '@');

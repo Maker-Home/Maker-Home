@@ -10,7 +10,8 @@
     "No-show" (App\Support\Portal\AttendanceWords). Each registration says what it rests on and what
     depends on it (portal.registrations.onItsWay, from each row as the server lists it), and a cancel box whose registration
     others rest on warns that it cancels them too ($later, by id: portal.registrations.cancelLater).
-    $cancelKey is the idempotency key each cancel box carries. Then the card "Your calendar"
+    $cancelKey is the idempotency key each cancel box carries. Between the two, where the person stands on a
+    waiting list, the part "Waiting lists" (portal.registrations.waitlists). Then the card "Your calendar"
     (portal.registrations.calendarFeed), with $madeAddress where an address was just made.
 --}}
 @use('App\Http\Controllers\Public\Events\Guests')
@@ -73,6 +74,8 @@
             </ul>
         @endif
     </x-card>
+
+    @include('portal.registrations.waitlists')
 
     <x-card title="Past and canceled" id="earlierTitle" testid="earlierRegistrations" flush>
         @if ($earlierRefused !== null)

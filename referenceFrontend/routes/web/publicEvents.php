@@ -6,8 +6,9 @@
  * for a person signed in. An address whose last part cannot be an event's id is no page at all. Beside
  * it, open to a visitor, the nonmember's side: the press that holds their seats, paying for them, finishing or
  * letting the seats go, letting them go to correct the email address typed, forgetting a registration made, and the page of its own that signs an agreement the held seats ask, for the person or their
- * child. Behind the sign-in door, the member's two forms: registering, and canceling a registration; a
- * member signs the waiver on a page of its own (routes/web/portalAgreements.php).
+ * child. Open to a visitor and to a person signed in, joining a full event's waiting list. Behind the
+ * sign-in door, the member's forms: registering, canceling a registration, leaving the waiting list and
+ * taking the seat it offers; a member signs the waiver on a page of its own (routes/web/portalAgreements.php).
  */
 
 declare(strict_types=1);
@@ -16,6 +17,8 @@ use App\Http\Controllers\Public\Events\CancelFromPanel;
 use App\Http\Controllers\Public\Events\ChangeEventPurchaseAddress;
 use App\Http\Controllers\Public\Events\FinishEventPurchase;
 use App\Http\Controllers\Public\Events\FinishWithEventPurchase;
+use App\Http\Controllers\Public\Events\JoinEventWaitlist;
+use App\Http\Controllers\Public\Events\LeaveEventWaitlist;
 use App\Http\Controllers\Public\Events\LetSeatsGo;
 use App\Http\Controllers\Public\Events\PayForEventPurchase;
 use App\Http\Controllers\Public\Events\RegisterForEvent;
@@ -23,12 +26,15 @@ use App\Http\Controllers\Public\Events\ShowEvent;
 use App\Http\Controllers\Public\Events\ShowPurchaseAgreement;
 use App\Http\Controllers\Public\Events\SignPurchaseAgreement;
 use App\Http\Controllers\Public\Events\StartEventPurchase;
+use App\Http\Controllers\Public\Events\TakeWaitlistSeat;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
 $id = '[A-Za-z0-9]{22,64}';
 
 Route::get('/events/{eventId}', ShowEvent::class)->where('eventId', $id)->name('events.event');
+
+Route::post('/events/{eventId}/waitlistEntries', JoinEventWaitlist::class)->where('eventId', $id)->name('events.joinWaitlist');
 
 Route::post('/events/{eventId}/purchases', StartEventPurchase::class)->where('eventId', $id)->name('events.purchase');
 Route::prefix('/events/{eventId}/purchases/{purchaseId}')->where(['eventId' => $id, 'purchaseId' => $id])->group(function (): void {
@@ -47,4 +53,8 @@ Route::middleware(RequireSignIn::ALIAS)->group(function () use ($id): void {
     Route::post('/events/{eventId}/registrations', RegisterForEvent::class)->where('eventId', $id)->name('events.register');
     Route::post('/events/{eventId}/registrations/{eventRegistrationId}/cancellation', CancelFromPanel::class)
         ->where(['eventId' => $id, 'eventRegistrationId' => $id])->name('events.cancelRegistration');
+    Route::delete('/events/{eventId}/waitlistEntries/{eventWaitlistEntryId}', LeaveEventWaitlist::class)
+        ->where(['eventId' => $id, 'eventWaitlistEntryId' => $id])->name('events.leaveWaitlist');
+    Route::post('/events/{eventId}/waitlistEntries/{eventWaitlistEntryId}/purchases', TakeWaitlistSeat::class)
+        ->where(['eventId' => $id, 'eventWaitlistEntryId' => $id])->name('events.takeWaitlistSeat');
 });

@@ -19,6 +19,12 @@
     - the charge of the last press still being settled: that it is taking longer than usual and nothing
       needs paying again, with a link that checks again, which assets/checkAgain.js presses by itself
       after a few seconds; with script off the link is pressed by hand;
+    - the event full with its waiting list open to them: "This class is full." where its seats stand full,
+      and "Join the waiting list" (public/events/waitlistButtons.blade.php);
+    - on its waiting list: their place in line, or the seat offered and until when with "Take the seat",
+      which goes on as registering does, and the quiet "Leave the waiting list" behind an "are you sure"
+      box; where everyone waiting is told and a seat is open to them, that the first to sign up has it
+      above the form that registers, and "Leave the waiting list" under it;
     - otherwise one sentence: what is missing in the server's words, or that it cannot be told now; and no button. The wait covers the payment of a seat held for another card
       too, while the checkout's charge is settled.
 
@@ -43,6 +49,9 @@
     @endif
     @if ($side->refusal !== null)
         <div data-testid="eventRefused"><x-refusal :refusal="$side->refusal" /></div>
+    @endif
+    @if ($side->registers() && $side->waitlistWords !== null)
+        <p data-testid="eventWaitlistPlace">{{ $side->waitlistWords }}</p>
     @endif
     @if ($side->registers())
         <form method="post" action="{{ route('events.register', ['eventId' => $event->id]) }}" data-testid="eventRegisterForm">
@@ -80,6 +89,14 @@
                 <p class="mh-register__after" data-testid="eventTerms">{{ $side->closing }}</p>
             </div>
         </form>
+        @if ($side->waitlistEntryId !== null)
+            @include('public.events.waitlistButtons', ['eventId' => $event->id, 'entryId' => $side->waitlistEntryId, 'offered' => false, 'key' => $side->key, 'join' => false])
+        @endif
+    @elseif (in_array($side->state, [MemberSide::JOIN, MemberSide::WAITLISTED], true))
+        @if ($side->waitlistWords !== null)
+            <p data-testid="eventWaitlistPlace">{{ $side->waitlistWords }}</p>
+        @endif
+        @include('public.events.waitlistButtons', ['eventId' => $event->id, 'entryId' => $side->waitlistEntryId, 'offered' => $side->offered, 'key' => $side->key, 'join' => $side->state === MemberSide::JOIN])
     @elseif ($side->registered())
         @if ($side->registeredLine !== null)
             <p data-testid="eventRegisteredWhen">{{ $side->registeredLine }}</p>

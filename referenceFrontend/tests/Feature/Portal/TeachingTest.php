@@ -32,6 +32,7 @@ final class TeachingTest extends PortalTestCase
         parent::setUp();
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
     }
 
     /**

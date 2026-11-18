@@ -22,7 +22,9 @@
     - the payment still going through, or the seats that cannot be read now: so, with a link that checks
       again, which assets/checkAgain.js presses by itself after a few seconds;
     - registered: so, what the email holds, and "Register someone else";
-    - paid and not given: the server's words, and "Done".
+    - paid and not given: the server's words, and "Done";
+    - the event's waiting list open: "This class is full." where its seats stand full, the email address
+      typed twice, "Email" and "Confirm email", and "Join the waiting list"; once joined, the side says so.
 
     The refusal of the last press is drawn at the top of the side in the server's words, and what the
     last press did above it. $event is readEvent's answer, $panel its words, $faults what the last press
@@ -32,18 +34,29 @@
 @use('App\Http\Controllers\Public\Events\StartEventPurchase')
 @use('App\Http\Controllers\Public\Events\MemberSide')
 @use('App\Support\Admin\IdempotencyKeys')
-<x-register.side id="eventNonmemberTitle" :title="$side->title()" :line="match ($side->state) { NonmemberSide::FORM => NonmemberSide::LINE, NonmemberSide::HELD => $side->heldUntil, default => null }"
-                 :price="$side->state === NonmemberSide::HELD ? $side->total : ($side->state === NonmemberSide::FORM ? $panel->nonmemberPrice : null)" level="2">
+<x-register.side id="eventNonmemberTitle" :title="$side->title()" :line="match ($side->state) { NonmemberSide::FORM, NonmemberSide::WAITLIST => NonmemberSide::LINE, NonmemberSide::HELD => $side->heldUntil, default => null }"
+                 :price="$side->state === NonmemberSide::HELD ? $side->total : (in_array($side->state, [NonmemberSide::FORM, NonmemberSide::WAITLIST], true) ? $panel->nonmemberPrice : null)" level="2">
     @if ($side->done !== null)
         <div class="alert alert-success" role="status" data-testid="eventNonmemberDone">{{ $side->done }}</div>
     @endif
-    @if ($side->notice !== null)
+    @if ($side->notice !== null && $side->state !== NonmemberSide::WAITLIST)
         <div class="alert alert-warning" role="status" data-testid="eventNonmemberNotice">{{ $side->notice }}</div>
     @endif
     @if ($side->refusal !== null)
         <div data-testid="eventNonmemberRefused"><x-refusal :refusal="$side->refusal" /></div>
     @endif
-    @if ($side->state === NonmemberSide::FORM)
+    @if ($side->state === NonmemberSide::WAITLIST)
+        @if ($side->notice !== null)
+            <p data-testid="eventWaitlistPlace">{{ $side->notice }}</p>
+        @endif
+        <form method="post" action="{{ route('events.joinWaitlist', ['eventId' => $event->id]) }}" data-testid="eventJoinWaitlist">
+            @csrf
+            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
+            @include('public.events.purchaseField', ['field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'autocomplete' => 'email'])
+            @include('public.events.purchaseField', ['field' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'name' => StartEventPurchase::CONFIRM_EMAIL_FIELD, 'label' => 'Confirm email', 'type' => 'email', 'autocomplete' => 'email'])
+            <button type="submit" class="btn btn-primary w-100">{{ \App\Http\Controllers\Public\Events\WaitlistWords::JOIN }}</button>
+        </form>
+    @elseif ($side->state === NonmemberSide::FORM)
         <form method="post" action="{{ route('events.purchase', ['eventId' => $event->id]) }}" id="{{ NonmemberSide::START_FORM }}" data-testid="eventPurchaseForm">
             @csrf
             @if ($side->childRows > 0)

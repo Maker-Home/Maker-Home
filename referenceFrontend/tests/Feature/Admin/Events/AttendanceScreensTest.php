@@ -98,6 +98,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, $event ?? self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list($registrants));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));
     }
 
     /**

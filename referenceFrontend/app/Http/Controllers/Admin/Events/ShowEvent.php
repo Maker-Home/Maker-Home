@@ -27,8 +27,8 @@ use Illuminate\Http\Response;
  * answers it. A canceled event shows why and offers nothing. Under them, for an admin the API says may
  * see every registration, who is registered ({@see EventRegistrants}), with Add a person and Cancel for
  * one it says may manage them, and, where the server says the admin may, the way to take its attendance
- * with when it was submitted ({@see EventAttendance}); and the seats being held ({@see EventHolds}), with
- * Let go.
+ * with when it was submitted ({@see EventAttendance}); where it has a waiting list, who is waiting, in
+ * order ({@see EventWaitlist}); and the seats being held ({@see EventHolds}), with Let go.
  *
  * Publishing and canceling are each an "are you sure" box on this page; canceling asks its reason there.
  * Each carries an idempotency key, so a second press does it once.
@@ -51,6 +51,7 @@ final readonly class ShowEvent
      * @param  EventHolds  $holds  The seats being held.
      * @param  EventInstructorCard  $instructors  Who teaches it.
      * @param  EventAttendance  $attendance  The way to take its attendance, and when it was submitted.
+     * @param  EventWaitlist  $waitlist  Who is waiting.
      */
     public function __construct(
         private ApiClient $api,
@@ -62,6 +63,7 @@ final readonly class ShowEvent
         private EventHolds $holds,
         private EventInstructorCard $instructors,
         private EventAttendance $attendance,
+        private EventWaitlist $waitlist,
     ) {}
 
     /**
@@ -90,6 +92,7 @@ final readonly class ShowEvent
             'registrantKey' => $this->keys->forForm($request, CancelRegistrant::FORM),
             'holds' => $this->holds->of($eventId),
             'instructors' => $this->instructors->of($event->event),
+            'waitlist' => $this->waitlist->of($event->event),
         ])->render());
     }
 }

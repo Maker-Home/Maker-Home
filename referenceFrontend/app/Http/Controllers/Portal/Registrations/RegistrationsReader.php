@@ -146,7 +146,7 @@ final readonly class RegistrationsReader
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @param  \DateTimeImmutable  $now  Now.
      */
-    private static function when(CalendarEvent $event, \DateTimeZone $zone, \DateTimeImmutable $now): string
+    public static function when(CalendarEvent $event, \DateTimeZone $zone, \DateTimeImmutable $now): string
     {
         $meetings = $event->meetings;
         usort($meetings, static fn (CalendarMeeting $one, CalendarMeeting $other): int => $one->startsAt <=> $other->startsAt);

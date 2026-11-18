@@ -38,6 +38,7 @@ final class CalendarFeedTest extends PortalTestCase
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
     }
 
     public function test_before_an_address_is_made_the_card_offers_the_button_and_shows_no_address(): void

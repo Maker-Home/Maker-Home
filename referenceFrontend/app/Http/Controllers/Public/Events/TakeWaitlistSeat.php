@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Public\Events;
+
+use App\ApiClient\AcceptWaitlistOfferRequest;
+use App\ApiClient\ApiClient;
+use App\ApiClient\CompletePurchaseRequest;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /events/{eventId}/waitlistEntries/{eventWaitlistEntryId}/purchases`: "Take the seat" offered to
+ * the person signed in on an event's waiting list (docs/design.md EVT-31, `acceptWaitlistOffer`). The
+ * server opens a purchase of the seat for them, which holds it, and from there it goes on as registering
+ * with another card does ({@see RegisterForEvent}): the purchase is kept in this browser's session
+ * ({@see HeldPurchases}), and where there is something to pay the browser goes to the checkout page, which
+ * comes back to the event's page once it is paid; where nothing is owed the purchase is completed and the
+ * page says they are registered. Each call after the first carries a key made from the form's, so a press
+ * sent again takes the seat once. A refusal, the offer run out among them, is drawn on the panel in the
+ * server's words.
+ */
+final readonly class TakeWaitlistSeat
+{
+    /**
+     * @param  ApiClient  $api  The API, with the person's token.
+     * @param  FormOutcome  $outcome  Back to the event's page.
+     * @param  UrlGenerator  $urls  The event's page.
+     * @param  HeldPurchases  $held  Where the purchase is kept.
+     * @param  PayForEventPurchase  $pay  The checkout of the seat.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private FormOutcome $outcome,
+        private UrlGenerator $urls,
+        private HeldPurchases $held,
+        private PayForEventPurchase $pay,
+    ) {}
+
+    /**
+     * Take the seat.
+     *
+     * @param  Request  $request  The form: its idempotency key.
+     * @param  string  $eventId  The event's id, from the path.
+     * @param  string  $eventWaitlistEntryId  The place's id, from the path.
+     */
+    public function __invoke(Request $request, string $eventId, string $eventWaitlistEntryId): RedirectResponse
+    {
+        $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
+        $key = FormInput::text($request, IdempotencyKeys::FIELD);
+        $started = $this->api->acceptWaitlistOffer($eventWaitlistEntryId, new AcceptWaitlistOfferRequest, $key);
+        if ($started instanceof Refusal) {
+            return $this->outcome->refused($request, $started, 'acceptWaitlistOffer', MemberSide::WAITLIST_FORM, $backTo);
+        }
+        $purchase = $started->purchase;
+        $this->held->keep($eventId, $purchase->id, $started->secret, 0, null);
+        if ($purchase->price->total->amount > 0) {
+            $checkout = $this->pay->pay($request, $purchase->id, $started->secret, $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'));
+
+            return is_string($checkout)
+                ? new RedirectResponse($checkout, 303)
+                : $this->outcome->refused($request, $checkout, 'startPurchaseCheckout', MemberSide::WAITLIST_FORM, $backTo);
+        }
+        $completed = $this->api->completePurchase($purchase->id, new CompletePurchaseRequest($started->secret), self::keyFor($key, 'completion'));
+        if ($completed instanceof Refusal) {
+            return $this->outcome->refused($request, $completed, 'completePurchase', MemberSide::WAITLIST_FORM, $backTo);
+        }
+
+        return $this->outcome->done($request, $backTo, RegisterForEvent::DONE);
+    }
+
+    /**
+     * A key for a call that follows the form's press, made from the form's own key.
+     *
+     * @param  string  $key  The form's idempotency key.
+     * @param  string  $call  Which call follows.
+     */
+    private static function keyFor(string $key, string $call): string
+    {
+        return substr(hash('sha256', $key.$call), 0, 32);
+    }
+}

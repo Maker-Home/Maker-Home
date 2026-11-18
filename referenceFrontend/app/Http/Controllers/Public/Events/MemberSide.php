@@ -34,6 +34,13 @@ use App\Support\Api\ShownRefusal;
  * - {@see UNKNOWN}: the server did not say what the event is to them: one sentence, and no button.
  * - {@see WAITING}: the charge of their last press, or the payment of the seat held for another card, is still being settled: that it is taking longer than
  *   usual and nothing needs paying again, a link that checks again, and the page checks again by itself.
+ * - {@see JOIN}: the event is full and its waiting list open to them (docs/design.md EVT-31): "This class
+ *   is full." where its seats stand full, and "Join the waiting list"; nothing is paid to join.
+ * - {@see WAITLISTED}: they stand on its waiting list: their place in line, or the seat offered to them
+ *   and until when with "Take the seat"; and "Leave the waiting list", which declines a seat offered.
+ *
+ * Where everyone waiting is told and a seat is open to them, the side is {@see REGISTER} with the
+ * sentence that the first to sign up has it, and "Leave the waiting list" after the form.
  */
 final readonly class MemberSide
 {
@@ -54,6 +61,15 @@ final readonly class MemberSide
 
     /** The charge of the person's last press is still being settled. */
     public const string WAITING = 'waiting';
+
+    /** The event is full, and the person may join its waiting list. */
+    public const string JOIN = 'join';
+
+    /** The person stands on the event's waiting list. */
+    public const string WAITLISTED = 'waitlisted';
+
+    /** The name of the forms of the waiting list, as their refusal names them. */
+    public const string WAITLIST_FORM = 'waitlist';
 
     /** How many seconds the page waits before it checks the charge again by itself. */
     public const int CHECK_AGAIN_SECONDS = 3;
@@ -130,6 +146,11 @@ final readonly class MemberSide
      *                                                                                       registrations
      *                                                                                       its cancel
      *                                                                                       takes with it.
+     * @param  ?string  $waitlistWords  What the waiting list is to them: full, their place, the seat
+     *                                  offered, or the seat open; null for nothing to say.
+     * @param  ?string  $waitlistEntryId  Their place on the waiting list, which "Leave the waiting list"
+     *                                    ends; null where they stand on none.
+     * @param  bool  $offered  Whether a seat is offered to them, so the side draws "Take the seat".
      */
     public function __construct(
         public string $state,
@@ -151,6 +172,9 @@ final readonly class MemberSide
         public array $restsOn = [],
         public array $heldUp = [],
         public array $later = ['later' => [], 'refused' => false],
+        public ?string $waitlistWords = null,
+        public ?string $waitlistEntryId = null,
+        public bool $offered = false,
     ) {}
 
     /**

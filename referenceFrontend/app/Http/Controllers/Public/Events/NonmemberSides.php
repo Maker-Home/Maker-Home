@@ -39,6 +39,8 @@ use Psr\Clock\ClockInterface;
  *   for a while and then forgotten ({@see HeldPurchases::stillShown()}); one that ran out or was let go is
  *   forgotten and the form drawn again, saying so where it ran out.
  * - **The address:** the held step shows back the email address typed, where the confirmation goes.
+ * - **The waiting list:** where the event's seats say its waiting list is open (`seats.waitlistOpen`),
+ *   the form joins it in place of registering (EVT-31).
  */
 final readonly class NonmemberSides
 {
@@ -128,7 +130,8 @@ final readonly class NonmemberSides
     }
 
     /**
-     * The form, for exactly what the event asks.
+     * The form, for exactly what the event asks; or, where the event's waiting list is open, the form that
+     * joins it, with that the event is full where its seats stand full.
      *
      * @param  Request  $request  The page's request.
      * @param  CalendarEvent  $event  The event.
@@ -139,6 +142,10 @@ final readonly class NonmemberSides
      */
     private function form(Request $request, CalendarEvent $event, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $notice = null): NonmemberSide
     {
+        if ($event->seats->waitlistOpen ?? false) {
+            return new NonmemberSide(NonmemberSide::WAITLIST, $closing, $refusal, $done, WaitlistWords::full($event), key: $this->keys->forForm($request, NonmemberSide::START_FORM));
+        }
+
         return new NonmemberSide(
             NonmemberSide::FORM, $closing, $refusal, $done, $notice,
             key: $this->keys->forForm($request, NonmemberSide::START_FORM),

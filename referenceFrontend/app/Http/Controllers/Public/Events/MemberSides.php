@@ -22,8 +22,10 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RegistrationRestsOn;
 use App\ApiClient\RegistrationState;
+use App\ApiClient\WaitlistEntryState;
 use App\Http\Controllers\Portal\Agreements\AgreementReturn;
 use App\Http\Controllers\Portal\Registrations\LaterCancels;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
@@ -57,6 +59,10 @@ use Psr\Clock\ClockInterface;
  *   settled, the side says what came of it, registered or the card not charged, and forgets it.
  * - **Who is coming:** for a guardian, themselves and the children their record names, only where the
  *   event takes a child (D287): at an event that takes no one under 18 nothing of children is drawn.
+ * - **The waiting list:** `yours.waitlistEntry` and the event's `seats` (EVT-31): a place with a seat
+ *   offered, a place still waiting, or, where everyone waiting is told and the server says they may
+ *   register, the seat open to them. Where they hold no place, the server says registering is refused as
+ *   full, and its waiting list is open, they may join it; any other thing missing is said as it is.
  *
  * Nothing is read that the side does not draw: a person registered is asked for no card, and an event
  * with nothing to pay for no quote.
@@ -85,6 +91,7 @@ final readonly class MemberSides
      * @param  ChargeWait  $charges  The charge the last press left still being settled.
      * @param  HeldPurchases  $held  The seat held where the person pays with a card that is not saved.
      * @param  LaterCancels  $laterCancels  The later registrations a cancel takes with it.
+     * @param  OrganizationTime  $organization  The time zone an offer's time is shown in.
      */
     public function __construct(
         private ApiClient $api,
@@ -96,6 +103,7 @@ final readonly class MemberSides
         private ChargeWait $charges,
         private HeldPurchases $held,
         private LaterCancels $laterCancels,
+        private OrganizationTime $organization,
     ) {}
 
     /**
@@ -108,7 +116,7 @@ final readonly class MemberSides
      */
     public function of(Request $request, CalendarEvent $event, EventPanel $panel, FormFaults $faults): MemberSide
     {
-        $refusal = $faults->refusalFor(MemberSide::REGISTER_FORM) ?? $faults->refusalFor(MemberSide::CANCEL_FORM);
+        $refusal = $faults->refusalFor(MemberSide::REGISTER_FORM) ?? $faults->refusalFor(MemberSide::CANCEL_FORM) ?? $faults->refusalFor(MemberSide::WAITLIST_FORM);
         $terms = $event->terms;
         $closing = $terms === null ? '' : TermsWords::closingLine($terms, self::firstStart($event));
         $done = $faults->done;
@@ -161,7 +169,20 @@ final readonly class MemberSides
             );
         }
         $key = $this->keys->forForm($request, MemberSide::REGISTER_FORM);
+        $entry = WaitlistWords::standing($yours->waitlistEntry) ? $yours->waitlistEntry : null;
+        if ($entry !== null && ($entry->state === WaitlistEntryState::Offered || ! $yours->mayRegister)) {
+            $waitlistKey = $this->keys->forForm($request, MemberSide::WAITLIST_FORM);
+            $words = WaitlistWords::place($entry, $this->organization->zone(), \DateTimeImmutable::createFromInterface($this->clock->now()));
+
+            return new MemberSide(MemberSide::WAITLISTED, null, null, null, null, null, [], $closing, null, null, $refusal, $done, $waitlistKey,
+                waitlistWords: $words, waitlistEntryId: $entry->id, offered: WaitlistWords::offered($entry));
+        }
         if (! $yours->mayRegister) {
+            if (($event->seats->waitlistOpen ?? false) && ($yours->missing->code ?? null) === RefusalCode::EventFull->value) {
+                return new MemberSide(MemberSide::JOIN, null, null, null, null, null, [], $closing, null, null, $refusal, $done,
+                    $this->keys->forForm($request, MemberSide::WAITLIST_FORM), waitlistWords: WaitlistWords::full($event));
+            }
+
             return self::side(MemberSide::MISSING, $key, $closing, $refusal, $done, $yours->missing->words ?? self::CANNOT);
         }
         $method = null;
@@ -179,7 +200,8 @@ final readonly class MemberSides
             $button = 'Register and pay '.$amount;
         }
 
-        return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, method: $method, button: $button, who: NonmemberSides::takesChildren($event) ? $this->who() : [], toSign: $toSign, paid: $paid);
+        return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, method: $method, button: $button, who: NonmemberSides::takesChildren($event) ? $this->who() : [], toSign: $toSign, paid: $paid,
+            waitlistWords: $entry === null ? null : WaitlistWords::OPEN, waitlistEntryId: $entry?->id);
     }
 
     /**
@@ -247,10 +269,12 @@ final readonly class MemberSides
      * @param  list<RegistrationRestsOn>  $restsOn  What their confirmed registration rests on, as `yours` answers it.
      * @param  list<HeldUpRegistration>  $heldUp  Their later registrations that rest on it, as `yours` answers them.
      * @param  array{later: list<array{title: string, day: string}>, refused: bool}  $later  The later registrations its cancel takes with it.
+     * @param  ?string  $waitlistWords  What the waiting list is to them; null for nothing.
+     * @param  ?string  $waitlistEntryId  Their place on the waiting list; null for none.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false]): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null): MemberSide
     {
-        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later);
+        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId);
     }
 
     /**

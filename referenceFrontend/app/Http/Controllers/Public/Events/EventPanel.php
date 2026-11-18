@@ -155,16 +155,23 @@ final readonly class EventPanel
     }
 
     /**
-     * What the event's waiting list is to the caller (docs/design.md EVT-31): to a person waiting, how a
-     * seat that opens is given out; to anyone else, where a seat open is for the waiting list alone for a
-     * while, until when.
+     * What the event's waiting list is to the caller (docs/design.md EVT-31): to a person waiting with no
+     * seat for them yet, how a seat that opens is given out; to one with a seat offered, or free to sign up
+     * for a seat open, nothing, since the member's side says it; to anyone else, where a seat open is for the
+     * waiting list alone for a while, until when.
      *
      * @param  CalendarEvent  $event  The answer.
      * @param  \DateTimeZone  $zone  The organization's time zone, in which the time is shown.
      */
     private static function waitlist(CalendarEvent $event, \DateTimeZone $zone): ?string
     {
-        if ($event->yours?->waitlistEntry !== null) {
+        $yours = $event->yours;
+        $entry = $yours?->waitlistEntry;
+        if ($yours !== null && $entry !== null && WaitlistWords::standing($entry)) {
+            if (WaitlistWords::offered($entry) || $yours->mayRegister) {
+                return null;
+            }
+
             return $event->waitlistMode === WaitlistMode::InTurn ? self::WAITLIST_IN_TURN : self::WAITLIST_EVERYONE;
         }
         $until = $event->seats?->reservedForWaitlistUntil;
