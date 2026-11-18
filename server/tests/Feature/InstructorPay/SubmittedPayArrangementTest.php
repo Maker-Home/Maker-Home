@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstructorPay;
 
+use App\Contracts\EventGround\ClassEnding;
 use App\Contracts\EventGround\TimedClasses;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Models\Events\Event;
@@ -19,18 +20,22 @@ use App\Services\InstructorPay\PayArrangementReader;
 use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\InstructorPay\PayAtSubmission;
 use App\Services\InstructorPay\PayShareReferenceHolder;
+use App\Services\Registrations\AttendanceSubmissions;
 use App\Support\Audit\AuditPathViolation;
+use App\Support\EventGround\ClassEndings;
 use App\Support\InstructorPay\PayTerms;
 use App\Support\People\PersonMerge;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\AuditedModelCensus;
+use Tests\Support\InstructorPay\FailingClassEnding;
 
 /**
  * What a class keeps of how its instructors are paid when its attendance is submitted (docs/design.md
  * INS-3, INS-4, P7): the terms and the shares in force at that moment, answered from then on whatever its
  * course's arrangement or its instructors later say, and by whether it is timed too; none set kept as none
- * set, until the one set such a class is given, which is then kept; nothing kept by a submission that is
+ * set with the equal parts of who taught it, until the one set such a class is given, which may state their
+ * percents and is then kept; nothing kept by a submission that is
  * refused; what is kept never changed, and moved by a merge; a
  * class submitted before anything was kept answered as before; and nothing kept while the migration is
  * pending. The points left over of equal parts follow the people's row keys, whatever their names.
@@ -91,7 +96,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         $this->assertSame([34, 33, 33], array_map(intval(...), $this->stored(SubmittedPayShare::class)->where('event_id', $event->id)->orderBy('person_id')->pluck('percent')->all()));
     }
 
-    public function test_a_class_submitted_with_nothing_set_answers_none_set_until_its_one_set_which_is_then_kept(): void
+    public function test_a_class_submitted_with_nothing_set_keeps_who_taught_it_and_its_one_set_may_state_their_percents(): void
     {
         [$event, [$first, $second]] = $this->taughtClass(2);
         [, $as] = $this->payAdmin();
@@ -99,24 +104,31 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         $this->submitAttendance($event, $first);
         $kept = $this->stored(SubmittedPayArrangement::class)->where('event_id', $event->id)->sole();
         $this->assertNull($kept->keptTerms());
-        $this->assertSame(0, $this->stored(SubmittedPayShare::class)->where('event_id', $event->id)->count(), 'No shares are kept with none set.');
         $classes = $this->app->make(TimedClasses::class);
+        $third = $this->people->withSignIn();
 
+        $this->teach($event, [$first, $second, $third]);
         $this->setCourse($this->courseOf($event), ['type' => 'hourly', 'amount' => $this->amount(2500), 'hours' => 'taught'], $as)->assertStatus(200);
-        $this->managed($event, $as)->assertJsonPath('payArrangement.type', null)->assertJsonPath('payArrangement.fromCourse', false)->assertJsonPath('payArrangement.sharesEqual', true);
+        $this->managed($event, $as)->assertJsonPath('payArrangement.type', null)->assertJsonPath('payArrangement.fromCourse', false)->assertJsonPath('payArrangement.sharesEqual', true)
+            ->assertJsonPath('payArrangement.shares', [['personId' => $first->public_id, 'name' => $first->name, 'percent' => 50], ['personId' => $second->public_id, 'name' => $second->name, 'percent' => 50]]);
         $this->assertFalse($classes->isTimed($this->fresh($event)), 'A course\'s later arrangement never flows into a class already submitted.');
         $this->clearEvent($event, $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
 
-        $this->setEvent($event, ['type' => 'hourly', 'amount' => $this->amount(3000), 'hours' => 'taught', 'shares' => [$share($first, 70), $share($second, 30)]], $as)->assertStatus(200)
+        $hourly = ['type' => 'hourly', 'amount' => $this->amount(3000), 'hours' => 'taught'];
+        foreach ([[$share($first, 50), $share($second, 30), $share($third, 20)], [$share($first, 100)], [$share($first, 50), $share($first, 50)]] as $refused) {
+            $this->setEvent($event, [...$hourly, 'shares' => $refused], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['shares']]]);
+        }
+        $this->managed($event, $as)->assertJsonPath('payArrangement.type', null);
+        $this->setEvent($event, [...$hourly, 'shares' => [$share($second, 40), $share($first, 60)]], $as)->assertStatus(200)
             ->assertJsonPath('type', 'hourly')->assertJsonPath('amount.amount', 3000)->assertJsonPath('fromCourse', false)->assertJsonPath('sharesEqual', false);
         $this->assertTrue($classes->isTimed($this->fresh($event)), 'Timed once set to the hours taught.');
         $this->assertSame(0, DB::table('event_time_entries')->whereIn('meeting_id', array_map(static fn (EventMeeting $meeting): int => $meeting->id, $this->meetings($event)))->count(), 'Set after it was handed in, it has no times recorded: its scheduled times stand.');
 
         $this->setCourse($this->courseOf($event), ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class'], $as)->assertStatus(200);
-        $this->teach($event, [$first, $second, $this->people->withSignIn()]);
-        $shares = $this->managed($event, $as)->assertJsonPath('payArrangement.type', 'hourly')->assertJsonPath('payArrangement.amount.amount', 3000)->assertJsonPath('payArrangement.sharesEqual', false)->json('payArrangement.shares');
-        $this->assertSame([[$first->public_id, 70], [$second->public_id, 30]], array_map(static fn (array $one): array => [$one['personId'], $one['percent']], $shares));
-        $this->setEvent($event, ['type' => 'none'], $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
+        $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$third]));
+        $shares = $this->managed($event, $as)->assertJsonPath('payArrangement.type', 'hourly')->assertJsonPath('payArrangement.sharesEqual', false)->json('payArrangement.shares');
+        $this->assertSame([[$first->public_id, 60], [$second->public_id, 40]], array_map(static fn (array $one): array => [$one['personId'], $one['percent']], $shares));
+        $this->setEvent($event, ['type' => 'none', 'shares' => [$share($first, 50), $share($second, 50)]], $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->clearEvent($event, $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->assertSame(0, $this->stored(EventPayArrangement::class)->where('event_id', $event->id)->count(), 'The one set writes what the class keeps, and nothing of its own.');
 
@@ -126,32 +138,89 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
             $this->fail('Its terms are written once.');
         } catch (\LogicException) {
         }
-        $kept->setAttribute('amount', 1);
+        $row = $this->stored(SubmittedPayShare::class)->where('event_id', $event->id)->orderBy('id')->firstOrFail();
+        $row->percent = 1;
         try {
-            $kept->save();
-            $this->fail('What a class kept is never changed.');
+            DB::transaction(static fn (): bool => $row->save());
+            $this->fail('A share kept is never changed but by the one set.');
         } catch (AuditPathViolation) {
         }
         $this->expectException(AuditPathViolation::class);
         $this->stored(SubmittedPayArrangement::class)->where('event_id', $event->id)->sole()->delete();
     }
 
-    public function test_the_one_set_without_shares_keeps_the_equal_parts_of_who_teaches_then(): void
+    public function test_the_one_set_without_shares_keeps_the_equal_parts_kept_at_the_submission(): void
     {
         [$event, [$first, $second]] = $this->taughtClass(2);
         [, $as] = $this->payAdmin();
         $this->submitAttendance($event, $first);
-        $third = $this->people->withSignIn();
-        $this->teach($event, [$first, $second, $third]);
+        $this->teach($event, [$first, $second, $this->people->withSignIn()]);
 
-        $this->setEvent($event, ['type' => 'perAttendee', 'amount' => $this->amount(800)], $as)->assertStatus(200)->assertJsonPath('sharesEqual', true);
+        $this->setEvent($event, ['type' => 'perAttendee', 'amount' => $this->amount(800)], $as)->assertStatus(200)->assertJsonPath('sharesEqual', true)
+            ->assertJsonPath('shares', [['personId' => $first->public_id, 'name' => $first->name, 'percent' => 50], ['personId' => $second->public_id, 'name' => $second->name, 'percent' => 50]]);
+        $this->assertSame([50, 50], array_map(intval(...), $this->stored(SubmittedPayShare::class)->where('event_id', $event->id)->orderBy('id')->pluck('percent')->all()));
+    }
 
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$first]));
-        $percents = array_column($this->managed($event, $as)->json('payArrangement.shares'), 'percent', 'personId');
-        $lowest = min($first->id, $second->id, $third->id);
-        foreach ([$first, $second, $third] as $person) {
-            $this->assertSame($person->id === $lowest ? 34 : 33, $percents[$person->public_id] ?? null);
+    public function test_two_kept_instructors_of_a_class_submitted_with_nothing_set_merged_hold_100_and_the_one_set_gives_it_once(): void
+    {
+        [$event, [$first, $second]] = $this->taughtClass(2);
+        [, $as] = $this->payAdmin();
+        $this->submitAttendance($event, $first);
+        $holder = $this->app->make(PayShareReferenceHolder::class);
+
+        DB::transaction(static fn (): null => $holder->moveReferences(new PersonMerge($second, $first, null)));
+
+        $this->managed($event, $as)->assertJsonPath('payArrangement.shares', [['personId' => $first->public_id, 'name' => $first->name, 'percent' => 100]]);
+        $this->setEvent($event, ['type' => 'none', 'shares' => [['personId' => $first->public_id, 'percent' => 100]]], $as)->assertStatus(200)
+            ->assertJsonPath('shares', [['personId' => $first->public_id, 'name' => $first->name, 'percent' => 100]])->assertJsonPath('sharesEqual', false);
+        $this->assertSame([[$first->id, 100], [$first->id, 0]], array_map(static fn (SubmittedPayShare $row): array => [$row->person_id, $row->percent], $this->stored(SubmittedPayShare::class)->where('event_id', $event->id)->orderBy('id')->get()->all()));
+    }
+
+    public function test_the_kept_percents_of_a_page_of_submitted_classes_read_in_a_fixed_number_of_statements(): void
+    {
+        [, $as] = $this->payAdmin();
+        $make = function (int $count) use ($as): array {
+            $events = [];
+            for ($index = 0; $index < $count; $index++) {
+                [$event, $people] = $this->taughtClass(2);
+                if ($index % 2 === 0) {
+                    $this->setCourse($this->courseOf($event), ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class'], $as)->assertStatus(200);
+                }
+                $this->submitAttendance($event, $people[0]);
+                $events[] = $this->fresh($event);
+            }
+
+            return $events;
+        };
+        $three = $make(3);
+        $nine = $make(9);
+        $reader = $this->app->make(PayArrangementReader::class);
+        $timed = $this->app->make(TimedClasses::class);
+        $reader->ofEvents($three);
+
+        $this->assertSame($this->statementsOf(static fn (): array => $reader->ofEvents($three)), $this->statementsOf(static fn (): array => $reader->ofEvents($nine)));
+        $this->assertSame($this->statementsOf(static fn (): array => $timed->timedOf($three)), $this->statementsOf(static fn (): array => $timed->timedOf($nine)));
+        $this->assertCount(2, $reader->ofEvents($nine)[$nine[8]->id]->shares);
+    }
+
+    public function test_a_submission_that_fails_after_the_keep_keeps_nothing(): void
+    {
+        [$event, [$teacher]] = $this->taughtClass();
+        [, $as] = $this->payAdmin();
+        $this->setCourse($this->courseOf($event), ['type' => 'none'], $as)->assertStatus(200);
+        $this->app->make(ClassEndings::class)->register(static fn (): ClassEnding => new FailingClassEnding);
+        $this->travelTo($this->meetings($event)[0]->starts_at->addMinutes(30));
+
+        try {
+            $this->app->make(AttendanceSubmissions::class)->submit($this->fresh($event), $teacher);
+            $this->fail('The submission fails.');
+        } catch (\RuntimeException) {
         }
+
+        $this->travelBack();
+        $this->assertNull($this->fresh($event)->attendance_submitted_at);
+        $this->assertSame(0, $this->stored(SubmittedPayArrangement::class)->where('event_id', $event->id)->count());
+        $this->assertSame(0, $this->stored(SubmittedPayShare::class)->where('event_id', $event->id)->count());
     }
 
     public function test_a_submission_that_is_refused_keeps_nothing(): void

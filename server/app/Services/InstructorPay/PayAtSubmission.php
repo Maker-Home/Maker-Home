@@ -15,9 +15,10 @@ use App\Models\InstructorPay\SubmittedPayShare;
  * instructor's percent in force, stored or an equal part, with whether they were equal parts. It is written
  * inside the submission's transaction, with the class's row locked, so a submission that is refused keeps
  * nothing, and through the audit path; it is never changed afterwards, and the class answers it from then
- * on ({@see PayArrangementReader}). With none set it keeps that none was set and no shares: the class may
- * then be set once ({@see PayArrangements::setForEvent()}), which writes its terms and its shares into what
- * it keeps. While the migration that adds what is kept is pending, nothing is kept and attendance is
+ * on ({@see PayArrangementReader}). With none set it keeps that none was set, and the percents in force
+ * all the same, the equal parts of who teaches it then: the class may then be set once
+ * ({@see PayArrangements::setForEvent()}), which writes its terms into what it keeps, and may state the
+ * percents of the people kept in place of the equal parts. While the migration that adds what is kept is pending, nothing is kept and attendance is
  * submitted as before.
  */
 final readonly class PayAtSubmission implements ClassEnding
@@ -50,10 +51,6 @@ final readonly class PayAtSubmission implements ClassEnding
             $kept->keep($terms);
         }
         $kept->save();
-        // With none set there is nothing to share yet: the shares are kept with the terms of the one set.
-        if ($terms === null) {
-            return;
-        }
         foreach ($shares as [$person, $percent]) {
             new SubmittedPayShare(['event_id' => $event->id, 'person_id' => $person->id, 'percent' => $percent])->save();
         }

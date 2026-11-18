@@ -31,8 +31,9 @@ use Illuminate\Database\ConnectionInterface;
  *
  * A class's arrangement is changed no more once its attendance is submitted, since it keeps then what was
  * in force ({@see PayAtSubmission}), and it is never cleared after. A class submitted with none set may be
- * set once afterwards, so its instructors can still be paid: the one set writes its terms, and the shares
- * sent or the equal parts in force then, into what it keeps, and a further set is refused. A class
+ * set once afterwards, so its instructors can still be paid: the one set writes its terms into what it
+ * keeps, and percents sent for the people it kept take the place of the equal parts it kept; a further set
+ * is refused. A class
  * submitted before anything was kept may still be set, and cleared, where none was set until then. Nor is
  * a class's arrangement changed once it is canceled. Each act on a class holds the class's lock, as
  * submitting its attendance does, so a change and a submission never cross, and of two sets at once of a
@@ -87,7 +88,8 @@ final readonly class PayArrangements
      * @param  ?list<array{personId: string, percent: int}>  $shares  Each instructor's percent, as sent; null for equal parts.
      * @return true|Refusal A refusal: `currencyRefused`; `eventCanceled`; `attendanceSubmitted` once it is
      *                      submitted, but for the one set of a class submitted with none set, and for a
-     *                      class submitted before anything was kept with none set; `unknownReference` naming the share
+     *                      class submitted before anything was kept with none set; `malformed` naming
+     *                      `shares` where that one set's shares do not name exactly the people kept; `unknownReference` naming the share
      *                      of a person who does not teach the class; `malformed` naming `shares` where they
      *                      do not name everyone who teaches it.
      */
@@ -104,15 +106,13 @@ final readonly class PayArrangements
             if ($refused instanceof Refusal) {
                 return $refused;
             }
+            $kept = $locked->attendance_submitted_at === null ? null : ($this->reader->keptOf([$locked])[$locked->id] ?? null);
+            if ($kept instanceof SubmittedPayArrangement) {
+                return $this->keepOnce($locked, $kept, $terms, $shares);
+            }
             $percents = $shares === null ? [] : $this->sharesOf($locked, $shares);
             if ($percents instanceof Refusal) {
                 return $percents;
-            }
-            $kept = $locked->attendance_submitted_at === null ? null : ($this->reader->keptOf([$locked])[$locked->id] ?? null);
-            if ($kept instanceof SubmittedPayArrangement) {
-                $this->keepOnce($locked, $kept, $terms, $percents);
-
-                return true;
             }
             $row = EventPayArrangement::query()->where('event_id', $locked->id)->first() ?? new EventPayArrangement(['event_id' => $locked->id]);
             $row->keep($terms);
@@ -171,21 +171,57 @@ final readonly class PayArrangements
     }
 
     /**
-     * The one set of a class submitted with none set: its terms, and the shares sent or else the equal parts
-     * in force now, written into what it keeps, through the audit path, and changed no more.
+     * The one set of a class submitted with none set: its terms written into what it keeps, through the
+     * audit path, and changed no more. Shares sent name exactly the people it kept at the submission, each
+     * once, and their percents take the place of the equal parts it kept; with none sent, the percents kept
+     * stand. A person kept twice, after a merge, is given the percent on their first share and nothing on
+     * the others, so their shares still add up to it.
      *
      * @param  Event  $event  The class, locked.
      * @param  SubmittedPayArrangement  $kept  What it kept, none set.
      * @param  PayTerms  $terms  The arrangement.
-     * @param  array<int, int>  $percents  Each percent sent by the person's row key; empty for equal parts.
+     * @param  ?list<array{personId: string, percent: int}>  $shares  Each percent sent; null for those kept.
+     * @return true|Refusal A refusal: `malformed` naming `shares` where they do not name exactly the people kept.
      */
-    private function keepOnce(Event $event, SubmittedPayArrangement $kept, PayTerms $terms, array $percents): void
+    private function keepOnce(Event $event, SubmittedPayArrangement $kept, PayTerms $terms, ?array $shares): true|Refusal
     {
-        [$shares, $equal] = PayArrangementReader::sharesInForce($this->instructors->of([$event])[$event->id] ?? [], $percents);
-        $kept->fillOnce($terms, $equal);
-        foreach ($shares as [$person, $percent]) {
-            new SubmittedPayShare(['event_id' => $event->id, 'person_id' => $person->id, 'percent' => $percent])->save();
+        $rows = SubmittedPayShare::query()->where('event_id', $event->id)->orderBy('id')->get()->all();
+        if ($shares === null) {
+            $kept->fillOnce($terms, $kept->shares_equal);
+
+            return true;
         }
+        $people = [];
+        foreach (Person::query()->whereKey(array_values(array_unique(array_map(static fn (SubmittedPayShare $row): int => $row->person_id, $rows))))->get()->all() as $person) {
+            $people[$person->publicId()->value] = $person->id;
+        }
+        $percents = [];
+        foreach ($shares as $share) {
+            $key = $people[$share['personId']] ?? null;
+            if ($key === null || isset($percents[$key])) {
+                return self::notTheKept();
+            }
+            $percents[$key] = $share['percent'];
+        }
+        if (count($percents) !== count($people)) {
+            return self::notTheKept();
+        }
+        $kept->fillOnce($terms, false);
+        $given = [];
+        foreach ($rows as $row) {
+            $row->replaceOnce(isset($given[$row->person_id]) ? 0 : $percents[$row->person_id]);
+            $given[$row->person_id] = true;
+        }
+
+        return true;
+    }
+
+    /**
+     * The refusal of shares that do not name exactly the people a class kept at its submission.
+     */
+    private static function notTheKept(): Refusal
+    {
+        return StandardRefusals::malformed(['shares' => 'The shares name each person who taught this class when its attendance was submitted, once.']);
     }
 
     /**

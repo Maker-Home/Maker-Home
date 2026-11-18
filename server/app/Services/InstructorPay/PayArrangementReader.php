@@ -25,7 +25,7 @@ use App\Support\InstructorPay\PayTerms;
  * neither it is none set. The shares in force are those stored while they name exactly the people who
  * teach the class now, and otherwise equal parts. A class whose attendance was submitted answers what it
  * kept at that moment ({@see PayAtSubmission}), whatever its course or its instructors say since: kept
- * with none set, it answers none set, with its shares worked out now, until its one set. One submitted
+ * with none set, it answers none set, with the percents it kept, until its one set. One submitted
  * before anything was kept answers as any other. A page of courses is read in one statement, and
  * a page of classes in a fixed number, however many it holds. While the migration that adds the tables is
  * pending, nothing is set and every share is equal; while the one that adds what is kept is pending,
@@ -99,16 +99,14 @@ final readonly class PayArrangementReader
             return [];
         }
         $kept = $this->keptOf($events);
-        $withTerms = array_filter($kept, static fn (SubmittedPayArrangement $row): bool => $row->keptTerms() !== null);
         $inForce = $this->termsOfEvents($events, $kept);
-        // A class kept with none set has no shares kept: its shares are worked out now, as any class's.
-        $shared = array_values(array_filter($events, static fn (Event $event): bool => ! isset($withTerms[$event->id])));
-        $stored = $this->storedShares(array_map(static fn (Event $event): int => $event->id, $shared));
-        $teaching = $this->instructors->of($shared);
-        $keptShares = $this->keptShares($withTerms);
+        $live = array_values(array_filter($events, static fn (Event $event): bool => ! isset($kept[$event->id])));
+        $stored = $this->storedShares(array_map(static fn (Event $event): int => $event->id, $live));
+        $teaching = $this->instructors->of($live);
+        $keptShares = $this->keptShares($kept);
         $answers = [];
         foreach ($events as $event) {
-            $row = $withTerms[$event->id] ?? null;
+            $row = $kept[$event->id] ?? null;
             if ($row instanceof SubmittedPayArrangement) {
                 $answers[$event->id] = [$row->keptTerms(), $row->from_course, $keptShares[$event->id] ?? [], $row->shares_equal];
 
