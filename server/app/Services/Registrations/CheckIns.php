@@ -32,7 +32,8 @@ use Illuminate\Database\Eloquent\Model;
  * writer of {@see EventCheckIn} and {@see EventNoShow} rows. A registration confirmed for the event is
  * checked in at a meeting whose day has come, once; a person the event's waiver is still to be signed by
  * is marked as arrived, and is checked in the moment they sign. Whether they came late or left early is a
- * mark of the check-in. A person not come is marked a no-show at a meeting, and a check-in at that meeting
+ * mark of the check-in, and so is how many of the registration's guests came: a guest is never checked in
+ * alone, and a check-in starts with every guest the registration brings. A person not come is marked a no-show at a meeting, and a check-in at that meeting
  * clears the mark, so the two are never both there. Removing a registration's last check-in clears its
  * mark of completion, which needs one for as long as it stands. Every change takes its rows in one order:
  * the event's row for share, then the registration's for update, then the check-in's, so two at once take
@@ -51,6 +52,7 @@ final readonly class CheckIns
      * @param  CursorPager  $pager  Pages the list.
      * @param  Completions  $completions  Clears a mark of completion whose last check-in is removed.
      * @param  CheckInCredentialTypeColumn  $credentialType  Whether a check-in keeps the type of code scanned yet.
+     * @param  CheckInGuestsPresentColumn  $guestsPresent  Whether a check-in keeps how many guests came yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -60,6 +62,7 @@ final readonly class CheckIns
         private CursorPager $pager,
         private Completions $completions,
         private CheckInCredentialTypeColumn $credentialType,
+        private CheckInGuestsPresentColumn $guestsPresent,
     ) {}
 
     /**
@@ -95,6 +98,8 @@ final readonly class CheckIns
                 'left_early' => false,
                 // While the column's migration is pending, a check-in is kept without the type scanned.
                 ...($this->credentialType->isThere() ? ['credential_type' => $scanned] : []),
+                // While the column's migration is pending, every guest is counted as present.
+                ...($this->guestsPresent->isThere() ? ['guests_present' => $locked->guest_count] : []),
             ]);
             $checkIn->save();
             foreach (EventNoShow::query()->where('event_registration_id', $locked->id)->where('event_meeting_id', $meeting->id)->get()->all() as $noShow) {
@@ -109,25 +114,42 @@ final readonly class CheckIns
     }
 
     /**
-     * Change whether a person checked in came late or left early.
+     * Change whether a person checked in came late or left early, and how many of their guests came. While
+     * the migration of the guests' column is pending, how many came is left, every guest counted as present.
      *
      * @param  EventCheckIn  $checkIn  The check-in.
      * @param  ?bool  $late  Whether they came late; null to leave it.
      * @param  ?bool  $leftEarly  Whether they left early; null to leave it.
+     * @param  ?int  $guestsPresent  How many of the registration's guests came, 0 or more; null to leave it.
      * @param  bool  $asManager  Whether the caller manages events.
-     * @return EventCheckIn|Refusal A refusal: `attendanceSubmitted`.
+     * @return EventCheckIn|Refusal A refusal: `attendanceSubmitted`; `malformed` naming `guestsPresent` for
+     *                              more guests than the registration brings.
      */
-    public function change(EventCheckIn $checkIn, ?bool $late, ?bool $leftEarly, bool $asManager): EventCheckIn|Refusal
+    public function change(EventCheckIn $checkIn, ?bool $late, ?bool $leftEarly, ?int $guestsPresent, bool $asManager): EventCheckIn|Refusal
     {
-        return $this->database->transaction(function () use ($checkIn, $late, $leftEarly, $asManager): EventCheckIn|Refusal {
+        return $this->database->transaction(function () use ($checkIn, $late, $leftEarly, $guestsPresent, $asManager): EventCheckIn|Refusal {
             $event = self::lockedEvent($checkIn->instructedEventKey());
-            $this->locked($this->registrationOf($checkIn));
+            $registration = $this->locked($this->registrationOf($checkIn));
             $stored = EventCheckIn::query()->whereKey($checkIn->id)->lockForUpdate()->firstOrFail();
             $submitted = self::submittedRefusal($event, $asManager);
             if ($submitted !== null) {
                 return $submitted;
             }
-            $stored->fill(array_filter(['late' => $late, 'left_early' => $leftEarly], static fn (?bool $value): bool => $value !== null));
+            if ($guestsPresent !== null && $guestsPresent > $registration->guest_count) {
+                $most = $registration->guest_count === 1 ? 'one guest' : $registration->guest_count.' guests';
+
+                return new Refusal(
+                    RefusalCode::Malformed,
+                    $registration->guest_count === 0 ? 'This registration brings no guests.' : 'This registration brings '.$most.', so no more than that came.',
+                    'guestsPresent is at most the registration\'s guestCount.',
+                    ['guestsPresent' => 'At most '.$registration->guest_count.'.'],
+                );
+            }
+            $stored->fill(array_filter([
+                'late' => $late,
+                'left_early' => $leftEarly,
+                'guests_present' => $this->guestsPresent->isThere() ? $guestsPresent : null,
+            ], static fn (bool|int|null $value): bool => $value !== null));
             if ($stored->isDirty()) {
                 $stored->save();
             }

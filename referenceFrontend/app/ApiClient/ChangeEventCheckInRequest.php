@@ -14,10 +14,12 @@ final readonly class ChangeEventCheckInRequest
      *
      * @param  bool|Omitted  $late  Whether they came late; left as it is where not sent.
      * @param  bool|Omitted  $leftEarly  Whether they left before the meeting ended; left as it is where not sent.
+     * @param  int|Omitted  $guestsPresent  How many of the guests the registration brings came with them, 0 to its guestCount; left as it is where not sent.
      */
     public function __construct(
         public bool|Omitted $late = Omitted::Field,
         public bool|Omitted $leftEarly = Omitted::Field,
+        public int|Omitted $guestsPresent = Omitted::Field,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ final readonly class ChangeEventCheckInRequest
         return new self(
             late: array_key_exists('late', $data) ? (Decode::asBool($data['late'])) : Omitted::Field,
             leftEarly: array_key_exists('leftEarly', $data) ? (Decode::asBool($data['leftEarly'])) : Omitted::Field,
+            guestsPresent: array_key_exists('guestsPresent', $data) ? (Decode::asInt($data['guestsPresent'])) : Omitted::Field,
         );
     }
 
@@ -48,6 +51,9 @@ final readonly class ChangeEventCheckInRequest
         }
         if ($this->leftEarly !== Omitted::Field) {
             $fields['leftEarly'] = $this->leftEarly;
+        }
+        if ($this->guestsPresent !== Omitted::Field) {
+            $fields['guestsPresent'] = $this->guestsPresent;
         }
 
         return $fields;

@@ -110,7 +110,7 @@ final class TeachingTest extends PortalTestCase
 
         return [
             'id' => A::id($registrationWord.'C'), 'meetingId' => $meetingId, 'eventRegistrationId' => A::id($registrationWord), 'person' => ['id' => A::id($registrationWord.'P'), 'name' => $name],
-            'guestCount' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
+            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
         ];
     }
 

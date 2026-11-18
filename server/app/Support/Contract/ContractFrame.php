@@ -564,7 +564,7 @@ TEXT;
                         'checkIn' => [
                             'type' => 'object',
                             'additionalProperties' => false,
-                            'required' => ['id', 'meetingId', 'eventRegistrationId', 'person', 'guestCount', 'arrivedAt', 'checkedInAt', 'waiverCurrent', 'late', 'leftEarly', 'credentialType'],
+                            'required' => ['id', 'meetingId', 'eventRegistrationId', 'person', 'guestCount', 'guestsPresent', 'arrivedAt', 'checkedInAt', 'waiverCurrent', 'late', 'leftEarly', 'credentialType'],
                             'description' => 'For the code alreadyCheckedIn alone: the check-in as it stands, as checking in answers it (EVT-9), so a screen can say when the person was checked in.',
                             'properties' => [
                                 'id' => ['type' => 'string', 'description' => 'The check-in\'s id.'],
@@ -581,6 +581,7 @@ TEXT;
                                     ],
                                 ],
                                 'guestCount' => ['type' => 'integer', 'description' => 'How many guests they bring.'],
+                                'guestsPresent' => ['type' => 'integer', 'description' => 'How many of those guests came, whom this check-in covers: 0 to guestCount, and 0 while the waiver waits.'],
                                 'arrivedAt' => ['type' => 'string', 'format' => 'date-time', 'description' => 'When they were marked as arrived.'],
                                 'checkedInAt' => ['type' => ['string', 'null'], 'format' => 'date-time', 'description' => 'When they were checked in; null while the waiver waits.'],
                                 'waiverCurrent' => ['type' => ['boolean', 'null'], 'description' => 'Whether they are current in the waiver now; null for a class that asks none.'],

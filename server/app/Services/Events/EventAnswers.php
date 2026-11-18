@@ -67,7 +67,8 @@ use Illuminate\Database\ConnectionInterface;
  * in one place from the records and what the areas, categories and courses parts answer. The calendar's
  * answer names no person but those who teach each event, and never carries an online link; the admins'
  * adds it to it. A caller who may read an event's roster is also told how many are registered, when its
- * attendance was submitted, and at each meeting how many are checked in and marked no-shows; the counts
+ * attendance was submitted, and at each meeting how many are checked in and marked no-shows, each a count
+ * of people registered by name, with the guests among those registered and those checked in; the counts
  * are read only for those events. The caller who has just submitted an event's attendance is told when.
  */
 final readonly class EventAnswers
@@ -248,6 +249,7 @@ final readonly class EventAnswers
                 waitlistMode: $this->modes->of($event),
                 instructors: array_map(static fn (Person $person): CalendarInstructor => CalendarInstructor::of($person, isset($withPhoto[$person->id])), $taught[$event->id] ?? []),
                 registeredCount: isset($counts[$event->id]) ? $counts[$event->id]->registered : null,
+                registeredGuestCount: isset($counts[$event->id]) ? $counts[$event->id]->registeredGuests : null,
                 attendanceSubmittedAt: isset($counts[$event->id]) || in_array($event->id, $submitted, true) ? $event->attendance_submitted_at : null,
                 pendingChangeRequest: $pending[$event->id] ?? null,
             );
@@ -348,6 +350,7 @@ final readonly class EventAnswers
             $this->days->dayOf($meeting->starts_at),
             $counts === null ? null : ($counts->checkedIn[$meeting->id] ?? 0),
             $counts === null ? null : ($counts->noShows[$meeting->id] ?? 0),
+            $counts === null ? null : ($counts->guestsCheckedIn[$meeting->id] ?? 0),
         ), $meetings);
     }
 

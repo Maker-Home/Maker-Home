@@ -258,7 +258,7 @@ final class TeachingScanTest extends PortalTestCase
 
         return [
             'id' => A::id('amyC'), 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'name' => 'Amy Arrived'],
-            'guestCount' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'late' => false, 'leftEarly' => false, 'credentialType' => 'classPass', ...$fields,
+            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'late' => false, 'leftEarly' => false, 'credentialType' => 'classPass', ...$fields,
         ];
     }
 

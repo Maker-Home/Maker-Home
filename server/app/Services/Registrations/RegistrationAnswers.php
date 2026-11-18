@@ -270,6 +270,7 @@ final readonly class RegistrationAnswers
                 $registration->publicId(),
                 AttendeeSummary::of($person, $registration),
                 $registration->guest_count,
+                self::guestsPresent($checkIn, $registration),
                 $checkIn->arrived_at,
                 $checkIn->checked_in_at,
                 $version === null ? null : ($version instanceof AgreementVersion && ! in_array($person->id, $notCurrent, true)),
@@ -278,6 +279,24 @@ final readonly class RegistrationAnswers
                 $checkIn->credential_type,
             );
         }, $checkIns);
+    }
+
+    /**
+     * How many of a registration's guests came, as a check-in answers it: none while the waiver waits, and
+     * never more than the registration now brings. Where the check-in does not keep the number yet, its
+     * column's migration pending, every guest the registration brings came.
+     *
+     * @param  EventCheckIn  $checkIn  The check-in.
+     * @param  Registration  $registration  Its registration.
+     */
+    private static function guestsPresent(EventCheckIn $checkIn, Registration $registration): int
+    {
+        if ($checkIn->checked_in_at === null) {
+            return 0;
+        }
+        $kept = $checkIn->getAttribute('guests_present');
+
+        return min(is_int($kept) ? $kept : $registration->guest_count, $registration->guest_count);
     }
 
     /**

@@ -10504,7 +10504,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Mark a person checked in as having come late or left early, or clear either mark, from the roster of the teacher card or the roster's page.
+     * Mark a person checked in as having come late or left early, or clear either mark, or say how many of their guests came, from the roster of the teacher card or the roster's page.
      *
      * `PATCH /api/v1/eventCheckIns/{eventCheckInId}`, permission events.attendance.take.
      *

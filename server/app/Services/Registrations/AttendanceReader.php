@@ -21,17 +21,20 @@ use App\Support\Registrations\RegistrationAttendance;
  * it is checked in at none and was not canceled before the cancellation deadline, the end of the full
  * refund; nothing otherwise. A row that waits for the waiver is no check-in, and a no-show mark changes
  * nothing of it. For the events part, how many are registered and, at each meeting, how many are checked
- * in and marked no-shows ({@see RosterCounts}). Each read takes a fixed number of statements.
+ * in and marked no-shows, and the guests among those registered and checked in ({@see RosterCounts}).
+ * Each read takes a fixed number of statements.
  */
 final readonly class AttendanceReader implements RosterCounts
 {
     /**
      * @param  EventBook  $events  Each event's meetings.
      * @param  EventTermsReader  $terms  Each event's cancellation deadline.
+     * @param  CheckInGuestsPresentColumn  $guestsPresent  Whether a check-in keeps how many guests came yet.
      */
     public function __construct(
         private EventBook $events,
         private EventTermsReader $terms,
+        private CheckInGuestsPresentColumn $guestsPresent,
     ) {}
 
     /**
@@ -89,7 +92,9 @@ final readonly class AttendanceReader implements RosterCounts
     }
 
     /**
-     * How many are registered for each of some events, and checked in and marked no-shows at each meeting.
+     * How many are registered for each of some events, and checked in and marked no-shows at each meeting,
+     * with the guests among those registered and those checked in. A check-in counts the guests it keeps,
+     * never more than its registration now brings, and every guest while its column's migration is pending.
      *
      * @param  list<Event>  $events  The events.
      * @return array<int, RosterCount> By the events' row keys, every event given among them.
@@ -101,20 +106,34 @@ final readonly class AttendanceReader implements RosterCounts
             return [];
         }
         $eventKeys = array_map(static fn (Event $event): int => $event->id, $events);
-        $registered = Registration::query()->whereIn('event_id', $eventKeys)->whereNull('canceled_at')
-            ->selectRaw('event_id, count(*) as taken')->groupBy('event_id')->pluck('taken', 'event_id')->all();
-        $checkedIn = EventCheckIn::query()->join('event_meetings', 'event_meetings.id', '=', 'event_check_ins.event_meeting_id')
+        $registered = [];
+        $registeredGuests = [];
+        foreach (Registration::query()->whereIn('event_id', $eventKeys)->whereNull('canceled_at')
+            ->selectRaw('event_id, count(*) as taken, sum(guest_count) as guests')->groupBy('event_id')->toBase()->get()->all() as $row) {
+            $registered[(int) $row->event_id] = (int) $row->taken;
+            $registeredGuests[(int) $row->event_id] = (int) $row->guests;
+        }
+        $guests = $this->guestsPresent->isThere() ? 'least(event_check_ins.guests_present, event_registrations.guest_count)' : 'event_registrations.guest_count';
+        $checkedIn = [];
+        $guestsCheckedIn = [];
+        foreach (EventCheckIn::query()->join('event_meetings', 'event_meetings.id', '=', 'event_check_ins.event_meeting_id')
+            ->join('event_registrations', 'event_registrations.id', '=', 'event_check_ins.event_registration_id')
             ->whereIn('event_meetings.event_id', $eventKeys)->whereNotNull('event_check_ins.checked_in_at')
-            ->selectRaw('event_check_ins.event_meeting_id as meeting, count(*) as taken')->groupBy('event_check_ins.event_meeting_id')->pluck('taken', 'meeting')->all();
+            ->selectRaw('event_check_ins.event_meeting_id as meeting, count(*) as taken, sum('.$guests.') as guests')->groupBy('event_check_ins.event_meeting_id')->toBase()->get()->all() as $row) {
+            $checkedIn[(int) $row->meeting] = (int) $row->taken;
+            $guestsCheckedIn[(int) $row->meeting] = (int) $row->guests;
+        }
         $noShows = EventNoShow::query()->join('event_meetings', 'event_meetings.id', '=', 'event_no_shows.event_meeting_id')
             ->whereIn('event_meetings.event_id', $eventKeys)
             ->selectRaw('event_no_shows.event_meeting_id as meeting, count(*) as taken')->groupBy('event_no_shows.event_meeting_id')->pluck('taken', 'meeting')->all();
         $counts = [];
         foreach ($events as $event) {
             $counts[$event->id] = new RosterCount(
-                (int) ($registered[$event->id] ?? 0),
-                array_map(intval(...), $checkedIn),
+                $registered[$event->id] ?? 0,
+                $checkedIn,
                 array_map(intval(...), $noShows),
+                $registeredGuests[$event->id] ?? 0,
+                $guestsCheckedIn,
             );
         }
 

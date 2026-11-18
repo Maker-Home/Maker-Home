@@ -18,8 +18,9 @@ final readonly class CalendarMeeting
      * @param  \DateTimeImmutable  $startsAt  Its start.
      * @param  \DateTimeImmutable  $endsAt  Its end, later than its start.
      * @param  string  $day  The day it starts on in the organization's time zone, `Y-m-d`.
-     * @param  int|null  $checkedInCount  How many are checked in at it; left out for a caller who may not read the roster.
+     * @param  int|null  $checkedInCount  How many people registered by name are checked in at it; left out for a caller who may not read the roster.
      * @param  int|null  $noShowCount  How many are marked no-shows at it; left out for a caller who may not read the roster.
+     * @param  int|null  $guestsCheckedInCount  How many guests came with the people checked in at it; left out for a caller who may not read the roster.
      */
     public function __construct(
         public string $id,
@@ -28,6 +29,7 @@ final readonly class CalendarMeeting
         public string $day,
         public ?int $checkedInCount,
         public ?int $noShowCount,
+        public ?int $guestsCheckedInCount,
     ) {}
 
     /**
@@ -46,6 +48,7 @@ final readonly class CalendarMeeting
             day: Decode::asString(Decode::field($data, 'day')),
             checkedInCount: ($data['checkedInCount'] ?? null) === null ? null : Decode::asInt($data['checkedInCount'] ?? null),
             noShowCount: ($data['noShowCount'] ?? null) === null ? null : Decode::asInt($data['noShowCount'] ?? null),
+            guestsCheckedInCount: ($data['guestsCheckedInCount'] ?? null) === null ? null : Decode::asInt($data['guestsCheckedInCount'] ?? null),
         );
     }
 
@@ -63,6 +66,7 @@ final readonly class CalendarMeeting
         $fields['day'] = $this->day;
         $fields['checkedInCount'] = $this->checkedInCount;
         $fields['noShowCount'] = $this->noShowCount;
+        $fields['guestsCheckedInCount'] = $this->guestsCheckedInCount;
 
         return $fields;
     }

@@ -14,8 +14,8 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Mark a person checked in as having come late or left early, or clear either mark (docs/design.md EVT-9),
- * from the roster of the teacher card or the roster's page. Once attendance is submitted only an admin who
+ * Mark a person checked in as having come late or left early, or clear either mark, or say how many of
+ * their guests came (docs/design.md EVT-9), from the roster of the teacher card or the roster's page. Once attendance is submitted only an admin who
  * manages events changes a mark.
  */
 final readonly class ChangeEventCheckIn
@@ -37,7 +37,8 @@ final readonly class ChangeEventCheckIn
      * @param  ChangeEventCheckInRequest  $request  The marks to change.
      * @param  EventCheckIn  $eventCheckInId  The check-in the path names.
      * @return CheckInAnswer|Refusal A refusal: `notFound` for a person the caller is not given;
-     *                               `attendanceSubmitted`.
+     *                               `attendanceSubmitted`; `malformed` for more guests than the
+     *                               registration brings.
      */
     public function __invoke(ChangeEventCheckInRequest $request, EventCheckIn $eventCheckInId): CheckInAnswer|Refusal
     {
@@ -46,7 +47,7 @@ final readonly class ChangeEventCheckIn
         if ($withheld !== null) {
             return $withheld;
         }
-        $changed = $this->checkIns->change($eventCheckInId, $request->late(), $request->leftEarly(), $this->reach->manages(Caller::of($request), $event));
+        $changed = $this->checkIns->change($eventCheckInId, $request->late(), $request->leftEarly(), $request->guestsPresent(), $this->reach->manages(Caller::of($request), $event));
 
         return $changed instanceof Refusal ? $changed : $this->answers->checkIns($event, [$changed])[0];
     }

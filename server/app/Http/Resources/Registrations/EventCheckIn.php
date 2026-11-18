@@ -9,7 +9,7 @@ use App\Support\PublicId;
 
 /**
  * A registration checked in at a meeting of its class, as the roster gives it (docs/design.md EVT-9,
- * AGR-6): who, how many guests they bring, when they arrived and when they were checked in, whether they
+ * AGR-6): who, how many guests they bring and how many of those came, when they arrived and when they were checked in, whether they
  * are current in the waiver the class asks, whether they came late or left early, and the type of code
  * scanned to check them in, where one was (POR-12). A person the waiver
  * waits for has arrived and is not checked in until they sign.
@@ -21,7 +21,8 @@ final readonly class EventCheckIn
      * @param  PublicId  $meetingId  The meeting.
      * @param  PublicId  $eventRegistrationId  The registration.
      * @param  AttendeeSummary  $person  Who is registered.
-     * @param  int  $guestCount  How many guests they bring, whom this check-in covers.
+     * @param  int  $guestCount  How many guests the registration brings.
+     * @param  int  $guestsPresent  How many of those guests came, whom this check-in covers: 0 to `guestCount`, and 0 while the waiver waits.
      * @param  \DateTimeInterface  $arrivedAt  When they were marked as arrived.
      * @param  ?\DateTimeInterface  $checkedInAt  When they were checked in; null while the waiver waits.
      * @param  ?bool  $waiverCurrent  Whether they are current in the waiver now; null for a class that asks none.
@@ -35,6 +36,7 @@ final readonly class EventCheckIn
         public PublicId $eventRegistrationId,
         public AttendeeSummary $person,
         public int $guestCount,
+        public int $guestsPresent,
         public \DateTimeInterface $arrivedAt,
         public ?\DateTimeInterface $checkedInAt,
         public ?bool $waiverCurrent,

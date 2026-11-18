@@ -19,6 +19,7 @@ final readonly class RefusalErrorCheckIn
      * @param  string  $eventRegistrationId  The registration.
      * @param  RefusalErrorCheckInPerson  $person  Who is registered.
      * @param  int  $guestCount  How many guests they bring.
+     * @param  int  $guestsPresent  How many of those guests came, whom this check-in covers: 0 to guestCount, and 0 while the waiver waits.
      * @param  \DateTimeImmutable  $arrivedAt  When they were marked as arrived.
      * @param  \DateTimeImmutable|null  $checkedInAt  When they were checked in; null while the waiver waits.
      * @param  bool|null  $waiverCurrent  Whether they are current in the waiver now; null for a class that asks none.
@@ -32,6 +33,7 @@ final readonly class RefusalErrorCheckIn
         public string $eventRegistrationId,
         public RefusalErrorCheckInPerson $person,
         public int $guestCount,
+        public int $guestsPresent,
         public \DateTimeImmutable $arrivedAt,
         public ?\DateTimeImmutable $checkedInAt,
         public ?bool $waiverCurrent,
@@ -55,6 +57,7 @@ final readonly class RefusalErrorCheckIn
             eventRegistrationId: Decode::asString(Decode::field($data, 'eventRegistrationId')),
             person: RefusalErrorCheckInPerson::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             guestCount: Decode::asInt(Decode::field($data, 'guestCount')),
+            guestsPresent: Decode::asInt(Decode::field($data, 'guestsPresent')),
             arrivedAt: Decode::asMoment(Decode::field($data, 'arrivedAt')),
             checkedInAt: (Decode::field($data, 'checkedInAt')) === null ? null : Decode::asMoment(Decode::field($data, 'checkedInAt')),
             waiverCurrent: (Decode::field($data, 'waiverCurrent')) === null ? null : Decode::asBool(Decode::field($data, 'waiverCurrent')),
@@ -77,6 +80,7 @@ final readonly class RefusalErrorCheckIn
         $fields['eventRegistrationId'] = $this->eventRegistrationId;
         $fields['person'] = $this->person->toArray();
         $fields['guestCount'] = $this->guestCount;
+        $fields['guestsPresent'] = $this->guestsPresent;
         $fields['arrivedAt'] = Decode::moment($this->arrivedAt);
         $fields['checkedInAt'] = $this->checkedInAt === null ? null : Decode::moment($this->checkedInAt);
         $fields['waiverCurrent'] = $this->waiverCurrent;
