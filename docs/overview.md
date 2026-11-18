@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 165 of 317. Partly built: 94. Not started: 58.
+In the whole section, built: 165 of 320. Partly built: 94. Not started: 61.
 
 ### Members and plans
 Built: 15 of 29.
@@ -160,7 +160,7 @@ Built: 7 of 14.
 | "What can I use, and what would it take" for each member, in the portal | Launch | Useful | CERT-10, POR-7 | |
 | Who may teach a course | Launch | Hand | CERT-11 | ✓ |
 | Existing sign-offs brought in, from the member groups that record them in Wild Apricot today | Launch | Hand | CERT-12, MIG-21 | Part: the import brings the member groups and grants the certifications a map says each stands for; the grant to members in good standing at the move is not built |
-| Granted from an online course and quiz | Next | Hand | CERT-14 | |
+| Granted by completing an online course: one that MakerHome plays itself, or one kept at an outside course site, which reports the pass | Next | Asked | CERT-14, ONL-5 | |
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
@@ -205,7 +205,7 @@ Built: 10 of 32.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 12 of 25.
+Built: 12 of 28.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -234,6 +234,9 @@ Built: 12 of 25.
 | Calendar feeds anyone can subscribe to | Launch | Asked | EVT-14 | Part: the public feed and a person's own feed on the server, and a person gets their own feed's address from My registrations; no page links the public feed |
 | Calendar embedded in the hackerspace's website | Launch | WA | EVT-16 | Part: the public operations; no embed |
 | Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 | ✓ |
+| A course can be taken online, in a person's own time, with no class and no instructor. Its lessons are made elsewhere, and MakerHome plays them and records the result. It is not a learning management system: nothing is written, quizzed or graded in it | Next | Asked | ONL-1, ONL-5, ONL-6 | |
+| A video lesson: a YouTube video that the system knows the person watched, by the parts of it that played, so skipping to the end does not count | Next | Asked | ONL-2 | |
+| A package lesson: a SCORM package, uploaded as its file, which reports that the person completed it and, where it has a quiz, whether they passed and the score. A person who leaves comes back to where they were. Lessons are played on a web address of their own, apart from the member page and the sign-in | Next | Asked | ONL-3, ONL-4 | |
 
 ### Check-in, completion and no-shows
 Built: 8 of 17.
@@ -247,7 +250,7 @@ Built: 8 of 17.
 | The instructor marks who completed the class | Launch | Asked | EVT-10 | ✓ |
 | The instructor marks a person on the roster as a no-show, as late or as having left early | Launch | Asked | EVT-9, POR-12 | ✓ |
 | An event walk-in: the instructor lets a person in at the door, at any time, whatever would stop them registering themselves. The card shows a code for one seat. The person scans it, registers and pays on their own phone, and is on the roster once the seat is paid, so nobody is checked in unpaid and nothing is owed | Launch | Asked | EVT-40, EVT-11, POR-12 | ✓ |
-| A guided tour of a page that has many controls: the page dims, each control is lit in turn and a short text says what it does. First on the teacher card, the first time an instructor opens a class and again whenever they ask, on a practice class that is always in their list and shows every case | Launch | Asked | POR-21, POR-12 | |
+| A guided tour of a page that has many controls: the page dims, each control is lit in turn and a short text says what it does. First on the teacher card, on a practice class that is always in an instructor's list and shows every case: it stands out until they have done it, and is then dimmed at the foot of the list to do again | Launch | Asked | POR-21, POR-12 | |
 | Attendance chased until handed in | Launch | Hand | EVT-24 | ✓ |
 | The no-show policy carried out: warning, rising fees, blocks | Launch | Hand | EVT-21 | |
 | Appeals | Launch | Hand | EVT-22 | |
@@ -476,6 +479,7 @@ Built: 11 of 26.
 | Not planned | Instead |
 |---|---|
 | A website builder | The public website stays as it is and can show the calendar |
+| A learning management system | An online course is a YouTube video or a SCORM package that MakerHome plays, and it records the result. Lessons and quizzes are made elsewhere |
 | Signing in with a Google account | Not wanted. People sign in to MakerHome itself |
 | Selling goods | The store stays in Square |
 | Running board elections | A future feature. Until then the system produces the voting roll and the vote is run another way |
@@ -623,7 +627,7 @@ Ids, sections and questions are those of `design.md`.
 | QuickBooks Online | The treasurer's books | Stays. It gets a plain file export at launch and a direct export after (PAY-15). |
 | Meetup | Promoting free and public events | Stays. MakerHome prepares the text, the picture and the link, and an admin posts it, because the group's standard plan gives a program no way in (EVT-38). |
 | Slack | The main channel for members and admins | Stays, and becomes a first-class place the system reaches people (section 14.4). |
-| Online course site (Moodle) | At least one certification's video and quiz | Stays. Passes are reported in through `learningInterface` (CERT-14). Question 24. |
+| Online course site (Moodle) | At least one certification's video and quiz | Stays. Passes are reported in through `learningInterface` (CERT-14). Once MakerHome gives online courses itself, its courses can move there (`design.md` section 11.9). Question 24. |
 | Wiki | Policies, tool pages, how-to | Stays. The member system links from a tool to its page on the wiki. |
 | Shared drives | Release forms, manuals, the storage policy | Signed release forms come into the member system (AGR-7). The rest stays. |
 | Text message service | Announcements and reminders to people who opted in | The member system sends its texts through a plugin, and Twilio is the first (MSG-9). Still to find: which service sends texts today, what it sends, where its record of who agreed is kept, and whether it is already a Twilio account that the hackerspace holds (question 34). |
@@ -637,7 +641,7 @@ Not designed and not promised. Each is here so it is not forgotten, and so the d
 | Idea | Note |
 |---|---|
 | Booking time on a tool | Written up in `design.md` section 22.2, with what the architecture keeps open for it. |
-| An orientation given as a video, with the ID checked in person afterwards | `design.md` CERT-14 and CERT-15, and `workflows.md` W-128. A certification's own setting says whether it requires an ID check, so nothing built now rules it out. |
+| An orientation given as a video, with the ID checked in person afterwards | `design.md` ONL-2, CERT-14 and CERT-15, and `workflows.md` W-128. A certification's own setting says whether it requires an ID check, so nothing built now rules it out. |
 | A starting set of certifications made when the system is installed, such as an orientation that requires an ID check | Ordinary records that an organization renames, changes or deletes. Nothing is built into the system for one organization's way of working. |
 | Billing by use: laser time, printer filament | Written up in `design.md` section 22.3. Session length is recorded from launch. |
 | Selling consumables and merchandise | Stays on Square for now. |
