@@ -1,0 +1,51 @@
+{{--
+    The check before a closure is declared (App\Services\Admin\Closures\ClosurePages, EVT-27): what is about
+    to happen as counted lines, $canceled events canceled with their $registrations, the instructors of
+    $asked events asked, and every member told, with the announcement as it will be sent; then the period,
+    $startsAt and $endsAt, and the reason. Its form carries what the pages took and $idempotencyKey, and
+    Declare the closure sends it, which may ask to confirm it is you. Back draws the events' page again with
+    the choices made. $faults holds a refusal that names neither the period nor an event.
+--}}
+@use('App\Services\Admin\Closures\ClosurePages')
+@use('App\Support\Admin\Closures\ClosureWords')
+@use('App\Support\Admin\IdempotencyKeys')
+@php($refusal = $faults->refusalFor(ClosurePages::FORM))
+<x-layouts.admin title="Declare a closure" width="reading">
+    <x-page-header title="Declare a closure" :back="route('admin.closures.index')" back-label="Closures" />
+    @if ($refusal !== null)
+        <x-refusal :refusal="$refusal" />
+    @endif
+    <section class="card mb-3" aria-labelledby="closureCheckTitle" data-testid="closureCheck">
+        <div class="card-header"><h2 class="card-title" id="closureCheckTitle">What happens</h2></div>
+        <div class="card-body">
+            <ul data-testid="closureCounts">
+                @if ($canceled > 0)
+                    <li data-testid="canceledLine">{{ ClosureWords::canceled($canceled, $registrations) }}</li>
+                @endif
+                @if ($asked > 0)
+                    <li data-testid="askedLine">{{ ClosureWords::asked($asked) }}</li>
+                @endif
+                <li>Every member is told by email, direct message and text</li>
+            </ul>
+            <h3 class="h4">Announcement</h3>
+            <div class="mb-3">@include('admin.closures.text', ['text' => $draft->announcement, 'testid' => 'announcement'])</div>
+            <dl class="mb-0">
+                <dt>From</dt>
+                <dd><x-moment :at="$startsAt" /></dd>
+                <dt>Until</dt>
+                <dd><x-moment :at="$endsAt" /></dd>
+                <dt>Reason</dt>
+                <dd data-testid="reason">{{ $draft->reason }}</dd>
+            </dl>
+        </div>
+    </section>
+    <form method="post" action="{{ route('admin.closures.declare') }}" data-testid="closureDeclare">
+        @csrf
+        @include('admin.closures.carried', ['draft' => $draft])
+        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+        <div class="btn-list">
+            <button type="submit" class="btn btn-danger">Declare the closure</button>
+            <button type="submit" class="btn btn-secondary" formaction="{{ route('admin.closures.events') }}">Back</button>
+        </div>
+    </form>
+</x-layouts.admin>

@@ -49,7 +49,7 @@ final class MenuGroupsTest extends TestCase
         }
         $map = array_merge(
             array_fill_keys(['Home', 'People'], AdminMenuGroup::Alone),
-            array_fill_keys(['Events', 'Courses'], AdminMenuGroup::Events),
+            array_fill_keys(['Events', 'Closures', 'Courses'], AdminMenuGroup::Events),
             array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Billing', 'Shadow billing'], AdminMenuGroup::Money),
             array_fill_keys(['Access record', 'Tools', 'Areas', 'Hardware', 'Certifications'], AdminMenuGroup::Access),
             array_fill_keys(['Reports', 'Audit trail'], AdminMenuGroup::ReportsAndRecords),
@@ -67,7 +67,7 @@ final class MenuGroupsTest extends TestCase
 
     public function test_the_group_events_holds_the_events_and_the_courses_in_order(): void
     {
-        $this->assertSame(['Events', 'Courses'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
+        $this->assertSame(['Events', 'Closures', 'Courses'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),
             static fn (AdminMenuEntry $entry): bool => $entry->group === AdminMenuGroup::Events,
         ))));
