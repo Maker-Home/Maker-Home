@@ -25,7 +25,7 @@
                 @if ($asked > 0)
                     <li data-testid="askedLine">{{ ClosureWords::asked($asked) }}</li>
                 @endif
-                <li>Every member is told by email, direct message and text</li>
+                <li>Every member is told, on the channels each chose</li>
             </ul>
             <h3 class="h4">Announcement</h3>
             <div class="mb-3">@include('admin.closures.text', ['text' => $draft->announcement, 'testid' => 'announcement'])</div>

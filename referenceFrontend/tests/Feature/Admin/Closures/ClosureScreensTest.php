@@ -210,7 +210,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('action="http://localhost/admin/closures/new/events"', false);
-        $page->assertSeeInOrder(['>From</label>', 'type="datetime-local"', 'name="startsAt"', '>Until</label>', 'type="datetime-local"', 'name="endsAt"', '>Reason</label>', '>Announcement</label>', '<textarea', 'Sent to every member by email, direct message and text.', '>Continue</button>'], false);
+        $page->assertSeeInOrder(['>From</label>', 'type="datetime-local"', 'name="startsAt"', '>Until</label>', 'type="datetime-local"', 'name="endsAt"', '>Reason</label>', '>Announcement</label>', '<textarea', 'Sent to every member, on the channels each chose.', '>Continue</button>'], false);
         $page->assertDontSee('data-mh-modal-body', false);
     }
 
@@ -277,7 +277,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('2 events canceled, 7 registrations canceled and refunded where owed');
         $page->assertSee('The instructors of 1 event are asked to decide');
-        $page->assertSee('Every member is told by email, direct message and text');
+        $page->assertSee('Every member is told, on the channels each chose');
         $page->assertSeeInOrder(['The space is closed.', 'Stay safe.', '>From<', self::shown(self::sentMoment('+1 day')), '>Until<', '>Reason<', 'A storm is coming.'], false);
         $page->assertSee('action="http://localhost/admin/closures"', false)->assertSee('>Declare the closure</button>', false);
         $page->assertSee('formaction="http://localhost/admin/closures/new/events">Back</button>', false);
@@ -377,7 +377,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $page->assertSeeInOrder(['The space is closed while the storm passes.', 'Stay safe.']);
         $page->assertSeeInOrder(['href="http://localhost/admin/events/'.self::FIRST.'">Sample event one</a>', 'Canceled', 'href="http://localhost/admin/events/'.self::SECOND.'">Sample event two</a>', 'Published'], false);
         $page->assertSee('action="http://localhost/admin/closures/'.A::id('closure').'/reopening"', false)->assertSee('>Lift the closure</button>', false);
-        $page->assertSee('Sent to every member by email, direct message and text.');
+        $page->assertSee('Sent to every member, on the channels each chose.');
         $this->assertMatchesRegularExpression('#<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="[0-9a-f]{32}">#', (string) $page->getContent());
         $page->assertDontSee('Lifted by');
     }

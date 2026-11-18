@@ -1058,7 +1058,7 @@ Showing on the public calendar only that the area is in use is left to the rest 
 **Who:** a board member. **Starts when:** the board decides to close, as for a storm.
 1. They enter the period and the announcement.
 2. They see every event in the period and choose for each, or for all: cancel, or ask the instructor to decide.
-3. They confirm. Registered people are told and refunded where owed, outside listings update, and the announcement goes out by email, Slack and text.
+3. They confirm. Registered people are told and refunded where owed, outside listings update, and the announcement goes to every member on the channels each chose for it, email unless they chose otherwise.
 4. When the closure is lifted, the reopening announcement goes out the same way.
 
 **Needs:** EVT-27, EVT-8, MSG-4, SLK-5.
