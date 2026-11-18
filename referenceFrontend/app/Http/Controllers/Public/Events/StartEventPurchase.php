@@ -41,6 +41,7 @@ use Illuminate\Http\Request;
  * step.
  *
  * Where this browser keeps an event walk-in code for the event ({@see WalkInCodes}), the call carries it,
+ * a purchase opened with it marks it as one time no longer drops ({@see WalkInCodes::pressed()}),
  * and the buyer comes alone, with no child and no guest (docs/design.md EVT-40). The server's refusal of
  * the code forgets it, and the page is then drawn as it is for anybody.
  *
@@ -128,6 +129,7 @@ final readonly class StartEventPurchase
             return $this->outcome->refused($request, $started, 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
         }
         $this->held->keep($eventId, $started->purchase->id, $started->secret, count($children), $email);
+        $this->walkIns->pressed($eventId);
 
         return $this->goOn($request, $eventId, $started->purchase, $started->secret, $key, $backTo);
     }

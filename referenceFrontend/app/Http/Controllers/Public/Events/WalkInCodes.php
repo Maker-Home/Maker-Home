@@ -17,10 +17,13 @@ use Psr\Clock\ClockInterface;
  * secret and when it runs out, by the event, kept in the session store on the frontend's own server and
  * encrypted, as a held purchase is ({@see HeldPurchases}). The browser never holds the secret after the
  * landing. A code is kept across a sign-in, since a member scans it and then signs in to register; signing
- * out forgets it with the rest of the session. It is kept until the moment it runs out, and any read of the
- * keeper past that moment drops it. It is forgotten sooner once the person's page has said they are on the
- * roster, once the server refuses it, and once its read says it is not there or not this person's. The
- * oldest goes first where a browser keeps more than a few.
+ * out forgets it with the rest of the session. A code no press has gone through with is kept until the
+ * moment it runs out, and any read of the keeper past that moment drops it. Once a press with it has gone
+ * through, a registration made or a purchase opened ({@see self::pressed()}), time no longer drops it, so
+ * a person who pays or comes back after its minutes is still shown that they are on the roster. Either is
+ * forgotten once the person's page has said they are on the roster, once the server refuses it, and once
+ * its read says it is not there or not this person's. The oldest goes first where a browser keeps more
+ * than a few.
  */
 final readonly class WalkInCodes
 {
@@ -51,8 +54,24 @@ final readonly class WalkInCodes
     {
         $kept = $this->all();
         unset($kept[$eventId]);
-        $kept[$eventId] = ['id' => $codeId, 'secret' => $secret, 'expiresAt' => $expiresAt->getTimestamp()];
+        $kept[$eventId] = ['id' => $codeId, 'secret' => $secret, 'expiresAt' => $expiresAt->getTimestamp(), 'pressed' => false];
         $this->session->put(self::SESSION, array_slice($kept, -self::MOST, null, true));
+    }
+
+    /**
+     * Mark the code kept for an event as one a press has gone through with, a registration made or a
+     * purchase opened: time no longer drops it.
+     *
+     * @param  string  $eventId  The event.
+     */
+    public function pressed(string $eventId): void
+    {
+        $kept = $this->all();
+        if (! isset($kept[$eventId])) {
+            return;
+        }
+        $kept[$eventId]['pressed'] = true;
+        $this->session->put(self::SESSION, $kept);
     }
 
     /**
@@ -124,10 +143,11 @@ final readonly class WalkInCodes
     }
 
     /**
-     * Every code kept, by event, that has not run out; what is not of the form kept is left out, and a code
-     * past the moment it runs out is dropped from the session.
+     * Every code kept, by event, that has not run out or that a press has gone through with; what is not of
+     * the form kept is left out, and a code no press has gone through with past the moment it runs out is
+     * dropped from the session.
      *
-     * @return array<string, array{id: string, secret: string, expiresAt: int}>
+     * @return array<string, array{id: string, secret: string, expiresAt: int, pressed: bool}>
      */
     private function all(): array
     {
@@ -141,12 +161,13 @@ final readonly class WalkInCodes
 
                 continue;
             }
-            if ($entry['expiresAt'] <= $now) {
+            $pressed = ($entry['pressed'] ?? false) === true;
+            if (! $pressed && $entry['expiresAt'] <= $now) {
                 $dropped = true;
 
                 continue;
             }
-            $kept[$eventId] = ['id' => $entry['id'], 'secret' => $entry['secret'], 'expiresAt' => $entry['expiresAt']];
+            $kept[$eventId] = ['id' => $entry['id'], 'secret' => $entry['secret'], 'expiresAt' => $entry['expiresAt'], 'pressed' => $pressed];
         }
         if ($dropped) {
             $this->session->put(self::SESSION, $kept);

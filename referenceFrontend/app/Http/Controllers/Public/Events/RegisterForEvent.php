@@ -46,7 +46,9 @@ use Illuminate\Http\Request;
  * registers carries it, and the person registers alone (docs/design.md EVT-40). The saved card is charged
  * only where the form carries back the amount its page drew from the code's read and the code's read
  * still gives that amount; in every other case the press goes the way of another card, whatever method the
- * form names, so the checkout shows the amount before anything is charged. The server's refusal of the
+ * form names, so the checkout shows the amount before anything is charged. So does a press that carries
+ * such an amount where no code is kept any more, since its page drew an amount no quote stands behind. A
+ * press that goes through marks the code kept, which time then no longer drops ({@see WalkInCodes::pressed()}). The server's refusal of the
  * code forgets it, and the page is then drawn as it is for anybody.
  */
 final readonly class RegisterForEvent
@@ -101,7 +103,8 @@ final readonly class RegisterForEvent
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOBODY, 'No one who may be registered was ticked.', ['who' => self::NOBODY], null, null, null, null, null, null, null, null, null)), 'registerForEvent', MemberSide::REGISTER_FORM, $backTo);
         }
         $walkIn = $this->walkIns->find($eventId);
-        if (FormInput::text($request, 'method') === MemberSide::ANOTHER || ($walkIn !== null && ! $this->amountShown($request, $walkIn))) {
+        $amountSent = FormInput::text($request, MemberSide::AMOUNT_FIELD) !== '';
+        if (FormInput::text($request, 'method') === MemberSide::ANOTHER || ($walkIn !== null && ! $this->amountShown($request, $walkIn)) || ($walkIn === null && $amountSent)) {
             return $this->withAnotherCard($request, $eventId, $token->personId, $coming, $backTo);
         }
         if ($walkIn !== null) {
@@ -119,6 +122,7 @@ final readonly class RegisterForEvent
 
             return $this->outcome->refused($request, $made, 'registerForEvent', MemberSide::REGISTER_FORM, $backTo);
         }
+        $this->walkIns->pressed($eventId);
         $paying = array_filter($made->registrations, static fn (Registration $registration): bool => $registration->state === RegistrationState::AwaitingPayment);
         if ($made->charge === null) {
             return $this->outcome->done($request, $backTo, $paying === [] ? self::DONE : MemberSide::PAYING_WORDS);
@@ -161,6 +165,7 @@ final readonly class RegisterForEvent
 
             return $this->outcome->refused($request, $purchase, 'startEventPurchase', MemberSide::REGISTER_FORM, $backTo);
         }
+        $this->walkIns->pressed($eventId);
         $this->held->keep($eventId, $purchase->purchase->id, $purchase->secret, count($childIds), null);
         $started = $this->pay->pay($request, $purchase->purchase->id, $purchase->secret, $page, $checkoutKey);
         if (! is_string($started)) {

@@ -63,7 +63,7 @@ final class WalkInTest extends PortalTestCase
         $this->get('/walkIn?code='.$this->codeId.'&secret='.self::SECRET)->assertStatus(303)->assertRedirect('/events/'.$this->eventId);
 
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('GET', '/api/v1/eventWalkInCodes/'.$this->codeId)[0]['query']);
-        $this->assertSame([$this->eventId => ['id' => $this->codeId, 'secret' => self::SECRET, 'expiresAt' => $this->expiresAt->getTimestamp()]], session(WalkInCodes::SESSION));
+        $this->assertSame([$this->eventId => ['id' => $this->codeId, 'secret' => self::SECRET, 'expiresAt' => $this->expiresAt->getTimestamp(), 'pressed' => false]], session(WalkInCodes::SESSION));
     }
 
     /**
@@ -177,7 +177,7 @@ final class WalkInTest extends PortalTestCase
         $this->assertStringContainsString('Register and pay $35.00', $side);
         $this->assertStringContainsString('name="walkInAmount" value="3500 USD"', $side);
         $this->assertStringContainsString('Cancel up to', $side);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/quotes'), 'No quote: the amount is the code\'s read\'s own.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/priceQuotes'), 'No quote: the amount is the code\'s read\'s own.');
     }
 
     public function test_the_amount_is_the_codes_price_alone_where_the_event_has_a_materials_fee(): void
@@ -192,6 +192,52 @@ final class WalkInTest extends PortalTestCase
 
         $this->assertStringContainsString('Register and pay $32.00', $side, 'The price is the seat and the fee together, as the server bills them.');
         $this->assertStringContainsString('name="walkInAmount" value="3200 USD"', $side);
+    }
+
+    public function test_a_free_seat_with_a_materials_fee_asks_the_fee_alone(): void
+    {
+        $this->signInAsMember();
+        $this->keepCode();
+        $this->savedMethod();
+        $this->scriptMembersEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => null, 'materialsFee' => C::money(700)]]);
+        $this->scriptCode('open', ['price' => C::money(700), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+
+        $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
+
+        $this->assertStringContainsString('Register and pay $7.00', $side, 'The price holds the fee, which is not added again.');
+        $this->assertStringContainsString('name="walkInAmount" value="700 USD"', $side);
+        $this->assertStringContainsString('Visa ending 4242', $side);
+    }
+
+    public function test_a_read_of_the_code_that_fails_at_the_press_opens_a_purchase_and_charges_no_saved_method(): void
+    {
+        $this->signInAsMember();
+        $this->keepCode();
+        $this->api->answer('GET', '/api/v1/eventWalkInCodes/'.$this->codeId, 503, A::refusal('unavailable', 'The server cannot answer now.'));
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 409, A::refusal('eventCanceled', 'This class is canceled.'));
+
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('g', 32), 'method' => 'saved', 'walkInAmount' => '3500 USD'])->assertStatus(303);
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'), 'The saved method is not charged.');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'));
+    }
+
+    public function test_a_press_that_carries_a_walk_in_amount_with_no_code_kept_goes_the_way_of_another_card(): void
+    {
+        $this->signInAsMember();
+        $this->keepCode();
+        $this->savedMethod();
+        $this->scriptMembersEvent();
+        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->assertStringContainsString('name="walkInAmount" value="3500 USD"', (string) $this->get($this->path())->assertOk()->getContent());
+        $this->travelTo($this->expiresAt->addSecond());
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 409, A::refusal('eventCanceled', 'This class is canceled.'));
+
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('h', 32), 'method' => 'saved', 'walkInAmount' => '3500 USD'])->assertStatus(303);
+
+        $this->assertSame([], session(WalkInCodes::SESSION), 'The code ran out and was dropped.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'), 'The saved method is not charged.');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'));
     }
 
     public function test_the_saved_card_is_charged_from_a_page_that_drew_the_amount_the_codes_read_still_gives(): void
@@ -422,6 +468,45 @@ final class WalkInTest extends PortalTestCase
         $this->assertStringNotContainsString(ShowEvent::WALK_IN_LINE, $page);
         $this->assertSame([], session(WalkInCodes::SESSION));
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/eventWalkInCodes/'.$this->codeId), 'A code run out is not read again.');
+    }
+
+    public function test_a_code_a_members_press_went_through_with_is_not_dropped_by_time_and_the_page_says_they_are_on_the_roster(): void
+    {
+        $this->signInAsMember();
+        $this->keepCode();
+        $this->scriptMembersEvent();
+        $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, ['registrations' => [self::registration('confirmed')], 'charge' => null]);
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('b', 32), 'method' => 'saved', 'walkInAmount' => '3500 USD'])->assertStatus(303);
+        $this->travelTo($this->expiresAt->addMinute());
+        $this->scriptMembersEvent(['yours' => self::yours(false, registered: 'confirmed')]);
+        $this->scriptCode('used', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'alreadyRegistered', 'words' => 'You are registered already.'], 'toSign' => null]]);
+
+        $page = (string) $this->get($this->path())->assertOk()->getContent();
+
+        $this->assertStringContainsString(ShowEvent::ON_ROSTER, $page);
+        $this->assertStringNotContainsString(EventPanel::MEMBERS_ONLY, $page);
+        $this->assertSame([], session(WalkInCodes::SESSION), 'Forgotten once the page has said so.');
+    }
+
+    public function test_a_code_a_visitors_purchase_opened_with_is_not_dropped_by_time_and_the_page_says_they_are_on_the_roster(): void
+    {
+        $this->keepCode();
+        $this->scriptMembersEvent();
+        $this->scriptCode('open', ['price' => C::money(3500)]);
+        $purchaseId = A::id('purchase');
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->eventId, ['agreements' => [['agreementKey' => 'liabilityWaiver', 'versionNumber' => 1, 'name' => 'Liability waiver', 'attendee' => 0, 'signed' => false, 'required' => true, 'guardianSigns' => false]]]), 'secret' => self::PURCHASE_SECRET]);
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Person', 'email' => 'person@example.org', 'emailConfirmation' => 'person@example.org'])->assertStatus(303);
+        $this->travelTo($this->expiresAt->addMinute());
+        $this->scriptShortMembersEvent();
+        $this->scriptCode('used', withEvent: false);
+        $this->api->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId, ['state' => 'completed', 'completedAt' => A::MOMENT]));
+
+        $page = (string) $this->get($this->path())->assertOk()->getContent();
+
+        $this->assertStringContainsString(ShowEvent::ON_ROSTER, $page);
+        $this->assertStringNotContainsString(EventPanel::MEMBERS_ONLY, $page);
+        $this->assertSame([], session(WalkInCodes::SESSION), 'Forgotten once the page has said so.');
     }
 
     public function test_once_the_member_holds_a_registration_the_page_says_they_are_on_the_roster_and_forgets_the_code(): void
