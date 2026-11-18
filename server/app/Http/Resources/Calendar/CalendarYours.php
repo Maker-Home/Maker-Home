@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\Calendar;
 
 use App\Enums\EventGround\RegistrationState;
+use App\Http\Resources\Registrations\HeldUpRegistration;
+use App\Http\Resources\Registrations\RegistrationRestsOn;
 use App\Http\Resources\Registrations\WaitlistEntry;
 use App\Support\PublicId;
 
@@ -14,7 +16,8 @@ use App\Support\PublicId;
  * they may register now and, where not, what is missing; and, either way, the agreement the event asks
  * that they have still to sign; whether they may cancel the registration they hold themselves now; and
  * whether a payment for seats they bought there is going through; and whether they may take its attendance,
- * as an instructor of it or an admin, as the permission function answers it.
+ * as an instructor of it or an admin, as the permission function answers it; and what the registration they
+ * hold rests on and what rests on it, as its own read gives them (CERT-5).
  */
 final readonly class CalendarYours
 {
@@ -28,6 +31,8 @@ final readonly class CalendarYours
      * @param  bool  $paymentUnderWay  Whether a purchase of seats at this event that they started has a charge not settled; while it has, they may not register.
      * @param  ?WaitlistEntry  $waitlistEntry  Their place on the event's waitlist that has not ended; null for none.
      * @param  bool  $mayTakeAttendance  Whether they may take its attendance now: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's.
+     * @param  list<RegistrationRestsOn>  $restsOn  For each certification the class requires that they do not hold yet and have on its way, the earlier registration of theirs that gives it; empty where it rests on nothing or they hold none.
+     * @param  list<HeldUpRegistration>  $heldUp  Their later registrations that rest on the one they hold, down the chain, which a cancel of it cancels too; empty where none does or they hold none.
      */
     public function __construct(
         public ?PublicId $registrationId,
@@ -39,5 +44,7 @@ final readonly class CalendarYours
         public bool $paymentUnderWay,
         public ?WaitlistEntry $waitlistEntry,
         public bool $mayTakeAttendance,
+        public array $restsOn,
+        public array $heldUp,
     ) {}
 }

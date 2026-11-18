@@ -15,6 +15,8 @@ use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventRules;
+use App\Support\Events\EventRuleSet;
 
 /**
  * The answers of class requests (docs/design.md EVT-17): each with its person, its course, its class and
@@ -24,8 +26,12 @@ final readonly class ClassRequestAnswers
 {
     /**
      * @param  EventBook  $events  The classes' first meetings.
+     * @param  EventRules  $rules  Each class's title: its course's name as the class keeps it, a past class's as it was.
      */
-    public function __construct(private EventBook $events) {}
+    public function __construct(
+        private EventBook $events,
+        private EventRules $rules,
+    ) {}
 
     /**
      * The answers for requests, in the order given.
@@ -42,11 +48,10 @@ final readonly class ClassRequestAnswers
         $courses = Course::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (ClassRequest $request): ?int => $request->course_id, $requests)))))->get()->keyBy('id');
         $events = array_values(Event::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (ClassRequest $request): ?int => $request->event_id, $requests)))))->get()->all());
         $meetings = $this->events->meetingsOf($events);
+        $titles = array_map(static fn (EventRuleSet $set): string => $set->title, $this->rules->of($events));
         $classes = [];
         foreach ($events as $event) {
-            // A request a class ended names the class's course, so the course is among those read.
-            $course = $event->course_id === null ? null : $courses->get($event->course_id);
-            $classes[$event->id] = new ClassSummary($event->publicId(), $course->name ?? (string) $event->title, ($meetings[$event->id] ?? [])[0]->starts_at ?? null);
+            $classes[$event->id] = new ClassSummary($event->publicId(), $titles[$event->id], ($meetings[$event->id] ?? [])[0]->starts_at ?? null);
         }
 
         return array_map(static function (ClassRequest $request) use ($people, $courses, $classes): ClassRequestAnswer {

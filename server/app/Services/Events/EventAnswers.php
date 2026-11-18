@@ -411,6 +411,8 @@ final readonly class EventAnswers
             $fact->paymentUnderWay,
             $fact->waitlistEntry,
             $mayTakeAttendance,
+            $fact->restsOn,
+            $fact->heldUp,
         );
     }
 

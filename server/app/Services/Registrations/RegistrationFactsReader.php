@@ -21,7 +21,8 @@ use App\Support\EventGround\RegistrationFact;
  * cancel it themselves now is the event's terms' own answer, the one canceling keeps to (EVT-7). It asks the same checks registering asks,
  * so the calendar and registering never disagree, outside any lock: a seat taken a moment later is refused
  * at registering. Where a purchase of seats they bought there is being paid, they may not register, and
- * are told to wait for it. It writes nothing.
+ * are told to wait for it. For a registration held, what it rests on and what rests on it, read once for
+ * every event asked of (CERT-5). It writes nothing.
  */
 final readonly class RegistrationFactsReader implements RegistrationFacts
 {
@@ -34,6 +35,7 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
      * @param  EventPurchases  $purchases  Where a purchase of seats they bought is being paid.
      * @param  WaitlistAnswers  $waitlist  Their places on waitlists.
      * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
+     * @param  OnItsWayAnswers  $onItsWay  What each registration held rests on, and what rests on it.
      */
     public function __construct(
         private RegistrationReader $registrations,
@@ -44,6 +46,7 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
         private EventPurchases $purchases,
         private WaitlistAnswers $waitlist,
         private WaitlistOpenings $openings,
+        private OnItsWayAnswers $onItsWay,
     ) {}
 
     /**
@@ -59,6 +62,7 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
         $live = $this->registrations->liveOfEvents($person->id, array_map(static fn (Event $event): int => $event->id, $events));
         $registeredFor = array_values(array_filter($events, static fn (Event $event): bool => isset($live[$event->id])));
         $meetings = $this->events->meetingsOf($registeredFor);
+        $onItsWay = $this->onItsWay->ofEach(array_values($live));
         $now = $this->days->now();
         $paying = $this->purchases->payingAt($person, array_map(static fn (Event $event): int => $event->id, $events));
         $standing = EventWaitlistEntry::query()->where('person_id', $person->id)->whereNull('ended_at')->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->get()->all();
@@ -72,7 +76,7 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
             $toSign = $this->checks->toSign($event, $person);
             if ($held !== null) {
                 $mayCancel = $this->terms->termsOf($event, $meetings[$event->id] ?? [])->personMayCancelAt($now);
-                $facts[$event->id] = new RegistrationFact($held->public_id, $held->state(), false, null, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null, $mayCancel, in_array($event->id, $paying, true), $entries[$event->id] ?? null);
+                $facts[$event->id] = new RegistrationFact($held->public_id, $held->state(), false, null, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null, $mayCancel, in_array($event->id, $paying, true), $entries[$event->id] ?? null, $onItsWay[$held->id]['restsOn'], $onItsWay[$held->id]['heldUp']);
 
                 continue;
             }

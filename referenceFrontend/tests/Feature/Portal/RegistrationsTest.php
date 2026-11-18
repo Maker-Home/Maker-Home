@@ -229,7 +229,7 @@ final class RegistrationsTest extends PortalTestCase
     private function scriptComing(bool $third = false, bool $mayCancel = true): void
     {
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
-        $yours = static fn (string $word, string $state, bool $may = true): array => ['yours' => ['registrationId' => A::id($word), 'registrationState' => $state, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => $may, 'waitlistEntry' => null, 'mayTakeAttendance' => false], 'priceFor' => 'member',
+        $yours = static fn (string $word, string $state, bool $may = true): array => ['yours' => ['registrationId' => A::id($word), 'registrationState' => $state, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => $may, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []], 'priceFor' => 'member',
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
             C::event('comingEvent', 'Coming class', $starts, $yours('coming', 'confirmed', $mayCancel)),

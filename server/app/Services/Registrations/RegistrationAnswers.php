@@ -56,8 +56,7 @@ final readonly class RegistrationAnswers
      * @param  AttendanceReader  $attendance  Whether each attended, and its no-show marks.
      * @param  Completions  $completions  What each earned.
      * @param  ClassCertifications  $certifications  The names of what was earned.
-     * @param  CertificationsOnTheWay  $onItsWay  What each registration rests on, and what rests on it.
-     * @param  OnItsWayAnswers  $onItsWayAnswers  Those as the API gives them.
+     * @param  OnItsWayAnswers  $onItsWay  What each registration rests on, and what rests on it, as the API gives them.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -71,8 +70,7 @@ final readonly class RegistrationAnswers
         private AttendanceReader $attendance,
         private Completions $completions,
         private ClassCertifications $certifications,
-        private CertificationsOnTheWay $onItsWay,
-        private OnItsWayAnswers $onItsWayAnswers,
+        private OnItsWayAnswers $onItsWay,
     ) {}
 
     /**
@@ -102,11 +100,9 @@ final readonly class RegistrationAnswers
         $invoices = $invoiceKeys === [] ? [] : Invoice::query()->whereKey($invoiceKeys)->pluck('public_id', 'id')->all();
         $passes = $this->passes->issuedAtOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $attended = $this->attendance->of($registrations);
-        $restsOn = $this->onItsWay->restsOn($registrations);
-        $heldUp = $this->onItsWay->heldUp($registrations);
-        $answers = $this->onItsWayAnswers;
+        $onItsWay = $this->onItsWay->ofEach($registrations);
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $restsOn, $heldUp, $answers): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -139,8 +135,8 @@ final readonly class RegistrationAnswers
                 $attended[$registration->id]->checkedInAt,
                 $attended[$registration->id]->attendance,
                 $attended[$registration->id]->submitted ? $registration->completed_at : null,
-                $answers->restsOn($restsOn[$registration->id] ?? []),
-                $answers->heldUp($heldUp[$registration->id] ?? []),
+                $onItsWay[$registration->id]['restsOn'],
+                $onItsWay[$registration->id]['heldUp'],
                 $person->publicId(),
             );
         }, $registrations);
@@ -180,7 +176,8 @@ final readonly class RegistrationAnswers
      * The roster of an event, in the order given: who is registered, with whether they are current in its
      * waiver, whether the roster's photo of them is given (only for a registration confirmed, of a person
      * with an orientation photo or one they gave), whether they attended and when they were last checked in, their no-show marks, and their
-     * mark of completion.
+     * mark of completion; and, to an admin who reads it whole, what each registration rests on and what
+     * rests on it (CERT-5).
      *
      * @param  Event  $event  The event.
      * @param  list<Registration>  $registrations  Its registrations.
@@ -204,8 +201,9 @@ final readonly class RegistrationAnswers
         foreach ($this->events->meetingsOf([$event])[$event->id] ?? [] as $meeting) {
             $meetings[$meeting->id] = $meeting->publicId();
         }
+        $onItsWay = $whole ? $this->onItsWay->ofEach($registrations) : [];
 
-        return array_map(static function (Registration $registration) use ($people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole): Registrant {
+        return array_map(static function (Registration $registration) use ($people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -222,6 +220,8 @@ final readonly class RegistrationAnswers
                 $registration->completed_at,
                 array_values(array_map(static fn (ClassCertification $certification): CertificationSummary => new CertificationSummary($certification->id, $certification->name), array_filter(array_map(static fn (int $key): ?ClassCertification => $names[$key] ?? null, $earned[$registration->id] ?? [])))),
                 array_values(array_filter(array_map(static fn (int $key): ?PublicId => $meetings[$key] ?? null, $standing->noShowMeetingKeys))),
+                $whole ? $onItsWay[$registration->id]['restsOn'] : null,
+                $whole ? $onItsWay[$registration->id]['heldUp'] : null,
             );
         }, $registrations);
     }

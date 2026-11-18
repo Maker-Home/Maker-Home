@@ -261,21 +261,34 @@ final readonly class CertificationHoldings
      */
     public function countingOf(Person $person, array $certificationKeys): array
     {
-        if ($certificationKeys === []) {
+        return $this->countingOfEach([$person->id], $certificationKeys)[$person->id] ?? [];
+    }
+
+    /**
+     * Which of some certifications each of some people holds today in a state that counts, as
+     * {@see countingOf()} answers it for one, in two statements for them all.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  list<int>  $certificationKeys  The certifications' row keys.
+     * @return array<int, list<int>> By the person's row key, the row keys of those that count, each once; a person who holds none that counts is left out.
+     */
+    public function countingOfEach(array $personKeys, array $certificationKeys): array
+    {
+        if ($personKeys === [] || $certificationKeys === []) {
             return [];
         }
-        $holdings = CertificationHolding::query()->with('certification')->where('person_id', $person->id)->whereIn('certification_id', $certificationKeys)->whereNull('revoked_at')->get()->all();
+        $holdings = CertificationHolding::query()->with('certification')->whereIn('person_id', $personKeys)->whereIn('certification_id', $certificationKeys)->whereNull('revoked_at')->get()->all();
         $last = $this->lastGrants(array_values($holdings));
         $today = $this->days->today();
         $counting = [];
         foreach ($holdings as $holding) {
             $grant = $last[$holding->id] ?? null;
             if ($grant !== null && $this->standingOf($holding, $holding->certification, $grant, $today)->state->counts()) {
-                $counting[] = $holding->certification_id;
+                $counting[$holding->person_id][] = $holding->certification_id;
             }
         }
 
-        return array_values(array_unique($counting));
+        return array_map(static fn (array $keys): array => array_values(array_unique($keys)), $counting);
     }
 
     /**

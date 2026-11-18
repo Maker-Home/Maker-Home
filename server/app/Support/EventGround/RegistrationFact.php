@@ -6,6 +6,8 @@ namespace App\Support\EventGround;
 
 use App\Contracts\EventGround\RegistrationFacts;
 use App\Enums\EventGround\RegistrationState;
+use App\Http\Resources\Registrations\HeldUpRegistration;
+use App\Http\Resources\Registrations\RegistrationRestsOn;
 use App\Http\Resources\Registrations\WaitlistEntry;
 use App\Support\Refusal;
 
@@ -17,6 +19,7 @@ use App\Support\Refusal;
  * (docs/design.md R574): named before they register and after, until they sign it. Where they hold a
  * registration, whether they may cancel it themselves now, by the event's terms (EVT-7). And whether a
  * purchase of seats they bought there is being paid, which keeps them from registering until it settles.
+ * And, for a registration held, what it rests on and what rests on it (CERT-5).
  */
 final readonly class RegistrationFact
 {
@@ -30,6 +33,8 @@ final readonly class RegistrationFact
      * @param  bool  $mayCancel  Whether they may cancel the registration they hold themselves now; false where they hold none.
      * @param  bool  $paymentUnderWay  Whether a purchase of seats they bought for the event is open with its charge not settled.
      * @param  ?WaitlistEntry  $waitlistEntry  Their place on the event's waitlist that has not ended; null for none.
+     * @param  list<RegistrationRestsOn>  $restsOn  What the registration they hold rests on; empty where it rests on nothing or they hold none.
+     * @param  list<HeldUpRegistration>  $heldUp  Their later registrations that rest on the one they hold; empty where none does or they hold none.
      *
      * @throws \InvalidArgumentException When a registration is given without its state, or the facts disagree.
      */
@@ -43,6 +48,8 @@ final readonly class RegistrationFact
         public bool $mayCancel = false,
         public bool $paymentUnderWay = false,
         public ?WaitlistEntry $waitlistEntry = null,
+        public array $restsOn = [],
+        public array $heldUp = [],
     ) {
         if (($registrationId === null) !== ($state === null)) {
             throw new \InvalidArgumentException('A registration is given with its state, and only then.');
@@ -52,6 +59,9 @@ final readonly class RegistrationFact
         }
         if ($mayCancel && $registrationId === null) {
             throw new \InvalidArgumentException('Only a registration held may be canceled.');
+        }
+        if ($registrationId === null && ($restsOn !== [] || $heldUp !== [])) {
+            throw new \InvalidArgumentException('Only a registration held rests on another, or has another rest on it.');
         }
         if (($agreementKey === null) !== ($agreementVersionNumber === null)) {
             throw new \InvalidArgumentException('An agreement to sign is named with its version.');

@@ -8,18 +8,23 @@ use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\HookName;
 use App\Listeners\ClassRequests\ReopenClassRequestsOfCanceledClass;
 use App\Listeners\ClassRequests\TellClassRequestsOfPublishedClass;
+use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\ClassRequests\ClassRequestNotices;
+use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
+use App\Support\Courses\CourseChange;
 use App\Support\Hooks\HookListeners;
+use Carbon\CarbonImmutable;
 
 /**
  * Telling first the people who asked for a course (docs/design.md EVT-17, D150): a class of the course
  * published ends every open request for it as scheduled and tells each person once, however often the
  * hook comes; a suggestion not put under the course, a request withdrawn and a request for another course
  * are left; a private class, a draft and a general event tell nobody; a class canceled opens again the
- * requests it ended; and a merge leaves one open request for a course on the person kept.
+ * requests it ended; and a merge leaves one open request for a course on the person kept. A class that is
+ * over keeps the name its course had then, where a request it ended names it.
  */
 final class ClassRequestPublishingTest extends ClassRequestsTestCase
 {
@@ -66,6 +71,25 @@ final class ClassRequestPublishingTest extends ClassRequestsTestCase
         }
         $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/classRequests?status=scheduled', headers: $asFirst)->assertStatus(200)
             ->assertJsonPath('items.0.id', $one)->assertJsonPath('items.0.event.id', $class->public_id)->assertJsonPath('items.0.event.title', $course->name);
+    }
+
+    public function test_a_class_that_is_over_keeps_its_courses_name_of_then_where_a_request_names_it(): void
+    {
+        $course = $this->course();
+        [$person, $as] = $this->signedIn();
+        $id = (string) $this->ask($person, ['courseId' => $course->id], $as)->json('id');
+        $class = $this->classOf($course);
+        $this->app->make(TellClassRequestsOfPublishedClass::class)->handle($this->eventHook(HookName::EventPublished, $class));
+        $this->assertSame(1, $this->sendNotices());
+        $this->travelTo(CarbonImmutable::instance($this->at(7)));
+        $courses = $this->app->make(Courses::class);
+        $record = $courses->record($course->id);
+        $this->assertInstanceOf(Course::class, $record);
+        $renamed = $courses->change($record, new CourseChange('Renamed '.$course->name, null, false, null, false, null, false, null, false, null, false, null, null));
+        $this->assertInstanceOf(Course::class, $renamed);
+
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/classRequests?status=scheduled', headers: $as)->assertStatus(200)
+            ->assertJsonPath('items.0.id', $id)->assertJsonPath('items.0.event.title', $course->name)->assertJsonPath('items.0.course.name', 'Renamed '.$course->name);
     }
 
     public function test_a_private_class_a_draft_and_a_class_with_no_meeting_to_come_tell_nobody(): void

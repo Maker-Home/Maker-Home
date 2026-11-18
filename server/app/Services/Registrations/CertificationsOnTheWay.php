@@ -66,7 +66,7 @@ final readonly class CertificationsOnTheWay
         if ($courseKeys === []) {
             return $missing;
         }
-        $query = $this->registrationsOf($person->id)->whereNotNull('confirmed_at')->whereNull('canceled_at')
+        $query = $this->registrationsOf([$person->id])->whereNotNull('confirmed_at')->whereNull('canceled_at')
             ->whereIn('event_id', Event::query()->select('id')->whereIn('course_id', $courseKeys)->whereNull('canceled_at'));
         if ($lock) {
             $query->sharedLock();
@@ -109,8 +109,34 @@ final readonly class CertificationsOnTheWay
      */
     public function restsOn(array $registrations): array
     {
+        return $this->restsOnIn($registrations, $this->standingsOf($registrations));
+    }
+
+    /**
+     * What each of some registrations rests on and what rests on it, as {@see restsOn()} and
+     * {@see heldUp()} answer them, read once for a whole page in a fixed number of statements.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array{restsOn: array<int, list<RestingOn>>, heldUp: array<int, list<ClassSeat>>} Each by the registration's row key.
+     */
+    public function restsOnAndHeldUp(array $registrations): array
+    {
+        $standings = $this->standingsOf($registrations);
+
+        return ['restsOn' => $this->restsOnIn($registrations, $standings), 'heldUp' => $this->heldUpIn($registrations, $standings)];
+    }
+
+    /**
+     * What each of some registrations rests on, from their people's standings.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @param  array<int, array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}>  $standings  Their people's, by the person's row key.
+     * @return array<int, list<RestingOn>> By the registration's row key.
+     */
+    private function restsOnIn(array $registrations, array $standings): array
+    {
         $rests = [];
-        foreach ($this->standingsOf($registrations) as $personKey => $standing) {
+        foreach ($standings as $personKey => $standing) {
             foreach ($registrations as $registration) {
                 if ($registration->person_id !== $personKey) {
                     continue;
@@ -142,8 +168,20 @@ final readonly class CertificationsOnTheWay
      */
     public function heldUp(array $registrations): array
     {
+        return $this->heldUpIn($registrations, $this->standingsOf($registrations));
+    }
+
+    /**
+     * What rests on each of some registrations, from their people's standings.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @param  array<int, array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}>  $standings  Their people's, by the person's row key.
+     * @return array<int, list<ClassSeat>> By the registration's row key.
+     */
+    private function heldUpIn(array $registrations, array $standings): array
+    {
         $held = [];
-        foreach ($this->standingsOf($registrations) as $personKey => $standing) {
+        foreach ($standings as $personKey => $standing) {
             foreach ($registrations as $registration) {
                 if ($registration->person_id === $personKey) {
                     $held[$registration->id] = $this->chainOf($registration->id, $standing);
@@ -354,12 +392,7 @@ final readonly class CertificationsOnTheWay
      */
     private function standingsOf(array $registrations): array
     {
-        $standings = [];
-        foreach (array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))) as $personKey) {
-            $standings[$personKey] = $this->standingOf($personKey);
-        }
-
-        return $standings;
+        return $this->standingsOfPeople(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
     }
 
     /**
@@ -371,24 +404,47 @@ final readonly class CertificationsOnTheWay
      */
     private function standingOf(int $personKey): array
     {
-        $seats = $this->seatsOf(array_values($this->registrationsOf($personKey)->get()->all()));
-        $courseKeys = array_values(array_unique(array_filter(array_map(static fn (ClassSeat $seat): ?int => $seat->event->course_id, $seats))));
-        $required = $courseKeys === [] ? [] : $this->certifications->requiredOf($courseKeys);
-        $keys = array_values(array_unique(array_map(static fn (Certification $certification): int => $certification->id, array_merge([], ...array_values($required)))));
-        $person = $keys === [] ? null : Person::query()->whereKey($personKey)->first();
-
-        return ['seats' => $seats, 'required' => $required, 'held' => $person === null ? [] : $this->holdings->countingOf($person, $keys)];
+        return $this->standingsOfPeople([$personKey])[$personKey];
     }
 
     /**
-     * A person's registrations in classes, oldest first.
+     * The standing of each of some people, as {@see standingOf()} gives one, in a fixed number of
+     * statements for them all, however many they are and however many seats they hold.
      *
-     * @param  int  $personKey  The person's row key.
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return array<int, array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}> By the person's row key, every one given.
+     */
+    private function standingsOfPeople(array $personKeys): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+        $seats = $this->seatsOf(array_values($this->registrationsOf($personKeys)->get()->all()));
+        $courseKeys = array_values(array_unique(array_filter(array_map(static fn (ClassSeat $seat): ?int => $seat->event->course_id, $seats))));
+        $required = $courseKeys === [] ? [] : $this->certifications->requiredOf($courseKeys);
+        $keys = array_values(array_unique(array_map(static fn (Certification $certification): int => $certification->id, array_merge([], ...array_values($required)))));
+        $held = $this->holdings->countingOfEach($personKeys, $keys);
+        $byPerson = [];
+        foreach ($seats as $key => $seat) {
+            $byPerson[$seat->registration->person_id][$key] = $seat;
+        }
+        $standings = [];
+        foreach ($personKeys as $personKey) {
+            $standings[$personKey] = ['seats' => $byPerson[$personKey] ?? [], 'required' => $required, 'held' => $held[$personKey] ?? []];
+        }
+
+        return $standings;
+    }
+
+    /**
+     * Some people's registrations in classes, oldest first.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
      * @return Builder<Registration>
      */
-    private function registrationsOf(int $personKey): Builder
+    private function registrationsOf(array $personKeys): Builder
     {
-        return Registration::query()->where('person_id', $personKey)
+        return Registration::query()->whereIn('person_id', $personKeys)
             ->whereIn('event_id', Event::query()->select('id')->whereNotNull('course_id'))
             ->orderBy('id');
     }

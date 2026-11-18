@@ -8,6 +8,7 @@ use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Registrations\EarlierRegistration;
 use App\Http\Resources\Registrations\HeldUpRegistration;
 use App\Http\Resources\Registrations\RegistrationRestsOn;
+use App\Models\Registrations\Registration;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRules;
 use App\Support\Events\EventRuleSet;
@@ -24,11 +25,42 @@ final readonly class OnItsWayAnswers
     /**
      * @param  EventRules  $rules  Each event's title, a class's its course's name.
      * @param  EventDays  $days  The day a moment falls on where the organization is.
+     * @param  CertificationsOnTheWay  $onItsWay  What each registration rests on, and what rests on it.
      */
     public function __construct(
         private EventRules $rules,
         private EventDays $days,
+        private CertificationsOnTheWay $onItsWay,
     ) {}
+
+    /**
+     * What each of some registrations rests on and what rests on it, as the API gives them: for a whole
+     * page in a fixed number of statements, however many of them rest on another.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, array{restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>}> By the registration's row key, every one given.
+     */
+    public function ofEach(array $registrations): array
+    {
+        if ($registrations === []) {
+            return [];
+        }
+        $found = $this->onItsWay->restsOnAndHeldUp($registrations);
+        $seats = array_merge(
+            array_map(static fn (RestingOn $resting): ClassSeat => $resting->earlier, array_merge([], ...array_values($found['restsOn']))),
+            array_merge([], ...array_values($found['heldUp'])),
+        );
+        $titles = $this->titles($seats);
+        $answers = [];
+        foreach ($registrations as $registration) {
+            $answers[$registration->id] = [
+                'restsOn' => $this->restsOnWith($found['restsOn'][$registration->id] ?? [], $titles),
+                'heldUp' => $this->heldUpWith($found['heldUp'][$registration->id] ?? [], $titles),
+            ];
+        }
+
+        return $answers;
+    }
 
     /**
      * What a registration rests on, in the order given.
@@ -38,8 +70,18 @@ final readonly class OnItsWayAnswers
      */
     public function restsOn(array $restsOn): array
     {
-        $titles = $this->titles(array_map(static fn (RestingOn $resting): ClassSeat => $resting->earlier, $restsOn));
+        return $this->restsOnWith($restsOn, $this->titles(array_map(static fn (RestingOn $resting): ClassSeat => $resting->earlier, $restsOn)));
+    }
 
+    /**
+     * What a registration rests on, in the order given, with its events' titles read already.
+     *
+     * @param  list<RestingOn>  $restsOn  What it rests on.
+     * @param  array<int, string>  $titles  The titles of the events, by the event's row key.
+     * @return list<RegistrationRestsOn>
+     */
+    private function restsOnWith(array $restsOn, array $titles): array
+    {
         return array_map(fn (RestingOn $resting): RegistrationRestsOn => new RegistrationRestsOn(
             CertificationSummary::of($resting->certification),
             new EarlierRegistration(
@@ -59,8 +101,19 @@ final readonly class OnItsWayAnswers
      */
     public function heldUp(array $later): array
     {
-        $titles = $this->titles($later);
+        return $this->heldUpWith($later, $this->titles($later));
+    }
 
+    /**
+     * The later registrations that rest on a registration, in the order given, with their events'
+     * titles read already.
+     *
+     * @param  list<ClassSeat>  $later  Their seats.
+     * @param  array<int, string>  $titles  The titles of the events, by the event's row key.
+     * @return list<HeldUpRegistration>
+     */
+    private function heldUpWith(array $later, array $titles): array
+    {
         return array_map(fn (ClassSeat $seat): HeldUpRegistration => new HeldUpRegistration(
             $seat->registration->publicId(),
             $seat->event->publicId(),
