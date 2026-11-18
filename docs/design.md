@@ -86,14 +86,12 @@ One name per thing, used the same way in documents, screens, the API and code. A
 
 | Word | Meaning |
 |---|---|
-| **document** | A titled text that the hackerspace writes and keeps in versions, whatever it is for: a page of the site, an agreement, a procedure for a tool, a handout of a class. It says who may read it, where it is shown, and whether it must be accepted (CNT-7). |
 | **MakerHome** | The name of the system these documents specify. They also call it the member system. |
 | **person** | Any human the system knows: member, nonmember, instructor, admin. One record per human. |
 | **member** | A person who holds a membership. |
 | **nonmember** | A person with no membership: someone taking a class, a visitor, someone a member has brought along. Never called a guest. |
 | **guest** | A person whom a registered person brings to an event that allows it. A guest is counted and takes a seat, is not named and has no record (EVT-4). The word is used for nothing else. |
 | **admin** | A person who signs in to run things: anyone who holds one or more roles that grant permissions, as against a member. Board members, shop stewards, instructors and the others who run things are admins, a helper given a role for one event included. Most admins are unpaid and one is paid, and the word for all of them is admin: nobody is called staff. Every admin signs in with a second factor (SEC-2). Everyone else is a member. The **system admin** is the role that looks after the system itself. |
-| **site text** | A short piece of the hackerspace's own words that the system shows in a set place, such as the reasons to join. It is a setting of the organization, with no title, no address and no versions, and is not a document (CNT-7, OPS-9). |
 | **volunteer** | A person who gives their time to the hackerspace and holds no role in the system. The word never means an admin and names no type of membership (MEM-11). |
 | **permission** | One named thing a person or a key may do. Every API operation requires one. |
 | **role** | A named set of permissions given to an admin: treasurer, shop steward. |
@@ -182,6 +180,8 @@ One name per thing, used the same way in documents, screens, the API and code. A
 | **activity** | What a person did and what happened to them, as one list in time order on the person's page: a scan, a class, a session, a payment, a message, a change of standing (ADM-2). |
 | **directory** | The list of members who chose to be listed, visible to other members. |
 | **page** | A piece of written content with an audience: everyone, members, a role. |
+| **document** | A titled text that the hackerspace writes and keeps in versions, whatever it is for: a page of the site, an agreement, a procedure for a tool, a handout of a class. It says who may read it, where it is shown, and whether it must be accepted (CNT-7). |
+| **site text** | A short piece of the hackerspace's own words that the system shows in a set place, such as the reasons to join. It is a setting of the organization, with no title, no address and no versions, and is not a document (CNT-7, OPS-9). |
 | **sign-in session** | One browser signed in as one person, from the sign-in until it ends (SEC-21). Never called a session alone, which means a person's use of a tool. |
 | **device** | A person's own phone, tablet or computer: what a sign-in session names (SEC-21). The word never means a tool or a piece of hardware. |
 | **token** | The signed value that stands for a signed-in person at the API (API-15). A **personal token** is one a member makes for their own scripts. |
