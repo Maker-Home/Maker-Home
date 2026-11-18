@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\Events;
+
+use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Events\AddEventInstructor;
+use App\Http\Controllers\Admin\Events\RemoveEventInstructor;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * Who teaches an event, on the admins' page of it (docs/design.md EVT-11, CERT-11): each instructor by name,
+ * a link where the admin may see people, with Remove; for a class, Add from its course's instructors not
+ * named yet, or a link to the course's page where none is left; for an event with no course, the page that
+ * finds a person; no Add with eight named; the controls only for an admin who may manage the event, and
+ * never on a canceled one; and a refusal shown at the card in the server's words.
+ */
+final class InstructorsScreensTest extends EventsScreenTestCase
+{
+    /** The path of the event's instructors in the API. */
+    private const string SET = '/api/v1/events/'.self::EVENT.'/instructors';
+
+    /** The path of the course's instructors in the API. */
+    private const string COURSE_LIST = '/api/v1/courses/'.self::COURSE.'/instructors';
+
+    public function test_the_card_names_each_instructor_with_a_link_and_remove_and_offers_the_course_instructors_not_named(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MembersPersonView);
+        $this->scriptEvent([self::named('avery', 'Avery Example')]);
+        $this->api->answer('GET', self::COURSE_LIST, 200, A::list([A::personSummary('avery', 'Avery Example'), A::personSummary('blake', 'Blake Example')]));
+
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+
+        $page->assertSeeInOrder(['Meetings', 'Instructors', 'Avery Example', 'Add an instructor', 'Blake Example', 'Add', 'Location']);
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('avery').'"', false);
+        $page->assertSee('action="http://localhost/admin/events/'.self::EVENT.'/instructors/'.A::id('avery').'"', false)->assertSee('data-testid="removeInstructor"', false);
+        $page->assertSee('<option value="'.A::id('blake').'">', false)->assertDontSee('<option value="'.A::id('avery').'">', false);
+        $page->assertDontSee('data-testid="noInstructors"', false)->assertDontSee('data-testid="findInstructor"', false);
+    }
+
+    public function test_a_class_with_nobody_named_says_so_and_with_no_course_instructor_left_links_to_the_course(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->scriptEvent([]);
+
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+
+        $page->assertSee('No instructors yet')->assertDontSee('data-testid="addChosenInstructor"', false);
+        $page->assertSee('href="http://localhost/admin/courses/'.self::COURSE.'" data-testid="courseInstructors">Course instructors</a>', false);
+    }
+
+    public function test_adding_from_the_choice_sends_the_whole_list_with_the_person_after_those_named(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->scriptEvent([self::named('avery', 'Avery Example')]);
+        $this->api->answer('PUT', self::SET, 200, self::managed([], ['instructors' => [self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]]));
+
+        $this->post('/admin/events/'.self::EVENT.'/instructors', [AddEventInstructor::PERSON => A::id('blake')])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+
+        $this->assertSame(['personIds' => [A::id('avery'), A::id('blake')]], $this->api->callsTo('PUT', self::SET)[0]['body']);
+        $this->get('/admin/events/'.self::EVENT)->assertSee(AddEventInstructor::DONE);
+    }
+
+    public function test_an_event_with_no_course_finds_a_person_and_adds_the_one_chosen(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MembersPersonList);
+        $this->scriptEvent([], ['type' => 'generalEvent', 'course' => null]);
+        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
+
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+        $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/instructors/new" data-testid="findInstructor">Add an instructor</a>', false);
+        $page->assertDontSee('data-testid="addInstructor"', false);
+        $this->assertSame([], $this->api->callsTo('GET', self::COURSE_LIST));
+
+        $found = $this->get('/admin/events/'.self::EVENT.'/instructors/new?find=casey')->assertOk();
+        $found->assertSee('Casey Example')->assertSee('name="'.AddEventInstructor::PERSON.'" value="'.A::id('casey').'"', false);
+        $this->assertSame('casey', $this->api->callsTo('GET', '/api/v1/people')[0]['query']['search']);
+
+        $this->api->answer('PUT', self::SET, 200, self::managed([], ['type' => 'generalEvent', 'course' => null, 'instructors' => [self::named('casey', 'Casey Example')]]));
+        $this->post('/admin/events/'.self::EVENT.'/instructors', [AddEventInstructor::PERSON => A::id('casey')])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+        $this->assertSame(['personIds' => [A::id('casey')]], $this->api->callsTo('PUT', self::SET)[0]['body']);
+    }
+
+    public function test_removing_sends_the_list_without_that_person(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->scriptEvent([self::named('avery', 'Avery Example'), self::named('blake', 'Blake Example')]);
+        $this->api->answer('PUT', self::SET, 200, self::managed([], ['instructors' => [self::named('blake', 'Blake Example')]]));
+
+        $this->delete('/admin/events/'.self::EVENT.'/instructors/'.A::id('avery'))->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+
+        $this->assertSame(['personIds' => [A::id('blake')]], $this->api->callsTo('PUT', self::SET)[0]['body']);
+        $this->get('/admin/events/'.self::EVENT)->assertSee(RemoveEventInstructor::DONE);
+    }
+
+    public function test_a_refusal_is_shown_at_the_card_in_the_servers_words(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->scriptEvent([]);
+        $this->api->answer('PUT', self::SET, 422, self::refused('notCourseInstructor', 'This person is not an instructor of the course.', ['personIds.0' => 'notCourseInstructor']));
+
+        $this->post('/admin/events/'.self::EVENT.'/instructors', [AddEventInstructor::PERSON => A::id('blake')])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+
+        $this->get('/admin/events/'.self::EVENT)->assertSeeInOrder(['Instructors', 'data-testid="instructorsRefused"', 'This person is not an instructor of the course.', 'No instructors yet'], false);
+    }
+
+    public function test_with_eight_named_no_add_is_drawn(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->scriptEvent(array_map(static fn (int $n): array => self::named('person'.$n, 'Person '.$n), range(1, 8)));
+
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+
+        $this->assertSame(8, substr_count((string) $page->getContent(), 'data-testid="removeInstructor"'));
+        $page->assertDontSee('data-testid="addInstructor"', false)->assertDontSee('Add an instructor');
+        $this->assertSame([], $this->api->callsTo('GET', self::COURSE_LIST));
+    }
+
+    public function test_a_canceled_event_shows_the_names_alone(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MembersPersonView);
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'canceled'], [
+            'cancellation' => ['canceledAt' => self::at('-5 minutes'), 'reason' => 'Nobody can teach it.'],
+            'instructors' => [self::named('avery', 'Avery Example')],
+        ]));
+
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+
+        $page->assertSee('Avery Example')->assertDontSee('data-testid="removeInstructor"', false)->assertDontSee('Add an instructor');
+    }
+
+    public function test_an_admin_who_may_not_manage_the_event_sees_the_names_alone(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->scriptEvent([self::named('avery', 'Avery Example')]);
+
+        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+
+        $page->assertSee('Avery Example')->assertDontSee('admin/people/'.A::id('avery'), false);
+        $page->assertDontSee('data-testid="removeInstructor"', false)->assertDontSee('Add an instructor');
+    }
+
+    /**
+     * Script the event's page, a draft class by default, naming these instructors.
+     *
+     * @param  list<array{id: string, name: string}>  $instructors  Who it names.
+     * @param  array<string, mixed>  $event  Fields of its calendar part to put in place of the defaults.
+     */
+    private function scriptEvent(array $instructors, array $event = []): void
+    {
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed([], ['instructors' => $instructors, ...$event]));
+    }
+
+    /**
+     * An instructor as an event answers them.
+     *
+     * @param  string  $word  The word their id is made from.
+     * @param  string  $name  Their name.
+     * @return array{id: string, name: string}
+     */
+    private static function named(string $word, string $name): array
+    {
+        return ['id' => A::id($word), 'name' => $name];
+    }
+}

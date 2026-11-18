@@ -2,7 +2,8 @@
     One event's page (App\Http\Controllers\Admin\Events\ShowEvent, W-39, W-54, EVT-8, EVT-15), led by
     its actions as $actions offers them (App\Support\Admin\Events\EventActions): Publish and Cancel are
     "are you sure" boxes, Cancel with its reason, and the rest open their forms in a modal. Below, the
-    summary beside the event's text, meetings, place and what it asks, every word from what
+    summary beside the event's text, meetings, who teaches it (admin/events/instructors.blade.php), place
+    and what it asks, every word from what
     readManagedEvent answered: $managed, with its calendar part $event. A move and a canceling are said
     with their reasons; an event of a run says the day its run ends. A refusal of publishing, which names
     what the event lacks, is drawn at the top in the server's words. $publishKey and $cancelKey are the
@@ -152,6 +153,8 @@
                 </x-table>
             @endif
         </x-card>
+
+        @include('admin.events.instructors')
 
         <x-card title="Location" id="eventPlaceTitle" testid="place" class="mt-3">
             <p class="mb-0" data-testid="placeWords">{{ EventWords::place($event->place) }}</p>

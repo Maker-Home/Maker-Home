@@ -21,8 +21,8 @@ use Illuminate\Http\Response;
  * among them (docs/design.md W-39, W-54, EVT-8, EVT-15), led by what can be done to it now: publish,
  * move or give it its times and place, cancel, repeat, change its facts, and start a new event from it,
  * each offered only for a state that takes it ({@see EventActions}) and to a person the API says may
- * manage events. Below them, everything the server holds for it: its type, its text, its meetings, its
- * place with the online link, who it is for, how a person comes, its seats and prices, what it asks, a
+ * manage events. Below them, everything the server holds for it: its type, its text, its meetings, who
+ * teaches it ({@see EventInstructorCard}), its place with the online link, who it is for, how a person comes, its seats and prices, what it asks, a
  * move or a canceling with its reason, and for an event of a run the day the run ends, as the server
  * answers it. A canceled event shows why and offers nothing. Under them, for an admin the API says may
  * see every registration, who is registered ({@see EventRegistrants}), with Add a person and Cancel for
@@ -47,6 +47,7 @@ final readonly class ShowEvent
      * @param  Factory  $views  Blade.
      * @param  EventRegistrants  $registrants  Who is registered.
      * @param  EventHolds  $holds  The seats being held.
+     * @param  EventInstructorCard  $instructors  Who teaches it.
      */
     public function __construct(
         private ApiClient $api,
@@ -56,6 +57,7 @@ final readonly class ShowEvent
         private Factory $views,
         private EventRegistrants $registrants,
         private EventHolds $holds,
+        private EventInstructorCard $instructors,
     ) {}
 
     /**
@@ -80,6 +82,7 @@ final readonly class ShowEvent
             'registrants' => $this->registrants->of($eventId, FormInput::query($request, EventRegistrants::CURSOR)),
             'registrantKey' => $this->keys->forForm($request, CancelRegistrant::FORM),
             'holds' => $this->holds->of($eventId),
+            'instructors' => $this->instructors->of($event->event),
         ])->render());
     }
 }

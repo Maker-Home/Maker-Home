@@ -36,6 +36,17 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     protected const string MEETING = 'MeetingMeetingMeetin01';
 
     /**
+     * The course's instructors, which an event's page reads for its Instructors card, are none unless a
+     * test says otherwise.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([]));
+    }
+
+    /**
      * Sign a person in who holds these permissions, in the organization's zone.
      *
      * @param  PermissionKey  ...$permissions  What they may do.

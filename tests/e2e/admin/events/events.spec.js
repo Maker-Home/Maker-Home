@@ -4,11 +4,12 @@
 // from its course, its location changed from Edit, published and seen by a visitor on the public
 // calendar; then moved, with its reason, and canceled, with its own. An open night
 // repeated weekly is on the public calendar each week, and its run's end is on its page. An area held for
-// a private use is on the admins' list and on no public page. The forms each pass the checks every page
-// owes, by their own address, with script on.
+// a private use is on the admins' list and on no public page. At 360 pixels, an instructor of an open
+// night is found by their address, named on its page and taken off. The forms each pass the checks every
+// page owes, by their own address, with script on.
 
 import { runFixture } from '../../helpers/fixtures.js';
-import { openPage } from '../../helpers/pages.js';
+import { checkNoSidewaysScroll, NARROWEST, openPage } from '../../helpers/pages.js';
 import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
 import { openAdminPage, ownWord, signInAsAdmin } from '../adminSession.js';
 
@@ -137,6 +138,31 @@ test('an area held for a private use is on the admins\' list and on no public pa
     expectErrorStatus(visitor, `/events/${eventId}`, 404);
     const answer = await visitor.goto(`/events/${eventId}`);
     expect(answer?.status()).toBe(404);
+});
+
+test('at 360 pixels an admin names an instructor of an open night, found by their address, and takes them off', async ({ page, request }) => {
+    const night = await runFixture(request, 'adminEventsScreens', 'openNight');
+    const nightPath = `/admin/events/${night.event.publicId}`;
+    const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: nightPath });
+    await page.setViewportSize({ width: NARROWEST, height: 740 });
+
+    await openPage(page, nightPath);
+    const card = page.getByTestId('instructors');
+    await expect(card).toContainText('No instructors yet');
+    await card.getByRole('link', { name: 'Add an instructor' }).click();
+    await expect(page).toHaveURL(new RegExp(`${nightPath}/instructors/new$`));
+    await openPage(page, `${nightPath}/instructors/new?find=${encodeURIComponent(admin.address)}`);
+    await page.getByTestId('addThisInstructor').first().click();
+
+    await expect(page).toHaveURL(new RegExp(`${nightPath}$`));
+    await expect(page.getByTestId('done')).toHaveText('Instructor added.');
+    await expect(card.getByTestId('instructor')).toHaveCount(1);
+    await checkNoSidewaysScroll(page);
+
+    await card.getByTestId('removeInstructor').locator('summary').click();
+    await page.getByTestId('modalDialog').getByRole('button', { name: 'Remove' }).click();
+    await expect(page.getByTestId('done')).toHaveText('Instructor removed.');
+    await expect(card).toContainText('No instructors yet');
 });
 
 /**

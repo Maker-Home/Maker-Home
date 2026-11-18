@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\CalendarAsk;
 use App\ApiClient\CalendarEvent;
+use App\ApiClient\CalendarInstructor;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CalendarNamed;
 use App\ApiClient\EventPlaceType;
@@ -274,8 +275,8 @@ final readonly class EventPanel
     }
 
     /**
-     * The facts across the top: when, where, the seats and the materials fee, each where the answer
-     * holds it.
+     * The facts across the top: when, where, who teaches it, by name in the order answered, the seats and
+     * the materials fee, each where the answer holds it.
      *
      * @param  CalendarEvent  $event  The answer.
      * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings, in the organization's zone.
@@ -291,6 +292,10 @@ final readonly class EventPanel
         $where = self::where($event);
         if ($where !== null) {
             $facts[] = ['label' => 'Location', 'value' => $where, 'attention' => false];
+        }
+        $instructors = array_map(static fn (CalendarInstructor $instructor): string => $instructor->name, $event->instructors ?? []);
+        if ($instructors !== []) {
+            $facts[] = ['label' => count($instructors) === 1 ? 'Instructor' : 'Instructors', 'value' => implode(', ', $instructors), 'attention' => false];
         }
         $seats = $event->seats;
         if ($event->registration === EventRegistration::None) {
