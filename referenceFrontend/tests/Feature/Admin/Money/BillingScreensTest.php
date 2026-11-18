@@ -95,7 +95,8 @@ final class BillingScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/people/'.A::id('payer').'/billing');
 
         self::assertAdminPage($page);
-        $page->assertSee('Billing for Sample Payer')->assertSeeInOrder(['Sample Plan dues', 'Renewal is on hold: the last term was refunded.', 'Saved payment method', 'Bill by invoice', 'Resume renewal', 'Sample Locker', 'Invoice, paid by hand']);
+        $page->assertSeeInOrder(['Pages of Sample Payer', 'aria-current="page"', 'Billing'], false)->assertSee('href="http://localhost/admin/people/'.A::id('payer').'"', false)->assertSee('data-testid="toAccount"', false);
+        $page->assertSeeInOrder(['Sample Plan dues', 'Renewal is on hold: the last term was refunded.', 'Saved payment method', 'Bill by invoice', 'Resume renewal', 'Sample Locker', 'Invoice, paid by hand']);
         $page->assertSee('action="http://localhost/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice"', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')), 'Only the membership is read for its hold.');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="billByInvoice"'), 'The service offers no act of a membership.');

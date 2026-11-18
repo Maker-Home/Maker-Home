@@ -73,8 +73,14 @@ final readonly class ShowPayerBilling
             }
         }
 
+        $may = [];
+        foreach (PermissionKey::cases() as $permission) {
+            $may[$permission->value] = $this->access->holds($permission);
+        }
+
         return new Response($this->views->make('admin.money.billing.payer', [
             'person' => $person,
+            'may' => $may,
             'account' => $account,
             'holds' => $holds,
             'mayRun' => $this->access->holds(PermissionKey::MoneyBillingRun),

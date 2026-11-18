@@ -1,7 +1,8 @@
 {{--
-    One payer's renewals (App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling, PAY-6, PAY-33,
-    MIG-27, R636): $person and $account as read, and $holds why each membership's renewal is on hold, by
-    the membership's id, null where it could not be read. The summary gives the billing day and what falls
+    The Billing tab of one person's page (App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling, ADM-2,
+    PAY-6, PAY-33, MIG-27, R636), under the person's head and tabs: $person and $account as read, $may each
+    permission the caller has, and $holds why each membership's renewal is on hold, by the membership's
+    id, null where it could not be read. The summary gives the billing day and what falls
     due next, and leads to their account. Each thing billed to them is a row: what it is, its term, the
     last day paid for, the next day it falls due, how it is billed and how it stands. Where $mayRun, a
     membership offers Bill by invoice or Charge the saved method, each an "are you sure" box, and one held
@@ -14,9 +15,18 @@
 @use('App\Support\Admin\BillingWords')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
-<x-layouts.admin :title="'Billing for '.$person->name">
-    <x-page-header :title="'Billing for '.$person->name" :back="route('admin.accounts.show', ['personId' => $person->id])" :back-label="$person->name.'\'s account'" />
+@use('App\Support\Admin\PersonTabs')
+<x-layouts.admin :title="$person->name">
+    @include('admin.people.head', [
+        'tabs' => PersonTabs::of($person, $may['money.account.view']),
+        'maySuspend' => $may['members.person.suspend'] && $person->suspended !== null,
+        'mayReset' => $person->secondFactorSetUp === true && $may['members.secondFactor.reset'],
+        'mayMerge' => $may['members.person.list'] && ($may['members.person.merge'] || $may['members.person.mergeWithSignIn']),
+    ])
+
     @include('admin.shared.done')
+    @include('admin.shared.formRefusal', ['form' => 'suspend'])
+    @include('admin.shared.formRefusal', ['form' => 'reinstate'])
     @foreach ($holds as $membershipId => $reasons)
         @include('admin.shared.formRefusal', ['form' => ShowPayerBilling::formFor($membershipId)])
     @endforeach
@@ -33,8 +43,9 @@
                             Nothing falls due
                         @endif
                     </dd>
-                    <dt>Owed now</dt><dd class="mb-0" data-testid="owed">{{ MoneyWords::money($account->owed) }}</dd>
+                    <dt>Owed now</dt><dd data-testid="owed">{{ MoneyWords::money($account->owed) }}</dd>
                 </dl>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.accounts.show', ['personId' => $person->id]) }}" data-testid="toAccount">Account</a>
             </x-card>
         </x-slot:side>
         <x-card title="What is billed" id="thingsTitle" flush testid="billedThings">
