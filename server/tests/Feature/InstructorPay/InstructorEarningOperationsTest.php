@@ -138,14 +138,15 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
         $this->assertSame($treasurer->id, $correction->made_by_person_id);
         $this->assertSame([$first->id => 3500], $this->totalsOf($event));
 
-        $this->setTo($correction, 3500, $as)->assertStatus(201)->assertJsonPath('id', $correction->public_id)->assertJsonPath('amount.amount', -1500);
-        $this->assertSame(2, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count(), 'A figure equal to the total writes nothing.');
+        $same = $this->setTo($correction, 3500, $as)->assertStatus(201)->assertJsonPath('amount.amount', 0)->assertJsonPath('status', 'approved')->assertJsonPath('reason', 'The second hour was cut short.');
+        $this->assertNotSame($correction->public_id, $same->json('id'), 'A figure equal to the total is kept as set, as a line of nothing.');
+        $this->assertSame(3, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count());
         $below = $this->setTo($line, -1, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->assertArrayHasKey('amount.amount', (array) $below->json('error.fields'), 'A figure below nothing is refused.');
         $this->callOperation('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => ['amount' => 100, 'currency' => 'EUR'], 'reason' => 'Other money.'], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => $this->amount(100), 'reason' => 'Bonus.', 'approved' => false], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => $this->amount(100), 'reason' => ''], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400);
-        $this->assertSame(2, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count());
+        $this->assertSame(3, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count());
     }
 
     public function test_a_treasurer_who_teaches_approves_and_changes_their_own_lines(): void
@@ -199,25 +200,31 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
         }
     }
 
-    public function test_a_line_is_never_changed_or_removed(): void
+    public function test_a_line_and_an_approval_are_never_changed_or_removed(): void
     {
         [$event, [$first]] = $this->paidClass(1);
+        [, $as] = $this->treasurer();
         $line = $this->earningsOf($event)[$first->id][0];
+        $this->approve($line, $as)->assertStatus(200);
+        $approval = $this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->sole();
+        $writes = [
+            'a line changed' => fn (): bool => $this->stored(InstructorEarning::class)->whereKey($line->id)->sole()->fill(['amount' => 1])->save(),
+            'a line removed' => fn (): ?bool => $this->stored(InstructorEarning::class)->whereKey($line->id)->sole()->delete(),
+            'an approval changed' => fn (): bool => $this->stored(InstructorEarningApproval::class)->whereKey($approval->id)->sole()->fill(['approved_by_person_id' => $first->id])->save(),
+            'an approval removed' => fn (): ?bool => $this->stored(InstructorEarningApproval::class)->whereKey($approval->id)->sole()->delete(),
+        ];
 
-        foreach (['changed' => static function (InstructorEarning $kept): void {
-            $kept->amount = 1;
-            $kept->save();
-        }, 'removed' => static function (InstructorEarning $kept): void {
-            $kept->delete();
-        }] as $what => $write) {
+        foreach ($writes as $what => $write) {
             try {
-                $write($this->stored(InstructorEarning::class)->whereKey($line->id)->sole());
-                $this->fail("A line was {$what}.");
+                // Inside a transaction, where the audit path writes any record it lets through.
+                DB::transaction($write);
+                $this->fail("{$what}.");
             } catch (AuditPathViolation) {
             }
         }
 
         $this->assertSame(5000, $this->stored(InstructorEarning::class)->whereKey($line->id)->sole()->amount);
+        $this->assertSame($approval->approved_by_person_id, $this->stored(InstructorEarningApproval::class)->whereKey($approval->id)->sole()->approved_by_person_id);
     }
 
     public function test_a_merge_moves_the_lines_and_the_approvals_to_the_person_kept(): void

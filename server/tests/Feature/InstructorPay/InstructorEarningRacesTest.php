@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstructorPay;
 
+use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorEarningApproval;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -15,7 +16,8 @@ use Tests\Support\InstructorPay\ConcurrentEarningChange;
  * own, released together from a gate. Of two approvals at once of one line, the line's lock lets one
  * write the approval and the other find it there, so it is approved once. Of two figures set at once, and
  * of two jobs at once after a refund, the class's lock lets one write its line and the other find the
- * total already right.
+ * total already right. Of a figure set and a job at once after a refund, the refund is in the figure
+ * whichever runs first, and no line of nothing waits.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -50,7 +52,8 @@ final class InstructorEarningRacesTest extends EarningsTestCase
 
         $this->assertSame(['done', 'done'], $answers);
         $this->assertSame([$teacher->id => 1000], $this->totalsOf($event));
-        $this->assertCount(2, $this->earningsOf($event)[$teacher->id], 'The class\'s lock lets one write the difference and the other find the total set.');
+        $lines = $this->earningsOf($event)[$teacher->id];
+        $this->assertSame([5000, -4000, 0], array_map(static fn (InstructorEarning $line): int => $line->amount, $lines), 'The class\'s lock lets one write the difference and the other find the total set, kept as its own line of nothing.');
     }
 
     public function test_two_jobs_at_once_after_a_refund_add_one_correction(): void
@@ -69,6 +72,23 @@ final class InstructorEarningRacesTest extends EarningsTestCase
         $this->assertSame(['done', 'done'], $answers);
         $this->assertSame([$teacher->id => 1500], $this->totalsOf($event));
         $this->assertCount(2, $this->earningsOf($event)[$teacher->id], 'One correction.');
+    }
+
+    public function test_a_figure_set_and_a_job_at_once_after_a_refund_leave_the_figure_and_nothing_waiting(): void
+    {
+        [$event, $teacher, $seat] = $this->feeClass();
+        $this->workEarnings();
+        $this->refund($this->paymentOf($seat), 1000);
+        $line = $this->earningsOf($event)[$teacher->id][0];
+        [$treasurer] = $this->treasurer();
+        $gate = 'test.gate:set-and-job-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [ConcurrentEarningChange::setting($line->public_id, $treasurer->public_id, 1500, $gate), ConcurrentEarningChange::workingOut($event->public_id, $gate)]);
+
+        $this->assertSame(['done', 'done'], $answers);
+        $this->assertSame([$teacher->id => 1500], $this->totalsOf($event));
+        $nothing = array_values(array_map(static fn (InstructorEarning $line): int => $line->id, array_filter($this->earningsOf($event)[$teacher->id], static fn (InstructorEarning $line): bool => $line->amount === 0 && $line->made_by_person_id === null)));
+        $this->assertSame(count($nothing), $this->stored(InstructorEarningApproval::class)->whereIn('instructor_earning_id', $nothing)->count(), 'No line of nothing waits to say the refund came after.');
     }
 
     /**

@@ -12,11 +12,9 @@ use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
-use App\Models\InstructorPay\InstructorEarning;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
-use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\InstructorPay\EarningFigures;
 use App\Services\InstructorPay\InstructorEarnings;
@@ -285,38 +283,6 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->workEarnings();
 
         $this->assertSame([$teacher->id => 0], $this->totalsOf($event));
-    }
-
-    /**
-     * A class paid all of its fees, its one seat of 2500 paid, its attendance submitted.
-     *
-     * @return array{0: Event, 1: Person, 2: Registration} The class, its instructor and the seat.
-     */
-    private function feeClass(): array
-    {
-        $event = $this->membersClass(price: 2500, days: 3);
-        $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
-        $this->arrange($event, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
-        $seat = $this->paidSeat($event);
-        $this->submitLast($event, $teacher);
-
-        return [$event, $teacher, $seat];
-    }
-
-    /**
-     * A line of a class as the treasurer lists it.
-     *
-     * @param  Event  $event  The class.
-     * @param  InstructorEarning  $line  The line.
-     * @return array<string, mixed>
-     */
-    private function listedLine(Event $event, InstructorEarning $line): array
-    {
-        $found = array_values(array_filter($this->listed($event), static fn (array $item): bool => $item['id'] === $line->public_id));
-        $this->assertCount(1, $found);
-
-        return $found[0];
     }
 
     /**

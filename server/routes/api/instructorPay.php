@@ -6,8 +6,8 @@
  * apart from the levels, which the events role and the treasurer start with; a key holds none of it. The
  * arrangements are read on a course and on a class, by a caller who sees money or may set them. What each
  * instructor earned for a class is worked out when its attendance is submitted (INS-4): a role that sees
- * money lists every line and a person their own, and the treasurer approves a line or changes it by an
- * amount with a reason (INS-5). Loaded under /api/v1 in the api group.
+ * money lists every line and a person their own, and the treasurer approves a line or sets the figure an
+ * instructor is to have for the class, with a reason (INS-5). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);

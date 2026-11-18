@@ -1513,9 +1513,9 @@ enum Permission: string
     case MoneyInstructorPayView = 'money.instructorPay.view';
 
     /**
-     * Approve what an instructor earned for a class, or change it by an amount with a reason: the manage
-     * level of money, with a recent reauthentication, and for a person only. The treasurer approves and
-     * changes their own as anyone's.
+     * Approve what an instructor earned for a class, or set the figure they are to have for it with a
+     * reason: the manage level of money, with a recent reauthentication, and for a person only. The
+     * treasurer approves and sets their own as anyone's.
      *
      * @see docs/design.md INS-5
      */

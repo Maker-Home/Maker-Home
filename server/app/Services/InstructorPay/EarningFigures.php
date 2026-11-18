@@ -98,22 +98,41 @@ final readonly class EarningFigures
         foreach ($shares as [$person, $percent]) {
             $percents[$person->id] = $percent;
         }
-        $amounts = match ($terms->type) {
-            PayArrangementType::Flat => self::divided((int) $terms->amount?->amount * ($terms->per === FlatPayPer::Meeting ? count($meetings) : 1), $percents),
-            PayArrangementType::PerAttendee => self::divided((int) $terms->amount?->amount * $heads, $percents),
-            PayArrangementType::FeePercent => self::divided(intdiv($fees * (int) $terms->percent, 100), $percents),
-            default => self::hourly((int) $terms->amount?->amount, $terms->hours === PaidHours::Scheduled ? array_map(static fn (int $seconds): int => $scheduled, $taught) : $taught),
-        };
         $figures = [];
         foreach ($shares as [$person, $percent]) {
+            $facts = new EarningFacts($terms, count($meetings), $scheduled, $taught[$person->id] ?? 0, $heads, $fees, $percent);
             $figures[$person->id] = [
                 'person' => $person,
-                'amount' => new Money($amounts[$person->id] ?? 0, $currency),
-                'facts' => new EarningFacts($terms, count($meetings), $scheduled, $taught[$person->id] ?? 0, $heads, $fees, $percent),
+                'amount' => new Money(self::amountOf($facts, $person->id, $percents), $currency),
+                'facts' => $facts,
             ];
         }
 
         return $figures;
+    }
+
+    /**
+     * One instructor's figure, in minor units, worked from facts of the class and the percents kept: what
+     * the class earned as a whole divided by the percents, or by the hour their own hours undivided. The
+     * same facts and percents always give the same figure, so a figure is worked out again from the facts
+     * a line keeps.
+     *
+     * @param  EarningFacts  $facts  The facts, the instructor's own hours among them.
+     * @param  int  $personKey  The instructor's row key.
+     * @param  array<int, int>  $percents  Each instructor's percent of the class, by row key.
+     */
+    public static function amountOf(EarningFacts $facts, int $personKey, array $percents): int
+    {
+        $terms = $facts->terms;
+        $amount = (int) $terms->amount?->amount;
+
+        return match ($terms->type) {
+            PayArrangementType::None => 0,
+            PayArrangementType::Flat => self::divided($amount * ($terms->per === FlatPayPer::Meeting ? $facts->meetings : 1), $percents)[$personKey] ?? 0,
+            PayArrangementType::PerAttendee => self::divided($amount * $facts->headCount, $percents)[$personKey] ?? 0,
+            PayArrangementType::FeePercent => self::divided(intdiv($facts->feesCollected * (int) $terms->percent, 100), $percents)[$personKey] ?? 0,
+            PayArrangementType::Hourly => intdiv($amount * ($terms->hours === PaidHours::Scheduled ? $facts->scheduledSeconds : $facts->taughtSeconds) + intdiv(self::HOUR, 2), self::HOUR),
+        };
     }
 
     /**
@@ -138,18 +157,6 @@ final readonly class EarningFigures
         }
 
         return $parts;
-    }
-
-    /**
-     * Each instructor's pay for their own seconds, to the nearest whole unit, a half up.
-     *
-     * @param  int  $perHour  The amount for each hour, in minor units.
-     * @param  array<int, int>  $seconds  Each instructor's seconds by their row key.
-     * @return array<int, int> Each amount by the person's row key.
-     */
-    private static function hourly(int $perHour, array $seconds): array
-    {
-        return array_map(static fn (int $counted): int => intdiv($perHour * $counted + intdiv(self::HOUR, 2), self::HOUR), $seconds);
     }
 
     /**
