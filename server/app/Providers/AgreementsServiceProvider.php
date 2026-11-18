@@ -19,6 +19,7 @@ use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\AgreementStandingCondition;
 use App\Services\Agreements\AgreementVersionPathResolver;
 use App\Services\Agreements\PersonAgreementsInclude;
+use App\Services\Agreements\SignAgainByColumn;
 use App\Services\Agreements\SignatureScans;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Memberships\MembershipDays;
@@ -56,6 +57,7 @@ final class AgreementsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(StandingConditions::class);
+        $this->app->singleton(SignAgainByColumn::class);
         $this->app->singleton(AgreementBook::class);
         $this->app->singleton(AgreementSignatures::class);
         $this->app->singleton(Agreements::class, AgreementSignatures::class);

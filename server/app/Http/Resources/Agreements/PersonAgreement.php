@@ -6,15 +6,19 @@ namespace App\Http\Resources\Agreements;
 
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Contract\StringFormat;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Format;
 use App\Support\PublicId;
 
 /**
  * Where one person stands in one agreement (docs/design.md AGR-2, AGR-3, AGR-8, POR-9): whether they are
- * current in it now, its current version, and each of their signatures of it, the newest first. Being
- * current is derived when asked: a signature counts until it runs out, where the agreement's signatures
- * run out, and one a guardian gave counts only while the person is under 18.
+ * current in it now, its current version, the day by which they must sign it again, and each of their
+ * signatures of it, the newest first. Being current is derived when asked: a signature counts until it
+ * runs out, where the agreement's signatures run out; one a guardian gave counts only while the person is
+ * under 18; and one of a version stops counting from the day a later version requires everyone to sign
+ * again.
  */
 final readonly class PersonAgreement implements PersonRecordAnswer
 {
@@ -24,6 +28,7 @@ final readonly class PersonAgreement implements PersonRecordAnswer
      * @param  string  $name  The agreement's name.
      * @param  int  $currentVersionNumber  The number of the version the person signs now.
      * @param  bool  $current  Whether the person is current in it now.
+     * @param  ?string  $signAgainBy  The day by which the person must sign it again: the earliest day kept by a version numbered above the highest one they signed, given whether that day has come or not, since `current` says whether they are current now. Null where no such version requires everyone to sign again, and where they have no signature that is not voided.
      * @param  list<AgreementSignature>  $signatures  Their signatures of it, the newest first.
      */
     public function __construct(
@@ -32,6 +37,7 @@ final readonly class PersonAgreement implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $name,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public int $currentVersionNumber,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $current,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $signAgainBy,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public array $signatures,
     ) {}
 

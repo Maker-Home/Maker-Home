@@ -73,6 +73,22 @@ final class AgreementStandingTest extends AgreementsTestCase
         $this->assertSame(Standing::Good, $this->standings->personNow($person)->standing, 'A new version and a new agreement hold nobody whose cover began before them.');
     }
 
+    public function test_a_member_who_signed_only_the_earlier_version_stays_in_good_standing_after_everyone_must_sign_again(): void
+    {
+        $this->holdFrom($this->fixture->day(0));
+        $agreement = $this->onlyHolding($this->agreement());
+        $this->travelTo(CarbonImmutable::now()->addDay());
+        $person = $this->people->person();
+        $this->paidFrom($person, 0, 30);
+        $this->sign($agreement, $person);
+        $this->book->publish($agreement, 'The second text.', $this->fixture->day(2));
+
+        $this->travelTo(CarbonImmutable::now()->addDays(3));
+
+        $this->assertFalse($this->signatures->isCurrent($person, $agreement, $this->now()));
+        $this->assertSame(Standing::Good, $this->standings->personNow($person)->standing, 'Nobody returns to pending when a signature stops counting.');
+    }
+
     public function test_a_hold_switched_on_today_holds_no_cover_that_began_today_and_holds_one_that_begins_tomorrow(): void
     {
         $this->holdFrom($this->fixture->day(0));

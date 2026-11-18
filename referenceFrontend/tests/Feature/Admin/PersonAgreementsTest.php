@@ -251,7 +251,7 @@ final class PersonAgreementsTest extends AdminTestCase
      */
     private static function line(string $key, string $name, bool $current, array $signatures): array
     {
-        return ['personId' => self::OTHER, 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 2, 'current' => $current,
+        return ['personId' => self::OTHER, 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'signAgainBy' => null,
             'signatures' => array_map(static fn (array $signature): array => [...$signature, 'agreementKey' => $key], $signatures)];
     }
 
@@ -282,7 +282,7 @@ final class PersonAgreementsTest extends AdminTestCase
     private static function agreement(string $key, string $name, int $version): array
     {
         return ['key' => $key, 'name' => $name, 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null,
-            'currentVersion' => ['number' => $version, 'takesEffectAt' => self::at('-30 days')], 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days')];
+            'currentVersion' => ['number' => $version, 'takesEffectAt' => self::at('-30 days'), 'signAgainBy' => null], 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days')];
     }
 
     /**

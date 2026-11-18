@@ -355,6 +355,6 @@ final class ProfileTest extends PortalTestCase
     {
         $signature = ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => $key, 'versionNumber' => 2, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false];
 
-        return ['personId' => $this->personId, 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'signatures' => $current ? [$signature] : []];
+        return ['personId' => $this->personId, 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'signAgainBy' => null, 'signatures' => $current ? [$signature] : []];
     }
 }

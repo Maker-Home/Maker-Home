@@ -118,7 +118,11 @@ enum HookName: string
      */
     case AgreementSigned = 'agreement.signed';
 
-    /** A new version of an agreement was published (AGR-1). */
+    /**
+     * A new version of an agreement was published (AGR-1). It carries the agreement's key, the version's
+     * number and, where it requires everyone to sign again, the day by which they must; null where it does
+     * not (AGR-3).
+     */
     case AgreementVersionPublished = 'agreement.versionPublished';
 
     // The services part.

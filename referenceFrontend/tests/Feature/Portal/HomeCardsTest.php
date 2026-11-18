@@ -442,6 +442,6 @@ final class HomeCardsTest extends PortalTestCase
      */
     private static function agreementAnswer(string $key, string $name, bool $current): array
     {
-        return ['personId' => A::id('signedIn'), 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 1, 'current' => $current, 'signatures' => []];
+        return ['personId' => A::id('signedIn'), 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 1, 'current' => $current, 'signAgainBy' => null, 'signatures' => []];
     }
 }

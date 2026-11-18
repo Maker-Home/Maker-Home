@@ -66,7 +66,7 @@ final readonly class PersonAgreementsInclude implements RecordInclude
             foreach ($state->signatures as $signature) {
                 $signatures[] = AgreementSignature::of($signature, $state->agreement->key, $state->versionNumbers[$signature->agreement_version_id], $people, isset($state->voided[$signature->id]), isset($scanned[$signature->id]));
             }
-            $items[] = new PersonAgreement($person->publicId(), $state->agreement->key, $state->agreement->name, $state->currentVersion->number, $state->current, $signatures);
+            $items[] = new PersonAgreement($person->publicId(), $state->agreement->key, $state->agreement->name, $state->currentVersion->number, $state->current, $state->signAgainBy, $signatures);
         }
 
         return new PersonAgreementList($items, $agreements->nextCursor);

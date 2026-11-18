@@ -135,7 +135,7 @@ final class PanelInModalTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, [
-            'agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => 'You take part at your own risk.', 'takesEffectAt' => A::MOMENT, 'current' => true,
+            'agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => 'You take part at your own risk.', 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null, 'current' => true,
         ]);
 
         $page = HTMLDocument::createFromString((string) $this->get('/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId, $modal ? [AnswerModal::HEADER => '1'] : [])->assertOk()->getContent(), LIBXML_NOERROR);

@@ -16,10 +16,12 @@ final readonly class AgreementVersionSummary
      *
      * @param  int  $number  Its number, from 1.
      * @param  \DateTimeImmutable  $takesEffectAt  When it took effect.
+     * @param  string|null  $signAgainBy  The day by which everyone who signed an earlier version must sign this one. From that day, in the organization's time zone, a signature of an earlier version no longer counts. Null where earlier signatures still count.
      */
     public function __construct(
         public int $number,
         public \DateTimeImmutable $takesEffectAt,
+        public ?string $signAgainBy,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final readonly class AgreementVersionSummary
         return new self(
             number: Decode::asInt(Decode::field($data, 'number')),
             takesEffectAt: Decode::asMoment(Decode::field($data, 'takesEffectAt')),
+            signAgainBy: (Decode::field($data, 'signAgainBy')) === null ? null : Decode::asString(Decode::field($data, 'signAgainBy')),
         );
     }
 
@@ -47,6 +50,7 @@ final readonly class AgreementVersionSummary
         $fields = [];
         $fields['number'] = $this->number;
         $fields['takesEffectAt'] = Decode::moment($this->takesEffectAt);
+        $fields['signAgainBy'] = $this->signAgainBy;
 
         return $fields;
     }

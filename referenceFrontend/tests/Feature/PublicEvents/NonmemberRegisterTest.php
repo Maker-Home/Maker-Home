@@ -779,7 +779,7 @@ final class NonmemberRegisterTest extends PortalTestCase
      */
     private static function version(): array
     {
-        return ['agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => "I take part at my own risk.\n\nI follow the rules of the shop.", 'takesEffectAt' => A::MOMENT, 'current' => true];
+        return ['agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => "I take part at my own risk.\n\nI follow the rules of the shop.", 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null, 'current' => true];
     }
 
     /**

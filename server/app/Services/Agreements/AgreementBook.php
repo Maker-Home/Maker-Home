@@ -43,8 +43,11 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  */
 final readonly class AgreementBook
 {
-    /** The columns of a version read to know which it is and when it took effect, its text left out. */
-    public const array VERSION_FACTS = ['id', 'agreement_id', 'number', 'takes_effect_at'];
+    /**
+     * The columns of a version read to know which it is, when it took effect and by when everyone must sign
+     * it again, its text left out.
+     */
+    public const array VERSION_FACTS = ['id', 'agreement_id', 'number', 'takes_effect_at', 'sign_again_by'];
 
     /** The named lock two makers of one key take in turn, followed by the key. */
     private const string KEY_LOCK_PREFIX = 'agreements.key:';
@@ -58,6 +61,7 @@ final readonly class AgreementBook
      * @param  MembershipDays  $days  The time now and today, in the organization's days.
      * @param  HookAnnouncer  $hooks  Announces a version published.
      * @param  NamedLock  $locks  Puts two makers of one key one after the other.
+     * @param  SignAgainByColumn  $signAgainBy  Whether a version keeps its day to sign again by yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -65,6 +69,7 @@ final readonly class AgreementBook
         private MembershipDays $days,
         private HookAnnouncer $hooks,
         private NamedLock $locks,
+        private SignAgainByColumn $signAgainBy,
     ) {}
 
     /**
@@ -92,7 +97,7 @@ final readonly class AgreementBook
                 'signature_lifetime_days' => $agreement->signatureLifetimeDays,
             ]);
             $record->save();
-            $this->publishLocked($record, $agreement->text, 1);
+            $this->publishLocked($record, $agreement->text, 1, null);
 
             return $record;
         });
@@ -132,18 +137,21 @@ final readonly class AgreementBook
 
     /**
      * Publish a new version of an agreement, which takes effect now and becomes the current one, and
-     * announce it once it commits. Those who signed an earlier version stay current (AGR-3).
+     * announce it once it commits. Where it does not require everyone to sign again, those who signed an
+     * earlier version stay current; where it does, from its day a signature of an earlier version no
+     * longer counts (AGR-3). The day is the caller's to have checked as after today.
      *
      * @param  Agreement  $agreement  The agreement.
      * @param  string  $text  The exact text.
+     * @param  ?string  $signAgainBy  The day by which everyone must sign it again, `Y-m-d`; null for none.
      */
-    public function publish(Agreement $agreement, string $text): AgreementVersion
+    public function publish(Agreement $agreement, string $text, ?string $signAgainBy = null): AgreementVersion
     {
-        return $this->database->transaction(function () use ($agreement, $text): AgreementVersion {
+        return $this->database->transaction(function () use ($agreement, $text, $signAgainBy): AgreementVersion {
             $this->lock($agreement);
             $last = (int) AgreementVersion::query()->where('agreement_id', $agreement->id)->max('number');
 
-            return $this->publishLocked($agreement, $text, $last + 1);
+            return $this->publishLocked($agreement, $text, $last + 1, $signAgainBy);
         });
     }
 
@@ -247,7 +255,7 @@ final readonly class AgreementBook
             ->whereNotExists(static function (QueryBuilder $newer): void {
                 $newer->from('agreement_versions as newer')->whereColumn('newer.agreement_id', 'agreement_versions.agreement_id')->whereColumn('newer.number', '>', 'agreement_versions.number');
             })
-            ->get(self::VERSION_FACTS);
+            ->get($this->versionFacts());
         foreach ($newest as $version) {
             $current[$version->agreement_id] = $version;
         }
@@ -258,6 +266,25 @@ final readonly class AgreementBook
         }
 
         return $current;
+    }
+
+    /**
+     * The columns of a version read to know which it is, {@see VERSION_FACTS}, leaving out its day to sign
+     * again by while the migration that adds it has not run.
+     *
+     * @return list<string>
+     */
+    public function versionFacts(): array
+    {
+        return $this->signAgainBy->isThere() ? self::VERSION_FACTS : array_values(array_diff(self::VERSION_FACTS, ['sign_again_by']));
+    }
+
+    /**
+     * Whether a version keeps its day to sign again by yet, the migration that adds it run.
+     */
+    public function keepsSignAgainBy(): bool
+    {
+        return $this->signAgainBy->isThere();
     }
 
     /**
@@ -293,17 +320,21 @@ final readonly class AgreementBook
      * @param  Agreement  $agreement  The agreement, locked or new in this transaction.
      * @param  string  $text  The exact text.
      * @param  int  $number  Its number.
+     * @param  ?string  $signAgainBy  The day by which everyone must sign it again; null for none. It is
+     *                                written only once the column is there, and announced as written.
      */
-    private function publishLocked(Agreement $agreement, string $text, int $number): AgreementVersion
+    private function publishLocked(Agreement $agreement, string $text, int $number, ?string $signAgainBy): AgreementVersion
     {
+        $kept = $this->signAgainBy->isThere() ? $signAgainBy : null;
         $version = new AgreementVersion([
             'agreement_id' => $agreement->id,
             'number' => $number,
             'text' => self::withLineFeeds($text),
             'takes_effect_at' => $this->days->now(),
+            ...($this->signAgainBy->isThere() ? ['sign_again_by' => $kept] : []),
         ]);
         $version->save();
-        $this->hooks->announce(HookName::AgreementVersionPublished, ['agreementKey' => $agreement->key, 'versionNumber' => $number]);
+        $this->hooks->announce(HookName::AgreementVersionPublished, ['agreementKey' => $agreement->key, 'versionNumber' => $number, 'signAgainBy' => $kept]);
 
         return $version;
     }

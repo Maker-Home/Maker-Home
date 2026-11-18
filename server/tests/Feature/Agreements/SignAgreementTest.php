@@ -57,7 +57,7 @@ final class SignAgreementTest extends AgreementsTestCase
         $list = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?limit=200", headers: $as)->assertStatus(200);
         $this->assertSame('no-store', $list->headers->get('Cache-Control'));
         $mine = collect((array) $list->json('items'))->firstWhere('agreementKey', $agreement->key);
-        $this->assertSame(['personId', 'agreementKey', 'name', 'currentVersionNumber', 'current', 'signatures'], array_keys($mine));
+        $this->assertSame(['personId', 'agreementKey', 'name', 'currentVersionNumber', 'current', 'signAgainBy', 'signatures'], array_keys($mine));
         $this->assertTrue($mine['current']);
         $this->assertSame($signatureId, $mine['signatures'][0]['id']);
         $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?detail=all", headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['detail']]]);

@@ -58,7 +58,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->assertSame(2, $listed['currentVersion']['number']);
 
         $first = $this->callOperation('GET', "/api/v1/agreements/{$agreement->key}/versions/1")->assertStatus(200);
-        $this->assertSame(['agreementKey', 'number', 'text', 'takesEffectAt', 'current'], array_keys((array) $first->json()));
+        $this->assertSame(['agreementKey', 'number', 'text', 'takesEffectAt', 'signAgainBy', 'current'], array_keys((array) $first->json()));
         $first->assertJsonPath('text', 'The first text.')->assertJsonPath('current', false);
         $this->callOperation('GET', "/api/v1/agreements/{$agreement->key}/versions/2")->assertStatus(200)->assertJsonPath('text', 'The second text.')->assertJsonPath('current', true);
 

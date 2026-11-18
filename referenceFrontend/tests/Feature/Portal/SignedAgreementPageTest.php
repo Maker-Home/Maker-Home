@@ -78,7 +78,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     private function standing(array $signatures): void
     {
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([[
-            'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => true, 'signatures' => $signatures,
+            'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => true, 'signAgainBy' => null, 'signatures' => $signatures,
         ]]));
     }
 
@@ -92,7 +92,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     private function version(int $number, string $text, bool $current): void
     {
         $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/'.$number, 200, [
-            'agreementKey' => 'liabilityWaiver', 'number' => $number, 'text' => $text, 'takesEffectAt' => A::MOMENT, 'current' => $current,
+            'agreementKey' => 'liabilityWaiver', 'number' => $number, 'text' => $text, 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null, 'current' => $current,
         ]);
     }
 

@@ -47,7 +47,7 @@ abstract class JoinTestCase extends CheckoutTestCase
         $day = $from === null ? null : \DateTimeImmutable::createFromInterface($this->app->make(ClockInterface::class)->now())->modify($from)->format('Y-m-d');
 
         return ['key' => 'liabilityWaiver', 'name' => 'Liability waiver', 'holdsMembershipsFrom' => $day, 'signatureLifetimeDays' => null,
-            'currentVersion' => ['number' => 1, 'takesEffectAt' => A::MOMENT], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+            'currentVersion' => ['number' => 1, 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**
@@ -146,7 +146,7 @@ abstract class JoinTestCase extends CheckoutTestCase
      */
     protected static function waiverText(): array
     {
-        return ['agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => "You take part at your own <b>risk</b>.\n\nSign it at the foot.", 'takesEffectAt' => A::MOMENT, 'current' => true];
+        return ['agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => "You take part at your own <b>risk</b>.\n\nSign it at the foot.", 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null, 'current' => true];
     }
 
     /**

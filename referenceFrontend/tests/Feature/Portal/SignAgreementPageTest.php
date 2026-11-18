@@ -160,7 +160,7 @@ final class SignAgreementPageTest extends PortalTestCase
     private function scriptText(bool $current = true): void
     {
         $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, [
-            'agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => "You take part at your own <b>risk</b>.\n\nSign it at the foot.", 'takesEffectAt' => A::MOMENT, 'current' => $current,
+            'agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => "You take part at your own <b>risk</b>.\n\nSign it at the foot.", 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null, 'current' => $current,
         ]);
     }
 
@@ -172,7 +172,7 @@ final class SignAgreementPageTest extends PortalTestCase
      */
     private static function standing(bool $current): array
     {
-        return ['personId' => A::id('signedIn'), 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $current, 'signatures' => $current ? [self::signature()] : []];
+        return ['personId' => A::id('signedIn'), 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $current, 'signAgainBy' => null, 'signatures' => $current ? [self::signature()] : []];
     }
 
     /**

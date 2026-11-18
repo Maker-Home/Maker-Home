@@ -213,7 +213,7 @@ final class AgreementsScreensTest extends AdminScreenTestCase
     {
         return [
             'key' => $key, 'name' => $name, 'holdsMembershipsFrom' => $holdsFrom, 'signatureLifetimeDays' => $lifetime,
-            'currentVersion' => ['number' => $version, 'takesEffectAt' => A::MOMENT], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'currentVersion' => ['number' => $version, 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
 
@@ -228,6 +228,6 @@ final class AgreementsScreensTest extends AdminScreenTestCase
      */
     private static function version(string $key, int $number, string $text, bool $current): array
     {
-        return ['agreementKey' => $key, 'number' => $number, 'text' => $text, 'takesEffectAt' => A::MOMENT, 'current' => $current];
+        return ['agreementKey' => $key, 'number' => $number, 'text' => $text, 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null, 'current' => $current];
     }
 }
