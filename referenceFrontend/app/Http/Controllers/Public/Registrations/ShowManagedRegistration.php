@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationState;
 use App\ApiClient\SinglePurposeLinkType;
+use App\Http\Controllers\Portal\Registrations\LaterCancels;
 use App\Http\Controllers\Public\Events\EventPanel;
 use App\Http\Controllers\Public\Events\TermsWords;
 use App\Services\Admin\OrganizationTime;
@@ -32,7 +33,9 @@ use Psr\Clock\ClockInterface;
  * the event as anyone may read it (`readEvent`). Until the address the confirmation went to is confirmed,
  * the server names nobody, and the page says where the name will show. Where the registration says it may still be canceled,
  * "Cancel my registration" opens a box that first says what is given back, by the event's terms. Once the
- * time it may be canceled until has passed, it says so and offers no cancel. Where this browser holds no token for
+ * time it may be canceled until has passed, it says so and offers no cancel. The registration says what
+ * it rests on and what depends on it (CERT-5), and the cancel box warns of the later registrations it
+ * cancels too ({@see LaterCancels}). Where this browser holds no token for
  * the registration, or the API no longer takes it, the page says to open the link from the email again.
  */
 final readonly class ShowManagedRegistration
@@ -54,6 +57,7 @@ final readonly class ShowManagedRegistration
      * @param  LinkTokens  $tokens  The link's token.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
+     * @param  LaterCancels  $later  The later registrations the cancel box warns of.
      * @param  OrganizationTime  $organization  The organization's name and time zone.
      * @param  ClockInterface  $clock  Now.
      * @param  Session  $session  What the last form left.
@@ -64,6 +68,7 @@ final readonly class ShowManagedRegistration
         private LinkTokens $tokens,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
+        private LaterCancels $later,
         private OrganizationTime $organization,
         private ClockInterface $clock,
         private Session $session,
@@ -100,6 +105,7 @@ final readonly class ShowManagedRegistration
             'cancel' => self::cancel($registration, $now),
             'givenBack' => $event?->terms === null ? null : TermsWords::givenBack($event->terms, $now, $registration->price !== null && $registration->price->amount > 0),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
+            'later' => $this->later->of($registration->id, $registration->heldUp),
         ]);
     }
 
@@ -170,6 +176,7 @@ final readonly class ShowManagedRegistration
             'cancel' => 'none',
             'givenBack' => null,
             'idempotencyKey' => '',
+            'later' => ['later' => [], 'refused' => false],
             'organizationName' => $this->organization->name(),
             'faults' => FormFaults::fromSession($this->session),
             ...$values,

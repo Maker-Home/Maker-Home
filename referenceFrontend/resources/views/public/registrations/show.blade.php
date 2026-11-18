@@ -7,12 +7,15 @@
     it is too late once the event has started. A move or a canceling of the event is said in one sentence.
     Where the browser holds no token for the registration, or the link has stopped, it says to open the
     link from the email again, or to sign in. Under how it stands, where the registration answers them,
-    "Checked in" with the time, "Completed" and "No-show" (App\Support\Portal\AttendanceWords).
+    "Checked in" with the time, "Completed" and "No-show" (App\Support\Portal\AttendanceWords). Then what
+    it rests on and what depends on it (portal.registrations.onItsWay); the cancel box warns of the later
+    registrations it cancels too, and its button says so ($later, portal.registrations.cancelLater).
 --}}
 @use('App\Http\Controllers\Public\Events\Guests')
 @use('App\Http\Controllers\Public\Registrations\ShowManagedRegistration')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Portal\AttendanceWords')
+@use('App\Support\Portal\OnItsWayWords')
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.public :title="ShowManagedRegistration::TITLE" width="reading" :site-name="$organizationName">
     <x-page-header :title="ShowManagedRegistration::TITLE" />
@@ -37,6 +40,7 @@
             @if ($attendanceWords !== [])
                 <p data-testid="manageAttendance">{{ implode(' · ', $attendanceWords) }}</p>
             @endif
+            @include('portal.registrations.onItsWay', ['onItsWay' => $registration])
             <dl class="mb-3">
                 @if ($registration->person === null)
                     <dd data-testid="manageNameLater">{{ ShowManagedRegistration::NAME_LATER }}</dd>
@@ -61,12 +65,13 @@
             @endif
             @if ($cancel === 'cancel')
                 <x-confirm-action id="manageCancel" testid="manageCancel" label="Cancel my registration" title="Cancel your registration?"
-                                  confirm="Cancel my registration" keep-label="Keep my registration" :keep="route('registrationLinks.show', ['eventRegistrationId' => $registration->id], false)"
-                                  :action="route('registrationLinks.cancel', ['eventRegistrationId' => $registration->id])" :open="$faults->refusalFor(ShowManagedRegistration::FORM) !== null" level="3">
+                                  :confirm="$later['later'] === [] ? 'Cancel my registration' : OnItsWayWords::button($later['later'])" keep-label="Keep my registration" :keep="route('registrationLinks.show', ['eventRegistrationId' => $registration->id], false)"
+                                  :action="route('registrationLinks.cancel', ['eventRegistrationId' => $registration->id])" :open="$faults->refusalFor(ShowManagedRegistration::FORM) !== null || $later['refused']" level="3">
                     <x-slot:fields>
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     </x-slot:fields>
                     <p class="mb-0" data-testid="manageGivenBack">{{ $givenBack }}</p>
+                    @include('portal.registrations.cancelLater', ['later' => $later['later']])
                 </x-confirm-action>
             @elseif ($cancel === 'tooLate')
                 <p class="mb-0" data-testid="manageTooLate">{{ ShowManagedRegistration::TOO_LATE }}</p>

@@ -22,7 +22,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * its notes, with taking, taking again to keep it (a take lapses after a while, R105), letting go and
  * adding a note. The list pages by the API's cursor and can be narrowed to items taken or not. An item
  * leaves when its fact changes, so there is nothing here to tick off. A holder of the queue's settings
- * is led to them.
+ * is led to them. An item about a registration says its class, its first day and what it needs, and
+ * leads to the registration ({@see NotEarnedItems}).
  */
 final readonly class ShowQueue
 {
@@ -34,6 +35,7 @@ final readonly class ShowQueue
      * @param  CurrentPerson  $access  Who the person is, to offer letting go of what they took.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RecordLinks  $links  Where each item leads.
+     * @param  NotEarnedItems  $notEarned  What an item about a registration says, and where it leads.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -41,6 +43,7 @@ final readonly class ShowQueue
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private RecordLinks $links,
+        private NotEarnedItems $notEarned,
         private Factory $views,
     ) {}
 
@@ -69,6 +72,10 @@ final readonly class ShowQueue
             $type = $item->record->type instanceof QueueRecordType ? $item->record->type->value : $item->record->type;
             $links[$item->id] = $item->person === null || in_array($type, RecordLinks::OWN_PAGE, true) ? $this->links->for($item) : null;
         }
+        $notEarned = $this->notEarned->of($items->items);
+        foreach ($notEarned as $itemId => $shown) {
+            $links[$itemId] = $shown['link'];
+        }
 
         return new Response($this->views->make('admin.queues.show', [
             'queue' => $queue,
@@ -77,6 +84,7 @@ final readonly class ShowQueue
             'cursor' => $cursor,
             'personId' => $this->access->id(),
             'links' => $links,
+            'notEarned' => $notEarned,
             'mayManage' => $this->access->holds(PermissionKey::SystemQueueManage),
         ])->render());
     }

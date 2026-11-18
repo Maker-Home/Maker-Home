@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Registrations;
 
+use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarFeedAddress;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationList;
@@ -23,7 +24,10 @@ use Illuminate\Http\Response;
  * registration whose payment is going through says so and offers no cancel. Then the past and canceled
  * ones, a page at a time, each leading to its event. Then the card "Your calendar", which makes the
  * address of the person's calendar feed ({@see MakeCalendarFeedAddress}). Every fact comes from the server
- * ({@see RegistrationsReader}); a part the server refused says so in its words, in its place.
+ * ({@see RegistrationsReader}); a part the server refused says so in its words, in its place. A
+ * registration says what it rests on and what depends on it (CERT-5), from the list of every
+ * registration, or, for one coming up and confirmed that this page of the list does not hold, from its
+ * own read; its cancel box then warns of the later ones it cancels too ({@see LaterCancels}).
  */
 final readonly class ShowRegistrations
 {
@@ -32,12 +36,16 @@ final readonly class ShowRegistrations
 
     /**
      * @param  RegistrationsReader  $reader  What the person is registered for.
+     * @param  ApiClient  $api  The read of a registration coming up that the list's page does not hold.
+     * @param  LaterCancels  $later  The later registrations each cancel box warns of.
      * @param  IdempotencyKeys  $keys  The key each cancel box carries.
      * @param  Session  $session  What the last press left.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private RegistrationsReader $reader,
+        private ApiClient $api,
+        private LaterCancels $later,
         private IdempotencyKeys $keys,
         private Session $session,
         private Factory $views,
@@ -66,6 +74,17 @@ final readonly class ShowRegistrations
         $coming = $this->reader->coming();
         $all = $this->reader->all(FormInput::query($request, 'cursor'));
         $comingIds = is_array($coming) ? array_column($coming, 'registrationId') : [];
+        $read = $all instanceof RegistrationList ? array_column(array_map(static fn (Registration $registration): array => [$registration->id, $registration], $all->items), 1, 0) : [];
+        $later = [];
+        foreach (is_array($coming) ? $coming : [] as $row) {
+            if (! $row['paying'] && ! isset($read[$row['registrationId']])) {
+                $one = $this->api->readEventRegistration($row['registrationId']);
+                if ($one instanceof Registration) {
+                    $read[$row['registrationId']] = $one;
+                }
+            }
+            $later[$row['registrationId']] = $this->later->of($row['registrationId'], isset($read[$row['registrationId']]) ? $read[$row['registrationId']]->heldUp : []);
+        }
 
         return new Response($this->views->make('portal.registrations.index', [
             'coming' => is_array($coming) ? $coming : [],
@@ -77,6 +96,8 @@ final readonly class ShowRegistrations
             'cancelKey' => $this->keys->forForm($request, CancelRegistration::FORM),
             'bringing' => $all instanceof RegistrationList ? array_column(array_map(static fn (Registration $registration): array => [$registration->id, Guests::words($registration->guestCount)], $all->items), 1, 0) : [],
             'madeAddress' => $madeAddress,
+            'read' => $read,
+            'later' => $later,
         ])->render(), $status);
     }
 }

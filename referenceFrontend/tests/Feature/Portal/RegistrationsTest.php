@@ -6,6 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Registrations\Cancellations;
 use App\Http\Controllers\Public\Events\MemberSide;
+use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
@@ -15,6 +16,9 @@ use Tests\Support\CalendarAnswers as C;
  * how it stands and a cancel box that says first what is given back; a registration being paid with no
  * cancel; one the server says may be canceled no more saying it is too late, with no cancel; then the past and canceled ones as the server lists them; one menu entry; canceling from the
  * page; and the card with the next two and the way to the page, drawn only where there is something.
+ * A registration says what it rests on and what depends on it, and the cancel of one that others rest on
+ * warns, names them, sends that they are canceled too, and comes back with the warning where the server
+ * refuses a cancel that did not say so (CERT-5).
  */
 final class RegistrationsTest extends PortalTestCase
 {
@@ -65,6 +69,7 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptComing(mayCancel: false);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('coming'), 200, self::registration('coming', 'Coming class', 'confirmed'));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
 
@@ -125,6 +130,77 @@ final class RegistrationsTest extends PortalTestCase
         $this->get('/portal/registrations')->assertOk()->assertSee('data-testid="cancelRefused"', false)->assertSee('Your payment is still going through. Cancel once it has.');
     }
 
+    public function test_a_registration_says_what_it_rests_on_and_what_depends_on_it_and_its_cancel_warns_and_cancels_both(): void
+    {
+        $this->signInAsMember();
+        $this->scriptComing();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+            [...self::registration('coming', 'Coming class', 'confirmed'), 'restsOn' => [self::restingOn()], 'heldUp' => [self::later('router', 'Router Table', 10)]],
+        ]));
+
+        $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        $this->assertInOrder($html, [
+            'Coming class',
+            'data-testid="restsOn">Needs Wood Shop Safety. Your seat in Intro to the Wood Shop on '.self::shownDay(5).' gives it.</p>',
+            'data-testid="heldUp">Your registration for Router Table on '.self::shownDay(10).' depends on this one.</p>',
+            'name="cancelLater" value="1"',
+            'data-testid="cancelLater">Canceling this one also cancels your registration for Router Table on '.self::shownDay(10).'.</p>',
+            '>Cancel both</button>',
+        ]);
+    }
+
+    public function test_a_cancel_that_takes_two_later_registrations_names_both_and_reads_cancel_all_3(): void
+    {
+        $this->signInAsMember();
+        $this->scriptComing();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+            [...self::registration('coming', 'Coming class', 'confirmed'), 'heldUp' => [self::later('router', 'Router Table', 10), self::later('lathe', 'Lathe', 12)]],
+        ]));
+
+        $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        $this->assertInOrder($html, [
+            'Your registrations for Router Table on '.self::shownDay(10).' and Lathe on '.self::shownDay(12).' depend on this one.',
+            'Canceling this one also cancels your registrations for Router Table on '.self::shownDay(10).' and Lathe on '.self::shownDay(12).'.',
+            '>Cancel all 3</button>',
+        ]);
+    }
+
+    public function test_a_cancel_with_the_later_ones_says_so_to_the_server_and_the_page_says_which_were_canceled(): void
+    {
+        $this->signInAsMember();
+        $id = A::id('coming');
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$id, 200, [...self::registration('coming', 'Coming class', 'confirmed'), 'heldUp' => [self::later('router', 'Router Table', 10)]]);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
+
+        $this->post('/portal/registrations/'.$id.'/cancellation', ['idempotencyKey' => str_repeat('ef', 16), 'cancelLater' => '1'])->assertStatus(303)
+            ->assertSessionHas('admin.done', Cancellations::DONE.' Your registration for Router Table on '.self::shownDay(10).' is canceled too.');
+
+        $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0];
+        $this->assertSame(['cancelLater' => true], $call['body']);
+        $this->assertSame(str_repeat('ef', 16), $call['headers']['Idempotency-Key']);
+    }
+
+    public function test_a_cancel_refused_because_later_ones_rest_on_it_comes_back_with_the_warning_and_a_new_key(): void
+    {
+        $this->signInAsMember();
+        $id = A::id('coming');
+        $refusal = A::refusal('registrationsRestOnThis', 'Later registrations rest on this one.');
+        $refusal['error']['heldUp'] = [self::later('router', 'Router Table', 10)];
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 409, $refusal);
+        $this->post('/portal/registrations/'.$id.'/cancellation', ['idempotencyKey' => str_repeat('ab', 16)])->assertStatus(303)->assertRedirect('http://localhost/portal/registrations');
+        $this->assertArrayNotHasKey('cancelLater', (array) $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0]['body']);
+        $this->scriptComing();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'confirmed')]));
+
+        $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<details[^>]*id="cancel'.$id.'"[^>]*\bopen\b#', $html, 'The box is drawn open.');
+        $this->assertInOrder($html, ['name="cancelLater" value="1"', 'Canceling this one also cancels your registration for Router Table on '.self::shownDay(10).'.', '>Cancel both</button>']);
+        $this->assertStringNotContainsString('value="'.str_repeat('ab', 16).'"', $html, 'The next press carries a new key.');
+    }
+
     public function test_the_card_yours_on_the_home_shows_the_next_two_and_leads_to_the_page(): void
     {
         $this->signInAsMember();
@@ -178,6 +254,53 @@ final class RegistrationsTest extends PortalTestCase
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null, 'mayCancel' => $state !== 'canceled', 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ];
+    }
+
+    /**
+     * What a registration rests on, as the server answers it: Wood Shop Safety, from a seat in a class
+     * that ends five days from now.
+     *
+     * @return array<string, mixed>
+     */
+    private static function restingOn(): array
+    {
+        return [
+            'certification' => ['id' => A::id('woodShopSafety'), 'name' => 'Wood Shop Safety'],
+            'registration' => ['id' => A::id('earlier'), 'eventId' => A::id('earlierEvent'), 'eventTitle' => 'Intro to the Wood Shop', 'endsOn' => self::ymd(5)],
+        ];
+    }
+
+    /**
+     * A later registration that rests on another, as the server names it.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $title  Its event's title.
+     * @param  int  $days  How many days from now its first meeting is.
+     * @return array<string, string>
+     */
+    private static function later(string $word, string $title, int $days): array
+    {
+        return ['id' => A::id($word), 'eventId' => A::id($word.'Event'), 'eventTitle' => $title, 'startsOn' => self::ymd($days)];
+    }
+
+    /**
+     * A day some days from now, as the server sends it.
+     *
+     * @param  int  $days  How many days from now.
+     */
+    private static function ymd(int $days): string
+    {
+        return CarbonImmutable::now('UTC')->addDays($days)->format('Y-m-d');
+    }
+
+    /**
+     * The same day, as a line says it.
+     *
+     * @param  int  $days  How many days from now.
+     */
+    private static function shownDay(int $days): string
+    {
+        return CarbonImmutable::now('UTC')->addDays($days)->format('l, F j');
     }
 
     /**

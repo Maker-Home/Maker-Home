@@ -6,12 +6,17 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
+use Carbon\CarbonImmutable;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PluginAnswers;
 
 /**
  * A queue's items (docs/design.md QUE-2): what each is about and where it leads, who took it and its
  * notes, taking, taking again, letting go and adding a note, with every refusal in the API's words beside
- * the item, or above the list when the item has left the page; and the queues' settings (QUE-3, QUE-4).
+ * the item, or above the list when the item has left the page; an item of certifications not earned with
+ * its class, first day and what is not held, leading to the registration (CERT-5); and the queues'
+ * settings (QUE-3, QUE-4).
  */
 final class QueuesTest extends AdminTestCase
 {
@@ -212,6 +217,38 @@ final class QueuesTest extends AdminTestCase
         $page = $this->get('/admin/queues/systemFaults')->assertOk();
 
         $page->assertSee('id="item-PaymentPaymentPaymen01">', false)->assertSeeInOrder(['id="item-PaymentPaymentPaymen01"', 'Unmatched payment', '</h2>'], false);
+    }
+
+    public function test_an_item_of_certifications_not_earned_names_the_class_its_first_day_and_what_is_not_held_and_opens_the_registration(): void
+    {
+        $this->holding(PermissionKey::EventsRegistrationViewAll);
+        $registrationId = 'RegistrationRegistrat01';
+        $eventId = 'EventEventEventEventEv01';
+        $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(9)->setTime(14, 0);
+        $this->api->answer('GET', '/api/v1/queues/certificationNotEarned/items', 200, self::page([
+            self::item(['queueKey' => 'certificationNotEarned', 'record' => ['type' => 'registration', 'id' => $registrationId]]),
+        ]));
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$registrationId, 200, [
+            'id' => $registrationId, 'eventId' => $eventId, 'eventTitle' => 'Router Table', 'person' => ['id' => self::OTHER, 'name' => 'Young Person'], 'registeredBy' => null,
+            'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false, 'reason' => null,
+            'createdAt' => self::at('-3 days'), 'confirmedAt' => self::at('-3 days'), 'canceledAt' => null, 'cancelReason' => null, 'mayCancel' => true, 'mayCancelUntil' => $starts->format('Y-m-d\TH:i:s\Z'),
+            'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+        ]);
+        $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId,
+            'requiredCertifications' => [['id' => 'CertificationSafety0001', 'name' => 'Wood Shop Safety'], ['id' => 'CertificationOrient0001', 'name' => 'Shop Orientation']]]);
+        $this->api->answer('GET', '/api/v1/people/'.self::OTHER.'/certificationHoldings', 200, A::list([[
+            'id' => 'HoldingHoldingHolding01', 'person' => ['id' => self::OTHER, 'name' => 'Young Person'], 'certification' => ['id' => 'CertificationOrient0001', 'name' => 'Shop Orientation'],
+            'state' => 'current', 'validFrom' => CarbonImmutable::now('UTC')->subYear()->format('Y-m-d'), 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
+            'lastGrant' => ['id' => 'GrantGrantGrantGrant01', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => CarbonImmutable::now('UTC')->subYear()->format('Y-m-d'), 'sourceEvent' => null],
+            'refresher' => null, 'revocation' => null, 'createdAt' => self::at('-1 year'), 'updatedAt' => self::at('-1 year'),
+        ]]));
+
+        $page = $this->get('/admin/queues/certificationNotEarned')->assertOk();
+
+        $page->assertSeeInOrder(['Certifications not earned', 'Young Person',
+            'href="http://localhost/admin/events/'.$eventId.'#registrant-'.$registrationId.'" data-testid="itemLeadsTo">The registration</a>',
+            'data-testid="itemRegistration">Router Table, '.$starts->format('l, F j').'. Needs Wood Shop Safety.</p>'], false);
+        $page->assertDontSee('Needs Wood Shop Safety, Shop Orientation');
     }
 
     public function test_a_plugins_fault_leads_to_its_plugin_and_the_backup_watchs_line_to_backups(): void

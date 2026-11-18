@@ -11,7 +11,9 @@
       now on its own page, which comes back here, or to register and sign it later (<x-register.waiver>),
       never a tick;
     - registered: the head reads "Your registration" (the panel's mark says "You are registered"), with when and where, and "Cancel my registration"
-      behind a box that says first what is given back; where the server says they may cancel no more,
+      behind a box that says first what is given back, and, where later registrations rest on it, that it
+      cancels them too, with its button saying so (portal.registrations.cancelLater); the registration's
+      lines of what it rests on and what depends on it (portal.registrations.onItsWay); where the server says they may cancel no more,
       that it is too late, and no cancel; while the payment goes through, that sentence and no cancel; straight after registering without having signed, the confirmation reminds them once,
       with the way to sign it;
     - the charge of the last press still being settled: that it is taking longer than usual and nothing
@@ -26,6 +28,7 @@
     progress", and nothing says they are registered. $event is readEvent's answer, $panel its words, $personName the person's name.
 --}}
 @use('App\Http\Controllers\Public\Events\MemberSide')
+@use('App\Support\Portal\OnItsWayWords')
 @use('App\Support\Admin\IdempotencyKeys')
 @php
     $ticked = old('who');
@@ -81,18 +84,20 @@
         @if ($side->registeredLine !== null)
             <p data-testid="eventRegisteredWhen">{{ $side->registeredLine }}</p>
         @endif
+        @include('portal.registrations.onItsWay', ['onItsWay' => $side->registration])
         @if ($side->state === MemberSide::PAYING)
             <p class="mb-0" data-testid="eventPaying">{{ $side->sentence() }}</p>
         @elseif (! $side->cancels())
             <p class="mb-0" data-testid="eventTooLate">{{ MemberSide::TOO_LATE_WORDS }}</p>
         @else
             <x-confirm-action id="eventCancel" testid="eventCancel" label="Cancel my registration" title="Cancel your registration?"
-                              confirm="Cancel my registration" keep-label="Keep my registration" :keep="route('events.event', ['eventId' => $event->id], false)"
-                              :action="route('events.cancelRegistration', ['eventId' => $event->id, 'eventRegistrationId' => $side->registrationId])" :open="$side->refusal !== null" level="3">
+                              :confirm="$side->later['later'] === [] ? 'Cancel my registration' : OnItsWayWords::button($side->later['later'])" keep-label="Keep my registration" :keep="route('events.event', ['eventId' => $event->id], false)"
+                              :action="route('events.cancelRegistration', ['eventId' => $event->id, 'eventRegistrationId' => $side->registrationId])" :open="$side->refusal !== null || $side->later['refused']" level="3">
                 <x-slot:fields>
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
                 </x-slot:fields>
                 <p class="mb-0" data-testid="eventGivenBack">{{ $side->givenBack }}</p>
+                @include('portal.registrations.cancelLater', ['later' => $side->later['later']])
             </x-confirm-action>
             <p class="mh-register__after" data-testid="eventTerms">{{ $side->closing }}</p>
         @endif

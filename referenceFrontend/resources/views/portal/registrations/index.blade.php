@@ -7,7 +7,9 @@
     canceled ones ($earlier), a page at a time, each leading to its event. A part the server refused says
     so in its words ($comingRefused, $earlierRefused); a refusal of a cancel is drawn above the list. Under
     each past registration's state, where it answers them, "Checked in" with the time, "Completed" and
-    "No-show" (App\Support\Portal\AttendanceWords).
+    "No-show" (App\Support\Portal\AttendanceWords). Each registration says what it rests on and what
+    depends on it (portal.registrations.onItsWay, from $read, by id), and a cancel box whose registration
+    others rest on warns that it cancels them too ($later, by id: portal.registrations.cancelLater).
     $cancelKey is the idempotency key each cancel box carries. Then the card "Your calendar"
     (portal.registrations.calendarFeed), with $madeAddress where an address was just made.
 --}}
@@ -18,6 +20,7 @@
 @use('App\Http\Controllers\Public\Events\MemberSide')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Portal\AttendanceWords')
+@use('App\Support\Portal\OnItsWayWords')
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.portal :title="ShowRegistrations::TITLE">
     <x-page-header :title="ShowRegistrations::TITLE" />
@@ -45,6 +48,7 @@
                         @if (($bringing[$row['registrationId']] ?? null) !== null)
                             <p class="mb-2" data-testid="comingBringing">{{ $bringing[$row['registrationId']] }}</p>
                         @endif
+                        @include('portal.registrations.onItsWay', ['onItsWay' => $read[$row['registrationId']] ?? null])
                         @if ($row['paying'])
                             <p class="mb-0" data-testid="comingPaying">{{ MemberSide::PAYING_WORDS }}</p>
                         @else
@@ -52,13 +56,15 @@
                             @if (! $row['mayCancel'])
                                 <p class="mb-0" data-testid="comingTooLate">{{ MemberSide::TOO_LATE_WORDS }}</p>
                             @else
+                                @php($rowLater = $later[$row['registrationId']] ?? ['later' => [], 'refused' => false])
                                 <x-confirm-action :id="'cancel'.$row['registrationId']" testid="cancelBox" label="Cancel my registration" :title="'Cancel your registration for '.$row['title'].'?'"
-                                                  confirm="Cancel my registration" keep-label="Keep my registration" small
-                                                  :action="route('portal.registrations.cancel', ['eventRegistrationId' => $row['registrationId']])">
+                                                  :confirm="$rowLater['later'] === [] ? 'Cancel my registration' : OnItsWayWords::button($rowLater['later'])" keep-label="Keep my registration" small
+                                                  :action="route('portal.registrations.cancel', ['eventRegistrationId' => $row['registrationId']])" :open="$rowLater['refused']">
                                     <x-slot:fields>
                                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKey }}">
                                     </x-slot:fields>
                                     <p class="mb-0" data-testid="givenBack">{{ $row['givenBack'] }}</p>
+                                    @include('portal.registrations.cancelLater', ['later' => $rowLater['later']])
                                 </x-confirm-action>
                             @endif
                         @endif
@@ -77,7 +83,7 @@
             <x-table label="Past and canceled registrations" :headings="['Event', 'Who', 'Status', 'Registered']">
                 @foreach ($earlier as $registration)
                     <tr data-testid="earlierRegistration">
-                        <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a></td>
+                        <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a>@include('portal.registrations.onItsWay', ['onItsWay' => $registration])</td>
                         <td>{{ $registration->person->name }}@if (Guests::words($registration->guestCount) !== null)<span class="d-block text-secondary" data-testid="earlierBringing">{{ Guests::words($registration->guestCount) }}</span>@endif</td>
                         <td>{{ RegistrationsReader::stateWords($registration->state) }}@foreach (AttendanceWords::of($registration, $moments->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="earlierAttendance">{{ $attendanceWord }}</span>@endforeach</td>
                         <td>{{ $moments->show($registration->createdAt) }}</td>

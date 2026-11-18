@@ -10,7 +10,8 @@
     "Checked in", "Completed" and "No-show" (App\Support\Portal\AttendanceWords). Where the server says
     the admin may take the event's attendance, "Take attendance" leads to its roster ($attendance['take'],
     App\Http\Controllers\Admin\Events\EventAttendance); once it is submitted the card says so with the
-    moment ($attendance['submittedAt']).
+    moment ($attendance['submittedAt']). Each row carries the registration's id as its anchor, which an
+    item of Needs Attention leads to.
 --}}
 @use('App\Http\Controllers\Admin\Events\CancelRegistrant')
 @use('App\Http\Controllers\Admin\Events\EventRegistrants')
@@ -47,7 +48,7 @@
         @else
             <x-table label="Who is registered" :headings="$registrants['manage'] ? ['Name', 'Status', 'Guests', 'Waiver', 'Registered', 'Cancel'] : ['Name', 'Status', 'Guests', 'Waiver', 'Registered']" :actions="$registrants['manage']">
                 @foreach ($registrants['list']->items as $registrant)
-                    <tr data-testid="registrant">
+                    <tr id="registrant-{{ $registrant->id }}" data-testid="registrant">
                         <td><a href="{{ route('admin.people.show', ['personId' => $registrant->person->id]) }}">{{ $registrant->person->name }}</a></td>
                         <td>{{ EventRegistrants::state($registrant->state) }}@foreach (AttendanceWords::ofRegistrant($registrant) as $attendanceWord)<span class="d-block text-secondary" data-testid="registrantAttendance">{{ $attendanceWord }}</span>@endforeach</td>
                         <td data-testid="registrantGuests">{{ $registrant->guestCount }}</td>

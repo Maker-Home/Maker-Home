@@ -19,7 +19,8 @@ use Tests\Support\CalendarAnswers as C;
  * client faked: each landing exchanges the secret and goes on to an address with none, keeping the token;
  * a link of the other type, or one that does not work, leads to the page that says so; the
  * registration's page shows that one registration, with when and where, and cancels it behind a box that
- * says first what is given back, or says it is too late; the address's page names nobody, says what the
+ * says first what is given back, or says it is too late, and, where later registrations rest on it, warns
+ * and cancels them too; the address's page names nobody, says what the
  * press does, and once pressed says what it gave; and with no token either page says to open the link
  * again and calls nothing.
  */
@@ -177,6 +178,29 @@ final class RegistrationLinksTest extends PortalTestCase
 
         $this->assertStringContainsString('The payment for this is still going through. Try again in a minute.', $page);
         $this->assertMatchesRegularExpression('#<details[^>]*\bopen\b#', $page, 'The box is drawn open.');
+    }
+
+    public function test_the_registrations_page_says_what_depends_on_it_and_cancels_both(): void
+    {
+        $this->holdToken('manageRegistration');
+        $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
+        $later = ['id' => A::id('router'), 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d')];
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('confirmed'), 'heldUp' => [$later]]);
+        $this->scriptEvent();
+
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSeeInOrder([
+            'Your registration for Router Table on '.$laterStarts->format('l, F j').' depends on this one.',
+            'name="cancelLater" value="1"', 'Canceling this one also cancels your registration for Router Table on '.$laterStarts->format('l, F j').'.', 'Cancel both</button>',
+        ], false);
+
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('confirmed'), 'heldUp' => [$later]]);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation', 200, ['registration' => $this->registration('canceled'), 'givenBack' => null, 'refundOrderId' => null]);
+        $this->post('/registrations/'.$this->registrationId.'/cancellation', ['idempotencyKey' => str_repeat('e', 32), 'cancelLater' => '1'])->assertRedirect('/registrations/'.$this->registrationId)
+            ->assertSessionHas('admin.done', 'Your registration is canceled. Your registration for Router Table on '.$laterStarts->format('l, F j').' is canceled too.');
+
+        $call = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$this->registrationId.'/cancellation')[0];
+        $this->assertSame(['cancelLater' => true], $call['body']);
+        $this->assertSame(str_repeat('e', 32), $call['headers']['Idempotency-Key'] ?? null);
     }
 
     public function test_once_the_event_has_started_the_page_says_it_is_too_late_and_offers_no_cancel(): void

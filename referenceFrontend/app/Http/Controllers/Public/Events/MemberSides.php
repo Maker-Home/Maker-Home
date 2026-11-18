@@ -19,8 +19,10 @@ use App\ApiClient\PurchaseState;
 use App\ApiClient\QuotePriceRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\Registration;
 use App\ApiClient\RegistrationState;
 use App\Http\Controllers\Portal\Agreements\AgreementReturn;
+use App\Http\Controllers\Portal\Registrations\LaterCancels;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
@@ -81,6 +83,7 @@ final readonly class MemberSides
      * @param  ClockInterface  $clock  Now, for what canceling now gives back.
      * @param  ChargeWait  $charges  The charge the last press left still being settled.
      * @param  HeldPurchases  $held  The seat held where the person pays with a card that is not saved.
+     * @param  LaterCancels  $laterCancels  The later registrations a cancel takes with it.
      */
     public function __construct(
         private ApiClient $api,
@@ -91,6 +94,7 @@ final readonly class MemberSides
         private ClockInterface $clock,
         private ChargeWait $charges,
         private HeldPurchases $held,
+        private LaterCancels $laterCancels,
     ) {}
 
     /**
@@ -141,6 +145,8 @@ final readonly class MemberSides
         if ($yours->registrationId !== null) {
             $paying = $yours->registrationState === RegistrationState::AwaitingPayment;
             $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+            $registration = $paying ? null : $this->api->readEventRegistration($yours->registrationId);
+            $registration = $registration instanceof Registration ? $registration : null;
 
             return self::side(
                 $paying ? MemberSide::PAYING : MemberSide::REGISTERED,
@@ -150,6 +156,8 @@ final readonly class MemberSides
                 registrationId: $yours->registrationId,
                 toSign: $done === null ? null : $toSign,
                 mayCancel: $yours->mayCancel,
+                registration: $registration,
+                later: $this->laterCancels->of($yours->registrationId, $registration->heldUp ?? []),
             );
         }
         $key = $this->keys->forForm($request, MemberSide::REGISTER_FORM);
@@ -236,10 +244,12 @@ final readonly class MemberSides
      * @param  ?string  $toSign  The page that signs the waiver still to sign, coming back here; null for none offered.
      * @param  bool  $mayCancel  Whether the server says the person may cancel their registration now.
      * @param  bool  $paid  Whether registering has something to pay.
+     * @param  ?Registration  $registration  The person's confirmed registration as its read answers it.
+     * @param  array{later: list<array{title: string, day: string}>, refused: bool}  $later  The later registrations its cancel takes with it.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false, bool $paid = false): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false, bool $paid = false, ?Registration $registration = null, array $later = ['later' => [], 'refused' => false]): MemberSide
     {
-        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid);
+        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, registration: $registration, later: $later);
     }
 
     /**

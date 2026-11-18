@@ -162,6 +162,7 @@ final class ChargeWaitTest extends PortalTestCase
             'prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => null],
             'yours' => ['registrationId' => $state === null ? null : A::id('registration'), 'registrationState' => $state, 'mayRegister' => $state === null, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => $state !== null, 'waitlistEntry' => null, 'mayTakeAttendance' => false],
         ]));
+        $this->api->fallback('GET', '/api/v1/eventRegistrations/'.A::id('registration'), 200, [...$this->made('ordered')['registrations'][0], 'state' => 'confirmed', 'confirmedAt' => A::MOMENT]);
         if ($state === null) {
             $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
                 'id' => A::id('method'), 'personId' => $this->personId, 'pluginId' => 'samplePayments', 'type' => 'card',

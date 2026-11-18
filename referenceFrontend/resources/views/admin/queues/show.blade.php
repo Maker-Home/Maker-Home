@@ -3,7 +3,8 @@
     it is fixed ($links, by item, null where it leads nowhere the person may go), since when, who took it
     and its notes, with taking, taking again, letting go and adding a note. An item leaves the queue when
     its fact changes. An item of the security events says what was refused, against what and how often,
-    as far as the API gives it to the person. Which items are shown is chosen with plain choices that are
+    as far as the API gives it to the person. An item about a registration says its class, its first day
+    and what it needs ($notEarned, by item: App\Http\Controllers\Admin\Queues\NotEarnedItems). Which items are shown is chosen with plain choices that are
     links, and the items stand as cards in columns that add themselves on a wide screen. $personId is the
     signed-in person's, to offer what they took; $mayManage whether they may change the queue's settings,
     which open in a modal. Every form carries the filter and the page it was sent from, a note's form its
@@ -71,6 +72,9 @@
                             @include('admin.shared.formRefusal', ['form' => QueueItemForm::name('take', $item->id)])
                             @include('admin.shared.formRefusal', ['form' => QueueItemForm::name('release', $item->id)])
                             @include('admin.shared.formRefusal', ['form' => QueueItemForm::name('note', $item->id)])
+                            @if (($notEarned[$item->id]['line'] ?? null) !== null)
+                                <p data-testid="itemRegistration">{{ $notEarned[$item->id]['line'] }}</p>
+                            @endif
                             <dl class="row mb-3">
                                 @if ($item->securityEvent !== null)
                                     <dt class="col-5">What happened</dt>

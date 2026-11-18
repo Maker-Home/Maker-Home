@@ -24,6 +24,7 @@ final class QueueWords
         'disputes' => ['Dispute to answer', 'Disputes to answer'],
         'paymentsToRecover' => ['Payment failed', 'Payments failed'],
         'paymentsWithNoMember' => ['Unmatched payment', 'Unmatched payments'],
+        'certificationNotEarned' => ['Certification not earned', 'Certifications not earned'],
     ];
 
     /**

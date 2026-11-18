@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Events;
 
+use App\ApiClient\Registration;
 use App\Support\Api\ShownRefusal;
 
 /**
@@ -23,7 +24,9 @@ use App\Support\Api\ShownRefusal;
  *   place of the button.
  * - {@see REGISTERED}: they are registered: so, when and where, and "Cancel my registration" behind a box
  *   that says what is given back, nothing given back included. Where the server says they may cancel no
- *   more (`yours.mayCancel`), one sentence says it is too late in place of the button. Straight after registering without having signed the waiver, the
+ *   more (`yours.mayCancel`), one sentence says it is too late in place of the button. The
+ *   registration says what it rests on and what depends on it (CERT-5), and where later registrations
+ *   rest on it the box warns that it cancels them too, and its button says so. Straight after registering without having signed the waiver, the
  *   confirmation reminds them once, with the way to sign it.
  * - {@see PAYING}: the payment of their registration is still going through: the head says the payment
  *   is in progress, the sentence that the registration is confirmed once it is, and no cancel.
@@ -118,6 +121,12 @@ final readonly class MemberSide
      *                             for a seat held for another card the event; null otherwise.
      * @param  bool  $mayCancel  Whether the server says the person may cancel their registration now; false where they hold none.
      * @param  bool  $paid  Whether registering has something to pay, so the side offers the cards.
+     * @param  ?Registration  $registration  The person's confirmed registration as its read answers it,
+     *                                       for what it rests on; null where none was read.
+     * @param  array{later: list<array{title: string, day: string}>, refused: bool}  $later  The later
+     *                                                                                       registrations
+     *                                                                                       its cancel
+     *                                                                                       takes with it.
      */
     public function __construct(
         public string $state,
@@ -136,6 +145,8 @@ final readonly class MemberSide
         public ?string $chargeId = null,
         public bool $mayCancel = false,
         public bool $paid = false,
+        public ?Registration $registration = null,
+        public array $later = ['later' => [], 'refused' => false],
     ) {}
 
     /**

@@ -276,6 +276,24 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/paymentMethods'));
     }
 
+    public function test_registered_the_panel_says_what_the_registration_rests_on_and_its_cancel_warns_and_cancels_both(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['yours' => self::yours(false, registered: 'confirmed')]);
+        $earlierEnds = CarbonImmutable::now('UTC')->addDays(3);
+        $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...self::registration('confirmed'),
+            'restsOn' => [['certification' => ['id' => A::id('woodShopSafety'), 'name' => 'Wood Shop Safety'], 'registration' => ['id' => A::id('earlier'), 'eventId' => A::id('earlierEvent'), 'eventTitle' => 'Intro to the Wood Shop', 'endsOn' => $earlierEnds->format('Y-m-d')]]],
+            'heldUp' => [['id' => A::id('router'), 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d')]]]);
+
+        $this->assertInOrder($this->side(), [
+            'data-testid="restsOn">Needs Wood Shop Safety. Your seat in Intro to the Wood Shop on '.$earlierEnds->format('l, F j').' gives it.</p>',
+            'data-testid="heldUp">Your registration for Router Table on '.$laterStarts->format('l, F j').' depends on this one.</p>',
+            'Cancel my registration</summary>', 'name="cancelLater" value="1"',
+            'Canceling this one also cancels your registration for Router Table on '.$laterStarts->format('l, F j').'.', 'Cancel both</button>',
+        ]);
+    }
+
     public function test_after_the_full_refund_ends_the_box_says_the_share_given_back(): void
     {
         $this->signInAsMember();
@@ -529,6 +547,7 @@ final class MemberRegisterTest extends PortalTestCase
             'yours' => self::yours(true),
             ...$fields,
         ]));
+        $this->api->fallback('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, self::registration('confirmed'));
     }
 
     /**

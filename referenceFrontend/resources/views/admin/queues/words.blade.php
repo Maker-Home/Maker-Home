@@ -32,6 +32,7 @@
             'dispute' => 'A payment dispute',
             'heldPayment' => 'Unmatched payment',
             'payment' => 'A payment waiting for a decision',
+            'registration' => 'A registration for a class',
         ],
         'per' => [
             'address' => 'IP address',
