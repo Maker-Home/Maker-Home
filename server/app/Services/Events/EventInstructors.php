@@ -168,7 +168,7 @@ final readonly class EventInstructors implements Teaching
     }
 
     /**
-     * Which of some events a person teaches, in one statement.
+     * Which of some events a person teaches now, as {@see self::taughtOf()} answers it.
      *
      * @param  Person  $person  The person.
      * @param  list<Event>  $events  The events.
@@ -176,15 +176,29 @@ final readonly class EventInstructors implements Teaching
      */
     public function taughtBy(Person $person, array $events): array
     {
-        if ($events === []) {
-            return [];
-        }
-
-        return array_values(array_map(intval(...), EventInstructor::query()->where('person_id', $person->id)->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->pluck('event_id')->all()));
+        return $this->taughtOf($person->id, array_map(static fn (Event $event): int => $event->id, $events));
     }
 
     /**
-     * Whether a person teaches one event now, as its row says.
+     * Which of some events a person teaches now, in one statement for all of them: the one rule of the
+     * relationship `instructor`, which {@see self::teachesEvent()} asks of one event.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @return list<int> The row keys of those they teach.
+     */
+    #[\Override]
+    public function taughtOf(int $personKey, array $eventKeys): array
+    {
+        if ($eventKeys === []) {
+            return [];
+        }
+
+        return array_values(array_map(intval(...), EventInstructor::query()->where('person_id', $personKey)->whereIn('event_id', $eventKeys)->pluck('event_id')->all()));
+    }
+
+    /**
+     * Whether a person teaches one event now, as {@see self::taughtOf()} answers it.
      *
      * @param  int  $personKey  The person's row key.
      * @param  int  $eventKey  The event's row key.
@@ -192,7 +206,7 @@ final readonly class EventInstructors implements Teaching
     #[\Override]
     public function teachesEvent(int $personKey, int $eventKey): bool
     {
-        return EventInstructor::query()->where('event_id', $eventKey)->where('person_id', $personKey)->exists();
+        return $this->taughtOf($personKey, [$eventKey]) !== [];
     }
 
     /**

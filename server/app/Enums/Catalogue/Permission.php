@@ -1376,8 +1376,8 @@ enum Permission: string
     // The identity checks part.
 
     /**
-     * Record that a person's identity document was looked at in person: its type, by whom and when. Apart
-     * for a person only.
+     * Record that a person's identity document was looked at in person: its type, by whom and when. Only a
+     * person holds it, never a key.
      *
      * @see docs/design.md MEM-18
      */
@@ -2122,9 +2122,11 @@ enum Permission: string
             // The identity checks part: listing reads whose checks they are; recording reads nothing.
             self::MembersIdentityCheckView => true,
             self::MembersIdentityCheckRecord => false,
-            // The registrations part: a registration names its person.
+            // The registrations part: a registration names its person, and so does the roster attendance is
+            // taken on.
             self::EventsRegistrationView,
             self::EventsRegistrationViewAll,
+            self::EventsAttendanceTake,
             self::EventsWaitlistView => true,
             // The class requests part: a request names its person.
             self::EventsClassRequestView => true,
@@ -2439,11 +2441,12 @@ enum Permission: string
             self::EventsRegistrationReissuePass,
             self::EventsRegistrationViewAll,
             self::EventsRegistrationManage,
-            self::EventsAttendanceTake,
             self::EventsRegistrationConfirmAddress,
             self::EventsWaitlistView,
             self::EventsWaitlistLeave,
             self::EventsWaitlistAccept => false,
+            // Taking attendance reads the people on a class's roster, which a key alone never does.
+            self::EventsAttendanceTake => true,
             // The calendar feeds part: the address is a credential of the person's own, so no key makes one.
             self::EventsCalendarFeedManage => true,
             // The class requests part.

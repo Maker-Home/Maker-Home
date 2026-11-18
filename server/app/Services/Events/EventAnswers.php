@@ -8,7 +8,7 @@ use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\EventGround\RegistrationFacts;
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\TaughtRecords;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAskType;
 use App\Enums\Events\EventAudience;
@@ -80,7 +80,7 @@ final readonly class EventAnswers
      * @param  CourseCertifications  $certifications  What each class's course requires before registering.
      * @param  WaitlistModes  $modes  The way each event's waiting list works.
      * @param  EventInstructors  $instructors  Who teaches each event.
-     * @param  PermissionAnswer  $permissions  Whether the caller may take each event's attendance.
+     * @param  TaughtRecords  $permissions  Whether the caller may take each event's attendance.
      */
     public function __construct(
         private EventBook $book,
@@ -98,7 +98,7 @@ final readonly class EventAnswers
         private CourseCertifications $certifications,
         private WaitlistModes $modes,
         private EventInstructors $instructors,
-        private PermissionAnswer $permissions,
+        private TaughtRecords $permissions,
     ) {}
 
     /**
@@ -168,7 +168,7 @@ final readonly class EventAnswers
         $required = $this->certifications->requiredOf(array_values(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null)));
         $reserved = $this->registrations->reservedForWaitlistUntil($events);
         $taught = $this->instructors->of($events);
-        $takers = $caller === null || $asking === null ? [] : $this->attendanceTakers($asking, $caller, $events);
+        $takers = $caller === null || $asking === null ? [] : $this->attendanceTakers($asking, $events);
 
         return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $takers): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
@@ -339,21 +339,16 @@ final readonly class EventAnswers
     /**
      * The events whose attendance the caller may take, as the permission function answers it: every one
      * for a caller who holds the permission for every event, and otherwise those they teach that the
-     * relationship `instructor` reaches now. Only the events the person teaches are asked one by one.
+     * relationship `instructor` reaches now. Asking shows a button and stamps no role as used, and who
+     * teaches is found once for all the events.
      *
      * @param  Caller  $asking  The call.
-     * @param  Person  $caller  The person signed in.
      * @param  list<Event>  $events  The events.
      * @return list<int> Their row keys.
      */
-    private function attendanceTakers(Caller $asking, Person $caller, array $events): array
+    private function attendanceTakers(Caller $asking, array $events): array
     {
-        if ($this->permissions->holdsForEveryRecord($asking, Permission::EventsAttendanceTake) === true) {
-            return array_map(static fn (Event $event): int => $event->id, $events);
-        }
-        $taught = $this->instructors->taughtBy($caller, $events);
-
-        return array_values(array_map(static fn (Event $event): int => $event->id, array_filter($events, fn (Event $event): bool => in_array($event->id, $taught, true) && $this->permissions->forRecord($asking, Permission::EventsAttendanceTake, $event) === true)));
+        return array_map(static fn (Event $event): int => $event->id, $this->permissions->offered($asking, Permission::EventsAttendanceTake, $events));
     }
 
     /**

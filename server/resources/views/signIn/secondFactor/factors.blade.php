@@ -13,6 +13,9 @@
     @if ($forRole)
         <p data-testid="role-needs-second-factor"><strong>You have a role. Your admin access starts once you set up a second factor.</strong></p>
     @endif
+    @if ($forTeaching)
+        <p data-testid="teaching-needs-second-factor"><strong>You teach a class. Taking its attendance starts once you set up a second factor.</strong></p>
+    @endif
     @if (! $setUp)
         <p>A second factor is a code from an authenticator app on your phone, or a passkey or security key. Once you set one up, you verify with it each time you sign in.</p>
     @else

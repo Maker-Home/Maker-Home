@@ -26,6 +26,7 @@ use App\Contracts\Permissions\RoleReachedRecord;
 use App\Contracts\Permissions\ScopedRecord;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\Permissions\StandingPermissions;
+use App\Contracts\Permissions\TaughtRecords;
 use App\Contracts\Permissions\TellsOfPerson;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\HoldingLimitType;
@@ -131,7 +132,7 @@ use Psr\Clock\ClockInterface;
  * showing fields only once the answer writer says a field of another person's record left in an answer
  * by a class the role gave ({@see FieldsShownByRole}).
  */
-final readonly class PermissionFunction implements FieldsShownByRole, LimitedReach, PathPersons, PermissionAnswer, RecordReach, StandingPermissions, VisibleClassesOfMany
+final readonly class PermissionFunction implements FieldsShownByRole, LimitedReach, PathPersons, PermissionAnswer, RecordReach, StandingPermissions, TaughtRecords, VisibleClassesOfMany
 {
     /**
      * @param  PersonRecords  $people  Finds the caller's person and the person whose fields are asked about.
@@ -265,9 +266,11 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
             return true;
         }
         $byQueueRole = in_array(Relationship::QueueRole, $through, true) && $this->sharedRoles($caller, $record) !== [];
-        $byInstructor = in_array(Relationship::Instructor, $through, true) && $this->teaches($caller, $record);
-        if ($lapsed || $byQueueRole || $byInstructor) {
+        if ($lapsed || $byQueueRole) {
             return self::secondFactorNeeded($permission);
+        }
+        if (in_array(Relationship::Instructor, $through, true) && ! $this->powers->areLive($caller) && $this->teaches($caller, $record)) {
+            return self::secondFactorNeededToTeach($permission);
         }
         if ($record instanceof AudienceRecord && in_array(Relationship::Audience, $through, true)) {
             return $this->audienceExcludes($record);
@@ -578,6 +581,41 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     }
 
     /**
+     * The records of a list the caller holds the permission for, by a live role or a key's grant for every
+     * record, or through the relationship `instructor` with the roles' powers live, as {@see forRecord()}
+     * answers each of them there. No holding is stamped, since showing whether an action is offered is no
+     * use of a role (PRM-8), and who teaches the records is asked once for the list.
+     *
+     * @template TRecord of InstructedRecord
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @param  list<TRecord>  $records  The records.
+     * @return list<TRecord>
+     */
+    #[\Override]
+    public function offered(Caller $caller, Permission $permission, array $records): array
+    {
+        if ($records === []) {
+            return [];
+        }
+        if ($this->holdsUnstamped($caller, $permission) === true) {
+            return $records;
+        }
+        if (! in_array(Relationship::Instructor, $permission->relationships(), true) || ! self::cameWithToken($caller) || $caller->personId === null
+            || ! self::carriesRoles($caller) || self::withinScope($caller, [Relationship::Instructor]) === [] || ! $this->powers->areLive($caller)) {
+            return [];
+        }
+        $person = $this->people->find($caller->personId->value);
+        if ($person === null) {
+            return [];
+        }
+        $taught = $this->teaching->taughtOf($person->id, array_map(static fn (InstructedRecord $record): int => $record->instructedEventKey(), $records));
+
+        return array_values(array_filter($records, static fn (InstructedRecord $record): bool => in_array($record->instructedEventKey(), $taught, true)));
+    }
+
+    /**
      * Which records of a type the caller's limited holdings reach by the permission: null where the
      * caller holds it for every record, as {@see holdsForEveryRecord()} answers; otherwise the public
      * ids the limits of that type name, each once, in the order the holdings were read, and none where
@@ -739,7 +777,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         if ($this->sharedRoles($caller, $record) !== [] && $this->powers->areLive($caller)) {
             $found[] = Relationship::QueueRole;
         }
-        if (in_array(Relationship::Instructor, $through, true) && $this->teaches($caller, $record) && $this->powers->areLive($caller)) {
+        if (in_array(Relationship::Instructor, $through, true) && $this->powers->areLive($caller) && $this->teaches($caller, $record)) {
             $found[] = Relationship::Instructor;
         }
         if (in_array(Relationship::Audience, $through, true) && $record instanceof AudienceRecord && $this->inAudience($personId, $record)) {
@@ -959,6 +997,17 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     private static function secondFactorNeeded(Permission $permission): Refusal
     {
         return new Refusal(RefusalCode::SecondFactorNeeded, 'Verify with your second factor to use this role, or set one up on the security page if you have none.', "Only a role gives {$permission->value} here, and the role's powers are not live in this session.");
+    }
+
+    /**
+     * The answer to a caller who teaches the class a record is, or is under, holds no role that gives the
+     * permission there, and has no second factor live in this session (SEC-2): it names no role.
+     *
+     * @param  Permission  $permission  The permission.
+     */
+    private static function secondFactorNeededToTeach(Permission $permission): Refusal
+    {
+        return new Refusal(RefusalCode::SecondFactorNeeded, 'Verify with your second factor to take attendance for a class you teach, or set one up on the security page if you have none.', "The relationship instructor gives {$permission->value} here only while the second factor is live in this session.");
     }
 
     /**

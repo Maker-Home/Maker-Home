@@ -17,6 +17,7 @@ use App\Contracts\Permissions\RecordReach;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\Permissions\StandingPermissions;
 use App\Contracts\Permissions\SystemAdmins;
+use App\Contracts\Permissions\TaughtRecords;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
@@ -111,6 +112,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->singleton(RecordReach::class, PermissionFunction::class);
         $this->app->singleton(LimitedReach::class, PermissionFunction::class);
         $this->app->singleton(StandingPermissions::class, PermissionFunction::class);
+        $this->app->singleton(TaughtRecords::class, PermissionFunction::class);
         $this->app->singletonIf(KeyPermissions::class, NoKeyPermissions::class);
         $this->app->singletonIf(ScopeSubjects::class, NoScopeSubjects::class);
         $this->app->singleton(RecordsUnderSubjects::class);

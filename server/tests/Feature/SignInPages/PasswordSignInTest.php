@@ -18,6 +18,7 @@ use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Cookie;
+use Tests\Support\Events\ClassTaught;
 
 /**
  * Signing in with a password on the sign-in page (docs/design.md API-13, API-14, SEC-16, SEC-18,
@@ -25,7 +26,8 @@ use Symfony\Component\HttpFoundation\Cookie;
  * sent from, the authorization address when a client sent it, which returns a code whose token names
  * that sign-in session; a wrong password, an unknown address and a person with no password are told the
  * same thing after the same work; wrong passwords for one address slow it down and never lock it out;
- * an undeclared field is refused; a form without the forgery secret is refused; and every page carries
+ * a person who holds a role or teaches a class and has no second factor is led to set one up; an
+ * undeclared field is refused; a form without the forgery secret is refused; and every page carries
  * the pages' headers and one cookie.
  */
 final class PasswordSignInTest extends SignInPagesTestCase
@@ -148,6 +150,19 @@ final class PasswordSignInTest extends SignInPagesTestCase
         $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->pathOf($signedIn));
         $this->assertCount(1, $this->openSessionsOf($person), 'The browser is signed in.');
         $this->assertStringStartsWith('/oauth/authorize?', (string) data_get($this->sessionValues(), 'secondFactorPages.setUpReturn.address'), 'The client is kept for when the person has set one up.');
+    }
+
+    public function test_a_person_who_teaches_a_class_and_has_no_second_factor_is_led_to_set_one_up(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->app->make(ClassTaught::class)->by($person);
+
+        $signedIn = $this->signInWithPassword($this->addressOf($person));
+
+        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->pathOf($signedIn));
+        $page = $this->browse('GET', SecondFactorPagesAddresses::FACTORS)->assertStatus(200);
+        $page->assertSee('data-testid="teaching-needs-second-factor"', false)->assertDontSee('data-testid="role-needs-second-factor"', false);
     }
 
     public function test_a_person_with_no_role_is_not_led_to_set_up_a_second_factor(): void

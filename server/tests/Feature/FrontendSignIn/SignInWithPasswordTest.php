@@ -11,6 +11,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Support\Events\ClassTaught;
 
 /**
  * Signing a browser in with a password through a first-party frontend (docs/design.md API-13, API-14,
@@ -61,6 +62,15 @@ final class SignInWithPasswordTest extends FrontendSignInTestCase
     {
         $person = $this->people->withSignIn();
         $this->app->make(SystemAdmins::class)->make($person);
+        $signedIn = $this->signedIn($person);
+
+        $this->askCode($signedIn['handle'])['response']->assertStatus(200)->assertJsonPath('secondFactorSetUpDue', true);
+    }
+
+    public function test_a_person_who_teaches_a_class_with_no_second_factor_is_told_a_set_up_is_due(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->app->make(ClassTaught::class)->by($person);
         $signedIn = $this->signedIn($person);
 
         $this->askCode($signedIn['handle'])['response']->assertStatus(200)->assertJsonPath('secondFactorSetUpDue', true);

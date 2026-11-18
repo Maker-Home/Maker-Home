@@ -121,7 +121,7 @@ final readonly class AgainFlows
      *
      * @param  Request  $request  The request, with the browser's session.
      * @return AgainOutcome `ask` with the ways, the password alone for the sample admin of a developer's
-     *                      machine; `setUpDue`, on to the set-up, for a role holder with no second factor;
+     *                      machine; `setUpDue`, on to the set-up, for a person who holds a role or teaches a class with no second factor;
      *                      nothing asked, back by the way back, for anyone else with none; or a refusal on
      *                      to the page that says a link does not work.
      */

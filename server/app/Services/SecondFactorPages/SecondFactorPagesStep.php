@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SecondFactorPages;
 
+use App\Contracts\Events\Teaching;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\SecondFactor\SecondFactorChecks;
@@ -66,6 +67,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  SignInSessions  $sessions  Starts and proves the sign-in session.
      * @param  Reauthentications  $reauthentications  Gives a reauthentication.
      * @param  RoleHoldings  $holdings  Whether a person holds a role.
+     * @param  Teaching  $teaching  Whether a person teaches a class.
      * @param  SessionManager  $browser  The browser's session on the sign-in pages, where a reauthentication for a change is kept.
      * @param  ClockInterface  $clock  The time now.
      */
@@ -79,6 +81,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
         private SignInSessions $sessions,
         private Reauthentications $reauthentications,
         private RoleHoldings $holdings,
+        private Teaching $teaching,
         private SessionManager $browser,
         private ClockInterface $clock,
     ) {}
@@ -185,14 +188,15 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     }
 
     /**
-     * The page of a person's second factors, for one who holds a role and has none.
+     * The page of a person's second factors, for one who holds a role or teaches a class and has none
+     * (SEC-2).
      *
      * @param  Person  $person  The person.
      */
     #[\Override]
     public function forSetUp(Person $person): ?string
     {
-        return $this->holdings->of($person->id)->roles !== [] && ! $this->factors->isSetUp($person) ? SecondFactorPagesAddresses::FACTORS : null;
+        return ! $this->factors->isSetUp($person) && ($this->holdings->of($person->id)->roles !== [] || $this->teaching->teaches($person)) ? SecondFactorPagesAddresses::FACTORS : null;
     }
 
     /**

@@ -30,4 +30,15 @@ interface Teaching
      * @param  int  $eventKey  The event's row key.
      */
     public function teachesEvent(int $personKey, int $eventKey): bool;
+
+    /**
+     * Which of some events a person teaches now, by the rule {@see self::teachesEvent()} asks of one,
+     * found once for all of them: the question of a list that shows on each event whether its instructor
+     * may act on it.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @return list<int> The row keys of those they teach.
+     */
+    public function taughtOf(int $personKey, array $eventKeys): array;
 }

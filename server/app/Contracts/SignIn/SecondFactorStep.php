@@ -82,8 +82,9 @@ interface SecondFactorStep
 
     /**
      * Where to lead a person just signed in from a set-up link, before anything else: the page that sets
-     * up a second factor when they hold a role and have none, since a role's powers are live only with
-     * one (SEC-2, SEC-21, OPS-31); null otherwise.
+     * up a second factor when they hold a role or teach a class and have none, since a role's powers, and
+     * what an instructor may do for their class, are live only with one (SEC-2, SEC-21, OPS-31); null
+     * otherwise.
      *
      * @param  Person  $person  The person.
      */

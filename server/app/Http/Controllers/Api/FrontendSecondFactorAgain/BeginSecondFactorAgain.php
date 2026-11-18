@@ -22,10 +22,10 @@ use Illuminate\Http\Request;
  *
  * The answer is `ask` with the ways the person can give their second factor at this frontend's address,
  * and the options of a passkey challenge where a passkey of this address is one of them, the challenge
- * kept for the browser for its one answer; or `setUpDue` for a person who holds a role and has no second
- * factor, who sets one up, which brings the powers back. On a developer's machine the sample admin's one
- * way is the password. A person who holds no role and has no second factor has no powers waiting on one,
- * and is refused `noSecondFactor`. The step proves the sign-in session the browser is signed in to, which
+ * kept for the browser for its one answer; or `setUpDue` for a person who holds a role or teaches a class and
+ * has no second factor, who sets one up, which brings the powers back. On a developer's machine the sample
+ * admin's one way is the password. A person who holds no role, teaches no class and has no second factor
+ * has no powers waiting on one, and is refused `noSecondFactor`. The step proves the sign-in session the browser is signed in to, which
  * is the one the token names.
  */
 final readonly class BeginSecondFactorAgain

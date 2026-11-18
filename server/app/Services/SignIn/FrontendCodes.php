@@ -139,7 +139,7 @@ final readonly class FrontendCodes
 
     /**
      * Whether the person is to be led to set up a second factor first, as the sign-in pages lead them
-     * after a sign-in: a role holder with none, but for the sample admin's development sign-in on a
+     * after a sign-in: a person who holds a role or teaches a class and has none, but for the sample admin's development sign-in on a
      * developer's machine, which the pages send straight on (OPS-37).
      *
      * @param  SignInSession  $session  The live sign-in session.

@@ -11,6 +11,7 @@ use App\Http\Controllers\SignIn\SignInPageController;
 use App\Http\Requests\SignInPages\SecondFactor\ChangeFactorRequest;
 use App\Models\SignIn\SignInSession;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Permissions\RoleHoldings;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SecondFactorPages\AuthenticatorSetUpFlows;
 use App\Services\SecondFactorPages\PasskeySetUpFlows;
@@ -64,6 +65,7 @@ final readonly class FactorsPage extends SignInPageController
      * @param  IntegrationKeyService  $keys  Whether a first-party frontend's marked key works.
      * @param  PasskeySetUpFlows  $passkeys  Notes a passkey's set-up, as the first-party operations do.
      * @param  AuthenticatorSetUpFlows  $authenticators  Begins an authenticator app's set-up, as the first-party operations do.
+     * @param  RoleHoldings  $holdings  Whether a person led to set one up holds a role, or only teaches a class.
      */
     public function __construct(
         Factory $views,
@@ -76,6 +78,7 @@ final readonly class FactorsPage extends SignInPageController
         private IntegrationKeyService $keys,
         private PasskeySetUpFlows $passkeys,
         private AuthenticatorSetUpFlows $authenticators,
+        private RoleHoldings $holdings,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -93,13 +96,16 @@ final readonly class FactorsPage extends SignInPageController
         }
         $person = $session->signedInPerson();
         $setUp = $this->factors->isSetUp($person);
+        $led = $this->step->forSetUp($person) !== null;
+        $forRole = $led && $this->holdings->of($person->id)->roles !== [];
 
         return $this->page('signIn.secondFactor.factors', [
             'authenticators' => $this->factors->authenticatorsOf($person),
             'passkeys' => $this->factors->passkeysOf($person),
             'unusedRecoveryCodes' => $setUp ? $this->factors->unusedRecoveryCodes($person) : 0,
             'setUp' => $setUp,
-            'forRole' => $this->step->forSetUp($person) !== null,
+            'forRole' => $forRole,
+            'forTeaching' => $led && ! $forRole,
             'linkProven' => $this->reauthentications->linkWaits($request, $session, SecurityChange::SecondFactor),
             'passkeyHereOnly' => $this->keys->anyMarkedKeyLive(),
         ]);
@@ -283,6 +289,7 @@ final readonly class FactorsPage extends SignInPageController
         $person = $session->signedInPerson();
         $status = match (true) {
             $this->factors->isSetUp($person) => 'It is removed.',
+            $this->step->forSetUp($person) !== null && $this->holdings->of($person->id)->roles === [] => 'It is removed. You have no second factor now, so you cannot take attendance for a class you teach until you set one up.',
             $this->step->forSetUp($person) !== null => 'It is removed. You have no second factor now, so your role\'s permissions are off until you set one up.',
             default => 'It is removed. You have no second factor now, so you sign in with one factor.',
         };
