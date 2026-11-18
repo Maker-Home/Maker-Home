@@ -236,8 +236,8 @@ A term that falls due is invoiced on its due day whatever the plan's grace, and 
 **Who:** the member, the system, and admins if it comes to that. **Starts when:** the payment company declines a renewal charge, or a renewal by invoice is still not paid on the day after its invoice was due.
 1. The system reads the reason. "Try again later" schedules retries on days 3 and 7; "this method will never work" skips them. "Payment company fault" is retried the same way, and "the payer must act" is not retried (proposed, PAY-21).
 2. A recovery case opens for the dues, and a separate one for each service that was on the same charge (PAY-34). The membership's standing becomes **grace** for 14 days: the member still gets in.
-3. The member gets an email and sees a banner in the portal, each with a one-tap link.
-4. If nothing changes, the next step adds a Slack direct message and a text. Each step goes on the channels the member chose (W-59), and a text goes only to a member who agreed to texts, at a confirmed number.
+3. The member is told on every channel they have, whatever they chose (NTF-9): an email, a banner in the portal, a Slack direct message where they have linked Slack, and a text where they agreed to texts, at a confirmed number. Each carries a one-tap link.
+4. If nothing changes, the next steps tell them again, on every channel each time.
 5. Each time the member badges in, the reader's display says a payment is due.
 6. On day 7 the case appears in the "Payments to recover" queue and in the admin channel's daily summary. An admin contacts the member and logs it (W-83).
 7. The member taps the link. The page shows what is owed on that case, and opening it does nothing more. They enter a card in the payment company's fields and pay.
@@ -427,7 +427,7 @@ This is built in part. A member replaces their saved method on their Billing pag
 **Who:** the treasurer, a system admin, and every member who pays by a saved method. **Starts when:** the board decides to use a different payment company.
 1. The new payment company's plugin is installed and tested (W-66). The old one is set to closing: it saves no new methods and goes on charging the members it already has.
 2. If the two companies will hand saved cards over between themselves, that is arranged, and each member's new reference is recorded. Those members do nothing.
-3. Everyone else is asked to save a method at the new payment company, by the same widening sequence as a failed payment (W-6). The link in these messages takes the member to their Billing page in the portal, where they sign in (W-90).
+3. Everyone else is asked to save a method at the new payment company, by the same sequence of steps as a failed payment (W-6). The link in these messages takes the member to their Billing page in the portal, where they sign in (W-90).
 4. A list shows who has moved and who has not. After a set time the ones who have not are in an admin's queue to be contacted.
 5. Each member moves as in W-90, in one step when their new method is saved. Nobody is charged by both, and nobody loses access because the move is under way.
 6. When nobody is left at the old payment company, its plugin is set to history only, so refunds and disputes on past payments can still go through it. It is switched off once nothing can come back to it.
@@ -1514,7 +1514,7 @@ The request for a card and its link are built. The list of the move and the swit
 
 ### W-73 A member gives a card again
 **Who:** a member who renews by card, and the membership role. **Starts when:** their group is asked (W-78).
-1. The member gets a message: their card cannot be moved from Wild Apricot, nothing is charged now, and their dues, their renewal day and their access card do not change. It comes by the same widening sequence as a failed payment (W-6). It carries a link that opens the page for saving a card directly, with no sign-in, and that does that one thing (PAY-49).
+1. The member gets a message: their card cannot be moved from Wild Apricot, nothing is charged now, and their dues, their renewal day and their access card do not change. It comes by the same sequence of steps as a failed payment (W-6). It carries a link that opens the page for saving a card directly, with no sign-in, and that does that one thing (PAY-49).
 2. The page shows nothing of their billing. On one press it shows the payment company's fields, or leads to the payment company's page, and they save a card there. No method was saved before, so no reauthentication is asked (PAY-9). The page says that the card is saved and that nothing was charged, and a message tells them that a card was saved.
 3. Until they do, their membership stays billed by Wild Apricot, which goes on charging the card that it holds. Meanwhile they are an item of the "Payments to recover" queue, and the membership role follows through.
 4. A member who has still saved no card when the last group is switched is told, and is switched with no card (W-74). Their next renewal raises an invoice and opens a case, and the card they enter from its link pays the term and becomes the saved one (W-6).

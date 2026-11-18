@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 148 of 307. Partly built: 89. Not started: 70.
+In the whole section, built: 148 of 308. Partly built: 89. Not started: 71.
 
 ### Members and plans
 Built: 15 of 29.
@@ -134,7 +134,7 @@ Built: 8 of 12.
 | Retries chosen by the reason for the failure | Launch | Asked | PAY-21 | ✓ |
 | A recovery case that stays open until resolved. A renewal by invoice that is not paid gets one too, the day after its invoice was due, and follows the same recovery path with nothing charged | Launch | Asked | PAY-22 | ✓ |
 | A separate follow-up for each thing on a failed charge: dues and each service have their own case, messages and link | Launch | Asked | PAY-34 | ✓ |
-| A sequence that widens: email, portal, Slack, text, the door | Launch | Asked | PAY-23 | Part: email, direct message, text and the reader; no banner in the portal |
+| A failed payment is told in steps through the grace period, each on every channel the member has: email, portal, Slack, text, and the door's display | Launch | Asked | PAY-23 | Part: email, direct message, text and the reader, added step by step and not yet all at each; no banner in the portal |
 | One-tap link to fix it: the card entered is charged at once and becomes the saved card | Launch | Asked | PAY-24 | ✓ |
 | Handed to a person after a set time, with a queue and notes | Launch | Asked | PAY-26 | Part: the case's page and the queue, and on the server a case's notes, logged contacts, holds and reminders; no screen for those, and no extension of grace |
 | Daily summary in the admin channel | Launch | Asked | PAY-27 | ✓ |
@@ -295,7 +295,7 @@ Built: 12 of 20.
 | A Store in the portal laid out as a shop, each item with its picture, its name and its price and a page of its own, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | ✓ |
 
 ### Notifications, mailing lists and blasts
-Built: 8 of 14.
+Built: 8 of 15.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -305,6 +305,7 @@ Built: 8 of 14.
 | Multi-step sequences that stop when the reason goes away | Launch | Asked | NTF-4 | ✓ |
 | Fallback to another channel; unreachable people flagged | Launch | Asked | NTF-6 | ✓ |
 | Security notices sent on every channel a person has: a phone enrolled, a card changed, a sign-in address changed, a second factor reset | Launch | Safe | NTF-9 | Part: a sign-in address changed and a second factor reset; the rest is not built or not settled |
+| Payment notices sent on every channel a person has, whatever they chose: a payment that failed, a saved card expired or about to expire, a dispute | Launch | Asked | NTF-9, PAY-20, PAY-23 | |
 | Mailing lists that follow the roll by themselves | Launch | WA | MSG-3 | Part: the server; no admin screen |
 | Subscribed lists with confirmed opt-in | Launch | WA | MSG-3 | Part: the server, the confirming page and the portal; no public page asks to join |
 | Blasts: preview, test, schedule, results | Launch | Asked | MSG-4 | Part: the server writes, previews, tests, sends now or at a set time, cancels and counts a blast's results; no screen yet |
