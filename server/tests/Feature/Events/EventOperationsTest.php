@@ -43,7 +43,7 @@ final class EventOperationsTest extends EventsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['event', 'state', 'private', 'onlineLink', 'lengthSeconds', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'access'], array_keys((array) $response->json()));
+        $this->assertSame(['event', 'state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'access'], array_keys((array) $response->json()));
         $response->assertJsonPath('state', 'draft')->assertJsonPath('private', false)->assertJsonPath('event.type', 'generalEvent')->assertJsonPath('event.whoCanCome.audience', 'everyone')
             ->assertJsonPath('event.place.area.name', $area->name)->assertJsonPath('event.categories.0.name', $category->name)
             ->assertJsonPath('event.prices.member.amount', 500)->assertJsonPath('event.prices.nonmember.amount', 1500)->assertJsonPath('event.waiverAsked', true)

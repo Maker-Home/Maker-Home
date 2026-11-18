@@ -17,6 +17,7 @@ use App\Models\Courses\CourseAgeLine;
 use App\Models\Courses\CourseCategoryLink;
 use App\Models\Events\Event;
 use App\Services\EventGround\AgeLineCheck;
+use App\Services\Events\ClassRecords;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -51,7 +52,7 @@ use Psr\Clock\ClockInterface;
  * replace the course's whole, and a band left out has no row and reads alone. A change takes the course's
  * row for update, so two changes of one course take turns. A course is retired, never deleted, and a
  * retired one is still answered by {@see find()} and {@see byKeys()}, since a class made from it names it.
- * Nothing here writes an event. A course's prices, materials fee, length and seats are every class's of it,
+ * Nothing here writes an event but the record of a class that is over, before a change. A course's prices, materials fee, length and seats are every class's of it,
  * read from here at each moment (EVT-1, P6), so a change holds for every class of it at once; what a person
  * has paid, and a purchase already open, keep their own amounts (P7). A price a published class still to
  * come needs is never cleared ({@see change()}). What a class's registrations open (EVT-34) is taken when
@@ -71,6 +72,7 @@ final readonly class Courses implements CourseBook
      * @param  AgeLineCheck  $ageLines  Checks each line against the bands as set now.
      * @param  ClockInterface  $clock  The moment a course is retired.
      * @param  EventCategoryBook  $categories  The categories a course names.
+     * @param  ClassRecords  $records  Records what each class of a course that is over ran at, before a change.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -79,6 +81,7 @@ final readonly class Courses implements CourseBook
         private AgeLineCheck $ageLines,
         private ClockInterface $clock,
         private EventCategoryBook $categories,
+        private ClassRecords $records,
     ) {}
 
     /**
@@ -130,7 +133,8 @@ final readonly class Courses implements CourseBook
     }
 
     /**
-     * Change a course: each fact sent, and nothing else. A change that changes nothing writes nothing.
+     * Change a course: each fact sent, and nothing else. A change that changes nothing writes nothing. Each
+     * class of it that is over or canceled first records what it ran at, so that no change reaches it.
      *
      * @param  Course  $course  The course, retired or not; it is given the stored values after the change.
      * @param  CourseChange  $change  What changes.
@@ -169,6 +173,7 @@ final readonly class Courses implements CourseBook
 
         return $this->database->transaction(function () use ($course, $change, $prices, $lines, $categoryKeys, $access): Course|Refusal {
             $stored = Course::query()->whereKey($course->id)->lockForUpdate()->firstOrFail();
+            $this->records->recordOverOf($this->facts([$stored])[$stored->id]);
             $needed = $this->neededPriceCleared($stored, $change);
             if ($needed !== null) {
                 return $needed;

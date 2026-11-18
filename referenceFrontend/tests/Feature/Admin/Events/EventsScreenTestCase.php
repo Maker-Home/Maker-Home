@@ -92,6 +92,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'private' => ($managed['state'] ?? null) === 'private',
             'onlineLink' => null,
             'lengthSeconds' => 7200,
+            'recordedAt' => null,
             'createdAt' => self::at('-1 day'),
             'publishedAt' => null,
             'firstOfRunId' => null,

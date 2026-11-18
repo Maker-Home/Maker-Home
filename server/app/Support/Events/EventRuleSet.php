@@ -12,13 +12,14 @@ use App\Support\Memberships\Money;
  * What an event is, who can come and what it costs, as it is read at this moment (docs/design.md EVT-1,
  * EVT-2, EVT-6, R570, P6): its title, its text, its categories, who can come, whether the waiver is asked,
  * its prices, its materials fee, the length of a meeting and its seats. A general event's are its own; a
- * class's are its course's, and nothing of them is kept on the class. The prices and seats are as how a
- * person comes and who it is for leave them ({@see EventFacts::pricesAndSeats()}).
+ * class's are its course's until it is over or canceled, and then what it ran at, recorded on it once. The
+ * prices and seats are as how a person comes and who it is for leave them
+ * ({@see EventFacts::pricesAndSeats()}).
  */
 final readonly class EventRuleSet
 {
     /**
-     * @param  string  $title  What it is called: a class's course's name.
+     * @param  string  $title  What it is called: a class's course's name, or the name it ran under.
      * @param  string  $description  Plain text.
      * @param  list<int>  $categoryKeys  The row keys of its categories, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come.

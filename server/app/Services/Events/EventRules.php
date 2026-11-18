@@ -21,8 +21,10 @@ use App\Support\System\SystemSettings;
  * The one place an event's title, text, categories, who can come, the waiver, its prices, its materials
  * fee, the length of a meeting and its seats are read (docs/design.md EVT-1, EVT-2, EVT-6, R570, P6): a
  * general event's from its own record, its categories and its age lines, and a class's from its course at
- * this moment, so that a change to the course holds for every class of it at once. The prices and seats of
- * either then pass the one rule of how a person comes and who it is for
+ * this moment, so that a change to the course holds for every class of it at once. A class that is over or
+ * canceled is answered from what it ran at, recorded on it as its course gave it then ({@see ClassRecords}),
+ * so that it shows as it ran whatever its course becomes. The prices and seats of any of them then pass the
+ * one rule of how a person comes and who it is for
  * ({@see EventFacts::pricesAndSeats()}), which the list's `free` filter applies in its query. Every answer,
  * every check at registering, every price charged and publishing read them here. It writes nothing.
  */
@@ -45,26 +47,26 @@ final readonly class EventRules
         if ($events === []) {
             return [];
         }
-        $general = array_values(array_filter($events, static fn (Event $event): bool => $event->course_id === null));
+        $own = array_values(array_filter($events, static fn (Event $event): bool => self::statesItsOwn($event)));
         $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
-        $categories = self::categoryKeysOf($general);
-        $lines = self::ageLinesOf($general);
+        $categories = self::categoryKeysOf($own);
+        $lines = self::ageLinesOf($own);
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         $rules = [];
         foreach ($events as $event) {
-            if ($event->course_id === null) {
+            $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? throw new \LogicException('A class names a course that is not on record.'));
+            if ($course === null || self::statesItsOwn($event)) {
                 $whoCanCome = new WhoCanCome($event->audience ?? EventAudience::Everyone, $lines[$event->id] ?? new AgeLines([]));
                 [$member, $nonmember, $materials, $seats] = EventFacts::pricesAndSeats($event->registration, $event->private, $whoCanCome->audience, $currency,
                     self::money($event->member_price_amount, $event->member_price_currency),
                     self::money($event->nonmember_price_amount, $event->nonmember_price_currency),
                     self::money($event->materials_fee_amount, $event->materials_fee_currency),
                     $event->seat_limit);
-                $rules[$event->id] = new EventRuleSet((string) $event->title, (string) $event->description, $categories[$event->id] ?? [], $whoCanCome, (bool) $event->waiver_asked, null,
+                $rules[$event->id] = new EventRuleSet((string) $event->title, (string) $event->description, $categories[$event->id] ?? [], $whoCanCome, (bool) $event->waiver_asked, $course,
                     $seats, $member, $nonmember, $materials, $event->length_seconds);
 
                 continue;
             }
-            $course = $courses[$event->course_id] ?? throw new \LogicException('A class names a course that is not on record.');
             [$member, $nonmember, $materials, $seats] = EventFacts::pricesAndSeats($event->registration, $event->private, $course->whoCanCome->audience, $currency, $course->memberPrice, $course->nonmemberPrice, $course->materialsFee, $course->seats);
             $rules[$event->id] = new EventRuleSet($course->name, $course->description, $course->categoryKeys, $course->whoCanCome, $course->waiverAsked, $course,
                 $seats, $member, $nonmember, $materials, $course->lengthSeconds);
@@ -84,7 +86,17 @@ final readonly class EventRules
     }
 
     /**
-     * The row keys of the categories of some general events, in the order they were named.
+     * Whether an event is read from its own row: a general event, and a class recorded when it was over.
+     *
+     * @param  Event  $event  The event.
+     */
+    private static function statesItsOwn(Event $event): bool
+    {
+        return $event->course_id === null || $event->recorded_at !== null;
+    }
+
+    /**
+     * The row keys of the categories of some events that state their own, in the order they were named.
      *
      * @param  list<Event>  $events  The events.
      * @return array<int, list<int>> By the events' row keys.
@@ -103,7 +115,7 @@ final readonly class EventRules
     }
 
     /**
-     * The age lines of some general events.
+     * The age lines of some events that state their own.
      *
      * @param  list<Event>  $events  The events.
      * @return array<int, AgeLines> By the events' row keys.

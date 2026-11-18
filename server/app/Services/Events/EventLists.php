@@ -291,7 +291,8 @@ final readonly class EventLists
     }
 
     /**
-     * Keep a query of events to those that name a category.
+     * Keep a query of events to those that name a category: an event that states its own by its own
+     * links, a class that follows its course by its course's.
      *
      * @param  QueryBuilder  $events  The query; changed in place.
      * @param  int  $categoryKey  The category's row key.
@@ -302,14 +303,14 @@ final readonly class EventLists
             $named->whereExists(static function (QueryBuilder $links) use ($categoryKey): void {
                 $links->from('event_category_links')->whereColumn('event_category_links.event_id', 'events.id')->where('event_category_links.event_category_id', $categoryKey);
             })->orWhereExists(static function (QueryBuilder $links) use ($categoryKey): void {
-                $links->from('course_category_links')->whereColumn('course_category_links.course_id', 'events.course_id')->where('course_category_links.event_category_id', $categoryKey);
+                $links->from('course_category_links')->whereColumn('course_category_links.course_id', 'events.course_id')->whereNull('events.recorded_at')->where('course_category_links.event_category_id', $categoryKey);
             });
         });
     }
 
     /**
-     * Keep a query of events to those for one of some audiences: a general event by its own, a class by
-     * its course's (R570).
+     * Keep a query of events to those for one of some audiences: a general event and a class that keeps
+     * what it ran at by its own, a class that follows its course by its course's (R570).
      *
      * @param  QueryBuilder  $events  The query, inside a group of its own; changed in place.
      * @param  list<string>  $audiences  The audiences kept, as stored.
@@ -317,15 +318,16 @@ final readonly class EventLists
     private static function forAudiences(QueryBuilder $events, array $audiences): void
     {
         $events->whereIn('events.audience', $audiences)->orWhereExists(static function (QueryBuilder $courses) use ($audiences): void {
-            $courses->from('courses')->whereColumn('courses.id', 'events.course_id')->whereIn('courses.audience', $audiences);
+            $courses->from('courses')->whereColumn('courses.id', 'events.course_id')->whereNull('events.recorded_at')->whereIn('courses.audience', $audiences);
         });
     }
 
     /**
      * Keep a query of events to those that are free: a person comes here or just comes, and every price
      * it states is zero. It is the rule {@see EventRules} reads by, in the query: a general event's own
-     * prices, stored as that rule leaves them, and a class's its course's, with nothing to pay where
-     * nobody registers, and no nonmember's price for a class for members or a private one.
+     * prices, stored as that rule leaves them, and a class's its course's, or what it ran at where it keeps
+     * that, with nothing to pay where nobody registers, and no nonmember's price for a class for members or
+     * a private one.
      *
      * @param  QueryBuilder  $events  The query; changed in place.
      */
@@ -359,8 +361,21 @@ final readonly class EventLists
                     ->whereRaw('COALESCE(events.member_price_amount, -1) = 0')
                     ->whereRaw('COALESCE(events.nonmember_price_amount, 0) = 0')
                     ->whereRaw('COALESCE(events.materials_fee_amount, 0) = 0'))
+                ->orWhere(static fn (QueryBuilder $recorded): QueryBuilder => $recorded
+                    ->whereNotNull('events.course_id')
+                    ->whereNotNull('events.recorded_at')
+                    ->where(static fn (QueryBuilder $priced): QueryBuilder => $priced
+                        ->where('events.registration', EventRegistration::None->value)
+                        ->orWhere(static fn (QueryBuilder $own): QueryBuilder => $own
+                            ->whereRaw('COALESCE(events.member_price_amount, -1) = 0')
+                            ->whereRaw('COALESCE(events.materials_fee_amount, 0) = 0')
+                            ->where(static fn (QueryBuilder $nonmember): QueryBuilder => $nonmember
+                                ->whereRaw('COALESCE(events.nonmember_price_amount, 0) = 0')
+                                ->orWhere('events.audience', '<>', EventAudience::Everyone->value)
+                                ->orWhere('events.private', true)))))
                 ->orWhere(static fn (QueryBuilder $class): QueryBuilder => $class
                     ->whereNotNull('events.course_id')
+                    ->whereNull('events.recorded_at')
                     ->where(static fn (QueryBuilder $priced): QueryBuilder => $priced
                         ->where('events.registration', EventRegistration::None->value)
                         ->orWhereExists(static fn (QueryBuilder $courses): QueryBuilder => $courses->from('courses')

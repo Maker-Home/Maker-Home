@@ -53,7 +53,8 @@ use Illuminate\Database\ConnectionInterface;
  * where one is named. A class's title, text, categories, who can come, the waiver, its prices, its
  * materials fee, its length and its seats are its course's and are never written on it: a call that sends
  * one for a class is refused with `setOnTheCourse`, and they are read from the course at each moment
- * ({@see EventRules}), so a change on the course holds for every class of it at once. A general event
+ * ({@see EventRules}), so a change on the course holds for every class of it at once, until the class is
+ * over or canceled and keeps what it ran at ({@see ClassRecords}), which nothing here changes. A general event
  * states its own; a draft given a course drops them, and a draft made general takes its course's as its
  * own where the call sends none. A meeting sent with no end ends its event's length after its start: a
  * general event's own, a class's course's as it is at that moment. An event's course is named
@@ -95,6 +96,7 @@ final readonly class EventBook
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  EventDays  $days  The time now, and a moment's day and time where the organization is.
      * @param  EventRules  $rules  What an event is and who can come, a class's from its course.
+     * @param  ClassRecords  $records  Records what a class ran at when it is canceled.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -106,6 +108,7 @@ final readonly class EventBook
         private SettingsReader $settings,
         private EventDays $days,
         private EventRules $rules,
+        private ClassRecords $records,
     ) {}
 
     /**
@@ -182,8 +185,8 @@ final readonly class EventBook
      * @param  Event  $event  The event; it is given the stored values after the change.
      * @param  EventInput  $input  What changes.
      * @return Event|Refusal A refusal: `eventCanceled` for a canceled event; `privateNotPublished` for a
-     *                       published event made private; `courseFixed` for a published event given another
-     *                       course; and those of {@see create()} for its facts.
+     *                       published event made private; `courseFixed` for a published event, or a class
+     *                       that keeps what it ran at, given another course; and those of {@see create()} for its facts.
      */
     public function change(Event $event, EventInput $input): Event|Refusal
     {
@@ -411,7 +414,8 @@ final readonly class EventBook
 
     /**
      * Cancel an event, with a reason: it frees its area, and a published one stays on the calendar,
-     * marked, until it is over. One canceled already is answered as it stands.
+     * marked, until it is over. A class records what it ran at, in the same transaction
+     * ({@see ClassRecords}). One canceled already is answered as it stands.
      *
      * @param  Event  $event  The event; it is given the stored values after the change.
      * @param  string  $reason  Why, as people will read it.
@@ -428,7 +432,11 @@ final readonly class EventBook
                 $published = $locked->state() === EventState::Published;
                 $locked->canceled_at = CarbonImmutable::instance($this->days->now());
                 $locked->cancel_reason = $reason;
-                $locked->save();
+                if ($locked->course_id === null) {
+                    $locked->save();
+                } else {
+                    $this->records->record($locked, $this->courses->byKeys([$locked->course_id])[$locked->course_id] ?? throw new \LogicException('A class names a course that is not on record.'));
+                }
                 if ($published) {
                     $this->hooks->announce(HookName::EventCanceled, ['eventId' => $locked->public_id]);
                 }
@@ -576,7 +584,8 @@ final readonly class EventBook
 
     /**
      * An event's own facts as they stand: a general event's title, text, categories, who can come, the
-     * waiver, prices, materials fee, length and seats among them, and none of those for a class.
+     * waiver, prices, materials fee, length and seats among them, and none of those for a class, whose
+     * record of what it ran at is not its own to change.
      *
      * @param  Event  $event  The event.
      */
@@ -586,20 +595,20 @@ final readonly class EventBook
         $rules = $general ? $this->rules->one($event) : null;
 
         return new EventFacts(
-            $event->title,
-            $event->description,
+            $general ? $event->title : null,
+            $general ? $event->description : null,
             $rules->categoryKeys ?? [],
             $event->course_id,
             $rules?->whoCanCome,
-            $event->waiver_asked,
+            $general ? $event->waiver_asked : null,
             $event->private,
             $event->note,
             $event->registration,
-            $event->seat_limit,
-            self::money($event->member_price_amount, $event->member_price_currency),
-            self::money($event->nonmember_price_amount, $event->nonmember_price_currency),
-            self::money($event->materials_fee_amount, $event->materials_fee_currency),
-            $event->length_seconds,
+            $general ? $event->seat_limit : null,
+            $general ? self::money($event->member_price_amount, $event->member_price_currency) : null,
+            $general ? self::money($event->nonmember_price_amount, $event->nonmember_price_currency) : null,
+            $general ? self::money($event->materials_fee_amount, $event->materials_fee_currency) : null,
+            $general ? $event->length_seconds : null,
             $event->cancel_hours_before,
             $event->refund_percent_after,
             $event->registration_closes_at?->toDateTimeImmutable(),
@@ -757,6 +766,9 @@ final readonly class EventBook
         }
         if ($event !== null && $courseKey !== $current?->courseKey && $event->published_at !== null) {
             return new Refusal(RefusalCode::CourseFixed, 'An event\'s course changes only before it is published.', 'The event is published, so its course is fixed.', ['courseId' => 'It is published, so its course stays as it is.']);
+        }
+        if ($event !== null && $courseKey !== $current?->courseKey && $event->recorded_at !== null) {
+            return new Refusal(RefusalCode::CourseFixed, 'A class that is over keeps its course.', 'The class is over and keeps what it ran at, so its course is fixed.', ['courseId' => 'It is over, so its course stays as it is.']);
         }
         if ($courseKey !== null) {
             $course ??= $this->courses->byKeys([$courseKey])[$courseKey] ?? null;
@@ -976,14 +988,22 @@ final readonly class EventBook
     }
 
     /**
-     * Put an event's facts on its record, unsaved.
+     * Put an event's facts on its record, unsaved. A class's record of what it ran at is left as it is.
      *
      * @param  Event  $event  The event.
      * @param  EventFacts  $facts  Its facts, settled.
      */
     private function writeFacts(Event $event, EventFacts $facts): void
     {
-        $event->fill([
+        $event->fill($event->recorded_at !== null ? [
+            'private' => $facts->private,
+            'note' => $facts->note,
+            'registration' => $facts->registration,
+            'cancel_hours_before' => $facts->cancelHoursBefore,
+            'refund_percent_after' => $facts->refundPercentAfter,
+            'registration_closes_at' => $facts->registrationClosesAt === null ? null : CarbonImmutable::instance($facts->registrationClosesAt),
+            'guest_limit' => $facts->guestLimit,
+        ] : [
             'title' => $facts->title,
             'description' => $facts->description,
             'course_id' => $facts->courseKey,
@@ -1076,13 +1096,17 @@ final readonly class EventBook
 
     /**
      * Write a general event's categories and age lines as its facts name them, adding and removing rows: a
-     * class has none of its own, so every row it had is removed.
+     * class has none of its own, so every row it had is removed, but for those of its record of what it ran
+     * at, which are left as they are.
      *
      * @param  Event  $event  The event, saved.
      * @param  EventFacts  $facts  Its facts.
      */
     private function writeTies(Event $event, EventFacts $facts): void
     {
+        if ($event->recorded_at !== null) {
+            return;
+        }
         $links = EventCategoryLink::query()->where('event_id', $event->id)->get();
         foreach ($links as $link) {
             if (! in_array($link->event_category_id, $facts->categoryKeys, true)) {

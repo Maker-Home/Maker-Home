@@ -11,7 +11,7 @@ use App\Support\PublicId;
 /**
  * An event as the admins who run events read it (docs/design.md EVT-1, EVT-15, EVT-26, EVT-29, ADM-1): what
  * the calendar answers for it, and where it stands, its online link, when it was made, the first event of
- * its run and the day that run ends, and what its registrations open. A private event and a draft are
+ * its run and the day that run ends, when a class recorded what it ran at, and what its registrations open. A private event and a draft are
  * read here alone.
  */
 final readonly class ManagedEvent
@@ -22,6 +22,7 @@ final readonly class ManagedEvent
      * @param  bool  $private  Whether it is a private use of an area, canceled or not.
      * @param  ?string  $onlineLink  The link of an online event; null for any other.
      * @param  ?int  $lengthSeconds  How long a meeting of it lasts where its end is not given, a class's its course's; null for none.
+     * @param  ?\DateTimeInterface  $recordedAt  When a class that is over or canceled recorded what it ran at from its course, which it answers from then on; null while it follows its course, and for a general event.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  ?\DateTimeInterface  $publishedAt  When it was published; null for none.
      * @param  ?PublicId  $firstOfRunId  The first event of its run, for a repeat; null for any other.
@@ -34,6 +35,7 @@ final readonly class ManagedEvent
         public bool $private,
         public ?string $onlineLink,
         public ?int $lengthSeconds,
+        public ?\DateTimeInterface $recordedAt,
         public \DateTimeInterface $createdAt,
         public ?\DateTimeInterface $publishedAt,
         public ?PublicId $firstOfRunId,

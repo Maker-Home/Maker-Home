@@ -1,0 +1,145 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Events;
+
+use App\Contracts\EventGround\CourseBook;
+use App\Models\Events\Event;
+use App\Models\Events\EventAgeLine;
+use App\Models\Events\EventCategoryLink;
+use App\Support\EventGround\CourseFacts;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+
+/**
+ * The record of what a class ran at (docs/design.md EVT-1, P6, P7): the one writer of it. A class follows
+ * its course until it is over, when its last meeting has ended, or until it is canceled. Then its course's
+ * name, description, categories, who can attend with the age lines, whether the waiver is asked, a
+ * member's price, a nonmember's price, the materials fee, the duration of a meeting and the seats are
+ * written once onto the class, each as the course gives it at that moment, with the moment they were
+ * recorded. From then on they never change, and {@see EventRules} answers them in place of the course's, so
+ * a report on a past class shows it as it ran.
+ *
+ * It records in three places: a cancel, in its transaction ({@see EventBook::cancel()}); a change of a
+ * course, which first records every class of it that is over ({@see recordOverOf()}), so that a change
+ * never reaches one; and the scheduled job, a batch at a time ({@see recordSomeOver()}). A class recorded
+ * already is left as it is, so each is safe to run again. A general event has no course and no record: it
+ * states its own.
+ */
+final readonly class ClassRecords
+{
+    /** How many classes one batch of the job records. */
+    public const int BATCH = 100;
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction a batch runs in.
+     * @param  EventDays  $days  The time now, the moment recorded.
+     */
+    public function __construct(private ConnectionInterface $database, private EventDays $days) {}
+
+    /**
+     * Record every class of a course that is over or canceled and has no record yet, from the course as it
+     * stands, in the open transaction: before the course changes.
+     *
+     * @param  CourseFacts  $course  The course, as it stands before the change.
+     * @return int How many classes were recorded.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    public function recordOverOf(CourseFacts $course): int
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('A class is recorded inside a transaction.');
+        }
+        $classes = $this->unrecordedOver()->where('course_id', $course->key)->orderBy('id')->lockForUpdate()->get()->all();
+        foreach ($classes as $class) {
+            $this->record($class, $course);
+        }
+
+        return count($classes);
+    }
+
+    /**
+     * Record one batch of the classes that are over or canceled and have no record yet, each from its
+     * course as it stands, in a transaction of its own.
+     *
+     * @param  CourseBook  $courses  The classes' courses.
+     * @return int How many classes were recorded; zero when none was left.
+     */
+    public function recordSomeOver(CourseBook $courses): int
+    {
+        return $this->database->transaction(function () use ($courses): int {
+            $classes = $this->unrecordedOver()->orderBy('id')->limit(self::BATCH)->lockForUpdate()->get()->all();
+            $facts = $courses->byKeys(array_values(array_unique(array_map(static fn (Event $class): int => (int) $class->course_id, $classes))));
+            foreach ($classes as $class) {
+                $this->record($class, $facts[(int) $class->course_id] ?? throw new \LogicException('A class names a course that is not on record.'));
+            }
+
+            return count($classes);
+        });
+    }
+
+    /**
+     * Record one class from its course, in the open transaction, and save it with whatever else it holds
+     * unsaved: a cancel's moment and reason. A class recorded already is only saved.
+     *
+     * @param  Event  $class  The class, locked.
+     * @param  CourseFacts  $course  Its course, as it stands.
+     *
+     * @throws \LogicException When the event is no class of that course, or no transaction is open.
+     */
+    public function record(Event $class, CourseFacts $course): void
+    {
+        if ($class->course_id !== $course->key || $this->database->transactionLevel() === 0) {
+            throw new \LogicException('A class is recorded from its own course, inside a transaction.');
+        }
+        if ($class->recorded_at !== null) {
+            if ($class->isDirty()) {
+                $class->save();
+            }
+
+            return;
+        }
+        $class->fill([
+            'title' => $course->name,
+            'description' => $course->description,
+            'audience' => $course->whoCanCome->audience,
+            'waiver_asked' => $course->waiverAsked,
+            'member_price_amount' => $course->memberPrice?->amount,
+            'member_price_currency' => $course->memberPrice?->currency,
+            'nonmember_price_amount' => $course->nonmemberPrice?->amount,
+            'nonmember_price_currency' => $course->nonmemberPrice?->currency,
+            'materials_fee_amount' => $course->materialsFee?->amount,
+            'materials_fee_currency' => $course->materialsFee?->currency,
+            'length_seconds' => $course->lengthSeconds,
+            'seat_limit' => $course->seats,
+            'recorded_at' => CarbonImmutable::instance($this->days->now()),
+        ]);
+        $class->save();
+        foreach ($course->categoryKeys as $key) {
+            (new EventCategoryLink(['event_id' => $class->id, 'event_category_id' => $key]))->save();
+        }
+        foreach ($course->whoCanCome->ageLines->all() as $fromAge => $line) {
+            (new EventAgeLine(['event_id' => $class->id, 'from_age' => $fromAge, 'line' => $line]))->save();
+        }
+    }
+
+    /**
+     * The classes with no record yet that are canceled, or whose every meeting has ended.
+     *
+     * @return Builder<Event>
+     */
+    private function unrecordedOver(): Builder
+    {
+        $now = CarbonImmutable::instance($this->days->now())->format('Y-m-d H:i:s.uP');
+
+        return Event::query()->whereNotNull('course_id')->whereNull('recorded_at')
+            ->where(static fn (Builder $over): Builder => $over->whereNotNull('canceled_at')
+                ->orWhere(static fn (Builder $ended): Builder => $ended
+                    ->whereExists(static fn (QueryBuilder $meetings): QueryBuilder => $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id'))
+                    ->whereNotExists(static fn (QueryBuilder $meetings): QueryBuilder => $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id')->where('event_meetings.ends_at', '>', $now))));
+    }
+}

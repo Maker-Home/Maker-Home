@@ -230,6 +230,7 @@ final readonly class EventAnswers
             $event->private,
             $event->online_link,
             $rules[$event->id]->lengthSeconds,
+            $event->recorded_at,
             $event->created_at,
             $event->published_at,
             $event->first_of_run_event_id === null ? null : ($firsts[$event->first_of_run_event_id] ?? null),

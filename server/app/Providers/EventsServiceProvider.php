@@ -8,15 +8,18 @@ use App\Contracts\EventGround\AreaBook;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
+use App\Jobs\Events\RecordWhatClassesRanAt;
 use App\Services\EventGround\EventAreas;
 use App\Services\Events\EventPathResolver;
 use App\Services\Events\EventsSearchSource;
 use App\Support\Api\PathRecords;
 use App\Support\Events\EventsSettings;
 use App\Support\Events\SeatsTaken;
+use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -25,8 +28,9 @@ use Illuminate\Support\ServiceProvider;
  *
  * It keeps the one registry of what takes an event's seats ({@see SeatsTaken}), to which the later slices
  * add their counters; reads the areas events are held in through {@see EventAreas}; declares the setting
- * at which seats stand as few; and resolves the path parameter `eventId`. No event names a person, so it
- * registers no holder of references to people.
+ * at which seats stand as few; resolves the path parameter `eventId`; and schedules, hourly, the job that
+ * records what each class that is over ran at ({@see RecordWhatClassesRanAt}). No event names a person, so
+ * it registers no holder of references to people.
  */
 final class EventsServiceProvider extends ServiceProvider
 {
@@ -41,7 +45,8 @@ final class EventsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the setting and the path parameter, and offer the events to search.
+     * Declare the setting and the path parameter, offer the events to search, and schedule the record of
+     * what classes ran at.
      */
     public function boot(): void
     {
@@ -53,5 +58,10 @@ final class EventsServiceProvider extends ServiceProvider
 
         $this->app->make(PathRecords::class)->register('eventId', fn (): PathRecordResolver => $this->app->make(EventPathResolver::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));
+
+        $this->app->make(SchedulableJobs::class)->register(RecordWhatClassesRanAt::class);
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(RecordWhatClassesRanAt::class)->name(RecordWhatClassesRanAt::key())->hourly();
+        });
     }
 }

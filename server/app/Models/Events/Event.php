@@ -15,6 +15,7 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Courses\Course;
 use App\Models\People\WritesMoments;
+use App\Services\Events\ClassRecords;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventRules;
 use App\Support\Audit\AuditReference;
@@ -30,17 +31,19 @@ use Illuminate\Database\Eloquent\Model;
  * title, its text, who it is for, whether it asks the waiver, its prices, its materials fee, its length and
  * its seats, with its age lines as {@see EventAgeLine}s and its categories as {@see EventCategoryLink}s. A
  * class holds none of those, which a constraint holds: they are its course's, and are read from the course
- * ({@see EventRules}), the one reader of them for either. Its meetings are
+ * ({@see EventRules}), the one reader of them for either, until it is over or canceled. Then they are
+ * recorded on it once, with the moment, as its course gave them ({@see ClassRecords}), and are read from
+ * the record and never change. Its meetings are
  * {@see EventMeeting}s. What its registrations open is its window and the places of
  * {@see EventAccessArea} and {@see EventAccessTool} rows (EVT-34). Its state is worked out from its moments and whether it is private, never stored.
- * Written only through {@see EventBook}.
+ * Written only through {@see EventBook}, and a class's record through {@see ClassRecords}.
  *
  * @property int $id
  * @property string $public_id
- * @property ?string $title A general event's; null for a class, whose course's name it answers.
- * @property ?string $description A general event's plain text; null for a class.
+ * @property ?string $title A general event's; null for a class, whose course's name it answers until it is recorded.
+ * @property ?string $description A general event's plain text; null for a class until it is recorded.
  * @property ?int $course_id The row key of the course it teaches; null for a general event.
- * @property ?EventAudience $audience Who a general event is for; null for a class.
+ * @property ?EventAudience $audience Who a general event is for; null for a class until it is recorded.
  * @property bool $private Whether it is a private use of an area, which holds the area, only the admins see, and is never published.
  * @property ?string $note A word for this one event, plain text; null for none.
  * @property ?EventPlaceType $place_type Null while a draft has no place.
@@ -48,16 +51,17 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $online_link The link of an online event, answered to admins alone.
  * @property ?string $place_words The words of a place elsewhere.
  * @property EventRegistration $registration
- * @property ?int $seat_limit How many people may attend a general event, an instructor never among them; null for no limit, and for a class.
- * @property ?int $member_price_amount A general event's; null for a class, whose course's it answers.
+ * @property ?int $seat_limit How many people may attend a general event, an instructor never among them; null for no limit, and for a class until it is recorded.
+ * @property ?int $member_price_amount A general event's; null for a class, whose course's it answers until it is recorded.
  * @property ?string $member_price_currency
- * @property ?int $nonmember_price_amount A general event's; null for a class.
+ * @property ?int $nonmember_price_amount A general event's; null for a class until it is recorded.
  * @property ?string $nonmember_price_currency
- * @property ?int $materials_fee_amount A general event's; null for a class.
+ * @property ?int $materials_fee_amount A general event's; null for a class until it is recorded.
  * @property int $guest_limit How many guests one registration may bring, as set; taken only while the event qualifies.
  * @property ?string $materials_fee_currency
- * @property ?int $length_seconds How long a general event's meeting lasts where its end is not given; null for a class.
- * @property ?bool $waiver_asked Whether a general event asks the liability waiver; null for a class.
+ * @property ?int $length_seconds How long a general event's meeting lasts where its end is not given; null for a class until it is recorded.
+ * @property ?bool $waiver_asked Whether a general event asks the liability waiver; null for a class until it is recorded.
+ * @property ?CarbonImmutable $recorded_at When a class's title, text, categories, who can come, the waiver, prices, materials fee, length and seats were recorded on it from its course; null while it follows its course, and for a general event.
  * @property ?CarbonImmutable $published_at
  * @property ?CarbonImmutable $moved_at The last move after it was published.
  * @property ?string $move_reason
@@ -74,7 +78,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('events')]
-#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors'])]
+#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors'])]
 final class Event extends Model implements AuditedRecord
 {
     use Audited;
@@ -90,7 +94,7 @@ final class Event extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -149,6 +153,7 @@ final class Event extends Model implements AuditedRecord
             'guest_limit' => 'integer',
             'length_seconds' => 'integer',
             'waiver_asked' => 'boolean',
+            'recorded_at' => 'immutable_datetime',
             'published_at' => 'immutable_datetime',
             'moved_at' => 'immutable_datetime',
             'canceled_at' => 'immutable_datetime',
