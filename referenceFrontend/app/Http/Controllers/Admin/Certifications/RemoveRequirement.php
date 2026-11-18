@@ -40,13 +40,19 @@ final readonly class RemoveRequirement
     /**
      * Send it.
      *
-     * @param  Request  $request  The box's form.
-     * @param  string  $certificationId  The certification removed, from the path.
+     * @param  Request  $request  The box's form, whose path names the place and the certification removed.
+     *
+     * @throws \LogicException When the path names no certification, which the route never leaves out.
      */
-    public function __invoke(Request $request, string $certificationId): RedirectResponse
+    public function __invoke(Request $request): RedirectResponse
     {
         $type = PlaceType::of($request);
         $placeId = PlaceType::requiredId($request);
+        // Read by name: the route's place and its default type stand beside it among the parameters.
+        $certificationId = $request->route('certificationId');
+        if (! is_string($certificationId)) {
+            throw new \LogicException('The route names the certification removed.');
+        }
         $place = $this->places->read($type, $placeId);
         if ($place instanceof Refusal) {
             return $this->answers->actionRefused($place, Places::operation('read', $type), [$type->value.'Id' => $placeId], $request);

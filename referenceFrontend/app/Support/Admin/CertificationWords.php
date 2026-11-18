@@ -46,7 +46,7 @@ final class CertificationWords
      */
     public static function managedFrom(Certification $certification): string
     {
-        return $certification->area?->name ?? self::WHOLE_ORGANIZATION;
+        return $certification->area === null ? self::WHOLE_ORGANIZATION : $certification->area->name;
     }
 
     /**

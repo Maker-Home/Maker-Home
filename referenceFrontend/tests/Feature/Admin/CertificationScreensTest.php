@@ -22,7 +22,9 @@ final class CertificationScreensTest extends AdminScreenTestCase
 {
     public function test_the_certifications_page_lists_each_one_and_offers_new_to_a_manager_in_the_access_group(): void
     {
-        $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage']);
+        // More than a flat menu's entries, so that the menu is drawn in its groups.
+        $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage', 'access.record.view', 'access.tool.view', 'access.area.view', 'access.hardware.view',
+            'members.person.list', 'system.role.view', 'system.setting.view', 'system.job.view', 'system.log.view']);
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([
             self::certification('laser', 'Laser cutter', ['area' => ['id' => A::id('wood'), 'name' => 'Wood shop'], 'validityDays' => 365]),
             self::certification('orient', 'Orientation', ['grantedByHand' => false]),
@@ -164,7 +166,10 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertSame(['name' => 'Laser cutter 2', 'description' => '', 'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'grantedByHand' => false], $this->api->callsTo('PATCH', '/api/v1/certifications/'.$id)[0]['body']);
         $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter 2'));
         $this->patch('/admin/certifications/'.$id, ['name' => 'Laser cutter 2', 'validityDays' => '', 'drawnValidityDays' => '365', 'grantedByHand' => '1'])->assertRedirect('/admin/certifications/'.$id);
-        $this->assertNull($this->api->callsTo('PATCH', '/api/v1/certifications/'.$id)[1]['body']['validityDays'], 'Emptied, it never expires.');
+        $body = $this->api->callsTo('PATCH', '/api/v1/certifications/'.$id)[1]['body'];
+        $this->assertIsArray($body);
+        $this->assertArrayHasKey('validityDays', $body);
+        $this->assertNull($body['validityDays'], 'Emptied, it never expires.');
     }
 
     public function test_deleting_a_certification_goes_to_the_list_and_one_still_required_is_refused_in_the_apis_words(): void
@@ -172,10 +177,10 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage']);
         $id = A::id('laser');
         $this->api->answer('DELETE', '/api/v1/certifications/'.$id, 200, ['retiredAt' => self::moment()] + self::certification('laser', 'Laser cutter'));
+        $this->api->answer('DELETE', '/api/v1/certifications/'.$id, 422, A::refusal('certificationInUse', 'A tool or an area still requires this certification. Remove it there first.'));
         $this->delete('/admin/certifications/'.$id)->assertRedirect('/admin/certifications');
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/certifications/'.$id));
 
-        $this->api->answer('DELETE', '/api/v1/certifications/'.$id, 422, A::refusal('certificationInUse', 'A tool or an area still requires this certification. Remove it there first.'));
         $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
         $this->from('/admin/certifications/'.$id)->delete('/admin/certifications/'.$id)->assertRedirect('/admin/certifications/'.$id);
         $this->get('/admin/certifications/'.$id)->assertSee('A tool or an area still requires this certification. Remove it there first.');
@@ -288,9 +293,9 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/certificationHoldings/'.$id, 200, $holding);
         $this->get('/admin/certificationHoldings/'.$id.'/revoke?from=certification')->assertOk()->assertSee('name="fromCertification" value="1"', false);
         $this->api->answer('PUT', '/api/v1/certificationHoldings/'.$id.'/revocation', 200, ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Unsafe.']] + $holding);
+        $this->api->answer('PUT', '/api/v1/certificationHoldings/'.$id.'/revocation', 400, A::refusal('malformed', 'Some of what you entered is not right.', ['reason' => 'Say why it is revoked.']));
         $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => 'Unsafe.', 'fromCertification' => '1'])->assertRedirect('/admin/certifications/'.A::id('laser'));
 
-        $this->api->answer('PUT', '/api/v1/certificationHoldings/'.$id.'/revocation', 400, A::refusal('malformed', 'Some of what you entered is not right.', ['reason' => 'Say why it is revoked.']));
         $answer = $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => '', 'fromCertification' => '1']);
         $this->assertBackWithRefusal($answer, '/admin/certificationHoldings/'.$id.'/revoke?from=certification', 'Some of what you entered is not right.');
     }
@@ -319,10 +324,10 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.tool.view']);
         $id = A::id('laser');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['requirements' => []] + PlaceScreensTest::tool('laser', 'Laser cutter'));
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, PlaceScreensTest::tool('laser', 'Laser cutter'));
         $page = $this->get('/admin/tools/'.$id);
         $page->assertSee('This tool requires no certification.')->assertDontSee('data-testid="addRequirement"', false);
 
-        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, PlaceScreensTest::tool('laser', 'Laser cutter'));
         $this->get('/admin/tools/'.$id)->assertDontSee('data-testid="placeRequires"', false);
     }
 
@@ -376,10 +381,10 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
         $this->get('/admin/areas/'.$id.'/requirements/new')->assertOk()->assertSee('name="required" value="1"', false)->assertSee('A person who holds it, or one attached to anything inside this area, may come in.');
         $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 200, $area);
+        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 200, $area);
         $this->post('/admin/areas/'.$id.'/requirements', ['certificationId' => A::id('orient'), 'required' => '1'])->assertRedirect('/admin/areas/'.$id);
         $this->assertSame(['certifications' => [['certificationId' => A::id('shop'), 'required' => false], ['certificationId' => A::id('orient'), 'required' => true]]], $this->api->callsTo('PUT', '/api/v1/areas/'.$id.'/requirements')[0]['body']);
 
-        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 200, $area);
         $this->delete('/admin/areas/'.$id.'/requirements/'.A::id('shop'))->assertRedirect('/admin/areas/'.$id);
         $this->assertSame(['certifications' => []], $this->api->callsTo('PUT', '/api/v1/areas/'.$id.'/requirements')[1]['body']);
     }
