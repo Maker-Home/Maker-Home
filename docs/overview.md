@@ -343,7 +343,7 @@ Built: 13 of 20.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Lists with search, filters, saved views, export | Launch | WA | ADM-1 | Part: search and filters; saved views and export are on the server alone |
+| Lists with search, filters, saved views, export | Launch | WA | ADM-1 | Part: search and filters on every list; saved views and export on the lists of people, invoices, payments and the audit trail |
 | A list shows its most used filters from the start, not set, and has built-in views beside a person's own saved views. Stepping from one record to the next keeps the view and the filters | Launch | Asked | ADM-1, REP-3 | |
 | One search box across the system: it finds people, events, invoices, pages and the rest, with the results under a heading for each type. A name finds the person, and an invoice or a payment is found by an identifier alone | Launch | Asked | ADM-13, ADM-14 | ✓ |
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15 | ✓ |
