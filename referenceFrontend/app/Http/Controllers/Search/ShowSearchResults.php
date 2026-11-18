@@ -15,11 +15,9 @@ use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use App\Support\Search\ResultsGroup;
 use App\Support\Search\TypedWords;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Routing\Router;
 
 /**
  * `GET /admin/search` and `GET /portal/search`, and the same by POST: the results page of the search box (docs/design.md
@@ -28,8 +26,7 @@ use Illuminate\Routing\Router;
  * ({@see ResultsGroup}), each line a link to its record's own page in the same area where the frontend
  * has one, and a last line, "See all", where the group has more than is drawn. Then
  * "Go to", the area's own menu entries that the words match, which works when the server's search does
- * not. The member's area asks for the member's groups alone and adds a line to the directory, where the
- * frontend has a directory page.
+ * not. The member's area asks for the member's groups alone.
  *
  * The box's script asks for this very page as a person types, by POST, with the words in the body and the
  * forgery secret beside them, so no address the browser keeps holds them, and shows its results under the
@@ -40,23 +37,16 @@ use Illuminate\Routing\Router;
  */
 final readonly class ShowSearchResults
 {
-    /** The route of the member directory's page, which the member's results lead to where it exists. */
-    public const string DIRECTORY_ROUTE = 'portal.directory';
-
     /**
      * @param  ApiClient  $api  The API.
      * @param  GoToEntries  $goTo  The menu's entries that words match.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what a person sees.
-     * @param  Router  $router  Whether the directory's page exists.
-     * @param  UrlGenerator  $urls  The directory's address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private GoToEntries $goTo,
         private RefusalsForPeople $refusals,
-        private Router $router,
-        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
@@ -86,9 +76,6 @@ final readonly class ShowSearchResults
                 }
             }
         }
-        $directory = $area === SearchArea::Member && $words->askable() && $this->router->has(self::DIRECTORY_ROUTE)
-            ? $this->urls->route(self::DIRECTORY_ROUTE, [TypedWords::FIELD => $words->text])
-            : null;
 
         return new Response($this->views->make($area->resultsView(), [
             'area' => $area,
@@ -97,7 +84,6 @@ final readonly class ShowSearchResults
             'refusal' => $refusal,
             'unavailable' => $refusal?->knownCode() === RefusalCode::Unavailable,
             'goTo' => $words->askable() ? $this->goTo->for($area, $words->text) : [],
-            'directory' => $directory,
         ])->render(), self::statusOf($refusal));
     }
 

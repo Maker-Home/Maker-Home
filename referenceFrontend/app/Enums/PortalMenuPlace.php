@@ -22,7 +22,7 @@ enum PortalMenuPlace: string
     /** The bar's group of a person's membership: the membership, the account, the household. */
     case Membership = 'membership';
 
-    /** The bar's group of what members share: the directory and the pages. */
+    /** The bar's group of what members share: the pages. */
     case Community = 'community';
 
     /** The account menu, under the person's name: their profile and their own settings. */

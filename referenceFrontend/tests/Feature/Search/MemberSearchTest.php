@@ -4,31 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Search;
 
-use App\Http\Controllers\Search\ShowSearchResults;
-use Illuminate\Routing\Router;
-use Illuminate\Support\Facades\Route;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * Search in the member's area (docs/design.md D212), with the client faked: the box in the member's
  * header, a search that asks for the member's groups alone, an event's line that opens the event's own
- * page, a page's line drawn without a link, the line to the directory where the frontend has its page,
- * "Go to" from the member's own menu, and "See all" for the member's groups alone.
+ * page, a page's line drawn without a link, no line to a directory, "Go to" from the member's own menu,
+ * and "See all" for the member's groups alone.
  */
 final class MemberSearchTest extends PortalTestCase
 {
     /** The search's path at the API. */
     private const string GROUPS = '/api/v1/searchGroups';
-
-    /**
-     * Give the frontend a page of the directory, as the package that builds it will.
-     */
-    private function withDirectoryPage(): void
-    {
-        Route::middleware('web')->get('/portal/directory', static fn (): string => 'The directory')->name(ShowSearchResults::DIRECTORY_ROUTE);
-        $this->app->make(Router::class)->getRoutes()->refreshNameLookups();
-    }
 
     public function test_the_members_header_holds_the_box_which_sends_its_words_to_the_members_results_page(): void
     {
@@ -65,28 +53,15 @@ final class MemberSearchTest extends PortalTestCase
         $page->assertDontSee('/admin/', false);
     }
 
-    public function test_a_members_results_lead_to_the_directory_with_the_words_where_the_frontend_has_its_page(): void
+    public function test_a_members_results_hold_no_line_to_a_directory(): void
     {
-        $this->withDirectoryPage();
         $this->signInAsMember();
         $this->api->answer('GET', self::GROUPS, 200, AdminSearchTest::found([]));
 
         $page = $this->get('/portal/search?search=sam+sample');
 
-        $page->assertOk();
-        $page->assertSee('data-testid="searchDirectory"', false);
-        $page->assertSee('<a class="list-group-item list-group-item-action mh-search__line" href="http://localhost/portal/directory?search=sam%20sample" data-mh-search-result>', false);
-        $page->assertSee('Look for “sam sample” in the member directory');
-    }
-
-    public function test_with_words_too_short_to_search_no_line_leads_to_the_directory(): void
-    {
-        $this->signInAsMember();
-
-        $page = $this->get('/portal/search?search=s');
-
-        $page->assertOk();
-        $page->assertDontSee('data-testid="searchDirectory"', false)->assertDontSee('member directory');
+        $page->assertOk()->assertSee('data-testid="nothingFound"', false);
+        $page->assertDontSee('/portal/directory', false)->assertDontSee('member directory');
     }
 
     public function test_go_to_offers_the_members_own_menu(): void

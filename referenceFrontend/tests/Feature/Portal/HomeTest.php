@@ -212,6 +212,17 @@ final class HomeTest extends PortalTestCase
         $this->assertStringContainsString('href="http://localhost/signInAndSecurity"', self::accountMenuOf($response));
     }
 
+    public function test_a_member_who_may_search_the_directory_finds_no_directory_page_and_no_entry_in_the_menu(): void
+    {
+        $this->signInAsMember([], [], [PermissionKey::MembersDirectorySearch->value]);
+
+        $home = $this->get('/portal');
+
+        $home->assertOk()->assertSee('<span class="nav-link-title">Pages</span>', false);
+        self::assertMenuLacks($home, 'Directory');
+        $this->get('/portal/directory')->assertNotFound();
+    }
+
     public function test_the_account_menu_names_the_person_and_their_sign_in_address(): void
     {
         $this->signInAsMember(['name' => 'Ada Sample', 'signInAddress' => 'ada@example.org']);

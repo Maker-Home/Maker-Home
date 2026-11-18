@@ -16,8 +16,8 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/profile/photo`: remove the person's photo (docs/design.md MEM-13, `removePersonPhoto`),
- * from the "are you sure" on the profile; with it goes its place in the directory. Back to the profile,
- * which says so, or shows the API's refusal in the photo's card.
+ * from the "are you sure" on the profile; with it goes its place on the page of a class the person
+ * teaches. Back to the profile, which says so, or shows the API's refusal in the photo's card.
  */
 final readonly class RemovePhoto
 {

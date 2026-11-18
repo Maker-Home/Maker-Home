@@ -11,12 +11,12 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The pages for members (docs/design.md POR-15), at `/portal/pages` (routes/web/portalPages.php), as an
- * entry of the bar's group of what members share, after the directory. It is offered to everyone signed
- * in: which pages each person may read is the API's to say, page by page, and the list shows them.
+ * entry of the bar's group of what members share. It is offered to everyone signed in: which pages each
+ * person may read is the API's to say, page by page, and the list shows them.
  */
 final class PortalPagesServiceProvider extends ServiceProvider
 {
-    /** Where the page stands in the group: after the directory. */
+    /** Where the page stands in the group. */
     public const int COMMUNITY_POSITION = 20;
 
     /**

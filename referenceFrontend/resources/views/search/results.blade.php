@@ -5,8 +5,7 @@
     A refusal comes first, in the server's words: "not set up" and "not working" (`unavailable`) as a
     plain notice, any other refusal as a refusal. Then each group of $found (App\Support\Search\ResultsGroup),
     in the server's fixed order, under its heading, with a last line "See all" where the group has more
-    than it draws. Then, for the member's area, the line to the directory ($directory), and last "Go to",
-    the area's own menu entries that the words match ($goTo, App\Support\Search\GoToLine), each as
+    than it draws. Then, last, "Go to", the area's own menu entries that the words match ($goTo, App\Support\Search\GoToLine), each as
     "Section › Entry", which needs nothing of the server's search. Where nothing at all was found the page
     says so. $area is the App\Enums\SearchArea, which makes each line's address; $words the
     App\Support\Search\TypedWords.
@@ -41,15 +40,6 @@
             </div>
         </x-card>
     @endforeach
-    @if ($directory !== null)
-        <x-card title="Directory" id="searchGroup-directory" flush testid="searchDirectory" data-mh-search-group>
-            <div class="list-group list-group-flush">
-                <a class="list-group-item list-group-item-action mh-search__line" href="{{ $directory }}" data-mh-search-result>
-                    <span class="mh-search__title">Look for “{{ $words->text }}” in the member directory</span>
-                </a>
-            </div>
-        </x-card>
-    @endif
     @if ($goTo !== [])
         <x-card :title="\App\Support\Search\SearchGroupWords::GO_TO" id="searchGroup-goTo" flush testid="searchGoTo" data-mh-search-group>
             <div class="list-group list-group-flush">

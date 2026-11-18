@@ -18,7 +18,7 @@
     </x-slot:scripts>
     <x-modal-page :title="ShowPhotoForm::TITLE" id="photo" testid="photoForm" save="Save the photo" method="put" files
                   :back="$back" :action="$action" :refusal="$fault"
-                  line="It replaces the photo you have. Others see it in the directory only if you choose so there.">
+                  line="It replaces the photo you have. Others see it on the page of a class you teach.">
         <x-photo-field id="photo-file" :name="SetPhoto::FILE_FIELD" label="Picture" testid="photoCamera" :invalid="$fault !== null" />
     </x-modal-page>
 </x-layouts.portal>

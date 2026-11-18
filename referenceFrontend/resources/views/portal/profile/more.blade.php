@@ -21,7 +21,7 @@
             <a class="btn btn-outline-primary btn-sm" href="{{ route('portal.profile.photo.edit') }}" data-mh-modal data-testid="changePhoto">Change the photo</a>
             <x-confirm-action id="removePhoto" testid="removePhoto" label="Remove the photo" title="Remove your photo?" small
                               confirm="Remove the photo" :action="route('portal.profile.photo.remove')" method="delete">
-                <p class="mb-0">It is no longer kept, and no longer shows in the directory.</p>
+                <p class="mb-0">It is no longer kept, and no longer shows on the page of a class you teach.</p>
             </x-confirm-action>
         </div>
     @else

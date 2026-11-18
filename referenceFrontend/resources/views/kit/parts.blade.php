@@ -165,7 +165,7 @@
                 <x-menu.entry :href="$here" label="Home" />
                 <x-menu.entry :href="$here" label="Classes and events" current />
                 <x-menu.group label="Community">
-                    <x-menu.entry :href="$here" label="Directory" />
+                    <x-menu.entry :href="$here" label="Pages" />
                 </x-menu.group>
             </x-menu>
             <h3 class="mh-kit-sample__title">Offline</h3>
