@@ -14,6 +14,7 @@ use App\ApiClient\RegisterForEventRequest;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationState;
 use App\ApiClient\StartEventPurchaseRequest;
+use App\ApiClient\WalkInCodeInput;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
@@ -42,8 +43,11 @@ use Illuminate\Http\Request;
  * drawn on the panel in its own words with who was ticked put back.
  *
  * Where this browser keeps an event walk-in code for the event ({@see WalkInCodes}), each call that
- * registers carries it, and the person registers alone (docs/design.md EVT-40). The server's refusal of
- * the code forgets it, and the page is then drawn as it is for anybody.
+ * registers carries it, and the person registers alone (docs/design.md EVT-40). The saved card is charged
+ * only where the form carries back the amount its page drew from the code's read and the code's read
+ * still gives that amount; in every other case the press goes the way of another card, whatever method the
+ * form names, so the checkout shows the amount before anything is charged. The server's refusal of the
+ * code forgets it, and the page is then drawn as it is for anybody.
  */
 final readonly class RegisterForEvent
 {
@@ -96,10 +100,10 @@ final readonly class RegisterForEvent
         if ($coming === []) {
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOBODY, 'No one who may be registered was ticked.', ['who' => self::NOBODY], null, null, null, null, null, null, null, null, null)), 'registerForEvent', MemberSide::REGISTER_FORM, $backTo);
         }
-        if (FormInput::text($request, 'method') === MemberSide::ANOTHER) {
+        $walkIn = $this->walkIns->find($eventId);
+        if (FormInput::text($request, 'method') === MemberSide::ANOTHER || ($walkIn !== null && ! $this->amountShown($request, $walkIn))) {
             return $this->withAnotherCard($request, $eventId, $token->personId, $coming, $backTo);
         }
-        $walkIn = $this->walkIns->find($eventId);
         if ($walkIn !== null) {
             $coming = [$token->personId];
         }
@@ -164,6 +168,27 @@ final readonly class RegisterForEvent
         }
 
         return new RedirectResponse($started, 303);
+    }
+
+    /**
+     * Whether the page the press was made on drew, from the event walk-in code's read, the amount the code's
+     * read gives now: the form carries back the amount its page drew ({@see MemberSide::AMOUNT_FIELD}), and
+     * the code is read again with its secret. False where the form carries none, the read fails or gives no
+     * amount, or the amount is not the one drawn.
+     *
+     * @param  Request  $request  The form.
+     * @param  WalkInCodeInput  $walkIn  The code kept for the event.
+     */
+    private function amountShown(Request $request, WalkInCodeInput $walkIn): bool
+    {
+        $shown = FormInput::text($request, MemberSide::AMOUNT_FIELD);
+        if ($shown === '') {
+            return false;
+        }
+        $code = $this->api->readEventWalkInCode($walkIn->id, $walkIn->secret);
+        $amount = $code instanceof Refusal ? null : WalkInCodes::amount($code);
+
+        return $amount !== null && WalkInCodes::shownAs($amount) === $shown;
     }
 
     /**

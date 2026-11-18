@@ -13,7 +13,8 @@
     moment ($attendance['submittedAt']). Each row carries the registration's id as its anchor, which an
     item of Needs Attention leads to. Under the name, where the server answers them, a line for each
     certification the registration rests on and one naming the later registrations that depend on it,
-    in the third person (CERT-5, App\Support\Portal\OnItsWayWords).
+    in the third person (CERT-5, App\Support\Portal\OnItsWayWords); before them, for one made with an
+    event walk-in code, who let the person in (EVT-40), where the server names them.
 --}}
 @use('App\Http\Controllers\Admin\Events\CancelRegistrant')
 @use('App\Http\Controllers\Admin\Events\EventRegistrants')
@@ -55,6 +56,9 @@
                     <tr id="registrant-{{ $registrant->id }}" data-testid="registrant">
                         <td>
                             <a href="{{ route('admin.people.show', ['personId' => $registrant->person->id]) }}">{{ $registrant->person->name }}</a>
+                            @if ($registrant->walkInBy !== null)
+                                <span class="d-block text-secondary" data-testid="registrantWalkIn">{{ EventRegistrants::walkIn($registrant->walkInBy) }}</span>
+                            @endif
                             @foreach (OnItsWayWords::restsOn($registrant->restsOn ?? [], false) as $restsOnLine)
                                 <span class="d-block text-secondary" data-testid="registrantRestsOn">{{ $restsOnLine }}</span>
                             @endforeach

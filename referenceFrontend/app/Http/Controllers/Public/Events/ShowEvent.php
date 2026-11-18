@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\EventWalkInCode;
 use App\ApiClient\EventWalkInCodeStatus;
+use App\ApiClient\Money;
 use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -18,6 +19,7 @@ use App\Services\Calendar\CalendarFeed;
 use App\Services\Portal\PortalPerson;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Admin\FormFaults;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -53,13 +55,20 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * drawn in the server's words.
  *
  * Where this browser keeps an event walk-in code for the event ({@see WalkInCodes}), the code is read
- * again with its secret (docs/design.md EVT-40). While it is open, or a payment with it is going through,
- * one line above the panel says until when the person may register and pay, and the panel draws both of
- * its sides whatever the event says of itself, an event for members answered in its short form among them
- * ({@see EventPanel::forWalkIn()}); the member's side takes what the code is to them from the code's read.
- * Once the person holds a registration of the event, the panel's own line stands with one more, that they
- * are on the roster, and the code is forgotten. A code that is no longer open or paying is forgotten, and
- * the page drawn as it is for anybody.
+ * again with its secret (docs/design.md EVT-40). Where the read gives the event, which it does while the
+ * code is open, or paying or used by this person, the page is drawn from that read alone: the event whole,
+ * an event for members among them, and the price of its seat as the read gives it, on both sides
+ * ({@see EventPanel::forWalkIn()}); the member's side takes what the code is to them from the same read. A
+ * visitor, whom the read never gives a code paying or used, keeps theirs while this browser holds the
+ * purchase they made with it, and the page is drawn from readEvent as before. While the code is open or a
+ * payment with it goes through, one line above the panel says until when the person may register and pay.
+ * Once the person holds a registration of the event, the line says they are on the roster, and the code is
+ * forgotten once that page is drawn. A code the server says is not there, or that is neither open nor
+ * this person's, is forgotten and the page drawn as it is for anybody. Where the read fails for any other
+ * reason the code stays kept, and the page says it could not be loaded.
+ *
+ * Where a refusal forgot the code and the event is drawn in its short form, the refusal's words are drawn
+ * at the top of that page.
  */
 final readonly class ShowEvent
 {
@@ -68,6 +77,9 @@ final readonly class ShowEvent
 
     /** The line above the panel once the person let in holds a registration of the event. */
     public const string ON_ROSTER = 'You are on the roster. Tell the instructor.';
+
+    /** What the page says where the event walk-in code kept for the event could not be read. */
+    public const string NOT_LOADED = 'This page could not be loaded. Try again.';
 
     /** How the time an event walk-in code runs out is written. */
     private const string WALK_IN_TIME = 'g:i A';
@@ -85,6 +97,7 @@ final readonly class ShowEvent
      * @param  NonmemberSides  $nonmembers  The nonmember's side, for a visitor.
      * @param  Session  $flashed  What the last press left.
      * @param  WalkInCodes  $walkIns  The event walk-in code this browser keeps for the event.
+     * @param  HeldPurchases  $held  The seats this browser holds, a visitor's made with the code among them.
      */
     public function __construct(
         private ApiClient $api,
@@ -99,6 +112,7 @@ final readonly class ShowEvent
         private NonmemberSides $nonmembers,
         private Session $flashed,
         private WalkInCodes $walkIns,
+        private HeldPurchases $held,
     ) {}
 
     /**
@@ -112,9 +126,6 @@ final readonly class ShowEvent
      */
     public function __invoke(Request $request, string $eventId): Response
     {
-        $kept = $this->walkIns->find($eventId) !== null;
-        $code = $kept ? $this->walkInCode($eventId) : null;
-        $answer = $this->api->readEvent($eventId);
         $signedIn = $this->session->isSignedIn();
         $page = [
             'signedIn' => $signedIn,
@@ -122,6 +133,11 @@ final readonly class ShowEvent
             'here' => $this->urls->route('events.event', ['eventId' => $eventId], false),
             'home' => $signedIn ? $this->urls->route('portal.home') : $this->urls->to('/').'/',
         ];
+        $code = $this->walkInCode($eventId, $signedIn);
+        if ($code instanceof ShownRefusal) {
+            return new Response($this->views->make('public.events.refused', [...$page, 'refusal' => new ShownRefusal($code->code, self::NOT_LOADED)])->render(), AdminAnswers::statusOf($code));
+        }
+        $answer = $code->event ?? $this->api->readEvent($eventId);
         if ($answer instanceof Refusal) {
             $shown = $this->refusals->forPerson($answer, 'readEvent');
 
@@ -130,6 +146,7 @@ final readonly class ShowEvent
                 default => new Response($this->views->make('public.events.refused', [...$page, 'refusal' => $shown])->render(), AdminAnswers::statusOf($shown)),
             };
         }
+        $faults = FormFaults::fromSession($this->flashed);
         if (! $answer->whole && $code === null) {
             return new Response($this->views->make('public.events.members', [
                 ...$page,
@@ -137,22 +154,19 @@ final readonly class ShowEvent
                 'panel' => EventPanel::forMembers($answer, $this->organization->zone()),
                 'forWhom' => $answer->forWhom ?? EventPanel::MEMBERS_ONLY,
                 'join' => JoinSide::of($this->api->listPlans()),
+                'refusal' => $faults->refusal,
             ])->render());
         }
         $record = $signedIn ? $this->person->record() : null;
         $panel = EventPanel::of($answer, $this->organization->zone());
+        $amount = $code === null ? null : WalkInCodes::amount($code);
         if ($code !== null) {
-            $panel = $panel->forWalkIn($answer);
+            $panel = $panel->forWalkIn($answer, $code->event === null ? null : ($code->price ?? new Money(0, '')));
         }
-        $faults = FormFaults::fromSession($this->flashed);
-        $side = $signedIn && $panel->sides ? $this->sides->of($request, $answer, $panel, $faults, $code?->yours) : null;
-        $nonmember = ! $signedIn && $panel->sides ? $this->nonmembers->of($request, $answer, $faults, $code !== null) : null;
-        $onRoster = $kept && ($side?->state === MemberSide::REGISTERED || $nonmember?->state === NonmemberSide::DONE);
-        if ($onRoster) {
-            $this->walkIns->forget($eventId);
-        }
-
-        return new Response($this->views->make('public.events.show', [
+        $side = $signedIn && $panel->sides ? $this->sides->of($request, $answer, $panel, $faults, $code) : null;
+        $nonmember = ! $signedIn && $panel->sides ? $this->nonmembers->of($request, $answer, $faults, $code !== null, $amount) : null;
+        $onRoster = $code !== null && ($side?->state === MemberSide::REGISTERED || $nonmember?->state === NonmemberSide::DONE);
+        $drawn = new Response($this->views->make('public.events.show', [
             ...$page,
             'event' => $answer,
             'panel' => $panel,
@@ -168,27 +182,47 @@ final readonly class ShowEvent
             'faults' => $faults,
             'calendar' => $request->headers->has(AnswerModal::HEADER) ? null : $this->calendar->shown($request->query(), $page['home']),
         ])->render());
+        if ($onRoster) {
+            $this->walkIns->forget($eventId);
+        }
+
+        return $drawn;
     }
 
     /**
-     * The event walk-in code kept for the event, read again with its secret, where it is open or a payment
-     * with it is going through; otherwise it is forgotten, and null.
+     * The event walk-in code kept for the event, read again with its secret, where it is this person's:
+     * the read gives the event, or, for a visitor, the code is paying or used and this browser holds the
+     * purchase they made. Null where none is kept, or it is not theirs; it is then forgotten where the
+     * server says it is not there or it is neither open nor theirs. The words of a read that failed for any
+     * other reason, with the code kept.
      *
      * @param  string  $eventId  The event.
+     * @param  bool  $signedIn  Whether a person is signed in here.
      */
-    private function walkInCode(string $eventId): ?EventWalkInCode
+    private function walkInCode(string $eventId, bool $signedIn): EventWalkInCode|ShownRefusal|null
     {
         $kept = $this->walkIns->find($eventId);
         if ($kept === null) {
             return null;
         }
         $code = $this->api->readEventWalkInCode($kept->id, $kept->secret);
-        if ($code instanceof Refusal || $code->eventId !== $eventId || ! in_array($code->status, [EventWalkInCodeStatus::Open, EventWalkInCodeStatus::Paying], true)) {
+        if ($code instanceof Refusal) {
+            $shown = $this->refusals->forPerson($code, 'readEventWalkInCode');
+            if ($shown->knownCode() !== RefusalCode::NotFound) {
+                return $shown;
+            }
             $this->walkIns->forget($eventId);
 
             return null;
         }
+        $visitors = ! $signedIn && in_array($code->status, [EventWalkInCodeStatus::Paying, EventWalkInCodeStatus::Used], true) && $this->held->find($eventId) !== null;
+        if ($code->eventId === $eventId && ($code->event !== null || $visitors)) {
+            return $code;
+        }
+        if ($code->eventId !== $eventId || $code->status !== EventWalkInCodeStatus::Open) {
+            $this->walkIns->forget($eventId);
+        }
 
-        return $code;
+        return null;
     }
 }

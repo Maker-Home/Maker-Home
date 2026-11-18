@@ -31,7 +31,8 @@
     walk-in do, and its Close sends #walkInClose. Under the scan panel, the kit's code panel
     (<x-code-panel>) of the newest code the person made, open with the address the code opens held for
     public/assets/portal/walkIn.js to draw as a QR code, or "Turn on scripts to show the code." with
-    script off; paying; used; or ended. Above the roster, while people are paying, the line that counts
+    script off, and, hidden, "The code could not be drawn. Reload the page.", which the script shows in its
+    place where the encoder cannot load; paying; used; or ended. Above the roster, while people are paying, the line that counts
     them. While a code is open or a person pays, the script reads the card again and takes the panel,
     that line, the forms, the roster, the facts and the count of Submit attendance in place, by their ids.
 
@@ -139,6 +140,7 @@
                               close-form="walkInClose" :let-in-form="ShowTeachingCard::WALK_IN_FORM">
                     @if ($walkIn['panel']['address'] !== null)
                         <span data-mh-walk-in-code="{{ $walkIn['panel']['address'] }}"></span>
+                        <span data-mh-walk-in-failed data-testid="walkInCodeFailed" hidden>The code could not be drawn. Reload the page.</span>
                         <noscript>Turn on scripts to show the code.</noscript>
                     @endif
                 </x-code-panel>

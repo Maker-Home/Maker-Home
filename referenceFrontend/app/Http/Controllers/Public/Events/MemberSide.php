@@ -113,6 +113,9 @@ final readonly class MemberSide
     /** What the side says, in place of the cancel button, where the server says the person may cancel no more. */
     public const string TOO_LATE_WORDS = 'This event has started, so it is too late to cancel your registration.';
 
+    /** The form's field that carries the amount the page drew from an event walk-in code's read. */
+    public const string AMOUNT_FIELD = 'walkInAmount';
+
     /** What the side says where the server did not say what the event is to the person. */
     public const string UNKNOWN_WORDS = 'Whether you can register cannot be told just now. Try again in a minute.';
 
@@ -151,6 +154,9 @@ final readonly class MemberSide
      * @param  ?string  $waitlistEntryId  Their place on the waiting list, which "Leave the waiting list"
      *                                    ends; null where they stand on none.
      * @param  bool  $offered  Whether a seat is offered to them, so the side draws "Take the seat".
+     * @param  ?string  $walkInAmount  For a person let in with an event walk-in code, the amount the button
+     *                                 says, drawn from the code's read, as the form carries it back
+     *                                 ({@see WalkInCodes::shownAs()}); null otherwise.
      */
     public function __construct(
         public string $state,
@@ -175,6 +181,7 @@ final readonly class MemberSide
         public ?string $waitlistWords = null,
         public ?string $waitlistEntryId = null,
         public bool $offered = false,
+        public ?string $walkInAmount = null,
     ) {}
 
     /**

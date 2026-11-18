@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
 use App\ApiClient\RegistrantList;
 use App\ApiClient\RegistrationState;
@@ -77,6 +78,17 @@ final readonly class EventRegistrants
             RegistrationState::Canceled => 'Canceled',
             default => 'Not known',
         };
+    }
+
+    /**
+     * The line under the name of a person registered with an event walk-in code (docs/design.md EVT-40):
+     * "Walk-in. Let in by Sample Instructor."
+     *
+     * @param  PersonSummary  $by  The instructor whose code it was made with, as the server names them.
+     */
+    public static function walkIn(PersonSummary $by): string
+    {
+        return 'Walk-in. Let in by '.$by->name.'.';
     }
 
     /**

@@ -19,6 +19,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Psr\Clock\ClockInterface;
 
 /**
  * The event walk-in on a class's card (docs/design.md EVT-40, POR-12, SEC-18, SEC-19): Add a walk-in,
@@ -29,8 +30,11 @@ use Illuminate\Http\Request;
  * The code's secret, which the server gives once, is kept in the session store on the frontend's own
  * server, encrypted, under {@see self::SESSION} by the event, and nowhere else: never in an address of the
  * card, a link, a field or the log. The card puts it into the page only inside the address the script
- * draws the QR code from. It is kept while that code is open and is forgotten once the code is read as
- * anything else, when another code is made, on Close, and with the rest of the session on a sign-out.
+ * draws the QR code from. It is kept while that code is open, with the moment the code runs out beside it,
+ * and any read of the keeper past that moment drops it, the list of classes and the card of a class whose
+ * attendance is submitted among them ({@see self::dropRunOut()}). It is forgotten sooner once the code is
+ * read as anything else, when another code is made, on Close, and with the rest of the session on a
+ * sign-out.
  * The code's id, which alone is no credential, is kept beside it until the panel has shown that the code
  * was used or ran out, or is closed, so the panel follows the code after the QR code is gone.
  */
@@ -52,6 +56,7 @@ final readonly class TeachingWalkIns
      * @param  UrlGenerator  $urls  The card's routes and the address a code opens.
      * @param  FormOutcome  $outcome  Back to the card with a refusal, or with the dialog.
      * @param  IdempotencyKeys  $keys  The key Add a walk-in carries.
+     * @param  ClockInterface  $clock  Now, against when each code runs out.
      */
     public function __construct(
         private ApiClient $api,
@@ -60,6 +65,7 @@ final readonly class TeachingWalkIns
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private IdempotencyKeys $keys,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -77,10 +83,18 @@ final readonly class TeachingWalkIns
             return $this->outcome->refused($request, $code, 'createEventWalkInCode', self::FORM, $card);
         }
         if ($code->secret !== null && $code->secret !== '') {
-            $this->keep($eventId, $code->id, $code->secret);
+            $this->keep($eventId, $code->id, $code->secret, $code->expiresAt);
         }
 
         return new RedirectResponse($card, 303);
+    }
+
+    /**
+     * Drop the secret of every code kept past the moment it runs out, whichever page reads the keeper.
+     */
+    public function dropRunOut(): void
+    {
+        $this->kept();
     }
 
     /**
@@ -240,7 +254,7 @@ final readonly class TeachingWalkIns
      */
     private function paying(string $eventId, string $codeId): array
     {
-        $this->store($eventId, ['id' => $codeId, 'secret' => null]);
+        $this->store($eventId, ['id' => $codeId, 'secret' => null, 'expiresAt' => null]);
 
         return ['state' => CodePanelState::Paying, 'name' => '', 'address' => null];
     }
@@ -266,17 +280,18 @@ final readonly class TeachingWalkIns
      * @param  string  $eventId  The class.
      * @param  string  $codeId  The code.
      * @param  string  $secret  Its secret.
+     * @param  \DateTimeImmutable  $expiresAt  When the code runs out.
      */
-    private function keep(string $eventId, string $codeId, #[\SensitiveParameter] string $secret): void
+    private function keep(string $eventId, string $codeId, #[\SensitiveParameter] string $secret, \DateTimeImmutable $expiresAt): void
     {
-        $this->store($eventId, ['id' => $codeId, 'secret' => $secret]);
+        $this->store($eventId, ['id' => $codeId, 'secret' => $secret, 'expiresAt' => $expiresAt->getTimestamp()]);
     }
 
     /**
      * Put an entry for an event in place of the one before, last, keeping at most a few.
      *
      * @param  string  $eventId  The class.
-     * @param  array{id: string, secret: ?string}  $entry  The code and its secret, where it is kept.
+     * @param  array{id: string, secret: ?string, expiresAt: ?int}  $entry  The code, and its secret with when it runs out, where it is kept.
      */
     private function store(string $eventId, #[\SensitiveParameter] array $entry): void
     {
@@ -307,18 +322,33 @@ final readonly class TeachingWalkIns
     }
 
     /**
-     * Every code kept, by event; what is not of the form kept is left out.
+     * Every code kept, by event; what is not of the form kept is left out. A secret kept past the moment its
+     * code runs out, or kept with no such moment, is dropped from the session, and the code's id kept.
      *
-     * @return array<string, array{id: string, secret: ?string}>
+     * @return array<string, array{id: string, secret: ?string, expiresAt: ?int}>
      */
     private function kept(): array
     {
         $stored = $this->session->get(self::SESSION);
+        $now = $this->clock->now()->getTimestamp();
         $kept = [];
+        $changed = false;
         foreach (is_array($stored) ? $stored : [] as $eventId => $entry) {
-            if (is_string($eventId) && is_array($entry) && is_string($entry['id'] ?? null) && (is_string($entry['secret'] ?? null) || ($entry['secret'] ?? null) === null)) {
-                $kept[$eventId] = ['id' => $entry['id'], 'secret' => $entry['secret'] ?? null];
+            if (! is_string($eventId) || ! is_array($entry) || ! is_string($entry['id'] ?? null)) {
+                $changed = true;
+
+                continue;
             }
+            $secret = is_string($entry['secret'] ?? null) ? $entry['secret'] : null;
+            $expiresAt = is_int($entry['expiresAt'] ?? null) ? $entry['expiresAt'] : null;
+            if ($secret !== null && ($expiresAt === null || $expiresAt <= $now)) {
+                $secret = null;
+                $changed = true;
+            }
+            $kept[$eventId] = ['id' => $entry['id'], 'secret' => $secret, 'expiresAt' => $secret === null ? null : $expiresAt];
+        }
+        if ($changed) {
+            $this->session->put(self::SESSION, $kept);
         }
 
         return $kept;

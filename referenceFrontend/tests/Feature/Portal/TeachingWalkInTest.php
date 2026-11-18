@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Services\Portal\TeachingWalkIns;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -126,6 +127,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $this->assertStringContainsString('<span data-mh-walk-in-code="'.e($this->address('first', self::SECRET)).'"></span>', $html);
         $this->assertStringContainsString('<noscript>Turn on scripts to show the code.</noscript>', $html);
+        $this->assertStringContainsString('<span data-mh-walk-in-failed data-testid="walkInCodeFailed" hidden>The code could not be drawn. Reload the page.</span>', $html);
         $this->assertStringContainsString('<li>They scan this code with their phone.</li>', $html);
         $this->assertStringContainsString('<li>One seat. The code lasts 10 minutes.</li>', $html);
         $this->assertStringContainsString('<button type="submit" form="walkInNewCode" class="btn btn-outline-primary" data-testid="codePanelNewCode">New code</button>', $html);
@@ -264,6 +266,59 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->post(self::card().'/walkInCodes', ['idempotencyKey' => str_repeat('e', 32)])->assertRedirect(self::card());
         $this->assertDrawnOnlyForTheCode(self::SECRET, $this->get(self::card())->assertOk(), 'A refused new code leaves the open one.');
         $this->assertNotSame([], $this->log->entries(), 'The refusal was logged, so the log is searched.');
+    }
+
+    public function test_the_scripts_read_of_the_card_leaves_what_the_last_press_kept_for_the_page_it_was_kept_for(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->scriptCodes([]);
+        $checkIns = '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns';
+        $refused = ['error' => A::refusal('notRegistered', 'This person is not registered for this class.')['error'] + ['seatFree' => false]];
+        $this->api->answer('POST', $checkIns, 422, $refused);
+        $this->api->answer('POST', $checkIns, 422, $refused);
+
+        $this->post(self::card().'/scan', ['credential' => 'MHP1.aCodeRead'])->assertRedirect(self::card());
+        $this->get(self::card(), [ShowTeachingCard::REFRESH_HEADER => '1'])->assertOk();
+        $this->get(self::card())->assertOk()->assertSeeText('This person is not registered for this class.');
+
+        $this->post(self::card().'/scan', ['credential' => 'MHP1.aCodeRead'])->assertRedirect(self::card());
+        $this->get(self::card())->assertOk();
+        $this->get(self::card())->assertOk()->assertDontSeeText('This person is not registered for this class.');
+    }
+
+    public function test_a_kept_code_the_list_names_as_another_persons_draws_no_panel_and_is_forgotten(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->makeCode('first', self::SECRET);
+        $this->scriptCodes([$this->code('first', 'open', ['createdBy' => ['id' => A::id('otherTeacher'), 'name' => 'Other Teacher']])]);
+
+        $page = $this->get(self::card())->assertOk();
+
+        $page->assertDontSee('data-testid="codePanel"', false);
+        $this->assertKeptNowhere(self::SECRET, $page);
+        $this->assertNull(session(TeachingWalkIns::SESSION));
+    }
+
+    public function test_the_secret_is_dropped_once_its_code_runs_out_on_the_list_of_classes_and_on_the_card_of_a_class_submitted(): void
+    {
+        $this->signInTeaching();
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([$this->classAnswer()]));
+        $this->scriptClass(['attendanceSubmittedAt' => $this->now->format(C::MOMENT)]);
+        $this->makeCode('first', self::SECRET);
+        $this->travelTo($this->now->addMinutes(10)->subSecond());
+        $this->get('/portal/teaching')->assertOk();
+        $this->assertSame(self::SECRET, session(TeachingWalkIns::SESSION)[A::id(self::CLASS_WORD)]['secret'] ?? null, 'Kept until its code runs out.');
+
+        $this->travelTo($this->now->addMinutes(10));
+        $this->get('/portal/teaching')->assertOk();
+
+        $this->assertStringNotContainsString(self::SECRET, serialize(session(TeachingWalkIns::SESSION)), 'Dropped on the list of classes.');
+        $this->makeCode('second', self::OTHER_SECRET);
+        $this->travelTo($this->now->addMinutes(11));
+        $this->get(self::card())->assertOk();
+        $this->assertStringNotContainsString(self::OTHER_SECRET, serialize(session(TeachingWalkIns::SESSION)), 'Dropped on the card of a class submitted.');
     }
 
     public function test_close_and_a_new_code_forget_the_secret(): void

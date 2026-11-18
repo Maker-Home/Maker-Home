@@ -9,7 +9,7 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\EventPriceFor;
-use App\ApiClient\EventWalkInCodeYours;
+use App\ApiClient\EventWalkInCode;
 use App\ApiClient\HeldUpRegistration;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Money;
@@ -67,9 +67,11 @@ use Psr\Clock\ClockInterface;
  *
  * - **An event walk-in** (EVT-40): for a person an instructor lets in with a code, whether they may
  *   register, what is missing and the waiver still to sign are the code's read's `yours`, which counts
- *   what the code lifts; nothing of the waiting list is drawn, and they register alone. Where the server
- *   answers the event in its short form, which holds no price, the button says "Register and pay" with no
- *   amount and the server decides it.
+ *   what the code lifts; nothing of the waiting list is drawn, and they register alone. The amount on the
+ *   button is the code's read's own, the seat's `price` and the event's materials fee
+ *   ({@see WalkInCodes::amount()}), with no quote, and the form carries it back, so the press charges the
+ *   saved card only an amount this page showed ({@see RegisterForEvent}). Where the read gives no amount,
+ *   the side says it cannot tell now.
  *
  * Nothing is read that the side does not draw: a person registered is asked for no card, and an event
  * with nothing to pay for no quote.
@@ -120,11 +122,13 @@ final readonly class MemberSides
      * @param  CalendarEvent  $event  The event, as readEvent answered it to them.
      * @param  EventPanel  $panel  The panel's words, whose facts say when and where.
      * @param  FormFaults  $faults  What the last press left: its refusal, or what it did.
-     * @param  ?EventWalkInCodeYours  $walkIn  What the event walk-in code kept for the event is to them, as
-     *                                         its read answers it; null where none is kept.
+     * @param  ?EventWalkInCode  $code  The event walk-in code kept for the event, as its read answers it
+     *                                  to them; null where none is kept.
      */
-    public function of(Request $request, CalendarEvent $event, EventPanel $panel, FormFaults $faults, ?EventWalkInCodeYours $walkIn = null): MemberSide
+    public function of(Request $request, CalendarEvent $event, EventPanel $panel, FormFaults $faults, ?EventWalkInCode $code = null): MemberSide
     {
+        $walkIn = $code?->yours;
+        $amount = $code === null ? null : WalkInCodes::amount($code);
         $refusal = $faults->refusalFor(MemberSide::REGISTER_FORM) ?? $faults->refusalFor(MemberSide::CANCEL_FORM) ?? $faults->refusalFor(MemberSide::WAITLIST_FORM);
         $terms = $event->terms;
         if ($terms !== null && $event->yours !== null && $event->yours->registrationId !== null) {
@@ -157,9 +161,9 @@ final readonly class MemberSides
         } elseif ($held === self::PAID && ($event->yours->registrationId ?? null) !== null) {
             $done = RegisterForEvent::DONE;
         }
-        $paid = self::paid($event) || ($walkIn !== null && $event->prices === null);
+        $paid = $code === null ? self::paid($event) : $amount === null || $amount->amount > 0;
         $yours = $event->yours;
-        if ($walkIn === null && ($yours === null || $terms === null)) {
+        if ($code !== null ? $walkIn === null : ($yours === null || $terms === null)) {
             return self::side(MemberSide::UNKNOWN, '', $closing, $refusal, $done);
         }
         $sign = $walkIn !== null ? $walkIn->toSign : $yours->toSign;
@@ -186,8 +190,11 @@ final readonly class MemberSides
             if (! $walkIn->mayRegister) {
                 return self::side(MemberSide::MISSING, $key, $closing, $refusal, $done, $walkIn->missing->words ?? self::CANNOT);
             }
+            if ($amount === null) {
+                return self::side(MemberSide::UNKNOWN, '', $closing, $refusal, $done);
+            }
 
-            return $this->registering($event, $key, $closing, $refusal, $done, $paid, $toSign, false);
+            return $this->registering($event, $key, $closing, $refusal, $done, $paid, $toSign, false, walkInAmount: $amount);
         }
         $entry = WaitlistWords::standing($yours->waitlistEntry) ? $yours->waitlistEntry : null;
         if ($entry !== null && ($entry->state === WaitlistEntryState::Offered || ! $yours->mayRegister)) {
@@ -222,8 +229,10 @@ final readonly class MemberSides
      * @param  ?string  $toSign  The page that signs the waiver still to sign; null for none offered.
      * @param  bool  $children  Whether a guardian chooses who is coming.
      * @param  ?string  $waitlistEntryId  Their place on the waiting list whose seat is open to them; null for none.
+     * @param  ?Money  $walkInAmount  For a person let in with an event walk-in code, what registering costs
+     *                                them as the code's read says, in place of a quote; null otherwise.
      */
-    private function registering(CalendarEvent $event, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, bool $paid, ?string $toSign, bool $children, ?string $waitlistEntryId = null): MemberSide
+    private function registering(CalendarEvent $event, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, bool $paid, ?string $toSign, bool $children, ?string $waitlistEntryId = null, ?Money $walkInAmount = null): MemberSide
     {
         $method = null;
         $button = 'Register';
@@ -232,16 +241,16 @@ final readonly class MemberSides
             if ($saved instanceof ShownRefusal) {
                 return self::side(MemberSide::MISSING, $key, $closing, $refusal, $done, $saved->message);
             }
-            $amount = $event->prices === null ? null : $this->quoted($event);
+            $amount = $walkInAmount === null ? $this->quoted($event) : MoneyAmount::shown($walkInAmount->amount, $walkInAmount->currency);
             if ($amount instanceof ShownRefusal) {
                 return self::side(MemberSide::MISSING, $key, $closing, $refusal, $done, $amount->message);
             }
             $method = $saved === null ? null : self::methodWords($saved);
-            $button = $amount === null ? 'Register and pay' : 'Register and pay '.$amount;
+            $button = 'Register and pay '.$amount;
         }
 
         return self::side(MemberSide::REGISTER, $key, $closing, $refusal, $done, method: $method, button: $button, who: $children ? $this->who() : [], toSign: $toSign, paid: $paid,
-            waitlistWords: $waitlistEntryId === null ? null : WaitlistWords::OPEN, waitlistEntryId: $waitlistEntryId);
+            waitlistWords: $waitlistEntryId === null ? null : WaitlistWords::OPEN, waitlistEntryId: $waitlistEntryId, walkInAmount: $walkInAmount === null ? null : WalkInCodes::shownAs($walkInAmount));
     }
 
     /**
@@ -311,10 +320,11 @@ final readonly class MemberSides
      * @param  array{later: list<array{title: string, day: string}>, refused: bool}  $later  The later registrations its cancel takes with it.
      * @param  ?string  $waitlistWords  What the waiting list is to them; null for nothing.
      * @param  ?string  $waitlistEntryId  Their place on the waiting list; null for none.
+     * @param  ?string  $walkInAmount  The amount drawn from an event walk-in code's read, as the form carries it back; null for none.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null): MemberSide
     {
-        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId);
+        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId, walkInAmount: $walkInAmount);
     }
 
     /**

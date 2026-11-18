@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Http\Middleware;
 
+use App\Http\Controllers\Public\Events\WalkInCodes;
 use App\Http\Middleware\CheckCallerAddress;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Http\Middleware\MarkNoStore;
@@ -102,7 +103,7 @@ final class MiddlewareTest extends TestCase
         $mark = new MarkNoStore(new MemorySignInStore, $context);
         $session = new Store('test', new ArraySessionHandler(10));
         $this->assertFalse(MarkNoStore::holdsPersonal($session), 'An empty session holds nothing of a person.');
-        foreach (['_old_input' => ['name' => 'Sample Child'], 'purchase.kept' => ['p1' => ['id' => 'p1']], 'checkout.kept' => ['c1' => []], 'events.purchases' => ['e1' => []], 'links.tokens' => ['l1' => []]] as $key => $value) {
+        foreach (['_old_input' => ['name' => 'Sample Child'], 'purchase.kept' => ['p1' => ['id' => 'p1']], 'checkout.kept' => ['c1' => []], 'events.purchases' => ['e1' => []], 'links.tokens' => ['l1' => []], WalkInCodes::SESSION => ['e1' => ['id' => 'w1']]] as $key => $value) {
             $held = new Store('test', new ArraySessionHandler(10));
             $held->put($key, $value);
             $this->assertTrue(MarkNoStore::holdsPersonal($held), "A session that holds {$key} holds what a person typed or started.");

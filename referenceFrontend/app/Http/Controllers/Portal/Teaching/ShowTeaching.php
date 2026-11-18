@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Portal\Teaching;
 
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\TeachingClasses;
+use App\Services\Portal\TeachingWalkIns;
 use App\Support\Admin\FormFaults;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
@@ -18,7 +19,8 @@ use Illuminate\Http\Response;
  * title, when its next meeting is (or its last, where all are over), where, and how many are registered
  * and checked in. With none, it says so. Once attendance is submitted the roster comes back here, which
  * says so once. To a person who may schedule a class of a course they teach, the page offers Schedule a
- * class ({@see ShowScheduleClass}, EVT-11).
+ * class ({@see ShowScheduleClass}, EVT-11). Reading it drops the secret of an event walk-in code kept past
+ * the moment it runs out ({@see TeachingWalkIns::dropRunOut()}).
  */
 final readonly class ShowTeaching
 {
@@ -31,6 +33,7 @@ final readonly class ShowTeaching
      * @param  UrlGenerator  $urls  The page that schedules one.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
+     * @param  TeachingWalkIns  $walkIns  The event walk-in codes this person keeps.
      */
     public function __construct(
         private TeachingClasses $classes,
@@ -38,6 +41,7 @@ final readonly class ShowTeaching
         private UrlGenerator $urls,
         private Session $session,
         private Factory $views,
+        private TeachingWalkIns $walkIns,
     ) {}
 
     /**
@@ -45,6 +49,7 @@ final readonly class ShowTeaching
      */
     public function __invoke(): Response
     {
+        $this->walkIns->dropRunOut();
         $classes = $this->classes->classes();
 
         return new Response($this->views->make('portal.teaching.index', [

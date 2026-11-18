@@ -64,6 +64,19 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $this->assertSame(1, substr_count($html, 'data-testid="registrantHeldUp"'), 'A row nothing rests on says nothing of it.');
     }
 
+    public function test_a_registration_made_with_an_event_walk_in_code_says_who_let_them_in_and_others_say_nothing(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
+        $this->scriptPage(['walkInBy' => A::personSummary('instructor', 'Sample Instructor')]);
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
+
+        $first = substr($html, (int) strpos($html, 'id="registrant-'.A::id('first').'"'));
+        $first = substr($first, 0, (int) strpos($first, '</tr>'));
+        $this->assertStringContainsString('data-testid="registrantWalkIn">Walk-in. Let in by Sample Instructor.</span>', $first);
+        $this->assertSame(1, substr_count($html, 'data-testid="registrantWalkIn"'), 'A registration made without a code says nothing of it.');
+    }
+
     public function test_an_admin_who_may_not_see_registrations_sees_no_list_and_nothing_is_asked(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);

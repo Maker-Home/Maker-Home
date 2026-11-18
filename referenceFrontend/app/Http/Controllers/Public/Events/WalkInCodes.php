@@ -4,20 +4,23 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Events;
 
-use App\ApiClient\Omitted;
+use App\ApiClient\EventWalkInCode;
+use App\ApiClient\Money;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\WalkInCodeInput;
 use Illuminate\Contracts\Session\Session;
+use Psr\Clock\ClockInterface;
 
 /**
- * The event walk-in codes this browser was let in with (docs/design.md EVT-40, SEC-19): the code's id and
- * its secret, by the event, kept in the session store on the frontend's own server and encrypted, as a held
- * purchase is ({@see HeldPurchases}). The browser never holds the secret after the landing. A code is kept
- * across a sign-in, since a member scans it and then signs in to register; signing out forgets it with the
- * rest of the session. It is forgotten once the person holds a registration of the event, once the server
- * refuses it, and once its read says it is no longer open or paying. The oldest goes first where a browser
- * keeps more than a few.
+ * The event walk-in codes this browser was let in with (docs/design.md EVT-40, SEC-19): the code's id, its
+ * secret and when it runs out, by the event, kept in the session store on the frontend's own server and
+ * encrypted, as a held purchase is ({@see HeldPurchases}). The browser never holds the secret after the
+ * landing. A code is kept across a sign-in, since a member scans it and then signs in to register; signing
+ * out forgets it with the rest of the session. It is kept until the moment it runs out, and any read of the
+ * keeper past that moment drops it. It is forgotten sooner once the person's page has said they are on the
+ * roster, once the server refuses it, and once its read says it is not there or not this person's. The
+ * oldest goes first where a browser keeps more than a few.
  */
 final readonly class WalkInCodes
 {
@@ -29,8 +32,12 @@ final readonly class WalkInCodes
 
     /**
      * @param  Session  $session  The session store.
+     * @param  ClockInterface  $clock  Now, against when each code runs out.
      */
-    public function __construct(private Session $session) {}
+    public function __construct(
+        private Session $session,
+        private ClockInterface $clock,
+    ) {}
 
     /**
      * Keep the code just read for its event, in place of one kept before for it.
@@ -38,12 +45,13 @@ final readonly class WalkInCodes
      * @param  string  $eventId  The event.
      * @param  string  $codeId  The code's id.
      * @param  string  $secret  The code's secret, from the address the card drew.
+     * @param  \DateTimeImmutable  $expiresAt  When the code runs out, as its read says.
      */
-    public function keep(string $eventId, string $codeId, #[\SensitiveParameter] string $secret): void
+    public function keep(string $eventId, string $codeId, #[\SensitiveParameter] string $secret, \DateTimeImmutable $expiresAt): void
     {
         $kept = $this->all();
         unset($kept[$eventId]);
-        $kept[$eventId] = ['id' => $codeId, 'secret' => $secret];
+        $kept[$eventId] = ['id' => $codeId, 'secret' => $secret, 'expiresAt' => $expiresAt->getTimestamp()];
         $this->session->put(self::SESSION, array_slice($kept, -self::MOST, null, true));
     }
 
@@ -58,16 +66,6 @@ final readonly class WalkInCodes
         $kept = $this->all()[$eventId] ?? null;
 
         return $kept === null ? null : new WalkInCodeInput($kept['id'], $kept['secret']);
-    }
-
-    /**
-     * The code kept for an event as a call's field: left out where none is kept.
-     *
-     * @param  string  $eventId  The event.
-     */
-    public function input(string $eventId): WalkInCodeInput|Omitted
-    {
-        return $this->find($eventId) ?? Omitted::Field;
     }
 
     /**
@@ -99,18 +97,67 @@ final readonly class WalkInCodes
     }
 
     /**
-     * Every code kept, by event; what is not of the form kept is left out.
+     * What registering with a code costs the person, from the code's own read: its seat, as `price` says
+     * (left out for a seat that costs them nothing), and the materials fee of the event it gives. Nothing to
+     * pay is an amount of 0 in no currency, which the page shows as "Free". Null where the read gives no
+     * event, or the two amounts are in different currencies, so no amount can be shown from it.
      *
-     * @return array<string, array{id: string, secret: string}>
+     * @param  EventWalkInCode  $code  The code, as its read answered it with its secret.
+     */
+    public static function amount(EventWalkInCode $code): ?Money
+    {
+        if ($code->event === null) {
+            return null;
+        }
+        $seat = $code->price;
+        $fee = $code->event->prices?->materialsFee;
+        if ($fee === null || $fee->amount <= 0) {
+            return $seat ?? new Money(0, '');
+        }
+        if ($seat === null) {
+            return $fee;
+        }
+
+        return $seat->currency === $fee->currency ? new Money($seat->amount + $fee->amount, $seat->currency) : null;
+    }
+
+    /**
+     * An amount as the form of the page that drew it carries it back: "3500 USD", or "0" for nothing to pay.
+     *
+     * @param  Money  $amount  The amount drawn.
+     */
+    public static function shownAs(Money $amount): string
+    {
+        return trim($amount->amount.' '.$amount->currency);
+    }
+
+    /**
+     * Every code kept, by event, that has not run out; what is not of the form kept is left out, and a code
+     * past the moment it runs out is dropped from the session.
+     *
+     * @return array<string, array{id: string, secret: string, expiresAt: int}>
      */
     private function all(): array
     {
         $stored = $this->session->get(self::SESSION);
+        $now = $this->clock->now()->getTimestamp();
         $kept = [];
+        $dropped = false;
         foreach (is_array($stored) ? $stored : [] as $eventId => $entry) {
-            if (is_string($eventId) && is_array($entry) && is_string($entry['id'] ?? null) && is_string($entry['secret'] ?? null)) {
-                $kept[$eventId] = ['id' => $entry['id'], 'secret' => $entry['secret']];
+            if (! is_string($eventId) || ! is_array($entry) || ! is_string($entry['id'] ?? null) || ! is_string($entry['secret'] ?? null) || ! is_int($entry['expiresAt'] ?? null)) {
+                $dropped = true;
+
+                continue;
             }
+            if ($entry['expiresAt'] <= $now) {
+                $dropped = true;
+
+                continue;
+            }
+            $kept[$eventId] = ['id' => $entry['id'], 'secret' => $entry['secret'], 'expiresAt' => $entry['expiresAt']];
+        }
+        if ($dropped) {
+            $this->session->put(self::SESSION, $kept);
         }
 
         return $kept;

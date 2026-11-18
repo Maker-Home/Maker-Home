@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 /**
  * `GET /walkIn?code=…&secret=…`: where the event walk-in code on an instructor's card lands, scanned with
  * the person's own phone (docs/design.md EVT-40, SEC-18, SEC-19). It reads the code with its secret. An
- * open code is kept for its event in this browser's session ({@see WalkInCodes}) and the browser goes on
+ * open code is kept for its event in this browser's session ({@see WalkInCodes}) until it runs out, and the browser goes on
  * to the event's own page, whose address carries nothing of the code; any other code, or one that is
  * wrong, leads to the page that says it no longer works. This address is never kept and sends no
  * referrer (App\Support\SecretFields).
@@ -59,7 +59,7 @@ final readonly class OpenWalkInCode
         if ($code instanceof Refusal || $code->status !== EventWalkInCodeStatus::Open) {
             return $notWorking;
         }
-        $this->codes->keep($code->eventId, $code->id, $secret);
+        $this->codes->keep($code->eventId, $code->id, $secret, $code->expiresAt);
 
         return new RedirectResponse($this->urls->route('events.event', ['eventId' => $code->eventId], false), 303);
     }

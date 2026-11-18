@@ -39,6 +39,9 @@ final class WalkInSecretTest extends PortalTestCase
     /** The code's id. */
     private string $codeId;
 
+    /** @var array<string, mixed> The event, as readEvent and the code's read answer it. */
+    private array $event;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -48,9 +51,20 @@ final class WalkInSecretTest extends PortalTestCase
         $this->eventId = A::id('event');
         $this->codeId = A::id('walkInCode');
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->fallback('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
+        $this->event = C::event('event', 'Sample class', $starts, [
             'dateOfBirthAsked' => false, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
-        ]));
+        ]);
+        $this->api->fallback('GET', '/api/v1/events/'.$this->eventId, 200, $this->event);
+    }
+
+    public function test_straight_after_the_landing_the_secret_is_kept_in_the_codes_place_alone(): void
+    {
+        $this->scriptCode('open');
+
+        $landed = $this->land();
+
+        $this->assertKeptNowhere($landed);
+        $this->assertSame(self::SECRET, session(WalkInCodes::SESSION)[$this->eventId]['secret'] ?? null);
     }
 
     public function test_an_open_code_lands_on_the_events_page_with_no_referrer_and_its_secret_kept_in_the_session_alone(): void
@@ -83,9 +97,9 @@ final class WalkInSecretTest extends PortalTestCase
         $landed = $this->land();
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, ['registrations' => [self::registration()], 'charge' => null]);
 
-        $pressed = $this->post('/events/'.$this->eventId.'/registrations', ['idempotencyKey' => str_repeat('d', 32)])->assertStatus(303);
-        $this->scriptCode('used', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'alreadyRegistered', 'words' => 'You are registered already.'], 'toSign' => null]]);
+        $pressed = $this->post('/events/'.$this->eventId.'/registrations', ['idempotencyKey' => str_repeat('d', 32), 'walkInAmount' => '0'])->assertStatus(303);
         $this->registered();
+        $this->scriptCode('used', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'alreadyRegistered', 'words' => 'You are registered already.'], 'toSign' => null]]);
         $page = $this->get('/events/'.$this->eventId)->assertOk()->assertSee(ShowEvent::ON_ROSTER);
 
         $this->assertKeptNowhere($landed, $pressed, $page);
@@ -117,7 +131,7 @@ final class WalkInSecretTest extends PortalTestCase
         $signedIn = $this->post('/signIn/password', ['address' => 'member@example.org', 'password' => 'aPasswordTyped', 'returnTo' => '/events/'.$this->eventId])
             ->assertStatus(303)->assertRedirect('/events/'.$this->eventId);
         $this->assertNotNull($this->app->make(SessionSignInStore::class)->grant());
-        $this->assertSame(['id' => $this->codeId, 'secret' => self::SECRET], session(WalkInCodes::SESSION)[$this->eventId] ?? null, 'The code is kept across the sign-in.');
+        $this->assertSame(['id' => $this->codeId, 'secret' => self::SECRET], array_intersect_key(session(WalkInCodes::SESSION)[$this->eventId] ?? [], ['id' => 1, 'secret' => 1]), 'The code is kept across the sign-in.');
         $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, self::agreementsIncluded([])));
         $page = $this->get('/events/'.$this->eventId)->assertOk()->assertSee(ShowEvent::WALK_IN_LINE);
@@ -146,7 +160,7 @@ final class WalkInSecretTest extends PortalTestCase
     {
         $this->api->fallback('GET', '/api/v1/eventWalkInCodes/'.$this->codeId, 200, [
             'id' => $this->codeId, 'eventId' => $this->eventId, 'createdAt' => A::MOMENT,
-            'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'status' => $status, ...$fields,
+            'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'status' => $status, 'event' => $this->event, ...$fields,
         ]);
     }
 
@@ -156,11 +170,12 @@ final class WalkInSecretTest extends PortalTestCase
     private function registered(): void
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->fallback('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
+        $this->event = C::event('event', 'Sample class', $starts, [
             'priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
             'yours' => ['registrationId' => A::id('registration'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => null,
                 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => true, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []],
-        ]));
+        ]);
+        $this->api->fallback('GET', '/api/v1/events/'.$this->eventId, 200, $this->event);
     }
 
     /**

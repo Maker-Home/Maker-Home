@@ -159,11 +159,14 @@ final readonly class EventPanel
      * which lifts registration that has closed, an event that has started or ended, a full event and an
      * event for members: both sides are drawn wherever the event is not canceled and people register here,
      * or the server's short answer does not say how they register; that it is over is not said, and
-     * nothing of its waiting list.
+     * nothing of its waiting list. Where the code's read gives the price of its seat, that price is the
+     * one drawn beside the person's side, the nonmember's and their own, "Free" for nothing.
      *
      * @param  CalendarEvent  $event  The answer, whole or short.
+     * @param  ?Money  $seat  What the code's read says its seat costs this person, 0 for nothing; null
+     *                        where the read gives no event, so the prices drawn are the event's own.
      */
-    public function forWalkIn(CalendarEvent $event): self
+    public function forWalkIn(CalendarEvent $event, ?Money $seat = null): self
     {
         $sides = $event->cancellation === null && in_array($event->registration, [EventRegistration::Here, null], true);
 
@@ -172,8 +175,9 @@ final readonly class EventPanel
             meetingDays: $this->meetingDays, asks: $this->asks,
             notice: $event->cancellation === null && $event->over === true ? null : $this->notice,
             sides: $sides, line: $sides ? null : $this->line,
-            nonmemberPrice: $this->nonmemberPrice, memberPrice: $this->memberPrice, memberFree: $this->memberFree,
-            yourPrice: $this->yourPrice, yourPriceIsMembers: $this->yourPriceIsMembers, yourFree: $this->yourFree,
+            nonmemberPrice: $seat === null ? $this->nonmemberPrice : self::price($seat), memberPrice: $this->memberPrice, memberFree: $this->memberFree,
+            yourPrice: $seat === null ? $this->yourPrice : self::price($seat), yourPriceIsMembers: $this->yourPriceIsMembers,
+            yourFree: $seat === null ? $this->yourFree : $seat->amount === 0,
         );
     }
 

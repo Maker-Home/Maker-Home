@@ -25,10 +25,10 @@ use App\Support\Events\GuestWords;
 use App\Support\Events\MeetingChoice;
 use App\Support\Events\RosterLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
-use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Session\Store;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -66,7 +66,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * kit's code panel of the newest code the person made here, and above the roster the line that says how
  * many people are paying, each while attendance is not submitted ({@see TeachingWalkIns}, EVT-40). That
  * costs the card one call, and public/assets/portal/walkIn.js draws the code and reads the card again
- * while a code is open or a person pays.
+ * while a code is open or a person pays. Each read of the card, whatever it draws, drops the secret of a
+ * code kept past the moment it runs out ({@see TeachingWalkIns::dropRunOut()}). A read the script marks as
+ * its own, by the header {@see self::REFRESH_HEADER}, leaves what the last press flashed (a scan's answer,
+ * a refusal, the sentence that something was done, the key kept for a repeat) for the page it was flashed
+ * for, as a read from the modal is told apart by its own header.
  *
  * While the person's second factor is not live the server refuses the roster, and the refusal leads
  * them to give it again, or to set one up, and back here. A class the person may no longer take
@@ -77,6 +81,9 @@ final readonly class ShowTeachingCard
 {
     /** The page's title where the class cannot be read. */
     public const string TITLE = 'Teaching';
+
+    /** The header public/assets/portal/walkIn.js reads the card again with. */
+    public const string REFRESH_HEADER = 'MH-Refresh';
 
     /** The id of the form Add a walk-in sends. */
     public const string WALK_IN_FORM = 'walkInNewCode';
@@ -89,7 +96,7 @@ final readonly class ShowTeachingCard
      * @param  IdempotencyKeys  $keys  The key each form that makes something carries.
      * @param  ClockInterface  $clock  Today.
      * @param  UrlGenerator  $urls  The page's routes.
-     * @param  Session  $session  What the last form left.
+     * @param  Store  $session  What the last form left, kept again for the next page on the script's read.
      * @param  Factory  $views  Blade.
      * @param  ChangeRequestReader  $changeRequests  The request of the class that waits.
      * @param  RosterActions  $actions  The answer to the last scan.
@@ -104,7 +111,7 @@ final readonly class ShowTeachingCard
         private IdempotencyKeys $keys,
         private ClockInterface $clock,
         private UrlGenerator $urls,
-        private Session $session,
+        private Store $session,
         private Factory $views,
         private ChangeRequestReader $changeRequests,
         private RosterActions $actions,
@@ -123,6 +130,10 @@ final readonly class ShowTeachingCard
      */
     public function __invoke(Request $request, string $eventId, ?string $meetingId = null): Response
     {
+        if ($request->headers->has(self::REFRESH_HEADER)) {
+            $this->session->reflash();
+        }
+        $this->walkIns->dropRunOut();
         $event = $this->api->readEvent($eventId);
         if ($event instanceof Refusal) {
             return $this->answers->refusedPage($event, 'readEvent', self::TITLE);

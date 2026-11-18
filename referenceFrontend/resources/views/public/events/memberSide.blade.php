@@ -7,7 +7,8 @@
     - to register: one form, sent once, with who is coming for a guardian where the event takes a child, the saved card as the chosen
       row and "Another card" under it, or "Another card" alone where none is saved (typed at the checkout
       page, which comes back here), one wide button whose words carry the amount the server quotes, and the closing line from the
-      terms; where the server names the waiver as still to sign, above the button the offer to sign it
+      terms; for a person let in with an event walk-in code, the amount is the code's read's own, which the
+      form carries back, so the press charges the saved card no amount this page did not show; where the server names the waiver as still to sign, above the button the offer to sign it
       now on its own page, which comes back here, or to register and sign it later (<x-register.waiver>),
       never a tick;
     - registered: the head reads "Your registration" (the panel's mark says "You are registered"), with when and where, and "Cancel my registration"
@@ -57,6 +58,9 @@
         <form method="post" action="{{ route('events.register', ['eventId' => $event->id]) }}" data-testid="eventRegisterForm">
             @csrf
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
+            @if ($side->walkInAmount !== null)
+                <input type="hidden" name="{{ MemberSide::AMOUNT_FIELD }}" value="{{ $side->walkInAmount }}">
+            @endif
             <div role="group" aria-labelledby="eventYoursTitle">
                 @if ($side->who !== [])
                     <fieldset class="mb-3" data-testid="eventWho">
