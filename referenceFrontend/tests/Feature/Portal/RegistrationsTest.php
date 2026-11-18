@@ -69,7 +69,6 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptComing(mayCancel: false);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('coming'), 200, self::registration('coming', 'Coming class', 'confirmed'));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
 
@@ -133,12 +132,14 @@ final class RegistrationsTest extends PortalTestCase
     public function test_a_registration_says_what_it_rests_on_and_what_depends_on_it_and_its_cancel_warns_and_cancels_both(): void
     {
         $this->signInAsMember();
-        $this->scriptComing();
+        $this->scriptComing(restsOn: [self::restingOn()], heldUp: [self::later('router', 'Router Table', 10)]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             [...self::registration('coming', 'Coming class', 'confirmed'), 'restsOn' => [self::restingOn()], 'heldUp' => [self::later('router', 'Router Table', 10)]],
         ]));
 
         $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.A::id('coming')), 'No registration is read by itself.');
 
         $this->assertInOrder($html, [
             'Coming class',
@@ -153,7 +154,7 @@ final class RegistrationsTest extends PortalTestCase
     public function test_a_cancel_that_takes_two_later_registrations_names_both_and_reads_cancel_all_3(): void
     {
         $this->signInAsMember();
-        $this->scriptComing();
+        $this->scriptComing(heldUp: [self::later('router', 'Router Table', 10), self::later('lathe', 'Lathe', 12)]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
             [...self::registration('coming', 'Coming class', 'confirmed'), 'heldUp' => [self::later('router', 'Router Table', 10), self::later('lathe', 'Lathe', 12)]],
         ]));
@@ -225,14 +226,16 @@ final class RegistrationsTest extends PortalTestCase
      *
      * @param  bool  $third  Whether a third class follows them.
      * @param  bool  $mayCancel  Whether the server says the class registered for may be canceled now.
+     * @param  list<array<string, mixed>>  $restsOn  What the class registered for rests on, as `yours` answers it.
+     * @param  list<array<string, mixed>>  $heldUp  The later registrations that rest on it, as `yours` answers them.
      */
-    private function scriptComing(bool $third = false, bool $mayCancel = true): void
+    private function scriptComing(bool $third = false, bool $mayCancel = true, array $restsOn = [], array $heldUp = []): void
     {
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
-        $yours = static fn (string $word, string $state, bool $may = true): array => ['yours' => ['registrationId' => A::id($word), 'registrationState' => $state, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => $may, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []], 'priceFor' => 'member',
+        $yours = static fn (string $word, string $state, bool $may = true, array $rests = [], array $held = []): array => ['yours' => ['registrationId' => A::id($word), 'registrationState' => $state, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => $may, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => $rests, 'heldUp' => $held], 'priceFor' => 'member',
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
-            C::event('comingEvent', 'Coming class', $starts, $yours('coming', 'confirmed', $mayCancel)),
+            C::event('comingEvent', 'Coming class', $starts, $yours('coming', 'confirmed', $mayCancel, $restsOn, $heldUp)),
             C::event('paidEvent', 'Paid class', $starts->modify('+1 day'), $yours('paid', 'awaitingPayment')),
             ...($third ? [C::event('thirdEvent', 'A third class', $starts->modify('+2 days'), $yours('third', 'confirmed'))] : []),
         ]));

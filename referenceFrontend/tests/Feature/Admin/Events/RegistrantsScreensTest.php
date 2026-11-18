@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\AddRegistration;
+use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers;
 
@@ -13,7 +14,8 @@ use Tests\Support\CalendarAnswers;
  * Who is registered, on the admins' page of an event (docs/design.md ADM-1, EVT-7): each person with how
  * their registration stands and whether they signed the waiver, drawn only for an admin the API says may
  * see every registration; Add a person and Cancel offered only to one it says may manage them; finding
- * the person, the form that registers them in a modal, what it sends, and a cancel with its reason.
+ * the person, the form that registers them in a modal, what it sends, and a cancel with its reason. Under
+ * a row, what its registration rests on and what depends on it (CERT-5).
  */
 final class RegistrantsScreensTest extends EventsScreenTestCase
 {
@@ -40,6 +42,26 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/events/'.self::EVENT.'/registrations/people" data-testid="addRegistrant">Add a person</a>', $html);
         $this->assertSame(2, substr_count($html, 'data-testid="cancelRegistrant"'), 'A canceled registration offers no cancel.');
         $this->assertStringContainsString('action="http://localhost/admin/events/'.self::EVENT.'/registrations/'.A::id('first').'/cancellation"', $html);
+    }
+
+    public function test_a_row_says_what_its_registration_rests_on_and_what_depends_on_it_and_a_row_without_says_nothing(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
+        $earlierEnds = CarbonImmutable::now('UTC')->addDays(3);
+        $laterStarts = CarbonImmutable::now('UTC')->addDays(14);
+        $this->scriptPage([
+            'restsOn' => [['certification' => ['id' => A::id('woodShopSafety'), 'name' => 'Wood Shop Safety'], 'registration' => ['id' => A::id('earlier'), 'eventId' => A::id('earlierEvent'), 'eventTitle' => 'Intro to the Wood Shop', 'endsOn' => $earlierEnds->format('Y-m-d')]]],
+            'heldUp' => [['id' => A::id('router'), 'eventId' => A::id('routerEvent'), 'eventTitle' => 'Router Table', 'startsOn' => $laterStarts->format('Y-m-d')]],
+        ]);
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
+
+        $first = substr($html, (int) strpos($html, 'id="registrant-'.A::id('first').'"'));
+        $first = substr($first, 0, (int) strpos($first, '</tr>'));
+        $this->assertStringContainsString('data-testid="registrantRestsOn">Needs Wood Shop Safety, from a seat in Intro to the Wood Shop on '.$earlierEnds->format('l, F j').'.</span>', $first);
+        $this->assertStringContainsString('data-testid="registrantHeldUp">The registration for Router Table on '.$laterStarts->format('l, F j').' depends on this one.</span>', $first);
+        $this->assertSame(1, substr_count($html, 'data-testid="registrantRestsOn"'), 'A row that rests on nothing says nothing of it.');
+        $this->assertSame(1, substr_count($html, 'data-testid="registrantHeldUp"'), 'A row nothing rests on says nothing of it.');
     }
 
     public function test_an_admin_who_may_not_see_registrations_sees_no_list_and_nothing_is_asked(): void
@@ -130,12 +152,14 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
     /**
      * Script the event's page: a published event, and three registrations.
+     *
+     * @param  array<string, mixed>  $first  Fields of the first registration in place of its defaults.
      */
-    private function scriptPage(): void
+    private function scriptPage(array $first = []): void
     {
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
-            ['id' => A::id('first'), 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'createdAt' => A::MOMENT, 'guestCount' => 2, 'hasPhoto' => true, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
+            ['id' => A::id('first'), 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'createdAt' => A::MOMENT, 'guestCount' => 2, 'hasPhoto' => true, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$first],
             ['id' => A::id('second'), 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'waiverCurrent' => false, 'createdAt' => A::MOMENT, 'guestCount' => 0, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
             ['id' => A::id('third'), 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'waiverCurrent' => null, 'createdAt' => A::MOMENT, 'guestCount' => 0, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
         ]));

@@ -40,7 +40,7 @@
             @if ($attendanceWords !== [])
                 <p data-testid="manageAttendance">{{ implode(' · ', $attendanceWords) }}</p>
             @endif
-            @include('portal.registrations.onItsWay', ['onItsWay' => $registration])
+            @include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'heldUp' => $registration->heldUp])
             <dl class="mb-3">
                 @if ($registration->person === null)
                     <dd data-testid="manageNameLater">{{ ShowManagedRegistration::NAME_LATER }}</dd>

@@ -9,8 +9,10 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\EventPlaceType;
+use App\ApiClient\HeldUpRegistration;
 use App\ApiClient\Refusal;
 use App\ApiClient\RegistrationList;
+use App\ApiClient\RegistrationRestsOn;
 use App\ApiClient\RegistrationState;
 use App\Http\Controllers\Public\Events\MemberSides;
 use App\Http\Controllers\Public\Events\TermsWords;
@@ -29,7 +31,7 @@ use Psr\Clock\ClockInterface;
  * - **Coming up:** the events the server lists as theirs (`listEvents` with `mine`) that are not over,
  *   from today through the longest span the server lists at once, each with when and where, how the
  *   registration stands and whether it may be canceled now from `yours`, and what canceling now gives
- *   back, from the event's terms.
+ *   back, from the event's terms, and what the registration rests on and what rests on it.
  * - **Every registration:** their registrations as the server lists them (`listPersonEventRegistrations`),
  *   canceled ones included, a page at a time.
  *
@@ -67,7 +69,10 @@ final readonly class RegistrationsReader
     /**
      * The events coming up that the person is registered for, the soonest first.
      *
-     * @return list<array{registrationId: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, mayCancel: bool, givenBack: string}>|ShownRefusal
+     * Each carries what the registration rests on and the later registrations that rest on it
+     * (docs/design.md CERT-5), as `yours` answers them.
+     *
+     * @return list<array{registrationId: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, mayCancel: bool, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>}>|ShownRefusal
      */
     public function coming(): array|ShownRefusal
     {
@@ -94,6 +99,8 @@ final readonly class RegistrationsReader
                 'paying' => $yours->registrationState === RegistrationState::AwaitingPayment,
                 'mayCancel' => $yours->mayCancel,
                 'givenBack' => $event->terms === null || ! $yours->mayCancel ? '' : TermsWords::givenBack($event->terms, $now, MemberSides::paid($event)),
+                'restsOn' => $yours->restsOn,
+                'heldUp' => $yours->heldUp,
             ];
         }
 

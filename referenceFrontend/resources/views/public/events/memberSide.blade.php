@@ -84,7 +84,7 @@
         @if ($side->registeredLine !== null)
             <p data-testid="eventRegisteredWhen">{{ $side->registeredLine }}</p>
         @endif
-        @include('portal.registrations.onItsWay', ['onItsWay' => $side->registration])
+        @include('portal.registrations.onItsWay', ['restsOn' => $side->restsOn, 'heldUp' => $side->heldUp])
         @if ($side->state === MemberSide::PAYING)
             <p class="mb-0" data-testid="eventPaying">{{ $side->sentence() }}</p>
         @elseif (! $side->cancels())

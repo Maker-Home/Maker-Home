@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Events;
 
-use App\ApiClient\Registration;
+use App\ApiClient\HeldUpRegistration;
+use App\ApiClient\RegistrationRestsOn;
 use App\Support\Api\ShownRefusal;
 
 /**
@@ -121,8 +122,10 @@ final readonly class MemberSide
      *                             for a seat held for another card the event; null otherwise.
      * @param  bool  $mayCancel  Whether the server says the person may cancel their registration now; false where they hold none.
      * @param  bool  $paid  Whether registering has something to pay, so the side offers the cards.
-     * @param  ?Registration  $registration  The person's confirmed registration as its read answers it,
-     *                                       for what it rests on; null where none was read.
+     * @param  list<RegistrationRestsOn>  $restsOn  What the person's confirmed registration rests on, as
+     *                                              `yours` answers it; empty where it rests on nothing.
+     * @param  list<HeldUpRegistration>  $heldUp  The person's later registrations that rest on it, as
+     *                                            `yours` answers them; empty where none does.
      * @param  array{later: list<array{title: string, day: string}>, refused: bool}  $later  The later
      *                                                                                       registrations
      *                                                                                       its cancel
@@ -145,7 +148,8 @@ final readonly class MemberSide
         public ?string $chargeId = null,
         public bool $mayCancel = false,
         public bool $paid = false,
-        public ?Registration $registration = null,
+        public array $restsOn = [],
+        public array $heldUp = [],
         public array $later = ['later' => [], 'refused' => false],
     ) {}
 

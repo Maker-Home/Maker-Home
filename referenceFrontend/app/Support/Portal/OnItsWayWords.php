@@ -6,7 +6,7 @@ namespace App\Support\Portal;
 
 use App\ApiClient\HeldUpRegistration;
 use App\ApiClient\RefusalErrorHeldUp;
-use App\ApiClient\Registration;
+use App\ApiClient\RegistrationRestsOn;
 
 /**
  * What a person's own registration says of a certification on its way (docs/design.md CERT-5, EVT-7):
@@ -14,7 +14,10 @@ use App\ApiClient\Registration;
  * certification it rests on; "Your registration for Router Table on Saturday, March 14 depends on this
  * one." for the later registrations that rest on it; and, before a cancel that takes those with it, the
  * warning, its button ("Cancel both", "Cancel all 3") and what the page says once they are canceled.
- * A later registration is named by its event's title and its first day, as the server answers it.
+ * To an admin, of another person's registration, the two lines are said in the third person: "Needs Wood
+ * Shop Safety, from a seat in Intro to the Wood Shop on Tuesday, March 3." and "The registration for
+ * Router Table on Saturday, March 14 depends on this one." A later registration is named by its event's
+ * title and its first day, as the server answers it.
  */
 final class OnItsWayWords
 {
@@ -24,14 +27,18 @@ final class OnItsWayWords
     /**
      * One line for each certification the registration rests on; none where it rests on nothing.
      *
-     * @param  Registration  $registration  The registration, as the server answers it to its person.
+     * @param  list<RegistrationRestsOn>  $restsOn  What the registration rests on, as the server answers it.
+     * @param  bool  $own  Whether it is said to the registration's person; false says it to an admin.
      * @return list<string>
      */
-    public static function restsOn(Registration $registration): array
+    public static function restsOn(array $restsOn, bool $own = true): array
     {
         $lines = [];
-        foreach ($registration->restsOn as $resting) {
-            $lines[] = 'Needs '.$resting->certification->name.'. Your seat in '.$resting->registration->eventTitle.' on '.self::day($resting->registration->endsOn).' gives it.';
+        foreach ($restsOn as $resting) {
+            $seat = $resting->registration->eventTitle.' on '.self::day($resting->registration->endsOn);
+            $lines[] = $own
+                ? 'Needs '.$resting->certification->name.'. Your seat in '.$seat.' gives it.'
+                : 'Needs '.$resting->certification->name.', from a seat in '.$seat.'.';
         }
 
         return $lines;
@@ -53,16 +60,17 @@ final class OnItsWayWords
      * The line that names the later registrations that depend on this one; null where none does.
      *
      * @param  list<array{title: string, day: string}>  $later  The later registrations ({@see named()}).
+     * @param  bool  $own  Whether it is said to the registration's person; false says it to an admin.
      */
-    public static function heldUp(array $later): ?string
+    public static function heldUp(array $later, bool $own = true): ?string
     {
         if ($later === []) {
             return null;
         }
 
-        return count($later) === 1
-            ? 'Your registration for '.self::listed($later).' depends on this one.'
-            : 'Your registrations for '.self::listed($later).' depend on this one.';
+        return ($own ? 'Your' : 'The').(count($later) === 1
+            ? ' registration for '.self::listed($later).' depends on this one.'
+            : ' registrations for '.self::listed($later).' depend on this one.');
     }
 
     /**

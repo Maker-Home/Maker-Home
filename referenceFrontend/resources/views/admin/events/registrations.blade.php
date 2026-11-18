@@ -11,12 +11,15 @@
     the admin may take the event's attendance, "Take attendance" leads to its roster ($attendance['take'],
     App\Http\Controllers\Admin\Events\EventAttendance); once it is submitted the card says so with the
     moment ($attendance['submittedAt']). Each row carries the registration's id as its anchor, which an
-    item of Needs Attention leads to.
+    item of Needs Attention leads to. Under the name, where the server answers them, a line for each
+    certification the registration rests on and one naming the later registrations that depend on it,
+    in the third person (CERT-5, App\Support\Portal\OnItsWayWords).
 --}}
 @use('App\Http\Controllers\Admin\Events\CancelRegistrant')
 @use('App\Http\Controllers\Admin\Events\EventRegistrants')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Portal\AttendanceWords')
+@use('App\Support\Portal\OnItsWayWords')
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @if ($registrants['shown'])
     @php
@@ -50,7 +53,15 @@
             <x-table label="Who is registered" :headings="$registrants['manage'] ? ['Name', 'Status', 'Guests', 'Waiver', 'Registered', 'Cancel'] : ['Name', 'Status', 'Guests', 'Waiver', 'Registered']" :actions="$registrants['manage']">
                 @foreach ($registrants['list']->items as $registrant)
                     <tr id="registrant-{{ $registrant->id }}" data-testid="registrant">
-                        <td><a href="{{ route('admin.people.show', ['personId' => $registrant->person->id]) }}">{{ $registrant->person->name }}</a></td>
+                        <td>
+                            <a href="{{ route('admin.people.show', ['personId' => $registrant->person->id]) }}">{{ $registrant->person->name }}</a>
+                            @foreach (OnItsWayWords::restsOn($registrant->restsOn ?? [], false) as $restsOnLine)
+                                <span class="d-block text-secondary" data-testid="registrantRestsOn">{{ $restsOnLine }}</span>
+                            @endforeach
+                            @if (OnItsWayWords::heldUp(OnItsWayWords::named($registrant->heldUp ?? []), false) !== null)
+                                <span class="d-block text-secondary" data-testid="registrantHeldUp">{{ OnItsWayWords::heldUp(OnItsWayWords::named($registrant->heldUp ?? []), false) }}</span>
+                            @endif
+                        </td>
                         <td>{{ EventRegistrants::state($registrant->state) }}@foreach (AttendanceWords::ofRegistrant($registrant, $organizationTime->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="registrantAttendance">{{ $attendanceWord }}</span>@endforeach</td>
                         <td data-testid="registrantGuests">{{ $registrant->guestCount }}</td>
                         <td>{{ EventRegistrants::waiver($registrant->waiverCurrent) }}</td>

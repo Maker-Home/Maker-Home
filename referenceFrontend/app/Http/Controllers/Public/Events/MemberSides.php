@@ -9,6 +9,7 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\EventPriceFor;
+use App\ApiClient\HeldUpRegistration;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Money;
 use App\ApiClient\PaymentMethodType;
@@ -19,7 +20,7 @@ use App\ApiClient\PurchaseState;
 use App\ApiClient\QuotePriceRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\ApiClient\Registration;
+use App\ApiClient\RegistrationRestsOn;
 use App\ApiClient\RegistrationState;
 use App\Http\Controllers\Portal\Agreements\AgreementReturn;
 use App\Http\Controllers\Portal\Registrations\LaterCancels;
@@ -145,8 +146,6 @@ final readonly class MemberSides
         if ($yours->registrationId !== null) {
             $paying = $yours->registrationState === RegistrationState::AwaitingPayment;
             $now = \DateTimeImmutable::createFromInterface($this->clock->now());
-            $registration = $paying ? null : $this->api->readEventRegistration($yours->registrationId);
-            $registration = $registration instanceof Registration ? $registration : null;
 
             return self::side(
                 $paying ? MemberSide::PAYING : MemberSide::REGISTERED,
@@ -156,8 +155,9 @@ final readonly class MemberSides
                 registrationId: $yours->registrationId,
                 toSign: $done === null ? null : $toSign,
                 mayCancel: $yours->mayCancel,
-                registration: $registration,
-                later: $this->laterCancels->of($yours->registrationId, $registration->heldUp ?? []),
+                restsOn: $paying ? [] : $yours->restsOn,
+                heldUp: $paying ? [] : $yours->heldUp,
+                later: $this->laterCancels->of($yours->registrationId, $paying ? [] : $yours->heldUp),
             );
         }
         $key = $this->keys->forForm($request, MemberSide::REGISTER_FORM);
@@ -244,12 +244,13 @@ final readonly class MemberSides
      * @param  ?string  $toSign  The page that signs the waiver still to sign, coming back here; null for none offered.
      * @param  bool  $mayCancel  Whether the server says the person may cancel their registration now.
      * @param  bool  $paid  Whether registering has something to pay.
-     * @param  ?Registration  $registration  The person's confirmed registration as its read answers it.
+     * @param  list<RegistrationRestsOn>  $restsOn  What their confirmed registration rests on, as `yours` answers it.
+     * @param  list<HeldUpRegistration>  $heldUp  Their later registrations that rest on it, as `yours` answers them.
      * @param  array{later: list<array{title: string, day: string}>, refused: bool}  $later  The later registrations its cancel takes with it.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false, bool $paid = false, ?Registration $registration = null, array $later = ['later' => [], 'refused' => false]): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false]): MemberSide
     {
-        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, registration: $registration, later: $later);
+        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later);
     }
 
     /**
