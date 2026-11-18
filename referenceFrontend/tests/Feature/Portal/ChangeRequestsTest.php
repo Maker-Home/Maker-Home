@@ -13,8 +13,9 @@ use Tests\Support\CalendarAnswers as C;
 /**
  * An instructor's request to move or cancel a class, on the member's side (docs/design.md EVT-11,
  * POR-12), with the client faked: Ask to move and Ask to cancel on the roster's card while no request
- * waits, and the notice with Withdraw while one does; each form and what it sends; the card that says so
- * once; a refusal at its field; and the Teaching list's mark.
+ * waits, and the notice with Withdraw while one does; Move and Cancel class where the change would be
+ * made at once, even while a request waits; each form and what it sends; a double booking and Move anyway;
+ * where each answer lands and what it says once; a refusal at its field; and the Teaching list's mark.
  */
 final class ChangeRequestsTest extends PortalTestCase
 {
@@ -60,13 +61,14 @@ final class ChangeRequestsTest extends PortalTestCase
      * to its instructor.
      *
      * @param  ?string  $pending  The type of a request that waits; null for none.
+     * @param  bool  $atOnce  Whether a move or a cancel by the instructor would be made at once.
      * @return array<string, mixed>
      */
-    private function taught(?string $pending = null): array
+    private function taught(?string $pending = null, bool $atOnce = false): array
     {
         $event = C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->addDay()->setTime(18, 0), [
             'priceFor' => 'member',
-            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => []],
+            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => $atOnce, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => []],
             'instructors' => [['id' => A::id('signedIn'), 'name' => 'Sample Member', 'hasPhoto' => false]],
         ], 2);
 
@@ -295,6 +297,112 @@ final class ChangeRequestsTest extends PortalTestCase
         $page = $this->get(self::card('/changeRequests/move'))->assertOk();
         $page->assertSee('data-testid="refusal"', false)->assertSeeTextInOrder(['Meeting 2', 'Start time', 'The start time must be in the future.']);
         $page->assertSeeInOrder(['name="meetings[1][startTime]"', 'value="07:00"'], false);
+    }
+
+    public function test_where_the_change_would_be_made_at_once_the_card_offers_move_and_cancel_class(): void
+    {
+        $this->signInTeaching();
+        $this->scriptCard($this->taught(atOnce: true));
+
+        $page = $this->get(self::card());
+
+        $page->assertOk()
+            ->assertSee('href="'.self::card('/changeRequests/move').'" data-mh-modal data-testid="askToMove">Move</a>', false)
+            ->assertSee('href="'.self::card('/changeRequests/cancel').'" data-mh-modal data-testid="askToCancel">Cancel class</a>', false)
+            ->assertDontSeeText('Ask to move');
+    }
+
+    public function test_where_the_change_would_be_made_at_once_move_and_cancel_class_stand_beside_a_request_that_waits(): void
+    {
+        $this->signInTeaching();
+        $this->scriptCard($this->taught('cancel', true));
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
+
+        $page = $this->get(self::card());
+
+        $page->assertOk()->assertSeeTextInOrder(['You asked to cancel this class.', 'Withdraw', 'Move', 'Cancel class']);
+    }
+
+    public function test_where_the_change_would_be_made_at_once_the_forms_read_move_this_class_and_cancel_this_class(): void
+    {
+        $this->signInTeaching();
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
+
+        $move = $this->get(self::card('/changeRequests/move'));
+        $cancel = $this->get(self::card('/changeRequests/cancel'));
+
+        self::assertPortalPage($move);
+        $move->assertSeeTextInOrder(['Move this class', 'Woodshop basics', 'Reason', 'Move'])->assertDontSeeText('Ask to move')->assertDontSeeText('Send request')
+            ->assertSee('name="mayMoveOrCancel" value="1"', false);
+        self::assertPortalPage($cancel);
+        $cancel->assertSeeTextInOrder(['Cancel this class', 'Woodshop basics', 'Reason', 'Cancel class'])->assertDontSeeText('Send request')
+            ->assertSee('name="mayMoveOrCancel" value="1"', false);
+    }
+
+    public function test_a_move_made_at_once_lands_on_the_card_which_says_class_moved_once(): void
+    {
+        $this->signInTeaching();
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move', ['automatic' => true, 'state' => 'approved']));
+        $this->scriptCard($this->taught(atOnce: true));
+
+        $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $this->moveSent(['areaId' => A::id('lab'), 'mayMoveOrCancel' => '1']))->assertRedirect(self::card());
+
+        $this->assertSame(['type' => 'move', 'reason' => 'The saw is out for repair.', 'areaId' => A::id('lab')], $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests')[0]['body']);
+        $this->get(self::card())->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Class moved')->assertDontSeeText('Request sent');
+        $this->get(self::card())->assertOk()->assertDontSeeText('Class moved');
+    }
+
+    public function test_a_cancel_made_at_once_lands_on_teaching_which_says_class_canceled_once(): void
+    {
+        $this->signInTeaching();
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('cancel', ['automatic' => true, 'state' => 'approved']));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+
+        $this->from(self::card('/changeRequests/cancel'))->post(self::card('/changeRequests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.', 'mayMoveOrCancel' => '1'])
+            ->assertRedirect('http://localhost/portal/teaching');
+
+        $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Class canceled');
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->get('/portal/teaching')->assertOk()->assertDontSeeText('Class canceled');
+    }
+
+    public function test_where_someone_signed_up_meanwhile_the_card_says_the_request_went_to_an_admin_once(): void
+    {
+        $this->signInTeaching();
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('cancel'));
+        $this->scriptCard($this->taught('cancel'));
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
+
+        $this->from(self::card('/changeRequests/cancel'))->post(self::card('/changeRequests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.', 'mayMoveOrCancel' => '1'])
+            ->assertRedirect(self::card());
+
+        $this->get(self::card())->assertOk()->assertSeeTextInOrder(['Someone has signed up, so your request was sent to an admin.', 'You asked to cancel this class.'])->assertDontSeeText('Request sent');
+        $this->get(self::card())->assertOk()->assertDontSeeText('Someone has signed up');
+    }
+
+    public function test_a_double_booking_is_shown_with_move_anyway_which_sends_the_move_with_it_allowed(): void
+    {
+        $this->signInTeaching();
+        $words = 'Laser lab is held then by Open night, from 6:00 pm to 9:00 pm.';
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 409, A::refusal('areaClash', $words, ['meetings' => $words]));
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move', ['automatic' => true, 'state' => 'approved']));
+        $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $this->moveSent(['areaId' => A::id('lab'), 'mayMoveOrCancel' => '1']))->assertRedirect(self::card('/changeRequests/move'));
+
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
+        $page = $this->get(self::card('/changeRequests/move'))->assertOk();
+        $page->assertSee('data-testid="doubleBooking"', false)->assertSeeTextInOrder(['Double booking', $words])
+            ->assertSee('name="allowDoubleBooking" value="1" data-testid="moveAnyway">Move anyway</button>', false)
+            ->assertSee('<option value="'.A::id('lab').'" selected', false)->assertDontSee('data-testid="meetingsFault"', false);
+
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(atOnce: true));
+        $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $this->moveSent(['areaId' => A::id('lab'), 'mayMoveOrCancel' => '1', 'allowDoubleBooking' => '1']))->assertRedirect(self::card());
+
+        $this->assertSame(['type' => 'move', 'reason' => 'The saw is out for repair.', 'areaId' => A::id('lab'), 'allowDoubleBooking' => true], $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests')[1]['body']);
     }
 
     public function test_the_teaching_list_marks_a_class_with_a_request_waiting(): void

@@ -30,11 +30,17 @@ use Illuminate\Http\Request;
  * and the area chosen where it differs from the present one; where neither differs it sends the meetings
  * as they stand, which the server refuses in its own words. A meeting whose form shows its end and asks
  * none, where the course states its length, is sent without one, and the server works it out. A cancel
- * sends the reason alone. Once sent
- * the person lands on the class's card, which says "Request sent" once. A refusal goes back to the form in
- * the server's words, at its field, what was typed kept; a second factor not live leads to giving it
- * again and then sends the form. The form carries the key its page drew, so a second press asks once
- * (API-4).
+ * sends the reason alone. Move anyway sends the move with the double booking allowed.
+ *
+ * Where it lands follows the server's answer, never what the form's words said, since somebody may have
+ * signed up between the page and the press. A change made at once (`automatic`): a move lands on the
+ * class's card, which says "Class moved" once; a cancel lands on Teaching, since the person no longer
+ * teaches the class, which says "Class canceled" once. A request that waits for an admin lands on the
+ * card, which says "Request sent" once, or, where the form was drawn as one that changes the class at
+ * once (its field `mayMoveOrCancel`), that somebody has signed up so the request went to an admin. A
+ * refusal goes back to the form in the server's words, at its field, what was typed kept, a double
+ * booking among them; a second factor not live leads to giving it again and then sends the form. The
+ * form carries the key its page drew, so a second press asks once (API-4).
  */
 final readonly class RequestChange
 {
@@ -43,6 +49,15 @@ final readonly class RequestChange
 
     /** The name of the form Ask to cancel. */
     public const string CANCEL_FORM = 'askToCancel';
+
+    /** The field a form drawn as one that changes the class at once carries. */
+    public const string AT_ONCE = 'mayMoveOrCancel';
+
+    /** The field Move anyway sends, which allows a double booking. */
+    public const string DOUBLE_BOOKING = 'allowDoubleBooking';
+
+    /** What the card says where the form said Move or Cancel class and the request went to an admin. */
+    public const string SENT_TO_ADMIN = 'Someone has signed up, so your request was sent to an admin.';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -77,7 +92,14 @@ final readonly class RequestChange
             return $this->outcome->refused($request, $asked, 'requestEventChange', $form, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.teaching.class', ['eventId' => $eventId]), 'Request sent');
+        $card = $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
+        if ($asked->automatic) {
+            return $move
+                ? $this->outcome->done($request, $card, 'Class moved')
+                : $this->outcome->done($request, $this->urls->route('portal.teaching'), 'Class canceled');
+        }
+
+        return $this->outcome->done($request, $card, FormInput::text($request, self::AT_ONCE) === '1' ? self::SENT_TO_ADMIN : 'Request sent');
     }
 
     /**
@@ -96,7 +118,8 @@ final readonly class RequestChange
     }
 
     /**
-     * What Ask to move asks the server, or the fields it cannot send yet, each marked.
+     * What Ask to move asks the server, the double booking allowed where Move anyway was pressed, or the
+     * fields it cannot send yet, each marked.
      *
      * @param  Request  $request  The form's request.
      * @param  string  $eventId  The class, read for what stands now.
@@ -143,6 +166,7 @@ final readonly class RequestChange
             $reason,
             $sendMeetings ? $meetings : Omitted::Field,
             $areaChanged ? $areaId : Omitted::Field,
+            FormInput::text($request, self::DOUBLE_BOOKING) === '1' ? true : Omitted::Field,
         );
     }
 

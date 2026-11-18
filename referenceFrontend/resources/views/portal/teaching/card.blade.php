@@ -20,8 +20,9 @@
 
     While a request to move or cancel the class waits for an admin ($pending), a notice above the roster
     says so, with the reason and the day it was asked where they could be read, and Withdraw behind the
-    kit's "are you sure". While none waits ($ask), Ask to move and Ask to cancel stand under the roster,
-    each opening its form in the modal.
+    kit's "are you sure". Under the roster ($ask) the two buttons, each opening its form in the modal:
+    Move and Cancel class where the change would be made at once, drawn even while a request waits, and
+    otherwise Ask to move and Ask to cancel, drawn only while none waits.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.portal :title="$event->title">
@@ -120,8 +121,8 @@
 
     @if ($ask !== null)
         <div class="d-flex flex-wrap gap-2 mt-4" data-testid="askForChange">
-            <a class="btn mh-btn--soft" href="{{ $ask['move'] }}" data-mh-modal data-testid="askToMove">Ask to move</a>
-            <a class="btn mh-btn--soft" href="{{ $ask['cancel'] }}" data-mh-modal data-testid="askToCancel">Ask to cancel</a>
+            <a class="btn mh-btn--soft" href="{{ $ask['move'] }}" data-mh-modal data-testid="askToMove">{{ $ask['moveWords'] }}</a>
+            <a class="btn mh-btn--soft" href="{{ $ask['cancel'] }}" data-mh-modal data-testid="askToCancel">{{ $ask['cancelWords'] }}</a>
         </div>
     @endif
 </x-layouts.portal>

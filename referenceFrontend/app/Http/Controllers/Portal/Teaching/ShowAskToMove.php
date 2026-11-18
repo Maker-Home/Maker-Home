@@ -32,12 +32,18 @@ use Illuminate\Http\Response;
  * it cannot know it (a person no longer on the course's list), End time stays a field. Area, a choice among the areas a class may be held in, the present one chosen; Reason; and
  * Send request ({@see RequestChange}). The areas are those `readClassScheduling` gives a person who may
  * schedule a class; for anyone else no read gives them, and the form asks the times and the reason alone.
- * A refusal comes back in the server's words, at its field, with what was typed kept.
+ * A refusal comes back in the server's words, at its field, with what was typed kept; a double booking
+ * comes back as Schedule a class shows it, with Move anyway beside the form's button. Where the event
+ * answers that a change by this person would be made at once (`yours.mayMoveOrCancel`), the page is Move
+ * this class and its button Move, and the form says so to {@see RequestChange}.
  */
 final readonly class ShowAskToMove
 {
     /** The page's title. */
     public const string TITLE = 'Ask to move';
+
+    /** The page's title where the move would be made at once. */
+    public const string TITLE_AT_ONCE = 'Move this class';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -76,6 +82,7 @@ final readonly class ShowAskToMove
         $options = $this->options();
         $length = self::lengthOf($event, $options);
         $refused = FormFaults::fromSession($this->session)->form === RequestChange::MOVE_FORM;
+        $atOnce = $event->yours?->mayMoveOrCancel === true;
         $rows = [];
         foreach (MeetingChoice::ordered($event->meetings) as $index => $meeting) {
             $row = [
@@ -93,6 +100,9 @@ final readonly class ShowAskToMove
 
         return new Response($this->views->make('portal.teaching.askToMove', [
             'event' => $event,
+            'title' => $atOnce ? self::TITLE_AT_ONCE : self::TITLE,
+            'save' => $atOnce ? 'Move' : 'Send request',
+            'atOnce' => $atOnce,
             'rows' => $rows,
             'areas' => self::areas($event, $options),
             'areaNow' => self::areaOf($event),

@@ -41,11 +41,13 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * completed, each with its Undo: every one a form that posts to a route of this page and comes back to
  * the roster at the same meeting ({@see RosterActions}). A refusal of one is shown at the top, in the
  * server's words, with the roster as it stands. Under the roster, Submit attendance, behind a box that
- * counts what is about to be submitted. Under that, while no request of the class waits for an admin,
- * Ask to move and Ask to cancel, each opening its form ({@see ShowAskToMove}, {@see ShowAskToCancel},
- * EVT-11); while one waits, a notice above the roster says so, with its reason and the day it was asked,
- * read from the class's requests ({@see ChangeRequestReader}), and Withdraw behind the kit's "are you
- * sure" ({@see WithdrawChangeRequest}), and the two buttons are not drawn.
+ * counts what is about to be submitted. Under that, Ask to move and Ask to cancel, each opening its form
+ * ({@see ShowAskToMove}, {@see ShowAskToCancel}, EVT-11); where the event answers that a change by this
+ * person would be made at once (`yours.mayMoveOrCancel`), they read Move and Cancel class. While a
+ * request of the class waits for an admin, a notice above the roster says so, with its reason and the day
+ * it was asked, read from the class's requests ({@see ChangeRequestReader}), and Withdraw behind the kit's
+ * "are you sure" ({@see WithdrawChangeRequest}); the two buttons are then drawn only where they read Move
+ * and Cancel class, since a change made at once withdraws the request.
  *
  * Above the scan panel, where the class's time entries give one for the person at the meeting, a line
  * about their own time there, with Start class or End class while attendance is not submitted
@@ -131,10 +133,7 @@ final readonly class ShowTeachingCard
             'faults' => FormFaults::fromSession($this->session),
             'back' => $this->urls->route('portal.teaching'),
             'pending' => $this->pending($event),
-            'ask' => $event->pendingChangeRequest === null ? [
-                'move' => $this->urls->route('portal.teaching.changeRequests.move', ['eventId' => $event->id]),
-                'cancel' => $this->urls->route('portal.teaching.changeRequests.cancel', ['eventId' => $event->id]),
-            ] : null,
+            'ask' => $this->ask($event),
         ])->render());
     }
 
@@ -252,6 +251,29 @@ final readonly class ShowTeachingCard
             'action' => $this->urls->route('portal.teaching.scan', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
             'answer' => $scanned['answer'] ?? null,
             'tone' => $scanned['tone'] ?? null,
+        ];
+    }
+
+    /**
+     * The two buttons under the roster, with their words: Move and Cancel class where a change by this
+     * person would be made at once, and otherwise Ask to move and Ask to cancel, which are not drawn while
+     * a request of the class waits.
+     *
+     * @param  CalendarEvent  $event  The class.
+     * @return ?array{move: string, cancel: string, moveWords: string, cancelWords: string} Null where neither is drawn.
+     */
+    private function ask(CalendarEvent $event): ?array
+    {
+        $atOnce = $event->yours?->mayMoveOrCancel === true;
+        if (! $atOnce && $event->pendingChangeRequest !== null) {
+            return null;
+        }
+
+        return [
+            'move' => $this->urls->route('portal.teaching.changeRequests.move', ['eventId' => $event->id]),
+            'cancel' => $this->urls->route('portal.teaching.changeRequests.cancel', ['eventId' => $event->id]),
+            'moveWords' => $atOnce ? 'Move' : 'Ask to move',
+            'cancelWords' => $atOnce ? 'Cancel class' : 'Ask to cancel',
         ];
     }
 
