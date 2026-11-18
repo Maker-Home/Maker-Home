@@ -21,6 +21,7 @@
             'keyLinkRequestsOverLimit' => 'A site asked for too many sign-in links',
             'keyBrowsersOverLimit' => 'A site opened too many sign-ins',
             'markedKeyOutlivesMaker' => 'A sign-in site\'s key whose maker can no longer back it',
+            'unknownCodesCapReached' => 'Too many scanned codes that belong to nobody',
         ],
         'record' => [
             'jobQueueItem' => 'A background task that failed',
