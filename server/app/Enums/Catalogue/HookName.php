@@ -255,6 +255,21 @@ enum HookName: string
      */
     case ClassRequestClosed = 'classRequest.closed';
 
+    // The closures part.
+
+    /**
+     * The board declared the organization closed for a period, and the events of it it chose were canceled.
+     * Every member is told, with the board's announcement. It carries the closure's id and its period
+     * (EVT-27).
+     */
+    case ClosureDeclared = 'closure.declared';
+
+    /**
+     * A closure was lifted, and every member is told, with the reopening announcement. It carries the
+     * closure's id and its period (EVT-27).
+     */
+    case ClosureLifted = 'closure.lifted';
+
     // The reports part.
 
     /**
@@ -371,6 +386,9 @@ enum HookName: string
             self::ClassRequestCreated,
             self::ClassRequestScheduled,
             self::ClassRequestClosed => HookArea::Events,
+            // The closures part.
+            self::ClosureDeclared,
+            self::ClosureLifted => HookArea::Events,
             // The reports part: what leaves the system is a matter of its security.
             self::ReportExported,
             self::ReportScheduleCreated => HookArea::SignInAndSecurity,

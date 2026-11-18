@@ -11456,6 +11456,97 @@ final readonly class ApiClient
     }
 
     /**
+     * List the closures, newest first.
+     *
+     * `GET /api/v1/closures`, permission events.closure.view.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listClosures(?string $cursor = null, ?int $limit = null): ClosureList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/closures', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClosureList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Declare the organization closed for a period.
+     *
+     * `POST /api/v1/closures`, permission events.closure.declare.
+     *
+     * @param  DeclareClosureRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function declareClosure(DeclareClosureRequest $body, string $idempotencyKey): Closure|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', '/api/v1/closures', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Closure::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one closure, as the list answers it.
+     *
+     * `GET /api/v1/closures/{closureId}`, permission events.closure.view.
+     *
+     * @param  string  $closureId  The closure's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readClosure(string $closureId): Closure|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/closures/{closureId}', ['{closureId}' => rawurlencode((string) $closureId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Closure::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Lift a closure, with the reopening announcement, which every member is sent.
+     *
+     * `POST /api/v1/closures/{closureId}/reopening`, permission events.closure.declare.
+     *
+     * @param  string  $closureId  The closure's id.
+     * @param  LiftClosureRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function liftClosure(string $closureId, LiftClosureRequest $body, string $idempotencyKey): Closure|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/closures/{closureId}/reopening', ['{closureId}' => rawurlencode((string) $closureId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Closure::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Search every group at once.
      *
      * `GET /api/v1/searchGroups`, permission system.search.own.

@@ -76,6 +76,9 @@ final class Hooks
         'classRequest.created' => 'events',
         'classRequest.scheduled' => 'events',
         'classRequest.closed' => 'events',
+        // The closures part.
+        'closure.declared' => 'events',
+        'closure.lifted' => 'events',
         // The reports part.
         'report.exported' => 'signInAndSecurity',
         'reportSchedule.created' => 'signInAndSecurity',

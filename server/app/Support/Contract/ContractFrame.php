@@ -282,6 +282,7 @@ TEXT;
         'registrations' => 'Registering for an event and canceling, a person\'s own registrations, who is registered for an event, and taking a class\'s attendance (EVT-3, EVT-7, AGE-6, EVT-9, EVT-10).',
         'classRequests' => 'Asking for a course to be scheduled or suggesting a class, a person\'s own requests and every one, and withdrawing or closing one (EVT-17).',
         'eventChangeRequests' => 'An instructor asking for a class they teach to be moved or canceled, the requests of a class and every one, withdrawing one\'s own, and an admin approving or declining one (EVT-11).',
+        'closures' => 'Declaring the organization closed for a period, as for a storm, with the events of it canceled or their instructors asked, lifting a closure, and reading them (EVT-27).',
         // The search part.
         'search' => 'Searching across the system for what the caller may read, the results grouped by type (ADM-13).',
         // The activity part.

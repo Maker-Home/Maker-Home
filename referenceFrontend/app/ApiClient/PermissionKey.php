@@ -196,6 +196,8 @@ enum PermissionKey: string
     case EventsChangeRequestMake = 'events.changeRequest.make';
     case EventsChangeRequestView = 'events.changeRequest.view';
     case EventsChangeRequestDecide = 'events.changeRequest.decide';
+    case EventsClosureView = 'events.closure.view';
+    case EventsClosureDeclare = 'events.closure.declare';
     case SystemSearchOwn = 'system.search.own';
     case SystemSearchView = 'system.search.view';
     case SystemSearchManage = 'system.search.manage';

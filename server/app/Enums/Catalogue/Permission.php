@@ -1383,6 +1383,25 @@ enum Permission: string
      */
     case EventsChangeRequestDecide = 'events.changeRequest.decide';
 
+    // The closures part.
+
+    /**
+     * Read the closures the board declared, each with its period, its reason, its announcements and who
+     * declared and lifted it.
+     *
+     * @see docs/design.md EVT-27
+     */
+    case EventsClosureView = 'events.closure.view';
+
+    /**
+     * Declare the organization closed for a period, canceling the events of it the board chooses or asking
+     * their instructors to decide, and lift a closure: for a person only, so a closure always names who
+     * declared it and who lifted it.
+     *
+     * @see docs/design.md EVT-27, D107
+     */
+    case EventsClosureDeclare = 'events.closure.declare';
+
     // The search part.
 
     /**
@@ -1711,6 +1730,9 @@ enum Permission: string
             self::EventsChangeRequestMake,
             self::EventsChangeRequestView,
             self::EventsChangeRequestDecide => Area::Events,
+            // The closures part.
+            self::EventsClosureView,
+            self::EventsClosureDeclare => Area::Events,
             // The search part.
             self::SystemSearchOwn,
             self::SystemSearchView,
@@ -1963,6 +1985,9 @@ enum Permission: string
             self::EventsChangeRequestMake => Level::None,
             self::EventsChangeRequestView,
             self::EventsChangeRequestDecide => Level::Manage,
+            // The closures part: a role that sees events reads them; the highest level declares and lifts.
+            self::EventsClosureView => Level::View,
+            self::EventsClosureDeclare => Level::Manage,
             // The search part.
             self::SystemSearchOwn => Level::None,
             self::SystemSearchView => Level::View,
@@ -2097,6 +2122,9 @@ enum Permission: string
             self::EventsChangeRequestMake,
             self::EventsChangeRequestView => [Relationship::Instructor],
             self::EventsChangeRequestDecide => [],
+            // The closures part: a closure is the organization's, and nobody's own.
+            self::EventsClosureView,
+            self::EventsClosureDeclare => [],
 
             // The certifications part: a person sees their own holdings, and an adult of a household those
             // of its people (D142). A definition is the organization's, and nobody's own.
@@ -2212,6 +2240,10 @@ enum Permission: string
             self::EventsChangeRequestView,
             self::EventsChangeRequestDecide => true,
             self::EventsChangeRequestMake => false,
+            // The closures part: a closure is the organization's, and the names of who declared and lifted
+            // it go only to a caller who may see them.
+            self::EventsClosureView,
+            self::EventsClosureDeclare => false,
 
             // The certifications part: a holding names its person; a definition names nobody.
             self::CertificationsHoldingView => true,
@@ -2546,6 +2578,10 @@ enum Permission: string
             self::EventsChangeRequestMake,
             self::EventsChangeRequestDecide => true,
             self::EventsChangeRequestView => false,
+            // The closures part: declaring cancels classes and gives their money back, and a closure names
+            // who declared and lifted it, so no key does either; a key may read them.
+            self::EventsClosureDeclare => true,
+            self::EventsClosureView => false,
             // The search part: a search is one person's own, so no key searches; a key may read and order the copy.
             self::SystemSearchOwn => true,
             self::SystemSearchView,

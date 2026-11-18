@@ -110,8 +110,9 @@ abstract class NotificationChoicesTestCase extends NotificationsTestCase
 
     /**
      * Declare a notice D94 lets go by text, as the part that sends it would: by email, a direct chat
-     * message or a text, never switched off. It is the waitlist's, which no part of this phase declares,
-     * since the recovery part declares the payment problem itself.
+     * message or a text, never switched off. It takes the key of the closure's notice, which the closures
+     * part declares: for this test the entry declared here stands in the catalogue in its place, so what is
+     * sent is this one.
      *
      * @param  list<Channel>  $channels  Its channels, in their order.
      * @param  ?class-string<NotificationReason>  $reason  Its reason check.
@@ -132,7 +133,17 @@ abstract class NotificationChoicesTestCase extends NotificationsTestCase
             samples: ['name' => 'Sample Person'],
             reason: $reason,
         );
-        $this->app->make(NotificationCatalogue::class)->declare($entry);
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        if ($catalogue->find($key) === null) {
+            $catalogue->declare($entry);
+
+            return $entry;
+        }
+        $entries = new \ReflectionProperty(NotificationCatalogue::class, 'entries');
+        $declared = $entries->getValue($catalogue);
+        $this->assertIsArray($declared);
+        $declared[$key] = $entry;
+        $entries->setValue($catalogue, $declared);
 
         return $entry;
     }

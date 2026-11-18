@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Closures;
+
+use App\Contracts\ActorContext;
+use App\Contracts\NamedLock;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\SettingsReader;
+use App\Enums\Closures\ClosureEventAction;
+use App\Services\Closures\ClosureBook;
+use App\Support\Closures\ClosureEventChoice;
+use App\Support\Closures\NewClosure;
+use App\Support\Refusal;
+use App\Support\SettingDeclarations;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Foundation\Application;
+use Tests\Support\FakeActorContext;
+use Tests\Support\StaticSettings;
+
+/**
+ * A process of its own in which an admin declares a closure at the same moment as another, for the tests
+ * of things sent together: a closure over the next weeks that cancels one event. Started as `php -r` with
+ * the run's environment; once booted it says `ready` on a line of its own and waits at the gate, a session
+ * lock the test holds, then declares and prints `declared`, or the refusal's code. An exception is left to
+ * end the process with its message, which the test reads as a failure.
+ */
+final class ConcurrentClosureDeclaration
+{
+    /**
+     * The `php -r` code that starts one.
+     *
+     * @param  string  $eventId  The public id of the event it cancels.
+     * @param  string  $adminId  The public id of the person who declares it.
+     * @param  string  $gate  The session lock to wait at.
+     */
+    public static function command(string $eventId, string $adminId, string $gate): string
+    {
+        return 'require "vendor/autoload.php"; '
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$eventId, $adminId, $gate])).');';
+    }
+
+    /**
+     * Boot the application, wait at the gate and declare.
+     *
+     * @param  string  $eventId  The public id of the event it cancels.
+     * @param  string  $adminId  The public id of the person who declares it.
+     * @param  string  $gate  The session lock to wait at.
+     *
+     * @throws \RuntimeException When the gate did not open within a minute, or the person is not on record.
+     */
+    public static function run(string $eventId, string $adminId, string $gate): void
+    {
+        /** @var Application $app */
+        $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
+        $app->make(ConsoleKernel::class)->bootstrap();
+        $settings = [];
+        foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $settings[$name] = $declaration->default;
+        }
+        $app->instance(SettingsReader::class, new StaticSettings($settings));
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $admin = $app->make(PersonRecords::class)->find($adminId) ?? throw new \RuntimeException('No such person.');
+        $closures = $app->make(ClosureBook::class);
+        $locks = $app->make(NamedLock::class);
+        $now = CarbonImmutable::now()->utc();
+        $closure = new NewClosure($now->toDateTimeImmutable(), $now->addDays(20)->toDateTimeImmutable(), 'A storm is coming.', 'The space is closed.', [new ClosureEventChoice($eventId, ClosureEventAction::Cancel)]);
+        fwrite(STDOUT, "ready\n");
+        fflush(STDOUT);
+        if (! $locks->takeForSession($gate, 60.0)) {
+            throw new \RuntimeException('The gate did not open.');
+        }
+        $locks->releaseSession($gate);
+        $answer = $closures->declare($closure, $admin);
+        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'declared');
+    }
+}

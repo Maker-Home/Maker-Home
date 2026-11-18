@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Closures;
+
+use App\Http\Resources\Closures\Closure;
+use App\Models\Closures\Closure as ClosureRecord;
+use App\Services\Closures\ClosureAnswers;
+use Illuminate\Http\Request;
+
+/**
+ * Read one closure (docs/design.md EVT-27), as the list answers it.
+ */
+final readonly class ReadClosure
+{
+    /**
+     * @param  ClosureAnswers  $answers  The answer.
+     */
+    public function __construct(private ClosureAnswers $answers) {}
+
+    /**
+     * The closure.
+     *
+     * @param  Request  $request  The call, which carries nothing.
+     * @param  ClosureRecord  $closureId  The closure the path names.
+     */
+    public function __invoke(Request $request, ClosureRecord $closureId): Closure
+    {
+        return $this->answers->of([$closureId])[0];
+    }
+}
