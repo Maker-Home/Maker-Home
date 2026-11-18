@@ -140,7 +140,9 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $form = $this->get('/admin/people/'.A::id('payer').'/invoices/new');
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Create an invoice for Sample Payer', 'Line 1', 'Type', 'Description', 'Amount before tax, in USD', 'Line 2, if there is one', 'Reason', 'Due on', 'Block new registrations until it is paid', 'Create the invoice']);
+        $form->assertSeeInOrder(['Create an invoice for Sample Payer', 'Line 1', 'Type', 'Description', 'Amount before tax, in USD', 'Line 2, if there is one', 'Reason', 'Due on', 'Create the invoice']);
+        $form->assertSee('<option value="fee"', false)->assertSee('<option value="materialsFee"', false)
+            ->assertDontSee('noShowFee')->assertDontSee('No-show fee')->assertDontSee('blocksRegistrations')->assertDontSee('Block new registrations');
 
         $path = '/api/v1/invoices';
         $this->sendThroughReauthentication('POST', $path, 201, M::invoice('raised'), '/admin/people/'.A::id('payer').'/invoices/new', 'POST', '/admin/people/'.A::id('payer').'/invoices', [
@@ -156,15 +158,15 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->assertSame('Invoice I-RAISED is created, and Sample Payer is told of it.', session('admin.done'));
     }
 
-    public function test_an_invoice_that_blocks_registrations_says_so_and_one_due_today_sends_no_day(): void
+    public function test_an_invoice_due_today_sends_no_day(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('POST', '/api/v1/invoices', 201, M::invoice('raised', ['blocksRegistrations' => true]));
+        $this->api->answer('POST', '/api/v1/invoices', 201, M::invoice('raised'));
 
-        $this->post('/admin/people/'.A::id('payer').'/invoices', ['lines' => [['type' => 'noShowFee', 'words' => 'Missed the class', 'amount' => '10']], 'reason' => 'No-show.', 'dueOn' => '', 'blocksRegistrations' => '1', 'currency' => 'USD'])
+        $this->post('/admin/people/'.A::id('payer').'/invoices', ['lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => '10']], 'reason' => 'A blade broken in use.', 'dueOn' => '', 'currency' => 'USD'])
             ->assertRedirect('http://localhost/admin/invoices/'.A::id('raised'));
 
-        $this->assertSame(['personId' => A::id('payer'), 'lines' => [['type' => 'noShowFee', 'words' => 'Missed the class', 'amount' => ['amount' => 1000, 'currency' => 'USD']]], 'reason' => 'No-show.', 'blocksRegistrations' => true],
+        $this->assertSame(['personId' => A::id('payer'), 'lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => ['amount' => 1000, 'currency' => 'USD']]], 'reason' => 'A blade broken in use.'],
             $this->api->callsTo('POST', '/api/v1/invoices')[0]['body']);
     }
 

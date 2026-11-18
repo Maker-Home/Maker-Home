@@ -92,18 +92,18 @@ final class TaxTableOperationsTest extends PricingTestCase
         $class = $this->pricing->taxClass(taxed: false);
         [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
 
-        $this->callOperation('PUT', '/api/v1/lineTypes/noShowFee/taxClass', ['taxClassKey' => $class->key], $as)
-            ->assertStatus(200)->assertExactJson(['lineType' => 'noShowFee', 'taxClassKey' => $class->key]);
-        $this->assertSame($class->key, $this->typeClass(InvoiceLineType::NoShowFee));
+        $this->callOperation('PUT', '/api/v1/lineTypes/classSeat/taxClass', ['taxClassKey' => $class->key], $as)
+            ->assertStatus(200)->assertExactJson(['lineType' => 'classSeat', 'taxClassKey' => $class->key]);
+        $this->assertSame($class->key, $this->typeClass(InvoiceLineType::ClassSeat));
 
-        $this->callOperation('PUT', '/api/v1/lineTypes/noShowFee/taxClass', ['taxClassKey' => 'noSuchClass'], $as)
+        $this->callOperation('PUT', '/api/v1/lineTypes/classSeat/taxClass', ['taxClassKey' => 'noSuchClass'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
         $this->callOperation('PUT', '/api/v1/lineTypes/noSuchType/taxClass', ['taxClassKey' => null], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', '/api/v1/lineTypes/noShowFee/taxClass', [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
-        $this->assertSame($class->key, $this->typeClass(InvoiceLineType::NoShowFee));
+        $this->callOperation('PUT', '/api/v1/lineTypes/classSeat/taxClass', [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['taxClassKey']]]);
+        $this->assertSame($class->key, $this->typeClass(InvoiceLineType::ClassSeat));
 
-        $this->callOperation('PUT', '/api/v1/lineTypes/noShowFee/taxClass', ['taxClassKey' => null], $as)->assertStatus(200)->assertJsonPath('taxClassKey', null);
-        $this->assertNull($this->typeClass(InvoiceLineType::NoShowFee));
+        $this->callOperation('PUT', '/api/v1/lineTypes/classSeat/taxClass', ['taxClassKey' => null], $as)->assertStatus(200)->assertJsonPath('taxClassKey', null);
+        $this->assertNull($this->typeClass(InvoiceLineType::ClassSeat));
     }
 
     public function test_a_type_is_put_in_a_taxed_class_only_on_advice_which_its_audit_entry_carries(): void

@@ -177,7 +177,6 @@ final class MoneyAnswers
             'raisedAt' => A::MOMENT,
             'dueOn' => self::DAY,
             'overdue' => false,
-            'blocksRegistrations' => false,
             'lines' => [self::invoiceLine('line', 1500)],
             'total' => self::money(1500),
             'tax' => self::money(0),

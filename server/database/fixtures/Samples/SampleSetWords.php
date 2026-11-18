@@ -301,7 +301,7 @@ final class SampleSetWords
     public const array PAGES = [
         'welcome' => ['Welcome', "# Welcome\n\nWe are a community workshop where people learn a tool, build a thing and meet the people who make. Come to Open Make Night any Tuesday evening for a tour.\n", 'everyone', false],
         'shopRules' => ['Shop rules', "# Shop rules\n\n- Use only the tools you are signed off on.\n- Wear closed shoes in the shops.\n- Clean up before you leave.\n- Ask when you are unsure.\n", 'everyone', false],
-        'noShowPolicy' => ['Class no-show policy', "# Class no-show policy\n\nCancel at least 24 hours ahead. A late arrival counts as a no-show unless the instructor accepts it. The first no-show is a warning, then \$10, \$20, \$30 and rising. An unpaid fee blocks new registrations. Appeals go to the board within 7 days. Fees go to the instructor of the missed class.\n", 'everyone', false],
+        'noShowPolicy' => ['Class no-show policy', "# Class no-show policy\n\nCancel at least 24 hours ahead. A late arrival counts as a no-show unless the instructor accepts it. The first no-show is a warning, which you acknowledge. Each repeat can block you from registering for classes for a while, and the block grows longer with each one. An admin decides every block, and the classes you are already registered for stay yours. There is no fee. Appeals go to the board within 7 days.\n", 'everyone', false],
         'handbook' => ['Member handbook', "# Member handbook\n\nYour card opens the doors at any hour. Sign off on a tool before you use it, label your project bin, and bring guests only when you can stay with them.\n", 'members', false],
         'treasurerNotes' => ['Treasurer notes', "# Treasurer notes\n\nDeposits are made each Monday. Cash and checks go in the locked box in the office.\n", 'treasurer', false],
         'oldParking' => ['Parking during the repaving', "# Parking during the repaving\n\nPark across the street while the lot is repaved.\n", 'everyone', true],
@@ -333,7 +333,6 @@ final class SampleSetWords
         'suspension' => 'Left the woodshop with a saw still running.',
         'assignment' => ['Sponsored by a local business.', 'A scholarship for a year of making.', 'Runs the front desk on Saturdays.', 'Teaches the beginners\' welding night.'],
         'classSeat' => 'A seat in %s',
-        'noShow' => 'No-show fee for %s',
         'term' => '%s, %s to %s',
         'waived' => 'Half off: a scholarship for the class.',
         'credit' => 'Paid twice at the front desk; kept as credit.',
@@ -390,9 +389,6 @@ final class SampleSetWords
 
     /** The label of each sample person's printed code. */
     public const string CODE_LABEL = 'Member tag';
-
-    /** The amount of a no-show fee, by how many the person had before it: the first is a warning. */
-    public const array NO_SHOW_LADDER = [1 => 1000, 2 => 2000, 3 => 3000];
 
     /** The amount each person in credit is given. */
     public const int CREDIT = 2000;

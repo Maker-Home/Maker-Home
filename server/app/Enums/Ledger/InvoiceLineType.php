@@ -23,9 +23,6 @@ enum InvoiceLineType: string
     /** The materials of a class. */
     case MaterialsFee = 'materialsFee';
 
-    /** The fee for not coming to what one registered for. */
-    case NoShowFee = 'noShowFee';
-
     /** A donation (PAY-18). */
     case Donation = 'donation';
 
@@ -48,7 +45,7 @@ enum InvoiceLineType: string
     {
         return match ($this) {
             self::MembershipTerm, self::ItemTerm, self::Donation => true,
-            self::ClassSeat, self::MaterialsFee, self::NoShowFee, self::Fee, self::PlanChangeCredit, self::PlanChangeCharge => false,
+            self::ClassSeat, self::MaterialsFee, self::Fee, self::PlanChangeCredit, self::PlanChangeCharge => false,
         };
     }
 }

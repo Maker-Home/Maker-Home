@@ -80,7 +80,7 @@ final class MembershipTest extends PortalTestCase
 
         return [
             'id' => A::id('invoice'), 'reference' => 'INV-7Q2M', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'joining',
-            'state' => 'open', 'reason' => null, 'raisedAt' => A::MOMENT, 'dueOn' => self::day('+0 days'), 'overdue' => false, 'blocksRegistrations' => false,
+            'state' => 'open', 'reason' => null, 'raisedAt' => A::MOMENT, 'dueOn' => self::day('+0 days'), 'overdue' => false,
             'lines' => [[
                 'id' => A::id('line'), 'type' => 'membershipTerm', 'forId' => A::id('membershippending'), 'words' => 'Sample plan, first term', 'amount' => $money(2500),
                 'priceChanges' => [], 'taxes' => [], 'termStartsOn' => null, 'termEndsOn' => null, 'total' => $money(2500), 'adjusted' => $money(0),

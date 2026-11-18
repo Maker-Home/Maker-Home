@@ -15,7 +15,6 @@ enum CreateDiscountCodeRequestLineType: string
     case ItemTerm = 'itemTerm';
     case ClassSeat = 'classSeat';
     case MaterialsFee = 'materialsFee';
-    case NoShowFee = 'noShowFee';
     case Fee = 'fee';
     case PlanChangeCharge = 'planChangeCharge';
 }

@@ -43,8 +43,7 @@ use Psr\Clock\ClockInterface;
  *
  * A member in grace has the term that began a few days ago invoiced and not paid. A lapsed one stopped
  * paying at a week of the year: that term and the next are invoiced and not paid, and nothing after.
- * Beside the dues: a seat for each class a person took, five
- * of them with half waived; no-show fees by the written ladder, the last member's unpaid; fifteen payments
+ * Beside the dues: a seat for each class a person took, five of them with half waived; fifteen payments
  * recorded as cash or by check; and three people in credit.
  *
  * A later load brings each paying member in good standing up to today: each term from the day after
@@ -113,7 +112,7 @@ final readonly class MoneySamples implements SampleChapter
     }
 
     /**
-     * The dues, the class seats, the no-show fees and the credits of the people this load makes.
+     * The dues, the class seats and the credits of the people this load makes.
      *
      * @param  SampleContext  $context  The load.
      * @return list<SampleAction>
@@ -132,9 +131,6 @@ final readonly class MoneySamples implements SampleChapter
             }
             if (isset($context->classes[$sample->number])) {
                 $actions[] = $this->seat($context, $sample, $context->classes[$sample->number], $outside);
-            }
-            foreach ($context->noShows[$sample->number] ?? [] as $place => $missed) {
-                $actions[] = $this->noShow($context, $sample, $missed, $place + 1, $sample->noShows < 3);
             }
             if ($sample->inCredit) {
                 $joined = $context->at($sample->joins);
@@ -374,43 +370,6 @@ final readonly class MoneySamples implements SampleChapter
                 self::accepted($this->ledger->adjust($invoice, $this->lines($invoice)[0], LedgerAdjustmentType::Waive, intdiv($price, 2), SampleSetWords::REASONS['waived'], $context->admin()));
             }
             $this->pay($context, $invoice, null);
-
-            return 1;
-        });
-    }
-
-    /**
-     * The act of a no-show fee: raised the day after the missed class, blocking new registrations
-     * until paid, at the step of the ladder its place gives, and paid where it is.
-     *
-     * @param  SampleContext  $context  The load.
-     * @param  SamplePerson  $sample  Who missed it.
-     * @param  string  $missed  The class: `row:step`.
-     * @param  int  $place  Which fee of theirs it is, from 1.
-     * @param  bool  $paid  Whether it is paid.
-     */
-    private function noShow(SampleContext $context, SamplePerson $sample, string $missed, int $place, bool $paid): SampleAction
-    {
-        $at = SampleClasses::invoicedAt($context, $missed)->modify('+4 days');
-
-        return new SampleAction($at > $context->now ? $context->now : $at, $this->key(), function () use ($context, $sample, $missed, $place, $paid): int {
-            $event = $context->events[$missed] ?? null;
-            if ($event === null) {
-                return 0;
-            }
-            $title = SampleSetWords::EVENTS[explode(':', $missed)[0]]['title'];
-            $invoice = self::accepted($this->ledger->raise(new NewInvoice(
-                $context->people[$sample->number],
-                LedgerInvoiceType::ByHand,
-                [new PricedLine(new DueItem(InvoiceLineType::NoShowFee, $event->public_id, sprintf(SampleSetWords::REASONS['noShow'], $title), $this->money(SampleSetWords::NO_SHOW_LADDER[min($place, 3)])))],
-                $this->today($context),
-                blocksRegistrations: true,
-                reason: sprintf(SampleSetWords::REASONS['noShow'], $title),
-                raisedBy: $context->admin(),
-            )));
-            if ($paid) {
-                $this->pay($context, $invoice, null);
-            }
 
             return 1;
         });

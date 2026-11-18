@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 final class InvoiceOperationsTest extends LedgerTestCase
 {
     /** The fields of an invoice, in their order, for a caller who sees the admin class too. */
-    private const array FIELDS = ['id', 'reference', 'payer', 'type', 'state', 'reason', 'raisedAt', 'dueOn', 'overdue', 'blocksRegistrations', 'lines', 'total', 'tax', 'paid', 'owed', 'payments', 'broughtByImport'];
+    private const array FIELDS = ['id', 'reference', 'payer', 'type', 'state', 'reason', 'raisedAt', 'dueOn', 'overdue', 'lines', 'total', 'tax', 'paid', 'owed', 'payments', 'broughtByImport'];
 
     public function test_an_admin_raises_an_invoice_by_hand_priced_through_the_quote_and_the_payer_is_told(): void
     {
@@ -37,7 +37,6 @@ final class InvoiceOperationsTest extends LedgerTestCase
             'lines' => [['type' => 'fee', 'words' => 'A replaced blade', 'amount' => ['amount' => 1500, 'currency' => self::CURRENCY]]],
             'reason' => 'The blade broken in the shop.',
             'dueOn' => $this->ledgerRows->day(14),
-            'blocksRegistrations' => true,
         ], $as);
 
         $response->assertStatus(201);
@@ -45,7 +44,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $response->assertJsonPath('payer', ['id' => $payer->public_id, 'name' => $payer->name])->assertJsonPath('type', 'byHand')->assertJsonPath('state', 'open')
             ->assertJsonPath('total.amount', 1605)->assertJsonPath('tax.amount', 105)->assertJsonPath('owed.amount', 1605)
             ->assertJsonPath('lines.0.taxes.0.name', 'Sales tax')->assertJsonPath('lines.0.forId', $payer->public_id)
-            ->assertJsonPath('dueOn', $this->ledgerRows->day(14))->assertJsonPath('blocksRegistrations', true)->assertJsonPath('overdue', false)
+            ->assertJsonPath('dueOn', $this->ledgerRows->day(14))->assertJsonPath('overdue', false)
             ->assertJsonPath('reference', substr((string) $response->json('id'), 0, 8));
         $this->assertSame([['fresh' => 'recent', 'operation' => 'raiseInvoice']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->reauthentications->asked));
         $this->assertSame($payer->public_id, $this->quotes->requests[0]->payerPersonId, 'The quote priced the line for the payer.');
@@ -61,7 +60,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
         [, $as] = $this->signedIn([Permission::MoneyInvoiceRaise, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
         $payer = $this->people->person();
         $headers = [...$as, 'Idempotency-Key' => 'raise-'.$this->unknownId()->value];
-        $body = ['personId' => $payer->public_id, 'lines' => [['type' => 'noShowFee', 'words' => 'Not coming', 'amount' => ['amount' => 1000, 'currency' => self::CURRENCY]]], 'reason' => 'Booked and not there.'];
+        $body = ['personId' => $payer->public_id, 'lines' => [['type' => 'fee', 'words' => 'A lost key', 'amount' => ['amount' => 1000, 'currency' => self::CURRENCY]]], 'reason' => 'A key not given back.'];
 
         $first = $this->callOperation('POST', '/api/v1/invoices', $body, $headers)->assertStatus(201);
         $again = $this->callOperation('POST', '/api/v1/invoices', $body, $headers)->assertStatus(201);
@@ -83,7 +82,11 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $this->callOperation('POST', '/api/v1/invoices', $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/invoices', [...$body, 'personId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('POST', '/api/v1/invoices', [...$body, 'lines' => [[...$line, 'type' => 'membershipTerm']]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['lines.0.type']]]);
+        foreach (['noShowFee', 'noSuchType'] as $unknown) {
+            $this->callOperation('POST', '/api/v1/invoices', [...$body, 'lines' => [[...$line, 'type' => $unknown]]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['lines.0.type']]]);
+        }
         $this->callOperation('POST', '/api/v1/invoices', [...$body, 'total' => 900], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['total']]]);
+        $this->callOperation('POST', '/api/v1/invoices', [...$body, 'blocksRegistrations' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['blocksRegistrations']]]);
         $this->callOperation('POST', '/api/v1/invoices', [...$body, 'lines' => [[...$line, 'amount' => ['amount' => 900, 'currency' => 'EUR']]]], $as)->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
         $this->quotes->refuseWith(RefusalCode::PriceUnavailable);
         $this->callOperation('POST', '/api/v1/invoices', $body, $as)->assertStatus(503)->assertJsonPath('error.code', 'priceUnavailable');

@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A bill to one payer (docs/design.md PAY-5, PAY-19): where it came from, why, when it was raised and
- * is due, whether it blocks new registrations until paid, and who raised it by hand. Its lines say
+ * is due, and who raised it by hand. Its lines say
  * what it is for; whether it is open, part paid, paid or void, and what is still owed on it, are
  * worked out from the ledger's rows when asked (P6). An invoice brought by an import announces nothing
  * and runs no handler (MIG-22). It is named to people by a short reference cut from its random id, so
@@ -38,14 +38,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $currency The ISO 4217 code every amount of it is in.
  * @property CarbonImmutable $raised_at
  * @property string $due_on The day it is due, `Y-m-d` in the organization's time zone.
- * @property bool $blocks_registrations Whether it blocks new registrations until paid (EVT-21).
  * @property ?int $raised_by_person_id The admin who raised it by hand; null for one the system raised.
  * @property bool $brought_by_import Whether an import brought it (MIG-22).
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('invoices')]
-#[Fillable(['payer_person_id', 'type', 'origin_key', 'reason', 'currency', 'raised_at', 'due_on', 'blocks_registrations', 'raised_by_person_id', 'brought_by_import'])]
+#[Fillable(['payer_person_id', 'type', 'origin_key', 'reason', 'currency', 'raised_at', 'due_on', 'raised_by_person_id', 'brought_by_import'])]
 final class Invoice extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited, KeptAsWritten {
@@ -73,7 +72,6 @@ final class Invoice extends Model implements AuditedRecord, RecordOfPerson
             'currency' => AuditClass::Ordinary,
             'raised_at' => AuditClass::Ordinary,
             'due_on' => AuditClass::Ordinary,
-            'blocks_registrations' => AuditClass::Ordinary,
             'raised_by_person_id' => AuditClass::Ordinary,
             'brought_by_import' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
@@ -140,7 +138,6 @@ final class Invoice extends Model implements AuditedRecord, RecordOfPerson
             'payer_person_id' => 'integer',
             'type' => LedgerInvoiceType::class,
             'raised_at' => 'immutable_datetime',
-            'blocks_registrations' => 'boolean',
             'raised_by_person_id' => 'integer',
             'brought_by_import' => 'boolean',
             'created_at' => 'immutable_datetime',

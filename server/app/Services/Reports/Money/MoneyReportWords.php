@@ -72,7 +72,6 @@ final class MoneyReportWords
             InvoiceLineType::ItemTerm => 'Service',
             InvoiceLineType::ClassSeat => 'Class seat',
             InvoiceLineType::MaterialsFee => 'Materials fee',
-            InvoiceLineType::NoShowFee => 'No-show fee',
             InvoiceLineType::Donation => 'Donation',
             InvoiceLineType::Fee => 'Fee',
             InvoiceLineType::PlanChangeCredit => 'Plan change credit',

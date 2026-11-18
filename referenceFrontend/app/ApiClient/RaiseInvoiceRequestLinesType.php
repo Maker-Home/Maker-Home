@@ -11,5 +11,4 @@ enum RaiseInvoiceRequestLinesType: string
 {
     case Fee = 'fee';
     case MaterialsFee = 'materialsFee';
-    case NoShowFee = 'noShowFee';
 }

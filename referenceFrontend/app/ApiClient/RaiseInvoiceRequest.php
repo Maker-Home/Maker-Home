@@ -16,14 +16,12 @@ final readonly class RaiseInvoiceRequest
      * @param  list<RaiseInvoiceRequestLines>  $lines  Its lines, in the order they are shown.
      * @param  string  $reason  Why it is raised, as the payer will read it.
      * @param  string|Omitted  $dueOn  The day it is due, in the organization's time zone. Left out, it is due today.
-     * @param  bool|Omitted  $blocksRegistrations  Whether it blocks new registrations until it is paid. Left out, it does not.
      */
     public function __construct(
         public string $personId,
         public array $lines,
         public string $reason,
         public string|Omitted $dueOn = Omitted::Field,
-        public bool|Omitted $blocksRegistrations = Omitted::Field,
     ) {}
 
     /**
@@ -40,7 +38,6 @@ final readonly class RaiseInvoiceRequest
             lines: array_map(static fn (mixed $item): RaiseInvoiceRequestLines => RaiseInvoiceRequestLines::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'lines'))),
             reason: Decode::asString(Decode::field($data, 'reason')),
             dueOn: array_key_exists('dueOn', $data) ? (Decode::asString($data['dueOn'])) : Omitted::Field,
-            blocksRegistrations: array_key_exists('blocksRegistrations', $data) ? (Decode::asBool($data['blocksRegistrations'])) : Omitted::Field,
         );
     }
 
@@ -57,9 +54,6 @@ final readonly class RaiseInvoiceRequest
         $fields['reason'] = $this->reason;
         if ($this->dueOn !== Omitted::Field) {
             $fields['dueOn'] = $this->dueOn;
-        }
-        if ($this->blocksRegistrations !== Omitted::Field) {
-            $fields['blocksRegistrations'] = $this->blocksRegistrations;
         }
 
         return $fields;

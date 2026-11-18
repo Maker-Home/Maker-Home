@@ -39,7 +39,6 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
      * @param  \DateTimeInterface  $raisedAt  When it was raised.
      * @param  string  $dueOn  The day it is due, in the organization's time zone.
      * @param  bool  $overdue  Whether something is owed on it past its due day.
-     * @param  bool  $blocksRegistrations  Whether it blocks new registrations until it is paid.
      * @param  list<LedgerInvoiceLine>  $lines  Its lines, in their order.
      * @param  Money  $total  What its lines come to with their taxes, those that give back taken off.
      * @param  Money  $tax  Its taxes, added up.
@@ -59,7 +58,6 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $raisedAt,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public string $dueOn,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $overdue,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $blocksRegistrations,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $lines,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $total,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $tax,
@@ -90,7 +88,6 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
             $invoice->raised_at,
             $invoice->due_on,
             $view->overdue(),
-            $invoice->blocks_registrations,
             array_map(static fn (LineView $line): LedgerInvoiceLine => LedgerInvoiceLine::of($line, $currency), $view->lines),
             new Money($view->total(), $currency),
             new Money($view->tax(), $currency),

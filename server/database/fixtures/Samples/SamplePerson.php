@@ -63,7 +63,7 @@ final readonly class SamplePerson
      * @param  bool  $changesNotices  Whether they changed a notification preference.
      * @param  bool  $signsMemberAgreement  Whether they signed the member agreement.
      * @param  bool  $takesClass  Whether they took a class that charged them.
-     * @param  int  $noShows  How many no-show fees they were charged.
+     * @param  int  $noShows  How many classes they missed.
      * @param  bool  $inCredit  Whether they are in credit.
      * @param  bool  $inSmall  Whether the small set holds them.
      * @param  bool  $orientationPhoto  Whether an admin took their orientation photo.

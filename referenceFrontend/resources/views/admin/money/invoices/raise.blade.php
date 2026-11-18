@@ -1,9 +1,9 @@
 {{--
     The form that raises an invoice by hand (App\Http\Controllers\Admin\Money\Invoices\ShowRaiseInvoice,
     PAY-19, D268): $person is who pays it, $currency the organization's, which amounts are typed in, and
-    $lineCount the lines offered, each its type (a fee, a materials fee or a fee for not coming), its
-    words and its amount before tax; a line left empty is not sent. Then the reason the payer reads, the
-    day it is due, empty for today, and whether it blocks new registrations until it is paid. Charging it
+    $lineCount the lines offered, each its type (a fee or a materials fee), its words and its
+    amount before tax; a line left empty is not sent. Then the reason the payer reads, and the day it is
+    due, empty for today. Charging it
     to the saved card is a second step, on the invoice's page. It is a form's own page (<x-modal-page>),
     carrying $idempotencyKey.
 --}}
@@ -15,7 +15,7 @@
     $form = ShowRaiseInvoice::FORM;
     $title = 'Create an invoice for '.$person->name;
     $typed = $faults->form === $form;
-    $types = [RaiseInvoiceRequestLinesType::Fee->value => 'Fee', RaiseInvoiceRequestLinesType::MaterialsFee->value => 'Materials fee', RaiseInvoiceRequestLinesType::NoShowFee->value => 'No-show fee'];
+    $types = [RaiseInvoiceRequestLinesType::Fee->value => 'Fee', RaiseInvoiceRequestLinesType::MaterialsFee->value => 'Materials fee'];
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page :title="$title" id="raiseInvoice" testid="raiseForm" save="Create the invoice" :back="route('admin.accounts.show', ['personId' => $person->id])"
@@ -43,11 +43,5 @@
         @endfor
         @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'The payer reads it.'])
         @include('admin.shared.field', ['form' => $form, 'field' => 'dueOn', 'name' => 'dueOn', 'label' => 'Due on', 'type' => 'date', 'value' => '', 'hint' => 'Leave it empty for today.'])
-        <div class="mb-3">
-            <label class="form-check">
-                <input class="form-check-input" type="checkbox" name="blocksRegistrations" value="1" @checked($typed && old('blocksRegistrations') === '1')>
-                <span class="form-check-label">Block new registrations until it is paid</span>
-            </label>
-        </div>
     </x-modal-page>
 </x-layouts.admin>

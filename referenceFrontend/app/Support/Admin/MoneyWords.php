@@ -164,7 +164,6 @@ final class MoneyWords
             InvoiceLineType::ItemTerm => 'Recurring item',
             InvoiceLineType::ClassSeat => 'Class seat',
             InvoiceLineType::MaterialsFee => 'Materials fee',
-            InvoiceLineType::NoShowFee => 'No-show fee',
             InvoiceLineType::Donation => 'Donation',
             InvoiceLineType::Fee => 'Fee',
             InvoiceLineType::PlanChangeCredit => 'Credit for a plan change',

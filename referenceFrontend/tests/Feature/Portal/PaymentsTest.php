@@ -53,7 +53,6 @@ final class PaymentsTest extends CheckoutTestCase
         return [
             'id' => $id ?? $this->invoiceId, 'reference' => 'INV-7Q2M', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'renewal',
             'state' => $owed > 0 ? 'open' : 'paid', 'reason' => null, 'raisedAt' => A::MOMENT, 'dueOn' => self::day('-3 days'), 'overdue' => $owed > 0,
-            'blocksRegistrations' => false,
             'lines' => [[
                 'id' => A::id('line'), 'type' => $lineType, 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'amount' => $money(2500),
                 'priceChanges' => [], 'taxes' => [], 'termStartsOn' => null, 'termEndsOn' => null, 'total' => $money(2500), 'adjusted' => $money(0),

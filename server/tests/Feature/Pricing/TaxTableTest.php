@@ -144,13 +144,13 @@ final class TaxTableTest extends PricingTestCase
     public function test_each_priced_line_names_the_class_it_was_priced_in(): void
     {
         $taxed = $this->pricing->taxClass(['Sales tax' => 75000], [InvoiceLineType::MaterialsFee]);
-        $untaxed = $this->pricing->taxClass([], [InvoiceLineType::NoShowFee], taxed: false);
+        $untaxed = $this->pricing->taxClass([], [InvoiceLineType::ClassSeat], taxed: false);
         $apart = $this->pricing->taxClass(['Use tax' => 50000]);
         $this->inNoClass(InvoiceLineType::Donation);
 
         $lines = $this->quote([
             $this->item(InvoiceLineType::MaterialsFee, 2000),
-            $this->item(InvoiceLineType::NoShowFee, 2000),
+            $this->item(InvoiceLineType::ClassSeat, 2000),
             $this->item(InvoiceLineType::MaterialsFee, 2000, $apart->key),
             $this->item(InvoiceLineType::Donation, 2000),
         ]);

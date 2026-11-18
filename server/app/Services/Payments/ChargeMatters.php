@@ -14,8 +14,8 @@ use App\Support\Refusal;
 /**
  * Whose matter each type of invoice line is, for an admin who charges another person's saved payment
  * method for what the system priced (docs/design.md PAY-19, PRM-3). A membership's line, a service's and a
- * change of plan's ask the permission that assigns a membership; a class's seat, its materials and a fee
- * for not coming ask the permission that registers a person for an event. A line that belongs to no
+ * change of plan's ask the permission that assigns a membership; a class's seat and its materials ask
+ * the permission that registers a person for an event. A line that belongs to no
  * matter, a general fee or a donation, is the treasurer's, and asks the permission that bills an account
  * now. That permission also stands for every matter, so the treasurer charges any line. Every line asked
  * must pass, so an invoice with lines of more than one matter is charged only by one who may do each, and
@@ -45,8 +45,7 @@ final readonly class ChargeMatters
             InvoiceLineType::PlanChangeCharge,
             InvoiceLineType::PlanChangeCredit => Permission::MembersMembershipAssign,
             InvoiceLineType::ClassSeat,
-            InvoiceLineType::MaterialsFee,
-            InvoiceLineType::NoShowFee => Permission::EventsRegistrationManage,
+            InvoiceLineType::MaterialsFee => Permission::EventsRegistrationManage,
             InvoiceLineType::Donation,
             InvoiceLineType::Fee => self::EVERY_MATTER,
         };

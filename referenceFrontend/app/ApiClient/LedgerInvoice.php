@@ -23,7 +23,6 @@ final readonly class LedgerInvoice
      * @param  \DateTimeImmutable  $raisedAt  When it was raised.
      * @param  string  $dueOn  The day it is due, in the organization's time zone.
      * @param  bool  $overdue  Whether something is owed on it past its due day.
-     * @param  bool  $blocksRegistrations  Whether it blocks new registrations until it is paid.
      * @param  list<LedgerInvoiceLine>  $lines  Its lines, in their order.
      * @param  Money  $total  What its lines come to with their taxes, those that give back taken off.
      * @param  Money  $tax  Its taxes, added up.
@@ -43,7 +42,6 @@ final readonly class LedgerInvoice
         public \DateTimeImmutable $raisedAt,
         public string $dueOn,
         public bool $overdue,
-        public bool $blocksRegistrations,
         public array $lines,
         public Money $total,
         public Money $tax,
@@ -73,7 +71,6 @@ final readonly class LedgerInvoice
             raisedAt: Decode::asMoment(Decode::field($data, 'raisedAt')),
             dueOn: Decode::asString(Decode::field($data, 'dueOn')),
             overdue: Decode::asBool(Decode::field($data, 'overdue')),
-            blocksRegistrations: Decode::asBool(Decode::field($data, 'blocksRegistrations')),
             lines: array_map(static fn (mixed $item): LedgerInvoiceLine => LedgerInvoiceLine::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'lines'))),
             total: Money::fromArray(Decode::asObject(Decode::field($data, 'total'))),
             tax: Money::fromArray(Decode::asObject(Decode::field($data, 'tax'))),
@@ -102,7 +99,6 @@ final readonly class LedgerInvoice
         $fields['raisedAt'] = Decode::moment($this->raisedAt);
         $fields['dueOn'] = $this->dueOn;
         $fields['overdue'] = $this->overdue;
-        $fields['blocksRegistrations'] = $this->blocksRegistrations;
         $fields['lines'] = array_map(static fn (LedgerInvoiceLine $item): array => $item->toArray(), $this->lines);
         $fields['total'] = $this->total->toArray();
         $fields['tax'] = $this->tax->toArray();

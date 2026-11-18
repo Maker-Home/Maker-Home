@@ -29,7 +29,7 @@ use App\Support\Refusal;
  * PAY-19, PRM-3). Three admins who each hold one starting role only, the Membership role's, the Events
  * role's and the treasurer's, are each tried at charging a membership's invoice, a class's, one of both and
  * a general fee's, each raised by the system at its own price, and at raising a general fee, a materials
- * fee, a fee for not coming and an invoice of a general fee and a materials fee. Each role charges its own
+ * fee and an invoice of a general fee and a materials fee. Each role charges its own
  * matter and is refused the other's with the permission named; a general fee belongs to no matter, so it
  * is the treasurer's. Only the treasurer raises, and the Membership and Events roles are refused every raise
  * with the permission named, before the payer is looked up. Nothing refused is charged or raised. A holder
@@ -79,19 +79,19 @@ final class ChargeMattersTest extends PaymentsTestCase
 
     public function test_the_membership_role_raises_no_line_by_hand(): void
     {
-        $this->assertRaises($this->admin(StartingRoles::MEMBERSHIP), ['fee' => self::RAISE, 'materialsFee' => self::RAISE, 'noShowFee' => self::RAISE, 'both' => self::RAISE]);
+        $this->assertRaises($this->admin(StartingRoles::MEMBERSHIP), ['fee' => self::RAISE, 'materialsFee' => self::RAISE, 'both' => self::RAISE]);
     }
 
     public function test_the_events_role_raises_no_line_by_hand(): void
     {
-        $this->assertRaises($this->admin(StartingRoles::EVENTS), ['fee' => self::RAISE, 'materialsFee' => self::RAISE, 'noShowFee' => self::RAISE, 'both' => self::RAISE]);
+        $this->assertRaises($this->admin(StartingRoles::EVENTS), ['fee' => self::RAISE, 'materialsFee' => self::RAISE, 'both' => self::RAISE]);
     }
 
     public function test_the_treasurer_and_system_admin_raise_every_line_and_a_holder_of_both_other_roles_none(): void
     {
-        $every = ['fee' => null, 'materialsFee' => null, 'noShowFee' => null, 'both' => null];
+        $every = ['fee' => null, 'materialsFee' => null, 'both' => null];
         $this->assertRaises($this->admin('Treasurer'), $every);
-        $this->assertRaises($this->admin(StartingRoles::MEMBERSHIP, StartingRoles::EVENTS), ['fee' => self::RAISE, 'materialsFee' => self::RAISE, 'noShowFee' => self::RAISE, 'both' => self::RAISE]);
+        $this->assertRaises($this->admin(StartingRoles::MEMBERSHIP, StartingRoles::EVENTS), ['fee' => self::RAISE, 'materialsFee' => self::RAISE, 'both' => self::RAISE]);
         $this->assertRaises($this->admin(StartingRoles::MEMBERSHIP, StartingRoles::EVENTS, 'Treasurer'), $every);
         $this->assertRaises($this->admin(StartingRoles::SYSTEM_ADMIN), $every);
     }
@@ -193,15 +193,15 @@ final class ChargeMattersTest extends PaymentsTestCase
     }
 
     /**
-     * Try one admin at raising a general fee, a materials fee, a fee for not coming and an invoice of a
+     * Try one admin at raising a general fee, a materials fee and an invoice of a
      * general fee and a materials fee, each to a payer of its own.
      *
      * @param  array<string, string>  $as  The admin's headers.
-     * @param  array{fee: ?string, materialsFee: ?string, noShowFee: ?string, both: ?string}  $refused  For each, the permission it is refused for; null where it is raised.
+     * @param  array{fee: ?string, materialsFee: ?string, both: ?string}  $refused  For each, the permission it is refused for; null where it is raised.
      */
     private function assertRaises(array $as, array $refused): void
     {
-        $sorts = ['fee' => ['fee'], 'materialsFee' => ['materialsFee'], 'noShowFee' => ['noShowFee'], 'both' => ['fee', 'materialsFee']];
+        $sorts = ['fee' => ['fee'], 'materialsFee' => ['materialsFee'], 'both' => ['fee', 'materialsFee']];
         foreach ($sorts as $sort => $types) {
             $payer = $this->people->person();
             $lines = array_map(fn (string $type): array => ['type' => $type, 'words' => 'A line', 'amount' => ['amount' => 1200, 'currency' => self::CURRENCY]], $types);

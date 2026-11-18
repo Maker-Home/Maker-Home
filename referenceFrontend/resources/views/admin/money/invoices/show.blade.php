@@ -77,10 +77,7 @@
                     <dt>Total</dt><dd data-testid="total">{{ MoneyWords::money($invoice->total) }}</dd>
                     <dt>Of which tax</dt><dd>{{ MoneyWords::money($invoice->tax) }}</dd>
                     <dt>Paid</dt><dd data-testid="paid">{{ MoneyWords::money($invoice->paid) }}</dd>
-                    <dt>Owed</dt><dd @class(['mb-0' => ! $invoice->blocksRegistrations]) data-testid="owed">{{ MoneyWords::money($invoice->owed) }}</dd>
-                    @if ($invoice->blocksRegistrations)
-                        <dt>Registrations</dt><dd class="mb-0" data-testid="blocks">Blocked until it is paid</dd>
-                    @endif
+                    <dt>Owed</dt><dd class="mb-0" data-testid="owed">{{ MoneyWords::money($invoice->owed) }}</dd>
                 </dl>
             </x-card>
         </x-slot:side>

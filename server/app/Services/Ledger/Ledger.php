@@ -1129,7 +1129,6 @@ final readonly class Ledger
             'currency' => $this->reader->currency(),
             'raised_at' => $invoice->raisedAt ?? $this->clock->now(),
             'due_on' => $invoice->dueOn,
-            'blocks_registrations' => $invoice->blocksRegistrations,
             'raised_by_person_id' => $invoice->raisedBy?->id,
             'brought_by_import' => $silent,
         ]);

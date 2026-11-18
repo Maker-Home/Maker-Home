@@ -8,8 +8,8 @@ namespace Database\Fixtures\Samples;
  * Which class each person of the sample set took, and which they missed, chosen from the events the
  * load plans that are over by the real now and neither canceled nor a draft: a person with no membership
  * takes a class open to everyone that charges a nonmember, a member a class that charges a member, each
- * after they joined; a young person takes their guardian's class; a member charged for not coming missed
- * free classes for members, one for each fee. Nothing is written.
+ * after they joined; a young person takes their guardian's class; a member who missed classes missed free
+ * classes for members, as many as the roster gives them. Nothing is written.
  */
 final readonly class SampleClasses
 {

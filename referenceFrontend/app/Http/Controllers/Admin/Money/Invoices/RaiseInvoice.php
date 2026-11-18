@@ -46,7 +46,7 @@ final readonly class RaiseInvoice
      * Send it.
      *
      * @param  Request  $request  The form, with `lines` (each its `type`, `words` and `amount`), `reason`,
-     *                            `dueOn`, `blocksRegistrations`, the currency and the idempotency key.
+     *                            `dueOn`, the currency and the idempotency key.
      * @param  string  $personId  The person who pays it, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
@@ -94,7 +94,6 @@ final readonly class RaiseInvoice
             $lines,
             FormInput::text($request, 'reason'),
             $day ?? Omitted::Field,
-            FormInput::ticked($request, 'blocksRegistrations') ? true : Omitted::Field,
         ), MoneyForms::key($request));
         if ($raised instanceof Refusal) {
             return $this->outcome->refused($request, $raised, 'raiseInvoice', ShowRaiseInvoice::FORM, $backTo, []);
