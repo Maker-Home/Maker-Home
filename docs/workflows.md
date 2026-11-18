@@ -182,7 +182,7 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 ### W-3 Orientation, the access card and first entry
 **Who:** a new member and the orientation instructor. **Starts when:** the orientation class begins.
 1. The instructor checks the member in from the teacher card (W-95).
-2. The member shows their ID, and proof of a local address if the ID does not show it. On the member's row of the roster the instructor opens the ID check step, checks the document itself against the person, and records the check with the type of document. The system records who checked it and when. No image of the document is taken.
+2. The member shows their ID, and proof of a local address if the ID does not show it. On the member's row of the roster the instructor opens the ID check step, checks the document itself against the person, and records the check with the type of document. The system records who checked it and when. No image of the document is taken. The check is also where the member's legal name is accepted, and from then on only an admin changes it (MEM-13).
 3. At the same step the instructor takes the member's orientation photo. It is asked for and not required.
 4. After the session the instructor marks the member as completed. The orientation certification requires an ID check (CERT-15), so this is refused for a member whose check is not on record. The member now holds the "Orientation" certification.
 5. The instructor scans a blank access card to bind it to the member. The member is told on every channel they have that a card was bound.
@@ -192,13 +192,13 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 
 **Ends with:** a member with access: a card, a badge and a first entry on the record.
 **Goes wrong:** the member's ID was checked before, as for a person who rejoins (the step shows it as done, and nothing is asked again); the instructor marks a member as completed with no ID check on record (refused, and the roster says the ID check is needed); the card is already bound to someone (refused, ACC-18); the member is a child on a plan who has not set up their own way to sign in (no card is bound: they come in with their parent, by the parent's card, until they have, ACC-18); the member already has a card (the new one is bound beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
-The ID check step on the roster, the refusal without it and the photo at that step are not built yet (CERT-15). The orientation given as a video is W-128.
+The ID check step on the roster, the refusal without it and the photo at that step are built (CERT-15). Accepting and locking the legal name at the check is not built (MEM-13), and neither is the one place that onboarding is done from after the tour of the space (MEM-22). The orientation given as a video is W-128.
 
-**Needs:** MEM-5, MEM-6, MEM-13, MEM-18, CERT-3, CERT-15, ACC-6, ACC-18, PRM-3, NTF-9, EVT-9, EVT-10, QUE-3.
+**Needs:** MEM-5, MEM-6, MEM-13, MEM-18, MEM-22, CERT-3, CERT-15, ACC-6, ACC-18, PRM-3, NTF-9, EVT-9, EVT-10, QUE-3.
 
 ### W-4 Adding a person to a Family plan
 **Who:** the payer and the person being added. **Starts when:** the payer adds them in the portal.
-1. The payer's own membership has started already, when it was paid. The payer enters the person's first name, last name, that person's own email address and their age group. Two people cannot sign in with one address. The plan's limit on people is checked.
+1. The payer's own membership has started already, when it was paid. The payer enters the person's name, that person's own email address and their age group. As built, the form asks a first name and a last name apart (MEM-2, MEM-13). Two people cannot sign in with one address. The plan's limit on people is checked.
 2. A child is on the plan as soon as the payer adds them. Another adult is sent an invitation, and is on the plan once they accept. A person is held to what they were added or invited as.
 3. Either way the person gets a link. It leads to the sign-in pages, where they set up their own sign-in (W-107), so that a child too can have the badge on their own phone.
 4. Signed in, they sign their own agreements.
@@ -491,12 +491,14 @@ Where the move stands is worked out from the saved method and the subscription's
 
 ### W-18 Publishing a new waiver version
 **Who:** a board member. **Starts when:** the waiver text changes.
-1. They enter the new text as a new version. The screen asks whether signatures on this agreement expire with time. It starts from what the agreement says now, so "no" is already chosen for an agreement that never expires.
+1. They enter the new text as a new version: formatted text or a PDF, and plain text as built (AGR-1). The screen asks whether signatures on this agreement expire with time. It starts from what the agreement says now, so "no" is already chosen for an agreement that never expires.
 2. They confirm. From then on, anyone signing signs the new version.
 3. Everyone who signed an earlier version stays current. Nobody is asked to sign again because the wording changed, and no reader refuses anyone over it.
 4. The record still shows which version each person signed.
 
 Where an agreement is set to hold a membership's standing until it is signed, a hold that is switched on today reaches only what begins tomorrow or later. So switching one on sends nobody who has already joined back to pending (AGR-3).
+
+Where the board member asks everyone to sign again, by a day, a person who has not signed the new version by then is no longer current (AGR-3). A member among them stays in good standing, and is refused by each thing that asks for the agreement, at a class's check-in, a door or a tool, until they sign (AGR-4). Asking everyone to sign again is not built.
 
 This is built on the admin screens: Agreements lists each agreement, and adds one, changes one, publishes a new version and shows any version whole. Where the answer about expiry changes with a new version, the version is published first and the agreement is changed after it (`design.md` AGR-1).
 
@@ -783,7 +785,7 @@ Not built: earning a certification from an online course is Next (CERT-14). What
 4. Say who it is for, everyone or members, and how a person comes: they register here, they need no registration, or they sign up elsewhere. An event that needs no registration is a drop-in, and it is free. Elsewhere is for an event that the hackerspace lists and does not run, and its description says how to sign up.
 5. Where people register here, set the cancellation deadline and when registration closes. For a general event, set a member's price, a nonmember's price and any materials fee, and the number of seats as well: a class takes those from its course (step 1). Nothing is free by default: a zero is typed. An event for members has no nonmember's price. The seats count the people who attend, and an instructor never takes one.
 6. To repeat the event, choose a pattern: every one to eight weeks, each month on the same numbered weekday, or each month on the last such weekday. One act makes the repeats, 52 at most, and each is an event of its own. A night that runs every week with no end is made a year at a time, and what an admin reads of an event says the day its run ends.
-7. Name the instructor, or instructors. Each must be approved to teach the course. From now on they can edit the text about this class (W-94), see its roster and check people in (W-95).
+7. Name the instructor, or instructors. Each must be certified to teach the course (CERT-11). From now on they can edit the text about this class (W-94), see its roster and check people in (W-95).
 8. Set how people get in: the instructor opens the room and tools (W-92), a pass with the registration (W-93), or both. For a pass, choose which doors and tools it opens, how long before the start and after the end it works, and for each tool whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has badged in at the building, unless the class is set otherwise.
 9. The system warns of a save that would clash with another event in the same area, a draft's as much as a published event's, and names that event and its time. The person scheduling may go on, and the event is then saved as it is. Two events clash only where they name the same area. Two meetings that only touch do not clash, and one clash among the repeats is warned of for them all. It warns if an instructor is already teaching then.
 10. Choose where it is posted: the Meetup group, the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this type of event. By default only free public events go to Meetup. A run of repeats may be prepared as one listing.
@@ -808,22 +810,25 @@ A member with no saved card, or who wants to use another, pays for the seat as a
 
 ### W-41 A nonmember registers and pays
 1. The nonmember opens the event on the public calendar. Its page shows both prices, the member's and the nonmember's, and says which they would pay today. They choose Register.
-2. They give a name and their email address, which they type twice: the two must match, and nothing more is asked about the address before paying (EVT-4). Where the event asks the waiver and they have not signed it, they are offered to sign it then, on its own page, or later. Where the event asks the waiver they also give an emergency contact. A registration is one named person. A parent registers a child with themselves or alone: each child is named, takes a seat, and is signed for by the parent, who is put on record as the child's guardian. Where the event allows guests, they also say how many they bring, and each guest takes a seat.
-3. A seat is held while they pay in the payment company's fields: for ten minutes, as the setting starts, and for as long as a payment is still going through. Nothing of them is on record until the payment succeeds. Where nothing is owed, the registration is completed with no payment. The panel says that the seat is held and until when, lists each waiver with whom it is for, and offers to let the seat go. They pay at the checkout page and come back to the event, registered (W-122).
-4. They get a confirmation that carries three separate things: a link that manages the registration, a button that proves their email address, and a QR code. No account was needed to register, and registering has put them on record as a nonmember.
-5. They press the button, and then the one on the page it opens, since opening a link never acts by itself. Their address is now proven, and only then can the registration join a record they already have. Where no record signs in with that address, it becomes their sign-in address. Where one does, their new record is joined to it, and that record takes what they typed: a date of birth and an emergency contact where it had none, the children, and the signature on the waiver. The page names nobody, and says the same sentence either way. From now on they sign in with a link sent to that address, with no password, and see their registrations and the waiver they signed.
-6. The code checks them in on the day and, where the class is set to, is their pass through the door (W-93). They show it on their phone or printed on paper, and the confirmation is laid out so that it prints clearly. It can do nothing else: it is a different value from the link that manages the registration.
+2. They give a name and their email address, which they type twice: the two must match, and no tick asks whether the address is right (EVT-4). Where the event asks the waiver and they have not signed it, they are offered to sign it then, on its own page, or later. No emergency contact is asked. A registration is one named person. A parent registers a child with themselves or alone: each child is named, takes a seat, and is signed for by the parent, who is put on record as the child's guardian. Where the event allows guests, they also say how many they bring, and each guest takes a seat.
+3. They send the form. The page shows no result: it tells them, as it tells everyone, to check their email. They finish the registration from that email, the payment included (EVT-4).
+4. A seat is held while they pay in the payment company's fields: for ten minutes, as the setting starts, and for as long as a payment is still going through. Nothing of them is on record until the payment succeeds. Where nothing is owed, the registration is completed with no payment. The panel says that the seat is held and until when, lists each waiver with whom it is for, and offers to let the seat go. They pay at the checkout page and come back to the event, registered (W-122).
+5. They get a confirmation that carries three separate things: a link that manages the registration, a button that proves their email address, and a QR code. No account was needed to register, and registering has put them on record as a nonmember.
+6. They press the button, and then the one on the page it opens, since opening a link never acts by itself. Their address is now proven, and only then can the registration join a record they already have. Where no record signs in with that address, it becomes their sign-in address. Where one does, their new record is joined to it, and that record takes what they typed: a date of birth and an emergency contact where it had none, the children, and the signature on the waiver. The page names nobody, and says the same sentence either way. From now on they sign in with a link sent to that address, with no password, and see their registrations and the waiver they signed.
+7. The code checks them in on the day and, where the class is set to, is their pass through the door (W-93). They show it on their phone or printed on paper, and the confirmation is laid out so that it prints clearly. It can do nothing else: it is a different value from the link that manages the registration.
 
-**Goes wrong:** checkout is abandoned (the seat is released when the hold ends); a script is hammering the form (limits, then a challenge; W-69); they never press the button (the code still checks them in, and as a pass it opens no door; the other way in is W-92); a mail scanner opens the links before they do (nothing is used up: a link that works once is spent by the act and never by an opening, SEC-32); the class is for members (a visitor sees it on the calendar by its title, day and time, marked as for members, and cannot register, EVT-2); their address is already on file (the registration goes through all the same, nothing of that record is shown, and it joins the record once they press the button, EVT-4); two people want the last seat (one holds it, and the other is told that the event is full before anything is made); the event is canceled while the payment is going through (the registration is made and canceled, and everything is given back); one address asks for more free seats at an event than the setting allows in a day (refused past four, as the setting starts); they mistype their email address (the form refuses two entries that differ; where the same slip is typed twice, the confirmation goes to whoever reads that mailbox, and its link shows the name of the person registered and cancels the registration, EVT-4).
+**Goes wrong:** checkout is abandoned (the seat is released when the hold ends); a script is hammering the form (limits, then a challenge; W-69); they never press the button (the code still checks them in, and as a pass it opens no door; the other way in is W-92); a mail scanner opens the links before they do (nothing is used up: a link that works once is spent by the act and never by an opening, SEC-32); the class is for members (a visitor sees it on the calendar by its title, day and time, marked as for members, and cannot register, EVT-2); their address is already on file (the registration goes through all the same, nothing of that record is shown, and it joins the record once they press the button, EVT-4); their address is that of a person blocked for no-shows (the page says what it says to everyone, and the email says that they cannot register for classes and until when, EVT-21); two people want the last seat (one holds it, and the other is told that the event is full before anything is made); the event is canceled while the payment is going through (the registration is made and canceled, and everything is given back); one address asks for more free seats at an event than the setting allows in a day (refused past four, as the setting starts); they mistype their email address (the form refuses two entries that differ; where the same slip is typed twice, the confirmation goes to whoever reads that mailbox, and its link shows the name of the person registered and cancels the registration, EVT-4).
 
-Steps 1 to 5 are built, as a purchase, on the server and on the reference frontend: the nonmember's side of the event's panel, and the two pages that the confirmation's links open (`design.md` EVT-4, EVT-6, R624). Their browser tests are written and not run. An independent review has read them, and no real payment is taken until what it found is closed and read again (`threatReview.md` section 22). Guests are built. Not built yet: the address typed twice in step 2, where the form as built asks it once, and the code of step 6.
+Steps 1, 2 and 4 to 6 are built, as a purchase, on the server and on the reference frontend: the nonmember's side of the event's panel, and the two pages that the confirmation's links open (`design.md` EVT-4, EVT-6, R624). Their browser tests are written and not run. An independent review has read them, and no real payment is taken until what it found is closed and read again (`threatReview.md` section 22). Guests are built. Not built yet: step 3, the step by email, where the form as built goes straight on to step 4; and the code of step 7.
 
-**Needs:** EVT-2, EVT-4, EVT-5, EVT-6, EVT-33, EVT-34, AGR-4, AGR-5, PAY-1, PAY-2, SEC-12 to SEC-16, SEC-32, SEC-36.
+**Needs:** EVT-2, EVT-4, EVT-5, EVT-6, EVT-21, EVT-33, EVT-34, AGR-4, AGR-5, PAY-1, PAY-2, SEC-12 to SEC-16, SEC-32, SEC-36.
 
 ### W-42 Refused for a missing requirement
 1. The event's page says beforehand what the event asks, in the server's words: that it is for members, an age, the waiver.
 2. Registration is refused, and the page says exactly why: a certification not held or expired, members only, a block for no-shows, an age limit.
 3. Each reason has its way forward: the class that grants the certification, the join page, the day the block ends.
+
+A person who registers without signing in is told nothing of a block on the page: the email says it (W-41).
 
 The check is built for who the event is for, for age and for the certifications a course requires. A certification on its way counts as held (W-125). A block for no-shows is not checked yet (EVT-12).
 
@@ -848,15 +853,15 @@ Built.
 **Who:** an instructor of the class, and a person who is not on its roster, member or not. **Starts when:** a person arrives whom the class would not take by itself: it is full, registration has closed, it has started, or they lack something it asks for. The instructor decides to let them in.
 1. On the teacher card the instructor presses Add a walk-in. A scan of the badge of a member who is not registered offers the same.
 2. The card shows an event walk-in code, with a few short lines beside it that say what to do. It is good for one seat and for ten minutes.
-3. The person scans the code with their own phone. A member signs in. A person who is not a member gives their name and email address.
-4. They sign the waiver, where the class asks one and they are not current in it, and they pay: a member with their saved payment method or another, anyone else as a visitor pays. Where the class costs them nothing, there is nothing to pay.
+3. The person scans the code with their own phone. A member signs in. A person who is not signed in gives their name and email address, is told to check their email and finishes from it, as for any registration made without signing in (W-41).
+4. They sign the waiver, where the class asks one and they are not current in it, and they pay: a person who is signed in at once, a member with their saved payment method or another, and anyone else from the email. Where the class costs them nothing, there is nothing to pay.
 5. Their name comes onto the roster, and the card no longer says that a person is paying.
 6. The instructor checks them in as anyone is: a tap on the name, or a scan of their badge or their pass (W-95).
 
 **Ends with:** a registration like any other, paid, and a person checked in. The instructor typed nothing and looked nobody up.
-**Goes wrong:** the person does not pay (the code runs out, they are not on the roster and cannot be checked in, and nothing is owed); the payment is refused (they try another method, as at any checkout); another person scans the code first (that person has the seat, the instructor sees whose name came onto the roster, and presses again for a second code); the person has no phone, or no way to pay online (they are not let in this way: an instructor takes no money); the person is under 18 and what a guardian must do is not done, or the person is suspended (refused, as any registration is); attendance is already handed in (no code is given).
+**Goes wrong:** the person does not pay (the code runs out, they are not on the roster and cannot be checked in, and nothing is owed); the payment is refused (they try another method, as at any checkout); another person scans the code first (that person has the seat, the instructor sees whose name came onto the roster, and presses again for a second code); the person has no phone, or no way to pay online (they are not let in this way: an instructor takes no money); the person is under 18 and what a guardian must do is not done, or the person is suspended (refused, as any registration is); the person is blocked for no-shows (a code does not lift a block, EVT-21); attendance is already handed in (no code is given).
 
-Not built.
+Built, on the server, on the teacher card and on the pages the code opens, but for the step by email: as built, a person who is not signed in registers and pays on those pages (EVT-40).
 
 **Needs:** EVT-40, EVT-11, EVT-9, POR-12, EVT-3, EVT-4, EVT-12, AGR-6, AGE-8.
 
@@ -952,10 +957,11 @@ The teacher card, with its roster and marks, is W-95.
 ### W-46 After class: completion and attendance
 1. An instructor of the class marks who completed it and hands in attendance from the teacher card.
 2. If attendance is not handed in by the deadline, the instructor is reminded, and then it appears in the "Attendance due" queue.
+3. Where it is still not handed in three days after the class's last meeting ends, a setting, the roster closes to its instructors and their reminders stop. The Teaching page still lists the class and says that it closed, and an admin who manages events takes and hands in the attendance (EVT-11).
 
 The marks, the Hand in button and what handing in grants are W-95.
 
-**Needs:** EVT-10, EVT-24, CERT-3, QUE-3.
+**Needs:** EVT-10, EVT-11, EVT-24, CERT-3, QUE-3.
 
 ### W-95 An instructor runs a class from their phone
 **Who:** an instructor of the class. **Starts when:** they arrive to teach and open the teacher card on their phone, from Teaching in the member's menu or from the class on their portal home.
@@ -969,7 +975,7 @@ The marks, the Hand in button and what handing in grants are W-95.
 The other ways to check in, and people not on the roster, are W-45. Attendance that is not handed in is W-46.
 
 **Ends with:** a class on record with who came, who passed, and when its instructor started and stopped. Everything the pay and the no-show rules need follows from it (W-96, W-47).
-**Goes wrong:** the instructor of a class paid by the hour forgets Start, or hands in long after the class (the scheduled time stands, marked as not recorded, and the treasurer's report lists it); a second instructor is teaching too (each has their own Start on their own phone, and either can mark the roster); the internet is down (the card works on the building's network); a code is scanned for a person who is already checked in (the card says so, with the time, and changes nothing, which is how a copy of a pass shown by a second person is seen); the pass is for another class or another day (the card says which, and checks nobody in); the registration was canceled or refunded (the card says so); a member who is not registered shows their badge (the card says so, and offers to add them as an event walk-in, W-127); the code cannot be read or is not known, or the badge has run out (the card says which).
+**Goes wrong:** the instructor opens the card long before the class, or on the wrong day (a check-in or Start class earlier than the setting allows shows the class's time and asks them to confirm, once for that class, or is refused where the hackerspace set that, EVT-9); the instructor of a class paid by the hour forgets Start, or hands in long after the class (the scheduled time stands, marked as not recorded, and the treasurer's report lists it); a second instructor is teaching too (each has their own Start on their own phone, and either can mark the roster); the internet is down (the card works on the building's network); a code is scanned for a person who is already checked in (the card says so, with the time, and changes nothing, which is how a copy of a pass shown by a second person is seen); the pass is for another class or another day (the card says which, and checks nobody in); the registration was canceled or refunded (the card says so); a member who is not registered shows their badge (the card says so, and offers to add them as an event walk-in, W-127); the code cannot be read or is not known, or the badge has run out (the card says which).
 **Needs:** POR-12, INS-1, INS-2, EVT-9, EVT-10, EVT-24, EVT-33, EVT-35, CERT-3, AGR-6, SLK-12.
 
 ### W-96 What an instructor earned is worked out
@@ -992,8 +998,8 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 5. They record each payment against the lines it covers: how it was paid and its reference. Those lines now show as paid, to the treasurer and to the instructor.
 
 **Ends with:** every earning either waiting, approved or paid, and a report that matches what left the bank.
-**Goes wrong:** a class has no start and stop recorded for an hourly arrangement (it is on the "to look at" report, and the treasurer can correct the times with a reason); a payment was recorded against the wrong lines (it is corrected by a new entry, never by editing).
-**Needs:** INS-5, INS-6, INS-8, QUE-3, AUD-1.
+**Goes wrong:** a class has no start and stop recorded for an hourly arrangement (it is on the "to look at" report, and the treasurer can correct the times with a reason); the recorded times run far outside the class's schedule (nothing bounds them: this review is the check, INS-2); a payment was recorded against the wrong lines (it is corrected by a new entry, never by editing).
+**Needs:** INS-2, INS-5, INS-6, INS-8, QUE-3, AUD-1.
 
 ### W-98 An instructor checks what they taught and were paid
 1. The instructor opens their statement in the portal: each class they taught, its times, what it earned, and whether that is waiting, approved or paid.
@@ -1005,11 +1011,12 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 ### W-47 A no-show
 1. Attendance is in (W-95). A person who neither canceled in time nor was checked in is a no-show.
 2. The system works out which repeat this is for that person and prepares the consequence from the policy: a warning to acknowledge for the first, or a block from registering for a set time for a repeat.
-3. A board member confirms it in the "No-shows to confirm" queue, or it counts at once, as the hackerspace chooses.
-4. The person is told, with the appeal link (W-48). A warning is theirs to acknowledge. While a block holds they cannot register, and a refusal says the day it ends (W-42).
+3. The no-show counts at once, and a warning follows it. A block waits in the "No-shows to confirm" queue for an admin with the permission, who sees the person's history of no-shows and approves the block or lets it go.
+4. The person is told, with the appeal link (W-48). A warning is theirs to acknowledge. While a block holds they cannot register: signed in, the refusal says the day it ends (W-42), and not signed in, the email says so (W-41).
+5. An admin does not register a person while their block holds: they end the block early, with a reason, and then register them.
 
-**Ends with:** a warning acknowledged, or a block that ends on its day. No fee is raised and nothing is owed.
-**Needs:** EVT-21, EVT-12, QUE-3. **Open:** question 26.
+**Ends with:** a warning acknowledged, or a block that ends on its day or that an admin ended early. No fee is raised and nothing is owed. Not built.
+**Needs:** EVT-21, EVT-12, EVT-4, QUE-3.
 
 ### W-48 Appealing a no-show
 1. The person opens the appeal link within the window and gives their reason.
@@ -1030,16 +1037,18 @@ Each event of a run of repeats is moved or canceled by itself. A week that is sk
 **Needs:** EVT-1, EVT-7, EVT-8, EVT-11, EVT-13, EVT-14, EVT-15, EVT-25, EVT-26, EVT-38.
 
 ### W-50 Asking for a class
-1. A person opens a course that has nothing scheduled and chooses "I'm interested!", with the days and times that suit them. Or they suggest a class that does not exist.
+1. On the portal's Classes page, which lists the courses with a class scheduled first (POR-8), a person opens a course that has nothing scheduled and chooses "I'm interested!", with the days and times that suit them. Or they suggest a class that does not exist.
 2. The request counts on the demand board. Past a threshold the events role and the instructors channel are told.
-3. When the class is scheduled, everyone who asked hears first.
+3. If a class is scheduled, everyone who asked is told first.
 
-**Needs:** EVT-17, EVT-20, SLK-5. **Open:** question 25.
+Steps 1 and 3 are built, on the server and in the portal (EVT-17).
+
+**Needs:** EVT-17, EVT-20, POR-8, SLK-5. **Open:** question 25.
 
 ### W-51 A class needs a teacher
 **Starts when:** a course has demand and no instructor, or a scheduled class loses its instructor.
 1. It is marked as needing a teacher and appears on the board with the demand behind it.
-2. Everyone who holds the course's instructor certification is told, and a post goes to the instructors channel.
+2. The course's active instructors are told, and a post goes to the instructors channel. As built, everyone certified to teach the course is told (EVT-18).
 3. An instructor offers, with dates, from the portal. The link on the Slack post opens the same page and carries no authority: they sign in there and offer as themselves.
 4. The events role confirms. The class is created, or the instructor is assigned to the existing one.
 5. If a scheduled class still has no teacher close to its start, the events role is prompted to cancel it (W-49).
@@ -1257,10 +1266,10 @@ An app that other people use is W-100.
 2. Another member, signed in and in good standing, searches by name, skill or certification and finds them. A search matches only what an entry shows.
 3. The entry shows only while they are in good standing or in grace. When the membership ends, the listing disappears.
 
-The directory is built, on the server and in the portal. Not built yet: taking the email address out of an entry, and an entry's pronouns and completed courses (DIR-1).
+The directory's pages are out of the reference frontend for now, and the directory is to come back in a different form, which is not decided (`design.md` section 7.3, question 101). The steps above are the directory as the server holds it. As built, the portal's pages are still there, to be taken out. Not built yet: pronouns as a part of every entry, and completed courses, which wait for completion to be recorded (DIR-1).
 
 **Goes wrong:** the member is under 18, or has no date of birth on record (they are not in the directory at all, and their own listing says why, DIR-1).
-**Needs:** DIR-1 to DIR-4, POR-14. **Open:** question 37.
+**Needs:** DIR-1 to DIR-4, POR-14. **Open:** questions 37 and 101.
 
 ### W-82 Publishing a members-only page
 1. Admins write the page, attach any files, and choose its audience. The text takes a few plain marks, for a heading, a list, emphasis, a link, and a file or a picture of the page. Everything else is shown as typed.
