@@ -3,7 +3,7 @@
 /*
  * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11): the list of the classes a
  * person teaches, a class's roster at one meeting, the photo of a person on it, each mark of the roster
- * with its Undo, the form that names the certifications a person earned, and Submit attendance. Each mark comes back to the roster at the meeting it was made at.
+ * with its Undo, the form that names the certifications a person earned, a code scanned, and Submit attendance. Each mark comes back to the roster at the meeting it was made at.
  * Schedule a class is its form and the press that sends it, which lands on the new class's roster.
  * Ask to move and Ask to cancel are each a form, which one press sends, and Withdraw takes back a request
  * still waiting; each lands on the class's roster.
@@ -21,6 +21,7 @@ use App\Http\Controllers\Portal\Teaching\MarkCompleted;
 use App\Http\Controllers\Portal\Teaching\MarkNoShow;
 use App\Http\Controllers\Portal\Teaching\RemoveCheckIn;
 use App\Http\Controllers\Portal\Teaching\RequestChange;
+use App\Http\Controllers\Portal\Teaching\ScanCode;
 use App\Http\Controllers\Portal\Teaching\ScheduleClass;
 use App\Http\Controllers\Portal\Teaching\ShowAskToCancel;
 use App\Http\Controllers\Portal\Teaching\ShowAskToMove;
@@ -56,6 +57,7 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::get($person.'/completion', ShowMarkCompleted::class)->where($registration)->name('.completion.show');
     Route::put($person.'/completion', MarkCompleted::class)->where($registration)->name('.completion');
     Route::delete($person.'/completion', ClearCompleted::class)->where($registration)->name('.completion.clear');
+    Route::post('/{eventId}/meetings/{meetingId}/scan', ScanCode::class)->where($meeting)->name('.scan');
     Route::post('/{eventId}/meetings/{meetingId}/attendanceSubmission', SubmitAttendance::class)->where($meeting)->name('.submit');
     Route::get('/{eventId}/changeRequests/move', ShowAskToMove::class)->where($event)->name('.changeRequests.move');
     Route::get('/{eventId}/changeRequests/cancel', ShowAskToCancel::class)->where($event)->name('.changeRequests.cancel');

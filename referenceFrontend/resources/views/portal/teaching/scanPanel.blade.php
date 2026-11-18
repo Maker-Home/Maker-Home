@@ -1,0 +1,26 @@
+{{--
+    The scan panel of a roster (docs/design.md POR-12, EVT-9), for the teaching card and the kit's live
+    sample: <x-scan-panel> with the camera's picture in its view, the one form a code read is sent by,
+    and two lines public/assets/portal/scan.js shows in the panel's answer line where no page answers.
+    It is drawn hidden: the script shows it where the browser can open a camera, so with script off or
+    with no camera there is no button that does nothing. The form carries the forgery field and the code
+    alone, empty until the script puts a code in and sends it; the frontend makes the idempotency key.
+    The script finds the panel and the form by their ids, and loads the decoder from the address the
+    panel names where the browser has no reader of its own.
+
+    $scan is the panel: `action`, where the form sends a code, and `answer` and `tone`, the answer to the
+    last scan where there was one.
+--}}
+@use('App\Enums\ScanTone')
+@use('App\Services\Events\RosterActions')
+<div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" hidden>
+    <x-scan-panel id="scan" testid="scanPanel" :answer="$scan['answer']" :tone="$scan['tone']">
+        <video playsinline muted data-mh-scan-video></video>
+    </x-scan-panel>
+    <form method="post" action="{{ $scan['action'] }}" id="scanForm" hidden>
+        @csrf
+        <input type="hidden" name="{{ RosterActions::CREDENTIAL }}" value="">
+    </form>
+    <template id="scanLost"><x-icon :name="ScanTone::Warning->icon()" /> <span class="mh-scan__word visually-hidden">{{ ScanTone::Warning->word() }}:</span> {{ RosterActions::MAY_HAVE_GONE_THROUGH }}</template>
+    <template id="scanNoCamera"><x-icon :name="ScanTone::Warning->icon()" /> <span class="mh-scan__word visually-hidden">{{ ScanTone::Warning->word() }}:</span> The camera could not be opened. Check in by name below.</template>
+</div>

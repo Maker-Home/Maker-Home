@@ -8,8 +8,15 @@
     keeps nothing and comes back here.
     $arrived is the sample moment of a check-in, $photo a sample photo's address and $photoSize its width
     and height, $components the component page in the member's layout.
+
+    Under the samples, the teaching card's live scan panel (portal.teaching.scanPanel) with its script,
+    public/assets/portal/scan.js: $scan's form sends a code to the kit's own address, which answers as the
+    card does to a code accepted, and the panel shows that answer.
 --}}
 <x-layouts.portal title="Roster parts" width="reading">
+    <x-slot:scripts>
+        <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header title="Roster parts" :back="$components" back-label="Components">
         The scan panel and the roster's row, in each of their states.
     </x-page-header>
@@ -47,6 +54,12 @@
                 </x-scan-panel>
             </div>
         </div>
+    </section>
+
+    <section class="mh-kit-part" aria-labelledby="liveScanTitle" data-testid="liveScan">
+        <h2 class="mh-kit-part__title" id="liveScanTitle">The scan panel, live</h2>
+        <p class="mh-kit-part__line">Any code read is answered as a code accepted. Nothing here is kept.</p>
+        @include('portal.teaching.scanPanel', ['scan' => $scan])
     </section>
 
     <section class="mh-kit-part" aria-labelledby="rosterPartsTitle" data-testid="rosterParts">

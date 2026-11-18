@@ -7,10 +7,17 @@ namespace App\Services\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeEventCheckInRequest;
 use App\ApiClient\CheckInRegistrationRequest;
+use App\ApiClient\EventCheckIn;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\ApiClient\SetRegistrationCompletionRequest;
+use App\Contracts\RandomSource;
+use App\Enums\ScanTone;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
+use App\Services\Admin\OrganizationTime;
+use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\RosterLine;
@@ -24,6 +31,10 @@ use Illuminate\Http\Request;
  * form's name ({@see self::form()}), or with the dialog that confirms it is you where the second factor is
  * needed again ({@see FormOutcome}). Submitting attendance goes to the page given for it, with
  * {@see self::SUBMITTED}.
+ *
+ * A scanned code ({@see self::scan()}) goes back with one line for the scan panel, in one of its three
+ * tones, kept for the next page under {@see self::SCANNED}. The code is a credential: it is passed on in
+ * the call's body and kept nowhere, never flashed back as old input (App\Support\SecretFields).
  */
 final readonly class RosterActions
 {
@@ -45,13 +56,39 @@ final readonly class RosterActions
      */
     public const string CERTIFICATIONS = 'certificationIds';
 
+    /** The form field that carries the code scanned. */
+    public const string CREDENTIAL = 'credential';
+
+    /** The name the scan's form is refused under, and its answer kept for the next page. */
+    public const string SCANNED = 'scan';
+
+    /** What the panel says where the server may have taken a scan and gave no answer. */
+    public const string MAY_HAVE_GONE_THROUGH = 'This may have gone through. Check the roster.';
+
+    /** How many random bytes a scan's idempotency key is made of. */
+    private const int KEY_BYTES = 16;
+
+    /** The refusals after which a scan's outcome is not known. */
+    private const array UNSURE = [RefusalCode::Unavailable, RefusalCode::Unexpected, RefusalCode::IdempotencyKeyInFlight];
+
+    /** The refusals that lead somewhere, as every control of the roster leads: the second factor, a reauthentication, signing in again. */
+    private const array LEADING = [RefusalCode::SecondFactorNeeded, RefusalCode::ReauthenticationNeeded, RefusalCode::SignInNeeded];
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the page, with a refusal or the dialog.
+     * @param  AdminFeedback  $feedback  Where a scan's answer is kept for the next page.
+     * @param  RefusalsForPeople  $refusals  A refusal of a scan as the panel shows it, the developer's message logged.
+     * @param  RandomSource  $random  Where a scan's idempotency key comes from.
+     * @param  OrganizationTime  $organization  The time zone a time is written in.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
+        private AdminFeedback $feedback,
+        private RefusalsForPeople $refusals,
+        private RandomSource $random,
+        private OrganizationTime $organization,
     ) {}
 
     /**
@@ -94,6 +131,51 @@ final readonly class RosterActions
         $answer = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, eventRegistrationId: $registrationId), FormInput::filled($request, IdempotencyKeys::FIELD));
 
         return $this->after($request, $answer, 'checkInRegistration', self::form('checkIn', $registrationId), $backTo);
+    }
+
+    /**
+     * Check a person in at a meeting by the code they showed (`checkInRegistration` with `credential`),
+     * with an idempotency key made for this one scan, since a code scanned is sent once. The answer is
+     * kept for the scan panel under {@see self::SCANNED}: accepted, "{name} is checked in."; a warning
+     * where the waiver waits, where the person was checked in already (at the time the refusal carries,
+     * else in the server's words), or where the server may have taken it and gave no answer; refused, in
+     * the server's words, for any other refusal. A refusal that asks for the second factor, a
+     * reauthentication or a new sign-in goes back as every mark's does ({@see FormOutcome}), and the code,
+     * never kept, is not sent again.
+     *
+     * @param  Request  $request  The form, with the code scanned.
+     * @param  string  $eventId  The event.
+     * @param  string  $meetingId  The meeting.
+     * @param  string  $backTo  The page's address.
+     */
+    public function scan(Request $request, string $eventId, string $meetingId, string $backTo): RedirectResponse
+    {
+        $credential = FormInput::text($request, self::CREDENTIAL);
+        $answer = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, credential: $credential), bin2hex($this->random->bytes(self::KEY_BYTES)));
+        if ($answer instanceof Refusal && in_array(RefusalCode::tryFrom($answer->error->code), self::LEADING, true)) {
+            return $this->outcome->refused($request, $answer, 'checkInRegistration', self::SCANNED, $backTo);
+        }
+        [$words, $tone] = $answer instanceof EventCheckIn ? self::accepted($answer) : $this->refused($answer);
+        $this->feedback->keep(self::SCANNED, ['answer' => $words, 'tone' => $tone->value]);
+
+        return new RedirectResponse($backTo, 303);
+    }
+
+    /**
+     * The scan panel's answer kept for this page: its line and its tone.
+     *
+     * @return ?array{answer: string, tone: ScanTone} Null where no scan was answered.
+     */
+    public function scanned(): ?array
+    {
+        $kept = $this->feedback->kept(self::SCANNED);
+        $answer = $kept['answer'] ?? null;
+        $tone = ScanTone::tryFrom($kept['tone'] ?? '');
+        if ($answer === null || $answer === '' || $tone === null) {
+            return null;
+        }
+
+        return ['answer' => $answer, 'tone' => $tone];
     }
 
     /**
@@ -221,6 +303,45 @@ final readonly class RosterActions
         }
 
         return new RedirectResponse($backTo, 303);
+    }
+
+    /**
+     * The panel's line for a check-in made: accepted, or a warning while the waiver waits.
+     *
+     * @param  EventCheckIn  $checkIn  The check-in.
+     * @return array{string, ScanTone}
+     */
+    private static function accepted(EventCheckIn $checkIn): array
+    {
+        if ($checkIn->checkedInAt === null) {
+            return [$checkIn->person->name.' has arrived. Waiver not signed.', ScanTone::Warning];
+        }
+
+        return [$checkIn->person->name.' is checked in.', ScanTone::Accepted];
+    }
+
+    /**
+     * The panel's line for a scan refused: a warning where the person is checked in already or where the
+     * server may have taken it, and otherwise the server's words, refused.
+     *
+     * @param  Refusal  $refusal  The refusal.
+     * @return array{string, ScanTone}
+     */
+    private function refused(Refusal $refusal): array
+    {
+        $shown = $this->refusals->forPerson($refusal, 'checkInRegistration');
+        $code = $shown->knownCode();
+        if (in_array($code, self::UNSURE, true)) {
+            return [self::MAY_HAVE_GONE_THROUGH, ScanTone::Warning];
+        }
+        if ($code === RefusalCode::AlreadyCheckedIn) {
+            $at = $refusal->error->checkIn?->checkedInAt;
+            $name = $refusal->error->checkIn?->person->name;
+
+            return [$at === null || $name === null ? $shown->message : $name.' was already checked in at '.$at->setTimezone($this->organization->zone())->format('g:i A').'.', ScanTone::Warning];
+        }
+
+        return [$shown->message, ScanTone::Refused];
     }
 
     /**

@@ -8,6 +8,12 @@
     it leads to it. Where the person may no longer take attendance ($editable false) each row draws its
     marks in words and no button.
 
+    Above the roster, where the person may take attendance and the roster was read ($scan), the scan
+    panel (portal.teaching.scanPanel) with the answer to the last scan, and the script that reads a code
+    with the camera and sends it, public/assets/portal/scan.js. From the page a scan comes back to, the
+    script takes the panel's answer line, the class's facts (#cardFacts), the roster (#cardRoster) and
+    the count of Submit attendance (#submitCounts), each by its id.
+
     While a request to move or cancel the class waits for an admin ($pending), a notice above the roster
     says so, with the reason and the day it was asked where they could be read, and Withdraw behind the
     kit's "are you sure". While none waits ($ask), Ask to move and Ask to cancel stand under the roster,
@@ -15,19 +21,26 @@
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.portal :title="$event->title">
+    <x-slot:scripts>
+        @if ($scan !== null)
+            <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
+        @endif
+    </x-slot:scripts>
     <x-page-header :title="$event->title" :back="$back" back-label="Teaching" />
     @include('admin.shared.done')
     @if ($faults->form !== null && $faults->refusal !== null)
-        <div class="mb-3" data-testid="markRefused"><x-refusal :refusal="$faults->refusal" /></div>
+        <div class="mb-3" id="markRefused" data-testid="markRefused"><x-refusal :refusal="$faults->refusal" /></div>
     @endif
 
-    @if ($facts !== [])
-        <x-facts class="mb-3" testid="classFacts">
-            @foreach ($facts as $fact)
-                <x-facts.fact :label="$fact['label']" :value="$fact['value']" />
-            @endforeach
-        </x-facts>
-    @endif
+    <div id="cardFacts">
+        @if ($facts !== [])
+            <x-facts class="mb-3" testid="classFacts">
+                @foreach ($facts as $fact)
+                    <x-facts.fact :label="$fact['label']" :value="$fact['value']" />
+                @endforeach
+            </x-facts>
+        @endif
+    </div>
 
     @if ($meetings !== [])
         <x-chips class="mb-3" label="Meetings" :chips="$meetings" data-testid="meetingChoice" />
@@ -47,22 +60,28 @@
         </div>
     @endif
 
-    @if ($rosterRefused !== null)
-        <div data-testid="rosterRefused"><x-refusal :refusal="$rosterRefused" /></div>
-    @elseif ($rows === [])
-        <x-empty icon="user" testid="nobodyRegistered">No one is registered.</x-empty>
-    @else
-        <x-roster label="Registered">
-            @foreach ($rows as $row)
-                <x-roster.row :name="$row['line']->name" :guests="$row['line']->guests" :waiver-signed="$row['line']->waiverSigned"
-                              :checked-in-at="$row['line']->checkedInAt" :completed="$row['line']->completed" :no-show="$row['line']->noShow"
-                              :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
-                              :check-in="$row['checkIn']" :check-in-change="$row['checkInChange']" :no-show-action="$row['noShow']"
-                              :completion="$row['completion']" :key="$row['key']" :arrived="$row['line']->arrived"
-                              :completion-form="$row['completionForm']" :earned="$row['earned']" />
-            @endforeach
-        </x-roster>
+    @if ($scan !== null)
+        @include('portal.teaching.scanPanel', ['scan' => $scan])
     @endif
+
+    <div id="cardRoster">
+        @if ($rosterRefused !== null)
+            <div data-testid="rosterRefused"><x-refusal :refusal="$rosterRefused" /></div>
+        @elseif ($rows === [])
+            <x-empty icon="user" testid="nobodyRegistered">No one is registered.</x-empty>
+        @else
+            <x-roster label="Registered">
+                @foreach ($rows as $row)
+                    <x-roster.row :name="$row['line']->name" :guests="$row['line']->guests" :waiver-signed="$row['line']->waiverSigned"
+                                  :checked-in-at="$row['line']->checkedInAt" :completed="$row['line']->completed" :no-show="$row['line']->noShow"
+                                  :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
+                                  :check-in="$row['checkIn']" :check-in-change="$row['checkInChange']" :no-show-action="$row['noShow']"
+                                  :completion="$row['completion']" :key="$row['key']" :arrived="$row['line']->arrived"
+                                  :completion-form="$row['completionForm']" :earned="$row['earned']" />
+                @endforeach
+            </x-roster>
+        @endif
+    </div>
 
     @if ($submit !== null)
         <div class="mt-4" data-testid="submitAttendance">
@@ -71,7 +90,7 @@
                 <x-slot:fields>
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $submit['key'] }}">
                 </x-slot:fields>
-                <p class="mb-0" data-testid="submitCounts">{{ $submit['words'] }}</p>
+                <p class="mb-0" id="submitCounts" data-testid="submitCounts">{{ $submit['words'] }}</p>
             </x-confirm-action>
         </div>
     @endif

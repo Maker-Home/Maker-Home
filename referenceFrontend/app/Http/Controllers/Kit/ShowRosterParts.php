@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Kit;
 
+use App\Services\Events\RosterActions;
 use App\Support\Kit\ComponentSamples;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -14,7 +15,9 @@ use Illuminate\Contracts\View\View;
  * panel closed, open with a stand-in for the camera's view, and open under an answer in each of its
  * three tones; the roster's row in each state, not checked in, with guests, with the waiver not
  * signed, checked in with its time, completed, with a photo, a no-show, late and left early, with
- * marks that can no longer be changed, and arrived while the waiver is not signed. So the parts can be seen at a phone's width and a desktop's, and
+ * marks that can no longer be changed, and arrived while the waiver is not signed. Under the samples, a
+ * live scan panel: the teaching card's own, with its script, whose form sends to an address of the kit
+ * that answers as the card does to a code accepted (SendScanSample). So the parts can be seen at a phone's width and a desktop's, and
  * held by the browser tests to the accessibility check, 360 pixels and the policy, before a page is
  * built on them. The panel's button opens nothing, and each row's forms send to this page's
  * own address, which keeps nothing and comes back here (SendRosterSample). It is served where the
@@ -32,11 +35,13 @@ final readonly class ShowRosterParts
      * @param  Factory  $views  Blade.
      * @param  ComponentSamples  $samples  Now, in the organization's time zone.
      * @param  UrlGenerator  $urls  The frontend's addresses.
+     * @param  RosterActions  $actions  The answer to the live panel's last code.
      */
     public function __construct(
         private Factory $views,
         private ComponentSamples $samples,
         private UrlGenerator $urls,
+        private RosterActions $actions,
     ) {}
 
     /**
@@ -44,12 +49,15 @@ final readonly class ShowRosterParts
      */
     public function __invoke(): View
     {
+        $scanned = $this->actions->scanned();
+
         return $this->views->make('kit.roster', [
             'arrived' => $this->samples->today()->modify('-25 minutes'),
             'send' => $this->urls->route('kit.roster.send', [], false),
             'photo' => self::PHOTO,
             'photoSize' => self::PHOTO_SIZE,
             'components' => $this->urls->route('kit.components', ['face' => 'portal'], false),
+            'scan' => ['action' => $this->urls->route('kit.roster.scan', [], false), 'answer' => $scanned['answer'] ?? null, 'tone' => $scanned['tone'] ?? null],
         ]);
     }
 }

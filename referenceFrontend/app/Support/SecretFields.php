@@ -17,6 +17,9 @@ use Illuminate\Support\Str;
  * query carries the link's secret once, is never kept in the session as the previous address, and a
  * failure on a page that takes a secret is drawn as the plain error page, never as the framework's
  * development page, which prints the request's body.
+ *
+ * A code scanned on the teaching card (`credential`, docs/design.md POR-12), a badge's or a class pass's,
+ * is a credential and is kept out of the same places as a sign-in secret.
  */
 final class SecretFields
 {
@@ -35,6 +38,7 @@ final class SecretFields
         'recoveryCode',
         'answer',
         'secret',
+        'credential',
     ];
 
     /**

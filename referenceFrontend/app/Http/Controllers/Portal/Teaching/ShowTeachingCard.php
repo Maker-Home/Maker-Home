@@ -9,6 +9,7 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\EventChangeRequest;
 use App\ApiClient\Refusal;
+use App\Enums\ScanTone;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Events\ChangeRequestReader;
 use App\Services\Events\RosterActions;
@@ -45,6 +46,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * read from the class's requests ({@see ChangeRequestReader}), and Withdraw behind the kit's "are you
  * sure" ({@see WithdrawChangeRequest}), and the two buttons are not drawn.
  *
+ * Above the roster, where the person may take attendance and the roster was read, the scan panel, drawn
+ * hidden for public/assets/portal/scan.js to show where the browser can open a camera: a code read is
+ * sent by the page's one scan form ({@see ScanCode}), and the panel shows the answer kept for this page
+ * ({@see RosterActions::scanned()}).
+ *
  * While the person's second factor is not live the server refuses the roster, and the refusal leads
  * them to give it again, or to set one up, and back here. A class the person may no longer take
  * attendance for shows its marks in words, with no button. The page does not read itself again: the
@@ -66,6 +72,7 @@ final readonly class ShowTeachingCard
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
      * @param  ChangeRequestReader  $changeRequests  The request of the class that waits.
+     * @param  RosterActions  $actions  The answer to the last scan.
      */
     public function __construct(
         private ApiClient $api,
@@ -78,6 +85,7 @@ final readonly class ShowTeachingCard
         private Session $session,
         private Factory $views,
         private ChangeRequestReader $changeRequests,
+        private RosterActions $actions,
     ) {}
 
     /**
@@ -111,6 +119,7 @@ final readonly class ShowTeachingCard
             'rosterRefused' => is_array($lines) ? null : $lines,
             'editable' => $editable && is_array($lines),
             'submit' => $editable && is_array($lines) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines) : null,
+            'scan' => $editable && is_array($lines) && $meeting !== null ? $this->scan($event, $meeting) : null,
             'faults' => FormFaults::fromSession($this->session),
             'back' => $this->urls->route('portal.teaching'),
             'pending' => $this->pending($event),
@@ -217,6 +226,24 @@ final readonly class ShowTeachingCard
             'action' => $this->urls->route('portal.teaching.submit', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
             'key' => $this->keys->forForm($request, RosterActions::SUBMIT_FORM),
             'words' => RosterActions::counts($lines),
+        ];
+    }
+
+    /**
+     * The scan panel: where its form sends a code, and the answer to the last scan, where there was one.
+     *
+     * @param  CalendarEvent  $event  The class.
+     * @param  CalendarMeeting  $meeting  The meeting chosen.
+     * @return array{action: string, answer: ?string, tone: ?ScanTone}
+     */
+    private function scan(CalendarEvent $event, CalendarMeeting $meeting): array
+    {
+        $scanned = $this->actions->scanned();
+
+        return [
+            'action' => $this->urls->route('portal.teaching.scan', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
+            'answer' => $scanned['answer'] ?? null,
+            'tone' => $scanned['tone'] ?? null,
         ];
     }
 

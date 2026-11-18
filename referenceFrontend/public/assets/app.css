@@ -2909,6 +2909,11 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     object-fit: cover;
 }
 
+/* The camera's picture: as wide as the panel, and short enough that the roster's first rows stay on a phone's screen. */
+.mh-scan__view:has(> video) {
+    max-height: 35svh;
+}
+
 .mh-scan__stand-in {
     display: flex;
     flex-direction: column;
