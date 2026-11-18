@@ -17,7 +17,7 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * When each instructor really started and stopped each meeting of a class (docs/design.md INS-1, INS-2,
- * POR-12): Start class, the stops that submitting a class's attendance records, an admin's correction and a
+ * POR-12): Start class, End class, the stops that submitting a class's attendance records, an admin's correction and a
  * class's list of them.
  *
  * It registers its holder of references to people for a merge, removes a meeting's entries before the

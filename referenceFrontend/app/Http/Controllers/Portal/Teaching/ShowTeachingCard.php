@@ -53,8 +53,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *
  * Above the scan panel, where the class's time entries give one for the person at the meeting, which they
  * do only for a timed class, a line about their own time there, with Start class until it is pressed while
- * attendance is not submitted ({@see TeachingTime}); it costs the card one call. For a timed class Submit
- * attendance reads Submit attendance and end class, since submitting ends it.
+ * attendance is not submitted ({@see TeachingTime}); it costs the card one call. Submit attendance is
+ * drawn only where attendance can be submitted now, once the last meeting has started; for a timed class
+ * it reads Submit attendance and end class, since submitting ends it. Where it is not drawn, as at a
+ * meeting before the last, a timed class's line offers End class once the person has started.
  *
  * Above the roster, where the person may take attendance and the roster was read, the scan panel, drawn
  * hidden for public/assets/portal/scan.js to show where the browser can open a camera: a code read is
@@ -139,13 +141,15 @@ final readonly class ShowTeachingCard
             return $this->answers->refusedPage($event, 'readEvent', self::TITLE);
         }
         $zone = $this->organization->zone();
-        $meeting = MeetingChoice::chosen($event->meetings, $meetingId, \DateTimeImmutable::createFromInterface($this->clock->now()), $zone);
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $meeting = MeetingChoice::chosen($event->meetings, $meetingId, $now, $zone);
         if ($meeting === null && $meetingId !== null) {
             throw new NotFoundHttpException('The class has no such meeting.');
         }
+        $submittable = RosterActions::submittable($event, $now);
         $lines = $meeting === null ? [] : $this->roster->lines($eventId, $meeting->id);
         $editable = $event->yours?->mayTakeAttendance === true;
-        $time = $meeting === null ? ['timed' => false, 'line' => null] : $this->time->of($event, $meeting);
+        $time = $meeting === null ? ['timed' => false, 'line' => null] : $this->time->of($event, $meeting, $submittable);
         $walkIn = $editable && is_array($lines) && $meeting !== null && $event->attendanceSubmittedAt === null ? $this->walkIns->of($request, $event, $meeting->id) : null;
 
         return new Response($this->views->make('portal.teaching.card', [
@@ -156,7 +160,7 @@ final readonly class ShowTeachingCard
             'rosterRefused' => is_array($lines) ? null : $lines,
             'editable' => $editable && is_array($lines),
             'camera' => $editable && is_array($lines) && $event->asksIdentityCheck === true,
-            'submit' => $editable && is_array($lines) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $time['timed']) : null,
+            'submit' => $editable && $submittable && is_array($lines) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $time['timed']) : null,
             'scan' => $editable && is_array($lines) && $meeting !== null ? $this->scan($event, $meeting, $walkIn['make'] ?? null) : null,
             'walkIn' => $walkIn,
             'time' => $time['line'],

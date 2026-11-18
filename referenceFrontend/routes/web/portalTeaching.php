@@ -20,6 +20,7 @@ use App\Http\Controllers\Portal\Teaching\CheckIn;
 use App\Http\Controllers\Portal\Teaching\ClearCompleted;
 use App\Http\Controllers\Portal\Teaching\ClearNoShow;
 use App\Http\Controllers\Portal\Teaching\CloseWalkInCode;
+use App\Http\Controllers\Portal\Teaching\EndClass;
 use App\Http\Controllers\Portal\Teaching\IdentityCheckMarks;
 use App\Http\Controllers\Portal\Teaching\MarkCompleted;
 use App\Http\Controllers\Portal\Teaching\MarkNoShow;
@@ -71,6 +72,7 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::post('/{eventId}/meetings/{meetingId}/walkInCodes', AddWalkIn::class)->where($meeting)->name('.walkInCodes');
     Route::delete('/{eventId}/meetings/{meetingId}/walkInCode', CloseWalkInCode::class)->where($meeting)->name('.walkInCode.close');
     Route::put('/{eventId}/meetings/{meetingId}/start', StartClass::class)->where($meeting)->name('.start');
+    Route::put('/{eventId}/meetings/{meetingId}/end', EndClass::class)->where($meeting)->name('.end');
     Route::post('/{eventId}/meetings/{meetingId}/attendanceSubmission', SubmitAttendance::class)->where($meeting)->name('.submit');
     Route::get('/{eventId}/changeRequests/move', ShowAskToMove::class)->where($event)->name('.changeRequests.move');
     Route::get('/{eventId}/changeRequests/cancel', ShowAskToCancel::class)->where($event)->name('.changeRequests.cancel');

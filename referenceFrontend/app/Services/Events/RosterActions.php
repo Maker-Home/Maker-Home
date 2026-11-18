@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEvent;
 use App\ApiClient\ChangeEventCheckInRequest;
 use App\ApiClient\CheckInRegistrationRequest;
 use App\ApiClient\EventCheckIn;
@@ -23,6 +24,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Events\MeetingChoice;
 use App\Support\Events\RosterLine;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -122,8 +124,23 @@ final readonly class RosterActions
     }
 
     /**
+     * Whether attendance can be submitted now, by the server's own rule as the class's answer shows it:
+     * its last meeting has started and its attendance is not submitted. Only then is the submit button
+     * drawn; at the edge of a minute the server's refusal is shown in its own words.
+     *
+     * @param  CalendarEvent  $event  The class.
+     * @param  \DateTimeImmutable  $now  The moment now.
+     */
+    public static function submittable(CalendarEvent $event, \DateTimeImmutable $now): bool
+    {
+        $last = MeetingChoice::last($event->meetings);
+
+        return $event->attendanceSubmittedAt === null && $last !== null && $last->startsAt <= $now;
+    }
+
+    /**
      * What the button that submits attendance, and the title and the button of its confirm, read: for a
-     * timed class submitting also ends it, and says so (INS-2).
+     * timed class submitting also ends it, and says so, and no End class is drawn beside it (INS-2).
      *
      * @param  bool  $timed  Whether the class is timed.
      */

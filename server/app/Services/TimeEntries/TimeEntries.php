@@ -22,8 +22,9 @@ use Illuminate\Database\ConnectionInterface;
  * When each instructor really started and stopped each meeting of a class (docs/design.md INS-1, INS-2,
  * POR-12): the one writer of {@see EventTimeEntry} rows. Only a class that is timed, paid by the hours
  * really taught ({@see TimedClasses}), has its times taken. Start class records the server's own moment,
- * never one a caller sends, once: a repeat changes nothing. There is no press to stop: submitting the
- * class's attendance records its moment as the stop of each instructor who started ({@see self::ending()}).
+ * never one a caller sends, once: a repeat changes nothing. Submitting the class's attendance records its
+ * moment as the stop of each instructor who started and has none ({@see self::ending()}); End class records
+ * one instructor's stop where attendance cannot be submitted yet, as at a meeting before the last.
  * A time is taken from the start of the meeting's day where the organization is, until the class's
  * attendance is submitted, and not more than {@see self::HOURS_AFTER_START} hours after the meeting's
  * scheduled start (EVT-11's bound). A correction sets both times as they should stand, with a reason, at
@@ -63,23 +64,22 @@ final readonly class TimeEntries
      */
     public function start(EventMeeting $meeting, Person $person): EventTimeEntry|Refusal
     {
-        return $this->database->transaction(function () use ($meeting, $person): EventTimeEntry|Refusal {
-            $event = Event::query()->whereKey($meeting->event_id)->lockForUpdate()->firstOrFail();
-            $now = CarbonImmutable::instance($this->days->now());
-            $refused = $this->refusalAt($event, $meeting, $now);
-            if ($refused instanceof Refusal) {
-                return $refused;
-            }
-            $entry = $this->entryOf($meeting, $person) ?? new EventTimeEntry(['meeting_id' => $meeting->id, 'person_id' => $person->id]);
-            // A start pressed once the meeting is ended would come after its end, so it changes nothing.
-            if ($entry->started_at !== null || $entry->stopped_at !== null) {
-                return $entry;
-            }
-            $entry->started_at = $now;
-            $entry->save();
+        return $this->press($meeting, $person, true);
+    }
 
-            return $entry;
-        });
+    /**
+     * End class: record now as when the person stopped the meeting, where no stop is recorded. With no
+     * start the start stays not recorded, and the scheduled start stands. A stop already recorded, by a
+     * press or by the submitting of attendance, is left as it is. The card offers it only where attendance
+     * cannot be submitted yet, as at a meeting before the last; submitting fills only a stop still empty.
+     *
+     * @param  EventMeeting  $meeting  The meeting.
+     * @param  Person  $person  The instructor, who presses for themselves.
+     * @return EventTimeEntry|Refusal The refusals of {@see self::start()}.
+     */
+    public function end(EventMeeting $meeting, Person $person): EventTimeEntry|Refusal
+    {
+        return $this->press($meeting, $person, false);
     }
 
     /**
@@ -172,25 +172,62 @@ final readonly class TimeEntries
     }
 
     /**
-     * Why Start class is not taken now; null where it is.
+     * Record a press, under the class's lock.
+     *
+     * @param  EventMeeting  $meeting  The meeting.
+     * @param  Person  $person  The instructor.
+     * @param  bool  $start  Start class where true, End class where false.
+     * @return EventTimeEntry|Refusal The entry as it stands after the press, or a refusal of {@see self::start()}.
+     */
+    private function press(EventMeeting $meeting, Person $person, bool $start): EventTimeEntry|Refusal
+    {
+        return $this->database->transaction(function () use ($meeting, $person, $start): EventTimeEntry|Refusal {
+            $event = Event::query()->whereKey($meeting->event_id)->lockForUpdate()->firstOrFail();
+            $now = CarbonImmutable::instance($this->days->now());
+            $refused = $this->refusalAt($event, $meeting, $now, $start ? 'start' : 'end');
+            if ($refused instanceof Refusal) {
+                return $refused;
+            }
+            $entry = $this->entryOf($meeting, $person) ?? new EventTimeEntry(['meeting_id' => $meeting->id, 'person_id' => $person->id]);
+            if ($start) {
+                // A start pressed once the meeting is ended would come after its end, so it changes nothing.
+                if ($entry->started_at !== null || $entry->stopped_at !== null) {
+                    return $entry;
+                }
+                $entry->started_at = $now;
+            } else {
+                if ($entry->stopped_at !== null || ($entry->started_at !== null && $now <= $entry->started_at)) {
+                    return $entry;
+                }
+                $entry->stopped_at = $now;
+            }
+            $entry->save();
+
+            return $entry;
+        });
+    }
+
+    /**
+     * Why a press is not taken now; null where it is.
      *
      * @param  Event  $event  The class, locked.
      * @param  EventMeeting  $meeting  The meeting.
      * @param  CarbonImmutable  $now  The moment now.
+     * @param  string  $verb  What the press does, `start` or `end`, as the refusal says it.
      */
-    private function refusalAt(Event $event, EventMeeting $meeting, CarbonImmutable $now): ?Refusal
+    private function refusalAt(Event $event, EventMeeting $meeting, CarbonImmutable $now, string $verb): ?Refusal
     {
         if (! $this->timed->isTimed($event)) {
-            return new Refusal(RefusalCode::NotTeachingTime, 'This class isn\'t timed, so there is nothing to start.', 'The class is not paid by the hours taught, so no time is taken.');
+            return new Refusal(RefusalCode::NotTeachingTime, 'This class isn\'t timed, so there is nothing to '.$verb.'.', 'The class is not paid by the hours taught, so no time is taken.');
         }
         if ($event->canceled_at !== null) {
             return EventBook::canceled();
         }
         if ($event->attendance_submitted_at !== null) {
-            return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance is already submitted, so the class can\'t be started. An admin who manages money can correct the times.', 'The event\'s attendance is submitted.');
+            return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance is already submitted, so the class can\'t be '.($verb === 'start' ? 'started' : 'ended').'. An admin who manages money can correct the times.', 'The event\'s attendance is submitted.');
         }
 
-        return $this->timeTakenAt($meeting, $now);
+        return $this->timeTakenAt($meeting, $now, $verb);
     }
 
     /**
@@ -199,14 +236,15 @@ final readonly class TimeEntries
      *
      * @param  EventMeeting  $meeting  The meeting.
      * @param  CarbonImmutable  $now  The moment.
+     * @param  string  $verb  What is refused, `start` or `end`, as the refusal says it.
      */
-    private function timeTakenAt(EventMeeting $meeting, CarbonImmutable $now): ?Refusal
+    private function timeTakenAt(EventMeeting $meeting, CarbonImmutable $now, string $verb = 'start'): ?Refusal
     {
         if ($now < CarbonImmutable::instance($this->days->startOf($this->days->dayOf($meeting->starts_at)))) {
-            return new Refusal(RefusalCode::NotTeachingTime, 'You can\'t start a class before the day it is on. This class is on '.$this->days->local($meeting->starts_at)->format('l, F j').'.', 'The meeting\'s day has not begun where the organization is.');
+            return new Refusal(RefusalCode::NotTeachingTime, 'You can\'t '.$verb.' a class before the day it is on. This class is on '.$this->days->local($meeting->starts_at)->format('l, F j').'.', 'The meeting\'s day has not begun where the organization is.');
         }
         if ($now > $meeting->starts_at->addHours(self::HOURS_AFTER_START)) {
-            return new Refusal(RefusalCode::NotTeachingTime, 'You can\'t start a class more than '.self::HOURS_AFTER_START.' hours after its start time. An admin who manages money can correct the times.', 'More than '.self::HOURS_AFTER_START.' hours have passed since the meeting\'s scheduled start.');
+            return new Refusal(RefusalCode::NotTeachingTime, 'You can\'t '.$verb.' a class more than '.self::HOURS_AFTER_START.' hours after its start time. An admin who manages money can correct the times.', 'More than '.self::HOURS_AFTER_START.' hours have passed since the meeting\'s scheduled start.');
         }
 
         return null;

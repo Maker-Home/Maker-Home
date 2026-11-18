@@ -9,9 +9,11 @@
     marks in words and no button.
 
     Above the scan panel, where the class's time entries give one for the person at the meeting ($time),
-    a line about their own time there: what is recorded, and Start class until it is pressed, while
-    attendance is not submitted; a form, so it works with script off. The list gives entries only for a
-    timed class, and for one Submit attendance reads Submit attendance and end class ($submit['label']).
+    a line about their own time there: what is recorded, Start class until it is pressed, and End class
+    behind the kit's "are you sure" once started where attendance cannot be submitted yet; each a form, so
+    it works with script off. The list gives entries only for a timed class. Submit attendance ($submit) is
+    drawn only where attendance can be submitted now, and for a timed class reads Submit attendance and
+    end class ($submit['label']), with no End class beside it.
 
     Above the roster, where the person may take attendance and the roster was read ($scan), the scan
     panel (portal.teaching.scanPanel) with the answer to the last scan, and the script that reads a code
@@ -100,6 +102,10 @@
                     @method('PUT')
                     <button type="submit" class="btn btn-primary">Start class</button>
                 </form>
+            @endif
+            @if ($time['end'] !== null)
+                <x-confirm-action id="endClassBox" testid="endClass" label="End class" title="End class?" confirm="End class" method="put" tone="primary"
+                                  :action="$time['end']" />
             @endif
         </div>
     @endif

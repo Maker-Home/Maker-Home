@@ -94,6 +94,19 @@ abstract class TimeEntriesTestCase extends AttendanceTestCase
     }
 
     /**
+     * Press End class.
+     *
+     * @param  EventMeeting  $meeting  The meeting.
+     * @param  Person  $person  Whose entry.
+     * @param  array<string, string>  $as  The caller's headers.
+     * @return TestResponse<Response>
+     */
+    protected function end(EventMeeting $meeting, Person $person, array $as): TestResponse
+    {
+        return $this->callOperation('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$person->public_id.'/end', headers: $as);
+    }
+
+    /**
      * Submit a class's attendance.
      *
      * @param  Event  $event  The class.

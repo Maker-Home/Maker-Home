@@ -14,10 +14,11 @@ use Tests\Support\CalendarAnswers as C;
 
 /**
  * The instructor's own time on a class's card (docs/design.md POR-12, INS-2), with the client faked: the
- * line in each of its states, with Start class until it is pressed and no button to end; nothing drawn
- * where the list gives no entry for the person; Submit attendance reading Submit attendance and end class
- * where the list gives entries, as it does only for a timed class, and Submit attendance where it gives
- * none; Start class calling its one operation for this person and this meeting and coming back to the
+ * line in each of its states at the last meeting, with Start class until it is pressed and no End class
+ * beside the combined submit; nothing drawn where the list gives no entry for the person; Submit
+ * attendance reading Submit attendance and end class where the list gives entries, as it does only for a
+ * timed class, and Submit attendance where it gives none; at a meeting before the last no submit, and End
+ * class once started for a timed class, neither for one that is not; Start class and End class calling its one operation for this person and this meeting and coming back to the
  * card at it; a refusal shown at the top; the lead to the second factor; and a class of several meetings
  * showing the chosen meeting's own time.
  */
@@ -26,14 +27,14 @@ final class TeachingTimeTest extends PortalTestCase
     /** The class every test opens. */
     private const string CLASS_WORD = 'woodClass';
 
-    /** Now, for every test: noon of today, where the organization is. */
+    /** Now, for every test: half past six this evening, where the organization is, after the class's start. */
     private CarbonImmutable $now;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
+        $this->now = CarbonImmutable::now('UTC')->setTime(18, 30);
         $this->travelTo($this->now);
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
@@ -44,14 +45,16 @@ final class TeachingTimeTest extends PortalTestCase
     }
 
     /**
-     * Script the class the person teaches, this evening or from a week ago, with an empty roster.
+     * Script the class the person teaches, its last meeting this evening, or its first where asked, with
+     * an empty roster.
      *
      * @param  int  $meetings  How many meetings, a week apart.
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @param  bool  $firstTonight  Whether its first meeting is this evening, the others yet to come.
      */
-    private function scriptClass(int $meetings = 1, array $fields = []): void
+    private function scriptClass(int $meetings = 1, array $fields = [], bool $firstTonight = false): void
     {
-        $starts = $this->now->modify('-'.(7 * ($meetings - 1)).' days')->setTime(18, 0);
+        $starts = $this->now->modify('-'.($firstTonight ? 0 : 7 * ($meetings - 1)).' days')->setTime(18, 0);
         $event = C::event(self::CLASS_WORD, 'Woodshop basics', $starts, [
             'priceFor' => 'member',
             'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false],
@@ -158,6 +161,34 @@ final class TeachingTimeTest extends PortalTestCase
             ->assertSeeTextInOrder(['Submit attendance', 'Submit attendance?'])->assertDontSeeText('end class');
     }
 
+    public function test_at_a_meeting_before_the_last_no_submit_is_drawn_and_a_timed_class_offers_end_class_once_started(): void
+    {
+        $this->scriptClass(3, [], true);
+        $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', null)]);
+
+        $page = $this->get(self::card())->assertOk()->assertDontSee('data-testid="submitAttendance"', false)->assertDontSeeText('Submit attendance')
+            ->assertSee('data-testid="teachingTimeWords">Started 6:02 pm</p>', false)->assertSee('action="'.self::card().'/end"', false);
+        $page->assertSeeTextInOrder(['End class', 'End class?']);
+    }
+
+    public function test_at_a_meeting_before_the_last_an_ended_class_reads_both_times_and_offers_no_end_class(): void
+    {
+        $this->scriptClass(3, [], true);
+        $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', '20:05')]);
+
+        $this->get(self::card())->assertOk()->assertSee('data-testid="teachingTimeWords">Started 6:02 pm. Ended 8:05 pm.</p>', false)
+            ->assertDontSee('action="'.self::card().'/end"', false);
+    }
+
+    public function test_at_a_meeting_before_the_last_a_class_that_is_not_timed_has_neither_button(): void
+    {
+        $this->scriptClass(3, [], true);
+        $this->scriptEntries([]);
+
+        $this->get(self::card())->assertOk()->assertDontSee('data-testid="submitAttendance"', false)->assertDontSeeText('Submit attendance')
+            ->assertDontSeeText('End class')->assertDontSee('data-testid="teachingTime"', false);
+    }
+
     public function test_nothing_is_drawn_where_the_list_gives_no_entry_for_the_person(): void
     {
         $this->scriptClass();
@@ -170,14 +201,17 @@ final class TeachingTimeTest extends PortalTestCase
         $this->assertSame(A::id(self::CLASS_WORD.'m0'), $calls[0]['query']['meetingId']);
     }
 
-    public function test_start_class_calls_its_operation_for_this_person_and_this_meeting_and_comes_back_to_the_card(): void
+    public function test_each_press_calls_its_operation_for_this_person_and_this_meeting_and_comes_back_to_the_card(): void
     {
-        $path = '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start';
-        $this->api->answer('PUT', $path, 200, $this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', null));
+        $meeting = A::id(self::CLASS_WORD.'m0');
+        foreach (['start' => ['18:02', null], 'end' => ['18:02', '20:05']] as $press => [$started, $stopped]) {
+            $path = '/api/v1/eventMeetings/'.$meeting.'/timeEntries/'.$this->personId.'/'.$press;
+            $this->api->answer('PUT', $path, 200, $this->entry($this->personId, self::CLASS_WORD.'m0', $started, $stopped));
 
-        $this->from(self::card())->put(self::card().'/start')->assertRedirect(self::card());
+            $this->from(self::card())->put(self::card().'/'.$press)->assertRedirect(self::card());
 
-        $this->assertCount(1, $this->api->callsTo('PUT', $path));
+            $this->assertCount(1, $this->api->callsTo('PUT', $path), $press);
+        }
     }
 
     public function test_a_refused_press_is_shown_at_the_top_in_the_servers_words(): void

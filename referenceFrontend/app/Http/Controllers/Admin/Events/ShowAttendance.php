@@ -42,7 +42,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * submitted the page says "Attendance submitted" with the moment and offers no Submit; the rows keep their
  * controls only for an admin the API says may manage events, and are words alone for anyone else.
  * Under it, where the admin may read them and the class is timed, the Class time card ({@see ClassTimeCard});
- * for a timed class Submit reads Submit attendance and end class, since submitting ends it.
+ * Submit is drawn only where attendance can be submitted now, once the last meeting has started; for a
+ * timed class it reads Submit attendance and end class, since submitting ends it.
  */
 final readonly class ShowAttendance
 {
@@ -91,7 +92,8 @@ final readonly class ShowAttendance
         }
         $event = $managed->event;
         $zone = $this->organization->zone();
-        $meeting = MeetingChoice::chosen($event->meetings, $meetingId, \DateTimeImmutable::createFromInterface($this->clock->now()), $zone);
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
+        $meeting = MeetingChoice::chosen($event->meetings, $meetingId, $now, $zone);
         if ($meeting === null && $meetingId !== null) {
             throw new NotFoundHttpException('The event has no such meeting.');
         }
@@ -110,7 +112,7 @@ final readonly class ShowAttendance
             'editable' => $editable,
             'camera' => $editable && $event->asksIdentityCheck === true,
             'submitted' => $submitted,
-            'submit' => $mayTake && $submitted === null && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $classTime !== null && $classTime['refused'] === null) : null,
+            'submit' => $mayTake && RosterActions::submittable($event, $now) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $classTime !== null && $classTime['refused'] === null) : null,
             'back' => $this->urls->route('admin.events.show', ['eventId' => $event->id]),
             'classTime' => $classTime,
         ])->render());

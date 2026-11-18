@@ -365,6 +365,8 @@ final class TeachingTest extends PortalTestCase
 
     public function test_submit_attendance_counts_what_it_submits_and_goes_to_the_list_which_says_so(): void
     {
+        // The class's one meeting, this evening, has started, so its attendance can be submitted now.
+        $this->travelTo($this->now->setTime(18, 30));
         $this->signInTeaching();
         $meeting = A::id(self::CLASS_WORD.'m0');
         $this->scriptRoster($this->tonight(), [
@@ -706,6 +708,8 @@ final class TeachingTest extends PortalTestCase
 
     public function test_submit_attendance_refused_for_an_id_check_stays_on_the_roster_with_the_servers_words_at_the_top(): void
     {
+        // The class's one meeting, this evening, has started, so its attendance can be submitted now.
+        $this->travelTo($this->now->setTime(18, 30));
         $this->signInTeaching();
         $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission', 422, A::refusal('identityCheckNeeded', 'Amy Arrived is marked completed and has no ID check on record.'));
 

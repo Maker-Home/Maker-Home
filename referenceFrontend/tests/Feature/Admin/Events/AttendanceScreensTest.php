@@ -126,7 +126,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_an_admin_who_may_take_attendance_sees_the_facts_and_the_roster_with_its_controls(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
-        $this->scriptRoster(self::readable(), [
+        $this->scriptRoster(self::readable(true, null, self::startedMeeting()), [
             self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'hasPhoto' => true]),
             self::registrant('bob', 'Bob Absent', ['noShowMeetingIds' => [self::MEETING]]),
             self::registrant('held', 'Held Unpaid', ['state' => 'awaitingPayment']),
@@ -278,7 +278,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_a_draft_has_its_attendance_page_from_the_admins_read(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
-        $this->scriptRoster(self::readable(true, null, [], 'draft'), [self::registrant('amy', 'Amy Arrived')]);
+        $this->scriptRoster(self::readable(true, null, self::startedMeeting(), 'draft'), [self::registrant('amy', 'Amy Arrived')]);
 
         $page = $this->get('/admin/events/'.self::EVENT.'/attendance');
 

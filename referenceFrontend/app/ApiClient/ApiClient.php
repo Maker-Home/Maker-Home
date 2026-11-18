@@ -11862,6 +11862,26 @@ final readonly class ApiClient
     }
 
     /**
+     * End class.
+     *
+     * `PUT /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end`, permission events.timeEntry.record.
+     *
+     * @param  string  $meetingId  The meeting's id.
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function endClass(string $meetingId, string $personId): TimeEntry|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TimeEntry::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Start class.
      *
      * `PUT /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/start`, permission events.timeEntry.record.

@@ -22,8 +22,9 @@ use Illuminate\Http\Request;
  * The signed-in person's own time at one meeting of a class they teach, on the class's card
  * (docs/design.md POR-12, INS-2): the line the card draws above the scan panel, read from the class's
  * time entries at that meeting (`listEventTimeEntries`), which the server gives only for a class that is
- * timed, and Start class, which calls its one operation for this person and this meeting and goes back to
- * the card at it. There is no press to stop: submitting the attendance ends the class. The server takes
+ * timed, and Start class and End class, each calling its one operation for this person and this meeting and
+ * going back to the card at it. End class is offered only where attendance cannot be submitted yet, as at a
+ * meeting before the last: where it can, submitting the attendance ends the class. The server takes
  * its own moment and decides when a press is allowed; a refusal goes back with the server's words, kept
  * under the press's name, or with the dialog that confirms it is you where the second factor is needed
  * again ({@see FormOutcome}). Nothing here undoes a press.
@@ -32,6 +33,9 @@ final readonly class TeachingTime
 {
     /** The name Start class is refused under. */
     public const string START_FORM = 'startClass';
+
+    /** The name End class is refused under. */
+    public const string END_FORM = 'endClass';
 
     /** What is said for a time not recorded once attendance is submitted. */
     private const string NOT_RECORDED = 'Not recorded. The scheduled time stands.';
@@ -53,14 +57,16 @@ final readonly class TeachingTime
 
     /**
      * The person's own time at the meeting: whether the class is timed, which is whether the list gives
-     * any entry at all, and the line about the person's own entry: what is recorded, and Start class while
-     * attendance is not submitted and nothing is recorded yet.
+     * any entry at all, and the line about the person's own entry: what is recorded, Start class while
+     * attendance is not submitted and nothing is recorded yet, and End class once started where attendance
+     * cannot be submitted yet: where it can, the combined submit button ends the class in its place.
      *
      * @param  CalendarEvent  $event  The class.
      * @param  CalendarMeeting  $meeting  The meeting the card shows.
-     * @return array{timed: bool, line: ?array{words: ?string, start: ?string}} The line null where the list gives no entry for the person, or cannot be read.
+     * @param  bool  $submittable  Whether attendance can be submitted now.
+     * @return array{timed: bool, line: ?array{words: ?string, start: ?string, end: ?string}} The line null where the list gives no entry for the person, or cannot be read.
      */
-    public function of(CalendarEvent $event, CalendarMeeting $meeting): array
+    public function of(CalendarEvent $event, CalendarMeeting $meeting, bool $submittable): array
     {
         $entries = $this->entries($event->id, $meeting->id);
         $entry = $this->entry($entries, $meeting->id);
@@ -73,6 +79,7 @@ final readonly class TeachingTime
         return ['timed' => true, 'line' => [
             'words' => $this->words($entry, $submitted),
             'start' => ! $submitted && $entry->startedAt === null && $entry->stoppedAt === null ? $this->urls->route('portal.teaching.start', $at) : null,
+            'end' => ! $submitted && ! $submittable && $entry->startedAt !== null && $entry->stoppedAt === null ? $this->urls->route('portal.teaching.end', $at) : null,
         ]];
     }
 
@@ -89,6 +96,21 @@ final readonly class TeachingTime
         $answer = $token instanceof CurrentToken ? $this->api->startClass($meetingId, $token->personId) : ($token ?? PortalRefusals::unreadable());
 
         return $this->after($request, $answer, 'startClass', self::START_FORM, $eventId, $meetingId);
+    }
+
+    /**
+     * End class (`endClass`), for the signed-in person at the meeting.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The class.
+     * @param  string  $meetingId  The meeting.
+     */
+    public function end(Request $request, string $eventId, string $meetingId): RedirectResponse
+    {
+        $token = $this->person->token();
+        $answer = $token instanceof CurrentToken ? $this->api->endClass($meetingId, $token->personId) : ($token ?? PortalRefusals::unreadable());
+
+        return $this->after($request, $answer, 'endClass', self::END_FORM, $eventId, $meetingId);
     }
 
     /**

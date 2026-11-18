@@ -118,6 +118,18 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     }
 
     /**
+     * The calendar part's one meeting, started an hour ago, so attendance can be submitted now.
+     *
+     * @return array{meetings: list<array<string, string>>}
+     */
+    public static function startedMeeting(): array
+    {
+        $starts = self::at('-1 hour');
+
+        return ['meetings' => [['id' => self::MEETING, 'startsAt' => $starts, 'endsAt' => self::at('+1 hour'), 'day' => substr($starts, 0, 10)]]];
+    }
+
+    /**
      * An event's calendar part.
      *
      * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.

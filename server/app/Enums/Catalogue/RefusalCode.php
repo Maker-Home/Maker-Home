@@ -662,7 +662,7 @@ enum RefusalCode: string
     // The time entries part.
 
     /**
-     * Start class was pressed for a class that is not timed, or outside the time a class's times are taken:
+     * Start class or End class was pressed for a class that is not timed, or outside the time a class's times are taken:
      * before the start of the meeting's day, or more than twelve hours after its scheduled start. The
      * message says which; an admin who manages money corrects a time after that (INS-2).
      */

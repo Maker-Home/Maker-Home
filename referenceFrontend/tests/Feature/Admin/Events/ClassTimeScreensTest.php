@@ -56,10 +56,11 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
      * Script the attendance page: the event, an empty roster, and, where given, the class's time entries.
      *
      * @param  ?list<array<string, mixed>>  $entries  The entries; null where the page must not ask for them.
+     * @param  bool  $started  Whether its one meeting has started, so attendance can be submitted now.
      */
-    private function scriptPage(?array $entries): void
+    private function scriptPage(?array $entries, bool $started = true): void
     {
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-3 days'), 'mayTakeAttendance' => true]));
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-3 days'), 'mayTakeAttendance' => true], $started ? self::startedMeeting() : []));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/checkIns', 200, A::list([]));
         if ($entries !== null) {
@@ -129,6 +130,15 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
 
         $this->get(self::roster())->assertOk()->assertDontSee('data-testid="classTime"', false)
             ->assertSee('data-testid="submitAttendance"', false)->assertSeeTextInOrder(['Submit attendance', 'Submit attendance?'])->assertDontSeeText('end class');
+    }
+
+    public function test_no_submit_is_drawn_before_the_last_meeting_has_started(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsTimeEntryView);
+        $this->scriptPage([self::entry('ann', 'Ann Started', ['startedAt' => self::after('+2 minutes')])], false);
+
+        $this->get(self::roster())->assertOk()->assertSee('data-testid="classTime"', false)
+            ->assertDontSee('data-testid="submitAttendance"', false)->assertDontSeeText('Submit attendance');
     }
 
     public function test_no_card_is_drawn_for_an_admin_who_may_not_read_the_times(): void
