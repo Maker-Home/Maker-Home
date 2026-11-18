@@ -273,7 +273,10 @@ final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit,
 
     /**
      * Count one scanned code that belongs to nobody against the caller who scanned it, their person or
-     * else their key, by the hour and by the day, outside any transaction.
+     * else their key, by the hour and by the day, outside any transaction. The code that reaches a cap is
+     * written as one security event of its own type, naming the caller and the cap, which alerts the
+     * admins at once: the count reaches its cap once a window, since a caller at the cap is refused before
+     * a code is counted.
      *
      * @param  RateLimitClass  $class  The class, which caps codes that belong to nobody.
      * @param  Caller  $caller  Who scanned it.
@@ -284,10 +287,12 @@ final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit,
     public function countUnknownCode(RateLimitClass $class, Caller $caller): void
     {
         [$countedBy, $subject] = self::unknownCodeSource($class, $caller);
-        $keys = array_map(fn (array $count): array => [$this->key($count[0], $countedBy, $subject), $count[1]], self::unknownCodeCounts($class));
-        $this->after->run(function () use ($keys): void {
-            foreach ($keys as [$key, $window]) {
-                $this->limiter->hit($key, $window);
+        $keys = array_map(fn (array $count): array => [$this->key($count[0], $countedBy, $subject), $count[1], $this->settings->integer($count[0]), $count[2]], self::unknownCodeCounts($class));
+        $this->after->run(function () use ($keys, $countedBy, $subject): void {
+            foreach ($keys as [$key, $window, $cap, $per]) {
+                if ($this->limiter->hit($key, $window) === $cap) {
+                    $this->events->countRefusal(SecurityEventType::UnknownCodesCapReached, "{$countedBy->value} {$subject} per {$per}");
+                }
             }
         });
     }
@@ -315,15 +320,15 @@ final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit,
     }
 
     /**
-     * The two caps on codes that belong to nobody: each setting's name, which its count is kept under, and
-     * its window in seconds.
+     * The two caps on codes that belong to nobody: each setting's name, which its count is kept under, its
+     * window in seconds, and the word its security event names it by.
      *
      * @param  RateLimitClass  $class  The class, which caps codes that belong to nobody.
-     * @return list<array{0: string, 1: int}>
+     * @return list<array{0: string, 1: int, 2: string}>
      */
     private static function unknownCodeCounts(RateLimitClass $class): array
     {
-        return [[RateLimitSettings::unknownCodesPerHour($class), 3_600], [RateLimitSettings::unknownCodesPerDay($class), 86_400]];
+        return [[RateLimitSettings::unknownCodesPerHour($class), 3_600, 'hour'], [RateLimitSettings::unknownCodesPerDay($class), 86_400, 'day']];
     }
 
     /**

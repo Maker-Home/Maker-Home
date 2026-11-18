@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\Access\CredentialResolver;
+use App\Contracts\People\PersonMerger;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
+use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\WorkingTable;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -18,12 +21,14 @@ use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Access\CredentialResolvers;
 use App\Services\Access\CredentialScan;
+use App\Services\Audit\WorkingStore;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Events\EventDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Registrations\ClassPasses;
 use App\Support\Access\ScannedCredential;
 use App\Support\RateLimits\RateLimitSettings;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
@@ -42,11 +47,12 @@ use Tests\Support\TableText;
  * registration and a pass of another class are not valid and say which; a person not registered and a
  * code not taken name nobody, and a seat is said to be free only while they could register; a class the
  * caller does not teach is refused before the code is used; a caller not shown the person is answered as
- * for nobody, and a kept answer is served again only while its person is shown; a scan takes a badge and
+ * for nobody, and a kept answer is served again only while its person is shown, its registration still
+ * names that person and its people can be read; a pass of a class the caller may not read names no class; a scan takes a badge and
  * a pass alone; past a cap on codes that belong to nobody every scan is refused with the time to wait,
  * the day's cap included, counted as a security event and kept through a rollback, while a tap still
  * works; a revoked phone and a person waiting are said to be so; the notice of a new phone is left for
- * a reader; a personal token is counted apart; a refused scan is logged; and nothing of what was scanned
+ * a reader, where the code that checked them in, and an older one, are used already; a personal token is counted apart; a refused scan is logged; and nothing of what was scanned
  * is in any table, log line or answer.
  */
 final class CheckInScanTest extends AttendanceTestCase
@@ -288,6 +294,66 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->callOperation('POST', $path, $tapBody, [...$as, ...$tapKey])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
     }
 
+    public function test_a_pass_of_a_class_the_caller_may_not_read_names_no_class(): void
+    {
+        $event = $this->eventWithAgeLines([], $this->at(3));
+        $teacher = $this->teacherOf($event);
+        $other = $this->eventWithAgeLines([], $this->at(6));
+        $elsewhere = $this->registrations->registered($other, $this->people->person(name: 'Sample Guest Two'))->registrations[0];
+        // No operation takes a published class back to a draft; the row is written so to hold a class the caller may not read.
+        $other->published_at = null;
+        $this->assertTrue(DB::transaction(static fn (): bool => $other->save()));
+        [$meeting] = $this->meetings($event);
+        $this->travelTo($meeting->starts_at);
+        [, $as] = $this->signedIn(person: $teacher);
+        [, $readsAll] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsEventViewAll]);
+        $pass = $this->passOf($elsewhere);
+
+        $this->scan($event, $pass, $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid')
+            ->assertJsonPath('error.message', 'This pass is for another class.');
+        $this->assertStringStartsWith('This pass is for another class, Sample class for ages, on ', (string) $this->scan($event, $pass, $meeting->public_id, $readsAll)->assertStatus(422)->json('error.message'));
+    }
+
+    public function test_a_kept_answer_is_not_served_once_its_registration_names_another_person(): void
+    {
+        $event = $this->eventWithAgeLines([], $this->at(3));
+        $teacher = $this->teacherOf($event);
+        $merged = $this->people->person(name: 'Sample Guest One');
+        $kept = $this->people->person(name: 'Sample Guest Two');
+        $guest = $this->registrations->registered($event, $merged)->registrations[0];
+        [$meeting] = $this->meetings($event);
+        $this->travelTo($meeting->starts_at);
+        [, $as] = $this->signedIn(person: $teacher);
+        $key = ['Idempotency-Key' => 'scan-'.$this->unknownId()->value];
+        $body = ['credential' => $this->passOf($guest), 'meetingId' => $meeting->public_id];
+        $path = '/api/v1/events/'.$event->public_id.'/checkIns';
+        $this->callOperation('POST', $path, $body, [...$as, ...$key])->assertStatus(201)->assertJsonPath('person.name', 'Sample Guest One');
+
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
+
+        $this->callOperation('POST', $path, $body, [...$as, ...$key])->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn')
+            ->assertJsonPath('error.checkIn.person.name', 'Sample Guest Two');
+    }
+
+    public function test_a_kept_answer_whose_people_cannot_be_read_is_not_served(): void
+    {
+        $event = $this->eventWithAgeLines([], $this->at(3));
+        $teacher = $this->teacherOf($event);
+        $guest = $this->registrations->registered($event, $this->people->person(name: 'Sample Guest One'))->registrations[0];
+        [$meeting] = $this->meetings($event);
+        $this->travelTo($meeting->starts_at);
+        [, $as] = $this->signedIn(person: $teacher);
+        $key = 'scan-'.$this->unknownId()->value;
+        $body = ['credential' => $this->passOf($guest), 'meetingId' => $meeting->public_id];
+        $path = '/api/v1/events/'.$event->public_id.'/checkIns';
+        $this->callOperation('POST', $path, $body, [...$as, 'Idempotency-Key' => $key])->assertStatus(201);
+
+        $this->assertSame(1, $this->app->make(WorkingStore::class)->write(WorkingTable::IdempotencyKeys, static fn (Builder $rows): int => $rows
+            ->where('operation_id', 'checkInRegistration')->where('key', $key)->update(['answered_reaches' => '[{"personId":"not whole"}]'])));
+
+        $this->callOperation('POST', $path, $body, [...$as, 'Idempotency-Key' => $key])->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn');
+    }
+
     public function test_the_count_of_codes_that_belong_to_nobody_stands_after_the_refused_calls_rollback_in_the_database_store(): void
     {
         LimiterStore::use($this->app, 'database');
@@ -336,11 +402,19 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
         $phone = $this->phoneOf($person);
-        $this->scan($event, $this->codeOf($phone, $person, 2), $meeting->public_id, $as)->assertStatus(201);
+        $checkedIn = $this->codeOf($phone, $person, 2);
+        $this->scan($event, $checkedIn, $meeting->public_id, $as)->assertStatus(201);
+        $atReader = fn (string $code): ScannedCredential => DB::transaction(fn (): ScannedCredential => $this->app->make(CredentialScan::class)->scan($code, now()->toDateTimeImmutable()));
 
-        $atReader = DB::transaction(fn (): ScannedCredential => $this->app->make(CredentialScan::class)->scan($this->codeOf($phone, $person), now()->toDateTimeImmutable()));
+        $same = $atReader($checkedIn);
+        $older = $atReader($this->codeOf($phone, $person, 3));
+        $next = $atReader($this->codeOf($phone, $person, 1));
+        $after = $atReader($this->codeOf($phone, $person, 0));
 
-        $this->assertSame([null, AccessNotice::NewPhoneEnrolled], [$atReader->refusal, $atReader->notice]);
+        $this->assertSame([AccessReason::BadgeReplayed, null], [$same->refusal, $same->notice], 'The code that checked them in is used.');
+        $this->assertSame([AccessReason::BadgeReplayed, null], [$older->refusal, $older->notice], 'An older code is used too.');
+        $this->assertSame([null, AccessNotice::NewPhoneEnrolled], [$next->refusal, $next->notice]);
+        $this->assertSame([null, null], [$after->refusal, $after->notice], 'The notice is told once.');
     }
 
     public function test_a_personal_token_is_counted_apart_from_its_person(): void

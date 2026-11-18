@@ -94,8 +94,9 @@ final class RateLimitSettings
      * address or far above its own recent days at once, since each alerts and the second is counted once a
      * key a day; a frontend's key past one of its own numbers at once, since each number is set well above
      * honest use; a first-party frontend's key that outlived its maker at once, since it is counted once;
-     * a hardware's key from outside the building's network at once, since the hardware does not work
-     * from there; the rest when a window holds more than a mistake would make.
+     * a caller's scans of codes that belong to nobody reaching a cap at once, since it is counted once a
+     * window; a hardware's key from outside the building's network at once, since the hardware does not
+     * work from there; the rest when a window holds more than a mistake would make.
      *
      * @param  SecurityEventType  $type  The type.
      */
@@ -108,6 +109,7 @@ final class RateLimitSettings
             SecurityEventType::AddressBlocked => 100,
             SecurityEventType::KeyPasswordChecksOverLimit, SecurityEventType::KeyLinkRequestsOverLimit, SecurityEventType::KeyBrowsersOverLimit => 1,
             SecurityEventType::MarkedKeyOutlivesMaker => 1,
+            SecurityEventType::UnknownCodesCapReached => 1,
         };
     }
 
@@ -128,9 +130,10 @@ final class RateLimitSettings
 
     /**
      * The check of a type's setting for the count at which it reaches the queue: exactly 1 for a key's
-     * types and for a first-party frontend's key that outlived its maker, each counted once for what it
-     * marks, so any other number would end that alert; from 1 to {@see MOST_ALERT_AT} for the rest, which
-     * no window of a working limit fails to reach when it is being abused.
+     * types, for a first-party frontend's key that outlived its maker and for reaching a cap on scanned
+     * codes that belong to nobody, each counted once for what it marks, so any other number would end that
+     * alert; from 1 to {@see MOST_ALERT_AT} for the rest, which no window of a working limit fails to reach
+     * when it is being abused.
      *
      * @param  SecurityEventType  $type  The type.
      * @return \Closure(string|int|bool|array<array-key, mixed>): ?string
@@ -142,6 +145,9 @@ final class RateLimitSettings
         }
         if ($type === SecurityEventType::MarkedKeyOutlivesMaker) {
             return static fn (string|int|bool|array $value): ?string => $value === 1 ? null : 'A first-party frontend\'s key that outlived its maker is counted once, so it alerts at 1 and at nothing else.';
+        }
+        if ($type === SecurityEventType::UnknownCodesCapReached) {
+            return static fn (string|int|bool|array $value): ?string => $value === 1 ? null : 'Reaching a cap on scanned codes that belong to nobody is counted once, so it alerts at 1 and at nothing else.';
         }
 
         return static fn (string|int|bool|array $value): ?string => is_int($value) && $value >= 1 && $value <= self::MOST_ALERT_AT

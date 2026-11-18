@@ -15,7 +15,8 @@ use App\Support\Api\RefusalResponse;
  * ({@see limitUnknownCode()}): past either, every scan of the caller is refused as over the limit, with
  * the time to wait, whoever's code it is, and the refusal is counted as a security event, which reaches
  * the admins' queue at its number. A code found to belong to nobody is counted afterwards
- * ({@see countUnknownCode()}). A code is never counted by its value. Each count is written outside any
+ * ({@see countUnknownCode()}), and the one that reaches a cap is a security event of its own type, which
+ * reaches the queue at once. A code is never counted by its value. Each count is written outside any
  * transaction, so a refused call's rollback takes none with it. The rate limits part binds it; until that
  * part is there, nothing is counted.
  */

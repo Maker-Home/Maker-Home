@@ -73,4 +73,14 @@ enum SecurityEventType: string
      * admin to make a new key and revoke this one.
      */
     case MarkedKeyOutlivesMaker = 'markedKeyOutlivesMaker';
+
+    // Checking people in by a scanned code.
+
+    /**
+     * A caller's scans of codes that belong to nobody reaching the hour's or the day's cap (SEC-28, EVT-9,
+     * ACC-25): counted once, at the code that reaches it, naming what the caller is counted by, their id
+     * and the cap, as `person <id> per hour`; the refusals that follow in the window are counted as over
+     * the class's limit.
+     */
+    case UnknownCodesCapReached = 'unknownCodesCapReached';
 }
