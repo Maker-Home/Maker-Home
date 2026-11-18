@@ -14,6 +14,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
+use App\Support\Events\ChangeRequestWords;
 use App\Support\Events\MeetingChoice;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\TaughtClass;
@@ -217,6 +218,7 @@ final readonly class TeachingClasses
             self::where($event),
             self::countWords($event->registeredCount, $meeting->checkedInCount),
             $today,
+            $event->pendingChangeRequest === null ? null : ChangeRequestWords::mark($event->pendingChangeRequest->type),
         );
     }
 

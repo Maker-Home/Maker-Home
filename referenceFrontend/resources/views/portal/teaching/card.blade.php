@@ -7,6 +7,11 @@
     refusal of the roster ($rosterRefused) is drawn in its place, and where it asks the second factor again
     it leads to it. Where the person may no longer take attendance ($editable false) each row draws its
     marks in words and no button.
+
+    While a request to move or cancel the class waits for an admin ($pending), a notice above the roster
+    says so, with the reason and the day it was asked where they could be read, and Withdraw behind the
+    kit's "are you sure". While none waits ($ask), Ask to move and Ask to cancel stand under the roster,
+    each opening its form in the modal.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.portal :title="$event->title">
@@ -26,6 +31,20 @@
 
     @if ($meetings !== [])
         <x-chips class="mb-3" label="Meetings" :chips="$meetings" data-testid="meetingChoice" />
+    @endif
+
+    @if ($pending !== null)
+        <div class="alert alert-info" role="status" data-testid="changeRequestPending">
+            <p class="mb-1 fw-medium">{{ $pending['words'] }}</p>
+            @if ($pending['reason'] !== null)
+                <p class="mb-1" data-testid="changeRequestReason">{{ $pending['reason'] }}</p>
+            @endif
+            @if ($pending['asked'] !== null)
+                <p class="mb-2 text-secondary" data-testid="changeRequestAsked">Asked {{ $pending['asked'] }}</p>
+            @endif
+            <x-confirm-action id="withdrawChangeRequest" testid="withdrawBox" label="Withdraw" title="Withdraw this request?" confirm="Withdraw" method="delete"
+                              :action="$pending['withdraw']" small />
+        </div>
     @endif
 
     @if ($rosterRefused !== null)
@@ -54,6 +73,13 @@
                 </x-slot:fields>
                 <p class="mb-0" data-testid="submitCounts">{{ $submit['words'] }}</p>
             </x-confirm-action>
+        </div>
+    @endif
+
+    @if ($ask !== null)
+        <div class="d-flex flex-wrap gap-2 mt-4" data-testid="askForChange">
+            <a class="btn mh-btn--soft" href="{{ $ask['move'] }}" data-mh-modal data-testid="askToMove">Ask to move</a>
+            <a class="btn mh-btn--soft" href="{{ $ask['cancel'] }}" data-mh-modal data-testid="askToCancel">Ask to cancel</a>
         </div>
     @endif
 </x-layouts.portal>

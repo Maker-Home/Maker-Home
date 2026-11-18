@@ -251,6 +251,29 @@ final class QueuesTest extends AdminTestCase
         $page->assertDontSee('Needs Wood Shop Safety, Shop Orientation');
     }
 
+    public function test_an_item_of_requests_from_instructors_says_what_was_asked_of_which_class_and_opens_the_request(): void
+    {
+        $this->holding(PermissionKey::EventsChangeRequestView);
+        $requestId = 'RequestRequestRequest01';
+        $eventId = 'EventEventEventEventEv01';
+        $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(9)->setTime(14, 0);
+        $this->api->answer('GET', '/api/v1/queues/instructorRequests/items', 200, self::page([
+            self::item(['queueKey' => 'instructorRequests', 'record' => ['type' => 'eventChangeRequest', 'id' => $requestId], 'person' => ['id' => self::OTHER, 'name' => 'Sample Teacher']]),
+        ]));
+        $this->api->answer('GET', '/api/v1/eventChangeRequests', 200, A::list([[
+            'id' => $requestId, 'event' => ['id' => $eventId, 'title' => 'Router Table'], 'requestedBy' => ['id' => self::OTHER, 'name' => 'Sample Teacher'], 'type' => 'cancel',
+            'reason' => 'Too few registered.', 'state' => 'pending', 'createdAt' => self::at('-1 day'),
+        ]]));
+        $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId]);
+
+        $page = $this->get('/admin/queues/instructorRequests')->assertOk();
+
+        $page->assertSeeInOrder(['Requests from instructors', 'Sample Teacher',
+            'href="http://localhost/admin/events/'.$eventId.'/changeRequests/'.$requestId.'" data-testid="itemLeadsTo">The request</a>',
+            'data-testid="itemRegistration">Asked to cancel Router Table, '.$starts->format('l, F j').'.</p>'], false);
+        $this->assertSame(['state' => 'pending', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/eventChangeRequests')[0]['query']);
+    }
+
     public function test_a_plugins_fault_leads_to_its_plugin_and_the_backup_watchs_line_to_backups(): void
     {
         $this->holding(PermissionKey::SystemLogView, PermissionKey::SystemPluginView, PermissionKey::SystemBackupView);

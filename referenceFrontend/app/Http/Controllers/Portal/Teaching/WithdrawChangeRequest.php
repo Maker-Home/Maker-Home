@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Teaching;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `DELETE /portal/teaching/{eventId}/changeRequests/{eventChangeRequestId}`: Withdraw, in the notice of a
+ * request still waiting on the class's card (`withdrawEventChangeRequest`, docs/design.md EVT-11), behind
+ * the kit's "are you sure". The card comes back and says "Request withdrawn" once; a refusal is shown at
+ * its top, in the server's words.
+ */
+final readonly class WithdrawChangeRequest
+{
+    /** The form's name on the card. */
+    public const string FORM = 'withdrawChangeRequest';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  UrlGenerator  $urls  The class's card.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private FormOutcome $outcome,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * The press.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $eventId  The class.
+     * @param  string  $eventChangeRequestId  The request.
+     */
+    public function __invoke(Request $request, string $eventId, string $eventChangeRequestId): RedirectResponse
+    {
+        $card = $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
+        $withdrawn = $this->api->withdrawEventChangeRequest($eventChangeRequestId);
+        if ($withdrawn instanceof Refusal) {
+            return $this->outcome->refused($request, $withdrawn, 'withdrawEventChangeRequest', self::FORM, $card);
+        }
+
+        return $this->outcome->done($request, $card, 'Request withdrawn');
+    }
+}

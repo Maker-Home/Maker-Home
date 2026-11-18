@@ -5,7 +5,8 @@
     summary beside the event's text, meetings, who teaches it (admin/events/instructors.blade.php), place
     and what it asks, every word from what
     readManagedEvent answered: $managed, with its calendar part $event. A move and a canceling are said
-    with their reasons; an event of a run says the day its run ends. A refusal of publishing, which names
+    with their reasons; an event of a run says the day its run ends; a request of an instructor's to move
+    or cancel it that waits is a line that leads to the request's page. A refusal of publishing, which names
     what the event lacks, is drawn at the top in the server's words. $publishKey and $cancelKey are the
     boxes' idempotency keys. Under the rest, who is registered (admin/events/registrations.blade.php), then the seats being held
     (admin/events/holds.blade.php).
@@ -16,6 +17,7 @@
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
+@use('App\Support\Events\ChangeRequestWords')
 @php
     $money = static fn ($price): string => $price === null ? 'None stated' : ($price->amount === 0 ? 'Free' : MoneyAmount::shown($price->amount, $price->currency));
     $publishRefusal = $faults->refusalFor(ShowEvent::PUBLISH_FORM);
@@ -82,6 +84,11 @@
             <h2 class="alert-title h4">Moved after it was published</h2>
             <p class="mb-1">{{ $event->move->reason }}</p>
             <p class="mb-0 text-secondary">Moved <x-moment :at="$event->move->movedAt" />.</p>
+        </div>
+    @endif
+    @if ($event->pendingChangeRequest !== null && ChangeRequestWords::anInstructors($event->pendingChangeRequest->type) !== null)
+        <div class="alert alert-info" role="status" data-testid="changeRequestPending">
+            <a href="{{ route('admin.events.changeRequests.show', ['eventId' => $event->id, 'eventChangeRequestId' => $event->pendingChangeRequest->id]) }}">{{ ChangeRequestWords::anInstructors($event->pendingChangeRequest->type) }}</a>
         </div>
     @endif
     @if ($event->over && $event->cancellation === null)

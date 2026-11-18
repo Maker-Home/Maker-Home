@@ -7,14 +7,17 @@ namespace App\Http\Controllers\Portal\Teaching;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
+use App\ApiClient\EventChangeRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
+use App\Services\Events\ChangeRequestReader;
 use App\Services\Events\RosterActions;
 use App\Services\Events\RosterReader;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\TeachingClasses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Events\ChangeRequestWords;
 use App\Support\Events\MeetingChoice;
 use App\Support\Events\RosterLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -36,7 +39,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * completed, each with its Undo: every one a form that posts to a route of this page and comes back to
  * the roster at the same meeting ({@see RosterActions}). A refusal of one is shown at the top, in the
  * server's words, with the roster as it stands. Under the roster, Submit attendance, behind a box that
- * counts what is about to be submitted.
+ * counts what is about to be submitted. Under that, while no request of the class waits for an admin,
+ * Ask to move and Ask to cancel, each opening its form ({@see ShowAskToMove}, {@see ShowAskToCancel},
+ * EVT-11); while one waits, a notice above the roster says so, with its reason and the day it was asked,
+ * read from the class's requests ({@see ChangeRequestReader}), and Withdraw behind the kit's "are you
+ * sure" ({@see WithdrawChangeRequest}), and the two buttons are not drawn.
  *
  * While the person's second factor is not live the server refuses the roster, and the refusal leads
  * them to give it again, or to set one up, and back here. A class the person may no longer take
@@ -58,6 +65,7 @@ final readonly class ShowTeachingCard
      * @param  UrlGenerator  $urls  The page's routes.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
+     * @param  ChangeRequestReader  $changeRequests  The request of the class that waits.
      */
     public function __construct(
         private ApiClient $api,
@@ -69,6 +77,7 @@ final readonly class ShowTeachingCard
         private UrlGenerator $urls,
         private Session $session,
         private Factory $views,
+        private ChangeRequestReader $changeRequests,
     ) {}
 
     /**
@@ -104,6 +113,11 @@ final readonly class ShowTeachingCard
             'submit' => $editable && is_array($lines) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines) : null,
             'faults' => FormFaults::fromSession($this->session),
             'back' => $this->urls->route('portal.teaching'),
+            'pending' => $this->pending($event),
+            'ask' => $event->pendingChangeRequest === null ? [
+                'move' => $this->urls->route('portal.teaching.changeRequests.move', ['eventId' => $event->id]),
+                'cancel' => $this->urls->route('portal.teaching.changeRequests.cancel', ['eventId' => $event->id]),
+            ] : null,
         ])->render());
     }
 
@@ -203,6 +217,31 @@ final readonly class ShowTeachingCard
             'action' => $this->urls->route('portal.teaching.submit', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
             'key' => $this->keys->forForm($request, RosterActions::SUBMIT_FORM),
             'words' => RosterActions::counts($lines),
+        ];
+    }
+
+    /**
+     * The request of the class that waits for an admin, as its notice draws it: what was asked, the reason
+     * and the day, where the class's requests can be read, and Withdraw.
+     *
+     * @param  CalendarEvent  $event  The class.
+     * @return ?array{words: string, reason: ?string, asked: ?string, withdraw: string} Null where none waits; the reason and the day are null where the requests cannot be read.
+     */
+    private function pending(CalendarEvent $event): ?array
+    {
+        $pending = $event->pendingChangeRequest;
+        $words = $pending === null ? null : ChangeRequestWords::yours($pending->type);
+        if ($pending === null || $words === null) {
+            return null;
+        }
+        $request = $this->changeRequests->find($event->id, $pending->id);
+        $read = $request instanceof EventChangeRequest ? $request : null;
+
+        return [
+            'words' => $words,
+            'reason' => $read?->reason,
+            'asked' => $read?->createdAt->setTimezone($this->organization->zone())->format('l j F'),
+            'withdraw' => $this->urls->route('portal.teaching.changeRequests.withdraw', ['eventId' => $event->id, 'eventChangeRequestId' => $pending->id]),
         ];
     }
 

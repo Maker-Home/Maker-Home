@@ -7,7 +7,8 @@ namespace App\Support\Portal;
 /**
  * One class a person teaches, as their list of classes and the card on their home draw it
  * (docs/design.md POR-12): its title, the way to its roster, when its next meeting is (or its last,
- * where all are over), where, and how many are registered and checked in, where the server says.
+ * where all are over), where, how many are registered and checked in, where the server says, and the
+ * mark of a request to move or cancel it that waits for an admin (EVT-11).
  */
 final readonly class TaughtClass
 {
@@ -19,6 +20,7 @@ final readonly class TaughtClass
      * @param  ?string  $where  Where it is; null where the server says nowhere.
      * @param  ?string  $counts  "8 registered, 5 checked in"; null where the server gives no count.
      * @param  bool  $today  Whether a meeting of it is on today.
+     * @param  ?string  $requested  "Move requested" or "Cancel requested"; null where no request waits.
      */
     public function __construct(
         public string $eventId,
@@ -28,6 +30,7 @@ final readonly class TaughtClass
         public ?string $where,
         public ?string $counts,
         public bool $today,
+        public ?string $requested = null,
     ) {}
 
     /**

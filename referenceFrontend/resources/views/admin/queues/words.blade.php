@@ -33,6 +33,7 @@
             'heldPayment' => 'Unmatched payment',
             'payment' => 'A payment waiting for a decision',
             'registration' => 'A registration for a class',
+            'eventChangeRequest' => 'A request to move or cancel a class',
         ],
         'per' => [
             'address' => 'IP address',
