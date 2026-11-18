@@ -31,6 +31,16 @@ interface CourseInstructorList
     public function taughtBy(int $personKey): array;
 
     /**
+     * The courses, retired ones included, on whose list of instructors a person is today, by the rule
+     * {@see self::instructorsAmong()} asks of one course, found in one statement: the permission function
+     * reads it once for a caller, so a page of courses costs the same however many of them they teach.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @return list<int> The courses' row keys, each once.
+     */
+    public function listedOn(int $personKey): array;
+
+    /**
      * Whether {@see self::taughtBy()} would name any course, asked in one statement: the read of who is
      * calling asks it, so the member's menu offers Teaching to a person who teaches no class yet.
      *

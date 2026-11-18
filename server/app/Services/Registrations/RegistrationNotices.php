@@ -72,11 +72,18 @@ final readonly class RegistrationNotices
     /** The sentence before that link. */
     public const string CONFIRM_WORDS = 'To show this address is yours, open this link and press the button there:';
 
+    /**
+     * The sentence of a move's notice to a person whose cancel now gives back everything until the start
+     * (EVT-8): one who was in the event when it moved. A person who registered after the move is told the
+     * new time and nothing of a refund.
+     */
+    public const string FULL_REFUND_WORDS = 'If that no longer suits, the registration can be canceled for a full refund until it starts.';
+
     /** Every key, in the catalogue's order. */
     private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED, self::NOT_EARNED];
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'earlier' => 'Wood shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Wood shop safety'];
+    private const array SAMPLES = ['pass' => ClassPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'fullRefund' => self::FULL_REFUND_WORDS, 'earlier' => 'Wood shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Wood shop safety'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -90,6 +97,7 @@ final readonly class RegistrationNotices
      * @param  RegistrationLinks  $links  The link to the button a confirmation of an admin's registration carries.
      * @param  CertificationsOnTheWay  $onItsWay  The certifications a registration still needs that an earlier class did not give.
      * @param  Guardianships  $guardianships  The guardians of today of a person under 18.
+     * @param  RegistrationTermsReader  $terms  Whether a cancel of a registration now gives back everything until its event starts.
      */
     public function __construct(
         private Notifier $notifier,
@@ -103,6 +111,7 @@ final readonly class RegistrationNotices
         private RegistrationLinks $links,
         private CertificationsOnTheWay $onItsWay,
         private Guardianships $guardianships,
+        private RegistrationTermsReader $terms,
     ) {}
 
     /**
@@ -118,7 +127,7 @@ final readonly class RegistrationNotices
             self::entry(self::NOT_PAID, 'Your registration for {event} was canceled',
                 'Hello {name}. The payment for the registration of {person} for {event} with {organization} did not go through, so the registration was canceled and its seat released. Check your saved card, then register again if seats are left.'),
             self::entry(self::CHANGED, '{event} has moved',
-                'Hello {name}. {event} with {organization}, which {person} is registered for, has moved. The reason given: {reason}. It now starts {when}, at {where}. If that no longer suits, the registration can be canceled for a full refund until it starts.'),
+                'Hello {name}. {event} with {organization}, which {person} is registered for, has moved. The reason given: {reason}. It now starts {when}, at {where}. {fullRefund}'),
             self::entry(self::CANCELED, '{event} was canceled',
                 'Hello {name}. {event} with {organization} was canceled. The reason given: {reason}. The registration of {person} is canceled. {refund}'),
             self::entry(self::NOT_EARNED, '{event} needs {certification}',
@@ -169,6 +178,9 @@ final readonly class RegistrationNotices
         }
         if ($key === self::CANCELED) {
             $parameters['refund'] = $this->refundWords($registration);
+        }
+        if ($key === self::CHANGED) {
+            $parameters['fullRefund'] = $this->terms->of([$registration], [$event->id => $event], $this->events->meetingsOf([$event]))[$registration->id]->everythingUntilStart() ? self::FULL_REFUND_WORDS : '';
         }
         if ($earlier !== null && $missed !== []) {
             $earlierEvent = Event::query()->whereKey($earlier->event_id)->firstOrFail();

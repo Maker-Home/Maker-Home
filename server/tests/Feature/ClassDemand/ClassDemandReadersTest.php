@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ClassDemand;
 
+use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
+use App\Enums\SignIn\SignInFactor;
 use App\Models\Courses\Course;
+use App\Services\Courses\CourseInstructors;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Who reads the demand for a course (docs/design.md EVT-20, PRM-15, SEC-2): an admin who holds the
@@ -15,7 +19,11 @@ use Illuminate\Support\Facades\DB;
  * list of instructors reads it on that course and no other, and only with a second factor live; a member
  * who reads the course, and a key without the permission, are given none. The two filters on demand are
  * taken only from a caller who holds the permission for every course, and refused to anyone else as a
- * missing permission is, and counted so; they are in the query, so the pages stay whole.
+ * missing permission is, and counted so; they are in the query, so the pages stay whole. A page of
+ * courses costs the same statements whether its caller teaches one of them or ten.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ClassDemandReadersTest extends ClassDemandTestCase
 {
@@ -44,6 +52,34 @@ final class ClassDemandReadersTest extends ClassDemandTestCase
         $this->assertArrayNotHasKey('access', $read);
         $this->assertArrayNotHasKey('instructorCertification', $read);
         $this->assertArrayHasKey('access', $this->read($taught, $admin));
+    }
+
+    #[Group('slow')]
+    public function test_a_page_of_courses_costs_the_same_statements_whether_its_caller_teaches_one_or_ten_of_it(): void
+    {
+        for ($made = 0; $made < 11; $made++) {
+            $this->demandCourse();
+        }
+        $page = array_map(static fn (array $item): string => (string) $item['id'], $this->items('', $this->demandAdmin(), 11));
+        $onPage = array_slice(array_values(array_filter(array_map(fn (string $id): ?Course => $this->stored(Course::class)->where('public_id', $id)->first(), array_slice($page, 0, 11)))), 0, 10);
+        $this->assertCount(10, $onPage);
+        $noneAs = $this->callers->signedIn($this->people->withSignIn());
+        $this->app->make(SignInSessions::class)->prove($noneAs['session'], SignInFactor::AuthenticatorCode);
+        [$one, $oneAs] = $this->teacherOf($onPage[0]);
+        [$ten, $tenAs] = $this->teacherOf($onPage[1]);
+        foreach ([...array_slice($onPage, 2), $onPage[0]] as $taught) {
+            $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $taught, $ten));
+        }
+        $this->assertNotSame($one->id, $ten->id);
+        $cost = fn (array $as): int => $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/courses?limit=11', headers: $as)->assertStatus(200));
+        $cost($noneAs['headers']);
+
+        $teachesNone = $cost($noneAs['headers']);
+        $teachesOne = $cost($oneAs);
+        $teachesTen = $cost($tenAs);
+
+        $this->assertGreaterThanOrEqual($teachesNone, $teachesOne);
+        $this->assertSame($teachesOne, $teachesTen, 'Ten courses taught cost what one does.');
     }
 
     public function test_a_teacher_without_a_live_second_factor_is_given_no_demand(): void

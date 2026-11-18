@@ -164,6 +164,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      * @param  RecordNames  $names  The name of the plan or role a set names, for a refusal that names the set.
      * @param  Teaching  $teaching  Whether the caller teaches the event a record is, or is under.
      * @param  CourseInstructorList  $courseInstructors  Whether the caller is on the list of instructors of the course a record is.
+     * @param  CourseListsMemo  $courseLists  Keeps the courses on whose list a caller's person is for that caller's life.
      */
     public function __construct(
         private PersonRecords $people,
@@ -182,6 +183,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         private RecordNames $names,
         private Teaching $teaching,
         private CourseInstructorList $courseInstructors,
+        private CourseListsMemo $courseLists,
     ) {}
 
     /**
@@ -1069,7 +1071,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     /**
      * Whether the caller's person is on the list of instructors of the course a record is, with a token that
      * carries their roles, whether or not the powers are live: the relationship `courseInstructor` holds
-     * where they are.
+     * where they are. The courses on whose list they are are read once for the caller ({@see CourseListsMemo}).
      *
      * @param  Caller  $caller  Who is calling.
      * @param  object  $record  The record.
@@ -1079,9 +1081,14 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         if (! $record instanceof InstructedCourseRecord || $caller->personId === null || ! self::carriesRoles($caller)) {
             return false;
         }
-        $person = $this->people->find($caller->personId->value);
+        $personId = $caller->personId;
+        $listedOn = $this->courseLists->remember($caller, function () use ($personId): array {
+            $person = $this->people->find($personId->value);
 
-        return $person !== null && $this->courseInstructors->instructorsAmong($record->instructedCourseKey(), [$person->id]) !== [];
+            return $person === null ? [] : $this->courseInstructors->listedOn($person->id);
+        });
+
+        return in_array($record->instructedCourseKey(), $listedOn, true);
     }
 
     /**

@@ -29,6 +29,7 @@ use App\Services\PeopleSets\MembersInGoodStanding;
 use App\Services\PeopleSets\MembersInGoodStandingOrGrace;
 use App\Services\PeopleSets\MembersOnPlan;
 use App\Services\PeopleSets\RoleHolders;
+use App\Services\Permissions\CourseListsMemo;
 use App\Services\Permissions\GivenRolePathResolver;
 use App\Services\Permissions\HoldingsMemo;
 use App\Services\Permissions\PermissionFunction;
@@ -98,6 +99,7 @@ final class PermissionsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(HoldingsMemo::class);
+        $this->app->singleton(CourseListsMemo::class);
         $this->app->singleton(RoleUses::class);
         $this->app->singleton(RoleHoldings::class);
         $this->app->singleton(RoleService::class);

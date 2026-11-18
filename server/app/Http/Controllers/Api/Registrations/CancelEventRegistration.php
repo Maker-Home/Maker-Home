@@ -19,10 +19,11 @@ use App\Support\Refusal;
 
 /**
  * Cancel a registration for an event (docs/design.md EVT-7, PAY-10): its seat is let go at once, what is
- * still owed for it is voided, and the share of what was paid that the event's terms give now is ordered
- * back to the card it came from, with no reauthentication: everything until the cancel deadline before the
- * event starts, and the event's share after it. A person cancels their own, or their child's, until the
- * event starts; an admin who manages events cancels any at any time, and gives back the same share, and
+ * still owed for it is voided, and the share of what was paid that the registration's own terms give now
+ * is ordered back to the card it came from, with no reauthentication: everything until its
+ * `fullRefundUntil`, which is the event's cancel deadline, or the event's start where the event moved after
+ * the seat was taken, and the event's share after it. Where the event is canceled, everything is given
+ * back, whoever cancels and whenever. A person cancels their own, or their child's, until the event starts; an admin who manages events cancels any at any time, and gives back the same share, and
  * orders any more as a refund of its own. The answer says what is given back. A registration canceled
  * already is answered the same way, and nothing more is given back. A registration whose payment is still
  * going through is canceled once the payment company answers. The link that manages one registration, from
@@ -31,7 +32,7 @@ use App\Support\Refusal;
  * A person's own cancel of a registration that later registrations of theirs rest on, since they need the
  * certification its class gives (CERT-5), is refused with those registrations named, and nothing is
  * canceled, until it is sent again with `cancelLater`: then they are all canceled together, each given
- * back by its own event's terms, and the answer names each registration canceled with what was given back
+ * back by its own terms, and the answer names each registration canceled with what was given back
  * for each. The link that manages one registration cancels that one alone: where later registrations rest
  * on it, its cancel is refused with them named, `cancelLater` or not, and the person signs in to cancel
  * them together. An admin's cancel cancels the one registration alone.

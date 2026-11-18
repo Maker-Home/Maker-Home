@@ -8,12 +8,15 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPlaceType;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
+use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
+use App\Services\Registrations\RegistrationNotices;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
@@ -31,7 +34,10 @@ use Symfony\Component\HttpFoundation\Response;
  * in the event at that move. The event's public terms are its own and a move changes nothing of them. What
  * a person is told, the registration's own `fullRefundUntil` and the calendar's `yours`, is what the cancel
  * then gives back, for a person's own cancel, an admin's, and a chain canceled together, each by its own
- * terms. A canceled event gives back everything to everyone.
+ * terms. The notice of a move offers the full refund only to a person for whom it holds. A seat taken at
+ * or after the very moment of a move has the event's own terms. A canceled event gives back everything to
+ * everyone, once, whether its person, an admin or the worker cancels first. A cancel is judged by the terms
+ * that held when it was made: a late cancel stays late, and a no-show, though the event moves afterwards.
  */
 final class RefundAfterMoveTest extends OnItsWayTestCase
 {
@@ -155,6 +161,120 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
 
         $this->assertNotNull($this->registrationOf($class, $after)->canceled_at);
         $this->assertSame(self::PRICE, (int) $this->stored(RefundOrder::class)->where('person_id', $after->id)->value('amount'), 'Registered after the move and past the deadline, everything goes back.');
+    }
+
+    public function test_the_notice_of_a_move_offers_the_full_refund_only_to_a_person_who_was_in_the_event_when_it_moved(): void
+    {
+        $class = $this->movableClass(10);
+        $before = $this->registeredMember($class);
+        $this->move($class, CarbonImmutable::instance($this->at(11)));
+        $after = $this->registeredMember($class);
+        $hook = new HookAnnouncement($this->unknownId(), HookName::EventChanged, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $class->public_id], ['meetings', 'place'], [], null, null, null);
+
+        $this->app->make(TellRegistrationsOfMovedEvent::class)->handle($hook);
+
+        foreach ([[$before, RegistrationNotices::FULL_REFUND_WORDS, 'In the event when it moved.'], [$after, '', 'Registered after the move: the new time and nothing of a refund.']] as [$member, $words, $why]) {
+            $registration = $this->registrationOf($class, $member);
+            $this->assertContains(RegistrationNotices::CHANGED, $this->noticesFor($registration->public_id), 'Everyone registered is told of the move.');
+            $this->assertTrue($this->app->make(RegistrationNotices::class)->send(RegistrationNotices::CHANGED, $registration->public_id, $hook->hookId->value));
+            $sent = end($this->notifier->sent);
+            $this->assertIsArray($sent);
+            $this->assertSame($words, $sent['target']->parameters['fullRefund'], $why);
+        }
+    }
+
+    public function test_a_registration_of_a_canceled_event_canceled_by_its_person_or_an_admin_before_the_worker_gives_back_everything_once(): void
+    {
+        $class = $this->movableClass(10);
+        [$own, $byAdmin, $left] = [$this->registeredMember($class), $this->registeredMember($class), $this->registeredMember($class)];
+        $start = CarbonImmutable::instance($this->at(10));
+        $this->travelTo($start->subHours(12));
+        $this->cancelEvent($class);
+        [, $admin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        [, $as] = $this->signedIn(person: $own);
+
+        $this->read($class, $own)->assertJsonPath('yours.mayCancel', true)->assertJsonPath('yours.fullRefundUntil', self::moment($start));
+        $this->cancel($this->registrationOf($class, $own), $as)->assertStatus(200)->assertJsonPath('givenBack.amount', self::PRICE);
+        $this->cancel($this->registrationOf($class, $byAdmin), $admin)->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
+        $this->workerCancels($class);
+
+        foreach ([$own, $byAdmin, $left] as $member) {
+            $this->assertSame([self::PRICE], array_map(intval(...), $this->stored(RefundOrder::class)->where('person_id', $member->id)->pluck('amount')->all()), 'Everything, once.');
+        }
+    }
+
+    public function test_a_registration_the_worker_canceled_first_is_answered_as_it_stands_and_given_nothing_twice(): void
+    {
+        $class = $this->movableClass(10);
+        $member = $this->registeredMember($class);
+        $this->travelTo(CarbonImmutable::instance($this->at(10))->subHours(12));
+        $this->cancelEvent($class);
+        $this->workerCancels($class);
+        [, $as] = $this->signedIn(person: $member);
+
+        $this->cancel($this->registrationOf($class, $member), $as)->assertStatus(200)->assertJsonPath('givenBack.amount', self::PRICE);
+
+        $this->assertSame(1, $this->stored(RefundOrder::class)->where('person_id', $member->id)->count());
+    }
+
+    public function test_a_cancel_is_judged_by_the_terms_when_it_was_made_and_one_in_the_event_at_the_move_is_in_time_until_the_start(): void
+    {
+        $class = $this->movableClass(10);
+        [$lateBefore, $inTheMove, $registeredAfter] = [$this->registeredMember($class), $this->registeredMember($class), null];
+        $start = CarbonImmutable::instance($this->at(10));
+        $this->travelTo($start->subHours(12));
+        [, $as] = $this->signedIn(person: $lateBefore);
+        $this->cancel($this->registrationOf($class, $lateBefore), $as)->assertStatus(200)->assertJsonPath('givenBack.amount', intdiv(self::PRICE * self::SHARE, 100));
+        $moved = $start->addHour();
+        $this->move($class, $moved);
+        $registeredAfter = $this->registeredMember($class);
+        $this->travelTo($moved->subHours(12));
+        $this->assertCancel($class, $inTheMove, self::moment($moved), self::PRICE, 'In the event at the move, past the deadline.');
+        $this->assertCancel($class, $registeredAfter, self::moment($moved->subHours(24)), intdiv(self::PRICE * self::SHARE, 100), 'Registered after the move, past the deadline.');
+
+        $this->submit($this->stored(Event::class)->whereKey($class->id)->sole());
+
+        $this->assertSame('noShow', $this->registrationAnswer($this->registrationOf($class, $lateBefore), $lateBefore)->json('attendance'), 'Canceled late before the move: the move changes nothing of it.');
+        $this->assertNull($this->registrationAnswer($this->registrationOf($class, $inTheMove), $inTheMove)->json('attendance'), 'In the event at the move: in time until the start.');
+        $this->assertSame('noShow', $this->registrationAnswer($this->registrationOf($class, $registeredAfter), $registeredAfter)->json('attendance'), 'Registered after the move: the event\'s deadline.');
+    }
+
+    public function test_a_seat_taken_before_the_moment_of_the_move_has_the_full_refund_and_one_taken_at_or_after_it_the_events_terms(): void
+    {
+        $class = $this->movableClass(10);
+        $this->move($class, CarbonImmutable::instance($this->at(11)));
+        $event = $this->stored(Event::class)->whereKey($class->id)->sole();
+        $movedAt = $event->moved_at?->toDateTimeImmutable();
+        $this->assertNotNull($movedAt);
+        $meetings = $this->app->make(EventBook::class)->meetingsOf([$event])[$event->id];
+        $start = $meetings[0]->starts_at->toDateTimeImmutable();
+        $reader = $this->app->make(EventTermsReader::class);
+
+        $this->assertEquals($start, $reader->termsOf($event, $meetings, $movedAt->modify('-1 microsecond'))->fullRefundUntil, 'A microsecond before the move.');
+        $this->assertEquals($start->modify('-24 hours'), $reader->termsOf($event, $meetings, $movedAt)->fullRefundUntil, 'At the moment of the move.');
+        $this->assertEquals($start->modify('-24 hours'), $reader->termsOf($event, $meetings, $movedAt->modify('+1 microsecond'))->fullRefundUntil, 'After the move.');
+        $this->assertEquals($start->modify('-24 hours'), $reader->termsOf($event, $meetings)->fullRefundUntil, 'The event\'s own terms.');
+    }
+
+    /**
+     * Cancel a class as an admin does, the worker not yet run.
+     *
+     * @param  Event  $class  The class.
+     */
+    private function cancelEvent(Event $class): void
+    {
+        $canceled = $this->app->make(EventBook::class)->cancel($this->stored(Event::class)->whereKey($class->id)->sole(), 'The instructor is ill.');
+        $this->assertInstanceOf(Event::class, $canceled);
+    }
+
+    /**
+     * Run the worker that cancels every registration of a canceled class.
+     *
+     * @param  Event  $class  The class.
+     */
+    private function workerCancels(Event $class): void
+    {
+        $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle(new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $class->public_id], [], [], null, null, null));
     }
 
     /**

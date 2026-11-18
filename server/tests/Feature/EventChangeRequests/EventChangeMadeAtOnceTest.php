@@ -39,7 +39,7 @@ use Illuminate\Support\Facades\DB;
  * once now, and works it out for a page in a fixed number of statements; it says so to an instructor
  * outside the class's audience too. Each change made at once counts toward the classes a person schedules
  * in a day, and a request that waits is neither counted nor refused for it. A change that would remove or move a meeting that has
- * started, or cancel a class with one, waits for an admin. A double booking names a draft only to a person
+ * started, change the area of a class with one, or cancel a class with one, waits for an admin. A double booking names a draft only to a person
  * who may read every event.
  */
 final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
@@ -308,6 +308,29 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
         $this->assertSame(2, count($this->meetings($event)), 'The meeting that has started is still there.');
         $this->assertTrue($this->meetings($event)[0]->starts_at->equalTo($first->starts_at));
+    }
+
+    public function test_a_move_of_the_area_of_a_class_with_a_meeting_that_has_started_waits_for_an_admin_alone_or_with_the_meetings_still_to_come(): void
+    {
+        $event = $this->aClass(3, meetings: 2);
+        $teacher = $this->member(null);
+        $this->teach($event, [$teacher]);
+        [$first, $second] = $this->meetings($event);
+        $areaBefore = $this->stored(Event::class)->whereKey($event->id)->sole()->area_id;
+        $other = $this->ground->area('Another room '.$this->unknownId()->value);
+        $this->travelTo($first->starts_at->addMinutes(10));
+        [, $as] = $this->signedIn(person: $teacher);
+        $toCome = [['id' => $first->public_id, 'startsAt' => self::iso($first->starts_at)], ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at->addDay())]];
+
+        $alone = $this->ask($event, ['type' => 'move', 'areaId' => $other->id, 'reason' => 'The room is too small.'], $as)->assertStatus(201)
+            ->assertJsonPath('state', 'pending')->assertJsonPath('automatic', false);
+        $this->callOperation('DELETE', '/api/v1/eventChangeRequests/'.$alone->json('id'), headers: $as)->assertStatus(204);
+        $this->ask($event, ['type' => 'move', 'areaId' => $other->id, 'meetings' => $toCome, 'reason' => 'The room is too small.'], $as)->assertStatus(201)
+            ->assertJsonPath('state', 'pending')->assertJsonPath('automatic', false);
+
+        $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
+        $this->assertSame($areaBefore, $stored->area_id, 'The class is where it was until an admin decides.');
+        $this->assertTrue($this->meetings($event)[1]->starts_at->equalTo($second->starts_at));
     }
 
     public function test_a_double_booking_names_a_draft_or_a_private_event_only_to_a_person_who_may_read_every_event(): void

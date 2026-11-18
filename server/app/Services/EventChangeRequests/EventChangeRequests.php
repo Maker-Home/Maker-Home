@@ -89,8 +89,9 @@ final readonly class EventChangeRequests
      * approved in one moment with nobody who decided it, a request of the class that was waiting is
      * withdrawn as any change of the class withdraws it, the events role is told, and the change counts
      * toward the classes the person schedules in a day. Once somebody is signed up, and where a move would
-     * remove a meeting that has started or change its start or its end, or a cancel is asked of a class
-     * with a meeting that has started, the request waits for an admin, and a reason is needed.
+     * remove a meeting that has started, change its start or its end, or change the area of a class with
+     * such a meeting, or a cancel is asked of a class with a meeting that has started, the request waits for
+     * an admin, and a reason is needed.
      *
      * @param  Event  $event  The class, which the person teaches.
      * @param  Person  $by  Who asks.
@@ -157,7 +158,9 @@ final readonly class EventChangeRequests
                     if (! $changes) {
                         return StandardRefusals::malformed([($ask->meetings === null ? 'areaId' : 'meetings') => 'The class meets at these times and in this place already.'], 'The move asked changes neither the meetings nor the place.');
                     }
-                    if ($atOnce && $ask->meetings !== null && $this->touchesStarted($meetings, $ask->meetings, $spans)) {
+                    // The area is where a meeting that has started was held, so changing it changes that meeting.
+                    $areaChanges = $areaKey !== null && ($locked->place_type !== EventPlaceType::Area || $locked->area_id !== $areaKey);
+                    if ($atOnce && (($ask->meetings !== null && $this->touchesStarted($meetings, $ask->meetings, $spans)) || ($areaChanges && $this->book->hasStarted($meetings)))) {
                         $atOnce = false;
                         $waits = $this->refusalOfWaiting($locked, $ask, 'A meeting of this class has started, so an admin decides: say why, for the admin.');
                         if ($waits !== null) {

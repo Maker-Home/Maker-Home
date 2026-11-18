@@ -14,10 +14,15 @@ use App\Support\EventGround\RegistrationTerms;
 /**
  * The terms that hold for each registration (docs/design.md EVT-7, EVT-8, P6): the event's own, except that
  * a registration whose seat was taken before the event's last move after it was published gives back
- * everything to a cancel until the event, as moved, starts. A seat is taken when its registration is made,
- * or, for a registration a purchase made, when that purchase was opened. Worked out from those moments each
- * time it is asked, and never stored. Every place that works out what a cancel gives back, or whether a
- * person may cancel now, asks it here. It reads and never writes, in one statement for any number.
+ * everything to a cancel until the event, as moved, starts, and a registration of a canceled event gives
+ * back everything to a cancel at any moment, whoever cancels it. A seat is taken when its registration is
+ * made, or, for a registration a purchase made, when that purchase was opened. A registration canceled
+ * already is judged by the terms as they stood when it was canceled: a move or a cancel of the event that
+ * came after it changes nothing of them. Only the last move is kept, and the meetings as they stand now,
+ * so that is the event's own terms for a cancel made before the last move. Worked out from those moments
+ * each time it is asked, and never stored. Every place that works out what a cancel gives back, whether a
+ * cancel came in time, or whether a person may cancel now, asks it here. It reads and never writes, in one
+ * statement for any number.
  */
 final readonly class RegistrationTermsReader
 {
@@ -45,8 +50,14 @@ final readonly class RegistrationTermsReader
             if ($event === null) {
                 throw new \LogicException('The terms of a registration are asked with its event.');
             }
+            $canceledAt = $registration->canceled_at?->toDateTimeImmutable();
+            $movedAt = $event->moved_at?->toDateTimeImmutable();
             $seatTakenAt = $registration->purchase_id === null ? null : ($opened[$registration->purchase_id] ?? null);
-            $terms[$registration->id] = $this->terms->termsOf($event, $meetings[$event->id] ?? [], $seatTakenAt ?? $registration->created_at->toDateTimeImmutable());
+            $inTheMove = $canceledAt === null || $movedAt === null || $canceledAt >= $movedAt;
+            $held = $this->terms->termsOf($event, $meetings[$event->id] ?? [], $inTheMove ? ($seatTakenAt ?? $registration->created_at->toDateTimeImmutable()) : null);
+            $eventCanceledAt = $event->canceled_at?->toDateTimeImmutable();
+            $inTheCancel = $eventCanceledAt !== null && ($canceledAt === null || $canceledAt >= $eventCanceledAt);
+            $terms[$registration->id] = $inTheCancel ? $held->givingEverything() : $held;
         }
 
         return $terms;

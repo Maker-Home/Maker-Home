@@ -33,6 +33,28 @@ final readonly class RegistrationTerms
     }
 
     /**
+     * The same terms giving back everything to a cancel at any moment: the deadline is the start, and the
+     * share after it is all of what was paid. They hold for a registration of an event that was canceled.
+     */
+    public function givingEverything(): self
+    {
+        return new self($this->closesAt, $this->startsAt, $this->startsAt, $this->cancelHoursBefore, 100);
+    }
+
+    /**
+     * Whether a cancel gives back everything until the first meeting starts, as a person is told after a
+     * move: false for an event with no meeting yet.
+     */
+    public function everythingUntilStart(): bool
+    {
+        if ($this->startsAt === null) {
+            return false;
+        }
+
+        return $this->refundPercentAfter === 100 || ($this->fullRefundUntil !== null && $this->fullRefundUntil >= $this->startsAt);
+    }
+
+    /**
      * Whether a person may cancel their own registration at a moment: until the first meeting starts,
      * and at any moment for an event with no meeting yet. An admin cancels at any time.
      *

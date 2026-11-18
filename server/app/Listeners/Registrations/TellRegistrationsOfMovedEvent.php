@@ -17,8 +17,10 @@ use Illuminate\Contracts\Bus\Dispatcher;
  * Tells the people registered for an event the organization moved (docs/design.md EVT-8, MSG-2; proposal N8
  * of the plan): the registrations part's listener on `event.changed`, for a change of its meetings or its
  * place. Each registration not canceled is sent the notice Changed, with the new time and place and the
- * reason, and may then be canceled for a full refund until the event starts, which the event's terms give
- * from its moment of moving. A change of anything else tells nobody. It runs in a worker; each notice is
+ * reason. Its words say that it may be canceled for a full refund until the event starts only where its own
+ * terms say so, for a registration whose seat was taken before the move, and are asked when the notice is
+ * sent: a person who registered after the move is told the new time alone. A change of anything else tells
+ * nobody. It runs in a worker; each notice is
  * sent once for one move, so a hook delivered twice tells each person once.
  */
 final readonly class TellRegistrationsOfMovedEvent implements HookListener

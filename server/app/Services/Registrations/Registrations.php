@@ -302,8 +302,9 @@ final readonly class Registrations
 
     /**
      * Cancel a registration (EVT-7; proposal N7 of the plan): its seat is free at once, what is still owed
-     * of its lines is voided, and the share of what was paid that the event's terms give at this moment is
-     * ordered back and confirmed, by whoever cancels. A person cancels their own until the event starts; an
+     * of its lines is voided, and the share of what was paid that the registration's own terms give at this
+     * moment ({@see RegistrationTermsReader}), everything where its event is canceled, is ordered back and
+     * confirmed, by whoever cancels. A person cancels their own until the event starts; an
      * admin at any time, with the same share given back. One canceled already is answered as it is, and
      * orders nothing more.
      *
@@ -342,7 +343,8 @@ final readonly class Registrations
 
     /**
      * Cancel a registration because the organization canceled its event (EVT-8; proposal N8 of the plan):
-     * everything paid is given back, whatever the deadline, and the person is told. One canceled already is
+     * everything paid is given back, whatever the deadline, as the terms of a registration of a canceled
+     * event say for any cancel of it, and the person is told. One canceled already is
      * answered as it is, and orders nothing more, so a hook delivered twice refunds once.
      *
      * @param  Registration  $registration  The registration.
@@ -357,7 +359,7 @@ final readonly class Registrations
         try {
             return $this->database->transaction(function () use ($registration, $by, $reason): RegistrationCanceled {
                 $wasLive = Registration::query()->whereKey($registration->id)->whereNull('canceled_at')->exists();
-                $canceled = $this->canceling($registration, $by, true, $reason, 100);
+                $canceled = $this->canceling($registration, $by, true, $reason);
                 if ($wasLive) {
                     $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::CANCELED, $canceled->registration->public_id));
                 }
@@ -556,11 +558,10 @@ final readonly class Registrations
      * @param  Person  $by  Who cancels it.
      * @param  bool  $asAdmin  Whether as an admin.
      * @param  string  $reason  Why.
-     * @param  ?int  $percent  The share given back whatever the terms say, in whole percent; null for the terms'.
      *
      * @throws RegistrationRefused Where anything refuses, so nothing of the cancel is written.
      */
-    private function canceling(Registration $registration, Person $by, bool $asAdmin, string $reason, ?int $percent = null): RegistrationCanceled
+    private function canceling(Registration $registration, Person $by, bool $asAdmin, string $reason): RegistrationCanceled
     {
         $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
         if ($stored->canceled_at !== null) {
@@ -580,7 +581,7 @@ final readonly class Registrations
             }
         }
         $this->markCanceled($stored, $by, $reason);
-        $refund = $this->giveBack($stored, $lines, $charges, $percent ?? $terms->refundPercentAt($now), $by, $reason);
+        $refund = $this->giveBack($stored, $lines, $charges, $terms->refundPercentAt($now), $by, $reason);
         if ($refund !== null) {
             $stored->refund_order_id = $refund->id;
             $stored->save();

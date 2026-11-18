@@ -72,6 +72,18 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
     }
 
     /**
+     * The courses on whose list the person is, retired ones included.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @return list<int>
+     */
+    #[\Override]
+    public function listedOn(int $personKey): array
+    {
+        return array_values(array_unique(array_map(intval(...), $this->listing($personKey)->pluck('courses.id')->all())));
+    }
+
+    /**
      * Whether the person may schedule a class of any course.
      *
      * @param  int  $personKey  The person's row key.
@@ -91,6 +103,17 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
      */
     private function taught(int $personKey): QueryBuilder
     {
+        return $this->listing($personKey)->whereNull('courses.retired_at');
+    }
+
+    /**
+     * The courses, retired ones included, whose certification for teachers the person holds today in a
+     * state that counts, by the rule {@see instructorsAmong()} asks of one course, written as one query.
+     *
+     * @param  int  $personKey  The person's row key.
+     */
+    private function listing(int $personKey): QueryBuilder
+    {
         $today = $this->holdings->today();
         [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
         [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
@@ -99,7 +122,6 @@ final readonly class CourseInstructorCheck implements CourseInstructorList
             ->join('certification_holdings', 'certification_holdings.certification_id', '=', 'courses.instructor_certification_id')
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->where('certification_holdings.person_id', $personKey)
-            ->whereNull('courses.retired_at')
             ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings]);
     }
 }
