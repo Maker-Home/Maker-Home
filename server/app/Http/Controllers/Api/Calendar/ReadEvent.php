@@ -18,10 +18,11 @@ use Illuminate\Http\Request;
  * Read one event's page (docs/design.md EVT-2, EVT-12, EVT-16, R402): the event as the calendar answers
  * it. A draft and a private event are not found, to every caller. An event for members is answered to a
  * caller outside its audience in the short form, its id, title, audience and meetings, with the words
- * that say who it is for, since its being there is no secret; nothing else of it is given. No answer
- * names a person or carries an online link. A whole answer gives the event's terms, and to a signed-in
- * caller what the event is to them: registered, free to register, or what is missing, in the words
- * registering would refuse with.
+ * that say who it is for, since its being there is no secret; nothing else of it is given. A whole answer
+ * names the people who teach it, to everyone, and no other person; no answer carries an online link. A
+ * whole answer gives the event's terms, and to a signed-in caller what the event is to them: registered,
+ * free to register, or what is missing, in the words registering would refuse with, and whether they may
+ * take its attendance.
  */
 final readonly class ReadEvent
 {
@@ -53,6 +54,6 @@ final readonly class ReadEvent
         $personId = $caller->signedInPersonId();
         $person = $personId === null ? null : $this->people->find($personId->value);
 
-        return $this->answers->calendar([$eventId], $viewer, $person, byId: true)[0];
+        return $this->answers->calendar([$eventId], $viewer, $person, byId: true, asking: $caller)[0];
     }
 }

@@ -18,15 +18,16 @@ use App\Support\Refusal;
  * Read the calendar (docs/design.md EVT-2, EVT-16, EVT-28, EVT-29): the published events with a meeting
  * that starts on a day of a span of at most 92 days, days where the organization is, each once, in the
  * order of that meeting, canceled ones included and marked until they are over, filtered by category, type,
- * course, whether they are free and how a person comes, and, where asked, only those not yet over by the
- * server's clock. Anyone may read it, and any site may. Events for
+ * course, who teaches them, whether they are free and how a person comes, and, where asked, only those not
+ * yet over by the server's clock. Anyone may read it, and any site may. Events for
  * members are listed whole for a member, and for anyone else in the short form, its id, title, audience
  * and meetings alone; a filter on what the short form does not give leaves them out for that caller
  * (R402, API-5). Drafts and private events are on no list. Each whole answer gives both prices and says which the caller would pay; none
- * names a person or carries an online link. Each gives the event's terms: when registration closes, until
+ * names a person but those who teach it, or carries an online link. Each gives the event's terms: when registration closes, until
  * when a cancel gives back everything, and the share after that. To a signed-in caller each also says what
  * the event is to them, as registering would answer it: registered, with where it stands; free to register;
- * or what is missing, in the words registering would refuse with. Where asked, the list holds only the
+ * or what is missing, in the words registering would refuse with, and whether they may take its
+ * attendance. Where asked, the list holds only the
  * events the caller is registered for.
  */
 final readonly class ListEvents
@@ -65,6 +66,6 @@ final readonly class ListEvents
             return $page;
         }
 
-        return new CalendarEventList($this->answers->calendar($page->items, $viewer, $person), $page->nextCursor);
+        return new CalendarEventList($this->answers->calendar($page->items, $viewer, $person, asking: $caller), $page->nextCursor);
     }
 }

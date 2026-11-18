@@ -364,7 +364,7 @@ final class SignInFlowTest extends TestCase
      */
     private function currentToken(): string
     {
-        return (string) json_encode(['personId' => 'Person0000000000000000001', 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'Client0000000000000000001', 'personalTokenId' => null, 'scope' => 'everything', 'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'Session000000000000000001', 'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null]);
+        return (string) json_encode(['personId' => 'Person0000000000000000001', 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'Client0000000000000000001', 'personalTokenId' => null, 'scope' => 'everything', 'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'Session000000000000000001', 'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'onFamilyAccount' => false]);
     }
 
     /**

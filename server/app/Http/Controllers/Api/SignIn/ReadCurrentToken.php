@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\SignIn;
 
+use App\Contracts\Events\Teaching;
+use App\Contracts\People\Households;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\StandingPermissions;
@@ -20,7 +22,8 @@ use Illuminate\Http\Request;
  * Read what the server holds about the token in use (docs/design.md API-15, SSO-14, SEC-21, R580): who it
  * stands for, with their name, their sign-in address and the permission keys they hold apart from any
  * one record, its client, its scope and times, when each factor was last proven in its sign-in session,
- * and whether the person's roles count now. It is the one read of who is calling: a page's frame asks it
+ * whether the person's roles count now, whether they teach a class that is coming up or whose attendance is
+ * not submitted, and whether they are on a family account. It is the one read of who is calling: a page's frame asks it
  * and nothing else about the caller. The token is never in a path, so it is the current one, and the
  * answer names nobody but the person it stands for. Whether the roles count, and which keys are held,
  * are the permission function's own answers ({@see RolePowers}, {@see StandingPermissions}), so the
@@ -28,7 +31,8 @@ use Illuminate\Http\Request;
  * and nothing about what is held is worked out here.
  *
  * Its largest cost is a fixed number of statements, the same for a person with one role and with
- * twenty: the person's sign-in address, their roles' holdings and their standing are each read once.
+ * twenty: the person's sign-in address, their roles' holdings, their standing, whether they teach and
+ * their place in a household are each read once.
  */
 final readonly class ReadCurrentToken
 {
@@ -37,12 +41,16 @@ final readonly class ReadCurrentToken
      * @param  RolePowers  $powers  Whether they count for the caller now.
      * @param  StandingPermissions  $held  The permission keys the caller holds apart from any record.
      * @param  SignInAddresses  $signIns  The address the person signs in with.
+     * @param  Teaching  $teaching  Whether the person teaches now.
+     * @param  Households  $households  Whether the person is on a family account.
      */
     public function __construct(
         private SignInSessions $sessions,
         private RolePowers $powers,
         private StandingPermissions $held,
         private SignInAddresses $signIns,
+        private Teaching $teaching,
+        private Households $households,
     ) {}
 
     /**
@@ -83,6 +91,8 @@ final readonly class ReadCurrentToken
             $factors,
             $powersUntil !== null,
             $powersUntil,
+            $this->teaching->teaches($person),
+            $this->households->placeOf($person) !== null,
         );
     }
 }

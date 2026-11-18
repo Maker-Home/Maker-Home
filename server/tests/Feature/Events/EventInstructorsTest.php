@@ -1,0 +1,191 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Events;
+
+use App\Contracts\People\Households;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Models\Events\Event;
+use App\Models\Events\EventInstructor;
+use App\Models\People\Household;
+use App\Models\People\Person;
+use App\Services\Events\EventInstructors;
+use App\Support\EventGround\EventCategoryFacts;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Who teaches an event (docs/design.md EVT-11, POR-12, EVT-2): an admin who manages events sets them whole,
+ * eight at most, any person on record; the change is audited and answered on the managed event; a class's
+ * page names its instructors to everyone who may read it whole and leaves them out of the short answer; the
+ * calendar lists only what one person teaches when asked; each event says whether the caller may take its
+ * attendance; and the read of who is calling says whether the person teaches and whether they are on a
+ * family account.
+ */
+final class EventInstructorsTest extends EventsTestCase
+{
+    public function test_who_teaches_an_event_is_set_whole_answered_on_the_event_audited_and_a_setting_that_changes_nothing_writes_nothing(): void
+    {
+        [$admin, $as] = $this->admin();
+        $event = $this->aClass();
+        $first = $this->people->person(name: 'Avery Example');
+        $second = $this->people->person(name: 'Blake Example');
+        $path = '/api/v1/events/'.$event->public_id.'/instructors';
+
+        $response = $this->callOperation('PUT', $path, ['personIds' => [$second->public_id, $first->public_id]], $as)->assertStatus(200);
+
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
+        $response->assertJsonPath('event.id', $event->public_id)
+            ->assertJsonPath('event.instructors', [['id' => $first->public_id, 'name' => 'Avery Example'], ['id' => $second->public_id, 'name' => 'Blake Example']]);
+        $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('event.instructors', $response->json('event.instructors'));
+        $this->assertSame(2, DB::table('audit_entries')->where('operation_id', 'setEventInstructors')->where('actor_person_id', $admin->public_id)->where('action', 'created')->count());
+
+        $before = DB::table('audit_entries')->count();
+        $this->callOperation('PUT', $path, ['personIds' => [$first->public_id, $second->public_id]], $as)->assertStatus(200);
+        $this->assertSame($before, DB::table('audit_entries')->count(), 'The same people in another order write nothing.');
+
+        $this->callOperation('PUT', $path, ['personIds' => [$second->public_id]], $as)->assertStatus(200)->assertJsonPath('event.instructors', [['id' => $second->public_id, 'name' => 'Blake Example']]);
+        $this->callOperation('PUT', $path, ['personIds' => []], $as)->assertStatus(200)->assertJsonPath('event.instructors', []);
+        $this->assertSame(0, $this->stored(EventInstructor::class)->where('event_id', $event->id)->count());
+    }
+
+    public function test_a_person_not_on_record_more_than_eight_a_canceled_event_and_an_undeclared_field_are_refused_and_nothing_is_written(): void
+    {
+        [, $as] = $this->admin();
+        $event = $this->aClass();
+        $path = '/api/v1/events/'.$event->public_id.'/instructors';
+        $someone = $this->people->person();
+
+        $this->callOperation('PUT', $path, ['personIds' => [$someone->public_id, $this->unknownId()->value]], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['personIds.1' => 'It names no person on record.']);
+        $nine = array_map(fn (int $n): string => $this->people->person()->public_id, range(1, 9));
+        $this->callOperation('PUT', $path, ['personIds' => $nine], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('PUT', $path, ['personIds' => [$someone->public_id], 'note' => 'x'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->assertSame(0, $this->stored(EventInstructor::class)->where('event_id', $event->id)->count());
+
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'The room flooded.'], $as)->assertStatus(200);
+        $this->callOperation('PUT', $path, ['personIds' => [$someone->public_id]], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
+        $this->assertFalse($this->stored(EventInstructor::class)->where('event_id', $event->id)->exists());
+    }
+
+    public function test_a_caller_who_does_not_manage_events_is_refused(): void
+    {
+        [, $viewer] = $this->signedIn([Permission::EventsEventViewAll]);
+        $event = $this->aClass();
+
+        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/instructors', ['personIds' => [$this->people->person()->public_id]], $viewer)
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame(0, $this->stored(EventInstructor::class)->where('event_id', $event->id)->count());
+    }
+
+    public function test_a_class_page_names_its_instructors_to_everyone_who_may_read_it_whole_and_the_short_answer_leaves_them_out(): void
+    {
+        $category = $this->ground->category();
+        $open = $this->aClass($category);
+        $forMembers = $this->events->membersClass($this->ground->area(), $category, $this->ground->membersCourse($this->money(0)), $this->at(4));
+        $teacher = $this->people->person(name: 'Casey Example');
+        $this->teach($open, [$teacher]);
+        $this->teach($forMembers, [$teacher]);
+        [, $nonmember] = $this->signedIn();
+        $named = [['id' => $teacher->public_id, 'name' => 'Casey Example']];
+
+        $this->callOperation('GET', '/api/v1/events/'.$open->public_id)->assertStatus(200)->assertJsonPath('instructors', $named);
+        $this->callOperation('GET', '/api/v1/events/'.$open->public_id, headers: $nonmember)->assertStatus(200)->assertJsonPath('instructors', $named);
+        $short = $this->callOperation('GET', '/api/v1/events/'.$forMembers->public_id, headers: $nonmember)->assertStatus(200)->assertJsonPath('whole', false);
+        $this->assertArrayNotHasKey('instructors', (array) $short->json());
+        $this->assertStringNotContainsString('Casey Example', (string) $short->getContent());
+        $listed = $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id))->assertStatus(200);
+        $this->assertSame($named, $listed->json('items.0.instructors'));
+        $this->callOperation('GET', '/api/v1/events/'.$this->aClass($category)->public_id)->assertStatus(200)->assertJsonPath('instructors', []);
+    }
+
+    public function test_the_calendar_lists_only_the_events_a_person_teaches_when_asked(): void
+    {
+        $category = $this->ground->category();
+        $first = $this->aClass($category, 2);
+        $second = $this->aClass($category, 5);
+        $this->aClass($category, 8);
+        $teacher = $this->people->person();
+        $this->teach($first, [$teacher]);
+        $this->teach($second, [$teacher, $this->people->person()]);
+
+        $this->assertSame([$first->public_id, $second->public_id], $this->listed($this->span($category->id).'&instructorId='.$teacher->public_id));
+        $this->assertSame([], $this->listed($this->span($category->id).'&instructorId='.$this->people->person()->public_id));
+        $this->assertSame([], $this->listed($this->span($category->id).'&instructorId='.$this->unknownId()->value));
+    }
+
+    public function test_each_event_says_whether_the_caller_may_take_its_attendance(): void
+    {
+        $category = $this->ground->category();
+        $own = $this->aClass($category, 2);
+        $sibling = $this->aClass($category, 5);
+        $teacher = $this->people->withSignIn();
+        $this->teach($own, [$teacher]);
+        [, $asTeacher] = $this->signedIn(person: $teacher);
+        [, $asMember] = $this->signedIn();
+        [, $asAdmin] = $this->signedIn([Permission::EventsAttendanceTake]);
+        $mine = fn (array $headers): array => array_map(static fn (array $item): bool => (bool) $item['yours']['mayTakeAttendance'], (array) $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id), headers: $headers)->assertStatus(200)->json('items'));
+
+        $this->callOperation('GET', '/api/v1/events/'.$own->public_id, headers: $asTeacher)->assertStatus(200)->assertJsonPath('yours.mayTakeAttendance', true);
+        $this->callOperation('GET', '/api/v1/events/'.$sibling->public_id, headers: $asTeacher)->assertStatus(200)->assertJsonPath('yours.mayTakeAttendance', false);
+        $this->assertSame([true, false], $mine($asTeacher));
+        $this->assertSame([false, false], $mine($asMember));
+        $this->assertSame([true, true], $mine($asAdmin));
+        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
+        $this->callOperation('GET', '/api/v1/events/'.$own->public_id, headers: $personal)->assertStatus(200)->assertJsonPath('yours.mayTakeAttendance', false);
+    }
+
+    public function test_the_read_of_who_is_calling_says_whether_they_teach_and_whether_they_are_on_a_family_account(): void
+    {
+        $teacher = $this->people->withSignIn();
+        [, $as] = $this->signedIn(person: $teacher);
+        $read = fn (): array => [$this->callOperation('GET', '/api/v1/tokens/current', headers: $as)->assertStatus(200)->json('teaching'), $this->callOperation('GET', '/api/v1/tokens/current', headers: $as)->json('onFamilyAccount')];
+        $this->assertSame([false, false], $read());
+
+        $draft = $this->events->event('A draft', [$this->ground->category()], self::elsewhere(), $this->at(3), publish: false);
+        $this->teach($draft, [$teacher]);
+        $this->assertSame([false, false], $read(), 'A draft is no class to teach.');
+
+        $class = $this->aClass(null, 3);
+        $this->teach($class, [$teacher]);
+        $this->assertSame([true, false], $read(), 'A class coming up.');
+
+        $this->travelTo($this->at(3 + 13));
+        $this->assertSame([true, false], $read(), 'Its last meeting ended thirteen days ago, and its attendance is not submitted.');
+        $this->travelTo($this->at(3 + 15));
+        $this->assertSame([false, false], $read(), 'Fifteen days after, it no longer counts.');
+        $this->travelBack();
+
+        $this->teach($class, []);
+        $this->assertSame([false, false], $read(), 'A person taken off it teaches it no more.');
+
+        $household = $this->app->make(Households::class)->create($teacher);
+        $this->assertInstanceOf(Household::class, $household);
+        $this->assertSame([false, true], $read());
+    }
+
+    /**
+     * A published class open to everyone, on a day from now.
+     *
+     * @param  ?EventCategoryFacts  $category  Its category; a new one when null.
+     * @param  int  $days  How many days from now it starts.
+     */
+    private function aClass(?EventCategoryFacts $category = null, int $days = 3): Event
+    {
+        $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
+
+        return $this->events->event('A class', [$category ?? $this->ground->category()], self::elsewhere(), $this->at($days), ['courseId' => $course->id]);
+    }
+
+    /**
+     * Set who teaches an event, as the events part sets it.
+     *
+     * @param  Event  $event  The event.
+     * @param  list<Person>  $people  Who teaches it.
+     */
+    private function teach(Event $event, array $people): void
+    {
+        $this->assertTrue($this->app->make(EventInstructors::class)->set($event, $people));
+    }
+}

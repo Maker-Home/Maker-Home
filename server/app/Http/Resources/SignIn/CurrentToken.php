@@ -18,7 +18,8 @@ use App\Support\PublicId;
  * What the server holds about the token a call was made with (docs/design.md API-15, SSO-14, SEC-21,
  * R580): who it stands for, with their name, the address they sign in with and the permission keys they
  * hold apart from any one record, its client, its scope, its times, its sign-in session with when each
- * factor was last proven there, and whether the person's roles count now. It is the one read of who is
+ * factor was last proven there, whether the person's roles count now, whether they teach a class now and
+ * whether they are on a family account. It is the one read of who is
  * calling, so a page's frame needs no other call about the caller. Every field is there for every caller:
  * the only caller who reaches it is the person the token stands for. A personal token names no client and no
  * sign-in session, only itself, and proves no factor. The token itself is never in an answer.
@@ -39,6 +40,8 @@ final readonly class CurrentToken implements PersonRecordAnswer
      * @param  list<FactorProof>  $factors  When and how each factor was last proven in that session.
      * @param  bool  $rolePowersLive  Whether the person's roles count now. They do for a set time after the second factor was last proven, and for a shorter time idle (SEC-21).
      * @param  ?\DateTimeInterface  $rolePowersUntil  When they stop counting unless the second factor is given again.
+     * @param  bool  $teaching  Whether the person is an instructor of a class that is coming up or under way, or whose attendance is not submitted, so the member's menu offers Teaching. Worked out when asked.
+     * @param  bool  $onFamilyAccount  Whether the person is on a family account now, as its payer or one of its people, so the member's menu offers Family account. Worked out when asked.
      */
     public function __construct(
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public PublicId $personId,
@@ -54,6 +57,8 @@ final readonly class CurrentToken implements PersonRecordAnswer
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public array $factors,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $rolePowersLive,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?\DateTimeInterface $rolePowersUntil,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $teaching,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $onFamilyAccount,
     ) {}
 
     /**

@@ -453,6 +453,7 @@ final class OperationReauthentications
         'changeEvent' => Reauthentication::None,
         'setEventAccess' => Reauthentication::None,
         'cancelEvent' => Reauthentication::None,
+        'setEventInstructors' => Reauthentication::None,
         'setEventMeetings' => Reauthentication::None,
         'publishEvent' => Reauthentication::None,
         'repeatEvent' => Reauthentication::None,

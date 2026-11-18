@@ -5,16 +5,21 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\EventGround\AreaBook;
+use App\Contracts\Events\Teaching;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
 use App\Jobs\Events\RecordWhatClassesRanAt;
 use App\Services\EventGround\EventAreas;
+use App\Services\Events\EventInstructorReferenceHolder;
+use App\Services\Events\EventInstructors;
 use App\Services\Events\EventPathResolver;
 use App\Services\Events\EventsSearchSource;
 use App\Support\Api\PathRecords;
 use App\Support\Events\EventsSettings;
 use App\Support\Events\SeatsTaken;
+use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
@@ -29,19 +34,21 @@ use Illuminate\Support\ServiceProvider;
  * It keeps the one registry of what takes an event's seats ({@see SeatsTaken}), to which the later slices
  * add their counters; reads the areas events are held in through {@see EventAreas}; declares the setting
  * at which seats stand as few; resolves the path parameter `eventId`; and schedules, hourly, the job that
- * records what each class that is over ran at ({@see RecordWhatClassesRanAt}). No event names a person, so
- * it registers no holder of references to people.
+ * records what each class that is over ran at ({@see RecordWhatClassesRanAt}). Who teaches an event names
+ * a person, so it registers that holder of references to people, and answers whether a person teaches now
+ * ({@see Teaching}).
  */
 final class EventsServiceProvider extends ServiceProvider
 {
     /**
-     * Keep one registry of what takes a seat, and read the areas events are held in.
+     * Keep one registry of what takes a seat, read the areas events are held in, and answer who teaches.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(SeatsTaken::class);
         $this->app->singleton(AreaBook::class, EventAreas::class);
+        $this->app->singleton(Teaching::class, EventInstructors::class);
     }
 
     /**
@@ -58,6 +65,7 @@ final class EventsServiceProvider extends ServiceProvider
 
         $this->app->make(PathRecords::class)->register('eventId', fn (): PathRecordResolver => $this->app->make(EventPathResolver::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventInstructorReferenceHolder::class));
 
         $this->app->make(SchedulableJobs::class)->register(RecordWhatClassesRanAt::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {

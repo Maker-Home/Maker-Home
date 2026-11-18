@@ -162,7 +162,7 @@ final class EventPanelTest extends TestCase
         $zone = new \DateTimeZone('UTC');
         $entry = ['id' => str_repeat('w', 22), 'eventId' => str_repeat('e', 22), 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'waiting',
             'person' => null, 'position' => 1, 'offerExpiresAt' => null, 'offerShared' => null, 'createdAt' => null, 'endedAt' => null];
-        $yours = ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'mayCancel' => false, 'paymentUnderWay' => false, 'waitlistEntry' => $entry];
+        $yours = ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'mayCancel' => false, 'paymentUnderWay' => false, 'waitlistEntry' => $entry, 'mayTakeAttendance' => false];
         $until = (new \DateTimeImmutable('now', $zone))->setTime(23, 59);
 
         $everyone = EventPanel::of(self::event(['yours' => $yours, 'waitlistMode' => 'everyone']), $zone);

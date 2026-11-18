@@ -53,6 +53,14 @@ enum Relationship: string
      */
     case ScopeSubject = 'scopeSubject';
 
+    // The events part.
+
+    /**
+     * The caller teaches the event the record is, or is under: an instructor of a class (EVT-11). It holds
+     * only while the caller's roles' powers are live, as a role's do, and never for a personal token (SEC-2).
+     */
+    case Instructor = 'instructor';
+
     /**
      * Whether the relationship holds only while a person is not known to be an adult (PRM-15, AGE-8,
      * D187): the catalogue's `onlyUnder18`, so no screen works it out. It ends by itself on the
@@ -63,7 +71,7 @@ enum Relationship: string
     {
         return match ($this) {
             self::HouseholdUnder18, self::Guardian, self::Child => true,
-            self::Own, self::Payer, self::HouseholdAdult, self::QueueRole, self::Audience, self::ScopeSubject => false,
+            self::Own, self::Payer, self::HouseholdAdult, self::QueueRole, self::Audience, self::ScopeSubject, self::Instructor => false,
         };
     }
 }

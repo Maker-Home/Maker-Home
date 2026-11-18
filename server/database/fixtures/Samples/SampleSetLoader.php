@@ -43,6 +43,7 @@ final readonly class SampleSetLoader
      * @param  RestSamples  $rest  The rest.
      * @param  CardSamples  $cards  The paying members' saved cards.
      * @param  RegistrationSamples  $registrations  The registrations for events.
+     * @param  InstructorSamples  $instructors  Who teaches some of the classes.
      * @param  PayoutSamples  $payouts  The development payment plugin's payouts.
      * @param  ClassRequestSamples  $classRequests  The class requests and suggestions.
      * @param  ShadowBillingSamples  $shadowBilling  The memberships the import source bills, and shadow billing beside them.
@@ -66,6 +67,7 @@ final readonly class SampleSetLoader
         RestSamples $rest,
         CardSamples $cards,
         RegistrationSamples $registrations,
+        InstructorSamples $instructors,
         PayoutSamples $payouts,
         ClassRequestSamples $classRequests,
         ShadowBillingSamples $shadowBilling,
@@ -75,7 +77,7 @@ final readonly class SampleSetLoader
         ReportedPaymentSamples $reportedPayments,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $payouts, $classRequests, $shadowBilling, $recovery, $certifications, $queues, $reportedPayments, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $instructors, $payouts, $classRequests, $shadowBilling, $recovery, $certifications, $queues, $reportedPayments, $search];
     }
 
     /**

@@ -13,7 +13,8 @@ use App\Support\PublicId;
  * part answers it: the registration they hold that is not canceled, with where it stands, or else whether
  * they may register now and, where not, what is missing; and, either way, the agreement the event asks
  * that they have still to sign; whether they may cancel the registration they hold themselves now; and
- * whether a payment for seats they bought there is going through.
+ * whether a payment for seats they bought there is going through; and whether they may take its attendance,
+ * as an instructor of it or an admin, as the permission function answers it.
  */
 final readonly class CalendarYours
 {
@@ -26,6 +27,7 @@ final readonly class CalendarYours
      * @param  bool  $mayCancel  Whether canceling their registration themselves now would be accepted by the event's terms: until its first meeting starts; false where they hold none.
      * @param  bool  $paymentUnderWay  Whether a purchase of seats at this event that they started has a charge not settled; while it has, they may not register.
      * @param  ?WaitlistEntry  $waitlistEntry  Their place on the event's waitlist that has not ended; null for none.
+     * @param  bool  $mayTakeAttendance  Whether they may take its attendance now: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's.
      */
     public function __construct(
         public ?PublicId $registrationId,
@@ -36,5 +38,6 @@ final readonly class CalendarYours
         public bool $mayCancel,
         public bool $paymentUnderWay,
         public ?WaitlistEntry $waitlistEntry,
+        public bool $mayTakeAttendance,
     ) {}
 }

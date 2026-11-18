@@ -47,6 +47,7 @@ final class CatalogueTest extends TestCase
         'queueRole' => ['onlyUnder18' => false],
         'audience' => ['onlyUnder18' => false],
         'scopeSubject' => ['onlyUnder18' => false],
+        'instructor' => ['onlyUnder18' => false],
     ];
 
     /** The types of reauthentication, in the catalogue's order. */

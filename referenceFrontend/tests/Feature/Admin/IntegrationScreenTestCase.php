@@ -73,6 +73,8 @@ abstract class IntegrationScreenTestCase extends TestCase
             'factors' => [],
             'rolePowersLive' => true,
             'rolePowersUntil' => null,
+            'teaching' => false,
+            'onFamilyAccount' => false,
         ]);
     }
 

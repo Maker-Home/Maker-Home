@@ -9,7 +9,7 @@ use App\Enums\Events\EventType;
 
 /**
  * What the calendar is asked for (docs/design.md EVT-2, EVT-28, EVT-29): a span of days where the
- * organization is, and the filters, each optional.
+ * organization is, and the filters, each optional (EVT-11 for who teaches).
  */
 final readonly class CalendarFilter
 {
@@ -23,6 +23,7 @@ final readonly class CalendarFilter
      * @param  ?EventRegistration  $registration  Only events a person comes to this way; null for any.
      * @param  bool  $comingOnly  Only events not over: with a meeting that ends after now.
      * @param  bool  $mine  Only events the caller holds a registration for that is not canceled: none for a caller nobody signed in.
+     * @param  ?string  $instructorId  Only events the person with this public id teaches; null for any.
      */
     public function __construct(
         public string $from,
@@ -34,5 +35,6 @@ final readonly class CalendarFilter
         public ?EventRegistration $registration = null,
         public bool $comingOnly = false,
         public bool $mine = false,
+        public ?string $instructorId = null,
     ) {}
 }

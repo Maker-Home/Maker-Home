@@ -83,7 +83,7 @@ final class CurrentPersonPagesTest extends TestCase
         $this->api->answer('GET', '/api/v1/tokens/current', 200, [
             'personId' => self::PERSON_ID, 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => $held, 'clientId' => 'ClientId00000000000001', 'personalTokenId' => null, 'scope' => 'everything',
             'issuedAt' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s\Z'), 'expiresAt' => CarbonImmutable::now()->utc()->addMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'signInSessionId' => 'SessionId0000000000001',
-            'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null,
+            'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'onFamilyAccount' => false,
         ]);
     }
 }

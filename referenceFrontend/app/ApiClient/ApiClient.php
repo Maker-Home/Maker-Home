@@ -10038,6 +10038,7 @@ final readonly class ApiClient
      * @param  string|null  $categoryId  Only events that name this category.
      * @param  EventType|null  $type  Only events of this type.
      * @param  string|null  $courseId  Only classes of this course.
+     * @param  string|null  $instructorId  Only events this person teaches.
      * @param  bool|null  $free  Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
      * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
      * @param  bool|null  $coming  True for only the events still to come or under way: those with a meeting that has not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
@@ -10047,7 +10048,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEvents(string $from, string $until, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
+    public function listEvents(string $from, string $until, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $instructorId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
     {
         $query = [];
         $query['from'] = $from;
@@ -10060,6 +10061,9 @@ final readonly class ApiClient
         }
         if ($courseId !== null) {
             $query['courseId'] = $courseId;
+        }
+        if ($instructorId !== null) {
+            $query['instructorId'] = $instructorId;
         }
         if ($free !== null) {
             $query['free'] = $free ? 'true' : 'false';
@@ -10186,6 +10190,26 @@ final readonly class ApiClient
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
         $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/cancellation', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ManagedEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set who teaches an event, called by the Instructors card of an event's admin page when an admin who manages events adds or removes a person.
+     *
+     * `PUT /api/v1/events/{eventId}/instructors`, permission events.event.manage.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  SetEventInstructorsRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setEventInstructors(string $eventId, SetEventInstructorsRequest $body): ManagedEvent|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/instructors', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

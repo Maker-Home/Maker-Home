@@ -68,6 +68,8 @@ abstract class AdminTestCase extends TestCase
             'factors' => [],
             'rolePowersLive' => true,
             'rolePowersUntil' => null,
+            'teaching' => false,
+            'onFamilyAccount' => false,
         ]);
         $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
     }

@@ -306,7 +306,7 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->api->answer('GET', self::CURRENT_TOKEN, 200, [
             'personId' => 'PersonId00000000000001', 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'FrontendClientId000001', 'personalTokenId' => null, 'scope' => 'everything',
             'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'SignInSessionId0000001',
-            'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null,
+            'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'onFamilyAccount' => false,
         ]);
         $this->api->answer('DELETE', self::TOKENS_SESSION, 204);
         $this->api->answerWithHeaders('POST', self::SIGN_OUTS, 204, null, ['MH-Browser-Session' => self::NEW_HANDLE]);

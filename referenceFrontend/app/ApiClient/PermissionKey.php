@@ -181,6 +181,7 @@ enum PermissionKey: string
     case EventsRegistrationReissuePass = 'events.registration.reissuePass';
     case EventsRegistrationViewAll = 'events.registration.viewAll';
     case EventsRegistrationManage = 'events.registration.manage';
+    case EventsAttendanceTake = 'events.attendance.take';
     case EventsRegistrationConfirmAddress = 'events.registration.confirmAddress';
     case EventsWaitlistView = 'events.waitlist.view';
     case EventsWaitlistLeave = 'events.waitlist.leave';

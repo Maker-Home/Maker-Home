@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Events;
+
+use App\Contracts\Events\Teaching;
+use App\Models\Events\Event;
+use App\Models\Events\EventInstructor;
+use App\Models\People\Person;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+
+/**
+ * Who teaches each event (docs/design.md EVT-11, POR-12): the one writer and reader of
+ * {@see EventInstructor} rows. An admin who manages events sets them whole, eight at most; any person on
+ * record can be named, since what a course asks of its teachers is not built (CERT-11). Whether a person
+ * teaches now is worked out when it is asked, and stored nowhere.
+ */
+final readonly class EventInstructors implements Teaching
+{
+    /** The most people who teach one event. */
+    public const int MOST = 8;
+
+    /**
+     * How long after a class's last meeting ends its instructor still has its attendance to submit, in
+     * days. Nothing records a submission yet, so every class whose last meeting ended this recently counts
+     * as one whose attendance is not submitted; the record of a submission replaces this line.
+     */
+    private const int UNSUBMITTED_DAYS = 14;
+
+    /** How a moment is written into a query, with its microseconds and its offset. */
+    private const string MOMENT = 'Y-m-d H:i:s.uP';
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction a change runs in.
+     * @param  EventDays  $days  The moment now.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private EventDays $days,
+    ) {}
+
+    /**
+     * Set who teaches an event, whole: each person named is given a row, each other's row is removed, and a
+     * setting that changes nothing writes nothing. Each change is in the audit trail.
+     *
+     * @param  Event  $event  The event.
+     * @param  list<Person>  $people  Who teaches it from now, each once, eight at most.
+     * @return true|Refusal A refusal with code `eventCanceled` for a canceled event.
+     */
+    public function set(Event $event, array $people): true|Refusal
+    {
+        return $this->database->transaction(function () use ($event, $people): true|Refusal {
+            $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
+            if ($locked->canceled_at !== null) {
+                return EventBook::canceled();
+            }
+            $wanted = array_values(array_unique(array_map(static fn (Person $person): int => $person->id, $people)));
+            $had = [];
+            foreach (EventInstructor::query()->where('event_id', $locked->id)->orderBy('id')->get()->all() as $row) {
+                if (! in_array($row->person_id, $wanted, true)) {
+                    $row->delete();
+
+                    continue;
+                }
+                $had[] = $row->person_id;
+            }
+            foreach ($wanted as $key) {
+                if (! in_array($key, $had, true)) {
+                    (new EventInstructor(['event_id' => $locked->id, 'person_id' => $key]))->save();
+                }
+            }
+
+            return true;
+        });
+    }
+
+    /**
+     * Who teaches each of some events, by name, read in two statements for all of them.
+     *
+     * @param  list<Event>  $events  The events.
+     * @return array<int, list<Person>> By the events' row keys; an empty list for one nobody teaches.
+     */
+    public function of(array $events): array
+    {
+        $taught = [];
+        foreach ($events as $event) {
+            $taught[$event->id] = [];
+        }
+        if ($taught === []) {
+            return [];
+        }
+        $rows = EventInstructor::query()->whereIn('event_id', array_keys($taught))->get()->all();
+        if ($rows === []) {
+            return $taught;
+        }
+        $people = [];
+        foreach (Person::query()->whereKey(array_values(array_unique(array_map(static fn (EventInstructor $row): int => $row->person_id, $rows))))->orderBy('name')->orderBy('id')->get()->all() as $person) {
+            $people[$person->id] = $person;
+        }
+        $byPerson = [];
+        foreach ($rows as $row) {
+            $byPerson[$row->event_id][] = $row->person_id;
+        }
+        foreach ($byPerson as $eventKey => $keys) {
+            $taught[$eventKey] = array_values(array_filter($people, static fn (Person $person): bool => in_array($person->id, $keys, true)));
+        }
+
+        return $taught;
+    }
+
+    /**
+     * Which of some events a person teaches, in one statement.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<Event>  $events  The events.
+     * @return list<int> The row keys of those they teach.
+     */
+    public function taughtBy(Person $person, array $events): array
+    {
+        if ($events === []) {
+            return [];
+        }
+
+        return array_values(array_map(intval(...), EventInstructor::query()->where('person_id', $person->id)->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->pluck('event_id')->all()));
+    }
+
+    /**
+     * Whether a person teaches one event now, as its row says.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  int  $eventKey  The event's row key.
+     */
+    #[\Override]
+    public function teachesEvent(int $personKey, int $eventKey): bool
+    {
+        return EventInstructor::query()->where('event_id', $eventKey)->where('person_id', $personKey)->exists();
+    }
+
+    /**
+     * Whether the person teaches an event that is coming up or under way, or whose attendance is not
+     * submitted: published, not private and not canceled, with a meeting that ends after the start of the
+     * days counted back from now ({@see self::UNSUBMITTED_DAYS}).
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function teaches(Person $person): bool
+    {
+        $since = CarbonImmutable::instance($this->days->now())->subDays(self::UNSUBMITTED_DAYS)->format(self::MOMENT);
+
+        return $this->database->table('event_instructors')
+            ->join('events', 'events.id', '=', 'event_instructors.event_id')
+            ->where('event_instructors.person_id', $person->id)
+            ->whereNotNull('events.published_at')
+            ->whereNull('events.canceled_at')
+            ->where('events.private', false)
+            ->whereExists(static function (QueryBuilder $meetings) use ($since): void {
+                $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id')->where('event_meetings.ends_at', '>', $since);
+            })
+            ->exists();
+    }
+}

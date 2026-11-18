@@ -258,14 +258,15 @@ final class CalendarTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->format('Y-m-d').'&ownOnly=true')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['ownOnly']]]);
     }
 
-    public function test_the_public_answers_hold_no_field_of_a_person_and_no_online_link(): void
+    public function test_the_public_answers_hold_no_field_of_a_person_but_who_teaches_and_no_online_link(): void
     {
         $contract = json_decode((string) file_get_contents(base_path('../api/openapi.json')), true, 512, JSON_THROW_ON_ERROR);
         $this->assertIsArray($contract);
         $names = [];
         // What an event is to the caller signed in holds their own place on its waitlist, their record
-        // alone and never given to anyone else; the public fields are the rest.
-        $seen = ['waitlistEntry' => true];
+        // alone and never given to anyone else; who teaches an event is named to everyone who reads it
+        // whole (EVT-11), by their id and name alone; the public fields are the rest.
+        $seen = ['waitlistEntry' => true, 'calendarInstructor' => true];
         $walk = static function (array $schema) use (&$walk, &$names, &$seen, $contract): void {
             foreach ($schema as $key => $value) {
                 if ($key === '$ref' && is_string($value) && str_starts_with($value, '#/components/schemas/')) {
@@ -287,7 +288,8 @@ final class CalendarTest extends EventsTestCase
         }
 
         $this->assertContains('priceFor', $names);
-        foreach ($names as $name) {
+        $this->assertContains('instructors', $names);
+        foreach (array_diff($names, ['instructors']) as $name) {
             $this->assertDoesNotMatchRegularExpression('/person|people|online|link|email|instructor/i', (string) $name);
         }
     }

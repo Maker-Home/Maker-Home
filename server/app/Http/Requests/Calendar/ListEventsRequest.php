@@ -24,6 +24,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Only events that name this category.', field: 'categoryId')]
 #[Describes('Only events of this type.', field: 'type')]
 #[Describes('Only classes of this course.', field: 'courseId')]
+#[Describes('Only events this person teaches.', field: 'instructorId')]
 #[Describes('Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.', field: 'free')]
 #[Describes('Only events a person comes to this way: none is what a person can simply come to.', field: 'registration')]
 #[Describes('True for only the events still to come or under way: those with a meeting that has not ended by the server\'s clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.', field: 'coming')]
@@ -49,6 +50,7 @@ final class ListEventsRequest extends ApiRequest
             'categoryId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'type' => ['sometimes', Rule::enum(EventType::class)],
             'courseId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            'instructorId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'free' => ['sometimes', new QueryBoolean],
             'registration' => ['sometimes', Rule::enum(EventRegistration::class)],
             'coming' => ['sometimes', new QueryBoolean],
@@ -105,6 +107,7 @@ final class ListEventsRequest extends ApiRequest
             registration: $registration === null ? null : EventRegistration::from($registration),
             comingOnly: $coming === true || $coming === 'true',
             mine: $mine === true || $mine === 'true',
+            instructorId: $text('instructorId'),
         );
     }
 }

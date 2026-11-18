@@ -1261,6 +1261,14 @@ enum Permission: string
     case EventsRegistrationManage = 'events.registration.manage';
 
     /**
+     * Take attendance at a class: check people in, mark who completed, and submit attendance. An instructor
+     * of the class holds it for that class alone.
+     *
+     * @see docs/design.md EVT-9, EVT-11, PRM-15
+     */
+    case EventsAttendanceTake = 'events.attendance.take';
+
+    /**
      * Prove the address a registration's confirmation was sent to, by the button in that email. No role gives
      * it: only the token of that one link, for the registration it was issued for.
      *
@@ -1649,6 +1657,7 @@ enum Permission: string
             self::EventsRegistrationReissuePass,
             self::EventsRegistrationViewAll,
             self::EventsRegistrationManage,
+            self::EventsAttendanceTake,
             self::EventsRegistrationConfirmAddress,
             self::EventsWaitlistView,
             self::EventsWaitlistLeave,
@@ -1897,6 +1906,7 @@ enum Permission: string
             self::EventsRegistrationManage,
             self::EventsWaitlistLeave,
             self::EventsWaitlistAccept => Level::Manage,
+            self::EventsAttendanceTake => Level::Edit,
             // The calendar feeds part: a person's own feed alone, which no level gives.
             self::EventsCalendarFeedManage => Level::None,
             // The class requests part: a person asks for themselves through a relationship alone.
@@ -2021,6 +2031,7 @@ enum Permission: string
             self::EventsRegistrationCancel => [Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject],
             self::EventsRegistrationReissuePass => [Relationship::Own, Relationship::Guardian],
             self::EventsRegistrationConfirmAddress => [Relationship::ScopeSubject],
+            self::EventsAttendanceTake => [Relationship::Instructor],
             // A place on a waitlist is its person's, and its link reaches that one place.
             self::EventsWaitlistView,
             self::EventsWaitlistLeave,
@@ -2455,6 +2466,7 @@ enum Permission: string
             self::EventsRegistrationReissuePass,
             self::EventsRegistrationViewAll,
             self::EventsRegistrationManage,
+            self::EventsAttendanceTake,
             self::EventsRegistrationConfirmAddress,
             self::EventsWaitlistView,
             self::EventsWaitlistLeave,

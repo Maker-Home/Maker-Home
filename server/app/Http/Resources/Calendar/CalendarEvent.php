@@ -15,9 +15,9 @@ use App\Support\PublicId;
 
 /**
  * An event as the calendar answers it (docs/design.md EVT-1, EVT-2, EVT-5, EVT-6, EVT-8, EVT-12, EVT-15,
- * EVT-28, EVT-29): what it is, where and when, how a person comes, how its seats stand, its prices and
- * which the caller would pay, what it asks, and whether it was moved or canceled. It names no person and
- * never carries an online event's link. A list, a week and a month are this one answer drawn three ways.
+ * EVT-28, EVT-29, EVT-11): what it is, where and when, who teaches it, how a person comes, how its seats
+ * stand, its prices and which the caller would pay, what it asks, and whether it was moved or canceled. It
+ * names no person but those who teach it, and never carries an online event's link. A list, a week and a month are this one answer drawn three ways.
  *
  * Every event is answered in this one shape whatever its type (R570): a class's title, text, categories,
  * who can come and the waiver are its course's, read at the moment of the answer, and its course is named.
@@ -57,6 +57,7 @@ final readonly class CalendarEvent
      * @param  ?string  $note  A word for this one event, as plain text; left out for none, and of the short answer.
      * @param  ?int  $guestLimit  How many guests one registration may bring now, 0 to 8: the number set, or 0 while the event takes none; left out of the short answer.
      * @param  ?WaitlistMode  $waitlistMode  How its waiting list gives out a seat that frees, the way in force: its own, or the organization's default; left out of the short answer.
+     * @param  ?list<CalendarInstructor>  $instructors  The people who teach it, by name, eight at most; empty for none, and left out of the short answer.
      * @param  ?list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
      */
     public function __construct(
@@ -87,5 +88,6 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?int $guestLimit = null,
         #[MayBeLeftOut] public ?array $requiredCertifications = null,
         #[MayBeLeftOut] public ?WaitlistMode $waitlistMode = null,
+        #[MayBeLeftOut] public ?array $instructors = null,
     ) {}
 }

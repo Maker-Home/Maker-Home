@@ -113,6 +113,8 @@ abstract class SystemScreenTestCase extends TestCase
             'factors' => [],
             'rolePowersLive' => true,
             'rolePowersUntil' => gmdate('Y-m-d\TH:i:s\Z', time() + 3600),
+            'teaching' => false,
+            'onFamilyAccount' => false,
         ]);
     }
 

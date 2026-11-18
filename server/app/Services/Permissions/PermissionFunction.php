@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Permissions;
 
+use App\Contracts\Events\Teaching;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
@@ -12,6 +13,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\AudienceRecord;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\HiddenOutsideLimits;
+use App\Contracts\Permissions\InstructedRecord;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\LimitedReach;
 use App\Contracts\Permissions\LimitedRecord;
@@ -95,6 +97,11 @@ use Psr\Clock\ClockInterface;
  * - `audience` reaches a record that is for a set of people ({@see AudienceRecord}) for a caller in the
  *   set ({@see PeopleSets}); a caller outside it is refused with `audienceExcludes`, which names the set,
  *   since such a record is not a person's and its being there is no secret (CNT-2).
+ * - `instructor` reaches a record of an event the caller teaches ({@see InstructedRecord}), and nothing of
+ *   another event, another class of the same course included (EVT-11). Who teaches it is read each time,
+ *   so a person taken off a class reaches it no more at once. It holds only while the caller's roles'
+ *   powers are live and with a token that carries their roles, never a personal token's (SEC-2); while the
+ *   powers are not live the answer is `secondFactorNeeded`.
  * - `scopeSubject` reaches the one record a link's or a hand-over's token was issued for
  *   ({@see ScopeSubjects}), and a record under it: one that says so ({@see ScopedRecord}), or one the
  *   subject's own part says is ({@see RecordsUnderSubjects}). Such a token reaches nothing else, not even
@@ -141,6 +148,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      * @param  RecordsUnderSubjects  $underSubjects  What a later part says is under one of its subjects.
      * @param  ClockInterface  $clock  The time now, for standing and sets.
      * @param  RecordNames  $names  The name of the plan or role a set names, for a refusal that names the set.
+     * @param  Teaching  $teaching  Whether the caller teaches the event a record is, or is under.
      */
     public function __construct(
         private PersonRecords $people,
@@ -157,6 +165,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         private RecordsUnderSubjects $underSubjects,
         private ClockInterface $clock,
         private RecordNames $names,
+        private Teaching $teaching,
     ) {}
 
     /**
@@ -256,7 +265,8 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
             return true;
         }
         $byQueueRole = in_array(Relationship::QueueRole, $through, true) && $this->sharedRoles($caller, $record) !== [];
-        if ($lapsed || $byQueueRole) {
+        $byInstructor = in_array(Relationship::Instructor, $through, true) && $this->teaches($caller, $record);
+        if ($lapsed || $byQueueRole || $byInstructor) {
             return self::secondFactorNeeded($permission);
         }
         if ($record instanceof AudienceRecord && in_array(Relationship::Audience, $through, true)) {
@@ -729,6 +739,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         if ($this->sharedRoles($caller, $record) !== [] && $this->powers->areLive($caller)) {
             $found[] = Relationship::QueueRole;
         }
+        if (in_array(Relationship::Instructor, $through, true) && $this->teaches($caller, $record) && $this->powers->areLive($caller)) {
+            $found[] = Relationship::Instructor;
+        }
         if (in_array(Relationship::Audience, $through, true) && $record instanceof AudienceRecord && $this->inAudience($personId, $record)) {
             $found[] = Relationship::Audience;
         }
@@ -918,6 +931,23 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         }
 
         return array_values(array_filter($this->held($caller)->rolesHeldWhole(), static fn (Role $role): bool => in_array($role->id, $record->roleKeys(), true)));
+    }
+
+    /**
+     * Whether the caller's person teaches the event a record is, or is under, with a token that carries
+     * their roles, whether or not the powers are live: the relationship `instructor` holds where they are.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  object  $record  The record.
+     */
+    private function teaches(Caller $caller, object $record): bool
+    {
+        if (! $record instanceof InstructedRecord || $caller->personId === null || ! self::carriesRoles($caller)) {
+            return false;
+        }
+        $person = $this->people->find($caller->personId->value);
+
+        return $person !== null && $this->teaching->teachesEvent($person->id, $record->instructedEventKey());
     }
 
     /**

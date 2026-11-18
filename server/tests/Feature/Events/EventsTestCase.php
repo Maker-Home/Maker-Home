@@ -16,6 +16,7 @@ use App\Http\Requests\Events\ListManagedEventsRequest;
 use App\Http\Requests\Events\ReadManagedEventNeighborsRequest;
 use App\Http\Requests\Events\RepeatEventRequest;
 use App\Http\Requests\Events\SetEventAccessRequest;
+use App\Http\Requests\Events\SetEventInstructorsRequest;
 use App\Http\Requests\Events\SetEventMeetingsRequest;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
@@ -38,7 +39,7 @@ use Tests\Support\Events\SetUpForEvents;
 abstract class EventsTestCase extends MembershipsTestCase
 {
     /** The form requests an operation of the two tags binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [CreateEventRequest::class, ChangeEventRequest::class, SetEventMeetingsRequest::class, SetEventAccessRequest::class, CancelEventRequest::class, RepeatEventRequest::class, ListManagedEventsRequest::class, ListEventsRequest::class, ReadManagedEventNeighborsRequest::class];
+    private const array FORM_REQUESTS = [CreateEventRequest::class, ChangeEventRequest::class, SetEventMeetingsRequest::class, SetEventAccessRequest::class, SetEventInstructorsRequest::class, CancelEventRequest::class, RepeatEventRequest::class, ListManagedEventsRequest::class, ListEventsRequest::class, ReadManagedEventNeighborsRequest::class];
 
     protected SetUpForEvents $ground;
 

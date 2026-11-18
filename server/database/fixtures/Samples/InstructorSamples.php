@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures\Samples;
+
+use App\Enums\Events\EventType;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Services\Events\EventBook;
+use App\Services\Events\EventInstructors;
+use App\Services\Events\EventLists;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Events\CalendarFilter;
+use App\Support\Refusal;
+
+/**
+ * Who teaches some of the sample classes (docs/design.md EVT-11, POR-12), set through the events part as an
+ * admin sets it, at the real now: the next class to come is taught by the first sample member who signs
+ * in, with the second beside them; the class after it by the third; and the last class that ended in the
+ * past days by the first again, so their menu offers Teaching with a class coming and one whose attendance
+ * is still to be submitted. A class that names an instructor already is left as it is, and a person who
+ * teaches a class to come already is given none more, so a second load on the same day adds nothing.
+ */
+final readonly class InstructorSamples implements SampleChapter
+{
+    /** The roster numbers of the sample members who teach, each a member who signs in. */
+    private const array TEACHERS = [0, 1, 2];
+
+    /** How many days back the last class that ended is looked for. */
+    private const int DAYS_BACK = 10;
+
+    /** How many days ahead the classes to come are looked for. */
+    private const int DAYS_AHEAD = 60;
+
+    /**
+     * @param  EventLists  $lists  The calendar, for the classes.
+     * @param  EventBook  $book  Each class's meetings.
+     * @param  EventInstructors  $instructors  Who teaches each.
+     */
+    public function __construct(
+        private EventLists $lists,
+        private EventBook $book,
+        private EventInstructors $instructors,
+    ) {}
+
+    /**
+     * The chapter's key.
+     */
+    #[\Override]
+    public function key(): string
+    {
+        return 'instructors';
+    }
+
+    /**
+     * What the chapter holds.
+     */
+    #[\Override]
+    public function words(): string
+    {
+        return 'instructors of classes';
+    }
+
+    /**
+     * Nothing is made at the start of the walk.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function start(SampleContext $context): int
+    {
+        return 0;
+    }
+
+    /**
+     * No act through the walk.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return list<SampleAction>
+     */
+    #[\Override]
+    public function actions(SampleContext $context): array
+    {
+        return [];
+    }
+
+    /**
+     * Name the instructors of the next two classes to come and of the last one that ended.
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    #[\Override]
+    public function catchUp(SampleContext $context): int
+    {
+        $teachers = [];
+        foreach (self::TEACHERS as $number) {
+            if (! isset($context->people[$number])) {
+                return 0;
+            }
+            $teachers[] = $context->people[$number];
+        }
+        $today = $context->today();
+        $coming = array_values(array_filter($this->classes($context, $today, self::DAYS_AHEAD, true), fn (Event $event): bool => ! $this->book->isOver($this->book->meetingsOf([$event])[$event->id] ?? [])));
+        $ended = array_values(array_filter($this->classes($context, $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days')), self::DAYS_BACK, false), fn (Event $event): bool => $this->book->isOver($this->book->meetingsOf([$event])[$event->id] ?? [])));
+        $made = 0;
+        $made += $this->name($coming, [$teachers[0], $teachers[1]], $teachers[0]);
+        $made += $this->name(array_slice($coming, 1), [$teachers[2]], $teachers[2]);
+        $made += $this->name(array_reverse($ended), [$teachers[0]], $teachers[0]);
+
+        return $made;
+    }
+
+    /**
+     * Name some people on the first of some classes that names nobody yet, unless a person given teaches
+     * one of them already.
+     *
+     * @param  list<Event>  $classes  The classes, the one to name first.
+     * @param  list<Person>  $people  Who teaches it.
+     * @param  Person  $unlessTeaching  A person who, teaching one of the classes already, is given none more.
+     * @return int How many rows were made.
+     */
+    private function name(array $classes, array $people, Person $unlessTeaching): int
+    {
+        $taught = $this->instructors->of($classes);
+        if ($this->instructors->taughtBy($unlessTeaching, $classes) !== []) {
+            return 0;
+        }
+        foreach ($classes as $class) {
+            if (($taught[$class->id] ?? []) !== []) {
+                continue;
+            }
+            $set = $this->instructors->set($class, $people);
+            if ($set instanceof Refusal) {
+                throw new \LogicException('A sample class refused its instructors: '.$set->devMessage);
+            }
+
+            return count($people);
+        }
+
+        return 0;
+    }
+
+    /**
+     * The published classes not canceled with a meeting that starts on some days, in the order of that
+     * meeting.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  string  $from  The first day, `Y-m-d`.
+     * @param  int  $days  How many days after it the last is.
+     * @param  bool  $comingOnly  Whether only classes with a meeting still to end are kept.
+     * @return list<Event>
+     */
+    private function classes(SampleContext $context, string $from, int $days, bool $comingOnly): array
+    {
+        $until = $context->dayOf($context->morningOf($from)->modify('+'.$days.' days'));
+        $filter = new CalendarFilter($from, $until, type: EventType::ClassOfCourse, comingOnly: $comingOnly);
+        $found = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar($filter, true, $page));
+
+        return array_values(array_filter($found, static fn (Event $event): bool => $event->canceled_at === null));
+    }
+}

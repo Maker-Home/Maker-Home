@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Events;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\InstructedRecord;
 use App\Enums\AuditClass;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
@@ -81,7 +82,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('events')]
 #[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors'])]
-final class Event extends Model implements AuditedRecord
+final class Event extends Model implements AuditedRecord, InstructedRecord
 {
     use Audited;
     use HasPublicId;
@@ -117,6 +118,15 @@ final class Event extends Model implements AuditedRecord
             'area_id' => AuditReference::toRecord(Area::class),
             'first_of_run_event_id' => AuditReference::toRecord(self::class),
         ];
+    }
+
+    /**
+     * The event its instructors teach: itself ({@see EventInstructor}).
+     */
+    #[\Override]
+    public function instructedEventKey(): int
+    {
+        return $this->id;
     }
 
     /**

@@ -278,6 +278,21 @@ final class SampleSetTest extends ApiTestCase
         }
     }
 
+    public function test_the_sample_member_who_signs_in_teaches_a_class_to_come_and_two_or_three_classes_name_their_instructors(): void
+    {
+        $ada = $this->person('Ada');
+        $signedIn = $this->asSystem(fn (): array => $this->app->make(CallerFixture::class)->signedIn($ada));
+
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(200)->assertJsonPath('teaching', true);
+        $today = CarbonImmutable::now();
+        $taught = $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->addDays(60)->format('Y-m-d').'&coming=true&instructorId='.$ada->public_id, headers: $signedIn['headers'])->assertStatus(200);
+        $this->assertNotEmpty($taught->json('items'));
+        $this->assertSame(true, $taught->json('items.0.yours.mayTakeAttendance'));
+        $classes = DB::table('event_instructors')->distinct()->count('event_id');
+        $this->assertGreaterThanOrEqual(2, $classes);
+        $this->assertLessThanOrEqual(3, $classes);
+    }
+
     #[Group('slow')]
     public function test_the_set_names_its_waiver_and_a_sample_member_registers_for_a_free_public_class(): void
     {

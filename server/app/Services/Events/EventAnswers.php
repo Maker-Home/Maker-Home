@@ -8,6 +8,8 @@ use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\EventGround\RegistrationFacts;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAskType;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
@@ -18,6 +20,7 @@ use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Calendar\CalendarAsk;
 use App\Http\Resources\Calendar\CalendarCancellation;
 use App\Http\Resources\Calendar\CalendarEvent;
+use App\Http\Resources\Calendar\CalendarInstructor;
 use App\Http\Resources\Calendar\CalendarMeeting;
 use App\Http\Resources\Calendar\CalendarMissing;
 use App\Http\Resources\Calendar\CalendarMove;
@@ -42,6 +45,7 @@ use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\EventGround\WaitlistModes;
+use App\Support\Api\Caller;
 use App\Support\EventGround\AreaFacts;
 use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\RegistrationFact;
@@ -55,7 +59,8 @@ use Illuminate\Database\ConnectionInterface;
 /**
  * The answers of the tags events and calendar (docs/design.md EVT-1, EVT-2, EVT-6, EVT-12, EVT-29), built
  * in one place from the records and what the areas, categories and courses parts answer. The calendar's
- * answer names no person and never carries an online link; the admins' adds them to it.
+ * answer names no person but those who teach each event, and never carries an online link; the admins'
+ * adds it to it.
  */
 final readonly class EventAnswers
 {
@@ -74,6 +79,8 @@ final readonly class EventAnswers
      * @param  EventAccessPlaces  $places  What each event's registrations open, each place by its summary.
      * @param  CourseCertifications  $certifications  What each class's course requires before registering.
      * @param  WaitlistModes  $modes  The way each event's waiting list works.
+     * @param  EventInstructors  $instructors  Who teaches each event.
+     * @param  PermissionAnswer  $permissions  Whether the caller may take each event's attendance.
      */
     public function __construct(
         private EventBook $book,
@@ -90,6 +97,8 @@ final readonly class EventAnswers
         private EventAccessPlaces $places,
         private CourseCertifications $certifications,
         private WaitlistModes $modes,
+        private EventInstructors $instructors,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
@@ -101,9 +110,10 @@ final readonly class EventAnswers
      * @param  CalendarViewer  $viewer  Who reads them, for the price they would pay and whether they are in the audience of the events for members.
      * @param  ?Person  $caller  The person signed in, who is told what each event is to them; null for none.
      * @param  bool  $byId  Whether the event was read by its id, so a short answer also says who it is for.
+     * @param  ?Caller  $asking  The call, which says whether the person may take each event's attendance; null to answer that they may not.
      * @return list<CalendarEvent> In the order given.
      */
-    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false): array
+    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false, ?Caller $asking = null): array
     {
         $outside = $viewer->excluded;
         $audiences = [];
@@ -112,7 +122,7 @@ final readonly class EventAnswers
         }
         $shown = $outside === null ? $events : array_values(array_filter($events, static fn (Event $event): bool => $audiences[$event->id] !== EventAudience::Members));
         $whole = [];
-        foreach ($this->whole($shown, $viewer, $caller) as $index => $answer) {
+        foreach ($this->whole($shown, $viewer, $caller, asking: $asking) as $index => $answer) {
             $whole[$shown[$index]->id] = $answer;
         }
         if ($outside === null) {
@@ -140,9 +150,10 @@ final readonly class EventAnswers
      * @param  CalendarViewer  $viewer  Who reads them, for the price they would pay.
      * @param  ?Person  $caller  The person signed in, who is told what each event is to them; null for none.
      * @param  ?array<int, EventRuleSet>  $rules  What each is, as read already; null to read it here.
+     * @param  ?Caller  $asking  The call, which says whether the person may take each event's attendance; null to answer that they may not.
      * @return list<CalendarEvent> In the order given.
      */
-    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null): array
+    private function whole(array $events, CalendarViewer $viewer, ?Person $caller, ?array $rules = null, ?Caller $asking = null): array
     {
         if ($events === []) {
             return [];
@@ -156,8 +167,10 @@ final readonly class EventAnswers
         $yours = $caller === null ? [] : $this->registrations->forPerson($caller, $events);
         $required = $this->certifications->requiredOf(array_values(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null)));
         $reserved = $this->registrations->reservedForWaitlistUntil($events);
+        $taught = $this->instructors->of($events);
+        $takers = $caller === null || $asking === null ? [] : $this->attendanceTakers($asking, $caller, $events);
 
-        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved): CalendarEvent {
+        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $takers): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
@@ -200,11 +213,12 @@ final readonly class EventAnswers
                 over: $this->book->isOver($own),
                 move: $event->moved_at === null || $event->move_reason === null ? null : new CalendarMove($event->moved_at, $event->move_reason),
                 terms: $this->termsAnswer($event, $own),
-                yours: isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id]) : null,
+                yours: isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id], in_array($event->id, $takers, true)) : null,
                 note: $event->note,
                 guestLimit: GuestRule::limitOf($event, $set, $event->course_id !== null && isset($required[$event->course_id])),
                 requiredCertifications: array_map(CertificationSummary::of(...), $event->course_id === null ? [] : ($required[$event->course_id] ?? [])),
                 waitlistMode: $this->modes->of($event),
+                instructors: array_map(CalendarInstructor::of(...), $taught[$event->id] ?? []),
             );
         }, $events);
     }
@@ -323,11 +337,32 @@ final readonly class EventAnswers
     }
 
     /**
+     * The events whose attendance the caller may take, as the permission function answers it: every one
+     * for a caller who holds the permission for every event, and otherwise those they teach that the
+     * relationship `instructor` reaches now. Only the events the person teaches are asked one by one.
+     *
+     * @param  Caller  $asking  The call.
+     * @param  Person  $caller  The person signed in.
+     * @param  list<Event>  $events  The events.
+     * @return list<int> Their row keys.
+     */
+    private function attendanceTakers(Caller $asking, Person $caller, array $events): array
+    {
+        if ($this->permissions->holdsForEveryRecord($asking, Permission::EventsAttendanceTake) === true) {
+            return array_map(static fn (Event $event): int => $event->id, $events);
+        }
+        $taught = $this->instructors->taughtBy($caller, $events);
+
+        return array_values(array_map(static fn (Event $event): int => $event->id, array_filter($events, fn (Event $event): bool => in_array($event->id, $taught, true) && $this->permissions->forRecord($asking, Permission::EventsAttendanceTake, $event) === true)));
+    }
+
+    /**
      * What an event is to the caller, as the registrations part answered it.
      *
      * @param  RegistrationFact  $fact  Its answer.
+     * @param  bool  $mayTakeAttendance  Whether they may take its attendance now.
      */
-    private static function yoursAnswer(RegistrationFact $fact): CalendarYours
+    private static function yoursAnswer(RegistrationFact $fact, bool $mayTakeAttendance): CalendarYours
     {
         $id = $fact->registrationId === null ? null : PublicId::fromText($fact->registrationId);
 
@@ -340,6 +375,7 @@ final readonly class EventAnswers
             $fact->mayCancel,
             $fact->paymentUnderWay,
             $fact->waitlistEntry,
+            $mayTakeAttendance,
         );
     }
 

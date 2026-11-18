@@ -7,6 +7,7 @@ namespace App\Services\Events;
 use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\People\PersonRecords;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
@@ -51,6 +52,7 @@ final readonly class EventLists
      * @param  EventCategoryBook  $categories  A category asked for by its id.
      * @param  CourseBook  $courses  A course asked for by its id.
      * @param  AreaBook  $areas  An area asked for by its id.
+     * @param  PersonRecords  $people  A person who teaches, asked for by their id.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -60,6 +62,7 @@ final readonly class EventLists
         private EventCategoryBook $categories,
         private CourseBook $courses,
         private AreaBook $areas,
+        private PersonRecords $people,
     ) {}
 
     /**
@@ -111,6 +114,15 @@ final readonly class EventLists
                 return new ListPage([], null);
             }
             $inner->where('events.course_id', $course->key);
+        }
+        if ($filter->instructorId !== null) {
+            $instructor = $this->people->find($filter->instructorId);
+            if ($instructor === null) {
+                return new ListPage([], null);
+            }
+            $inner->whereExists(static function (QueryBuilder $taught) use ($instructor): void {
+                $taught->from('event_instructors')->whereColumn('event_instructors.event_id', 'events.id')->where('event_instructors.person_id', $instructor->id);
+            });
         }
         if ($filter->type !== null) {
             $filter->type === EventType::ClassOfCourse ? $inner->whereNotNull('events.course_id') : $inner->whereNull('events.course_id');
@@ -398,6 +410,6 @@ final readonly class EventLists
     private static function filtersUnseen(CalendarFilter $filter): bool
     {
         return $filter->categoryId !== null || $filter->courseId !== null || $filter->type !== null
-            || $filter->registration !== null || $filter->free !== null || $filter->mine;
+            || $filter->registration !== null || $filter->free !== null || $filter->mine || $filter->instructorId !== null;
     }
 }
