@@ -1185,9 +1185,10 @@ enum Permission: string
     case EventsCategoryManage = 'events.category.manage';
 
     /**
-     * Read the courses, the reusable definitions of classes, with their defaults and age lines.
+     * Read the courses, the reusable definitions of classes, with their defaults and age lines. A person
+     * signed in has it for each course they can come to.
      *
-     * @see docs/design.md EVT-1, AGE-4
+     * @see docs/design.md EVT-1, AGE-4, EVT-17
      */
     case EventsCourseView = 'events.course.view';
 
@@ -2095,6 +2096,8 @@ enum Permission: string
             self::AccessOutOfServiceMark => [],
             // The events part.
             self::EventsEventRead => [Relationship::Audience],
+            // A person reads the courses they can come to.
+            self::EventsCourseView => [Relationship::Audience],
             // A person reads what they may schedule, and an instructor of a course schedules a class of it.
             self::EventsClassSchedule => [Relationship::Own, Relationship::CourseInstructor],
             // The registrations part.

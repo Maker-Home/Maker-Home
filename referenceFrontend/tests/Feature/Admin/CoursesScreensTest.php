@@ -61,6 +61,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
             'refreshedCertifications' => [],
             'requiredCertifications' => [],
             'instructorCertification' => null,
+            'nextClass' => null,
+            'yours' => null,
             'retiredAt' => null,
             'createdAt' => A::MOMENT,
             'updatedAt' => A::MOMENT,

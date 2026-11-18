@@ -12,6 +12,8 @@ use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\Memberships\Money;
 use App\Models\Courses\Course;
+use App\Services\ClassRequests\CourseAsks;
+use App\Services\ClassRequests\NextClasses;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Support\Api\Caller;
@@ -22,8 +24,10 @@ use App\Support\Memberships\Money as MoneyValue;
  * The answers of the courses operations: a course with its categories, and who can come with a line for
  * every age band as the bands are set now, a band with no line of its own reading alone, what its
  * classes' registrations open, and its certifications that the caller may see, the one its teachers hold
- * among them. A page is read together, one query for its lines, one for its categories, four for the
- * places its classes open and two for its certifications.
+ * among them, its next class, and what it is to the caller's own person (EVT-17). A page is read
+ * together, one query for its lines, one for its categories, four for the places its classes open, two for
+ * its certifications, two for its next classes and a few for the caller's requests, however many courses
+ * it holds.
  */
 final readonly class CourseAnswers
 {
@@ -33,6 +37,8 @@ final readonly class CourseAnswers
      * @param  EventCategoryBook  $categories  The categories' names.
      * @param  EventAccessPlaces  $places  What each course's classes' registrations open, each place by its summary.
      * @param  CourseCertifications  $certifications  What each grants, refreshes and requires, and the certification it names for its teachers.
+     * @param  NextClasses  $next  Each one's next class.
+     * @param  CourseAsks  $asks  What each is to the caller's own person.
      */
     public function __construct(
         private Courses $courses,
@@ -40,13 +46,15 @@ final readonly class CourseAnswers
         private EventCategoryBook $categories,
         private EventAccessPlaces $places,
         private CourseCertifications $certifications,
+        private NextClasses $next,
+        private CourseAsks $asks,
     ) {}
 
     /**
      * The answers for courses, in the order given.
      *
      * @param  list<Course>  $courses  The courses.
-     * @param  Caller  $caller  Who is calling, who is given the certifications they may see.
+     * @param  Caller  $caller  Who is calling, who is given the certifications they may see and what each course is to their own person.
      * @return list<CourseAnswer>
      */
     public function courses(array $courses, Caller $caller): array
@@ -57,6 +65,8 @@ final readonly class CourseAnswers
         $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values($categoryKeys)))));
         $stored = $this->courses->accessOf($courses);
         $access = $this->places->answers(array_map(static fn (Course $course): EventAccess => $stored[$course->id], $courses));
+        $next = $this->next->of($courses);
+        $yours = $this->asks->of($courses, $caller, $next);
         $answers = [];
         foreach ($courses as $index => $course) {
             $everyBand = [];
@@ -86,6 +96,8 @@ final readonly class CourseAnswers
                 array_map(CertificationSummary::of(...), $certifications[$course->id]['refreshed']),
                 array_map(CertificationSummary::of(...), $certifications[$course->id]['required']),
                 $certifications[$course->id]['teachers'] === null ? null : CertificationSummary::of($certifications[$course->id]['teachers']),
+                $next[$course->id] ?? null,
+                $yours[$course->id] ?? null,
                 $course->retired_at,
                 $course->created_at,
                 $course->updated_at,

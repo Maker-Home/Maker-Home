@@ -9798,14 +9798,18 @@ final readonly class ApiClient
      *
      * `GET /api/v1/courses`, permission events.course.view.
      *
+     * @param  bool|null  $scheduled  `true` for only the courses with a class coming, `false` for only those with none. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCourses(?string $cursor = null, ?int $limit = null): CourseList|Refusal
+    public function listCourses(?bool $scheduled = null, ?string $cursor = null, ?int $limit = null): CourseList|Refusal
     {
         $query = [];
+        if ($scheduled !== null) {
+            $query['scheduled'] = $scheduled ? 'true' : 'false';
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }

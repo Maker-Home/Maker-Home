@@ -59,6 +59,27 @@ final readonly class ClassRequestReader
     }
 
     /**
+     * The open request a person has for each of some courses, in one statement; a course they have none
+     * for is left out.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  list<int>  $courseKeys  The courses' row keys.
+     * @return array<int, ClassRequest> By the courses' row keys.
+     */
+    public function openForCourses(int $personKey, array $courseKeys): array
+    {
+        if ($courseKeys === []) {
+            return [];
+        }
+        $found = [];
+        foreach (ClassRequest::query()->where('person_id', $personKey)->whereIn('course_id', $courseKeys)->whereNull('ended_at')->get() as $request) {
+            $found[(int) $request->course_id] = $request;
+        }
+
+        return $found;
+    }
+
+    /**
      * How many open suggestions a person has that are not yet put under a course.
      *
      * @param  int  $personKey  The person's row key.
@@ -86,13 +107,44 @@ final readonly class ClassRequestReader
      */
     public function comingClassOf(int $courseKey): ?Event
     {
+        return $this->comingClassesOf([$courseKey])[$courseKey] ?? null;
+    }
+
+    /**
+     * The coming class of each of some courses that starts first, in one statement; a course with none is
+     * left out.
+     *
+     * @param  list<int>  $courseKeys  The courses' row keys.
+     * @return array<int, Event> By the courses' row keys.
+     */
+    public function comingClassesOf(array $courseKeys): array
+    {
+        if ($courseKeys === []) {
+            return [];
+        }
+        $found = [];
+        foreach ($this->comingClasses()->whereIn('events.course_id', $courseKeys)->selectRaw('distinct on (events.course_id) events.*')
+            ->orderBy('events.course_id')->orderBy('first_meetings.first_start')->orderBy('events.id')->get() as $event) {
+            $found[(int) $event->course_id] = $event;
+        }
+
+        return $found;
+    }
+
+    /**
+     * The coming classes, as a query a list of courses can also ask whether one exists in: published
+     * classes of a course, not canceled and not private, whose first meeting has not started.
+     *
+     * @return Builder<Event>
+     */
+    public function comingClasses(): Builder
+    {
         $now = $this->days->now()->format(self::MOMENT_FORMAT);
         $starts = EventMeeting::query()->selectRaw('event_id, min(starts_at) as first_start')->groupBy('event_id');
 
-        return Event::query()->where('course_id', $courseKey)->whereNotNull('published_at')->whereNull('canceled_at')->where('private', false)
+        return Event::query()->whereNotNull('events.course_id')->whereNotNull('events.published_at')->whereNull('events.canceled_at')->where('events.private', false)
             ->joinSub($starts, 'first_meetings', 'first_meetings.event_id', '=', 'events.id')
-            ->where('first_meetings.first_start', '>', $now)
-            ->orderBy('first_meetings.first_start')->orderBy('events.id')->select('events.*')->first();
+            ->where('first_meetings.first_start', '>', $now);
     }
 
     /**

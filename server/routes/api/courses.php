@@ -1,9 +1,10 @@
 <?php
 
 /*
- * The operations of the courses tag (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13, CERT-11): the courses,
- * the reusable definitions of classes, which the admins who schedule events read, make, change and retire,
- * with their defaults and their lines for the age bands, and each course's list of instructors. No operation here is public. Loaded under
+ * The operations of the courses tag (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13, CERT-11, EVT-17): the
+ * courses, the reusable definitions of classes, which the admins who schedule events read, make, change and
+ * retire, with their defaults and their lines for the age bands, and each course's list of instructors. A
+ * person signed in also reads the courses they can come to. No operation here is public. Loaded under
  * /api/v1 in the api group.
  */
 
@@ -32,11 +33,12 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
 
+// A person reads the courses they can come to, and an admin who holds the permission every course.
 Route::get('/courses', [ListCourses::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCourseView),
-    RateLimit::using(RateLimitClass::Admin),
+    CheckPermission::ownRecords(Permission::EventsCourseView),
+    RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
 Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsCourseManage),
@@ -51,9 +53,10 @@ Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
 ]);
 Route::get('/courses/{courseId}', [ReadCourse::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsCourseView),
-    RateLimit::using(RateLimitClass::Admin),
+    RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    DeclareRefusals::using(RefusalCode::AudienceExcludes),
 ]);
 Route::patch('/courses/{courseId}', [ChangeCourse::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsCourseManage),

@@ -42,7 +42,7 @@ final readonly class ListCourses
     public function __invoke(Request $request): Response
     {
         $cursor = FormInput::query($request, 'cursor');
-        $courses = $this->api->listCourses($cursor);
+        $courses = $this->api->listCourses(cursor: $cursor);
         if ($courses instanceof Refusal) {
             return $this->pages->refusedPage($courses, 'listCourses', 'Courses');
         }

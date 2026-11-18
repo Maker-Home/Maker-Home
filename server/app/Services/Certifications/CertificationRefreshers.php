@@ -5,30 +5,22 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Http\Resources\Certifications\CertificationRefresher;
-use App\Http\Resources\ClassRequests\ClassSummary;
 use App\Http\Resources\Courses\CourseSummary;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
-use App\Models\Events\Event;
-use App\Services\ClassRequests\ClassRequestReader;
-use App\Services\Events\EventBook;
+use App\Services\ClassRequests\NextClasses;
 
 /**
  * The refresher of each certification, with the refresher course's next class (docs/design.md CERT-7,
- * CERT-8, CERT-10): what a holding answers and what the notices of expiry name. The next class is read as
- * class requests read a course's coming class, once for each refresher course asked about, and its first
- * meeting with the events part's own read.
+ * CERT-8, CERT-10): what a holding answers and what the notices of expiry name. The next class is the one
+ * a course's own answer gives ({@see NextClasses}), read once for all the refresher courses asked about.
  */
 final readonly class CertificationRefreshers
 {
     /**
-     * @param  ClassRequestReader  $classes  A course's coming class.
-     * @param  EventBook  $events  A class's meetings.
+     * @param  NextClasses  $next  Each refresher course's next class.
      */
-    public function __construct(
-        private ClassRequestReader $classes,
-        private EventBook $events,
-    ) {}
+    public function __construct(private NextClasses $next) {}
 
     /**
      * The refresher of each of some certifications.
@@ -43,25 +35,14 @@ final readonly class CertificationRefreshers
             return [];
         }
         $courses = Course::query()->whereKey($courseKeys)->get()->keyBy('id')->all();
-        $coming = [];
-        foreach ($courseKeys as $courseKey) {
-            $event = $this->classes->comingClassOf($courseKey);
-            if ($event instanceof Event) {
-                $coming[$courseKey] = $event;
-            }
-        }
-        $meetings = $this->events->meetingsOf(array_values($coming));
+        $next = $this->next->of(array_values($courses));
         $refreshers = [];
         foreach ($certifications as $certification) {
             $course = $certification->refresher_course_id === null ? null : ($courses[$certification->refresher_course_id] ?? null);
             if (! $course instanceof Course) {
                 continue;
             }
-            $event = $coming[$course->id] ?? null;
-            $refreshers[$certification->id] = new CertificationRefresher(
-                new CourseSummary($course->publicId(), $course->name),
-                $event === null ? null : new ClassSummary($event->publicId(), $course->name, ($meetings[$event->id] ?? [])[0]->starts_at ?? null),
-            );
+            $refreshers[$certification->id] = new CertificationRefresher(new CourseSummary($course->publicId(), $course->name), $next[$course->id] ?? null);
         }
 
         return $refreshers;

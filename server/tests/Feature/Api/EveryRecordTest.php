@@ -18,6 +18,7 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
+use App\Models\Courses\Course;
 use App\Models\Pages\Page;
 use App\Models\Reports\SavedView;
 use App\Services\Pages\PageBook;
@@ -30,6 +31,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Database\Fixtures\CallerFixture;
+use Database\Fixtures\CourseFixture;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route as Routes;
@@ -109,6 +111,7 @@ final class EveryRecordTest extends ApiTestCase
         $callers = $this->app->make(CallerFixture::class);
         $actors = $this->app->make(ActorContext::class);
         $this->assertInstanceOf(Page::class, $actors->actingAs(FakeActorContext::person(), fn (): Page|Refusal => $this->app->make(PageBook::class)->create(new PageWriting('A page for a set', "Read me.\n", new PeopleSetChoice(PeopleSetKey::GoodStanding)), null)));
+        $this->assertInstanceOf(Course::class, $actors->actingAs(FakeActorContext::person(), fn (): Course => $this->app->make(CourseFixture::class)->forMembers()));
         $report = $this->app->make(ReportDefinitions::class)->find('peopleList');
         $this->assertNotNull($report);
         $read = 0;
@@ -124,7 +127,7 @@ final class EveryRecordTest extends ApiTestCase
             }
             $signedIn = $actors->actingAs(FakeActorContext::person(), static fn (): array => $callers->signedIn());
             $headers = $signedIn['headers'];
-            // Each list has a record of its caller's to answer: the pages for a set have one made above, and the caller has a saved view.
+            // Each list has a record of its caller's to answer: the pages for a set and the courses have one made above, and the caller has a saved view.
             $this->assertInstanceOf(SavedView::class, $actors->actingAs(FakeActorContext::person(), fn (): SavedView|Refusal => DB::transaction(fn (): SavedView|Refusal => $this->app->make(SavedViews::class)->create($signedIn['person'], $report, 'A view', null, []))));
 
             $route->flushController();

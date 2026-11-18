@@ -12,6 +12,7 @@ use App\Services\Courses\CourseAnswers;
 use App\Services\Courses\CourseCertifications;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Support\Api\Caller;
+use App\Support\Courses\CourseForAudience;
 use App\Support\Refusal;
 
 /**
@@ -40,7 +41,7 @@ final readonly class ChangeCourse
      * Change it.
      *
      * @param  ChangeCourseRequest  $request  What changes.
-     * @param  CourseRecord  $courseId  The course the path names.
+     * @param  CourseRecord|CourseForAudience  $courseId  The course the path names.
      * @return Course|Refusal A refusal: `currencyRefused` naming the price in another currency than the
      *                        organization's; `ageBandUnknown` naming `ageLines` for a line of an age that
      *                        starts no band; `unknownReference` naming the field of a category, an area
@@ -51,14 +52,14 @@ final readonly class ChangeCourse
      *                        for a caller who may not manage certifications; `malformed` naming the field
      *                        where it would require one it grants. Nothing is changed where it refuses.
      */
-    public function __invoke(ChangeCourseRequest $request, CourseRecord $courseId): Course|Refusal
+    public function __invoke(ChangeCourseRequest $request, CourseRecord|CourseForAudience $courseId): Course|Refusal
     {
         $sent = $request->access();
         $access = $sent === null ? null : $this->places->resolve(Caller::of($request), $sent, EventAccessFields::FIELD.'.');
         if ($access instanceof Refusal) {
             return $access;
         }
-        $course = $this->courses->change(Caller::of($request), $courseId, $request->change(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds());
+        $course = $this->courses->change(Caller::of($request), CourseForAudience::courseOf($courseId), $request->change(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds());
 
         return $course instanceof Refusal ? $course : $this->answers->course($course, Caller::of($request));
     }

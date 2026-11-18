@@ -93,22 +93,22 @@ final readonly class ClassRequests
      */
     public function request(Person $person, ClassRequestAsk $ask, ?Refusal $notMember): ClassRequest|Refusal
     {
-        if ($notMember !== null && $this->settings->text(ClassRequestSettings::CLASS_REQUESTS_FROM) === ClassRequestsFrom::Members->value) {
-            return new Refusal(RefusalCode::AudienceExcludes, 'Only members can ask for a class. A membership in good standing opens it.', 'The setting classRequestsFrom lets only members ask, and the person is not one now.', audience: $notMember->audience);
+        $asker = $this->askerRefusal($notMember);
+        if ($asker !== null) {
+            return $asker;
         }
         try {
             return $this->database->transaction(function () use ($person, $ask, $notMember): ClassRequest|Refusal {
                 $this->lockPerson($person->id);
                 $course = null;
                 if ($ask->courseId !== null) {
-                    $course = $this->openCourse($ask->courseId);
-                    if ($course === null) {
-                        return self::unknownCourse();
-                    }
-                    if ($course->audience === EventAudience::Members && $notMember !== null) {
-                        return $notMember;
-                    }
-                    $refusal = $this->courseRefusal($person->id, $course);
+                    $course = $this->courses->record($ask->courseId);
+                    $refusal = $this->courseAskRefusal(
+                        $notMember,
+                        $course,
+                        $course !== null && $this->reader->comingClassOf($course->id) !== null,
+                        $course !== null && $this->reader->openFor($person->id, $course->id) !== null,
+                    );
                     if ($refusal !== null) {
                         return $refusal;
                     }
@@ -175,7 +175,7 @@ final readonly class ClassRequests
                         return self::unknownCourse();
                     }
                     if ($locked->ended_at === null && $locked->course_id !== $course->id) {
-                        $refusal = $this->courseRefusal($locked->person_id, $course);
+                        $refusal = $this->scheduleRefusal($this->reader->comingClassOf($course->id) !== null, $this->reader->openFor($locked->person_id, $course->id) !== null);
                         if ($refusal !== null) {
                             return $refusal;
                         }
@@ -316,18 +316,65 @@ final readonly class ClassRequests
     }
 
     /**
+     * Why a person may not ask for a course now, or null where they may: the one decision asking for a
+     * course is taken by, which a course's answer also gives its reader as whether they may ask, so the two
+     * never differ. In order: `audienceExcludes` for a person who is not a member where the setting lets
+     * only members ask; `unknownReference` naming `courseId` for a course not found or retired;
+     * `audienceExcludes`, the refusal given, for a person who is not a member and a course for members;
+     * `classScheduled` while a class of the course is coming; `alreadyRequested` where the person has an
+     * open request for it.
+     *
+     * @param  ?Refusal  $notMember  Null for a person who is a member now; for anyone else, the refusal
+     *                               with code `audienceExcludes` that names the members.
+     * @param  ?Course  $course  The course; null for none on record.
+     * @param  bool  $classComing  Whether a class of the course is coming ({@see ClassRequestReader::comingClassOf()}).
+     * @param  bool  $requested  Whether the person has an open request for the course.
+     */
+    public function courseAskRefusal(?Refusal $notMember, ?Course $course, bool $classComing, bool $requested): ?Refusal
+    {
+        $asker = $this->askerRefusal($notMember);
+        if ($asker !== null) {
+            return $asker;
+        }
+        if ($course === null || $course->retired_at !== null) {
+            return self::unknownCourse();
+        }
+        if ($course->audience === EventAudience::Members && $notMember !== null) {
+            return $notMember;
+        }
+
+        return $this->scheduleRefusal($classComing, $requested);
+    }
+
+    /**
+     * The refusal of a person who is not a member where the setting lets only members ask; null for
+     * anyone else.
+     *
+     * @param  ?Refusal  $notMember  Null for a person who is a member now; for anyone else, the refusal
+     *                               with code `audienceExcludes` that names the members.
+     */
+    private function askerRefusal(?Refusal $notMember): ?Refusal
+    {
+        if ($notMember !== null && $this->settings->text(ClassRequestSettings::CLASS_REQUESTS_FROM) === ClassRequestsFrom::Members->value) {
+            return new Refusal(RefusalCode::AudienceExcludes, 'Only members can ask for a class. A membership in good standing opens it.', 'The setting classRequestsFrom lets only members ask, and the person is not one now.', audience: $notMember->audience);
+        }
+
+        return null;
+    }
+
+    /**
      * The refusal of an open request for a course: `classScheduled` while a class of it is coming, and
      * `alreadyRequested` where the person has an open request for it.
      *
-     * @param  int  $personKey  The person's row key.
-     * @param  Course  $course  The course.
+     * @param  bool  $classComing  Whether a class of the course is coming.
+     * @param  bool  $requested  Whether the person has an open request for the course.
      */
-    private function courseRefusal(int $personKey, Course $course): ?Refusal
+    private function scheduleRefusal(bool $classComing, bool $requested): ?Refusal
     {
-        if ($this->reader->comingClassOf($course->id) !== null) {
+        if ($classComing) {
             return new Refusal(RefusalCode::ClassScheduled, 'A class of this course is scheduled. Register for it, or join its waitlist.', 'A published class of the course has not started yet.', ['courseId' => 'A class is scheduled.']);
         }
-        if ($this->reader->openFor($personKey, $course->id) !== null) {
+        if ($requested) {
             return self::alreadyRequested();
         }
 

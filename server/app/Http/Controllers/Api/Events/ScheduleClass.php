@@ -12,6 +12,7 @@ use App\Services\Events\ClassScheduling;
 use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
 use App\Support\Api\Caller;
+use App\Support\Courses\CourseForAudience;
 use App\Support\Refusal;
 
 /**
@@ -41,7 +42,7 @@ final readonly class ScheduleClass
      * Schedule it.
      *
      * @param  ScheduleClassRequest  $request  The meetings and the area, and the request, which names the caller.
-     * @param  Course  $courseId  The course the path names.
+     * @param  Course|CourseForAudience  $courseId  The course the path names.
      * @return CalendarEvent|Refusal A refusal: `malformed` naming the field for a first meeting that starts
      *                               before now, a meeting with no end where the course states no length,
      *                               or meetings that overlap; `unknownReference` naming `courseId` for a
@@ -51,7 +52,7 @@ final readonly class ScheduleClass
      *
      * @throws \LogicException When no person calls, which the permission step never lets through.
      */
-    public function __invoke(ScheduleClassRequest $request, Course $courseId): CalendarEvent|Refusal
+    public function __invoke(ScheduleClassRequest $request, Course|CourseForAudience $courseId): CalendarEvent|Refusal
     {
         $caller = Caller::of($request);
         $personId = $caller->signedInPersonId();
@@ -59,7 +60,7 @@ final readonly class ScheduleClass
         if ($person === null) {
             throw new \LogicException('events.class.schedule is for a person: the permission step refuses a call without one.');
         }
-        $event = $this->scheduling->schedule($person, $courseId, $request->areaId(), $request->meetings(), $request->allowDoubleBooking());
+        $event = $this->scheduling->schedule($person, CourseForAudience::courseOf($courseId), $request->areaId(), $request->meetings(), $request->allowDoubleBooking());
 
         return $event instanceof Refusal ? $event : $this->answers->calendar([$event], $this->audiences->viewerOf($caller), $person, byId: true, asking: $caller)[0];
     }

@@ -16,6 +16,7 @@ use App\Models\Courses\CourseAccessTool;
 use App\Models\Courses\CourseAgeLine;
 use App\Models\Courses\CourseCategoryLink;
 use App\Models\Events\Event;
+use App\Services\ClassRequests\ClassRequestReader;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\Events\ClassRecords;
 use App\Support\Api\CursorPager;
@@ -73,6 +74,7 @@ final readonly class Courses implements CourseBook
      * @param  ClockInterface  $clock  The moment a course is retired.
      * @param  EventCategoryBook  $categories  The categories a course names.
      * @param  ClassRecords  $records  Records what each class of a course that is over ran at, before a change.
+     * @param  ClassRequestReader  $classes  The coming classes, which a list is filtered by.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -82,6 +84,7 @@ final readonly class Courses implements CourseBook
         private ClockInterface $clock,
         private EventCategoryBook $categories,
         private ClassRecords $records,
+        private ClassRequestReader $classes,
     ) {}
 
     /**
@@ -280,15 +283,25 @@ final readonly class Courses implements CourseBook
     }
 
     /**
-     * One page of the courses not retired, by name.
+     * One page of the courses not retired, by name, filtered in the query, so a page is whole whatever it
+     * leaves out (EVT-17, API-5).
      *
      * @param  PageRequest  $page  The page asked for.
+     * @param  ?list<EventAudience>  $audiences  Only the courses for these audiences; null for every one.
+     * @param  ?bool  $scheduled  Only the courses with a class coming, or only those with none; null for both.
      * @return Page<Course>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page): Page|Refusal
+    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null): Page|Refusal
     {
-        /** @var Builder<Model> $query The pager takes any model's query. */
         $query = Course::query()->whereNull('retired_at')->orderBy('name')->orderBy('id');
+        if ($audiences !== null) {
+            $query->whereIn('audience', array_map(static fn (EventAudience $audience): string => $audience->value, $audiences));
+        }
+        if ($scheduled !== null) {
+            $coming = $this->classes->comingClasses()->whereColumn('events.course_id', 'courses.id');
+            $scheduled ? $query->whereExists($coming->toBase()) : $query->whereNotExists($coming->toBase());
+        }
+        /** @var Builder<Model> $query The pager takes any model's query. */
 
         /** @var Page<Course>|Refusal */
         return $this->pager->page($query, $page);

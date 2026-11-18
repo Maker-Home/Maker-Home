@@ -8,6 +8,7 @@ use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
 use App\Support\Api\Caller;
+use App\Support\Courses\CourseForAudience;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -29,14 +30,14 @@ final readonly class RemoveCourseInstructor
      * Take them off.
      *
      * @param  Request  $request  The call, which carries no input.
-     * @param  Course  $courseId  The course the path names.
+     * @param  Course|CourseForAudience  $courseId  The course the path names.
      * @param  Person  $personId  The person the path names.
      * @return ?Refusal A refusal with code `notFound` for a person not on the list, or `permissionMissing`
      *                  for a caller who may not revoke the certification.
      */
-    public function __invoke(Request $request, Course $courseId, Person $personId): ?Refusal
+    public function __invoke(Request $request, Course|CourseForAudience $courseId, Person $personId): ?Refusal
     {
-        $removed = $this->instructors->remove(Caller::of($request), $courseId, $personId);
+        $removed = $this->instructors->remove(Caller::of($request), CourseForAudience::courseOf($courseId), $personId);
 
         return $removed instanceof Refusal ? $removed : null;
     }

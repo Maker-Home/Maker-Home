@@ -1,0 +1,336 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\ClassRequests;
+
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\ClassRequests\ClassRequestsFrom;
+use App\Enums\CredentialType;
+use App\Models\Courses\Course;
+use App\Models\Events\Event;
+use App\Models\Memberships\Membership;
+use App\Models\People\Person;
+use App\Services\Courses\Courses;
+use App\Services\Events\EventBook;
+use App\Support\Api\Caller;
+use App\Support\ClassRequests\ClassRequestSettings;
+use App\Support\Courses\CourseForAudience;
+use App\Support\EventGround\CourseFacts;
+use Carbon\CarbonImmutable;
+use Database\Fixtures\CallerFixture;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Who reads a course (docs/design.md EVT-17, EVT-1, EVT-2, PRM-15): an admin who holds the permission for
+ * every course reads each, retired ones too, every field; a person signed in reads, by the list and by the
+ * id, the courses they can come to, a course for everyone always and a course for members as a member,
+ * without what a class's registrations open or the certification its instructors hold. A retired course
+ * is not found by the relationship. A visitor, a key alone and a token issued for one record never reach
+ * one through it. Each course carries its next class and what it is to the caller's person, worked out by
+ * the decision asking itself takes, and the list is filtered in the query, a page in a fixed number of
+ * statements.
+ */
+final class CourseReadersTest extends ClassRequestsTestCase
+{
+    public function test_a_member_and_a_nonmember_read_by_the_list_and_by_the_id_the_courses_they_can_come_to(): void
+    {
+        $everyone = $this->course();
+        $members = $this->ground->membersCourse($this->money(0));
+        [, $nonmember] = $this->signedIn();
+        [$memberPerson, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $memberPerson);
+
+        $this->assertSame([$everyone->id], $this->listedAmong($nonmember, [$everyone->id, $members->id]));
+        $this->assertSame([$everyone->id, $members->id], $this->listedAmong($member, [$everyone->id, $members->id]));
+        $read = $this->callOperation('GET', '/api/v1/courses/'.$everyone->id, headers: $nonmember)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $this->assertAnswersAsDeclared($read);
+        $this->callOperation('GET', '/api/v1/courses/'.$members->id, headers: $member)->assertStatus(200)->assertJsonPath('whoCanCome.audience', 'members');
+        $this->callOperation('GET', '/api/v1/courses/'.$members->id, headers: $nonmember)->assertStatus(403)
+            ->assertJsonPath('error.code', 'audienceExcludes')->assertJsonPath('error.message', 'This is for members.');
+
+        // A personal token reads a course for everyone, and is a visitor to what is for members, as on the calendar.
+        $this->assertSame([$everyone->id], $this->listedAmong($personal, [$everyone->id, $members->id]));
+        $this->callOperation('GET', '/api/v1/courses/'.$everyone->id, headers: $personal)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/courses/'.$members->id, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+        $this->callOperation('GET', '/api/v1/courses')->assertStatus(401);
+        $this->callOperation('GET', '/api/v1/courses/'.$everyone->id)->assertStatus(401);
+    }
+
+    public function test_a_reader_by_the_relationship_is_given_neither_what_registrations_open_nor_the_instructors_certification_and_a_roles_holder_is_given_both(): void
+    {
+        $course = $this->course();
+        [, $reader] = $this->signedIn();
+        [, $viewer] = $this->signedIn([Permission::EventsCourseView]);
+
+        $read = (array) $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $reader)->assertStatus(200)->json();
+        $listed = $this->itemOf($reader, $course->id);
+        $whole = (array) $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $viewer)->assertStatus(200)->json();
+
+        foreach ([$read, $listed] as $answer) {
+            $this->assertArrayNotHasKey('access', $answer);
+            $this->assertArrayNotHasKey('instructorCertification', $answer);
+            $this->assertArrayHasKey('grantedCertifications', $answer);
+        }
+        $this->assertArrayHasKey('access', $whole);
+        $this->assertArrayHasKey('instructorCertification', $whole);
+        $this->assertArrayHasKey('access', $this->itemOf($viewer, $course->id));
+        $this->callOperation('GET', '/api/v1/courses/'.$course->id.'/instructors', headers: $reader)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/courses/'.$course->id.'/instructors', headers: $viewer)->assertStatus(200);
+    }
+
+    public function test_a_retired_course_is_read_by_a_role_and_not_found_by_the_relationship(): void
+    {
+        $retired = $this->course();
+        $courses = $this->app->make(Courses::class);
+        $courses->retire($courses->record($retired->id) ?? throw new \LogicException('The course is on record.'));
+        [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        [, $viewer] = $this->signedIn([Permission::EventsCourseView]);
+
+        $this->callOperation('GET', '/api/v1/courses/'.$retired->id, headers: $viewer)->assertStatus(200)->assertJsonPath('id', $retired->id);
+        $notFound = $this->callOperation('GET', '/api/v1/courses/'.$retired->id, headers: $member)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->assertSame($this->callOperation('GET', '/api/v1/courses/'.$this->unknownId()->value, headers: $member)->assertStatus(404)->json('error'), $notFound->json('error'));
+        $this->assertSame([], $this->listedAmong($member, [$retired->id]));
+    }
+
+    public function test_a_key_alone_and_a_token_issued_for_one_record_never_reach_a_course_through_its_audience(): void
+    {
+        $course = $this->course();
+        $person = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();
+        $record = new CourseForAudience($this->stored(Course::class)->where('public_id', $course->id)->firstOrFail());
+        $permissions = $this->app->make(PermissionAnswer::class);
+        $link = new Caller(CredentialType::Link, $person->publicId(), $this->unknownId(), [TokenScope::ManageRegistrationLink]);
+        $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
+
+        foreach ([$link, $key] as $caller) {
+            $this->assertNotTrue($permissions->forRecord($caller, Permission::EventsCourseView, $record));
+            $this->assertSame([], $permissions->reachedThrough($caller, Permission::EventsCourseView, $record));
+        }
+        $this->assertTrue($permissions->forRecord($this->app->make(CallerFixture::class)->caller($person), Permission::EventsCourseView, $record));
+        $keyHeaders = $this->key([]);
+        $this->callOperation('GET', '/api/v1/courses', headers: $keyHeaders)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $keyHeaders)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        // A key given the permission reads every course, and has no person to be answered as.
+        $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $this->key([Permission::EventsCourseView]))->assertStatus(200)->assertJsonPath('yours', null);
+    }
+
+    public function test_yours_says_whether_asking_would_be_taken_with_the_words_asking_would_refuse_with(): void
+    {
+        $open = $this->course();
+        $asked = $this->course();
+        $coming = $this->course();
+        $this->classOf($coming);
+        $members = $this->ground->membersCourse($this->money(0));
+        [$person, $as] = $this->signedIn();
+        $made = (string) $this->ask($person, ['courseId' => $asked->id], $as)->assertStatus(201)->json('id');
+
+        $this->assertSame(['classRequest' => null, 'mayRequest' => true, 'missing' => null], $this->yoursOf($open, $as));
+        $yours = $this->yoursOf($asked, $as);
+        $this->assertSame([$made, 'open', false], [$yours['classRequest']['id'] ?? null, $yours['classRequest']['status'] ?? null, $yours['mayRequest']]);
+        foreach ([$asked, $coming] as $refused) {
+            $yours = $this->yoursOf($refused, $as);
+            $refusal = $this->ask($person, ['courseId' => $refused->id], $as)->json('error');
+            $this->assertFalse($yours['mayRequest']);
+            $this->assertSame([$refusal['code'], $refusal['message']], [$yours['missing']['code'] ?? null, $yours['missing']['words'] ?? null]);
+        }
+        $this->assertSame('alreadyRequested', $this->yoursOf($asked, $as)['missing']['code'] ?? null);
+        $this->assertSame('classScheduled', $this->yoursOf($coming, $as)['missing']['code'] ?? null);
+        [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        $this->assertSame(['classRequest' => null, 'mayRequest' => true, 'missing' => null], $this->yoursOf($members, $member));
+
+        // Outside the people who may ask: where only members may, a nonmember is told so of a course for everyone.
+        $this->settings->set(ClassRequestSettings::CLASS_REQUESTS_FROM, ClassRequestsFrom::Members->value);
+        $yours = $this->yoursOf($open, $as);
+        $refusal = $this->ask($person, ['courseId' => $open->id], $as)->assertStatus(403)->json('error');
+        $this->assertSame([false, 'audienceExcludes', $refusal['message']], [$yours['mayRequest'], $yours['missing']['code'] ?? null, $yours['missing']['words'] ?? null]);
+        $this->assertSame(['classRequest' => null, 'mayRequest' => true, 'missing' => null], $this->yoursOf($open, $member));
+    }
+
+    public function test_the_next_class_is_the_coming_published_class_that_starts_first_and_the_list_filters_on_it(): void
+    {
+        $two = $this->course();
+        $later = $this->classOf($two, 9);
+        $sooner = $this->classOf($two, 4);
+        $none = $this->course();
+        $this->classOf($none, 3, publish: false);
+        $this->classOf($none, 3, publish: false, private: true);
+        $this->classOf($none, start: CarbonImmutable::now()->subMinutes(30)->toDateTimeImmutable());
+        $canceled = $this->classOf($none, 2);
+        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The instructor is ill.'));
+        [, $as] = $this->signedIn();
+
+        $next = $this->itemOf($as, $two->id)['nextClass'];
+        $this->assertSame([$sooner->public_id, $two->name], [$next['id'] ?? null, $next['title'] ?? null]);
+        $this->assertNotSame($later->public_id, $next['id'] ?? null);
+        $this->assertNull($this->itemOf($as, $none->id)['nextClass']);
+        $this->callOperation('GET', '/api/v1/courses/'.$two->id, headers: $as)->assertJsonPath('nextClass.id', $sooner->public_id);
+        $this->assertSame([$two->id], $this->listedAmong($as, [$two->id, $none->id], '&scheduled=true'));
+        $this->assertSame([$none->id], $this->listedAmong($as, [$two->id, $none->id], '&scheduled=false'));
+    }
+
+    public function test_the_lists_pages_are_whole_when_courses_for_members_are_left_out(): void
+    {
+        $kept = [];
+        $left = [];
+        for ($made = 0; $made < 4; $made++) {
+            $left[] = $this->ground->membersCourse($this->money(0))->id;
+            $kept[] = $this->course()->id;
+        }
+        [, $as] = $this->signedIn();
+
+        $seen = [];
+        $cursor = null;
+        do {
+            $response = $this->callOperation('GET', '/api/v1/courses?limit=2'.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
+            $items = (array) $response->json('items');
+            $next = $response->json('nextCursor');
+            $cursor = is_string($next) ? $next : null;
+            if ($cursor !== null) {
+                $this->assertCount(2, $items, 'A page before the last is full.');
+            }
+            foreach ($items as $item) {
+                $seen[] = (string) ((array) $item)['id'];
+            }
+        } while ($cursor !== null);
+
+        $this->assertSame([], array_values(array_intersect($left, $seen)));
+        $this->assertSame($kept, array_values(array_intersect($kept, $seen)));
+    }
+
+    public function test_a_page_of_ten_courses_is_read_in_the_statements_of_a_page_of_three(): void
+    {
+        [, $admin] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseManage]);
+        [$person, $as] = $this->signedIn();
+        for ($made = 0; $made < 12; $made++) {
+            $course = $this->course();
+            $this->callOperation('PATCH', '/api/v1/courses/'.$course->id, ['name' => sprintf('0000 %02d %s', $made, $this->unknownId()->value)], $admin)->assertStatus(200);
+            if ($made % 3 === 0) {
+                $this->classOf($course, 3 + $made);
+            } elseif ($made % 3 === 1) {
+                $this->ask($person, ['courseId' => $course->id], $as)->assertStatus(201);
+            }
+        }
+
+        $three = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/courses?limit=3', headers: $as)->assertStatus(200));
+        $ten = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/courses?limit=10', headers: $as)->assertStatus(200));
+        $page = (array) $this->callOperation('GET', '/api/v1/courses?limit=10', headers: $as)->json('items');
+
+        $this->assertCount(10, $page);
+        $this->assertGreaterThan(0, count(array_filter($page, static fn (mixed $item): bool => is_array($item) && $item['nextClass'] !== null)));
+        $this->assertGreaterThan(0, count(array_filter($page, static fn (mixed $item): bool => is_array($item) && is_array($item['yours']) && $item['yours']['classRequest'] !== null)));
+        $this->assertSame($three, $ten);
+    }
+
+    /**
+     * The ids among some that the list gives a caller, in the list's order, every page read.
+     *
+     * @param  array<string, string>  $as  Who calls.
+     * @param  list<string>  $among  The course ids looked for.
+     * @param  string  $query  More of the query.
+     * @return list<string>
+     */
+    private function listedAmong(array $as, array $among, string $query = ''): array
+    {
+        $ids = [];
+        foreach ($this->listedItems($as, $query) as $item) {
+            if (in_array($item['id'], $among, true)) {
+                $ids[] = (string) $item['id'];
+            }
+        }
+        $order = array_flip($among);
+        usort($ids, static fn (string $one, string $other): int => $order[$one] <=> $order[$other]);
+
+        return $ids;
+    }
+
+    /**
+     * One course as the list gives it to a caller.
+     *
+     * @param  array<string, string>  $as  Who calls.
+     * @param  string  $id  The course's id.
+     * @return array<string, mixed>
+     */
+    private function itemOf(array $as, string $id): array
+    {
+        foreach ($this->listedItems($as) as $item) {
+            if ($item['id'] === $id) {
+                return $item;
+            }
+        }
+        $this->fail('The course is not listed.');
+    }
+
+    /**
+     * Every course the list gives a caller.
+     *
+     * @param  array<string, string>  $as  Who calls.
+     * @param  string  $query  More of the query.
+     * @return list<array<string, mixed>>
+     */
+    private function listedItems(array $as, string $query = ''): array
+    {
+        $items = [];
+        $cursor = null;
+        do {
+            $response = $this->callOperation('GET', '/api/v1/courses?limit=200'.$query.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
+            foreach ((array) $response->json('items') as $item) {
+                /** @var array<string, mixed> $item */
+                $items[] = $item;
+            }
+            $next = $response->json('nextCursor');
+            $cursor = is_string($next) ? $next : null;
+        } while ($cursor !== null);
+
+        return $items;
+    }
+
+    /**
+     * What a course is to the caller, as reading it by its id answers.
+     *
+     * @param  CourseFacts  $course  The course.
+     * @param  array<string, string>  $as  Who calls.
+     * @return array{classRequest: ?array<string, mixed>, mayRequest: bool, missing: ?array<string, mixed>}
+     */
+    private function yoursOf(CourseFacts $course, array $as): array
+    {
+        /** @var array{classRequest: ?array<string, mixed>, mayRequest: bool, missing: ?array<string, mixed>} */
+        return (array) $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $as)->assertStatus(200)->json('yours');
+    }
+
+    /**
+     * A key that calls alone, given some permissions, and the header that names it.
+     *
+     * @param  list<Permission>  $permissions  What it is given; none for one that may read every event and nothing of the courses.
+     * @return array<string, string>
+     */
+    private function key(array $permissions): array
+    {
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsCourseView, Permission::EventsEventViewAll]);
+        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
+            'name' => 'Key '.$this->ids->next()->value,
+            'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+            'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions === [] ? [Permission::EventsEventViewAll] : $permissions),
+        ], $admin)->assertStatus(201)->json('key');
+
+        return ['MH-Integration-Key' => (string) $key];
+    }
+
+    /**
+     * How many statements some work runs.
+     *
+     * @param  \Closure(): mixed  $work  The work.
+     */
+    private function statementsOf(\Closure $work): int
+    {
+        $count = 0;
+        DB::listen(static function () use (&$count): void {
+            $count++;
+        });
+        $before = $count;
+        $work();
+
+        return $count - $before;
+    }
+}

@@ -47,6 +47,7 @@ use App\Models\Permissions\Role;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Notifications\RecordNames;
+use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\LevelPermissions;
@@ -100,7 +101,10 @@ use Psr\Clock\ClockInterface;
  *   a key alone, a personal token or a link's. It needs no role, and so no second factor.
  * - `audience` reaches a record that is for a set of people ({@see AudienceRecord}) for a caller in the
  *   set ({@see PeopleSets}); a caller outside it is refused with `audienceExcludes`, which names the set,
- *   since such a record is not a person's and its being there is no secret (CNT-2).
+ *   since such a record is not a person's and its being there is no secret (CNT-2). A record for every
+ *   person signed in, as a course for everyone is (EVT-17), is reached by every caller with a person, a
+ *   personal token's among them, since it asks nothing of whom the person is; a record for a set is never
+ *   reached by a token whose scope reaches nobody else.
  * - `instructor` reaches a record of an event the caller teaches ({@see InstructedRecord}), and nothing of
  *   another event, another class of the same course included (EVT-11). Who teaches it is read each time,
  *   so a person taken off a class reaches it no more at once. It holds only while the caller's roles'
@@ -286,8 +290,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         if (in_array(Relationship::CourseInstructor, $through, true) && ! $this->powers->areLive($caller) && $this->teachesCourse($caller, $record)) {
             return self::secondFactorNeededToSchedule($permission);
         }
-        if ($record instanceof AudienceRecord && in_array(Relationship::Audience, $through, true)) {
-            return $this->audienceExcludes($record);
+        $audience = $record instanceof AudienceRecord ? $record->audience() : null;
+        if ($audience !== null && in_array(Relationship::Audience, $through, true)) {
+            return $this->audienceExcludes($audience);
         }
 
         return $limited ?? StandardRefusals::notFound();
@@ -312,7 +317,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         if (! self::cameWithToken($caller) || $through === []) {
             return [];
         }
-        $found = self::values(self::withinScope($caller, $this->relationshipsTo($caller, $caller->personId, $record, $through)));
+        $found = self::values(self::withinScope($caller, $this->relationshipsTo($caller, $caller->personId, $record, $through), $record instanceof AudienceRecord && $record->audience() === null));
 
         return array_values(array_filter($through, static fn (Relationship $relationship): bool => in_array($relationship->value, $found, true)));
     }
@@ -865,7 +870,8 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     }
 
     /**
-     * Whether the caller's person is in the set a record is for, now.
+     * Whether the caller's person is in the set a record is for, now: always, for a record for every
+     * person signed in, where the person is on record.
      *
      * @param  PublicId  $personId  The caller's person.
      * @param  AudienceRecord  $record  The record.
@@ -873,8 +879,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     private function inAudience(PublicId $personId, AudienceRecord $record): bool
     {
         $person = $this->people->find($personId->value);
+        $audience = $record->audience();
 
-        return $person !== null && $this->sets->contains($record->audience(), $person, \DateTimeImmutable::createFromInterface($this->clock->now()));
+        return $person !== null && ($audience === null || $this->sets->contains($audience, $person, \DateTimeImmutable::createFromInterface($this->clock->now())));
     }
 
     /**
@@ -945,20 +952,25 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
 
     /**
      * The relationships a caller's credential lets count: all of them; `scopeSubject` alone for a token
-     * issued for one record; or `own` alone for another token whose scope reaches nobody else.
+     * issued for one record; or, for another token whose scope reaches nobody else, `own`, and `audience`
+     * to a record for every person signed in, which asks nothing of whom the person is.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  list<Relationship>  $relationships  The relationships on record.
+     * @param  bool  $forEveryPerson  Whether the record is for every person signed in ({@see AudienceRecord}).
      * @return list<Relationship>
      */
-    private static function withinScope(Caller $caller, array $relationships): array
+    private static function withinScope(Caller $caller, array $relationships, bool $forEveryPerson = false): array
     {
         if (self::reachesOthers($caller)) {
             return array_values(array_filter($relationships, static fn (Relationship $relationship): bool => $relationship !== Relationship::ScopeSubject));
         }
-        $only = self::reachesItsSubjectAlone($caller) ? Relationship::ScopeSubject : Relationship::Own;
+        if (self::reachesItsSubjectAlone($caller)) {
+            return array_values(array_filter($relationships, static fn (Relationship $relationship): bool => $relationship === Relationship::ScopeSubject));
+        }
 
-        return array_values(array_filter($relationships, static fn (Relationship $relationship): bool => $relationship === $only));
+        return array_values(array_filter($relationships, static fn (Relationship $relationship): bool => $relationship === Relationship::Own
+            || ($forEveryPerson && $relationship === Relationship::Audience)));
     }
 
     /**
@@ -1099,11 +1111,10 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      * set and the plan or role it names in a field of their own, and the message names that plan or role
      * by its name where its part names it.
      *
-     * @param  AudienceRecord  $record  The record.
+     * @param  PeopleSetChoice  $audience  The set the record is for.
      */
-    private function audienceExcludes(AudienceRecord $record): Refusal
+    private function audienceExcludes(PeopleSetChoice $audience): Refusal
     {
-        $audience = $record->audience();
         $words = match ($audience->key) {
             PeopleSetKey::OnPlan => 'members on the plan '.$this->names->shown('planId', (string) $audience->recordId),
             PeopleSetKey::RoleHolders => 'the holders of the role '.$this->names->shown('roleId', (string) $audience->recordId),

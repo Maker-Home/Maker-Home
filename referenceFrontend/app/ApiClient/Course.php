@@ -22,14 +22,16 @@ final readonly class Course
      * @param  Money|null  $materialsFee  The materials fee of every class of it; null for none.
      * @param  int|null  $lengthSeconds  The length of a meeting, in seconds, which a meeting of a class sent with no end takes; null for not set.
      * @param  int|null  $seats  The seats of every class of it, counting the people who attend and never an instructor; null for no limit.
-     * @param  EventAccess  $access  What a class's registrations open: a usual arrangement, always given, which a class takes when it is made.
+     * @param  EventAccess|null  $access  What a class's registrations open: a usual arrangement, which a class takes when it is made; given only to a caller who holds the permission for every course.
      * @param  list<CalendarNamed>  $categories  The categories every class of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it.
      * @param  bool  $waiverAsked  Whether every class of it asks the liability waiver.
      * @param  list<CertificationSummary>  $grantedCertifications  The certifications completing a class of it grants, by name.
      * @param  list<CertificationSummary>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
      * @param  list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
-     * @param  CertificationSummary|null  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11).
+     * @param  CertificationSummary|null  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11); given only to a caller who holds the permission for every course.
+     * @param  ClassSummary|null  $nextClass  Its next class: a published class of it, not canceled and not private, whose first meeting has not started, the one that starts first; null where none is.
+     * @param  CourseYours|null  $yours  What it is to the caller's own person; null for a caller with no person.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, and so offered to no new class; null while it is offered.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
@@ -43,7 +45,7 @@ final readonly class Course
         public ?Money $materialsFee,
         public ?int $lengthSeconds,
         public ?int $seats,
-        public EventAccess $access,
+        public ?EventAccess $access,
         public array $categories,
         public WhoCanCome $whoCanCome,
         public bool $waiverAsked,
@@ -51,6 +53,8 @@ final readonly class Course
         public array $refreshedCertifications,
         public array $requiredCertifications,
         public ?CertificationSummary $instructorCertification,
+        public ?ClassSummary $nextClass,
+        public ?CourseYours $yours,
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
@@ -74,14 +78,16 @@ final readonly class Course
             materialsFee: (Decode::field($data, 'materialsFee')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'materialsFee'))),
             lengthSeconds: (Decode::field($data, 'lengthSeconds')) === null ? null : Decode::asInt(Decode::field($data, 'lengthSeconds')),
             seats: (Decode::field($data, 'seats')) === null ? null : Decode::asInt(Decode::field($data, 'seats')),
-            access: EventAccess::fromArray(Decode::asObject(Decode::field($data, 'access'))),
+            access: ($data['access'] ?? null) === null ? null : EventAccess::fromArray(Decode::asObject($data['access'] ?? null)),
             categories: array_map(static fn (mixed $item): CalendarNamed => CalendarNamed::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'categories'))),
             whoCanCome: WhoCanCome::fromArray(Decode::asObject(Decode::field($data, 'whoCanCome'))),
             waiverAsked: Decode::asBool(Decode::field($data, 'waiverAsked')),
             grantedCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'grantedCertifications'))),
             refreshedCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'refreshedCertifications'))),
             requiredCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'requiredCertifications'))),
-            instructorCertification: (Decode::field($data, 'instructorCertification')) === null ? null : CertificationSummary::fromArray(Decode::asObject(Decode::field($data, 'instructorCertification'))),
+            instructorCertification: ($data['instructorCertification'] ?? null) === null ? null : CertificationSummary::fromArray(Decode::asObject($data['instructorCertification'] ?? null)),
+            nextClass: (Decode::field($data, 'nextClass')) === null ? null : ClassSummary::fromArray(Decode::asObject(Decode::field($data, 'nextClass'))),
+            yours: (Decode::field($data, 'yours')) === null ? null : CourseYours::fromArray(Decode::asObject(Decode::field($data, 'yours'))),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
@@ -104,7 +110,7 @@ final readonly class Course
         $fields['materialsFee'] = $this->materialsFee === null ? null : $this->materialsFee->toArray();
         $fields['lengthSeconds'] = $this->lengthSeconds;
         $fields['seats'] = $this->seats;
-        $fields['access'] = $this->access->toArray();
+        $fields['access'] = $this->access === null ? null : $this->access->toArray();
         $fields['categories'] = array_map(static fn (CalendarNamed $item): array => $item->toArray(), $this->categories);
         $fields['whoCanCome'] = $this->whoCanCome->toArray();
         $fields['waiverAsked'] = $this->waiverAsked;
@@ -112,6 +118,8 @@ final readonly class Course
         $fields['refreshedCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->refreshedCertifications);
         $fields['requiredCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->requiredCertifications);
         $fields['instructorCertification'] = $this->instructorCertification === null ? null : $this->instructorCertification->toArray();
+        $fields['nextClass'] = $this->nextClass === null ? null : $this->nextClass->toArray();
+        $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);

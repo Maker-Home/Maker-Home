@@ -9,6 +9,7 @@ use App\Models\Courses\Course as CourseRecord;
 use App\Services\Courses\CourseAnswers;
 use App\Services\Courses\Courses;
 use App\Support\Api\Caller;
+use App\Support\Courses\CourseForAudience;
 use Illuminate\Http\Request;
 
 /**
@@ -30,10 +31,10 @@ final readonly class RetireCourse
      * Retire it.
      *
      * @param  Request  $request  The request, which names the caller.
-     * @param  CourseRecord  $courseId  The course the path names.
+     * @param  CourseRecord|CourseForAudience  $courseId  The course the path names.
      */
-    public function __invoke(Request $request, CourseRecord $courseId): Course
+    public function __invoke(Request $request, CourseRecord|CourseForAudience $courseId): Course
     {
-        return $this->answers->course($this->courses->retire($courseId), Caller::of($request));
+        return $this->answers->course($this->courses->retire(CourseForAudience::courseOf($courseId)), Caller::of($request));
     }
 }

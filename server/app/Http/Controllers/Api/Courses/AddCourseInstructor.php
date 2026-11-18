@@ -9,6 +9,7 @@ use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
 use App\Support\Api\Caller;
+use App\Support\Courses\CourseForAudience;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -32,16 +33,16 @@ final readonly class AddCourseInstructor
      * Add them.
      *
      * @param  Request  $request  The call, which carries no input.
-     * @param  Course  $courseId  The course the path names.
+     * @param  Course|CourseForAudience  $courseId  The course the path names.
      * @param  Person  $personId  The person the path names.
      * @return PersonSummary|Refusal The person as the list answers them, or a refusal with code
      *                               `permissionMissing` for a caller who may not grant the certification or
      *                               define it, `notGrantedByHand`, `renewalMethodNotAllowed`, or
      *                               `unknownReference` naming `courseId` for a retired course.
      */
-    public function __invoke(Request $request, Course $courseId, Person $personId): PersonSummary|Refusal
+    public function __invoke(Request $request, Course|CourseForAudience $courseId, Person $personId): PersonSummary|Refusal
     {
-        $added = $this->instructors->add(Caller::of($request), $courseId, $personId);
+        $added = $this->instructors->add(Caller::of($request), CourseForAudience::courseOf($courseId), $personId);
 
         return $added instanceof Refusal ? $added : PersonSummary::of($personId);
     }

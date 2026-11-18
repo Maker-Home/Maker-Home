@@ -88,11 +88,13 @@ final readonly class AnswerWriter
      * @param  PermissionAnswer  $permissions  Says which visibility classes the caller may see.
      * @param  FieldsShownByRole  $shown  Stamps the roles that showed another person's fields.
      * @param  DeclaredTypes  $types  Reads a field's doc type, which says whether an array is a map.
+     * @param  SeenClasses  $seen  What the caller sees of each person, kept while one answer is written.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private FieldsShownByRole $shown = new NoFieldsShownByRole,
         private DeclaredTypes $types = new DeclaredTypes,
+        private SeenClasses $seen = new SeenClasses,
     ) {}
 
     /**
@@ -127,6 +129,7 @@ final readonly class AnswerWriter
         }
         $caller = Caller::of($request);
         $people = [];
+        $this->seen->forget();
         $fields = $this->given($result, $caller, $people);
         if ($fields === null) {
             PeopleAnswered::keep($request, []);
@@ -192,6 +195,7 @@ final readonly class AnswerWriter
     public function fields(object $resource, Caller $caller): array
     {
         $people = [];
+        $this->seen->forget();
 
         return $this->given($resource, $caller, $people) ?? [];
     }
@@ -223,8 +227,8 @@ final readonly class AnswerWriter
             $visible = match (true) {
                 $owner === null => $this->seenOfEveryone($caller),
                 // The caller is billed for the record that holds this one: its person is seen as the caller.
-                $asOwn !== null && $caller->personId !== null && $owner->equals($asOwn) => $this->permissions->visibleClasses($caller, $caller->personId),
-                default => $this->permissions->visibleClasses($caller, $owner),
+                $asOwn !== null && $caller->personId !== null && $owner->equals($asOwn) => $this->visibleClasses($caller, $caller->personId),
+                default => $this->visibleClasses($caller, $owner),
             };
         }
         $fields = [];
@@ -290,6 +294,19 @@ final readonly class AnswerWriter
         }
 
         return $fields;
+    }
+
+    /**
+     * The visibility classes of one person's fields the caller sees, asked of the permission function once
+     * for each person in one answer.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PublicId  $personId  The person the fields belong to.
+     * @return list<VisibilityClass>
+     */
+    private function visibleClasses(Caller $caller, PublicId $personId): array
+    {
+        return $this->seen->of($personId, fn (): array => $this->permissions->visibleClasses($caller, $personId));
     }
 
     /**
