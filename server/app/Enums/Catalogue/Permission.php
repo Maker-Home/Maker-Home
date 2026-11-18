@@ -489,6 +489,14 @@ enum Permission: string
      */
     case MembersDirectorySearch = 'members.directory.search';
 
+    /**
+     * Keep a person's orientation photo, taken at orientation, in place of the one before. Apart, for a
+     * person only. Nothing removes one.
+     *
+     * @see docs/design.md MEM-13, MEM-18
+     */
+    case MembersOrientationPhotoSet = 'members.orientationPhoto.set';
+
     // The services part.
 
     /**
@@ -1254,6 +1262,14 @@ enum Permission: string
     case EventsRegistrationViewAll = 'events.registration.viewAll';
 
     /**
+     * See an event's roster: who is registered and their attendance. An instructor of a class holds it for
+     * that class alone.
+     *
+     * @see docs/design.md POR-12, EVT-11, MEM-13
+     */
+    case EventsRosterView = 'events.roster.view';
+
+    /**
      * Register a person for an event as an admin, with a reason, at no charge or with an invoice left to pay.
      *
      * @see docs/design.md EVT-3
@@ -1514,7 +1530,8 @@ enum Permission: string
             // The directory part.
             self::MembersProfileFieldManage,
             self::MembersDirectoryOwn,
-            self::MembersDirectorySearch => Area::Members,
+            self::MembersDirectorySearch,
+            self::MembersOrientationPhotoSet => Area::Members,
             // The services part.
             self::MembersRecurringItemView,
             self::MembersRecurringItemList,
@@ -1639,6 +1656,7 @@ enum Permission: string
             self::EventsRegistrationCancel,
             self::EventsRegistrationReissuePass,
             self::EventsRegistrationViewAll,
+            self::EventsRosterView,
             self::EventsRegistrationManage,
             self::EventsAttendanceTake,
             self::EventsRegistrationConfirmAddress,
@@ -1752,6 +1770,7 @@ enum Permission: string
             self::MembersProfileFieldManage => Level::Manage,
             self::MembersDirectoryOwn,
             self::MembersDirectorySearch => Level::None,
+            self::MembersOrientationPhotoSet => null,
             // The services part.
             self::MembersRecurringItemView,
             self::MembersRecurringItemList,
@@ -1881,6 +1900,7 @@ enum Permission: string
             self::EventsRegistrationView,
             self::EventsRegistrationConfirmAddress => Level::None,
             self::EventsRegistrationViewAll,
+            self::EventsRosterView,
             self::EventsWaitlistView => Level::View,
             self::EventsRegistrationCancel,
             self::EventsRegistrationReissuePass,
@@ -2009,6 +2029,8 @@ enum Permission: string
             self::EventsRegistrationCancel => [Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject],
             self::EventsRegistrationReissuePass => [Relationship::Own, Relationship::Guardian],
             self::EventsRegistrationConfirmAddress => [Relationship::ScopeSubject],
+            // An instructor of a class reads its roster and takes its attendance, for that class alone.
+            self::EventsRosterView,
             self::EventsAttendanceTake => [Relationship::Instructor],
             // A place on a waitlist is its person's, and its link reaches that one place.
             self::EventsWaitlistView,
@@ -2127,6 +2149,7 @@ enum Permission: string
             self::EventsRegistrationView,
             self::EventsRegistrationViewAll,
             self::EventsAttendanceTake,
+            self::EventsRosterView,
             self::EventsWaitlistView => true,
             // The class requests part: a request names its person.
             self::EventsClassRequestView => true,
@@ -2307,6 +2330,8 @@ enum Permission: string
             self::MembersDirectorySearch => true,
             self::MembersProfileFieldManage,
             self::MembersDirectoryOwn => false,
+            // The orientation photo is taken by a person who met the member, never by a key.
+            self::MembersOrientationPhotoSet => true,
             // The services part.
             self::MembersRecurringItemView,
             self::MembersRecurringItemList,
@@ -2440,6 +2465,7 @@ enum Permission: string
             self::EventsRegistrationCancel,
             self::EventsRegistrationReissuePass,
             self::EventsRegistrationViewAll,
+            self::EventsRosterView,
             self::EventsRegistrationManage,
             self::EventsRegistrationConfirmAddress,
             self::EventsWaitlistView,

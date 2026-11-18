@@ -194,7 +194,7 @@ final class EventPageTest extends PortalTestCase
 
     public function test_a_class_with_one_instructor_names_them_as_a_fact_that_is_no_link(): void
     {
-        $this->scriptEvent(['instructors' => [['id' => A::id('avery'), 'name' => 'Avery Example']]]);
+        $this->scriptEvent(['instructors' => [['id' => A::id('avery'), 'name' => 'Avery Example', 'hasPhoto' => false]]]);
         $one = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventFacts');
         $this->assertMatchesRegularExpression('#Location</dt>.*Instructor</dt>\s*<dd class="mh-fact__value">\s*<span class="mh-fact__line">Avery Example</span>#s', $one);
         $this->assertStringNotContainsString('<a ', $one);
@@ -210,7 +210,7 @@ final class EventPageTest extends PortalTestCase
     public function test_a_class_with_several_instructors_names_them_in_the_order_answered_to_a_member_signed_in(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['priceFor' => 'member', 'instructors' => [['id' => A::id('blake'), 'name' => 'Blake Example'], ['id' => A::id('avery'), 'name' => 'Avery Example']]]);
+        $this->scriptEvent(['priceFor' => 'member', 'instructors' => [['id' => A::id('blake'), 'name' => 'Blake Example', 'hasPhoto' => true], ['id' => A::id('avery'), 'name' => 'Avery Example', 'hasPhoto' => false]]]);
 
         $response = $this->get($this->path());
         self::assertPortalPage($response);

@@ -41,7 +41,7 @@ final class EventInstructorsTest extends EventsTestCase
 
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $response->assertJsonPath('event.id', $event->public_id)
-            ->assertJsonPath('event.instructors', [['id' => $first->public_id, 'name' => 'Avery Example'], ['id' => $second->public_id, 'name' => 'Blake Example']]);
+            ->assertJsonPath('event.instructors', [['id' => $first->public_id, 'name' => 'Avery Example', 'hasPhoto' => false], ['id' => $second->public_id, 'name' => 'Blake Example', 'hasPhoto' => false]]);
         $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('event.instructors', $response->json('event.instructors'));
         $this->assertSame(2, DB::table('audit_entries')->where('operation_id', 'setEventInstructors')->where('actor_person_id', $admin->public_id)->where('action', 'created')->count());
 
@@ -49,7 +49,7 @@ final class EventInstructorsTest extends EventsTestCase
         $this->callOperation('PUT', $path, ['personIds' => [$first->public_id, $second->public_id]], $as)->assertStatus(200);
         $this->assertSame($before, DB::table('audit_entries')->count(), 'The same people in another order write nothing.');
 
-        $this->callOperation('PUT', $path, ['personIds' => [$second->public_id]], $as)->assertStatus(200)->assertJsonPath('event.instructors', [['id' => $second->public_id, 'name' => 'Blake Example']]);
+        $this->callOperation('PUT', $path, ['personIds' => [$second->public_id]], $as)->assertStatus(200)->assertJsonPath('event.instructors', [['id' => $second->public_id, 'name' => 'Blake Example', 'hasPhoto' => false]]);
         $this->callOperation('PUT', $path, ['personIds' => []], $as)->assertStatus(200)->assertJsonPath('event.instructors', []);
         $this->assertSame(0, $this->stored(EventInstructor::class)->where('event_id', $event->id)->count());
     }
@@ -150,7 +150,7 @@ final class EventInstructorsTest extends EventsTestCase
         $this->teach($open, [$teacher]);
         $this->teach($forMembers, [$teacher]);
         [, $nonmember] = $this->signedIn();
-        $named = [['id' => $teacher->public_id, 'name' => 'Casey Example']];
+        $named = [['id' => $teacher->public_id, 'name' => 'Casey Example', 'hasPhoto' => false]];
 
         $this->callOperation('GET', '/api/v1/events/'.$open->public_id)->assertStatus(200)->assertJsonPath('instructors', $named);
         $this->callOperation('GET', '/api/v1/events/'.$open->public_id, headers: $nonmember)->assertStatus(200)->assertJsonPath('instructors', $named);

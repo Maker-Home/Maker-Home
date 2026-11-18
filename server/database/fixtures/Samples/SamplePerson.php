@@ -66,6 +66,7 @@ final readonly class SamplePerson
      * @param  int  $noShows  How many no-show fees they were charged.
      * @param  bool  $inCredit  Whether they are in credit.
      * @param  bool  $inSmall  Whether the small set holds them.
+     * @param  bool  $orientationPhoto  Whether an admin took their orientation photo.
      */
     public function __construct(
         public int $number,
@@ -92,6 +93,7 @@ final readonly class SamplePerson
         public int $noShows = 0,
         public bool $inCredit = false,
         public bool $inSmall = false,
+        public bool $orientationPhoto = false,
     ) {}
 
     /**

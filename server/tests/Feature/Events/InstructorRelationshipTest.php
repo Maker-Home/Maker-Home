@@ -21,7 +21,8 @@ use App\Support\Refusal;
  * function and the permission it gives, taking attendance: an instructor reaches their own class and
  * nothing of another, another class of the same course included; it holds only while their second factor
  * is live, and never for a personal token; a person taken off a class loses it at once; a merge carries it
- * to the person kept; and a role at the edit level in events reaches every event without it.
+ * to the person kept; and a role at the edit level in events reaches every event without it. Beside
+ * taking attendance it gives reading the class's roster, and nothing else.
  */
 final class InstructorRelationshipTest extends EventsTestCase
 {
@@ -52,7 +53,7 @@ final class InstructorRelationshipTest extends EventsTestCase
         $this->assertRefused('notFound', $this->answers->forRecord($this->callers->caller($this->people->withSignIn()), Permission::EventsAttendanceTake, $own), 'A person who teaches nothing reaches no class.');
     }
 
-    public function test_teaching_a_class_gives_no_other_permission_on_it(): void
+    public function test_teaching_a_class_gives_no_other_permission_on_it_than_the_roster(): void
     {
         [$own] = $this->twoClassesOfOneCourse();
         $teacher = $this->people->withSignIn();

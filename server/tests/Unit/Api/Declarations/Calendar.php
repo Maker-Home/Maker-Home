@@ -37,5 +37,15 @@ final class Calendar
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'readEventInstructorPhoto' => [
+            'permission' => 'public',
+            'rateLimitClass' => 'publicReading',
+            'reauthentication' => 'none',
+            'scopes' => [],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['unavailable'],
+        ],
     ];
 }

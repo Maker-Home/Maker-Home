@@ -91,6 +91,16 @@ final class Registrations
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'readEventRegistrationPhoto' => [
+            'permission' => 'events.roster.view',
+            'rateLimitClass' => 'signedInMember',
+            'reauthentication' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'namesPerson' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['unavailable'],
+        ],
         'reissueRegistrationPass' => [
             'permission' => 'events.registration.reissuePass',
             'rateLimitClass' => 'signedInMember',

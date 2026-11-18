@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Registrations;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\InstructedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\EventGround\RegistrationState;
@@ -34,7 +35,8 @@ use Illuminate\Database\Eloquent\Model;
  * canceled. Written only through {@see Registrations}.
  *
  * It belongs to its person, whose relationship to a caller the permission function reads (PRM-15): the
- * person reads it as their own, their guardian as a guardian.
+ * person reads it as their own, their guardian as a guardian. It is under its event, so an instructor of
+ * the event reaches it through the relationship `instructor`, for what that relationship gives (EVT-11).
  *
  * @property int $id
  * @property string $public_id
@@ -62,7 +64,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('event_registrations')]
 #[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count'])]
-final class Registration extends Model implements AuditedRecord, RecordOfPerson
+final class Registration extends Model implements AuditedRecord, InstructedRecord, RecordOfPerson
 {
     use Audited;
     use HasPublicId;
@@ -114,6 +116,15 @@ final class Registration extends Model implements AuditedRecord, RecordOfPerson
     public function personKey(): int
     {
         return $this->person_id;
+    }
+
+    /**
+     * The event its instructors teach: the one it is for.
+     */
+    #[\Override]
+    public function instructedEventKey(): int
+    {
+        return $this->event_id;
     }
 
     /**

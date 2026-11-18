@@ -12,6 +12,7 @@ use App\Http\Requests\Directory\ChangeDirectoryListingRequest;
 use App\Http\Requests\Directory\ChangeProfileFieldRequest;
 use App\Http\Requests\Directory\CreateProfileFieldRequest;
 use App\Http\Requests\Directory\SearchDirectoryRequest;
+use App\Http\Requests\Directory\SetPersonOrientationPhotoRequest;
 use App\Http\Requests\Directory\SetPersonPhotoRequest;
 use App\Http\Requests\Directory\SetPersonProfileFieldsRequest;
 use App\Models\Files\StoredFile;
@@ -54,7 +55,7 @@ abstract class DirectoryTestCase extends MembershipsTestCase
     protected const string PNG = "\x89PNG\r\n\x1A\n\0\0\0\rIHDR";
 
     /** The form requests an operation of the tag binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [CreateProfileFieldRequest::class, ChangeProfileFieldRequest::class, SetPersonProfileFieldsRequest::class, SetPersonPhotoRequest::class, ChangeDirectoryListingRequest::class, SearchDirectoryRequest::class];
+    private const array FORM_REQUESTS = [CreateProfileFieldRequest::class, ChangeProfileFieldRequest::class, SetPersonProfileFieldsRequest::class, SetPersonPhotoRequest::class, SetPersonOrientationPhotoRequest::class, ChangeDirectoryListingRequest::class, SearchDirectoryRequest::class];
 
     protected ProfileFields $fields;
 

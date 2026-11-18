@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\Registrations\ListEventWaitlistEntries;
 use App\Http\Controllers\Api\Registrations\ListPersonEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ListPersonEventWaitlistEntries;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistration;
+use App\Http\Controllers\Api\Registrations\ReadEventRegistrationPhoto;
 use App\Http\Controllers\Api\Registrations\ReadEventWaitlistEntry;
 use App\Http\Controllers\Api\Registrations\RegisterForEvent;
 use App\Http\Controllers\Api\Registrations\RegisterPersonForEvent;
@@ -95,6 +96,15 @@ Route::get('/events/{eventId}/registrations', [ListEventRegistrations::class, '_
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+]);
+// The roster's photo of a person confirmed: for an admin who reads the roster, and an instructor of the
+// event through the relationship alone.
+Route::get('/eventRegistrations/{eventRegistrationId}/photo', [ReadEventRegistrationPhoto::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRosterView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 Route::post('/events/{eventId}/registrations', [RegisterPersonForEvent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsRegistrationManage),

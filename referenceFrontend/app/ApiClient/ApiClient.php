@@ -6123,6 +6123,47 @@ final readonly class ApiClient
     }
 
     /**
+     * Read a person's orientation photo, as the file.
+     *
+     * `GET /api/v1/people/{personId}/orientationPhoto`, permission members.person.view.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPersonOrientationPhoto(string $personId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/orientationPhoto', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Keep a person's orientation photo, in place of the one they had.
+     *
+     * `PUT /api/v1/people/{personId}/orientationPhoto`, permission members.orientationPhoto.set.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $file  The file's bytes, sent as they are.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPersonOrientationPhoto(string $personId, string $file): PersonPhoto|Refusal
+    {
+        $headers = [];
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/orientationPhoto', ['{personId}' => rawurlencode((string) $personId)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonPhoto::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read a person's photo, as the file.
      *
      * `GET /api/v1/people/{personId}/photo`, permission members.person.view.
@@ -10434,6 +10475,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Read the photo an instructor of an event gave, as the file.
+     *
+     * `GET /api/v1/events/{eventId}/instructors/{personId}/photo`, public.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readEventInstructorPhoto(string $eventId, string $personId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/instructors/{personId}/photo', ['{eventId}' => rawurlencode((string) $eventId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
      * Read the public calendar feed.
      *
      * `GET /api/v1/calendarFeed`, public.
@@ -10582,6 +10643,25 @@ final readonly class ApiClient
         }
 
         return Registration::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read the photo of a person registered for an event, as the roster shows it.
+     *
+     * `GET /api/v1/eventRegistrations/{eventRegistrationId}/photo`, permission events.roster.view.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readEventRegistrationPhoto(string $eventRegistrationId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/photo', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
     }
 
     /**

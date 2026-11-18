@@ -263,6 +263,9 @@ final class SampleSetWords
     /** One small plain picture, a PNG, as the photo of the members listed with one. */
     public const string PHOTO_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mNwy1tAEmIY1TCqYfhqAABniFQQG2DVogAAAABJRU5ErkJggg==';
 
+    /** One small plain picture of another colour, a PNG, as the orientation photo of the members given one. */
+    public const string ORIENTATION_PHOTO_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mPoqi8iCTGMahjVMHw1AACVDHsQrZNOfAAAAABJRU5ErkJggg==';
+
     /** The services, by key: name, yearly price, monthly price, how many units, where they are. */
     public const array ITEMS = [
         'totes' => ['Storage tote', 6000, null, 40, 'The tote shelves in unit 4933'],

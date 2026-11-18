@@ -18,7 +18,9 @@ use App\Enums\Catalogue\Permission;
  * changing another person's sign-in address to the membership and employee roles, and to the system
  * admin for a person who holds a role (MEM-21); revoking another person's phone enrolled for the badge,
  * which goes with unbinding a card, and assigning and unassigning an access card, to the membership
- * role, which binds cards for anyone (ACC-18). The system admin also holds stating a caller's address
+ * role, which binds cards for anyone (ACC-18); keeping a person's orientation photo to each role that
+ * records an identity check, the system admin, the board, the membership and employee roles, since the
+ * two are one step of bringing a member on (MEM-18). The system admin also holds stating a caller's address
  * and the mark of a first-party frontend, passing on sign-ins, which no person uses, so that a system
  * admin can make a frontend's key, and one that signs people in on the frontend's own pages, under the
  * rule that a key never holds more than its maker (PRM-12, API-17, API-13). The system admin carries
@@ -97,22 +99,26 @@ final class StartingRoles
                 Permission::MembersSignInAddressChangeForAnother,
                 Permission::SystemCallerAddressState,
                 Permission::SystemSignInPass,
+                Permission::MembersOrientationPhotoSet,
             ]),
             self::role(self::BOARD, 'manage', 'view', 'view', 'view', 'view', 'edit', 'manage', 'none', [
                 Permission::MembersPersonSuspend,
                 Permission::ReportsPersonalDataExport,
+                Permission::MembersOrientationPhotoSet,
             ]),
             self::role(self::MEMBERSHIP, 'manage', 'edit', 'view', 'view', 'view', 'edit', 'view', 'none', [
                 Permission::MembersSignInAddressChangeForAnother,
                 Permission::AccessBadgeEnrollmentRevoke,
                 Permission::AccessAccessCardAssign,
                 Permission::AccessAccessCardUnassign,
+                Permission::MembersOrientationPhotoSet,
             ]),
             self::role('Treasurer', 'view', 'manage', 'view', 'none', 'none', 'none', 'view', 'none', []),
             self::role(self::EVENTS, 'view', 'edit', 'manage', 'view', 'none', 'edit', 'view', 'none', []),
             self::role('Communications', 'view', 'none', 'view', 'none', 'none', 'manage', 'view', 'none', []),
             self::role('Employee', 'edit', 'view', 'edit', 'none', 'none', 'none', 'none', 'none', [
                 Permission::MembersSignInAddressChangeForAnother,
+                Permission::MembersOrientationPhotoSet,
             ]),
         ];
     }

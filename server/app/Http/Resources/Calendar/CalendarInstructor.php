@@ -9,30 +9,33 @@ use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
- * A person who teaches an event, as its page names them (docs/design.md EVT-11): their id and their name,
- * and nothing else of them. What it holds is decided by the event and not by the caller's relationship to
- * the person: a class's page names its instructors to everyone who may read the event whole, so a person
- * signing up sees who teaches it.
+ * A person who teaches an event, as its page names them (docs/design.md EVT-11, MEM-13): their id, their
+ * name and whether they gave a photo, which is read by its own operation, and nothing else of them. What it
+ * holds is decided by the event and not by the caller's relationship to the person: a class's page names
+ * its instructors to everyone who may read the event whole, so a person signing up sees who teaches it.
  */
-#[Example(['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person'])]
+#[Example(['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person', 'hasPhoto' => true])]
 final readonly class CalendarInstructor
 {
     /**
      * @param  PublicId  $id  The person's id.
      * @param  string  $name  Their name.
+     * @param  bool  $hasPhoto  Whether they gave a photo, the one the event's page shows of them.
      */
     public function __construct(
         public PublicId $id,
         public string $name,
+        public bool $hasPhoto,
     ) {}
 
     /**
      * The answer for a person who teaches.
      *
      * @param  Person  $person  The person.
+     * @param  bool  $hasPhoto  Whether they gave a photo.
      */
-    public static function of(Person $person): self
+    public static function of(Person $person, bool $hasPhoto): self
     {
-        return new self($person->publicId(), $person->name);
+        return new self($person->publicId(), $person->name, $hasPhoto);
     }
 }

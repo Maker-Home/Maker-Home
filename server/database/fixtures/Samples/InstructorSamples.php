@@ -6,12 +6,14 @@ namespace Database\Fixtures\Samples;
 
 use App\Enums\Events\EventType;
 use App\Models\Events\Event;
+use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventLists;
+use App\Services\People\PersonPhotos;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Events\CalendarFilter;
@@ -25,7 +27,8 @@ use App\Support\Refusal;
  * is still to be submitted. A class that names an instructor already is left as it is, and a person who
  * teaches a class to come already is given none more, so a second load on the same day adds nothing. Each
  * person is first put on the list of instructors of the class's course, as a class's instructors come from
- * it (CERT-11).
+ * it (CERT-11). Each person named on a load who has not given a photo is given one where a
+ * store of files is in use, so a class's page shows it beside their name.
  */
 final readonly class InstructorSamples implements SampleChapter
 {
@@ -44,6 +47,7 @@ final readonly class InstructorSamples implements SampleChapter
      * @param  EventInstructors  $instructors  Who teaches each.
      * @param  Courses  $courses  Each class's course.
      * @param  CourseInstructors  $courseInstructors  Each course's list of instructors.
+     * @param  PersonPhotos  $photos  The photo each gives.
      */
     public function __construct(
         private EventLists $lists,
@@ -51,6 +55,7 @@ final readonly class InstructorSamples implements SampleChapter
         private EventInstructors $instructors,
         private Courses $courses,
         private CourseInstructors $courseInstructors,
+        private PersonPhotos $photos,
     ) {}
 
     /**
@@ -95,7 +100,8 @@ final readonly class InstructorSamples implements SampleChapter
     }
 
     /**
-     * Name the instructors of the next two classes to come and of the last one that ended.
+     * Name the instructors of the next two classes to come and of the last one that ended, and give each
+     * person named who has none a photo.
      *
      * @param  SampleContext  $context  The load.
      */
@@ -113,9 +119,24 @@ final readonly class InstructorSamples implements SampleChapter
         $coming = array_values(array_filter($this->classes($context, $today, self::DAYS_AHEAD, true), fn (Event $event): bool => ! $this->book->isOver($this->book->meetingsOf([$event])[$event->id] ?? [])));
         $ended = array_values(array_filter($this->classes($context, $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days')), self::DAYS_BACK, false), fn (Event $event): bool => $this->book->isOver($this->book->meetingsOf([$event])[$event->id] ?? [])));
         $made = 0;
-        $made += $this->name($coming, [$teachers[0], $teachers[1]], $teachers[0]);
-        $made += $this->name(array_slice($coming, 1), [$teachers[2]], $teachers[2]);
-        $made += $this->name(array_reverse($ended), [$teachers[0]], $teachers[0]);
+        $named = [];
+        foreach ([[$coming, [$teachers[0], $teachers[1]], $teachers[0]], [array_slice($coming, 1), [$teachers[2]], $teachers[2]], [array_reverse($ended), [$teachers[0]], $teachers[0]]] as [$classes, $people, $unlessTeaching]) {
+            $rows = $this->name($classes, $people, $unlessTeaching);
+            $made += $rows;
+            foreach ($rows > 0 ? $people : [] as $person) {
+                $named[$person->id] = $person;
+            }
+        }
+        // Each person named now who has not given a photo is given one, where a store of files is in use.
+        foreach ($named as $teacher) {
+            if ($this->photos->recordOf($teacher) !== null) {
+                continue;
+            }
+            $picture = new \SplTempFileObject;
+            $picture->fwrite((string) base64_decode(SampleSetWords::PHOTO_BASE64, true));
+            $picture->rewind();
+            $made += $this->photos->put($teacher, $picture) instanceof StoredFile ? 1 : 0;
+        }
 
         return $made;
     }

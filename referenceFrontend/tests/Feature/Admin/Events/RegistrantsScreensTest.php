@@ -135,9 +135,9 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     {
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
-            ['id' => A::id('first'), 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'createdAt' => A::MOMENT, 'guestCount' => 2],
-            ['id' => A::id('second'), 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'waiverCurrent' => false, 'createdAt' => A::MOMENT, 'guestCount' => 0],
-            ['id' => A::id('third'), 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'waiverCurrent' => null, 'createdAt' => A::MOMENT, 'guestCount' => 0],
+            ['id' => A::id('first'), 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'createdAt' => A::MOMENT, 'guestCount' => 2, 'hasPhoto' => true],
+            ['id' => A::id('second'), 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'waiverCurrent' => false, 'createdAt' => A::MOMENT, 'guestCount' => 0, 'hasPhoto' => false],
+            ['id' => A::id('third'), 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'waiverCurrent' => null, 'createdAt' => A::MOMENT, 'guestCount' => 0, 'hasPhoto' => false],
         ]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
     }

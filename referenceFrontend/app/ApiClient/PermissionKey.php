@@ -81,6 +81,7 @@ enum PermissionKey: string
     case MembersProfileFieldManage = 'members.profileField.manage';
     case MembersDirectoryOwn = 'members.directory.own';
     case MembersDirectorySearch = 'members.directory.search';
+    case MembersOrientationPhotoSet = 'members.orientationPhoto.set';
     case MembersRecurringItemView = 'members.recurringItem.view';
     case MembersRecurringItemList = 'members.recurringItem.list';
     case MembersRecurringItemTake = 'members.recurringItem.take';
@@ -180,6 +181,7 @@ enum PermissionKey: string
     case EventsRegistrationCancel = 'events.registration.cancel';
     case EventsRegistrationReissuePass = 'events.registration.reissuePass';
     case EventsRegistrationViewAll = 'events.registration.viewAll';
+    case EventsRosterView = 'events.roster.view';
     case EventsRegistrationManage = 'events.registration.manage';
     case EventsAttendanceTake = 'events.attendance.take';
     case EventsRegistrationConfirmAddress = 'events.registration.confirmAddress';

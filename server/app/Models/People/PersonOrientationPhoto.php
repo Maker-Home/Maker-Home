@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\People;
+
+use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\RecordOfPerson;
+use App\Enums\AuditClass;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Services\People\PersonOrientationPhotos;
+use App\Support\Audit\AuditReference;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A person's orientation photo (docs/design.md MEM-13, MEM-18): the picture an admin takes of the person
+ * at orientation, kept through the stored files under the purpose {@see PersonOrientationPhotos::PURPOSE}.
+ * A person has at most one, and a second replaces the first. Nothing removes it: the person does not, no
+ * admin does, and it stays when the person leaves. Only a merge that keeps the other person's removes it,
+ * its file first. It belongs to its person, and is given to the person and to the admins who see their
+ * record, and, on a class's roster, to the class's instructors.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property int $person_id Whose photo it is.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('person_orientation_photos')]
+#[Fillable(['person_id'])]
+final class PersonOrientationPhoto extends Model implements AuditedRecord, RecordOfPerson
+{
+    use Audited;
+    use HasPublicId;
+    use WritesMoments;
+
+    /**
+     * Each column's audit class.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'person_id' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * The person whose photo it is.
+     */
+    #[\Override]
+    public function personKey(): int
+    {
+        return $this->person_id;
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'person_id' => 'integer',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

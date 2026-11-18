@@ -8,6 +8,7 @@ use App\Contracts\People\PersonMerger;
 use App\Models\Directory\DirectoryListing;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
+use App\Models\People\PersonOrientationPhoto;
 use App\Models\People\PersonPhoto;
 use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
@@ -23,10 +24,10 @@ use Tests\Support\Audit\AuditedModelCensus;
 final class DirectoryCensusTest extends DirectoryTestCase
 {
     /** The part's records. */
-    private const array MODELS = [ProfileField::class, ProfileFieldValue::class, PersonPhoto::class, DirectoryListing::class];
+    private const array MODELS = [ProfileField::class, ProfileFieldValue::class, PersonPhoto::class, PersonOrientationPhoto::class, DirectoryListing::class];
 
     /** The part's record tables. */
-    private const array TABLES = ['profile_fields', 'profile_field_values', 'person_photos', 'directory_listings'];
+    private const array TABLES = ['profile_fields', 'profile_field_values', 'person_photos', 'person_orientation_photos', 'directory_listings'];
 
     public function test_every_directory_model_declares_every_column_and_reference(): void
     {

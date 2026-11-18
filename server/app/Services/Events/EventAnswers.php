@@ -8,6 +8,7 @@ use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\EventGround\RegistrationFacts;
+use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\Permissions\TaughtRecords;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAskType;
@@ -81,6 +82,7 @@ final readonly class EventAnswers
      * @param  WaitlistModes  $modes  The way each event's waiting list works.
      * @param  EventInstructors  $instructors  Who teaches each event.
      * @param  TaughtRecords  $permissions  Whether the caller may take each event's attendance.
+     * @param  PersonPhotoFiles  $photos  Which instructors gave a photo.
      */
     public function __construct(
         private EventBook $book,
@@ -99,6 +101,7 @@ final readonly class EventAnswers
         private WaitlistModes $modes,
         private EventInstructors $instructors,
         private TaughtRecords $permissions,
+        private PersonPhotoFiles $photos,
     ) {}
 
     /**
@@ -168,9 +171,10 @@ final readonly class EventAnswers
         $required = $this->certifications->requiredOf(array_values(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null)));
         $reserved = $this->registrations->reservedForWaitlistUntil($events);
         $taught = $this->instructors->of($events);
+        $withPhoto = $this->photos->givenHolders(array_values(array_unique(array_map(static fn (Person $person): int => $person->id, array_merge([], ...array_values($taught))))));
         $takers = $caller === null || $asking === null ? [] : $this->attendanceTakers($asking, $events);
 
-        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $takers): CalendarEvent {
+        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
@@ -218,7 +222,7 @@ final readonly class EventAnswers
                 guestLimit: GuestRule::limitOf($event, $set, $event->course_id !== null && isset($required[$event->course_id])),
                 requiredCertifications: array_map(CertificationSummary::of(...), $event->course_id === null ? [] : ($required[$event->course_id] ?? [])),
                 waitlistMode: $this->modes->of($event),
-                instructors: array_map(CalendarInstructor::of(...), $taught[$event->id] ?? []),
+                instructors: array_map(static fn (Person $person): CalendarInstructor => CalendarInstructor::of($person, isset($withPhoto[$person->id])), $taught[$event->id] ?? []),
             );
         }, $events);
     }

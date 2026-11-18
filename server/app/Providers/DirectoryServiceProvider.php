@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\PathRecordResolver;
+use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Models\People\ProfileFieldValue;
 use App\Services\Directory\DirectoryListings;
 use App\Services\Directory\DirectoryReferenceHolder;
+use App\Services\Files\StoredFiles;
+use App\Services\People\PersonOrientationPhotos;
+use App\Services\People\PersonPhotoFileReader;
 use App\Services\People\PersonPhotos;
 use App\Services\People\ProfileFieldPathResolver;
 use App\Services\People\ProfileFields;
@@ -20,15 +24,18 @@ use App\Support\Files\FilePurposes;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The directory part, with the fields the organization defines and the photo it adds to a person's
- * profile (docs/design.md MEM-13, DIR-1 to DIR-4): the fields and people's values of them, a person's one
- * photo kept through the stored files, a person's choices for the member directory, and the one answer to
- * what the directory shows of whom.
+ * The directory part, with the fields the organization defines and the photos it adds to a person's
+ * profile (docs/design.md MEM-13, DIR-1 to DIR-4): the fields and people's values of them, the photo a
+ * person gives and the one taken at orientation, each kept through the stored files, a person's choices
+ * for the member directory, and the one answer to what the directory shows of whom. The other parts reach
+ * the two photos through {@see PersonPhotoFiles}.
  *
- * It declares the photo's file purpose and the search's limit, a setting of its own, resolves and
+ * It declares the two photos' file purposes and the search's limit, a setting of its own, resolves and
  * declares the path parameter `profileFieldKey`,
  * registers its holder of references to people for a merge, and names a field's value as a record of a
  * person's fields in the trail. The directory itself is reached through a permission every person in good
@@ -44,11 +51,21 @@ final class DirectoryServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ProfileFields::class);
         $this->app->singleton(PersonPhotos::class);
+        // The two below make the file store only when a file is asked for, so a part that takes them as it
+        // is made never makes the store early.
+        $this->app->singleton(PersonOrientationPhotos::class, static fn (Application $app): PersonOrientationPhotos => new PersonOrientationPhotos(
+            static fn (): StoredFiles => $app->make(StoredFiles::class),
+            $app->make(ConnectionInterface::class),
+        ));
+        $this->app->singleton(PersonPhotoFiles::class, static fn (Application $app): PersonPhotoFileReader => new PersonPhotoFileReader(
+            static fn (): PersonPhotos => $app->make(PersonPhotos::class),
+            static fn (): PersonOrientationPhotos => $app->make(PersonOrientationPhotos::class),
+        ));
         $this->app->singleton(DirectoryListings::class);
     }
 
     /**
-     * Declare the photo's purpose, the search's limit, the path parameter, the holder and the record's
+     * Declare the photos' purposes, the search's limit, the path parameter, the holder and the record's
      * person fields.
      */
     public function boot(): void
@@ -60,6 +77,7 @@ final class DirectoryServiceProvider extends ServiceProvider
             $checks->add($declaration->name, SettingChecks::atLeast(1));
         }
         $this->app->make(FilePurposes::class)->declare(PersonPhotos::purpose());
+        $this->app->make(FilePurposes::class)->declare(PersonOrientationPhotos::purpose());
 
         $this->app->make(PathRecords::class)->register('profileFieldKey', fn (): PathRecordResolver => $this->app->make(ProfileFieldPathResolver::class));
         $this->app->make(PathParameterSchemas::class)->declare('profileFieldKey', 'The key of a field in use.', pattern: ProfileFieldPathResolver::KEY_PATTERN, maxLength: ProfileFieldPathResolver::KEY_MAX_LENGTH);

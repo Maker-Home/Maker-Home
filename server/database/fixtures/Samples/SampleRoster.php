@@ -76,6 +76,8 @@ final class SampleRoster
                 'age' => $place === 11 ? 17 : 24 + ($place * 7) % 45,
                 'listed' => $standing === SamplePerson::GOOD && $place < 33 && $place !== 11,
                 'photo' => $standing === SamplePerson::GOOD && $place < 12 && $place !== 11,
+                // The first member, and some who take classes, so a roster shows the orientation photo.
+                'orientationPhoto' => $standing === SamplePerson::GOOD && ($place === 0 || ($place >= 12 && $place < 16)),
                 // A lapsed member who kept their code is on the Leaving queue.
                 'printedCode' => ($standing === SamplePerson::GOOD && $place < 13) || in_array($place, [2, 42, 43], true),
                 'changesNotices' => $place < 20,

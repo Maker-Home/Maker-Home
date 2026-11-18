@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Contracts\People\PersonPhotoFiles;
+use App\Enums\EventGround\RegistrationState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Payments\PaymentsCharge;
 use App\Http\Resources\Registrations\Registrant;
@@ -43,6 +45,7 @@ final readonly class RegistrationAnswers
      * @param  EventTermsReader  $terms  Each event's terms, which say until when a person cancels.
      * @param  MembershipDays  $days  Now.
      * @param  ClassPasses  $passes  When each registration's working class pass was issued.
+     * @param  PersonPhotoFiles  $photos  Which people registered have a photo the roster shows.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -52,6 +55,7 @@ final readonly class RegistrationAnswers
         private EventTermsReader $terms,
         private MembershipDays $days,
         private ClassPasses $passes,
+        private PersonPhotoFiles $photos,
     ) {}
 
     /**
@@ -147,7 +151,9 @@ final readonly class RegistrationAnswers
     }
 
     /**
-     * Who is registered for an event, in the order given, each with whether they are current in its waiver.
+     * Who is registered for an event, in the order given, each with whether they are current in its waiver,
+     * and whether the roster's photo of them is given: only for a registration confirmed, of a person with
+     * an orientation photo or one they gave.
      *
      * @param  Event  $event  The event.
      * @param  list<Registration>  $registrations  Its registrations.
@@ -159,8 +165,10 @@ final readonly class RegistrationAnswers
         $version = $this->checks->waiverVersion($event);
         $notCurrent = $version instanceof AgreementVersion ? array_map(static fn (Person $person): int => $person->id, $this->checks->notCurrent($version, array_values($people))) : [];
         $asked = $version instanceof AgreementVersion || $version instanceof Refusal;
+        $confirmed = array_values(array_filter($registrations, static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed));
+        $withPhoto = $this->photos->rosterHolders(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed))));
 
-        return array_map(static function (Registration $registration) use ($people, $notCurrent, $asked, $version): Registrant {
+        return array_map(static function (Registration $registration) use ($people, $notCurrent, $asked, $version, $withPhoto): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
 
             return new Registrant(
@@ -170,6 +178,7 @@ final readonly class RegistrationAnswers
                 $asked ? ($version instanceof AgreementVersion && ! in_array($person->id, $notCurrent, true)) : null,
                 $registration->created_at,
                 $registration->guest_count,
+                $registration->state() === RegistrationState::Confirmed && isset($withPhoto[$registration->person_id]),
             );
         }, $registrations);
     }

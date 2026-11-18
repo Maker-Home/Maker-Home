@@ -6,17 +6,20 @@ namespace App\Services\Directory;
 
 use App\Contracts\People\PersonReferenceHolder;
 use App\Models\Directory\DirectoryListing;
+use App\Models\People\PersonOrientationPhoto;
 use App\Models\People\PersonPhoto;
 use App\Models\People\ProfileFieldValue;
+use App\Services\People\PersonOrientationPhotos;
 use App\Services\People\PersonPhotos;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The references to people of a person's own fields, their photo and their directory listing, for a
+ * The references to people of a person's own fields, their two photos and their directory listing, for a
  * merge (docs/design.md MEM-14, MEM-13, DIR-1). Each is one to a person, or one to a person and a field,
  * so where both people have one the kept person's stays and the merged person's is removed, through the
- * audit path, a photo's file first; where only the merged person has one it moves to the person kept. A
+ * audit path, a photo's file first; where only the merged person has one it moves to the person kept, the
+ * orientation photo as the photo a person gives. A
  * listing that moves keeps its choices, and the values it shows stay shown. Where the kept person has a
  * listing of their own, theirs stays and the values that move are not shown, since the kept person never
  * chose them. Nothing refuses a merge.
@@ -25,8 +28,12 @@ final readonly class DirectoryReferenceHolder implements PersonReferenceHolder
 {
     /**
      * @param  PersonPhotos  $photos  Removes a photo with its file.
+     * @param  PersonOrientationPhotos  $orientationPhotos  Removes an orientation photo with its file.
      */
-    public function __construct(private PersonPhotos $photos) {}
+    public function __construct(
+        private PersonPhotos $photos,
+        private PersonOrientationPhotos $orientationPhotos,
+    ) {}
 
     /**
      * Nothing of these stands in a merge's way.
@@ -40,7 +47,7 @@ final readonly class DirectoryReferenceHolder implements PersonReferenceHolder
     }
 
     /**
-     * Move, or remove where the kept person has one already, each value, the photo and the listing.
+     * Move, or remove where the kept person has one already, each value, the two photos and the listing.
      *
      * @param  PersonMerge  $merge  The merge.
      */
@@ -68,6 +75,13 @@ final readonly class DirectoryReferenceHolder implements PersonReferenceHolder
         } elseif ($photo !== null) {
             $photo->person_id = $to;
             $photo->save();
+        }
+        $orientation = PersonOrientationPhoto::query()->where('person_id', $from)->first();
+        if ($orientation !== null && PersonOrientationPhoto::query()->where('person_id', $to)->exists()) {
+            $this->orientationPhotos->removeRecord($orientation);
+        } elseif ($orientation !== null) {
+            $orientation->person_id = $to;
+            $orientation->save();
         }
         $listing = DirectoryListing::query()->where('person_id', $from)->first();
         if ($listing !== null && $keptListing) {

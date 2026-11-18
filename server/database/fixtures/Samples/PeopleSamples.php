@@ -23,6 +23,7 @@ use App\Services\Agreements\AgreementSignatures;
 use App\Services\Directory\DirectoryListings;
 use App\Services\Notifications\NotificationPreferenceBook;
 use App\Services\People\PersonListing;
+use App\Services\People\PersonOrientationPhotos;
 use App\Services\People\PersonPhotos;
 use App\Services\People\ProfileFields;
 use App\Services\Permissions\RoleGrantService;
@@ -50,8 +51,8 @@ use Carbon\CarbonImmutable;
  * young people tied to them as their guardian; a person who took a class just before it. As each is made
  * they sign the liability waiver, a guardian for a young person, and a member the member agreement, but
  * for six. Six sign in with the sample admin's password, five members hold a starting role, forty are in
- * the directory with values of the organization's profile fields, ten of them with a photo, fourteen hold a
- * printed code and twenty changed a notification preference. Three members are suspended part way through
+ * the directory with values of the organization's profile fields, ten of them with a photo, five have the
+ * photo an admin took at orientation, fourteen hold a printed code and twenty changed a notification preference. Three members are suspended part way through
  * the walk. A person who is there already is left as they are, but for what an earlier load did not make.
  */
 final readonly class PeopleSamples implements SampleChapter
@@ -73,6 +74,7 @@ final readonly class PeopleSamples implements SampleChapter
      * @param  DirectoryListings  $directory  The directory.
      * @param  ProfileFields  $fields  The values of the profile fields.
      * @param  PersonPhotos  $photos  The photos.
+     * @param  PersonOrientationPhotos  $orientationPhotos  The orientation photos.
      * @param  PrintedCodes  $codes  The printed codes.
      * @param  NotificationCatalogue  $notices  The notifications a person chooses for.
      * @param  NotificationPreferenceBook  $preferences  Their choices.
@@ -93,6 +95,7 @@ final readonly class PeopleSamples implements SampleChapter
         private DirectoryListings $directory,
         private ProfileFields $fields,
         private PersonPhotos $photos,
+        private PersonOrientationPhotos $orientationPhotos,
         private PrintedCodes $codes,
         private NotificationCatalogue $notices,
         private NotificationPreferenceBook $preferences,
@@ -308,6 +311,13 @@ final readonly class PeopleSamples implements SampleChapter
         }
         if ($sample->listed) {
             $this->list($sample, $person);
+        }
+        // Kept where a store of files is in use, as the photo a person gives is; left out where none is.
+        if ($sample->orientationPhoto) {
+            $picture = new \SplTempFileObject;
+            $picture->fwrite((string) base64_decode(SampleSetWords::ORIENTATION_PHOTO_BASE64, true));
+            $picture->rewind();
+            $this->orientationPhotos->put($person, $picture);
         }
 
         return $person;

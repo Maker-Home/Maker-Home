@@ -259,6 +259,8 @@ final readonly class RouteWalk
             'acceptWaitlistOffer' => 'A place on a waitlist may be an address\'s alone, with no person to name: it is reached by its person through own, by its own link, or by a role that manages events, and the person it holds is given only where the caller may see their name (EVT-31).',
             'readPersonCalendarFeed' => 'A calendar program cannot sign in, so a person\'s private feed is public and its credential is the secret in its address: a person whose secret the call does not hold is answered as an id that names nobody, and the feed gives no field of the person (EVT-14, API-23).',
             'removeSavedView' => 'A saved view is reached only by the person who saved it, by the relationship own, so the step for records answers anyone else\'s view as not found and its maker always sees their own name.',
+            'readEventRegistrationPhoto' => 'A class\'s roster shows each person confirmed with their photo to the class\'s instructor, who may see no one\'s name by a role, so the registration\'s reach decides whose photo it gives: an admin who reads the roster or an instructor of that class, for a registration confirmed (POR-12, MEM-13).',
+            'readEventInstructorPhoto' => 'A class\'s page shows the photo each instructor gave to everyone who may read the class whole, signed in or not, so the event decides whose photo it gives: a person who teaches it (EVT-11, MEM-13).',
         ];
     }
 }
