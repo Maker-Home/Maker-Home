@@ -22,4 +22,16 @@ final readonly class NoMadeLimit implements MadeLimit
      */
     #[\Override]
     public function countMade(RateLimitClass $class, PublicId $personId): void {}
+
+    /**
+     * Refuse nothing.
+     *
+     * @param  RateLimitClass  $class  The class.
+     * @param  PublicId  $personId  The person.
+     */
+    #[\Override]
+    public function limitMade(RateLimitClass $class, PublicId $personId): ?RefusalResponse
+    {
+        return null;
+    }
 }

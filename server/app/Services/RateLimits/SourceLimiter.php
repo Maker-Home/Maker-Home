@@ -155,6 +155,25 @@ final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit,
     }
 
     /**
+     * Whether a person is past their number of things made in the class, asked by the key {@see countMade()}
+     * counts under and against the class's number, counting nothing.
+     *
+     * @param  RateLimitClass  $class  The class, which counts what is made by the person.
+     * @param  PublicId  $personId  The person.
+     *
+     * @throws \LogicException When the class counts every call, or does not count people.
+     */
+    #[\Override]
+    public function limitMade(RateLimitClass $class, PublicId $personId): ?RefusalResponse
+    {
+        if (! $class->countsWhatIsMade() || ! in_array(CountedBy::Person, $class->countedBy(), true)) {
+            throw new \LogicException("The class {$class->value} counts every call, or counts no person: it is limited by the rate limit step.");
+        }
+
+        return $this->overAny($class, [[CountedBy::Person, $personId->value, $this->settings->integer(RateLimitSettings::perSource($class))]], $class->value, null);
+    }
+
+    /**
      * Count one call against limits its caller worked out, for a call that is not an operation: the token
      * address counts the browser's address a frontend's key states, or the connection's, and the sign-in
      * session of a code or a renewal value as one person's brake. Each count is

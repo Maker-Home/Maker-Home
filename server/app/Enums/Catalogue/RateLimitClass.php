@@ -70,7 +70,10 @@ enum RateLimitClass: string
     /**
      * An instructor scheduling a class of a course they teach (EVT-11): counted for the person, a number
      * of classes made a day, since each publishes a class at once that opens doors and tools to whoever
-     * registers. A call that makes no class is not counted.
+     * registers. A move or a cancel an instructor makes at once of a class nobody is signed up for is asked
+     * and counted against the same number by its own operation, whose route names another class; a request
+     * that waits for an admin is neither refused for it nor counted. A call that makes nothing is not
+     * counted.
      */
     case ClassScheduling = 'classScheduling';
 

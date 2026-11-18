@@ -151,6 +151,7 @@ final readonly class EventAnswers
         $short = array_values(array_filter($events, static fn (Event $event): bool => ! isset($whole[$event->id])));
         $meetings = $this->book->meetingsOf($short);
         $rules = $this->rules->of($short);
+        $teaching = $this->teachingYours($short, $meetings, $caller, $asking);
 
         return array_map(fn (Event $event): CalendarEvent => $whole[$event->id] ?? new CalendarEvent(
             $event->publicId(),
@@ -160,7 +161,43 @@ final readonly class EventAnswers
             false,
             cancellation: self::cancellation($event),
             forWhom: $byId ? $outside->message : null,
+            yours: $teaching[$event->id] ?? null,
         ), $events);
+    }
+
+    /**
+     * What each event answered short is to a caller who teaches it (EVT-11): what concerns teaching it,
+     * whether they may take its attendance and whether a move or a cancel of theirs would be made at once,
+     * and of registering what is so for them as for any person outside its audience. Nothing for an event
+     * they do not teach, and nothing asked at all where they teach none.
+     *
+     * @param  list<Event>  $events  The events answered short.
+     * @param  array<int, list<EventMeeting>>  $meetings  Their meetings, by their row keys.
+     * @param  ?Person  $caller  The person signed in; null for none.
+     * @param  ?Caller  $asking  The call; null to tell nothing.
+     * @return array<int, CalendarYours> By the events' row keys.
+     */
+    private function teachingYours(array $events, array $meetings, ?Person $caller, ?Caller $asking): array
+    {
+        if ($caller === null || $asking === null || $events === []) {
+            return [];
+        }
+        $keys = $this->instructors->taughtBy($caller, $events);
+        $taught = array_values(array_filter($events, static fn (Event $event): bool => in_array($event->id, $keys, true)));
+        if ($taught === []) {
+            return [];
+        }
+        $facts = $this->registrations->forPerson($caller, $taught);
+        [$takers, , , $askers] = $this->rosterRights($asking, $taught, true);
+        $movable = $this->movable($taught, $meetings, $askers);
+        $answers = [];
+        foreach ($taught as $event) {
+            if (isset($facts[$event->id])) {
+                $answers[$event->id] = self::yoursAnswer($facts[$event->id], in_array($event->id, $takers, true), in_array($event->id, $movable, true));
+            }
+        }
+
+        return $answers;
     }
 
     /**
@@ -406,7 +443,7 @@ final readonly class EventAnswers
 
     /**
      * Of the events a caller may ask to move or cancel, those a request would be made at once for now
-     * (EVT-11): not canceled, not over, and with nobody signed up. Asked of those alone, so it is never
+     * (EVT-11): not canceled, with no meeting started, and with nobody signed up. Asked of those alone, so it is never
      * worked out for an event the caller may make no request for, and in a fixed number of statements for
      * a page however long.
      *
@@ -419,7 +456,7 @@ final readonly class EventAnswers
     {
         $open = [];
         foreach ($events as $event) {
-            if (in_array($event->id, $askers, true) && $event->canceled_at === null && ! $this->book->isOver($meetings[$event->id] ?? [])) {
+            if (in_array($event->id, $askers, true) && $event->canceled_at === null && ! $this->book->hasStarted($meetings[$event->id] ?? [])) {
                 $open[] = $event->id;
             }
         }

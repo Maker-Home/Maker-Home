@@ -122,6 +122,7 @@ final readonly class ClassScheduling
      * @param  string  $areaId  The public id of the area it is held in.
      * @param  list<MeetingInput>  $meetings  Its meetings, one at least, each with its end where the course states no length.
      * @param  bool  $allowDoubleBooking  Whether a meeting at a time the area is held is saved all the same.
+     * @param  ?\Closure(): bool  $readsEveryEvent  Whether the instructor may read every event, asked only of a double booking with a draft or a private event, whose title is then named; null to name every event.
      * @return Event|Refusal A refusal: `malformed` naming `meetings.N.startsAt` for a first meeting that
      *                       starts before now, or for one that starts more than a year ahead, and naming
      *                       `meetings.N.endsAt` for an end sent where the course states another length, or a
@@ -132,15 +133,15 @@ final readonly class ClassScheduling
      *                       `eventIncomplete` where the course lacks what publishing needs; or
      *                       `notCourseInstructor` for a caller taken off the list meanwhile.
      */
-    public function schedule(Person $instructor, Course $course, string $areaId, array $meetings, bool $allowDoubleBooking): Event|Refusal
+    public function schedule(Person $instructor, Course $course, string $areaId, array $meetings, bool $allowDoubleBooking, ?\Closure $readsEveryEvent = null): Event|Refusal
     {
         $early = $this->outOfBounds($course->id, $meetings);
         if ($early !== null) {
             return $early;
         }
         try {
-            return $this->database->transaction(function () use ($instructor, $course, $areaId, $meetings, $allowDoubleBooking): Event|Refusal {
-                $event = $this->events->create(new EventInput(['courseId'], courseId: $course->public_id), null, new EventPlaceInput(EventPlaceType::Area, areaId: $areaId), $meetings, $allowDoubleBooking);
+            return $this->database->transaction(function () use ($instructor, $course, $areaId, $meetings, $allowDoubleBooking, $readsEveryEvent): Event|Refusal {
+                $event = $this->events->create(new EventInput(['courseId'], courseId: $course->public_id), null, new EventPlaceInput(EventPlaceType::Area, areaId: $areaId), $meetings, $allowDoubleBooking, $readsEveryEvent);
                 if ($event instanceof Refusal) {
                     return self::asSent($event);
                 }

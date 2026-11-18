@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\EventChangeRequests;
 
-use App\Services\Purchases\Purchases;
+use App\Services\Registrations\EventPurchases;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\WaitlistReader;
 
@@ -12,8 +12,10 @@ use App\Services\Registrations\WaitlistReader;
  * Whether anybody is signed up for a class (docs/design.md EVT-11): the one rule of when an instructor
  * moves or cancels it themselves and when they ask. Somebody is signed up while the class has a
  * registration that is not canceled, confirmed or awaiting payment; a place on its waiting list that has
- * not ended; or a purchase of a seat at it that is open with a charge not settled. Each is asked of the
- * part that works it out already. Asked under the class's lock, the lock that registering, joining the
+ * not ended; or a seat at it held by a purchase that is open, paid for yet or not: a purchase being typed,
+ * a checkout begun, a charge that failed while the seat is still held, a free seat not yet completed, and
+ * a seat taken from the waiting list by opening a purchase. Each is asked of the part that works it out
+ * already, the held seats as the seats taken count them, so once a hold runs out it counts no more. Asked under the class's lock, the lock that registering, joining the
  * waiting list and starting a purchase each take first, it holds until the caller's transaction ends.
  */
 final readonly class ClassSignUps
@@ -21,12 +23,12 @@ final readonly class ClassSignUps
     /**
      * @param  RegistrationReader  $registrations  The registrations not canceled.
      * @param  WaitlistReader  $waitlist  The places on a waiting list not ended.
-     * @param  Purchases  $purchases  The purchases open with a charge not settled.
+     * @param  EventPurchases  $purchases  The seats the open purchases hold.
      */
     public function __construct(
         private RegistrationReader $registrations,
         private WaitlistReader $waitlist,
-        private Purchases $purchases,
+        private EventPurchases $purchases,
     ) {}
 
     /**
@@ -52,11 +54,8 @@ final readonly class ClassSignUps
         }
         $registered = array_keys($this->registrations->seatsTaken($eventKeys));
         $waiting = array_keys($this->waitlist->standingAt($eventKeys));
-        $paying = array_map(static fn (mixed $key): int => (int) $key, $this->purchases->openWithChargeUnderWay()
-            ->join('event_purchases', 'event_purchases.purchase_id', '=', 'purchases.id')
-            ->whereIn('event_purchases.event_id', $eventKeys)
-            ->distinct()->pluck('event_purchases.event_id')->all());
+        $held = array_keys($this->purchases->heldSeats($eventKeys));
 
-        return array_values(array_unique([...$registered, ...$waiting, ...$paying]));
+        return array_values(array_unique([...$registered, ...$waiting, ...$held]));
     }
 }

@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\EventChangeRequests;
 
 use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\EventChangeRequests\RequestEventChangeRequest;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
 use App\Services\EventChangeRequests\EventChangeRequestAnswers;
 use App\Services\EventChangeRequests\EventChangeRequests;
 use App\Support\Api\Caller;
+use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
@@ -26,11 +29,13 @@ final readonly class RequestEventChange
      * @param  EventChangeRequests  $requests  Makes the request.
      * @param  EventChangeRequestAnswers  $answers  The answer.
      * @param  PersonRecords  $people  Who asks.
+     * @param  PermissionAnswer  $permissions  Whether the caller may read every event, for the words of a double booking.
      */
     public function __construct(
         private EventChangeRequests $requests,
         private EventChangeRequestAnswers $answers,
         private PersonRecords $people,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
@@ -38,21 +43,25 @@ final readonly class RequestEventChange
      *
      * @param  RequestEventChangeRequest  $request  What is asked, and why.
      * @param  Event  $eventId  The class the path names.
-     * @return EventChangeRequest|Refusal A refusal: `changeRequestPending`, carrying the request waiting;
-     *                                    `eventCanceled`; `eventEnded`; `malformed` for a move that
-     *                                    changes nothing, meetings at fault or a reason left out where
-     *                                    one is needed; `unknownReference` for an area or a meeting not on
-     *                                    record; `areaClash` for a move made at once into an area held then.
+     * @return EventChangeRequest|Refusal|RefusalResponse A refusal: `changeRequestPending`, carrying the request waiting;
+     *                                                    `eventCanceled`; `eventEnded`; `malformed` for a move that
+     *                                                    changes nothing, meetings at fault or a reason left out where
+     *                                                    one is needed; `unknownReference` for an area or a meeting not on
+     *                                                    record; `areaClash` for a move made at once into an area held then,
+     *                                                    naming the other event where the caller may read it;
+     *                                                    `overLimit` with `Retry-After` for a change made at once past
+     *                                                    the classes the caller schedules in a day.
      */
-    public function __invoke(RequestEventChangeRequest $request, Event $eventId): EventChangeRequest|Refusal
+    public function __invoke(RequestEventChangeRequest $request, Event $eventId): EventChangeRequest|Refusal|RefusalResponse
     {
-        $signedIn = Caller::of($request)->signedInPersonId();
+        $caller = Caller::of($request);
+        $signedIn = $caller->signedInPersonId();
         $by = $signedIn === null ? null : $this->people->find($signedIn->value);
         if ($by === null) {
             return StandardRefusals::notFound();
         }
-        $made = $this->requests->request($eventId, $by, $request->ask());
+        $made = $this->requests->request($eventId, $by, $request->ask(), fn (): bool => $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventViewAll) === true);
 
-        return $made instanceof Refusal ? $made : $this->answers->of([$made])[0];
+        return $made instanceof Refusal || $made instanceof RefusalResponse ? $made : $this->answers->of([$made])[0];
     }
 }

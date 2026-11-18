@@ -25,7 +25,7 @@ final readonly class CalendarYours
      * @param  bool  $mayTakeAttendance  Whether they may take its attendance now: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's.
      * @param  list<RegistrationRestsOn>  $restsOn  For each certification the class requires that they do not hold yet and have on its way, the earlier registration of theirs that gives it; empty where it rests on nothing or they hold none.
      * @param  list<HeldUpRegistration>  $heldUp  Their later registrations that rest on the one they hold, down the chain, which a cancel of it cancels too; empty where none does or they hold none.
-     * @param  bool  $mayMoveOrCancel  Whether a request they made now to move or cancel it would be made at once: they may ask for one, as one of its instructors, and nobody is signed up for it. False where somebody is, so a request would wait for an admin, and where they may make none.
+     * @param  bool  $mayMoveOrCancel  Whether a request they made now to move or cancel it would be made at once: they may ask for one, as one of its instructors, nobody is signed up for it and no meeting of it has started. False where somebody is or one has, so a request would wait for an admin, and where they may make none.
      */
     public function __construct(
         public ?string $registrationId,

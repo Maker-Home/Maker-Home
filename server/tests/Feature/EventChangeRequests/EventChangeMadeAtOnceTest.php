@@ -7,6 +7,7 @@ namespace Tests\Feature\EventChangeRequests;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\EventChangeRequests\EventChangeRequestState;
@@ -17,6 +18,7 @@ use App\Models\People\Person;
 use App\Services\EventChangeRequests\ClassChangedByInstructorNotice;
 use App\Services\EventChangeRequests\ClassSignUps;
 use App\Support\Api\Caller;
+use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -34,7 +36,11 @@ use Illuminate\Support\Facades\DB;
  * scheduling is, and a double booking is refused, carrying what it clashes with, until it is allowed. A
  * request that was waiting is withdrawn by a change made at once. The events role is told once, and the
  * instructor is not. The event's answer says, to its instructor alone, whether a request would be made at
- * once now, and works it out for a page in a fixed number of statements.
+ * once now, and works it out for a page in a fixed number of statements; it says so to an instructor
+ * outside the class's audience too. Each change made at once counts toward the classes a person schedules
+ * in a day, and a request that waits is neither counted nor refused for it. A change that would remove or move a meeting that has
+ * started, or cancel a class with one, waits for an admin. A double booking names a draft only to a person
+ * who may read every event.
  */
 final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
 {
@@ -257,6 +263,81 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         $this->assertSame($one[0], $ten[0], 'A page of ten costs the instructor what a page of one does, beyond what anyone\'s costs.');
         $this->assertSame(3, $this->statementsOf(static fn (): array => $signUps->signedUpAt([$classes[0]]))[0]);
         $this->assertSame(3, $this->statementsOf(static fn (): array => $signUps->signedUpAt($classes))[0]);
+    }
+
+    public function test_each_change_made_at_once_counts_toward_the_classes_a_person_schedules_in_a_day_and_a_request_that_waits_is_never_refused_for_it(): void
+    {
+        $this->settings->set(RateLimitSettings::perSource(RateLimitClass::ClassScheduling), 2);
+        [$waits, $teacher] = $this->taughtClass(10);
+        [, $as] = $this->signedIn(person: $teacher);
+        [$event] = $this->taughtClass(11, signedUp: false);
+        $this->teach($event, [$teacher]);
+
+        $this->ask($waits, $this->moveBody($waits, 3), $as)->assertStatus(201)->assertJsonPath('state', 'pending');
+        $this->ask($event, $this->moveBody($event, 3), $as)->assertStatus(201)->assertJsonPath('automatic', true);
+        $this->ask($event, $this->moveBody($event, 1), $as)->assertStatus(201)->assertJsonPath('automatic', true);
+        $refused = $this->ask($event, ['type' => 'cancel', 'reason' => 'I have to be away.'], $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->assertGreaterThan(3600, (int) $refused->headers->get('Retry-After'), 'The wait is what is left of the day.');
+        $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
+
+        $id = (string) $this->stored(EventChangeRequest::class)->where('event_id', $waits->id)->sole()->public_id;
+        $this->callOperation('DELETE', '/api/v1/eventChangeRequests/'.$id, headers: $as)->assertStatus(204);
+        $this->ask($waits, $this->moveBody($waits, 4), $as)->assertStatus(201)->assertJsonPath('state', 'pending');
+    }
+
+    public function test_a_change_that_would_touch_a_meeting_that_has_started_waits_for_an_admin_and_one_that_keeps_it_is_made_at_once(): void
+    {
+        $event = $this->aClass(3, meetings: 2);
+        $teacher = $this->member(null);
+        $this->teach($event, [$teacher]);
+        [$first, $second] = $this->meetings($event);
+        $this->travelTo($first->starts_at->addMinutes(10));
+        [, $as] = $this->signedIn(person: $teacher);
+        $kept = ['id' => $first->public_id, 'startsAt' => self::iso($first->starts_at)];
+        $move = static fn (array $meetings): array => ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => $meetings];
+
+        $this->assertFalse($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.mayMoveOrCancel'));
+        $this->ask($event, $move([$kept, ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at->addDay())]]), $as)->assertStatus(201)->assertJsonPath('automatic', true);
+        $this->ask($event, ['type' => 'cancel'], $as)->assertStatus(400)
+            ->assertJsonPath('error.fields', ['reason' => 'A meeting of this class has started, so an admin decides: say why, for the admin.']);
+        $this->ask($event, ['type' => 'cancel', 'reason' => 'I have to be away.'], $as)->assertStatus(201)->assertJsonPath('state', 'pending');
+        $this->ask($event, $move([['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at->addDays(2))]]), $as)->assertStatus(409)->assertJsonPath('error.code', 'changeRequestPending');
+        $this->ask($event, $move([['id' => $first->public_id, 'startsAt' => self::iso($first->starts_at->addDay())], ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at->addDays(2))]]), $as)
+            ->assertStatus(409)->assertJsonPath('error.code', 'changeRequestPending');
+
+        $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
+        $this->assertSame(2, count($this->meetings($event)), 'The meeting that has started is still there.');
+        $this->assertTrue($this->meetings($event)[0]->starts_at->equalTo($first->starts_at));
+    }
+
+    public function test_a_double_booking_names_a_draft_or_a_private_event_only_to_a_person_who_may_read_every_event(): void
+    {
+        [$event, $teacher] = $this->taughtClass(10, signedUp: false);
+        $meeting = $this->meetings($event)[0];
+        $area = $this->ground->area();
+        $start = $meeting->starts_at->addDays(3)->toDateTimeImmutable();
+        $this->events->event('Board meeting about a member', [$this->category], EventFixture::area($area), $start, publish: false);
+        $body = [...$this->moveBody($event, 3), 'areaId' => $area->id];
+
+        $hidden = (string) $this->ask($event, $body, $this->signedIn(person: $teacher)[1])->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->json('error.message');
+        $this->assertStringContainsString(' is held then by another event, from ', $hidden);
+        $this->assertStringNotContainsString('Board meeting', $hidden);
+
+        [$admin, $asAdmin] = $this->signedIn([Permission::EventsEventViewAll]);
+        $this->teach($event, [$teacher, $admin]);
+        $this->assertStringContainsString('Board meeting about a member', (string) $this->ask($event, $body, $asAdmin)->assertStatus(409)->json('error.message'));
+    }
+
+    public function test_an_instructor_outside_the_audience_of_the_class_is_told_what_concerns_teaching_it(): void
+    {
+        [$event, $teacher] = $this->taughtClass(5, signedUp: false);
+        [, $as] = $this->signedIn(person: $teacher);
+
+        $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)
+            ->assertJsonPath('whole', false)->assertJsonPath('yours.mayMoveOrCancel', true)->assertJsonPath('yours.mayRegister', false);
+        $this->assertNotNull($read->json('yours.missing'), 'Registering is refused as for anyone outside the audience.');
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $this->people->withSignIn())[1])->assertStatus(200)
+            ->assertJsonPath('whole', false)->assertJsonMissingPath('yours');
     }
 
     /**

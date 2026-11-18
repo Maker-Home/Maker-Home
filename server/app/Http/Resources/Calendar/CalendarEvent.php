@@ -26,7 +26,9 @@ use App\Support\PublicId;
  * To a caller outside the audience of an event for members, the same answer is short (docs/design.md
  * EVT-2, R402, SEC-6): its id, its title, who can come, its meetings, its canceling where it is canceled
  * and, read by its id, the words that say who it is for, with `whole` false; every other field is left
- * out, so nothing of its seats, price, place, text, terms or registering is given. Every field left out of the short answer is one the
+ * out, so nothing of its seats, price, place, text, terms or registering is given, but to a caller who
+ * teaches it: they are told `yours`, what concerns teaching it and, of registering, what is so for them as
+ * for any person outside its audience (EVT-11). Every field left out of the short answer is one the
  * contract marks as one that may be absent.
  */
 final readonly class CalendarEvent
@@ -36,7 +38,7 @@ final readonly class CalendarEvent
      * @param  string  $title  What it is called.
      * @param  WhoCanCome  $whoCanCome  Who can come: who it is for and the line for every age band; a class's is its course's.
      * @param  list<CalendarMeeting>  $meetings  Every meeting, the first first; more than one is a series.
-     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, meetings, its canceling and, read by its id, the words that say who it is for.
+     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, meetings, its canceling, read by its id the words that say who it is for, and to a caller who teaches it what it is to them.
      * @param  ?CalendarCancellation  $cancellation  Its canceling; left out while it is not canceled.
      * @param  ?string  $forWhom  The plain sentence that says who it is for; given only in the short answer of the read by its id.
      * @param  ?string  $description  Plain text, which a client shows as the text it is; left out of the short answer.
@@ -54,7 +56,7 @@ final readonly class CalendarEvent
      * @param  ?bool  $over  Whether its last meeting has ended; left out of the short answer.
      * @param  ?CalendarMove  $move  Its last move after it was published; left out for none, and of the short answer.
      * @param  ?CalendarTerms  $terms  Its terms for registering and canceling; left out of the short answer.
-     * @param  ?CalendarYours  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer.
+     * @param  ?CalendarYours  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer but to a caller who teaches the event.
      * @param  ?string  $note  A word for this one event, as plain text; left out for none, and of the short answer.
      * @param  ?int  $guestLimit  How many guests one registration may bring now, 0 to 8: the number set, or 0 while the event takes none; left out of the short answer.
      * @param  ?WaitlistMode  $waitlistMode  How its waiting list gives out a seat that frees, the way in force: its own, or the organization's default; left out of the short answer.

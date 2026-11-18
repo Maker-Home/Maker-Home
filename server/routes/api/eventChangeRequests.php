@@ -31,7 +31,9 @@ use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
 // Only an instructor of the class asks, through the relationship, while their second factor is live. While
-// nobody is signed up for the class, the move or the cancel is made at once, so a double booking is refused.
+// nobody is signed up for the class, the move or the cancel is made at once, so a double booking is refused,
+// and each made at once is asked and counted, in the operation, against the classes the person schedules in a
+// day (EVT-11); a request that waits for an admin is never refused for that number.
 Route::post('/events/{eventId}/changeRequests', [RequestEventChange::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsChangeRequestMake),
     RateLimit::using(RateLimitClass::SignedInMember),

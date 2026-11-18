@@ -24,6 +24,7 @@ use App\Services\Permissions\PermissionFunction;
 use App\Support\EventGround\CourseFacts;
 use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -188,6 +189,20 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $this->schedule($course, $clashing, $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonStructure(['error' => ['fields' => ['meetings']]]);
         $this->assertSame($before, $this->stored(Event::class)->count(), 'Nothing is saved until the caller says to go on.');
         $this->schedule($course, [...$clashing, 'allowDoubleBooking' => true], $as)->assertStatus(201);
+    }
+
+    public function test_a_double_booking_with_a_private_use_of_the_area_gives_its_times_and_not_its_title(): void
+    {
+        $course = $this->course();
+        $area = $this->ground->area();
+        [, $as] = $this->instructorOf($course);
+        $start = $this->at(7);
+        $this->events->event('Board meeting about a member', [$this->ground->category()], EventFixture::area($area), $start, ['private' => true], publish: false);
+
+        $words = (string) $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start->modify('+1 hour'))]], 'areaId' => $area->id], $as)->assertStatus(409)->json('error.message');
+
+        $this->assertStringContainsString(' is held then by another event, from ', $words);
+        $this->assertStringNotContainsString('Board meeting', $words);
     }
 
     public function test_it_is_refused_where_making_the_class_would_be_and_for_a_first_meeting_already_begun(): void

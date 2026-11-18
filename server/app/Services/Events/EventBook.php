@@ -141,6 +141,7 @@ final readonly class EventBook
      * @param  ?EventPlaceInput  $place  Where it is; null to take the previous event's, or none.
      * @param  list<MeetingInput>  $meetings  Its meetings; none for none yet.
      * @param  bool  $allowDoubleBooking  Whether a meeting at a time its area is held is saved all the same.
+     * @param  ?\Closure(): bool  $readsEveryEvent  For a double booking, whether the person who saves may read every event, asked only where the other event is one they may not otherwise read; null to name every event, for an admin's own operations.
      * @return Event|Refusal A refusal: `unknownReference` naming the field for a previous event, a
      *                       category, a course or an area that is not on record or is retired;
      *                       `currencyRefused` naming the price in another currency than the
@@ -150,7 +151,7 @@ final readonly class EventBook
      *                       with no end and nothing to take it from, or meetings that overlap; `areaClash`
      *                       for a meeting at a time its area is held, unless a double booking is allowed.
      */
-    public function create(EventInput $input, ?string $fromEventId, ?EventPlaceInput $place, array $meetings, bool $allowDoubleBooking = false): Event|Refusal
+    public function create(EventInput $input, ?string $fromEventId, ?EventPlaceInput $place, array $meetings, bool $allowDoubleBooking = false, ?\Closure $readsEveryEvent = null): Event|Refusal
     {
         $from = null;
         if ($fromEventId !== null) {
@@ -191,8 +192,8 @@ final readonly class EventBook
             return $spans;
         }
 
-        return $this->database->transaction(function () use ($facts, $resolvedPlace, $spans, $access, $allowDoubleBooking): Event|Refusal {
-            $clash = $resolvedPlace?->areaKey !== null ? $this->areaClash($resolvedPlace->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, 'meetings') : null;
+        return $this->database->transaction(function () use ($facts, $resolvedPlace, $spans, $access, $allowDoubleBooking, $readsEveryEvent): Event|Refusal {
+            $clash = $resolvedPlace?->areaKey !== null ? $this->areaClash($resolvedPlace->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, 'meetings', $readsEveryEvent) : null;
             if ($clash !== null && ! $allowDoubleBooking) {
                 return $clash;
             }
@@ -292,6 +293,7 @@ final readonly class EventBook
      * @param  Event  $event  The event; it is given the stored values after the change.
      * @param  EventSchedule  $schedule  Its meetings, place and reason.
      * @param  bool  $allowDoubleBooking  Whether a meeting at a time its area is held is saved all the same.
+     * @param  ?\Closure(): bool  $readsEveryEvent  For a double booking, whether the person who moves it may read every event, asked only where the other event is one they may not otherwise read; null to name every event, for an admin's own operations.
      * @return Event|Refusal A refusal: `eventCanceled`; `eventEnded` for an event that is over;
      *                       `malformed` naming `reason` for a published event moved with none, or a
      *                       meeting at fault; `unknownReference` naming the area or a meeting the event
@@ -299,9 +301,9 @@ final readonly class EventBook
      *                       with another start or end, that holds attendance; `areaClash`, unless a
      *                       double booking is allowed.
      */
-    public function schedule(Event $event, EventSchedule $schedule, bool $allowDoubleBooking = false): Event|Refusal
+    public function schedule(Event $event, EventSchedule $schedule, bool $allowDoubleBooking = false, ?\Closure $readsEveryEvent = null): Event|Refusal
     {
-        return $this->database->transaction(function () use ($event, $schedule, $allowDoubleBooking): Event|Refusal {
+        return $this->database->transaction(function () use ($event, $schedule, $allowDoubleBooking, $readsEveryEvent): Event|Refusal {
             $locked = self::lock($event);
             $checked = $this->checkedSchedule($locked, $schedule);
             if ($checked instanceof Refusal) {
@@ -309,7 +311,7 @@ final readonly class EventBook
             }
             [$place, $spans, $byId, $published] = $checked;
             if ($place->areaKey !== null) {
-                $clash = $this->areaClash($place->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), $locked->id, 'meetings');
+                $clash = $this->areaClash($place->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), $locked->id, 'meetings', $readsEveryEvent);
                 if ($clash !== null && ! $allowDoubleBooking) {
                     return $clash;
                 }
@@ -655,16 +657,20 @@ final readonly class EventBook
      * Whether some spans would clash in an area with what the events held there hold, checked under a lock
      * on the area's row, which is held to the end of the transaction so the save that follows is seen by
      * the next check. Only events that name this same area count: an area above or inside it is another.
+     * The refusal names the other event to a person who may read it, and gives only its times and the area
+     * to one who may not, as for a draft or a private use of the area (EVT-25): a published event that is
+     * not private is read by anyone, and any other by a person who may read every event.
      *
      * @param  int  $areaKey  The area's row key.
      * @param  list<MeetingSpan>  $wanted  The spans wanted, each with its holder.
      * @param  ?int  $except  The row key of an event whose own meetings are not counted; null for none.
      * @param  string  $field  The field the refusal names.
-     * @return ?Refusal A refusal with code `areaClash` naming the other event and its time; null for none.
+     * @param  ?\Closure(): bool  $readsEveryEvent  Whether the person who saves may read every event, asked only where the other event is a draft or private; null to name every event.
+     * @return ?Refusal A refusal with code `areaClash` naming the other event, where it may be read, and its time; null for none.
      *
      * @throws \LogicException When the key names no area, which an event's foreign key rules out.
      */
-    public function areaClash(int $areaKey, array $wanted, ?int $except, string $field): ?Refusal
+    public function areaClash(int $areaKey, array $wanted, ?int $except, string $field, ?\Closure $readsEveryEvent = null): ?Refusal
     {
         if ($wanted === []) {
             return null;
@@ -699,8 +705,14 @@ final readonly class EventBook
         foreach ($this->rules->of($holders) as $key => $rules) {
             $titles[$key] = $rules->title;
         }
+        $holder = $holders[0] ?? null;
+        $hidden = $holder !== null && $readsEveryEvent !== null && ($holder->published_at === null || $holder->private) && ! $readsEveryEvent();
         $area = $this->areas->byKeys([$areaKey])[$areaKey] ?? null;
-        $what = isset($titles[$other->holder]) ? $titles[$other->holder] : 'another of these meetings';
+        $what = match (true) {
+            $hidden => 'another event',
+            isset($titles[$other->holder]) => $titles[$other->holder],
+            default => 'another of these meetings',
+        };
         $words = ($area === null ? 'That area' : $area->name).' is held then by '.$what.', from '.$this->shown($other->start).' to '.$this->shown($other->end).'.';
 
         return new Refusal(RefusalCode::AreaClash, $words, 'A meeting overlaps a meeting the area is held for: '.$words, [$field => $words]);
@@ -804,6 +816,23 @@ final readonly class EventBook
     public function audienceOf(Event $event): EventAudience
     {
         return $this->rules->one($event)->whoCanCome->audience;
+    }
+
+    /**
+     * Whether a meeting among these has started: its start is now or past.
+     *
+     * @param  list<EventMeeting>  $meetings  An event's meetings.
+     */
+    public function hasStarted(array $meetings): bool
+    {
+        $now = $this->days->now();
+        foreach ($meetings as $meeting) {
+            if ($meeting->starts_at <= $now) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

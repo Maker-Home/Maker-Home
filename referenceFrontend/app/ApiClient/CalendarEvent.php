@@ -18,7 +18,7 @@ final readonly class CalendarEvent
      * @param  string  $title  What it is called.
      * @param  WhoCanCome  $whoCanCome  Who can come: who it is for and the line for every age band; a class's is its course's.
      * @param  list<CalendarMeeting>  $meetings  Every meeting, the first first; more than one is a series.
-     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, meetings, its canceling and, read by its id, the words that say who it is for.
+     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, meetings, its canceling, read by its id the words that say who it is for, and to a caller who teaches it what it is to them.
      * @param  CalendarCancellation|null  $cancellation  Its canceling; left out while it is not canceled.
      * @param  string|null  $forWhom  The plain sentence that says who it is for; given only in the short answer of the read by its id.
      * @param  string|null  $description  Plain text, which a client shows as the text it is; left out of the short answer.
@@ -36,7 +36,7 @@ final readonly class CalendarEvent
      * @param  bool|null  $over  Whether its last meeting has ended; left out of the short answer.
      * @param  CalendarMove|null  $move  Its last move after it was published; left out for none, and of the short answer.
      * @param  CalendarTerms|null  $terms  Its terms for registering and canceling; left out of the short answer.
-     * @param  CalendarYours|null  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer.
+     * @param  CalendarYours|null  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer but to a caller who teaches the event.
      * @param  string|null  $note  A word for this one event, as plain text; left out for none, and of the short answer.
      * @param  int|null  $guestLimit  How many guests one registration may bring now, 0 to 8: the number set, or 0 while the event takes none; left out of the short answer.
      * @param  list<CertificationSummary>|null  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
