@@ -7,9 +7,6 @@ namespace Tests\Unit\Api;
 use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
-use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\TokenScope;
-use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\PersonInclude;
 use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Http\Middleware\CheckPermission;
@@ -17,7 +14,6 @@ use App\Services\Includes\RecordIncludes;
 use App\Services\Recovery\RecoveryCaseMessagesInclude;
 use App\Services\Recovery\RecoveryCaseNotesInclude;
 use App\Support\Api\Caller;
-use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Routing\Route;
 use Tests\Support\Api\RouteWalk;
@@ -32,33 +28,9 @@ use Tests\TestCase;
  * The census accounts for: the operations, under `/api/v1`, each of which the walk holds to its
  * declarations; Passport's two addresses, `GET /oauth/authorize` and `POST /oauth/token`; and the
  * sign-in pages under `/signIn`, each named.
- *
- * What each operation declares is held to a table written by hand, one file for each tag under
- * `Declarations/`, so that a declaration made looser or stricter on a route fails here by name until
- * its row is changed on purpose: the permission (or `public`), the rate limit class, the reauthentication,
- * the scopes, whether it acts on the caller's own records alone, whether it answers a person its path
- * names whom the caller may not see as not found, whether it takes an `Idempotency-Key`,
- * and the refusal codes its own code can answer beyond the layer's. An operation added adds its row.
- *
- * A row says six more facts only where they hold, and one that leaves a fact out reads as the default
- * written in {@see self::LEFT_OUT}: the visibility classes of its path's person a caller must see to be
- * answered, for an operation that names that person, sorted (none), so a class dropped from the check
- * fails by the operation's name; the answer status it declares beyond 200 and 204 (none), whether
- * only a first-party frontend may call it and whether it keeps its own transactions (both false), what
- * its limit is also counted by, as `field:address`, `pathRecord:eventId` or `caller` (none), and whether
- * it is refused without an `Idempotency-Key` (false).
- *
- * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: ?int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: ?string, idempotencyKeyRequired?: bool, includable?: array<string, array<string, mixed>>}
- *
- * A read that takes includes holds each in its row under `includable`, by name, with the facts of the
- * contract's `x-includable` but its type: an include with no row, a row with no include and each fact
- * that differs fail by the read's name and the include's.
  */
 final class RouteWalkTest extends TestCase
 {
-    /** What a row that leaves a fact out says of it. */
-    private const array LEFT_OUT = ['pathPersonClasses' => [], 'answerStatus' => null, 'firstParty' => false, 'ownTransactions' => false, 'rateLimitTarget' => null, 'idempotencyKeyRequired' => false];
-
     /** The sign-in pages, each by its method and path (routes/signIn/pages.php and secondFactor.php). */
     private const array SIGN_IN_PAGES = [
         'GET signIn',
@@ -157,73 +129,6 @@ final class RouteWalkTest extends TestCase
         $this->assertSame(['beginAuthenticatorSetUp', 'beginPasskeySetUp', 'changeOwnPassword', 'makePrintedCode', 'makeRecoveryCodes', 'removeAuthenticator', 'removePasskey', 'requestOwnSignInAddressChange'], $each);
     }
 
-    public function test_every_operation_declares_what_its_row_in_the_tables_says(): void
-    {
-        $walk = new RouteWalk($this->app);
-
-        $this->assertSame([], $this->differences($walk->load(base_path('routes/api')), self::tables()));
-    }
-
-    public function test_the_tables_find_an_operation_with_no_row_and_a_row_with_no_operation(): void
-    {
-        $walk = new RouteWalk($this->app);
-        $tables = self::tables();
-        unset($tables['giveRole']);
-        $tables['readNothing'] = ['table' => 'Roles', 'permission' => 'public', 'rateLimitClass' => 'admin', 'reauthentication' => 'none', 'scopes' => [], 'ownRecords' => false, 'namesPerson' => false, 'idempotencyKey' => false, 'refusals' => []];
-
-        $this->assertSame(
-            ['giveRole: has no row in tests/Unit/Api/Declarations/Roles.php', 'readNothing: has a row in tests/Unit/Api/Declarations/Roles.php and no operation'],
-            $this->differences($walk->load(base_path('routes/api')), $tables),
-        );
-    }
-
-    public function test_the_tables_find_each_fact_that_differs_from_its_row(): void
-    {
-        $walk = new RouteWalk($this->app);
-        $routes = $walk->load(base_path('routes/api'));
-        $changed = [
-            'permission' => ['system.roleView', '"system.globalAdmin"', '"system.roleView"'],
-            'rateLimitClass' => ['publicReading', '"admin"', '"publicReading"'],
-            'reauthentication' => ['none', '"recent"', '"none"'],
-            'scopes' => [['personalToken'], '["everything"]', '["personalToken"]'],
-            'ownRecords' => [true, 'false', 'true'],
-            'idempotencyKey' => [true, 'false', 'true'],
-            'refusals' => [['ownRoles'], '["limitNotAllowed","ownRoles","roleAlreadyHeld","unknownReference"]', '["ownRoles"]'],
-            'namesPerson' => [false, 'true', 'false'],
-            'pathPersonClasses' => [['name'], '["name","roles"]', '["name"]'],
-            'answerStatus' => [null, '201', 'null'],
-            'rateLimitTarget' => ['caller', 'null', '"caller"'],
-            'idempotencyKeyRequired' => [true, 'false', 'true'],
-        ];
-        foreach ($changed as $fact => [$value, $declared, $said]) {
-            $tables = self::tables();
-            /** @var Row $row */
-            $row = [...$tables['giveRole'], $fact => $value];
-            $tables['giveRole'] = $row;
-
-            $this->assertSame(["giveRole: {$fact} is {$declared}, where its row says {$said}"], $this->differences($routes, $tables), $fact);
-        }
-    }
-
-    public function test_the_tables_find_an_include_with_no_row_a_row_with_no_include_and_each_fact_that_differs(): void
-    {
-        $walk = new RouteWalk($this->app);
-        $routes = $walk->load(base_path('routes/api'));
-        $tables = self::tables();
-        $includes = $tables['readPerson']['includable'] ?? [];
-        unset($includes['agreements']);
-        $includes['messages'] = [...$includes['messages'], 'size' => 20, 'scopes' => ['everything']];
-        $includes['photos'] = ['permission' => 'members.person.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 1];
-        $tables['readPerson'] = [...$tables['readPerson'], 'includable' => $includes];
-
-        $this->assertSame([
-            'readPerson: its include messages has scopes ["everything","personalToken"], where its row says ["everything"]',
-            'readPerson: its include messages has size 10, where its row says 20',
-            'readPerson: its include agreements has no row',
-            "readPerson: its row's include photos is no include",
-        ], $this->differences($routes, $tables));
-    }
-
     public function test_the_walk_fails_include_on_a_list_and_a_list_include_continued_by_what_does_not_continue_it(): void
     {
         $walk = new RouteWalk($this->app);
@@ -261,7 +166,7 @@ final class RouteWalkTest extends TestCase
         sort($walked);
 
         $this->assertNotSame([], $walked);
-        $this->assertSame($walked, $served, 'An operation registered anywhere but a route file has no row and is walked by nothing.');
+        $this->assertSame($walked, $served, 'An operation registered anywhere but a route file is walked by nothing.');
     }
 
     public function test_the_walk_finds_an_operation_declared_twice_a_missing_declaration_a_misnamed_controller_and_an_unresolved_parameter(): void
@@ -338,24 +243,6 @@ final class RouteWalkTest extends TestCase
         $this->assertSame([OperationDeclarations::GROUP], OperationDeclarations::routeFileMiddleware(base_path('routes/api/people.php')));
     }
 
-    public function test_a_row_that_differs_from_its_route_in_first_party_or_own_transactions_fails_by_name(): void
-    {
-        $walk = new RouteWalk($this->app);
-        $row = ['table' => 'FrontendDeclared', 'permission' => 'public', 'rateLimitClass' => 'signIn', 'reauthentication' => 'none', 'scopes' => [], 'ownRecords' => false, 'namesPerson' => false, 'idempotencyKey' => false, 'refusals' => []];
-        $routes = $walk->load(base_path('tests/Support/Api/FirstPartyRoutes'));
-
-        $leftOut = $this->differences($routes, ['readSampleSignIn' => $row, 'signInWithSample' => [...$row, 'firstParty' => true]]);
-        $written = $this->differences($routes, ['readSampleSignIn' => [...$row, 'firstParty' => true, 'ownTransactions' => false], 'signInWithSample' => [...$row, 'firstParty' => true, 'ownTransactions' => true]]);
-        $tables = self::tables();
-        $tables['giveRole'] = [...$tables['giveRole'], 'firstParty' => true];
-        $tables['readCurrentToken'] = [...$tables['readCurrentToken'], 'ownTransactions' => true];
-        $loosened = $this->differences($walk->load(base_path('routes/api')), $tables);
-
-        $this->assertSame(['readSampleSignIn: firstParty is true, where its row says false', 'signInWithSample: ownTransactions is true, where its row says false'], $leftOut, 'A row that leaves a fact out reads as false.');
-        $this->assertSame([], $written);
-        $this->assertSame(['giveRole: firstParty is false, where its row says true', 'readCurrentToken: ownTransactions is false, where its row says true'], $loosened);
-    }
-
     public function test_every_route_on_the_server_is_one_the_plan_accounts_for(): void
     {
         $operations = $this->app->make(OperationDeclarations::class);
@@ -382,166 +269,5 @@ final class RouteWalkTest extends TestCase
         }
 
         $this->assertSame([], $unaccounted);
-    }
-
-    /**
-     * Where the operations' routes differ from the tables.
-     *
-     * @param  list<Route>  $routes  The operations' routes.
-     * @param  array<string, Row>  $tables  Each operation's row, with the table it is in under `table`.
-     * @return list<string> One line for each difference.
-     */
-    private function differences(array $routes, array $tables): array
-    {
-        $operations = $this->app->make(OperationDeclarations::class);
-        $differences = [];
-        foreach ($routes as $route) {
-            $declared = $operations->read($route);
-            $id = $declared->operationId;
-            $tag = self::tagOf($declared);
-            $row = $tables[$id] ?? null;
-            unset($tables[$id]);
-            if ($row === null) {
-                $differences[] = "{$id}: has no row in tests/Unit/Api/Declarations/{$tag}.php";
-
-                continue;
-            }
-            if ($row['table'] !== $tag) {
-                $differences[] = "{$id}: has its row in Declarations/{$row['table']}.php, where its tag's table is {$tag}.php";
-            }
-            foreach (self::facts($declared) as $fact => $value) {
-                $said = array_key_exists($fact, $row) ? $row[$fact] : self::LEFT_OUT[$fact] ?? null;
-                if ($said !== $value) {
-                    $differences[] = "{$id}: {$fact} is ".self::text($value).', where its row says '.self::text($said);
-                }
-            }
-            $differences = [...$differences, ...$this->includeDifferences($id, $row['includable'] ?? [])];
-        }
-        foreach ($tables as $id => $row) {
-            $differences[] = "{$id}: has a row in tests/Unit/Api/Declarations/".$row['table'].'.php and no operation';
-        }
-
-        return $differences;
-    }
-
-    /**
-     * Where a read's includes differ from its row.
-     *
-     * @param  string  $id  The read's operation id.
-     * @param  array<string, array<string, mixed>>  $rows  The row's includes, by name.
-     * @return list<string> One line for each difference.
-     */
-    private function includeDifferences(string $id, array $rows): array
-    {
-        $differences = [];
-        foreach ($this->app->make(RecordIncludes::class)->of($id) as $include) {
-            $name = (string) $include->name()->value;
-            $row = $rows[$name] ?? null;
-            unset($rows[$name]);
-            if ($row === null) {
-                $differences[] = "{$id}: its include {$name} has no row";
-
-                continue;
-            }
-            $scopes = array_map(static fn (TokenScope $scope): string => $scope->value, $include->scopes());
-            sort($scopes);
-            $facts = ['permission' => $include->permission()->value, 'reauthentication' => $include->reauthentication()->value, 'scopes' => $scopes, 'statements' => $include->statements()];
-            if ($include->continuedBy() !== null) {
-                $facts += ['size' => $include->size(), 'continuedBy' => $include->continuedBy()];
-            }
-            foreach ([...$facts, ...array_diff_key($row, $facts)] as $fact => $value) {
-                $said = $row[$fact] ?? null;
-                $is = $facts[$fact] ?? null;
-                if ($said !== $is) {
-                    /** @var array<mixed>|bool|int|string|null $said */
-                    $differences[] = "{$id}: its include {$name} has {$fact} ".self::text($is).', where its row says '.self::text($said);
-                }
-            }
-        }
-        foreach (array_keys($rows) as $name) {
-            $differences[] = "{$id}: its row's include {$name} is no include";
-        }
-
-        return $differences;
-    }
-
-    /**
-     * What an operation declares, as its row writes it.
-     *
-     * @param  OperationDeclaration  $declared  The operation's declarations, read from its route.
-     * @return array{permission: string, rateLimitClass: string, reauthentication: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus: ?int, firstParty: bool, ownTransactions: bool, rateLimitTarget: ?string, idempotencyKeyRequired: bool}
-     */
-    private static function facts(OperationDeclaration $declared): array
-    {
-        $scopes = array_map(static fn (TokenScope $scope): string => $scope->value, $declared->scopes);
-        sort($scopes);
-        $refusals = array_map(static fn (RefusalCode $code): string => $code->value, $declared->refusals);
-        sort($refusals);
-        $classes = array_map(static fn (VisibilityClass $class): string => $class->value, $declared->pathPersonClasses);
-        sort($classes);
-
-        return [
-            'permission' => $declared->permission->value ?? CheckPermission::PUBLIC,
-            'rateLimitClass' => $declared->rateLimitClass->value,
-            'reauthentication' => $declared->reauthentication->value,
-            'scopes' => $scopes,
-            'ownRecords' => $declared->ownRecordsOnly,
-            'namesPerson' => $declared->namesPathPerson,
-            'pathPersonClasses' => $classes,
-            'idempotencyKey' => $declared->takesIdempotencyKey,
-            'refusals' => $refusals,
-            'answerStatus' => $declared->answerStatus,
-            'firstParty' => $declared->firstParty,
-            'ownTransactions' => $declared->keepsOwnTransactions,
-            'rateLimitTarget' => $declared->rateLimitTarget?->text(),
-            'idempotencyKeyRequired' => $declared->requiresIdempotencyKey,
-        ];
-    }
-
-    /**
-     * The table an operation's row belongs in: its controller's folder, which is its tag.
-     *
-     * @param  OperationDeclaration  $declared  The operation's declarations.
-     */
-    private static function tagOf(OperationDeclaration $declared): string
-    {
-        $parts = explode('\\', $declared->controller);
-
-        return $parts[count($parts) - 2] ?? '';
-    }
-
-    /**
-     * Every row of every table, by operation id, each with the table it is in under `table`.
-     *
-     * @return array<string, Row>
-     */
-    private static function tables(): array
-    {
-        $rows = [];
-        $files = glob(__DIR__.'/Declarations/*.php') ?: [];
-        sort($files);
-        foreach ($files as $file) {
-            $table = basename($file, '.php');
-            $operations = constant('Tests\\Unit\\Api\\Declarations\\'.$table.'::OPERATIONS');
-            self::assertIsArray($operations);
-            foreach ($operations as $id => $row) {
-                self::assertIsArray($row);
-                self::assertArrayNotHasKey((string) $id, $rows, "{$id} has a row in two tables.");
-                $rows[(string) $id] = ['table' => $table, ...$row];
-            }
-        }
-
-        /** @var array<string, Row> $rows */
-        return $rows;
-    }
-
-    /**
-     * A value as a difference shows it.
-     *
-     * @param  array<mixed>|bool|int|string|null  $value  A row's value: text, a flag, a status, a list of text, or null for none.
-     */
-    private static function text(array|bool|int|string|null $value): string
-    {
-        return (string) json_encode($value, JSON_UNESCAPED_SLASHES);
     }
 }

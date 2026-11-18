@@ -13,7 +13,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A change from the released contract that would break a client built on it is found, each type with a
- * pair of small contracts, and a change that only adds is not (docs/design.md API-2, D171).
+ * pair of small contracts, and a change that only adds is not (docs/design.md API-2, D171). A protection
+ * of an operation made weaker is found as well, each of its four with a pair of small contracts.
  */
 final class BreakingChangesTest extends TestCase
 {
@@ -433,6 +434,74 @@ final class BreakingChangesTest extends TestCase
         ], $this->find($released, $stricter));
     }
 
+    /**
+     * Each protection made weaker: what is changed, and the line the check fails with.
+     *
+     * @return array<string, array{0: \Closure(array<string, mixed>): array<string, mixed>, 1: list<string>}>
+     */
+    public static function loosenings(): array
+    {
+        return [
+            'a permission no longer asked' => [static function (array $contract): array {
+                $contract['paths']['/api/v1/notes/{noteId}']['get']['x-permission'] = 'public';
+                $contract['paths']['/api/v1/notes/{noteId}']['get']['x-scopes'] = [];
+
+                return $contract;
+            }, ['looser  readNote (GET /api/v1/notes/{noteId})  x-permission  released "members.person.view"  generated "public"']],
+            'a reauthentication lower than it was' => [static function (array $contract): array {
+                $contract['paths']['/api/v1/notes']['post']['x-reauthentication'] = 'none';
+
+                return $contract;
+            }, ['looser  addNote (POST /api/v1/notes)  x-reauthentication  released "recent"  generated "none"']],
+            'a scope that reaches an operation it did not' => [static function (array $contract): array {
+                $contract['paths']['/api/v1/notes']['post']['x-scopes'][] = 'personalToken';
+
+                return $contract;
+            }, ['looser  addNote (POST /api/v1/notes)  x-scopes  released ["everything"]  generated ["everything","personalToken"]']],
+            'a rate limit class changed' => [static function (array $contract): array {
+                $contract['paths']['/api/v1/notes/{noteId}']['get']['x-rateLimitClass'] = 'admin';
+
+                return $contract;
+            }, ['looser  readNote (GET /api/v1/notes/{noteId})  x-rateLimitClass  released "signedInMember"  generated "admin"']],
+        ];
+    }
+
+    /**
+     * @param  \Closure(array<string, mixed>): array<string, mixed>  $change  What is changed in the released contract.
+     * @param  list<string>  $found  The lines the check fails with.
+     */
+    #[DataProvider('loosenings')]
+    public function test_a_protection_made_weaker_fails_the_check_by_the_operation_with_what_it_was_and_is(\Closure $change, array $found): void
+    {
+        $this->assertSame($found, $this->loosened(self::released(), $change(self::released())));
+    }
+
+    public function test_a_permission_changed_to_another_fails_the_check_as_a_stricter_change(): void
+    {
+        $changed = self::released();
+        $changed['paths']['/api/v1/notes/{noteId}']['get']['x-permission'] = 'members.person.list';
+
+        $this->assertSame(['stricter  readNote (GET /api/v1/notes/{noteId})  x-permission  released "members.person.view"  generated "members.person.list"'], $this->find(self::released(), $changed));
+    }
+
+    public function test_a_protection_made_stricter_still_fails_as_a_break_and_is_no_loosening(): void
+    {
+        $stricter = self::released();
+        $stricter['paths']['/api/v1/notes']['post']['x-reauthentication'] = 'each';
+        $stricter['paths']['/api/v1/notes/{noteId}']['get']['x-scopes'] = ['everything'];
+
+        $this->assertSame([
+            'stricter  readNote (GET /api/v1/notes/{noteId})  x-scopes  released ["everything","personalToken"]  generated ["everything"]',
+            'stricter  addNote (POST /api/v1/notes)  x-reauthentication  released "recent"  generated "each"',
+        ], $this->find(self::released(), $stricter));
+        $this->assertSame([], $this->loosened(self::released(), $stricter));
+    }
+
+    public function test_an_unchanged_contract_loosens_nothing(): void
+    {
+        $this->assertSame([], $this->loosened(self::released(), self::released()));
+    }
+
     public function test_a_change_that_only_adds_breaks_nobody(): void
     {
         $grown = self::released();
@@ -508,6 +577,18 @@ final class BreakingChangesTest extends TestCase
     private function find(array $released, array $generated): array
     {
         return array_map(static fn (BreakingChange $change): string => $change->line(), (new BreakingChanges(new CallerView))->find($released, $generated));
+    }
+
+    /**
+     * The protections made weaker, one a line.
+     *
+     * @param  array<string, mixed>  $released  The released contract.
+     * @param  array<string, mixed>  $generated  The generated one.
+     * @return list<string>
+     */
+    private function loosened(array $released, array $generated): array
+    {
+        return array_map(static fn (BreakingChange $change): string => $change->line(), (new BreakingChanges(new CallerView))->loosened($released, $generated));
     }
 
     /**

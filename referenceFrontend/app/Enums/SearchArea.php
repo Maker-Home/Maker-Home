@@ -108,7 +108,6 @@ enum SearchArea: string
             SearchGroup::Courses => ['admin.courses.show', ['courseId' => $id]],
             SearchGroup::Plans => ['admin.plans.show', ['planId' => $id]],
             SearchGroup::Roles => ['admin.roles.show', ['roleId' => $id]],
-            SearchGroup::IntegrationKeys => ['admin.keys.show', ['integrationKeyId' => $id]],
             SearchGroup::Clients => ['admin.clients.show', ['clientId' => $id]],
             SearchGroup::Plugins => ['admin.plugins.show', ['pluginId' => $id]],
             SearchGroup::Invoices, SearchGroup::Payments, SearchGroup::Pages => null,

@@ -64,18 +64,17 @@ final readonly class ResultsGroup
             SearchGroup::People => 8,
             SearchGroup::Events, SearchGroup::Invoices => 5,
             SearchGroup::Courses, SearchGroup::Payments, SearchGroup::Pages, SearchGroup::Plans,
-            SearchGroup::Roles, SearchGroup::IntegrationKeys, SearchGroup::Clients, SearchGroup::Plugins => 3,
+            SearchGroup::Roles, SearchGroup::Clients, SearchGroup::Plugins => 3,
         };
     }
 
     /**
-     * The words of the line that leads to the rest of the group, as "See all people". A heading that begins with an
-     * abbreviation keeps its capitals, as "See all API keys".
+     * The words of the line that leads to the rest of the group, as "See all people".
      */
     public function seeAll(): string
     {
         $heading = SearchGroupWords::heading($this->group);
 
-        return 'See all '.(preg_match('/^\p{Lu}{2}/u', $heading) === 1 ? $heading : mb_strtolower($heading, 'UTF-8'));
+        return 'See all '.mb_strtolower($heading, 'UTF-8');
     }
 }

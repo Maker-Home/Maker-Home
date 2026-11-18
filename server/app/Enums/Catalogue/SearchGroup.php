@@ -38,9 +38,6 @@ enum SearchGroup: string implements CatalogueEntryInPath
     /** Roles, by name. */
     case Roles = 'roles';
 
-    /** Integration keys, by name. */
-    case IntegrationKeys = 'integrationKeys';
-
     /** Registered clients, by name. */
     case Clients = 'clients';
 

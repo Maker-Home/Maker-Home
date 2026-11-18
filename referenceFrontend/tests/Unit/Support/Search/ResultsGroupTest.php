@@ -89,6 +89,5 @@ final class ResultsGroupTest extends TestCase
     public function test_see_all_names_the_group_in_its_own_words(): void
     {
         $this->assertSame('See all people', (new ResultsGroup(SearchGroup::People, [], true))->seeAll());
-        $this->assertSame('See all API keys', (new ResultsGroup(SearchGroup::IntegrationKeys, [], true))->seeAll());
     }
 }

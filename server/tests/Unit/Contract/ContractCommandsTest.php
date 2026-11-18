@@ -10,6 +10,7 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
+use App\Services\Contract\BreakingChanges;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
 use App\Support\Api\OperationDeclarations;
@@ -26,7 +27,8 @@ use Tests\Unit\Contract\Samples\Sketches\ReadOmittedSketch;
 /**
  * `mh api generate` takes no option, writes the contract from the code and the client from the contract,
  * the same bytes each time, and writes nothing unless both were built and every file could be written; `mh api release` refuses without
- * its confirmation and a contract that is not committed, and otherwise releases the committed bytes.
+ * its confirmation and a contract that is not committed, and otherwise releases the committed bytes, which is how a
+ * protection made weaker is accepted.
  * Every command runs against a folder of its own that stands for the repository, with the samples as the
  * routes.
  */
@@ -210,6 +212,28 @@ final class ContractCommandsTest extends TestCase
         $this->assertStringContainsString('would break a client of the one released before, and was not released', $printed);
         $this->assertStringContainsString('removed  listSketches (GET /api/v1/retiredSketches)  operation', $printed);
         $this->assertSame(ContractFiles::encode($released), file_get_contents($this->files->releasedPath()));
+    }
+
+    public function test_release_accepts_a_protection_made_weaker_and_the_check_then_finds_none(): void
+    {
+        $this->files = new ContractFiles(dirname($this->files->contractPath(), 2), released: true);
+        $this->app->instance(ContractFiles::class, $this->files);
+        $this->runCommand('mh:api:generate');
+        $released = ContractFiles::decode($this->generated());
+        $paths = $released['paths'];
+        $this->assertIsArray($paths);
+        $paths['/api/v1/sketches']['get']['x-reauthentication'] = 'recent';
+        $released['paths'] = $paths;
+        file_put_contents($this->files->releasedPath(), ContractFiles::encode($released));
+        $check = $this->app->make(BreakingChanges::class);
+        $this->assertCount(1, $check->loosened($released, ContractFiles::decode($this->generated())), 'The check fails the loosening before the release.');
+
+        [$exitCode, $printed] = $this->runCommand('mh:api:release', ['--confirm' => true]);
+
+        $this->assertSame(0, $exitCode, $printed);
+        $this->assertStringContainsString('looser  listSketches (GET /api/v1/sketches)  x-reauthentication  released "recent"  generated "none"', $printed);
+        $this->assertSame($this->generated(), file_get_contents($this->files->releasedPath()));
+        $this->assertSame([], $check->loosened(ContractFiles::read($this->files->releasedPath()), ContractFiles::decode($this->generated())));
     }
 
     public function test_release_refuses_once_a_release_is_recorded_and_its_file_is_missing(): void

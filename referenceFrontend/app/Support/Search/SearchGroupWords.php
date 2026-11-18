@@ -33,7 +33,6 @@ final class SearchGroupWords
             SearchGroup::Pages => 'Pages',
             SearchGroup::Plans => 'Plans',
             SearchGroup::Roles => 'Roles',
-            SearchGroup::IntegrationKeys => 'API keys',
             SearchGroup::Clients => 'Apps',
             SearchGroup::Plugins => 'Plugins',
         };
@@ -51,7 +50,6 @@ final class SearchGroupWords
             SearchGroup::Courses, SearchGroup::Pages, SearchGroup::Plans, SearchGroup::Roles => 'Deleted',
             SearchGroup::Invoices => 'Voided',
             SearchGroup::Payments => 'Refunded',
-            SearchGroup::IntegrationKeys => 'Revoked',
             SearchGroup::Clients => 'Removed',
             SearchGroup::Plugins => 'Off',
         };

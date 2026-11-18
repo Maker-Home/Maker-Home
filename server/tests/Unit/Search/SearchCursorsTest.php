@@ -43,8 +43,8 @@ final class SearchCursorsTest extends TestCase
     {
         $resolver = new SearchGroupPathResolver;
 
-        $this->assertSame(SearchGroup::IntegrationKeys, $resolver->resolve('integrationKeys', []));
-        $this->assertNull($resolver->resolve('IntegrationKeys', []));
+        $this->assertSame(SearchGroup::Clients, $resolver->resolve('clients', []));
+        $this->assertNull($resolver->resolve('Clients', []));
         $this->assertNull($resolver->resolve('nothing', []));
     }
 }

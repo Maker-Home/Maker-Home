@@ -47,6 +47,9 @@ use App\Support\Contract\BreakingChange;
  * goes on from it changes, its permission changes, a scope is taken from it, its reauthentication is made stricter
  * or its size smaller; one added, a size grown, a scope added or what it costs changed does not. The
  * pattern of the query field `include` is not compared, since every include added changes it.
+ *
+ * The check also fails an operation whose protection is made weaker, which breaks no client
+ * ({@see self::loosened()}).
  */
 final readonly class BreakingChanges
 {
@@ -85,6 +88,51 @@ final readonly class BreakingChanges
 
         return [...$changes, ...$this->webhooks($released, $generated), ...$this->catalogues($released, $generated), ...$this->catalogueFacts($released, $generated),
             ...$this->schemaNames($released, $generated), ...$this->signInPages($released, $generated), ...$this->securitySchemes($released, $generated)];
+    }
+
+    /**
+     * Every protection of an operation made weaker since the released contract: a permission no longer
+     * asked, a reauthentication lower than it was, a scope that reaches an operation it did not, and a
+     * rate limit class changed. None breaks a client, and each fails the check all the same, so that a
+     * protection is never loosened unseen. A loosening that is meant is accepted by releasing the contract
+     * that makes it (`mh api release`). A permission changed to another is a stricter change, which
+     * {@see self::find()} reports, and an operation removed or renamed is reported there too.
+     *
+     * @param  array<string, mixed>  $released  The released contract.
+     * @param  array<string, mixed>  $generated  The contract the code generates.
+     * @return list<BreakingChange>
+     */
+    public function loosened(array $released, array $generated): array
+    {
+        $now = $this->view->operations($generated);
+        $changes = [];
+        foreach ($this->view->operations($released) as $key => $was) {
+            $is = $now[$key] ?? null;
+            if ($is === null || $is['operationId'] !== $was['operationId']) {
+                continue;
+            }
+            $label = CallerView::label($key, $was);
+            $wasPublic = $was['x-permission'] === CheckPermission::PUBLIC;
+            $public = $is['x-permission'] === CheckPermission::PUBLIC;
+            if ($public && ! $wasPublic) {
+                $changes[] = $this->change(BreakingType::Looser, $label, 'x-permission', $was['x-permission'], $is['x-permission']);
+            }
+            $scopes = is_array($was['x-scopes']) ? $was['x-scopes'] : [];
+            $reaching = is_array($is['x-scopes']) ? $is['x-scopes'] : [];
+            if (! $public && ! $wasPublic && array_diff($reaching, $scopes) !== []) {
+                $changes[] = $this->change(BreakingType::Looser, $label, 'x-scopes', $scopes, $reaching);
+            }
+            $reauthentication = self::reauthenticationRank($is['x-reauthentication']);
+            $wasReauthentication = self::reauthenticationRank($was['x-reauthentication']);
+            if ($reauthentication !== null && $wasReauthentication !== null && $reauthentication < $wasReauthentication) {
+                $changes[] = $this->change(BreakingType::Looser, $label, 'x-reauthentication', $was['x-reauthentication'], $is['x-reauthentication']);
+            }
+            if ($is['x-rateLimitClass'] !== $was['x-rateLimitClass']) {
+                $changes[] = $this->change(BreakingType::Looser, $label, 'x-rateLimitClass', $was['x-rateLimitClass'], $is['x-rateLimitClass']);
+            }
+        }
+
+        return $changes;
     }
 
     /**

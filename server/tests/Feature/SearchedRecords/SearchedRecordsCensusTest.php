@@ -17,7 +17,6 @@ use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Pages\Page;
 use App\Models\People\Person;
-use App\Services\IntegrationKeys\IntegrationKeySearchSource;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Integrations\PluginSearchSource;
 use App\Services\Ledger\InvoiceSearchSource;
@@ -58,7 +57,6 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
         'pages' => [PageSearchSource::class, ['title', 'body', 'retired', 'audience']],
         'plans' => [PlanSearchSource::class, ['name']],
         'roles' => [RoleSearchSource::class, ['name']],
-        'integrationKeys' => [IntegrationKeySearchSource::class, ['name']],
         'clients' => [ClientSearchSource::class, ['name']],
         'plugins' => [PluginSearchSource::class, ['name', 'does']],
     ];
@@ -99,7 +97,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Census role '.$this->ids->next()->value, new AreaLevels($levels), []));
         $ids = [
             'invoices' => $invoice->public_id, 'payments' => $payment->public_id, 'pages' => $page->public_id, 'plans' => $this->fixture->plan()->public_id,
-            'roles' => $role->public_id, 'integrationKeys' => $key->key->public_id, 'clients' => $client->client->public_id, 'plugins' => $this->plugin->id->value,
+            'roles' => $role->public_id, 'clients' => $client->client->public_id, 'plugins' => $this->plugin->id->value,
         ];
         $secrets = [$reason, $note, $key->text->text(), $key->text->secret, $key->key->secret_hash, $key->key->short_code, $client->secret, $client->client->secret];
 
@@ -116,7 +114,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
 
     public function test_a_page_of_lines_is_read_in_the_same_statements_however_many_lines_it_holds(): void
     {
-        [$self] = $this->signedIn([Permission::MoneyInvoiceList, Permission::MoneyPaymentList, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MessagesPageViewAll, Permission::MembersPlanView, Permission::SystemRoleView, Permission::SystemIntegrationKeyView, Permission::SystemClientView, Permission::SystemPluginView]);
+        [$self] = $this->signedIn([Permission::MoneyInvoiceList, Permission::MoneyPaymentList, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MessagesPageViewAll, Permission::MembersPlanView, Permission::SystemRoleView, Permission::SystemClientView, Permission::SystemPluginView]);
         [$moneyOnly] = $this->signedIn([Permission::MoneyInvoiceList, Permission::MoneyPaymentList, Permission::MoneyAccountView]);
         [$member] = $this->signedIn();
         $made = [];
@@ -129,7 +127,6 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
             $this->assertInstanceOf(Page::class, $page);
             $made['pages'][] = $page->public_id;
             $made['plans'][] = $this->fixture->plan()->public_id;
-            $made['integrationKeys'][] = $this->app->make(IntegrationKeyService::class)->make('Cost key '.$index, [Permission::MembersPlanView], null, null, $self->publicId())->key->public_id;
             $made['clients'][] = $this->app->make(ClientService::class)->register('Cost client '.$index, ['https://cost.example.org/back'])->client->public_id;
             $levels = [];
             foreach (Area::cases() as $area) {

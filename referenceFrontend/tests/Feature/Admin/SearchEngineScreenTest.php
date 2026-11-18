@@ -19,14 +19,14 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSearchView, PermissionKey::SystemSearchManage);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/searchState', 200, self::state(true, true, false, [['group' => 'people', 'records' => 1204, 'documents' => 1203], ['group' => 'integrationKeys', 'records' => 3, 'documents' => 3]]));
+        $this->answer('GET', '/api/v1/searchState', 200, self::state(true, true, false, [['group' => 'people', 'records' => 1204, 'documents' => 1203], ['group' => 'clients', 'records' => 3, 'documents' => 3]]));
 
         $response = $this->get('/admin/searchEngine')->assertOk();
 
         $response->assertSee('Working. The search engine answers.')->assertDontSee('data-testid="rebuilding"', false);
         $response->assertSeeInOrder(['>Type</th>', '>Records</th>', '>In the search index</th>'], false);
-        $response->assertSeeInOrder(['>People</td>', '>1,204</td>', '>1,203</td>', '>API keys</td>', '>3</td>'], false);
-        $response->assertSee('data-testid="rebuildAll"', false)->assertSee('name="group" value="people"', false)->assertSee('name="group" value="integrationKeys"', false);
+        $response->assertSeeInOrder(['>People</td>', '>1,204</td>', '>1,203</td>', '>Apps</td>', '>3</td>'], false);
+        $response->assertSee('data-testid="rebuildAll"', false)->assertSee('name="group" value="people"', false)->assertSee('name="group" value="clients"', false);
         $response->assertSee('Rebuild the search index of people?');
         self::assertNothingInline($response);
     }

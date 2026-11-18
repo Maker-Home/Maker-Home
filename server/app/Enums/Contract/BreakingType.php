@@ -6,7 +6,9 @@ namespace App\Enums\Contract;
 
 /**
  * The types of change that break a client built on the released contract (docs/design.md API-2, D171).
- * Adding an operation, an optional input, an answer field or a value of a list passes.
+ * Adding an operation, an optional input, an answer field or a value of a list passes. One more type,
+ * {@see self::Looser}, breaks no client: it is a protection made weaker, which the check fails too, until
+ * a release of the contract accepts it.
  */
 enum BreakingType: string
 {
@@ -36,4 +38,7 @@ enum BreakingType: string
 
     /** An input's default is another, or is gone, or is given where there was none: a caller who leaves the input out is answered otherwise. */
     case DefaultChanged = 'defaultChanged';
+
+    /** An operation's permission, scopes, reauthentication or rate limit class protects it less than it did. */
+    case Looser = 'looser';
 }

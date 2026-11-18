@@ -10,16 +10,13 @@ use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Queues\QueueReader;
-use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\QueueKey;
-use App\Enums\Catalogue\SearchGroup;
 use App\Jobs\IntegrationKeys\AnnounceQuietKeys;
 use App\Jobs\IntegrationKeys\PurgeKeyAddresses;
 use App\Jobs\IntegrationKeys\RaiseUnusualKeyVolumes;
 use App\Jobs\IntegrationKeys\SendKeySummaries;
 use App\Services\Audit\AuditReader;
 use App\Services\IntegrationKeys\IntegrationKeyPathResolver;
-use App\Services\IntegrationKeys\IntegrationKeySearchSource;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
 use App\Services\IntegrationKeys\KeyGrantRules;
@@ -39,7 +36,6 @@ use App\Support\Notifications\RecordNames;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
-use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
@@ -86,8 +82,6 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->make(SearchSources::class)->add(SearchGroup::IntegrationKeys, fn (): SearchSource => $this->app->make(IntegrationKeySearchSource::class));
-
         // A notice to the board names a key by what its admin called it, with its id beside it, and a key
         // that signs people in by the client it serves as well (D127).
         $this->app->make(RecordNames::class)->add('integrationKeyId', fn (string $id): ?string => $this->app->make(IntegrationKeyService::class)->shownName($id));

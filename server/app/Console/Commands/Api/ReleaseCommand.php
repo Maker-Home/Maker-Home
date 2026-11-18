@@ -21,7 +21,9 @@ use Illuminate\Routing\Router;
  * `api/openapi.json` must be what the code generates. It is held to the check like any other change: a
  * contract that would break a client of the contract released before is refused, and so is any release
  * once {@see ContractFiles::RELEASED} records one and the released file is missing. The first release
- * says to set that constant, in the commit that adds the file.
+ * says to set that constant, in the commit that adds the file. A protection of an operation made weaker
+ * than the contract released before fails the check until a release accepts it: this command is that
+ * one way, and it lists each one it accepts.
  *
  *     mh api release --confirm
  */
@@ -59,8 +61,10 @@ final class ReleaseCommand extends Command
 
             return self::FAILURE;
         }
+        $loosened = [];
         if (is_file($files->releasedPath())) {
-            $changes = $breaking->find(ContractFiles::read($files->releasedPath()), ContractFiles::decode($contract));
+            $released = ContractFiles::read($files->releasedPath());
+            $changes = $breaking->find($released, ContractFiles::decode($contract));
             if ($changes !== []) {
                 $this->error('The contract would break a client of the one released before, and was not released. A breaking change is made only as a new version of the API:');
                 foreach ($changes as $change) {
@@ -69,6 +73,7 @@ final class ReleaseCommand extends Command
 
                 return self::FAILURE;
             }
+            $loosened = $breaking->loosened($released, ContractFiles::decode($contract));
         } elseif ($files->released()) {
             $this->error('ContractFiles::RELEASED records a release, and api/openapi.released.json is missing: restore it from the repository before releasing.');
 
@@ -80,6 +85,12 @@ final class ReleaseCommand extends Command
             return self::FAILURE;
         }
         $this->info('Released the contract as api/openapi.released.json.');
+        if ($loosened !== []) {
+            $this->line('It accepts these protections made weaker than the contract released before:');
+            foreach ($loosened as $change) {
+                $this->line('  '.$change->line());
+            }
+        }
         if (! $files->released()) {
             $this->line('This is the first release: set ContractFiles::RELEASED to true in the commit that adds the file.');
         }

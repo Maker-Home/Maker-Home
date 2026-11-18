@@ -35,7 +35,7 @@ abstract class SearchedRecordsTestCase extends SearchTestCase
     /** The groups whose real sources these tests search. */
     protected const array GROUPS = [
         SearchGroup::Invoices, SearchGroup::Payments, SearchGroup::Pages, SearchGroup::Plans,
-        SearchGroup::Roles, SearchGroup::IntegrationKeys, SearchGroup::Clients, SearchGroup::Plugins,
+        SearchGroup::Roles, SearchGroup::Clients, SearchGroup::Plugins,
     ];
 
     /** The registry as the service providers filled it. */
