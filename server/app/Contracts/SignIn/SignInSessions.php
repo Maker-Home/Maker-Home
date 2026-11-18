@@ -151,8 +151,8 @@ interface SignInSessions
     public function endEverySessionOf(Person $person, SignInSessionEnd $reason, ?\DateTimeInterface $madeBy = null): int;
 
     /**
-     * Revoke every token, renewal value and one-time code there is (SEC-29, D177): the first step of the
-     * command that signs everyone out.
+     * Revoke every token, renewal value and one-time code there is (SEC-29, D177): the step of the command
+     * that signs everyone out that follows ending the sessions.
      *
      * @return int How many were revoked.
      */

@@ -8,8 +8,10 @@ use App\Contracts\NamedLock;
 use App\Contracts\OperatorFacts;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\SignIn\SignInFactor;
+use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignInPages\LinkType;
 use App\Models\Badges\BadgeEnrollment;
+use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Services\Audit\AuditChainWriter;
@@ -17,6 +19,7 @@ use App\Services\Badges\BadgeEnrollments;
 use App\Services\SignIn\SignInSessionService;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\Database\BulkEnd;
+use App\Support\Database\BulkEndResult;
 use App\Support\Database\PostgresNamedLock;
 use App\Support\PublicIdGenerator;
 use App\Support\SignInPages\IssuedLink;
@@ -152,7 +155,7 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
         $this->assertNotNull((new SignInSession)->newQuery()->whereKey($laterSession->id)->value('ended_at'), 'A session after the refused one is ended.');
         $this->assertNotNull((new BadgeEnrollment)->newQuery()->whereKey($laterPhone->id)->value('revoked_at'), 'A phone after the refused one is revoked.');
         $logged = $this->loggedRows('A row could not be ended');
-        $this->assertSame([['sign_in_links', $refusedLink->id], ['sign_in_sessions', $refusedSession->id], ['badge_enrollments', $refusedPhone->id]], $logged, 'Each is logged once: a refused row is not tried again in the same run.');
+        $this->assertSame([['sign_in_sessions', $refusedSession->id], ['sign_in_links', $refusedLink->id], ['badge_enrollments', $refusedPhone->id]], $logged, 'Each is logged once, the sessions first: a refused row is not tried again in the same run.');
         $this->assertStringNotContainsString('refused@example.org', (string) json_encode($this->log->entries()), 'The log holds no value of the refused row.');
 
         $refusing->on = false;
@@ -336,6 +339,245 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
         $this->assertSame(0, $nothing, $nothingOutput);
         $runs = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'Signing everyone out ran'));
         $this->assertSame([2, 1], array_map(static fn (array $entry): mixed => $entry['context']['passes'], $runs), 'A pass that ends something is followed by one that finds nothing; with nothing to end, one pass.');
+    }
+
+    public function test_a_part_that_throws_stops_none_of_the_others_and_is_named_as_not_finished(): void
+    {
+        $link = $this->app->make(SignInLinks::class)->issue($this->people->withSignIn(), LinkType::SignIn)->link;
+        $signedIn = $this->callers->signedIn();
+        $phone = $this->enroll();
+        $this->app->instance(SignInSessions::class, $this->tokensThrow($this->app->make(SignInSessions::class)));
+
+        [$exitCode, $output] = $this->signEveryoneOut();
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString('oauth_access_tokens (not finished)', $output);
+        $this->assertNotNull((new SignInSession)->newQuery()->whereKey($signedIn['session']->id)->value('ended_at'), 'The sessions are still ended.');
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(401);
+        $this->assertNotNull((new SignInLink)->newQuery()->whereKey($link->id)->value('used_at'), 'The links are still used up.');
+        $this->assertNotNull((new BadgeEnrollment)->newQuery()->whereKey($phone->id)->value('revoked_at'), 'The phones are still revoked.');
+    }
+
+    public function test_the_passes_stop_at_the_most_and_name_the_part_still_finding_rows(): void
+    {
+        $this->memoryLog();
+        $this->app->make(SignInLinks::class)->issue($this->people->withSignIn(), LinkType::SignIn);
+        // Each link used up makes a new one, as though someone asked for a link in every pass.
+        $this->app->make('events')->listen('eloquent.saved: '.SignInLink::class, function (SignInLink $link): void {
+            if ($link->used_at !== null && $link->wasChanged('used_at')) {
+                $this->app->make(SignInLinks::class)->issue($this->people->withSignIn(), LinkType::SignIn);
+            }
+        });
+
+        [$exitCode, $output] = $this->signEveryoneOut();
+
+        $this->assertSame(1, $exitCode, $output);
+        $this->assertStringContainsString('The command stopped after 5 passes', $output);
+        $this->assertStringContainsString('5 unused links stopped working', $output, 'What each part ended in all.');
+        $this->assertStringEndsWith('sign_in_links (still finding new rows)', trim($output));
+        $runs = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'Signing everyone out ran'));
+        $this->assertSame(5, $runs[0]['context']['passes']);
+    }
+
+    /**
+     * The real sessions, but revoking every token throws.
+     *
+     * @param  SignInSessions  $real  The real sessions.
+     */
+    private function tokensThrow(SignInSessions $real): SignInSessions
+    {
+        return new readonly class($real) implements SignInSessions
+        {
+            /**
+             * @param  SignInSessions  $real  The real sessions.
+             */
+            public function __construct(private SignInSessions $real) {}
+
+            /**
+             * The real answer.
+             *
+             * @param  Person  $person  The person.
+             * @param  SignInFactor  $factor  The factor.
+             * @param  string  $device  The device.
+             * @param  string  $address  The address.
+             */
+            #[\Override]
+            public function start(Person $person, SignInFactor $factor, string $device, string $address): SignInSession
+            {
+                return $this->real->start($person, $factor, $device, $address);
+            }
+
+            /**
+             * The real answer.
+             *
+             * @param  SignInSession  $session  The session.
+             * @param  SignInFactor  $factor  The factor.
+             */
+            #[\Override]
+            public function prove(SignInSession $session, SignInFactor $factor): SignInSession
+            {
+                return $this->real->prove($session, $factor);
+            }
+
+            /**
+             * The real answer.
+             *
+             * @param  string  $publicId  The id.
+             */
+            #[\Override]
+            public function live(string $publicId): ?SignInSession
+            {
+                return $this->real->live($publicId);
+            }
+
+            /**
+             * The real answer.
+             *
+             * @param  string  $publicId  The id.
+             */
+            #[\Override]
+            public function find(string $publicId): ?SignInSession
+            {
+                return $this->real->find($publicId);
+            }
+
+            /**
+             * The real answer.
+             *
+             * @param  int  $rowKey  The row key.
+             */
+            #[\Override]
+            public function findByRowKey(int $rowKey): ?SignInSession
+            {
+                return $this->real->findByRowKey($rowKey);
+            }
+
+            /**
+             * The real answer.
+             *
+             * @param  list<int>  $personKeys  The people's row keys.
+             * @return list<int>
+             */
+            #[\Override]
+            public function everSignedIn(array $personKeys): array
+            {
+                return $this->real->everSignedIn($personKeys);
+            }
+
+            /**
+             * The real answer.
+             *
+             * @param  SignInSession  $session  The session.
+             */
+            #[\Override]
+            public function isLive(SignInSession $session): bool
+            {
+                return $this->real->isLive($session);
+            }
+
+            /**
+             * The real answer.
+             *
+             * @param  SignInSession  $session  The session.
+             */
+            #[\Override]
+            public function touch(SignInSession $session): void
+            {
+                $this->real->touch($session);
+            }
+
+            /**
+             * The real answer.
+             *
+             * @param  SignInSession  $session  The session.
+             */
+            #[\Override]
+            public function lastUsedAt(SignInSession $session): CarbonImmutable
+            {
+                return $this->real->lastUsedAt($session);
+            }
+
+            /**
+             * The real answer.
+             *
+             * @param  SignInSession  $session  The session.
+             */
+            #[\Override]
+            public function rolePowersUntil(SignInSession $session): ?CarbonImmutable
+            {
+                return $this->real->rolePowersUntil($session);
+            }
+
+            /**
+             * The real answer.
+             *
+             * @param  Person  $person  The person.
+             */
+            #[\Override]
+            public function lapseRolePowersOf(Person $person): int
+            {
+                return $this->real->lapseRolePowersOf($person);
+            }
+
+            /**
+             * The real answer.
+             *
+             * @param  SignInSession  $session  The session.
+             * @param  SignInSessionEnd  $reason  Why.
+             */
+            #[\Override]
+            public function end(SignInSession $session, SignInSessionEnd $reason): void
+            {
+                $this->real->end($session, $reason);
+            }
+
+            /**
+             * The real answer.
+             *
+             * @param  Person  $person  The person.
+             * @param  SignInSessionEnd  $reason  Why.
+             * @param  ?SignInSession  $except  A session to keep.
+             * @param  ?\DateTimeInterface  $madeBy  The latest moment.
+             */
+            #[\Override]
+            public function endBrowserSessionsOf(Person $person, SignInSessionEnd $reason, ?SignInSession $except = null, ?\DateTimeInterface $madeBy = null): int
+            {
+                return $this->real->endBrowserSessionsOf($person, $reason, $except, $madeBy);
+            }
+
+            /**
+             * The real answer.
+             *
+             * @param  Person  $person  The person.
+             * @param  SignInSessionEnd  $reason  Why.
+             * @param  ?\DateTimeInterface  $madeBy  The latest moment.
+             */
+            #[\Override]
+            public function endEverySessionOf(Person $person, SignInSessionEnd $reason, ?\DateTimeInterface $madeBy = null): int
+            {
+                return $this->real->endEverySessionOf($person, $reason, $madeBy);
+            }
+
+            /**
+             * Throws, as a part that fails does.
+             */
+            #[\Override]
+            public function revokeEveryToken(): int
+            {
+                throw new \RuntimeException('The tokens could not be revoked.');
+            }
+
+            /**
+             * The real answer.
+             *
+             * @param  list<array{table: string, id: int}>  $skip  The rows refused earlier in the run.
+             */
+            #[\Override]
+            public function endEveryone(array $skip = []): BulkEndResult
+            {
+                return $this->real->endEveryone($skip);
+            }
+        };
     }
 
     /**

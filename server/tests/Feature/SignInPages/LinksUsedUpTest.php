@@ -96,7 +96,7 @@ final class LinksUsedUpTest extends SignInPagesTestCase
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', $link)));
     }
 
-    public function test_signing_everyone_out_uses_up_the_links_before_it_ends_the_sessions(): void
+    public function test_signing_everyone_out_ends_the_sessions_before_it_uses_up_the_links(): void
     {
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $person = $this->people->withSignIn();
@@ -118,8 +118,8 @@ final class LinksUsedUpTest extends SignInPagesTestCase
         $this->assertSame(0, $exitCode, $output);
         $this->assertContains('link', $written);
         $this->assertContains('session', $written);
-        $this->assertLessThan(array_search('session', $written, true), array_search('link', $written, true));
-        $this->assertNotContains('link', array_slice($written, (int) array_search('session', $written, true)), 'No link is used up after the first session ends, so a link pressed in between finds itself used.');
+        $this->assertLessThan(array_search('link', $written, true), array_search('session', $written, true), 'The sessions are ended first, so the people signed in now are signed out at once.');
+        $this->assertSame(0, (new SignInSession)->newQuery()->whereNull('ended_at')->count(), 'No session is left live.');
     }
 
     /**
