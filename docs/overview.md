@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 166 of 317. Partly built: 91. Not started: 60.
+In the whole section, built: 165 of 317. Partly built: 94. Not started: 58.
 
 ### Members and plans
 Built: 15 of 29.
@@ -266,14 +266,14 @@ Built: 2 of 7.
 |---|---|---|---|---|
 | Ask for a class; suggest a new one | Launch | Asked | EVT-17 | ✓ |
 | Requesters told first when it is scheduled | Launch | Asked | EVT-17 | ✓ |
-| Needs-a-teacher board; instructors told | Launch | Asked | EVT-18 | |
-| Offer to teach from the portal or from Slack | Launch | Asked | EVT-18, SLK-8 | |
+| Needs-a-teacher board; instructors told | Launch | Asked | EVT-18 | Part: built on the server: what needs a teacher, the instructors told once, the events role warned, and the queue; the board is not built |
+| Offer to teach from the portal or from Slack | Launch | Asked | EVT-18, SLK-8 | Part: built on the server: offering, accepting and declining; no page offers it yet, and not from Slack |
 | Demand board: requests, expiring certifications, waitlists | Launch | Useful | EVT-20 | Part: each course's demand in numbers on the server, with the class demand queue; the admin's demand page is not built |
 | Courses that regularly start with people still waiting are flagged as not meeting demand | Launch | Asked | REP-10 | Part: the flag on a course, the queue's item and the report of demand by course on the server; no page shows them |
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
-Built: 16 of 22.
+Built: 15 of 22.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -287,7 +287,7 @@ Built: 16 of 22.
 | Membership, services, payments, receipts | Launch | WA | POR-6 | ✓ |
 | Events, registrations, class requests | Launch | WA | POR-8 | Part: the calendar and registrations; no class requests |
 | Profile, agreements, notification choices. A profile photo is chosen from a file or taken with the device's camera, a phone's or a webcam. A person opens and reads each agreement they signed, from their profile: the text of the version they signed, and when | Launch | Asked | POR-9, MEM-13 | ✓ |
-| Two photos of a person: one the hackerspace takes at orientation, which the person cannot delete and which admins and the person's instructors see, and one the person gives and may remove, which members see | Launch | Asked | MEM-13 | ✓ |
+| Two photos of a person: one the hackerspace takes at orientation, which the person cannot delete and which admins and the person's instructors see, and one the person gives and may remove, which members see | Launch | Asked | MEM-13 | Part: both photos are built; an admin does not yet take the orientation photo with the camera from the person's page, by the part the profile's photo uses |
 | The roster shows each person's photo to the instructor, and a class's page shows its instructors' photos to a person signing up | Launch | Asked | POR-12, EVT-11 | ✓ |
 | An instructor schedules a class of a course they teach, from the member's side of the site | Launch | Asked | EVT-11, POR-12 | ✓ |
 | An instructor moves or cancels a class they teach themselves while nobody is signed up for it. Once somebody is, they ask, and an events admin approves or declines the request | Launch | Asked | EVT-11, QUE-3 | ✓ |
