@@ -67,7 +67,7 @@ final class ContractAnswers
         return [
             'personId' => $personId, 'personName' => $name, 'signInAddress' => $signInAddress, 'permissionsHeld' => $permissionsHeld, 'clientId' => self::id('frontendClient'), 'personalTokenId' => null, 'scope' => 'everything',
             'issuedAt' => self::MOMENT, 'expiresAt' => '2030-01-15T09:45:00Z', 'signInSessionId' => $signInSessionId,
-            'factors' => [['factor' => 'password', 'provenAt' => self::MOMENT]], 'rolePowersLive' => true, 'rolePowersUntil' => '2030-01-15T21:30:00Z', 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false,
+            'factors' => [['factor' => 'password', 'provenAt' => self::MOMENT]], 'rolePowersLive' => true, 'rolePowersUntil' => '2030-01-15T21:30:00Z', 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false,
         ];
     }
 
@@ -78,7 +78,7 @@ final class ContractAnswers
      */
     public static function organization(string $timeZone = 'UTC'): array
     {
-        return ['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone'];
+        return ['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone'];
     }
 
     /**

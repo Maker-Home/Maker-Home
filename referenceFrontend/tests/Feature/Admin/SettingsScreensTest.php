@@ -108,6 +108,17 @@ final class SettingsScreensTest extends SystemScreenTestCase
             ->assertDontSee('<b>every</b>', false);
     }
 
+    public function test_the_text_about_teaching_reads_in_its_own_words_with_its_line_in_a_field_of_several_lines(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/organizationAboutTeaching', 200, self::setting('organizationAboutTeaching', "Members teach the classes.\nPick a course below."));
+
+        $this->get('/admin/settings/organizationAboutTeaching')->assertOk()
+            ->assertSeeTextInOrder(['About teaching', 'Shown at the top of the Teaching page.', 'New value'])
+            ->assertSee(">Members teach the classes.\nPick a course below.</textarea>", false);
+    }
+
     public function test_the_postal_address_is_written_in_a_field_of_several_lines(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingView);

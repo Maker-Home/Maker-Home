@@ -43,7 +43,7 @@ abstract class AdminTestCase extends TestCase
     {
         parent::setUp();
         $this->api = new ScriptedApi;
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
         foreach ([self::ME, self::OTHER, self::THIRD] as $personId) {
             $this->api->always('GET', '/api/v1/people/'.$personId.'/orientationPhoto', 404, self::refusal('notFound', 'There is no such photo.'));
         }
@@ -76,9 +76,9 @@ abstract class AdminTestCase extends TestCase
             'rolePowersUntil' => null,
             'teaching' => false,
             'schedulesClasses' => false,
-            'onFamilyAccount' => false,
+            'onFamilyAccount' => false, 'member' => false,
         ]);
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
     }
 
     /**

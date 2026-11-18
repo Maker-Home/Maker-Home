@@ -19,6 +19,7 @@ final class SettingWords
         'eventEarlyCheckInMinutes' => 'Minutes before a class that check-in opens',
         'eventEarlyCheckInRefused' => 'Refuse check-ins before then',
         'eventInstructorDaysAfterEnd' => 'Days after a class that its instructors can take attendance',
+        'organizationAboutTeaching' => 'About teaching',
         'organizationReasonsToJoin' => 'Reasons to join',
     ];
 
@@ -28,11 +29,13 @@ final class SettingWords
         'eventEarlyCheckInMinutes' => 'A check-in or Start class earlier than this asks the instructor to confirm.',
         'eventEarlyCheckInRefused' => 'Turn this on to refuse an early check-in or Start class instead of asking to confirm.',
         'eventInstructorDaysAfterEnd' => 'After this, an admin submits the attendance.',
+        'organizationAboutTeaching' => 'Shown at the top of the Teaching page.',
         'organizationReasonsToJoin' => 'Shown to a person who is not signed in and opens something for members.',
     ];
 
     /** @var list<string> The text settings of several lines, by key. */
     private const array SEVERAL_LINES = [
+        'organizationAboutTeaching',
         'organizationPostalAddress',
         'organizationReasonsToJoin',
     ];

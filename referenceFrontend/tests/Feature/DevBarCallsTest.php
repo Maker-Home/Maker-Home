@@ -200,7 +200,7 @@ final class DevBarCallsTest extends TestCase
         $api = (new ScriptedApi)
             ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null])
-            ->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
+            ->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
         $this->app->instance(ApiTransport::class, $api);
         Route::middleware('web')->post('/aFormThatRedirects', function (): RedirectResponse {
             $this->app->make(ApiClient::class)->readOrganization();

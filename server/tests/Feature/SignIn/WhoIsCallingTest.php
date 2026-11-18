@@ -26,8 +26,8 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 /**
  * readCurrentToken as the one read of who is calling (docs/design.md R580, API-25, PRM-11): the person's
  * name, sign-in address and the permission keys they hold apart from any record, beside what the token
- * already said; for a personal token the person and no key; a key alone and a link's token refused as
- * before; nobody named but the caller; and a cost that does not grow with the person's roles.
+ * already said; whether the person is a member, in good standing or in grace; for a personal token the
+ * person and no key; a key alone and a link's token refused as before; nobody named but the caller; and a cost that does not grow with the person's roles.
  */
 final class WhoIsCallingTest extends IntegrationKeysTestCase
 {
@@ -49,6 +49,28 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
             ->assertJsonPath('permissionsHeld', [Permission::MembersDirectorySearch->value, Permission::AccessToolView->value]);
         $this->assertNotNull($read->json('signInAddress'));
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
+    }
+
+    public function test_a_person_in_good_standing_or_in_grace_is_a_member_and_one_lapsed_or_with_no_membership_is_not(): void
+    {
+        $fixture = $this->app->make(MembershipFixture::class);
+        $good = $fixture->inGoodStanding();
+        $grace = $fixture->inGrace();
+        $lapsed = $fixture->lapsed();
+
+        foreach ([[$good, true], [$grace, true], [$lapsed, false]] as [$membership, $member]) {
+            $holder = (new Person)->newQuery()->whereKey($membership->person_id)->sole();
+            $this->callOperation('GET', self::PATH, headers: $this->callers->signedIn($holder)['headers'])->assertStatus(200)->assertJsonPath('member', $member);
+        }
+        $this->callOperation('GET', self::PATH, headers: $this->callers->signedIn()['headers'])->assertStatus(200)->assertJsonPath('member', false);
+    }
+
+    public function test_a_personal_token_reads_its_persons_own_standing(): void
+    {
+        $holder = (new Person)->newQuery()->whereKey($this->app->make(MembershipFixture::class)->inGoodStanding()->person_id)->sole();
+
+        $this->callOperation('GET', self::PATH, headers: $this->callers->withPersonalToken($holder)['headers'])->assertStatus(200)
+            ->assertJsonPath('member', true)->assertJsonPath('permissionsHeld', []);
     }
 
     public function test_an_admin_reads_every_key_their_roles_give_a_limited_one_among_them_as_the_list_of_their_permissions_lists_them(): void
@@ -135,7 +157,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         foreach ([$other['personId'], $other['person']->name, $admin['role']->public_id, $admin['role']->name, $admin['grant']->public_id] as $absent) {
             $this->assertStringNotContainsString($absent, $read);
         }
-        $this->assertSame(['personId', 'personName', 'signInAddress', 'permissionsHeld', 'clientId', 'personalTokenId', 'scope', 'issuedAt', 'expiresAt', 'signInSessionId', 'factors', 'rolePowersLive', 'rolePowersUntil', 'teaching', 'schedulesClasses', 'onFamilyAccount'], array_keys((array) json_decode($read, true)));
+        $this->assertSame(['personId', 'personName', 'signInAddress', 'permissionsHeld', 'clientId', 'personalTokenId', 'scope', 'issuedAt', 'expiresAt', 'signInSessionId', 'factors', 'rolePowersLive', 'rolePowersUntil', 'teaching', 'schedulesClasses', 'onFamilyAccount', 'member'], array_keys((array) json_decode($read, true)));
     }
 
     public function test_the_read_makes_as_many_statements_for_twenty_roles_as_for_one(): void

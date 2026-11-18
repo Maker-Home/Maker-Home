@@ -19,7 +19,7 @@ use App\Support\PublicId;
  * R580): who it stands for, with their name, the address they sign in with and the permission keys they
  * hold apart from any one record, its client, its scope, its times, its sign-in session with when each
  * factor was last proven there, whether the person's roles count now, whether they teach a class now or may
- * schedule one, and whether they are on a family account. It is the one read of who is
+ * schedule one, whether they are on a family account, and whether they are a member. It is the one read of who is
  * calling, so a page's frame needs no other call about the caller. Every field is there for every caller:
  * the only caller who reaches it is the person the token stands for. A personal token names no client and no
  * sign-in session, only itself, and proves no factor. The token itself is never in an answer.
@@ -43,6 +43,7 @@ final readonly class CurrentToken implements PersonRecordAnswer
      * @param  bool  $teaching  Whether the person is an instructor of a class that is coming up or under way, or whose attendance is not submitted, so the member's menu offers Teaching. Worked out when asked.
      * @param  bool  $schedulesClasses  Whether the person is on the list of instructors of a course that is not retired, so may schedule a class of it, and the member's menu offers Teaching with Schedule a class. Worked out when asked.
      * @param  bool  $onFamilyAccount  Whether the person is on a family account now, as its payer or one of its people, so the member's menu offers Family account. Worked out when asked.
+     * @param  bool  $member  Whether the person holds a membership in good standing or in grace now, so the member's menu offers Teaching to them (POR-12). The person's own standing, whatever the token's scope. Worked out when asked.
      */
     public function __construct(
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public PublicId $personId,
@@ -61,6 +62,7 @@ final readonly class CurrentToken implements PersonRecordAnswer
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $teaching,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $schedulesClasses,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $onFamilyAccount,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public bool $member,
     ) {}
 
     /**

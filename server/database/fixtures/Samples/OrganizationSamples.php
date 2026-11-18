@@ -86,6 +86,7 @@ final readonly class OrganizationSamples implements SampleChapter
             ...SampleSetWords::PUBLIC_LINES,
             SystemSettings::ORGANIZATION_POSTAL_ADDRESS => SampleSetWords::POSTAL_ADDRESS,
             SystemSettings::ORGANIZATION_REASONS_TO_JOIN => SampleSetWords::REASONS_TO_JOIN,
+            SystemSettings::ORGANIZATION_ABOUT_TEACHING => SampleSetWords::ABOUT_TEACHING,
             RegistrationSettings::WAIVER_AGREEMENT => self::WAIVER,
         ];
         $set = 0;

@@ -134,6 +134,16 @@ final class SystemSettings
     /** The longest reasons to join: as long as the longest words of a text setting ({@see TextSettings::MOST_CHARACTERS}). */
     public const int REASONS_TO_JOIN_MAX_LENGTH = 1000;
 
+    /**
+     * What the organization says of teaching there, in its own words (POR-12, EVT-41): plain text of a few
+     * lines, each ended by a line feed, which a member who teaches nothing reads at the top of the Teaching
+     * page; empty while none is set, and the page then shows the courses that need teachers alone.
+     */
+    public const string ORGANIZATION_ABOUT_TEACHING = 'organizationAboutTeaching';
+
+    /** The longest text about teaching: as long as the longest words of a text setting ({@see TextSettings::MOST_CHARACTERS}). */
+    public const int ABOUT_TEACHING_MAX_LENGTH = 1000;
+
     /** The longest postal address. */
     public const int POSTAL_ADDRESS_MAX_LENGTH = 500;
 
@@ -167,6 +177,7 @@ final class SystemSettings
             new SettingDeclaration(self::ORGANIZATION_INTRODUCTION, SettingType::Text, ''),
             new SettingDeclaration(self::ORGANIZATION_POSTAL_ADDRESS, SettingType::Text, ''),
             new SettingDeclaration(self::ORGANIZATION_REASONS_TO_JOIN, SettingType::Text, ''),
+            new SettingDeclaration(self::ORGANIZATION_ABOUT_TEACHING, SettingType::Text, ''),
             new SettingDeclaration(self::SECURITY_CONTACT, SettingType::Text, self::DEFAULT_SECURITY_CONTACT),
             new SettingDeclaration(self::STORED_LOG_LEVEL, SettingType::Text, self::DEFAULT_STORED_LOG_LEVEL),
             new SettingDeclaration(self::STORED_LOG_KEEP_DAYS, SettingType::Integer, self::DEFAULT_STORED_LOG_KEEP_DAYS),
@@ -201,6 +212,8 @@ final class SystemSettings
                 ? null : 'A postal address is up to '.self::POSTAL_ADDRESS_MOST_LINES.' lines of at most '.self::POSTAL_ADDRESS_MAX_LENGTH.' characters in all, or empty.',
             self::ORGANIZATION_REASONS_TO_JOIN => static fn (string|int|bool|array $reasons): ?string => self::isPlainLines($reasons, self::REASONS_TO_JOIN_MAX_LENGTH)
                 ? null : 'The reasons to join are plain text of at most '.self::REASONS_TO_JOIN_MAX_LENGTH.' characters, or empty.',
+            self::ORGANIZATION_ABOUT_TEACHING => static fn (string|int|bool|array $about): ?string => self::isPlainLines($about, self::ABOUT_TEACHING_MAX_LENGTH)
+                ? null : 'The text about teaching is plain text of at most '.self::ABOUT_TEACHING_MAX_LENGTH.' characters, or empty.',
             self::SECURITY_CONTACT => static fn (string|int|bool|array $contact): ?string => is_string($contact) && mb_strlen($contact) <= self::CONTACT_MAX_LENGTH && ($contact === '' || self::contactAddress($contact) !== null)
                 ? null : 'A security contact is an email address or an https address, or nothing; at most '.self::CONTACT_MAX_LENGTH.' characters.',
             self::STORED_LOG_LEVEL => static fn (string|int|bool|array $level): ?string => is_string($level) && LogLevel::tryFrom($level) !== null

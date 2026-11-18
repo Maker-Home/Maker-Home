@@ -46,7 +46,7 @@ abstract class IntegrationScreenTestCase extends TestCase
         self::$now = CarbonImmutable::now()->utc()->startOfMinute();
         $this->travelTo(self::$now);
         $this->api = new ScriptedApiTransport;
-        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
         $this->app->instance(ApiTransport::class, $this->api);
         $this->app->instance(RandomSource::class, new FixedRandomSource);
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', self::$now->getTimestamp() + 600))->toArray()]);
@@ -75,7 +75,7 @@ abstract class IntegrationScreenTestCase extends TestCase
             'rolePowersUntil' => null,
             'teaching' => false,
             'schedulesClasses' => false,
-            'onFamilyAccount' => false,
+            'onFamilyAccount' => false, 'member' => false,
         ]);
     }
 

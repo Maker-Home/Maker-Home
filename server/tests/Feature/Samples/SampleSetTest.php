@@ -246,6 +246,22 @@ final class SampleSetTest extends ApiTestCase
         }
     }
 
+    public function test_the_set_writes_three_lines_about_teaching_and_anyone_reads_them(): void
+    {
+        DB::beginTransaction();
+        try {
+            $this->asSystem(fn (): int => $this->app->make(OrganizationSamples::class)->settings());
+            $this->app->make(StoredSettings::class)->refresh();
+
+            $about = $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->json('aboutTeaching');
+            $this->assertSame(SampleSetWords::ABOUT_TEACHING, $about);
+            $this->assertCount(3, explode("\n", SampleSetWords::ABOUT_TEACHING));
+        } finally {
+            DB::rollBack();
+            $this->app->make(StoredSettings::class)->refresh();
+        }
+    }
+
     public function test_a_visitor_sees_the_nights_to_come_to_the_classes_with_two_prices_and_the_members_classes_short_and_nothing_private_or_draft(): void
     {
         $items = $this->calendar([]);

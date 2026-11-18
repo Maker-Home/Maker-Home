@@ -37,6 +37,9 @@ final class SampleSetWords
     /** The reasons to join, three lines that a person who is not signed in reads beside the sign-in. */
     public const string REASONS_TO_JOIN = "Members use the wood shop, the laser cutters and the 3D printers whenever the doors are open.\nClasses every week teach a tool, and members pay the member price.\nYou build things next to people who like building things.";
 
+    /** What the organization says of teaching there, three lines that a member who teaches nothing reads at the top of the Teaching page. */
+    public const string ABOUT_TEACHING = "Every class here is taught by a member who knows the tool and wants to share it.\nYou pick the course, the day and the time, and we bring the people who want to learn.\nIf you can teach something below, say so and the events team will get in touch.";
+
     /** The sample site, the one area at the top, which every other sample area is inside. */
     public const string SITE = '4931 W Nassau';
 
