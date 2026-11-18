@@ -10,25 +10,31 @@ use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
+use App\Services\EventChangeRequests\ClassSignUps;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventLists;
+use App\Services\Events\EventRules;
 use App\Services\People\PersonPhotos;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\EventGround\EventCategoryFacts;
 use App\Support\Events\CalendarFilter;
 use App\Support\Refusal;
 
 /**
  * Who teaches some of the sample classes (docs/design.md EVT-11, POR-12), set through the events part as an
  * admin sets it, at the real now: the next class to come is taught by the first sample member who signs
- * in, with the second beside them; the class after it by the third; and the last class that ended in the
+ * in, with the second beside them; a later one by the third, the first of them that somebody is signed up
+ * for and that has not started where one is, so a request of theirs to move it waits for an admin and has
+ * a meeting to move ({@see EventChangeRequestSamples}); and the last class that ended in the
  * past days by the first again, so their menu offers Teaching with a class coming and one whose attendance
  * is still to be submitted. A class that names an instructor already is left as it is, and a person who
  * teaches a class to come already is given none more, so a second load on the same day adds nothing. Each
  * person is first put on the list of instructors of the class's course, as a class's instructors come from
  * it (CERT-11). Each person named on a load who has not given a photo is given one where a
- * store of files is in use, so a class's page shows it beside their name.
+ * store of files is in use, so a class's page shows it beside their name. Only the set's own classes, those
+ * that name one of its categories, are looked at, so a class something else made is left as it is.
  */
 final readonly class InstructorSamples implements SampleChapter
 {
@@ -48,6 +54,8 @@ final readonly class InstructorSamples implements SampleChapter
      * @param  Courses  $courses  Each class's course.
      * @param  CourseInstructors  $courseInstructors  Each course's list of instructors.
      * @param  PersonPhotos  $photos  The photo each gives.
+     * @param  ClassSignUps  $signUps  Which classes somebody is signed up for.
+     * @param  EventRules  $rules  The categories each class names.
      */
     public function __construct(
         private EventLists $lists,
@@ -56,6 +64,8 @@ final readonly class InstructorSamples implements SampleChapter
         private Courses $courses,
         private CourseInstructors $courseInstructors,
         private PersonPhotos $photos,
+        private ClassSignUps $signUps,
+        private EventRules $rules,
     ) {}
 
     /**
@@ -120,7 +130,14 @@ final readonly class InstructorSamples implements SampleChapter
         $ended = array_values(array_filter($this->classes($context, $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days')), self::DAYS_BACK, false), fn (Event $event): bool => $this->book->isOver($this->book->meetingsOf([$event])[$event->id] ?? [])));
         $made = 0;
         $named = [];
-        foreach ([[$coming, [$teachers[0], $teachers[1]], $teachers[0]], [array_slice($coming, 1), [$teachers[2]], $teachers[2]], [array_reverse($ended), [$teachers[0]], $teachers[0]]] as [$classes, $people, $unlessTeaching]) {
+        // The later classes: those somebody is signed up for that have not started first, then the others
+        // somebody is signed up for, then the rest, each group in the order of its first meeting.
+        $later = array_slice($coming, 1);
+        $signedUp = $this->signUps->signedUpAt(array_map(static fn (Event $event): int => $event->id, $later));
+        $meetings = $this->book->meetingsOf($later);
+        $rank = static fn (Event $event): int => ! in_array($event->id, $signedUp, true) ? 2 : ((($meetings[$event->id] ?? [])[0] ?? null)?->starts_at->toDateTimeImmutable() > $context->now ? 0 : 1);
+        $later = [...array_filter($later, static fn (Event $event): bool => $rank($event) === 0), ...array_filter($later, static fn (Event $event): bool => $rank($event) === 1), ...array_filter($later, static fn (Event $event): bool => $rank($event) === 2)];
+        foreach ([[$coming, [$teachers[0], $teachers[1]], $teachers[0]], [$later, [$teachers[2]], $teachers[2]], [array_reverse($ended), [$teachers[0]], $teachers[0]]] as [$classes, $people, $unlessTeaching]) {
             $rows = $this->name($classes, $people, $unlessTeaching);
             $made += $rows;
             foreach ($rows > 0 ? $people : [] as $person) {
@@ -208,8 +225,24 @@ final readonly class InstructorSamples implements SampleChapter
     {
         $until = $context->dayOf($context->morningOf($from)->modify('+'.$days.' days'));
         $filter = new CalendarFilter($from, $until, type: EventType::ClassOfCourse, comingOnly: $comingOnly);
-        $found = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar($filter, true, $page));
+        $found = array_values(array_filter(AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar($filter, true, $page)), static fn (Event $event): bool => $event->canceled_at === null));
 
-        return array_values(array_filter($found, static fn (Event $event): bool => $event->canceled_at === null));
+        return self::ownOf($context, $found, $this->rules);
+    }
+
+    /**
+     * Of some events, the set's own: those that name one of its categories, in the order given.
+     *
+     * @param  SampleContext  $context  The load, with the set's categories.
+     * @param  list<Event>  $events  The events.
+     * @param  EventRules  $rules  The categories each names.
+     * @return list<Event>
+     */
+    public static function ownOf(SampleContext $context, array $events, EventRules $rules): array
+    {
+        $categories = array_map(static fn (EventCategoryFacts $category): int => $category->key, array_values($context->categories));
+        $sets = $rules->of($events);
+
+        return array_values(array_filter($events, static fn (Event $event): bool => array_intersect($sets[$event->id]->categoryKeys ?? [], $categories) !== []));
     }
 }

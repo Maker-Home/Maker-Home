@@ -9,9 +9,11 @@ use App\Enums\Events\EventType;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Services\EventChangeRequests\ClassSignUps;
 use App\Services\EventChangeRequests\EventChangeRequestReader;
 use App\Services\EventChangeRequests\EventChangeRequests;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventLists;
 use App\Services\Events\EventRules;
@@ -21,14 +23,18 @@ use App\Support\EventChangeRequests\EventChangeRequestAsk;
 use App\Support\Events\CalendarFilter;
 use App\Support\Events\MeetingInput;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 
 /**
  * The chapter of requests to move or cancel a class (docs/design.md EVT-11), made at the real now through
  * the class change requests part, as an instructor would ask on the portal: the sample member who teaches
- * the class after next ({@see InstructorSamples}) asks for a class they teach, one not started where there is
- * one, to be moved a week on, so the events role's queue of requests from instructors holds one waiting. Where
- * a class of theirs has a request waiting already, nothing more is asked, so a second load on the same day
- * adds nothing.
+ * the class after next ({@see InstructorSamples}) asks for a class they teach, one not started where there
+ * is one, to have its meetings to come moved a week on, so the events role's queue of requests from
+ * instructors holds one waiting. A meeting that has started keeps its time, so a class under way is asked
+ * of as well. Only the set's own classes that somebody is signed up for are asked of: for any other the
+ * move would be made at once and nothing would wait. Where a class of theirs has a request waiting
+ * already, or none has anybody signed up, nothing more is asked, so a second load on the same day adds
+ * nothing.
  */
 final readonly class EventChangeRequestSamples implements SampleChapter
 {
@@ -48,6 +54,8 @@ final readonly class EventChangeRequestSamples implements SampleChapter
      * @param  EventInstructors  $instructors  Which classes the person teaches now.
      * @param  EventBook  $book  Each class's meetings.
      * @param  EventRules  $rules  Whether a class's course states how long a meeting is.
+     * @param  ClassSignUps  $signUps  Which classes somebody is signed up for.
+     * @param  EventDays  $days  The moment now.
      */
     public function __construct(
         private EventChangeRequests $requests,
@@ -56,6 +64,8 @@ final readonly class EventChangeRequestSamples implements SampleChapter
         private EventInstructors $instructors,
         private EventBook $book,
         private EventRules $rules,
+        private ClassSignUps $signUps,
+        private EventDays $days,
     ) {}
 
     /**
@@ -100,8 +110,8 @@ final readonly class EventChangeRequestSamples implements SampleChapter
     }
 
     /**
-     * Ask for a class the sample instructor teaches, one not started where there is one, to be moved a week on,
-     * where no class of theirs has one waiting.
+     * Ask for a class the sample instructor teaches that somebody is signed up for, one not started where
+     * there is one, to be moved a week on, where no class of theirs has one waiting.
      *
      * @param  SampleContext  $context  The load.
      */
@@ -114,22 +124,33 @@ final readonly class EventChangeRequestSamples implements SampleChapter
         }
         $from = $context->today();
         $filter = new CalendarFilter($from, $context->dayOf($context->morningOf($from)->modify('+'.self::DAYS_AHEAD.' days')), type: EventType::ClassOfCourse, comingOnly: true);
-        $found = array_values(array_filter(AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar($filter, true, $page)), static fn (Event $event): bool => $event->canceled_at === null));
+        $found = InstructorSamples::ownOf($context, array_values(array_filter(AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar($filter, true, $page)), static fn (Event $event): bool => $event->canceled_at === null)), $this->rules);
         $taught = $this->instructors->taughtBy($person, $found);
         if ($taught === [] || $this->reader->pendingOf($taught) !== []) {
             return 0;
         }
         $meetings = $this->book->meetingsOf($found);
-        $classes = array_values(array_filter($found, static fn (Event $event): bool => in_array($event->id, $taught, true) && ($meetings[$event->id] ?? []) !== []));
-        // One not started yet is asked of first; where a load finds only one under way, that one is moved.
+        $signedUp = $this->signUps->signedUpAt($taught);
+        $classes = array_values(array_filter($found, static fn (Event $event): bool => in_array($event->id, $signedUp, true) && ($meetings[$event->id] ?? []) !== []));
+        // One not started yet is asked of first; one under way after it, its meetings to come alone moved.
         usort($classes, static fn (Event $one, Event $other): int => [$meetings[$one->id][0]->starts_at->toDateTimeImmutable() <= $context->now, $one->id] <=> [$meetings[$other->id][0]->starts_at->toDateTimeImmutable() <= $context->now, $other->id]);
-        foreach (array_slice($classes, 0, 1) as $event) {
-            // Where the course states how long a meeting is, the end is left out, as an instructor's is.
+        $now = CarbonImmutable::instance($this->days->now());
+        foreach ($classes as $event) {
+            // A meeting that has started keeps its start and end, since it may hold attendance and a start
+            // moved a week on may still be past; the meetings to come are moved a week on. Where the
+            // course states how long a meeting is, the end of one moved is left out, as an instructor's is.
             $ends = $this->rules->one($event)->lengthSeconds === null;
-            $moved = array_map(static fn (EventMeeting $meeting): MeetingInput => new MeetingInput($meeting->public_id, $meeting->starts_at->addDays(7)->toDateTimeImmutable(), $ends ? $meeting->ends_at->addDays(7)->toDateTimeImmutable() : null), $meetings[$event->id]);
-            $asked = $this->requests->request($event, $person, new EventChangeRequestAsk(EventChangeRequestType::Move, self::REASON, $moved));
-
-            return $asked instanceof EventChangeRequest ? 1 : 0;
+            $toCome = array_filter($meetings[$event->id], static fn (EventMeeting $meeting): bool => $meeting->starts_at > $now);
+            if ($toCome === []) {
+                continue;
+            }
+            $moved = array_map(static fn (EventMeeting $meeting): MeetingInput => $meeting->starts_at > $now
+                ? new MeetingInput($meeting->public_id, $meeting->starts_at->addDays(7)->toDateTimeImmutable(), $ends ? $meeting->ends_at->addDays(7)->toDateTimeImmutable() : null)
+                : new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $meetings[$event->id]);
+            // One refused, as a class whose time cannot be asked, is passed over for the next.
+            if ($this->requests->request($event, $person, new EventChangeRequestAsk(EventChangeRequestType::Move, self::REASON, $moved)) instanceof EventChangeRequest) {
+                return 1;
+            }
         }
 
         return 0;
