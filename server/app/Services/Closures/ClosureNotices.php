@@ -29,10 +29,12 @@ use Carbon\CarbonImmutable;
 /**
  * The notices of a closure (docs/design.md EVT-27, NTF-1, NTF-3, MSG-9, SLK-5, D107).
  *
- * Every member in good standing or in grace is told of a closure declared and of one lifted, with the
- * board's announcement, by email, direct message and text: caused by the hooks `closure.declared` and
- * `closure.lifted`, so they are sent in the worker that runs the notifications part's listener and never
- * in the request ({@see MembersOfClosure}). They are about a closure, so a person cannot switch them off
+ * Every member in good standing or in grace is told of a closure declared and of one lifted, by email,
+ * direct message and text: the email carries the board's announcement whole, and a direct message and a
+ * text the period and the reason. They are caused by the hooks `closure.declared` and `closure.lifted`,
+ * so they are sent in the worker, a page of members at a time, and never in the request
+ * ({@see MembersOfClosure}). Nobody is told "closed" once the closure is lifted: that is checked as each
+ * message is sent ({@see ClosureStillDeclared}). They are about a closure, so a person cannot switch them off
  * entirely. A post to the shared places an admin sets goes for each of the two ({@see ClosurePlaces}).
  * The instructors of each event the board asked are told by a job pushed in the transaction that declared
  * it, naming the class, its day, the period and the reason, with the class's page on the member's side,
@@ -64,6 +66,9 @@ final readonly class ClosureNotices
     /** The parameter that carries the board's announcement. */
     public const string ANNOUNCEMENT = 'announcement';
 
+    /** The parameter that gives the closure's reason. */
+    public const string REASON = 'reason';
+
     /** The path of a class's page on the member's side, under the frontend's address, before its id. */
     public const string CLASS_PATH = '/portal/teaching/';
 
@@ -78,6 +83,7 @@ final readonly class ClosureNotices
         self::FROM => 'Tuesday 10 September at 6:00 pm',
         self::UNTIL => 'Thursday 12 September at 6:00 pm',
         self::ANNOUNCEMENT => 'The board\'s announcement.',
+        ClosureStillDeclared::CLOSURE => 'Cl7mZx2NvR9tLb4WpY8sHd',
     ];
 
     /** The made-up values of the instructors' notice. */
@@ -117,14 +123,14 @@ final readonly class ClosureNotices
         $closed = '{organization} is closed from {from} until {until}. {announcement}';
         $lifted = '{organization} is open again. {announcement}';
         $asked = 'Hello {name}. {organization} is closed from {from} until {until}: {reason} Your class {class} on {day} falls in that time. Decide whether it should be canceled, and if so ask for it to be canceled on the class\'s page: {link}';
-        $memberSamples = [...NoticeValues::SAMPLES, ...self::CLOSURE_SAMPLES];
+        $memberSamples = [...NoticeValues::SAMPLES, ...self::CLOSURE_SAMPLES, self::REASON => self::INSTRUCTOR_SAMPLES[self::REASON]];
         $placeSamples = ['organization' => NoticeValues::SAMPLES['organization'], ...self::CLOSURE_SAMPLES];
 
         return [
-            self::toMembers(self::CLOSED, HookName::ClosureDeclared, '{organization} is closed from {from} until {until}', 'Hello {name}. '.$closed, $closed, $memberSamples),
-            self::toMembers(self::LIFTED, HookName::ClosureLifted, '{organization} is open again', 'Hello {name}. '.$lifted, $lifted, $memberSamples),
-            self::toPlaces(self::CLOSED_TO_CHANNEL, HookName::ClosureDeclared, $closed, $placeSamples),
-            self::toPlaces(self::LIFTED_TO_CHANNEL, HookName::ClosureLifted, $lifted, $placeSamples),
+            self::toMembers(self::CLOSED, HookName::ClosureDeclared, '{organization} is closed from {from} until {until}', 'Hello {name}. '.$closed, '{organization} is closed from {from} until {until}: {reason}', $memberSamples, ClosureStillDeclared::class),
+            self::toMembers(self::LIFTED, HookName::ClosureLifted, '{organization} is open again', 'Hello {name}. '.$lifted, '{organization} is open again after the closure from {from} until {until}: {reason}', $memberSamples, null),
+            self::toPlaces(self::CLOSED_TO_CHANNEL, HookName::ClosureDeclared, $closed, $placeSamples, ClosureStillDeclared::class),
+            self::toPlaces(self::LIFTED_TO_CHANNEL, HookName::ClosureLifted, $lifted, $placeSamples, null),
             new NotificationEntry(
                 key: self::INSTRUCTOR_ASKED,
                 hook: null,
@@ -192,7 +198,9 @@ final readonly class ClosureNotices
     }
 
     /**
-     * A notice to every member of a closure, by the person's choice of channels, text among them.
+     * A notice to every member of a closure, by the person's choice of channels, text among them. The email
+     * carries the announcement whole; the short version, which a direct message and a text carry, says the
+     * period and the reason alone, so it fits a text however long the announcement is (NTF-1).
      *
      * @param  string  $key  Its key.
      * @param  HookName  $hook  The hook that causes it.
@@ -200,8 +208,9 @@ final readonly class ClosureNotices
      * @param  string  $body  Its email's body.
      * @param  string  $short  Its short version.
      * @param  array<string, string>  $samples  Its made-up values.
+     * @param  ?class-string<ClosureStillDeclared>  $reason  The check that it should still go; null when it always should.
      */
-    private static function toMembers(string $key, HookName $hook, string $subject, string $body, string $short, array $samples): NotificationEntry
+    private static function toMembers(string $key, HookName $hook, string $subject, string $body, string $short, array $samples, ?string $reason): NotificationEntry
     {
         return new NotificationEntry(
             key: $key,
@@ -214,6 +223,7 @@ final readonly class ClosureNotices
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($short)],
             samples: $samples,
+            reason: $reason,
             typedParameters: NoticeValues::TYPED,
         );
     }
@@ -225,8 +235,9 @@ final readonly class ClosureNotices
      * @param  HookName  $hook  The hook that causes it.
      * @param  string  $short  Its words.
      * @param  array<string, string>  $samples  Its made-up values.
+     * @param  ?class-string<ClosureStillDeclared>  $reason  The check that it should still go; null when it always should.
      */
-    private static function toPlaces(string $key, HookName $hook, string $short, array $samples): NotificationEntry
+    private static function toPlaces(string $key, HookName $hook, string $short, array $samples, ?string $reason): NotificationEntry
     {
         return new NotificationEntry(
             key: $key,
@@ -239,6 +250,7 @@ final readonly class ClosureNotices
             timing: Timing::AtOnce,
             defaults: [Wording::short($short)],
             samples: $samples,
+            reason: $reason,
         );
     }
 }

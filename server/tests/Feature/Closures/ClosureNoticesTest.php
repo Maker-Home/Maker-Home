@@ -81,6 +81,21 @@ final class ClosureNoticesTest extends ClosuresTestCase
         $this->travelBack();
     }
 
+    public function test_a_closure_lifted_before_its_pages_are_sent_tells_nobody_it_is_closed(): void
+    {
+        $good = $this->member(null);
+        $as = $this->boardAdmin();
+        $id = (string) $this->declareClosure($this->closureBody(), $as)->assertStatus(201)->json('id');
+        $this->handOut(HookName::ClosureDeclared, $id);
+        $this->lift($id, $as)->assertStatus(200);
+        $this->handOut(HookName::ClosureLifted, $id);
+
+        $this->assertGreaterThan(0, $this->sendPages());
+
+        $this->assertNotContains($good->id, $this->toldOf(ClosureNotices::CLOSED), 'A page sent late tells nobody "closed" once the closure is lifted.');
+        $this->assertContains($good->id, $this->toldOf(ClosureNotices::LIFTED));
+    }
+
     public function test_a_closure_whose_period_passed_is_lifted_and_no_event_is_restored(): void
     {
         $event = $this->aClass(1);
@@ -103,7 +118,7 @@ final class ClosureNoticesTest extends ClosuresTestCase
         $this->teach($canceled, [$otherTeacher]);
         $id = (string) $this->declareClosure($this->closureBody([[$asked, 'askInstructor'], [$canceled, 'cancel']]), $this->boardAdmin())->assertStatus(201)->json('id');
 
-        $this->assertSame(1, $this->tellInstructors(), 'One notice is pushed, for the event asked.');
+        $this->assertSame(1, $this->tellInstructors($id), 'One notice is pushed, for the event asked.');
 
         $this->assertSame([$askedTeacher->id], $this->toldOf(ClosureNotices::INSTRUCTOR_ASKED));
         $sent = end($this->notifier->sent);

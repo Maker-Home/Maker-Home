@@ -17,7 +17,8 @@ use App\Support\Notifications\SharedPlace;
 /**
  * Where a post of a closure declared or lifted goes (docs/design.md EVT-27, SLK-5, SLK-9): each shared place
  * an admin set for the notification, with the organization's name, the closure's period and the
- * announcement the hook carries. Nothing about a person is read. No place set posts nowhere.
+ * announcement the hook carries. Nothing about a person is read. No place set posts nowhere. A closure
+ * declared that is lifted since is posted nowhere.
  */
 final readonly class ClosurePlaces implements NotificationReceivers
 {
@@ -43,12 +44,12 @@ final readonly class ClosurePlaces implements NotificationReceivers
     #[\Override]
     public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
-        $closure = self::closureOf($entry, $hook);
-        $announcement = MembersOfClosure::announcementOf($closure, $hook);
-        if ($closure === null || $announcement === null) {
+        $told = MembersOfClosure::told($entry, $hook);
+        if ($told === null) {
             return [];
         }
-        $values = [...$this->values->general($hook), ...$this->notices->period($closure), ClosureNotices::ANNOUNCEMENT => $announcement];
+        [$closure, $announcement] = $told;
+        $values = [...$this->values->general($hook), ...$this->notices->period($closure), ClosureNotices::ANNOUNCEMENT => $announcement, ClosureStillDeclared::CLOSURE => $closure->public_id];
 
         return array_map(static fn (SharedPlace $place): NotificationTarget => new NotificationTarget(Recipient::place($place), $values), $this->wordings->sharedPlacesOf($entry));
     }

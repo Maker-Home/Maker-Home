@@ -45,8 +45,22 @@ final readonly class StandingPeopleReader
      */
     public function everyoneNow(Closure $in): array
     {
+        return $this->betweenNow(0, PHP_INT_MAX, $in);
+    }
+
+    /**
+     * Everyone whose row key is after one key and up to another, who is not merged into another and whose
+     * standing now passes a test, oldest record first.
+     *
+     * @param  int  $afterKey  The row key to start after.
+     * @param  int  $throughKey  The last row key to take.
+     * @param  Closure(?Standing): bool  $in  Whether a standing is in; null for a person no membership covers.
+     * @return list<Person>
+     */
+    public function betweenNow(int $afterKey, int $throughKey, Closure $in): array
+    {
         $found = [];
-        Person::query()->whereNull('merged_into_person_id')->orderBy('id')->chunkById(self::PAGE, function (Collection $people) use (&$found, $in): void {
+        Person::query()->whereNull('merged_into_person_id')->where('id', '>', $afterKey)->where('id', '<=', $throughKey)->orderBy('id')->chunkById(self::PAGE, function (Collection $people) use (&$found, $in): void {
             /** @var list<Person> $page */
             $page = array_values($people->all());
             $standings = $this->standings->peopleNow($page);

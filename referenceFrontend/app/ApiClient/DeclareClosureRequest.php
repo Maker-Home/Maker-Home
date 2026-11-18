@@ -13,7 +13,7 @@ final readonly class DeclareClosureRequest
      * The fields, as the contract names them.
      *
      * @param  \DateTimeImmutable  $startsAt  When the closure starts.
-     * @param  \DateTimeImmutable  $endsAt  When it ends: after its start, and at most 366 days after it.
+     * @param  \DateTimeImmutable  $endsAt  When it ends: after its start, in the future, and at most 366 days after its start. A period that began before now and ends later is taken.
      * @param  string  $reason  Why, as everyone registered for an event it cancels reads it.
      * @param  string  $announcement  The board's announcement, in plain text, which every member in good standing or in grace is sent.
      * @param  list<DeclareClosureRequestEvents>  $events  The events of the period the board names, each once. An event of the period that is not named is kept as it is.

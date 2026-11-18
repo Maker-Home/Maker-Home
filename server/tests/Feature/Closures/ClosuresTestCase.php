@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
+use Tests\Support\Closures\QueuedNotificationPages;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MailingLists\QueuedJobWithId;
 
@@ -29,6 +30,8 @@ use Tests\Support\MailingLists\QueuedJobWithId;
  */
 abstract class ClosuresTestCase extends AttendanceTestCase
 {
+    use QueuedNotificationPages;
+
     /** The form requests the operations bind, forgotten after each call. */
     private const array FORM_REQUESTS = [DeclareClosureRequest::class, LiftClosureRequest::class, PagedListRequest::class];
 
@@ -117,13 +120,27 @@ abstract class ClosuresTestCase extends AttendanceTestCase
     }
 
     /**
-     * Run the notifications of a hook of a closure, as the notifications part's listener does in a worker:
-     * the hook is read from the outbox, so it carries what the closures part announced.
+     * Run the notifications of a hook of a closure, as the notifications part's listener does in a worker,
+     * and then each page of members it pushed: the hook is read from the outbox, so it carries what the
+     * closures part announced.
      *
      * @param  HookName  $name  The hook.
      * @param  string  $closureId  The closure's public id.
      */
     protected function tell(HookName $name, string $closureId): void
+    {
+        $this->handOut($name, $closureId);
+        $this->sendPages();
+    }
+
+    /**
+     * Run the notifications part's listener for a hook of a closure, as a worker does, leaving the pages of
+     * members it pushes on the queue.
+     *
+     * @param  HookName  $name  The hook.
+     * @param  string  $closureId  The closure's public id.
+     */
+    protected function handOut(HookName $name, string $closureId): void
     {
         $row = DB::table('hook_outbox')->where('name', $name->value)->whereRaw("ids->>'closureId' = ?", [$closureId])->sole();
         $outbox = $this->app->make(HookOutbox::class);
@@ -138,14 +155,15 @@ abstract class ClosuresTestCase extends AttendanceTestCase
     }
 
     /**
-     * Run each notice to instructors pushed, as a worker would, and take it off the queue.
+     * Run each notice to instructors pushed for one closure, as a worker would, and take it off the queue.
      *
+     * @param  string  $closureId  The closure's public id.
      * @return int How many were run.
      */
-    protected function tellInstructors(): int
+    protected function tellInstructors(string $closureId): int
     {
         $run = 0;
-        foreach (DB::table('jobs')->where('payload', 'like', '%SendClosureInstructorNotice%')->orderBy('id')->get() as $row) {
+        foreach (DB::table('jobs')->where('payload', 'like', '%SendClosureInstructorNotice%')->where('payload', 'like', '%'.$closureId.'%')->orderBy('id')->get() as $row) {
             $command = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? '';
             $job = is_string($command) ? unserialize($command, ['allowed_classes' => [SendClosureInstructorNotice::class]]) : null;
             $this->assertInstanceOf(SendClosureInstructorNotice::class, $job);

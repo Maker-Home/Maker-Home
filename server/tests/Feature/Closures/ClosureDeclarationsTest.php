@@ -6,12 +6,19 @@ namespace Tests\Feature\Closures;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Closures\ClosureEventAction;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Models\Closures\Closure;
 use App\Models\Events\Event;
+use App\Models\PaymentReports\RefundOrder;
 use App\Models\Registrations\Registration;
+use App\Services\Closures\ClosureBook;
 use App\Services\Events\EventBook;
+use App\Services\Hooks\HookOutbox;
+use App\Support\Closures\ClosureEventChoice;
+use App\Support\Closures\NewClosure;
 use App\Support\Hooks\HookAnnouncement;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
@@ -21,8 +28,11 @@ use Tests\Support\FakeActorContext;
  * Declaring a closure (docs/design.md EVT-27, EVT-8, D107): each event marked to cancel is canceled with the
  * closure's reason as an admin's cancel does it, its registrations canceled and refunded; each event whose
  * instructor is asked and each event left out is kept as it is; the closure is kept with who declared it,
- * audited, and announced with its id and period. A repeat with its key declares once and cancels once. One
- * event that cannot be canceled leaves nothing changed. Each refusal names its field and changes nothing.
+ * audited, and announced with its id and period. A paid class it cancels gives the money back once. A
+ * repeat with its key declares once and cancels once; a call without a key, or with a key used for another
+ * body, is refused. One event that cannot be canceled leaves nothing changed, in the book itself. A period
+ * that has wholly passed is refused, and one that began before now is taken. Each refusal names its field
+ * and changes nothing.
  * Closures are listed newest first, each with where it stands, worked out.
  */
 final class ClosureDeclarationsTest extends ClosuresTestCase
@@ -111,6 +121,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
 
         $refusals = [
             'an end before the start' => [['endsAt' => self::iso(CarbonImmutable::now()->subDay())], 400, 'malformed', 'endsAt'],
+            'a period that has wholly passed' => [['startsAt' => self::iso(CarbonImmutable::now()->subDays(3)), 'endsAt' => self::iso(CarbonImmutable::now()->subDay()), 'events' => []], 400, 'malformed', 'endsAt'],
             'longer than 366 days' => [['endsAt' => self::iso(CarbonImmutable::now()->addDays(400))], 400, 'malformed', 'endsAt'],
             'an event named twice' => [['events' => [['eventId' => $event->public_id, 'action' => 'cancel'], ['eventId' => $event->public_id, 'action' => 'askInstructor']]], 400, 'malformed', 'events.1.eventId'],
             'an instructor asked of an event nobody teaches' => [['events' => [['eventId' => $event->public_id, 'action' => 'askInstructor']]], 400, 'malformed', 'events.0.action'],
@@ -126,6 +137,85 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
 
         $this->assertSame($before, $this->stored(Closure::class)->count());
         $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
+        $passed = $this->declareClosure([...$body, 'startsAt' => self::iso(CarbonImmutable::now()->subDays(3)), 'endsAt' => self::iso(CarbonImmutable::now()->subDay()), 'events' => []], $as);
+        $this->assertSame('The end time must be in the future.', $passed->json('error.fields.endsAt'));
+        $this->declareClosure($this->closureBody([], -1, 2), $as)->assertStatus(201);
+    }
+
+    public function test_a_declaration_refused_by_one_event_leaves_nothing_behind_in_the_book_itself(): void
+    {
+        $later = $this->aClass(3);
+        [$asked, $teacher] = [$this->aClass(4), $this->people->withSignIn()];
+        $this->teach($asked, [$teacher]);
+        $over = $this->aClass(1);
+        $this->travelTo($this->meetings($over)[0]->ends_at->addHour());
+        [$admin] = $this->signedIn([Permission::EventsClosureDeclare]);
+        $now = CarbonImmutable::now()->utc();
+        $new = new NewClosure($now->subDays(2)->toDateTimeImmutable(), $now->addDays(20)->toDateTimeImmutable(), 'A storm is coming.', 'The space is closed.', [
+            new ClosureEventChoice($later->public_id, ClosureEventAction::Cancel),
+            new ClosureEventChoice($asked->public_id, ClosureEventAction::AskInstructor),
+            new ClosureEventChoice($over->public_id, ClosureEventAction::Cancel),
+        ]);
+        $counts = static fn (): array => [
+            'closures' => DB::table('closures')->count(),
+            'jobs' => DB::table('jobs')->count(),
+            'hooks' => DB::table('hook_outbox')->count(),
+            'audit entries' => DB::table('audit_entries')->count(),
+        ];
+        $before = $counts();
+
+        // Called as the operation calls it, but outside the API's own transaction, which would hide a book that does not undo.
+        $answer = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(ClosureBook::class)->declare($new, $admin));
+
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame('eventEnded', $answer->code->value);
+        $this->assertSame($before, $counts(), 'No closure, job, hook or audit entry is left.');
+        $this->assertNull($this->stored(Event::class)->whereKey($later->id)->sole()->canceled_at, 'The event canceled before it is put back.');
+        $this->travelBack();
+    }
+
+    public function test_a_paid_class_canceled_by_a_closure_gives_the_money_back_once(): void
+    {
+        $event = $this->membersClass(seats: 4, price: 2500, days: 3);
+        $member = $this->member();
+        $registration = $this->registrations->registered($event, $member)->registrations[0];
+        $this->work();
+        $this->assertSame('confirmed', $this->stored(Registration::class)->whereKey($registration->id)->sole()->state()->value);
+        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare]);
+
+        $this->declareClosure($this->closureBody([[$event, 'cancel']]), $as)->assertStatus(201);
+
+        $hook = DB::table('hook_outbox')->where('name', HookName::EventCanceled->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->sole();
+        $outbox = $this->app->make(HookOutbox::class);
+        $found = DB::transaction(static fn (): ?array => $outbox->lockForFanOut((string) $hook->public_id));
+        $this->assertIsArray($found);
+        $this->assertSame($admin->public_id, $found['hook']->causedByPersonId, 'The cancel names who declared the closure.');
+        $listener = $this->app->make(CancelRegistrationsOfCanceledEvent::class);
+        $this->asJobs(static function () use ($listener, $found): void {
+            $listener->handle($found['hook']);
+            $listener->handle($found['hook']);
+        });
+
+        $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->canceled_at);
+        $this->assertSame([2500], array_map(static fn (mixed $amount): int => (int) $amount, $this->stored(RefundOrder::class)->where('person_id', $member->id)->pluck('amount')->all()), 'One refund of the whole price, however often the hook comes.');
+    }
+
+    public function test_a_declaration_needs_its_key_and_a_key_is_not_used_for_another_body(): void
+    {
+        $first = $this->aClass(3);
+        $second = $this->aClass(5);
+        $as = $this->boardAdmin();
+        $this->freshKeyForEachWrite = false;
+        $before = $this->stored(Closure::class)->count();
+
+        $this->answered($this->declareClosure($this->closureBody([[$first, 'cancel']]), $as), 400, 'no key')->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $keyed = [...$as, 'Idempotency-Key' => 'closure-'.$this->unknownId()->value];
+        $this->declareClosure($this->closureBody([[$first, 'cancel']]), $keyed)->assertStatus(201);
+        $this->answered($this->declareClosure($this->closureBody([[$second, 'cancel']]), $keyed), 409, 'another body')->assertJsonPath('error.code', 'idempotencyKeyReused');
+
+        $this->assertSame($before + 1, $this->stored(Closure::class)->count());
+        $this->assertNull($this->stored(Event::class)->whereKey($second->id)->sole()->canceled_at, 'The second body changed nothing.');
+        $this->freshKeyForEachWrite = true;
     }
 
     public function test_closures_are_listed_newest_first_each_with_where_it_stands(): void

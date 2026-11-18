@@ -15,13 +15,14 @@ use App\Support\Contract\Example;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+use Psr\Clock\ClockInterface;
 
 /**
  * The input of declaring a closure (docs/design.md EVT-27): its period, why, the board's announcement, and
  * for each event of the period the board names, whether it is canceled or its instructors are asked.
  */
 #[Describes('When the closure starts.', field: 'startsAt')]
-#[Describes('When it ends: after its start, and at most 366 days after it.', field: 'endsAt', checkedBeyondRules: true)]
+#[Describes('When it ends: after its start, in the future, and at most 366 days after its start. A period that began before now and ends later is taken.', field: 'endsAt', checkedBeyondRules: true)]
 #[Describes('Why, as everyone registered for an event it cancels reads it.', field: 'reason')]
 #[Describes('The board\'s announcement, in plain text, which every member in good standing or in grace is sent.', field: 'announcement')]
 #[Describes('The events of the period the board names, each once. An event of the period that is not named is kept as it is.', field: 'events', checkedBeyondRules: true)]
@@ -63,12 +64,13 @@ final class DeclareClosureRequest extends ApiRequest
     }
 
     /**
-     * The checks the rules cannot state: the period ends after it starts and lasts at most 366 days, and
-     * each event is named once.
+     * The checks the rules cannot state: the period ends after it starts, ends in the future and lasts at
+     * most 366 days, and each event is named once.
      *
+     * @param  ClockInterface  $clock  The time now.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
-    public function after(): array
+    public function after(ClockInterface $clock): array
     {
         return ['events' => function (Validator $validator): void {
             $events = $this->input('events');
@@ -83,7 +85,7 @@ final class DeclareClosureRequest extends ApiRequest
                 }
                 $seen[$eventId] = true;
             }
-        }, 'endsAt' => function (Validator $validator): void {
+        }, 'endsAt' => function (Validator $validator) use ($clock): void {
             $startsAt = $this->input('startsAt');
             $endsAt = $this->input('endsAt');
             if ($validator->errors()->has('startsAt') || $validator->errors()->has('endsAt') || ! is_string($startsAt) || ! is_string($endsAt)) {
@@ -93,6 +95,8 @@ final class DeclareClosureRequest extends ApiRequest
             $end = CarbonImmutable::parse($endsAt);
             if ($end->lessThanOrEqualTo($start)) {
                 $validator->errors()->add('endsAt', 'The end time must be after the start time.');
+            } elseif ($end->lessThanOrEqualTo($clock->now())) {
+                $validator->errors()->add('endsAt', 'The end time must be in the future.');
             } elseif ($end->greaterThan($start->addDays(self::MOST_DAYS))) {
                 $validator->errors()->add('endsAt', 'A closure lasts at most '.self::MOST_DAYS.' days.');
             }

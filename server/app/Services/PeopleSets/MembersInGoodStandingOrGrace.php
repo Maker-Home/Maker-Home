@@ -62,6 +62,29 @@ final readonly class MembersInGoodStandingOrGrace implements PeopleSet
     #[\Override]
     public function people(?string $recordId): array
     {
-        return $this->standing->everyoneNow(static fn (?Standing $standing): bool => $standing?->isMember() ?? false);
+        return $this->standing->everyoneNow(self::isIn(...));
+    }
+
+    /**
+     * Everyone who is a member now whose row key is after one key and up to another, in the order of their
+     * row keys: one page of the set.
+     *
+     * @param  int  $afterKey  The row key to start after.
+     * @param  int  $throughKey  The last row key to take.
+     * @return list<Person>
+     */
+    public function peopleBetween(int $afterKey, int $throughKey): array
+    {
+        return $this->standing->betweenNow($afterKey, $throughKey, self::isIn(...));
+    }
+
+    /**
+     * Whether a standing is in the set.
+     *
+     * @param  ?Standing  $standing  The standing; null for a person no membership covers.
+     */
+    private static function isIn(?Standing $standing): bool
+    {
+        return $standing?->isMember() ?? false;
     }
 }
