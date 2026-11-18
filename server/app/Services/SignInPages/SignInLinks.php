@@ -16,6 +16,8 @@ use App\Models\People\SignInAddressCheck;
 use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
+use App\Support\Database\BulkEnd;
+use App\Support\Database\BulkEndResult;
 use App\Support\PublicId;
 use App\Support\SignInPages\IssuedLink;
 use App\Support\SignInPages\LinkPresses;
@@ -73,6 +75,7 @@ final readonly class SignInLinks
      * @param  SignInPagesAddresses  $addresses  The link's address.
      * @param  DoNotSend  $doNotSend  The list a used link's address leaves.
      * @param  SignInAddresses  $signInAddresses  The address a link of most types was sent to.
+     * @param  BulkEnd  $bulkEnd  Uses up everyone's, a link at a time.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -82,6 +85,7 @@ final readonly class SignInLinks
         private SignInPagesAddresses $addresses,
         private DoNotSend $doNotSend,
         private SignInAddresses $signInAddresses,
+        private BulkEnd $bulkEnd,
     ) {}
 
     /**
@@ -327,24 +331,23 @@ final readonly class SignInLinks
     }
 
     /**
-     * Use up every unused link of everyone, a chunk at a time, each chunk in a transaction of its own:
-     * what signing everyone out does to links (R94).
-     *
-     * @return int How many were used up.
+     * Use up every unused link of everyone, a chunk at a time, each chunk in a transaction of its own and
+     * each link in a savepoint of its own: what signing everyone out does to links (R94). A link the
+     * database refuses is counted as refused and the rest go on, so a second run uses up what is left.
      */
-    public function useUpEveryones(): int
+    public function useUpEveryones(): BulkEndResult
     {
-        $usedUp = 0;
+        $result = new BulkEndResult;
         $after = 0;
         do {
             $keys = SignInLink::query()->whereNull('used_at')->where('id', '>', $after)->orderBy('id')->limit(self::USE_UP_CHUNK)->pluck('id')->all();
             if ($keys !== []) {
-                $usedUp += $this->database->transaction(fn (): int => $this->useUp(SignInLink::query()->whereKey($keys)));
+                $result = $result->plus($this->database->transaction(fn (): BulkEndResult => $this->bulkEnd->each($this->toUseUp(SignInLink::query()->whereKey($keys)), $this->useUpOne(...))));
                 $after = (int) end($keys);
             }
         } while (count($keys) === self::USE_UP_CHUNK);
 
-        return $usedUp;
+        return $result;
     }
 
     /**
@@ -357,13 +360,34 @@ final readonly class SignInLinks
     private function useUp(Builder $links): int
     {
         $usedUp = 0;
-        foreach ($links->whereNull('used_at')->where('expires_at', '>', $this->now())->orderBy('id')->lockForUpdate()->get() as $link) {
-            $link->used_at = $this->now();
-            $link->save();
+        foreach ($this->toUseUp($links) as $link) {
+            $this->useUpOne($link);
             $usedUp++;
         }
 
         return $usedUp;
+    }
+
+    /**
+     * The unused links a query finds that have not run out, in row order, locked.
+     *
+     * @param  Builder<SignInLink>  $links  The links.
+     * @return iterable<SignInLink>
+     */
+    private function toUseUp(Builder $links): iterable
+    {
+        return $links->whereNull('used_at')->where('expires_at', '>', $this->now())->orderBy('id')->lockForUpdate()->get();
+    }
+
+    /**
+     * Use up one link: at now, or at the moment it was made where the clock was set back past it.
+     *
+     * @param  SignInLink  $link  The link.
+     */
+    private function useUpOne(SignInLink $link): void
+    {
+        $link->used_at = BulkEnd::at($this->now(), $link->created_at);
+        $link->save();
     }
 
     /**

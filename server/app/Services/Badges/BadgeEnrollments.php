@@ -17,6 +17,8 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Badges\BadgeSettings;
+use App\Support\Database\BulkEnd;
+use App\Support\Database\BulkEndResult;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -68,6 +70,7 @@ final readonly class BadgeEnrollments
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  Says that an enrollment was made or revoked, by its id.
      * @param  NewPhoneNoticeColumn  $noticeColumn  Whether a use keeps the notice of a new phone owed yet.
+     * @param  BulkEnd  $bulkEnd  Revokes everyone's, an enrollment at a time.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -79,6 +82,7 @@ final readonly class BadgeEnrollments
         private ClockInterface $clock,
         private LoggerInterface $log,
         private NewPhoneNoticeColumn $noticeColumn,
+        private BulkEnd $bulkEnd,
     ) {}
 
     /**
@@ -202,28 +206,27 @@ final readonly class BadgeEnrollments
 
     /**
      * Revoke every enrollment of everyone not revoked yet, each as {@see revoke()} does, a chunk at a
-     * time, each chunk in a transaction of its own: what signing everyone out does as well (R30,
-     * SEC-29). One enrolled while it runs is revoked with the rest. The caller has its actor set.
-     *
-     * @return int How many were revoked.
+     * time, each chunk in a transaction of its own and each enrollment in a savepoint of its own: what
+     * signing everyone out does as well (R30, SEC-29). One enrolled while it runs is revoked with the rest.
+     * One the database refuses is counted as refused and the rest go on, so a second run revokes what is
+     * left. The caller has its actor set.
      */
-    public function revokeEveryone(): int
+    public function revokeEveryone(): BulkEndResult
     {
-        $revoked = 0;
+        $result = new BulkEndResult;
+        $after = 0;
         do {
-            $chunk = $this->database->transaction(function (): int {
-                $found = 0;
-                foreach (BadgeEnrollment::query()->whereNull('revoked_at')->orderBy('id')->limit(self::REVOKE_CHUNK)->lockForUpdate()->get() as $enrollment) {
-                    $this->markRevoked($enrollment);
-                    $found++;
-                }
+            $keys = BadgeEnrollment::query()->whereNull('revoked_at')->where('id', '>', $after)->orderBy('id')->limit(self::REVOKE_CHUNK)->pluck('id')->all();
+            if ($keys !== []) {
+                $result = $result->plus($this->database->transaction(fn (): BulkEndResult => $this->bulkEnd->each(
+                    BadgeEnrollment::query()->whereKey($keys)->whereNull('revoked_at')->orderBy('id')->lockForUpdate()->get(),
+                    $this->markRevoked(...),
+                )));
+                $after = (int) end($keys);
+            }
+        } while (count($keys) === self::REVOKE_CHUNK);
 
-                return $found;
-            });
-            $revoked += $chunk;
-        } while ($chunk === self::REVOKE_CHUNK);
-
-        return $revoked;
+        return $result;
     }
 
     /**
@@ -330,13 +333,14 @@ final readonly class BadgeEnrollments
     }
 
     /**
-     * Mark an enrollment revoked now, locked by the caller's transaction, and say so in the log.
+     * Mark an enrollment revoked now, or at the moment it was made where the clock was set back past it,
+     * locked by the caller's transaction, and say so in the log.
      *
      * @param  BadgeEnrollment  $enrollment  The enrollment, not revoked yet.
      */
     private function markRevoked(BadgeEnrollment $enrollment): void
     {
-        $enrollment->revoked_at = $this->now();
+        $enrollment->revoked_at = BulkEnd::at($this->now(), $enrollment->created_at);
         $enrollment->save();
         $this->log->info('Badge enrollment revoked', ['badgeEnrollmentId' => $enrollment->public_id]);
     }

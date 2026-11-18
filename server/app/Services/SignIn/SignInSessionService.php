@@ -18,6 +18,8 @@ use App\Services\Audit\WorkingStore;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Database\BulkEnd;
+use App\Support\Database\BulkEndResult;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -74,6 +76,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  SampleAdmin  $sampleAdmin  Whether a development sign-in starts the timers here.
      * @param  RuntimeEnvironment  $environment  Whether this is a developer's machine or a test run, where role powers may be lapsed by hand.
      * @param  SignInSessionTypes  $types  What keeps each type of session alive.
+     * @param  BulkEnd  $bulkEnd  Ends everyone's, a session at a time.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -86,6 +89,7 @@ final readonly class SignInSessionService implements SignInSessions
         private SampleAdmin $sampleAdmin,
         private RuntimeEnvironment $environment,
         private SignInSessionTypes $types,
+        private BulkEnd $bulkEnd,
     ) {}
 
     /**
@@ -461,30 +465,45 @@ final readonly class SignInSessionService implements SignInSessions
      *
      * The tokens, renewal values and codes are revoked first, in one statement each, so nothing issued
      * before the command works from then on. The sessions are then ended a chunk at a time, each chunk in
-     * a transaction of its own: every one not ended, run out or not, since a run-out session is live
-     * again once its idle limit or greatest age is raised. A session made while the command runs is
-     * ended with the rest.
+     * a transaction of its own and each session in a savepoint of its own: every one not ended, run out
+     * or not, since a run-out session is live again once its idle limit or greatest age is raised. A
+     * session made while the command runs is ended with the rest. One the database refuses is counted as
+     * refused and the rest go on, so a second run ends what is left.
      */
     #[\Override]
-    public function endEveryone(): int
+    public function endEveryone(): BulkEndResult
     {
         $this->database->transaction(function (): void {
             $this->working->write(WorkingTable::OauthAccessTokens, static fn (QueryBuilder $tokens): int => $tokens->where('revoked', false)->update(['revoked' => true]));
             $this->working->write(WorkingTable::OauthRefreshTokens, static fn (QueryBuilder $renewals): int => $renewals->where('revoked', false)->update(['revoked' => true]));
             $this->working->write(WorkingTable::OauthAuthCodes, static fn (QueryBuilder $codes): int => $codes->where('revoked', false)->update(['revoked' => true]));
         });
-        $ended = 0;
+        $result = new BulkEndResult;
         $after = 0;
         do {
             $keys = SignInSession::query()->whereNull('ended_at')->where('id', '>', $after)->orderBy('id')
                 ->limit(self::END_EVERYONE_CHUNK)->pluck('id')->all();
             if ($keys !== []) {
-                $ended += $this->endAll(SignInSession::query()->whereKey($keys)->whereNull('ended_at'), SignInSessionEnd::EveryoneSignedOut);
+                $result = $result->plus($this->database->transaction(function () use ($keys): BulkEndResult {
+                    $publicIds = [];
+                    $chunk = $this->bulkEnd->each(
+                        SignInSession::query()->whereKey($keys)->whereNull('ended_at')->orderBy('id')->lockForUpdate()->get(),
+                        function (SignInSession $session) use (&$publicIds): void {
+                            $this->endOne($session, SignInSessionEnd::EveryoneSignedOut);
+                            $publicIds[] = $session->public_id;
+                        },
+                    );
+                    if ($publicIds !== []) {
+                        $this->revokeTokensOf($publicIds);
+                    }
+
+                    return $chunk;
+                }));
                 $after = (int) end($keys);
             }
         } while (count($keys) === self::END_EVERYONE_CHUNK);
 
-        return $ended;
+        return $result;
     }
 
     /**
@@ -498,9 +517,7 @@ final readonly class SignInSessionService implements SignInSessions
         return $this->database->transaction(function () use ($query, $reason): int {
             $publicIds = [];
             foreach ($query->orderBy('id')->lockForUpdate()->get() as $session) {
-                $session->ended_at = $this->now();
-                $session->end_reason = $reason;
-                $session->save();
+                $this->endOne($session, $reason);
                 $publicIds[] = $session->public_id;
             }
             if ($publicIds !== []) {
@@ -509,6 +526,20 @@ final readonly class SignInSessionService implements SignInSessions
 
             return count($publicIds);
         });
+    }
+
+    /**
+     * End one session, locked by the caller's transaction: at now, or at the moment it was made where the
+     * clock was set back past it.
+     *
+     * @param  SignInSession  $session  The session, not ended yet.
+     * @param  SignInSessionEnd  $reason  Why.
+     */
+    private function endOne(SignInSession $session, SignInSessionEnd $reason): void
+    {
+        $session->ended_at = BulkEnd::at($this->now(), $session->created_at);
+        $session->end_reason = $reason;
+        $session->save();
     }
 
     /**

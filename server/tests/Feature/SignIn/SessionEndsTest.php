@@ -218,7 +218,7 @@ final class SessionEndsTest extends SignInTestCase
         $signedIn = $this->callers->signedIn();
         $personal = $this->callers->withPersonalToken();
 
-        $ended = $this->app->make(SignInSessions::class)->endEveryone();
+        $ended = $this->app->make(SignInSessions::class)->endEveryone()->ended;
 
         $this->assertGreaterThanOrEqual(2, $ended);
         $this->assertSame(SignInSessionEnd::EveryoneSignedOut, $this->stored($signedIn['session'])->end_reason);

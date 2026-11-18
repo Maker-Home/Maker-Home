@@ -8,6 +8,7 @@ use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
+use App\Support\Database\BulkEndResult;
 use Carbon\CarbonImmutable;
 
 /**
@@ -153,8 +154,9 @@ interface SignInSessions
      * End every session of everyone and every personal token, and revoke every token, renewal value and
      * code (SEC-29, D177): what the command that signs everyone out does. It is not one transaction: the
      * revocation commits first, then every session not ended, run out or not, is ended a chunk at a time.
+     * A session the database refuses does not stop the rest, and is named in the result.
      *
-     * @return int How many sessions ended.
+     * @return BulkEndResult How many sessions ended, and each one refused.
      */
-    public function endEveryone(): int;
+    public function endEveryone(): BulkEndResult;
 }

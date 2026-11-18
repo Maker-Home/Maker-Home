@@ -25,6 +25,10 @@ use Illuminate\Console\Command;
  * so a link pressed while the command runs finds itself used and starts no session that outlives it; a
  * link asked for afterwards works. It ends no integration key: keys are revoked one by one.
  *
+ * It always finishes. A row is ended at its own moment where the clock was set back past it, and a row the
+ * database still refuses stops nothing else: the command names each by its table and row key, and exits
+ * with a failure. Running it again ends what is left.
+ *
  * The writes name the person they are made for with `--for`, as every write from the command line does,
  * and the trail records each as the command line's, for that person. On a terminal it asks first.
  *
@@ -65,8 +69,18 @@ final class SignEveryoneOutCommand extends Command
             return self::FAILURE;
         }
         [$usedUp, $ended, $revoked] = $actors->actingAs($commandLine->forPerson($for), static fn (): array => [$links->useUpEveryones(), $sessions->endEveryone(), $enrollments->revokeEveryone()]);
-        $this->info("Everyone is signed out: {$ended} sign-in sessions and personal tokens ended, {$usedUp} unused links stopped working, and {$revoked} phones' badges revoked. No integration key was changed.");
+        $refused = [...$usedUp->refused, ...$ended->refused, ...$revoked->refused];
+        if ($refused === []) {
+            $this->info("Everyone is signed out: {$ended->ended} sign-in sessions and personal tokens ended, {$usedUp->ended} unused links stopped working, and {$revoked->ended} phones' badges revoked. No integration key was changed.");
 
-        return self::SUCCESS;
+            return self::SUCCESS;
+        }
+        $this->line("{$ended->ended} sign-in sessions and personal tokens ended, {$usedUp->ended} unused links stopped working, and {$revoked->ended} phones' badges revoked. No integration key was changed.");
+        $this->error('Not everyone is signed out: '.count($refused).' rows could not be ended. Run the command again to end what is left. The rows:');
+        foreach ($refused as $row) {
+            $this->error("{$row['table']} {$row['id']}");
+        }
+
+        return self::FAILURE;
     }
 }
