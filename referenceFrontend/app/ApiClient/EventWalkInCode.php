@@ -22,6 +22,7 @@ final readonly class EventWalkInCode
      * @param  string|null  $secret  Its secret, 256 random bits, which with its id is the credential a person registers with: given only by the press that made it, and left out of every other answer.
      * @param  PersonSummary|null  $createdBy  The instructor who made it: in a list of an event's codes alone, and left out to a caller who may not see their name.
      * @param  EventWalkInCodeRegistration|null  $registration  The registration made with it, once it is used: in a list of an event's codes alone.
+     * @param  EventWalkInCodeYours|null  $yours  What the code is to the caller: whether they may register with it now, what is missing, and what they have still to sign. Given by the read alone, to a caller who is signed in.
      */
     public function __construct(
         public string $id,
@@ -32,6 +33,7 @@ final readonly class EventWalkInCode
         public ?string $secret,
         public ?PersonSummary $createdBy,
         public ?EventWalkInCodeRegistration $registration,
+        public ?EventWalkInCodeYours $yours,
     ) {}
 
     /**
@@ -52,6 +54,7 @@ final readonly class EventWalkInCode
             secret: ($data['secret'] ?? null) === null ? null : Decode::asString($data['secret'] ?? null),
             createdBy: ($data['createdBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['createdBy'] ?? null)),
             registration: ($data['registration'] ?? null) === null ? null : EventWalkInCodeRegistration::fromArray(Decode::asObject($data['registration'] ?? null)),
+            yours: ($data['yours'] ?? null) === null ? null : EventWalkInCodeYours::fromArray(Decode::asObject($data['yours'] ?? null)),
         );
     }
 
@@ -71,6 +74,7 @@ final readonly class EventWalkInCode
         $fields['secret'] = $this->secret;
         $fields['createdBy'] = $this->createdBy === null ? null : $this->createdBy->toArray();
         $fields['registration'] = $this->registration === null ? null : $this->registration->toArray();
+        $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
 
         return $fields;
     }

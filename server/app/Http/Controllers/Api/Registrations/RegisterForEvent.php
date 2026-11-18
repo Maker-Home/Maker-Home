@@ -13,8 +13,10 @@ use App\Http\Requests\Registrations\RegisterForEventRequest;
 use App\Http\Resources\Registrations\RegistrationsMade;
 use App\Models\People\Person;
 use App\Services\Events\EventBook;
+use App\Services\Registrations\EventWalkInCodes;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\Registrations;
+use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -41,6 +43,12 @@ use App\Support\Registrations\RegistrationAsk;
  * With nothing to pay they are confirmed at once. Nobody else's saved method is charged. Of two people
  * wanting the last seat at once, one is registered and the other is refused that the event is full, before
  * any invoice. It is refused without an `Idempotency-Key` (API-4).
+ *
+ * A person let in at the door sends the event walk-in code the instructor's card showed (EVT-40), and
+ * registers themselves alone with it: it lifts registration that has closed, an event that has started, a
+ * full event, a certification the course requires and an event for members, and nothing else. A code that
+ * is wrong, of another event or no longer open is refused as one, and a wrong one is counted against the
+ * caller's address as a refused credential. The registration is confirmed as any is, once paid.
  */
 final readonly class RegisterForEvent
 {
@@ -50,6 +58,7 @@ final readonly class RegisterForEvent
      * @param  PermissionAnswer  $permissions  Whether the caller may register each child.
      * @param  Registrations  $registrations  Registers them.
      * @param  RegistrationAnswers  $answers  The answer.
+     * @param  EventWalkInCodes  $walkInCodes  The event walk-in code sent, its secret proven.
      */
     public function __construct(
         private EventBook $events,
@@ -57,6 +66,7 @@ final readonly class RegisterForEvent
         private PermissionAnswer $permissions,
         private Registrations $registrations,
         private RegistrationAnswers $answers,
+        private EventWalkInCodes $walkInCodes,
     ) {}
 
     /**
@@ -69,7 +79,10 @@ final readonly class RegisterForEvent
      *                                   `registrationNotHere`, `eventCanceled`, `eventEnded`,
      *                                   `registrationClosed`, `audienceExcludes`, `ageLineExcludes`,
      *                                   `guardianNeeded`, `certificationRequired`, `agreementNeeded` for a waiver that is not set
-     *                                   up, `alreadyRegistered` and `eventFull`, each in its own words; what
+     *                                   up, `alreadyRegistered` and `eventFull`, each in its own words;
+     *                                   `walkInCodeRefused` for an event walk-in code that does not let
+     *                                   the person in, and `malformed` for one sent with a child or a
+     *                                   guest; `overLimit` past the caller's refused credentials; what
      *                                   the price quote, the ledger and the charger refuse, `noSavedMethod`
      *                                   among them.
      */
@@ -92,7 +105,12 @@ final readonly class RegisterForEvent
             }
             $children[] = $child;
         }
-        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $children, $by, guestCount: $request->guestCount()));
+        $sent = $request->walkInCode();
+        $code = $sent === null ? null : $this->walkInCodes->sent($sent->id, $sent->secret, AddressFacts::of($request)->callerAddress());
+        if ($code instanceof Refusal) {
+            return $code;
+        }
+        $made = $this->registrations->register(new RegistrationAsk($event, $personId, $children, $by, guestCount: $request->guestCount(), walkInCode: $code));
 
         return $made instanceof Refusal ? $made : $this->answers->made($made);
     }

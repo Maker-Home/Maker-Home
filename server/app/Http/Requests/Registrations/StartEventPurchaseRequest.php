@@ -16,6 +16,7 @@ use App\Support\Contract\NamedInput;
 use App\Support\Events\GuestRule;
 use App\Support\Purchases\PurchaseReplacement;
 use App\Support\Registrations\TypedChild;
+use App\Support\Registrations\WalkInCodeSent;
 use Illuminate\Validation\Validator;
 
 /**
@@ -37,6 +38,10 @@ use Illuminate\Validation\Validator;
 #[Describes('The earlier purchase of seats at this event this one replaces, sent by a caller not signed in who started it: its id and the secret it was made with. It is canceled before this one is opened, so its seats are not counted against the new one, and stays open where this one is refused. Another event\'s purchase is refused, and a wrong secret is answered as a purchase that does not exist. Refused from a caller signed in, whose own earlier purchases there are replaced. Left out, no other purchase is touched.', field: 'replacementFor')]
 #[Describes('The earlier purchase\'s id.', field: 'replacementFor.purchaseId')]
 #[Describes('The secret the earlier purchase was made with.', field: 'replacementFor.secret')]
+#[NamedInput(WalkInCodeFields::FIELD, WalkInCodeFields::SCHEMA)]
+#[Describes(WalkInCodeFields::WORDS, field: WalkInCodeFields::FIELD)]
+#[Describes('The code\'s id.', field: 'walkInCode.id')]
+#[Describes('The code\'s secret.', field: 'walkInCode.secret')]
 final class StartEventPurchaseRequest extends ApiRequest
 {
     /** The most children one purchase registers. */
@@ -65,6 +70,7 @@ final class StartEventPurchaseRequest extends ApiRequest
             'replacementFor' => ['sometimes', 'array', 'min:1'],
             'replacementFor.purchaseId' => ['required_with:replacementFor', 'string', StartCheckoutRequest::ID_PATTERN],
             'replacementFor.secret' => ['required_with:replacementFor', 'string', 'max:'.PurchaseSecretRequest::SECRET_MAX_LENGTH],
+            ...WalkInCodeFields::rules(),
         ];
     }
 
@@ -209,5 +215,16 @@ final class StartEventPurchaseRequest extends ApiRequest
         $secret = $this->validated('replacementFor.secret');
 
         return is_string($id) && is_string($secret) ? new PurchaseReplacement($id, $secret) : null;
+    }
+
+    /**
+     * The event walk-in code sent, its id and its secret; null where none was.
+     */
+    public function walkInCode(): ?WalkInCodeSent
+    {
+        /** @var array<string, mixed> $validated */
+        $validated = $this->validated();
+
+        return WalkInCodeFields::of($validated);
     }
 }

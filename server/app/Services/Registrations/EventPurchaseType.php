@@ -44,6 +44,11 @@ use Psr\Log\LoggerInterface;
  * date of birth and the buyer as their guardian; and a registration for each attendee, registered by the buyer, at the price the purchase gave. The
  * payment confirms each, or placing does where nothing is paid. Once it is placed, a registration whose
  * event was canceled meanwhile is canceled with everything given back, and otherwise the buyer is told.
+ *
+ * A purchase opened with an event walk-in code (EVT-40) is asked with what the code lifts while its maker
+ * still teaches the event and its attendance is not submitted, whether or not the code's own time has run
+ * out, since the purchase holds its seat for its own; once either fails it is refused, so nothing is
+ * charged for it.
  */
 final readonly class EventPurchaseType implements PurchaseType
 {
@@ -60,6 +65,7 @@ final readonly class EventPurchaseType implements PurchaseType
      * @param  PersonAges  $ages  Whether a buyer typed is under 18.
      * @param  Dispatcher  $jobs  Pushes the confirmation.
      * @param  LoggerInterface  $log  The log.
+     * @param  EventWalkInCodes  $walkInCodes  The event walk-in code a purchase holds, and whether it still lifts what it lifts.
      */
     public function __construct(
         private EventPurchases $purchases,
@@ -71,6 +77,7 @@ final readonly class EventPurchaseType implements PurchaseType
         private PersonAges $ages,
         private Dispatcher $jobs,
         private LoggerInterface $log,
+        private EventWalkInCodes $walkInCodes,
     ) {}
 
     /**
@@ -80,14 +87,21 @@ final readonly class EventPurchaseType implements PurchaseType
      * buyer brings. Asked under the event's lock, so of two purchases of one person only one orders a charge.
      *
      * @param  PurchaseFacts  $purchase  The purchase.
-     * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded`, `registrationClosed`,
-     *                  `paymentUnderWay`, `alreadyRegistered`, `certificationRequired` or `guestsNotAllowed`.
+     * @return ?Refusal `walkInCodeRefused` for a purchase with an event walk-in code that no longer lifts
+     *                  what it lifts; `registrationNotHere`, `eventCanceled`, `eventEnded`,
+     *                  `registrationClosed`, `paymentUnderWay`, `alreadyRegistered`,
+     *                  `certificationRequired` or `guestsNotAllowed`.
      */
     #[\Override]
     public function refusalNow(PurchaseFacts $purchase): ?Refusal
     {
         $event = $this->eventOf($purchase);
-        $refusal = $this->checks->openRefusal($event);
+        $code = $this->walkInCodes->ofPurchase($purchase->purchase->id);
+        if ($code !== null && ! $this->walkInCodes->lifts($code, $event)) {
+            return EventWalkInCodes::refused();
+        }
+        $walkIn = $code !== null;
+        $refusal = $this->checks->openRefusal($event, $walkIn);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -108,7 +122,7 @@ final readonly class EventPurchaseType implements PurchaseType
         }
 
         $details = self::details($purchase);
-        $refusal = $this->checks->certificationsRefusal($event, $this->onRecord($purchase, $details), $purchase->buyer, true);
+        $refusal = $walkIn ? null : $this->checks->certificationsRefusal($event, $this->onRecord($purchase, $details), $purchase->buyer, true);
 
         return $refusal ?? $this->checks->guestsRefusal($event, $details->guestCount);
     }

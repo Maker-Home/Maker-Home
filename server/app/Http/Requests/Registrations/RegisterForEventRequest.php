@@ -8,7 +8,9 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\NamedInput;
 use App\Support\Events\GuestRule;
+use App\Support\Registrations\WalkInCodeSent;
 
 /**
  * The input of registering for an event (docs/design.md EVT-3, AGE-6): the event and the children
@@ -19,6 +21,10 @@ use App\Support\Events\GuestRule;
 #[Describes('Children the caller is guardian of, registered along with the person in the same call, each taking a seat on the same invoice. A child whose age comes with a guardian is registered this way, with the guardian. Left out for none.', field: 'childIds')]
 #[Example(['eventId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'childIds' => ['Bn3vXc8LmQ2wRt6YpK9sJf']])]
 #[Describes('How many guests the person brings, 0 to 8, where the event takes them: each takes a seat, and none is named. Left out for none.', field: 'guestCount')]
+#[NamedInput(WalkInCodeFields::FIELD, WalkInCodeFields::SCHEMA)]
+#[Describes(WalkInCodeFields::WORDS, field: WalkInCodeFields::FIELD)]
+#[Describes('The code\'s id.', field: 'walkInCode.id')]
+#[Describes('The code\'s secret.', field: 'walkInCode.secret')]
 final class RegisterForEventRequest extends ApiRequest
 {
     /** The most children registered along in one call. */
@@ -37,6 +43,7 @@ final class RegisterForEventRequest extends ApiRequest
             'childIds' => ['sometimes', 'list', 'max:'.self::MOST_CHILDREN],
             'childIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
+            ...WalkInCodeFields::rules(),
         ];
     }
 
@@ -68,5 +75,16 @@ final class RegisterForEventRequest extends ApiRequest
         $count = $this->validated('guestCount');
 
         return is_int($count) ? $count : 0;
+    }
+
+    /**
+     * The event walk-in code sent, its id and its secret; null where none was.
+     */
+    public function walkInCode(): ?WalkInCodeSent
+    {
+        /** @var array<string, mixed> $validated */
+        $validated = $this->validated();
+
+        return WalkInCodeFields::of($validated);
     }
 }

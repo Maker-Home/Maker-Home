@@ -169,6 +169,7 @@ final class RefusalCodes
         'lastMeetingNotStarted' => 422,
         'registrationNotHere' => 422,
         'passNotIssued' => 422,
+        'walkInCodeRefused' => 422,
         'ageLineExcludes' => 422,
         // The plugins part.
         'settingsNeeded' => 422,

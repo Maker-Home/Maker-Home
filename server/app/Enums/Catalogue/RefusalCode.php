@@ -622,6 +622,13 @@ enum RefusalCode: string
      */
     case CredentialNotAccepted = 'credentialNotAccepted';
 
+    /**
+     * The event walk-in code sent does not let the person in: it is wrong, it is another event's, or it no
+     * longer works, having run out, been used or been replaced by a newer one. One answer whatever the
+     * cause, and the instructor makes a new one (EVT-40).
+     */
+    case WalkInCodeRefused = 'walkInCodeRefused';
+
     // The class requests part.
 
     /** A class of the course is coming, so the person registers for it or joins its waitlist instead of asking (EVT-17). */
@@ -977,6 +984,7 @@ enum RefusalCode: string
             self::OwnRegistration,
             self::RegistrationNotHere,
             self::PassNotIssued,
+            self::WalkInCodeRefused,
             self::AgeLineExcludes => RefusalType::Rule,
             // The class requests part.
             self::ClassScheduled,

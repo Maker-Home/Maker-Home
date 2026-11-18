@@ -162,6 +162,7 @@ enum RefusalCode: string
     case MeetingHasAttendance = 'meetingHasAttendance';
     case NotRegistered = 'notRegistered';
     case CredentialNotAccepted = 'credentialNotAccepted';
+    case WalkInCodeRefused = 'walkInCodeRefused';
     case ClassScheduled = 'classScheduled';
     case AlreadyRequested = 'alreadyRequested';
     case ChangeRequestPending = 'changeRequestPending';

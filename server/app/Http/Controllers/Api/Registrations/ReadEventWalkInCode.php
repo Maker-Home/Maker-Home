@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
+use App\Contracts\People\PersonRecords;
 use App\Http\Requests\Registrations\ReadEventWalkInCodeRequest;
 use App\Http\Resources\Registrations\EventWalkInCode as EventWalkInCodeAnswer;
 use App\Models\Registrations\EventWalkInCode;
 use App\Services\Registrations\EventWalkInCodeAnswers;
 use App\Services\Registrations\EventWalkInCodes;
 use App\Support\Api\AddressFacts;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
@@ -18,17 +20,20 @@ use App\Support\Refusal;
  *
  * Anyone may read it with the code's secret, in the query: its id alone is answered as a code that does not
  * exist, and a wrong secret is counted against the caller's address as a refused credential. It names
- * nobody.
+ * nobody. A caller who is signed in is told what the code is to them (`yours`), worked out with what it
+ * lifts, so their page says what is so before they press.
  */
 final readonly class ReadEventWalkInCode
 {
     /**
      * @param  EventWalkInCodes  $codes  The secret's check.
      * @param  EventWalkInCodeAnswers  $answers  The answer.
+     * @param  PersonRecords  $people  The caller signed in.
      */
     public function __construct(
         private EventWalkInCodes $codes,
         private EventWalkInCodeAnswers $answers,
+        private PersonRecords $people,
     ) {}
 
     /**
@@ -42,6 +47,11 @@ final readonly class ReadEventWalkInCode
     {
         $proven = $this->codes->proven($eventWalkInCodeId, $request->secret(), AddressFacts::of($request)->callerAddress());
 
-        return $proven instanceof Refusal ? $proven : $this->answers->one($eventWalkInCodeId);
+        if ($proven instanceof Refusal) {
+            return $proven;
+        }
+        $signedIn = Caller::of($request)->signedInPersonId();
+
+        return $this->answers->one($eventWalkInCodeId, reader: $signedIn === null ? null : $this->people->find($signedIn->value));
     }
 }

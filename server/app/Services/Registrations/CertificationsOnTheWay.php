@@ -9,6 +9,7 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EarnedCertification;
+use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\Registration;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Courses\CourseCertifications;
@@ -87,6 +88,8 @@ final readonly class CertificationsOnTheWay
      * the seat it was asked on went (a payment under way while the earlier one was canceled) is still
      * one, and the queue judges it by its facts. An admin's registration is one only where a seat has
      * what it lacks on its way: one that lacks it with nothing on its way was made past the requirement.
+     * A registration made with an event walk-in code, itself or through its purchase, is answered as an
+     * admin's is, since the code lets its person in past the requirement (EVT-40).
      *
      * @param  Registration  $registration  The registration.
      */
@@ -97,7 +100,7 @@ final readonly class CertificationsOnTheWay
         if ($event === null || $event->course_id === null || $person === null || $this->certifications->missingFor($event->course_id, $person) === []) {
             return false;
         }
-        if ($registration->reason === null) {
+        if ($registration->reason === null && ! self::walkedIn($registration)) {
             return true;
         }
         $standing = $this->standingOf($registration->person_id);
@@ -112,6 +115,17 @@ final readonly class CertificationsOnTheWay
         }
 
         return false;
+    }
+
+    /**
+     * Whether a registration was made with an event walk-in code, itself or through the purchase that made it.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    private static function walkedIn(Registration $registration): bool
+    {
+        return $registration->event_walk_in_code_id !== null
+            || ($registration->purchase_id !== null && EventPurchase::query()->where('purchase_id', $registration->purchase_id)->whereNotNull('event_walk_in_code_id')->exists());
     }
 
     /**

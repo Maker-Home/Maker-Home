@@ -49,6 +49,12 @@ use Psr\Log\LoggerInterface;
  * event that nobody used, by the rule of where a code stands, with nothing stored. The codes one person
  * makes are counted by the rate limit class `eventWalkInCode`, a code made and never a refused call
  * ({@see MadeLimit}).
+ *
+ * A person registers with a code by sending its id and its secret ({@see sent()}). Both ways of registering
+ * ask whether it works for the event under the event's row lock, after the caller's own earlier purchase
+ * with it is let go ({@see refusalAt()}), so of two people at once one has its seat and the other is
+ * refused. The check before a purchase that holds one is paid asks whether it still lifts what it lifts
+ * ({@see lifts()}).
  */
 final readonly class EventWalkInCodes
 {
@@ -161,6 +167,87 @@ final readonly class EventWalkInCodes
     }
 
     /**
+     * The code a person sends to register with, once its secret is proven: the refusal `walkInCodeRefused`
+     * for an id that names no code or a secret not its own, each counted against the caller's address as a
+     * refused credential, and `overLimit` once the address is past its number of those.
+     *
+     * @param  string  $publicId  The code's id, as sent.
+     * @param  string  $secret  Its secret, as sent.
+     * @param  string  $callerAddress  The caller's address.
+     */
+    public function sent(string $publicId, #[\SensitiveParameter] string $secret, string $callerAddress): EventWalkInCode|Refusal
+    {
+        $code = $this->find($publicId);
+        $fingerprint = self::fingerprint($secret);
+        if ($code !== null && hash_equals($code->secret_fingerprint, $fingerprint)) {
+            return $code;
+        }
+
+        return $this->refused->refusedCredential($callerAddress) === null ? self::refused() : StandardRefusals::overLimit();
+    }
+
+    /**
+     * Why a code does not let a person into an event now; null where it does: it is the event's own and
+     * `open`. Asked under the event's row lock, after the caller's own earlier purchase with it is let go.
+     *
+     * @param  EventWalkInCode  $code  The code, its secret proven.
+     * @param  Event  $event  The event registered for, locked.
+     */
+    public function refusalAt(EventWalkInCode $code, Event $event): ?Refusal
+    {
+        if ($code->event_id !== $event->id || $this->statusesOf([$code])[$code->id]->status !== EventWalkInCodeStatus::Open) {
+            return self::refused();
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether a code that a purchase holds still lifts what it lifts, as the check before the purchase is
+     * paid asks it: its maker still teaches the event and its attendance is not submitted. Whether the code
+     * has run out is not asked: the purchase holds its seat for its own time.
+     *
+     * @param  EventWalkInCode  $code  The code.
+     * @param  Event  $event  The event of the purchase.
+     */
+    public function lifts(EventWalkInCode $code, Event $event): bool
+    {
+        return $code->event_id === $event->id && $event->attendance_submitted_at === null && $this->teaching->teachesEvent($code->made_by_person_id, $event->id);
+    }
+
+    /**
+     * Whether a code would let a person in if they pressed now, as their read of it asks: it is `open`, or
+     * is `paying` only by their own open purchases, which registering lets go first.
+     *
+     * @param  EventWalkInCode  $code  The code.
+     * @param  Person  $person  The person signed in.
+     */
+    public function worksFor(EventWalkInCode $code, Person $person): bool
+    {
+        return $this->statusesOf([$code], $person->id)[$code->id]->status === EventWalkInCodeStatus::Open;
+    }
+
+    /**
+     * The code a purchase of seats was opened with; null for none.
+     *
+     * @param  int  $purchaseKey  The purchase's row key.
+     */
+    public function ofPurchase(int $purchaseKey): ?EventWalkInCode
+    {
+        $key = EventPurchase::query()->where('purchase_id', $purchaseKey)->value('event_walk_in_code_id');
+
+        return $key === null ? null : EventWalkInCode::query()->whereKey((int) $key)->first();
+    }
+
+    /**
+     * The refusal of a code that does not let a person in, one answer whatever the cause.
+     */
+    public static function refused(): Refusal
+    {
+        return new Refusal(RefusalCode::WalkInCodeRefused, 'This code no longer works. Ask the instructor for a new one.', 'The event walk-in code is wrong, of another event, or not open.');
+    }
+
+    /**
      * One page of an event's codes, newest first.
      *
      * @param  Event  $event  The event.
@@ -186,9 +273,10 @@ final readonly class EventWalkInCodes
      * - `ended`: otherwise.
      *
      * @param  list<EventWalkInCode>  $codes  The codes.
+     * @param  ?int  $lettingGo  The row key of a person whose own open purchases are not counted, as registering lets them go first; null for none.
      * @return array<int, EventWalkInCodeStanding> By the codes' row keys.
      */
-    public function statusesOf(array $codes): array
+    public function statusesOf(array $codes, ?int $lettingGo = null): array
     {
         if ($codes === []) {
             return [];
@@ -205,7 +293,7 @@ final readonly class EventWalkInCodes
         }
         $paying = [];
         foreach (Purchase::query()->whereKey(array_keys($purchaseCodes))->get() as $purchase) {
-            if ($this->purchases->stateOf($purchase) === PurchaseState::Open) {
+            if ($this->purchases->stateOf($purchase) === PurchaseState::Open && ($lettingGo === null || $purchase->buyer_person_id !== $lettingGo)) {
                 $paying[$purchaseCodes[$purchase->id]] = true;
             }
         }

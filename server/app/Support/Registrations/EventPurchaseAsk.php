@@ -8,12 +8,14 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventWaitlistEntry;
+use App\Models\Registrations\EventWalkInCode;
 
 /**
  * A call to buy seats at an event (docs/design.md EVT-4, R524): the event; the buyer signed in and the
  * children on record they register, or what a buyer nobody signed in typed of themselves and their
  * children; whether the buyer takes a seat; the caller's address the purchase is counted by; and the
- * earlier purchase a buyer nobody signed in replaces, its secret proven.
+ * earlier purchase a buyer nobody signed in replaces, its secret proven; and the event walk-in code a
+ * person let in at the door buys their one seat with (EVT-40).
  */
 final readonly class EventPurchaseAsk
 {
@@ -30,6 +32,7 @@ final readonly class EventPurchaseAsk
      * @param  int  $guestCount  How many guests the buyer brings, 0 to 8.
      * @param  ?Purchase  $replacing  The earlier purchase of seats at the event whose secret the caller proved; null for none.
      * @param  ?EventWaitlistEntry  $waitlistEntry  The place on the waitlist whose offered seat the purchase takes; null for none.
+     * @param  ?EventWalkInCode  $walkInCode  The event walk-in code the buyer is let in with, its secret proven; null for none.
      */
     public function __construct(
         public Event $event,
@@ -44,6 +47,7 @@ final readonly class EventPurchaseAsk
         public int $guestCount = 0,
         public ?Purchase $replacing = null,
         public ?EventWaitlistEntry $waitlistEntry = null,
+        public ?EventWalkInCode $walkInCode = null,
     ) {}
 
     /**

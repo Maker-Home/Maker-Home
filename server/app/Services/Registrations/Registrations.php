@@ -69,6 +69,12 @@ use Psr\Log\LoggerInterface;
  * is told; a charge not yet settled fails nothing, and its seats stay taken. A cancel gives back what the
  * event's terms give, through the refunds part, ordered and confirmed by whoever cancels, with no admin
  * and no reauthentication. Anything refused part way undoes the whole call ({@see RegistrationRefused}).
+ *
+ * A person let in at the door registers with an event walk-in code (EVT-40), for themselves alone: under
+ * the event's lock, once their own open purchases there are let go, the code must still be open, and the
+ * checks are asked with what it lifts. The registration names its code, and is confirmed as any is: at
+ * once where nothing is paid, otherwise when its charge is paid. A charge that fails cancels it as any,
+ * and the code is open again for what is left of its time.
  */
 final readonly class Registrations
 {
@@ -99,6 +105,7 @@ final readonly class Registrations
      * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
      * @param  CertificationsOnTheWay  $onItsWay  What rests on a registration, and whether one is taken with a certification on its way.
      * @param  OnItsWayAnswers  $onItsWayAnswers  What rests on a registration, as a refusal carries it.
+     * @param  EventWalkInCodes  $walkInCodes  Whether an event walk-in code still lets a person in.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -121,6 +128,7 @@ final readonly class Registrations
         private WaitlistOpenings $openings,
         private CertificationsOnTheWay $onItsWay,
         private OnItsWayAnswers $onItsWayAnswers,
+        private EventWalkInCodes $walkInCodes,
     ) {}
 
     /**
@@ -130,9 +138,11 @@ final readonly class Registrations
      * pay, and charges nobody.
      *
      * @param  RegistrationAsk  $ask  The call.
-     * @return RegistrationsMade|Refusal A refusal: what {@see RegistrationChecks::firstRefusal()} refuses, in
+     * @return RegistrationsMade|Refusal A refusal: `malformed` for more than one seat with an event walk-in
+     *                                   code; what {@see RegistrationChecks::firstRefusal()} refuses, in
      *                                   its order, after `paymentUnderWay` while a charge for an
-     *                                   open purchase of seats for one of the people is not settled;
+     *                                   open purchase of seats for one of the people is not settled and
+     *                                   `walkInCodeRefused` for a code that no longer lets them in;
      *                                   what the price quote, the ledger or the charger
      *                                   refuses, `noSavedMethod` among them. Nothing is written where it
      *                                   refuses. Whether anyone has signed the waiver holds it back in
@@ -404,13 +414,19 @@ final readonly class Registrations
         if ($ask->seats() > GuestRule::MOST_SEATS_A_CALL) {
             throw new RegistrationRefused(StandardRefusals::malformed(['guestCount' => 'One registration seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.'));
         }
+        $code = $ask->walkInCode;
+        if ($code !== null && $ask->seats() > 1) {
+            throw new RegistrationRefused(StandardRefusals::malformed($ask->children !== [] ? ['childIds' => 'An event walk-in code seats one person, so no child is registered with it.'] : ['guestCount' => 'An event walk-in code seats one person, so no guest comes with it.'], 'An event walk-in code seats the person the path names alone.'));
+        }
         $offer = $this->waitlist->liveOfferOf($event, $ask->registrar);
         $standing = $offer ?? $this->waitlist->standingOf($event, $ask->registrar);
         $refusal = $this->purchases->letGoSeatsOf($event, $people)
-            ?? $this->checks->firstRefusal($event, $people, $ask->registrar, $ask->guestCount, $ask->adminReason === null, true)
+            // Asked once the person's own earlier purchase with the code is let go, so they keep its seat.
+            ?? ($code === null ? null : $this->walkInCodes->refusalAt($code, $event))
+            ?? $this->checks->firstRefusal($event, $people, $ask->registrar, $ask->guestCount, $ask->adminReason === null, true, $code !== null)
             // An admin's registration goes on within the time a seat is for those waiting, as it does past a
-            // required certification; a person's own is held to it.
-            ?? ($ask->adminReason === null ? $this->openings->refusal($event, $standing !== null) : null);
+            // required certification, and so does one with a walk-in code; a person's own is held to it.
+            ?? ($ask->adminReason === null && $code === null ? $this->openings->refusal($event, $standing !== null) : null);
         if ($refusal !== null) {
             throw new RegistrationRefused($refusal);
         }
@@ -436,6 +452,7 @@ final readonly class Registrations
                 'without_charge' => $ask->withoutCharge,
                 'reason' => $ask->adminReason,
                 'guest_count' => $place === 0 ? $ask->guestCount : 0,
+                'event_walk_in_code_id' => $code?->id,
             ]);
             $registration->save();
             $registrations[] = [$registration, $person];

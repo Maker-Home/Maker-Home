@@ -20,6 +20,7 @@ use App\Models\Purchases\Purchase;
 use App\Services\Purchases\PurchaseCallers;
 use App\Services\Purchases\Purchases;
 use App\Services\Registrations\EventPurchases;
+use App\Services\Registrations\EventWalkInCodes;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
@@ -54,6 +55,12 @@ use App\Support\Registrations\EventPurchaseAsk;
  * The answer and its time are the same whatever is on file: no address typed is looked up. The email
  * typed is counted under the one count every message to a typed address shares, and one address is given
  * only a few free seats at one event in a day.
+ *
+ * A person let in at the door sends the event walk-in code the instructor's card showed (EVT-40), and buys
+ * their own one seat with it, signed in or not: it lifts registration that has closed, an event that has
+ * started, a full event, a certification the course requires and an event for members, and the bounds on
+ * the seats of one address are not asked. A code that is wrong, of another event or no longer open is
+ * refused as one, and a wrong one is counted against the caller's address as a refused credential.
  */
 final readonly class StartEventPurchase
 {
@@ -66,6 +73,7 @@ final readonly class StartEventPurchase
      * @param  PurchaseCallers  $callers  The earlier purchase's secret, and the caller's address.
      * @param  Purchases  $records  The earlier purchase named.
      * @param  RefusedCredentialLimit  $refused  Counts an earlier purchase named that does not exist.
+     * @param  EventWalkInCodes  $walkInCodes  The event walk-in code sent, its secret proven.
      */
     public function __construct(
         private EventPurchases $purchases,
@@ -76,6 +84,7 @@ final readonly class StartEventPurchase
         private PurchaseCallers $callers,
         private Purchases $records,
         private RefusedCredentialLimit $refused,
+        private EventWalkInCodes $walkInCodes,
     ) {}
 
     /**
@@ -94,6 +103,8 @@ final readonly class StartEventPurchase
      *                                 `audienceExcludes`, `ageLineExcludes`, `guardianNeeded`, `certificationRequired`,
      *                                 `agreementNeeded` for a waiver that is not set up,
      *                                 `alreadyRegistered` for a signed-in caller's own people, `eventFull`,
+     *                                 `walkInCodeRefused` for an event walk-in code that does not let the
+     *                                 buyer in, and `overLimit` past the caller's refused credentials,
      *                                 `priceUnavailable` and `currencyRefused`.
      */
     public function __invoke(StartEventPurchaseRequest $request, Event $eventId): PurchaseStarted|Refusal
@@ -132,6 +143,11 @@ final readonly class StartEventPurchase
                 return $over->refusal;
             }
         }
+        $sent = $request->walkInCode();
+        $code = $sent === null ? null : $this->walkInCodes->sent($sent->id, $sent->secret, AddressFacts::of($request)->callerAddress());
+        if ($code instanceof Refusal) {
+            return $code;
+        }
         $started = $this->purchases->start(new EventPurchaseAsk(
             $eventId,
             $buyer,
@@ -144,6 +160,7 @@ final readonly class StartEventPurchase
             AddressFacts::of($request)->callerAddress(),
             $request->guestCount(),
             $earlier,
+            walkInCode: $code,
         ));
 
         return $started instanceof Refusal ? $started : PurchaseStarted::of($started);

@@ -21,7 +21,7 @@ use Tests\Support\TableText;
  * open, then ended when it runs out, when its maker presses again, when its maker is taken off the class or
  * suspended, and when attendance is submitted; paying while an open purchase or a registration not yet
  * confirmed names it, and used once a confirmed registration does, itself or through its purchase. Rows
- * that name a code are written here by hand, since nothing registers with one yet. A press sent twice makes
+ * that name a code are written here by hand, to reach each status alone. A press sent twice makes
  * one code; a wrong secret is answered as a code that does not exist and counted as a refused credential;
  * and the secret is in no table, log line, audit entry or hook after the press.
  */

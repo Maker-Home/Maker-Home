@@ -6,13 +6,15 @@ namespace App\Support\Registrations;
 
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Registrations\EventWalkInCode;
 
 /**
  * A call to register for an event (docs/design.md EVT-3, AGE-6; proposals N4 to N6 of the plan): the event,
  * the person, the children registered along with them, who registers, and, for an admin's registration,
  * why and whether it is given at no charge, and how many guests the person brings. A person's own registration is paid from the saved method of
  * whoever registers; an admin's never charges anyone. Nothing is signed in it: the waiver is signed on its
- * own (AGR-5).
+ * own (AGR-5). A
+ * person let in at the door sends an event walk-in code, its secret proven, which seats them alone (EVT-40).
  */
 final readonly class RegistrationAsk
 {
@@ -24,6 +26,7 @@ final readonly class RegistrationAsk
      * @param  ?string  $adminReason  Why an admin registers the person; null for a person's own registration.
      * @param  bool  $withoutCharge  Whether an admin gives it at no charge; an admin's otherwise leaves an invoice to pay.
      * @param  int  $guestCount  How many guests the person the call names brings, 0 to 8; none is named.
+     * @param  ?EventWalkInCode  $walkInCode  The event walk-in code the person registers with, its secret proven; null for none.
      *
      * @throws \InvalidArgumentException When a person's own registration is given at no charge, or a child is
      *                                   named twice or is the person.
@@ -36,6 +39,7 @@ final readonly class RegistrationAsk
         public ?string $adminReason = null,
         public bool $withoutCharge = false,
         public int $guestCount = 0,
+        public ?EventWalkInCode $walkInCode = null,
     ) {
         if ($withoutCharge && $adminReason === null) {
             throw new \InvalidArgumentException('Only an admin gives a registration at no charge.');

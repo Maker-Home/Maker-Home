@@ -25,6 +25,8 @@ use App\Models\Events\EventMeeting;
 use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\EventPurchase;
+use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventRules;
@@ -186,7 +188,7 @@ final readonly class RegistrationAnswers
      * with an orientation photo or one they gave), whether they attended and when they were last checked in, their no-show marks, and their
      * mark of completion, with their identity check step where the class's course grants a certification
      * that requires one (CERT-15); and, to an admin who reads it whole, what each registration rests on and what
-     * rests on it (CERT-5).
+     * rests on it (CERT-5), and who let its person in with an event walk-in code (EVT-40).
      *
      * @param  Event  $event  The event.
      * @param  list<Registration>  $registrations  Its registrations.
@@ -211,9 +213,10 @@ final readonly class RegistrationAnswers
             $meetings[$meeting->id] = $meeting->publicId();
         }
         $onItsWay = $whole ? $this->onItsWay->ofEach($registrations) : [];
+        $walkInBy = $whole ? self::walkInBy($registrations) : [];
         $steps = $event->course_id === null || $registrations === [] ? null : $this->certifications->identityCheckSteps($event->course_id, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
 
-        return array_map(static function (Registration $registration) use ($people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $steps): Registrant {
+        return array_map(static function (Registration $registration) use ($people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $steps, $walkInBy): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -233,8 +236,44 @@ final readonly class RegistrationAnswers
                 $steps === null || ! isset($steps[$registration->person_id]) ? null : RegistrantIdentityCheck::of($steps[$registration->person_id]),
                 $whole ? $onItsWay[$registration->id]['restsOn'] : null,
                 $whole ? $onItsWay[$registration->id]['heldUp'] : null,
+                $walkInBy[$registration->id] ?? null,
             );
         }, $registrations);
+    }
+
+    /**
+     * Who let each of some registrations' people in with an event walk-in code: the code's maker, read
+     * through the code the registration names, itself or through its purchase, in a fixed number of
+     * statements.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, PersonSummary> By the registration's row key; one made without a code is left out.
+     */
+    private static function walkInBy(array $registrations): array
+    {
+        $purchaseKeys = array_values(array_filter(array_map(static fn (Registration $registration): ?int => $registration->event_walk_in_code_id === null ? $registration->purchase_id : null, $registrations)));
+        $purchaseCodes = $purchaseKeys === [] ? [] : array_map(intval(...), EventPurchase::query()->whereIn('purchase_id', $purchaseKeys)->whereNotNull('event_walk_in_code_id')->pluck('event_walk_in_code_id', 'purchase_id')->all());
+        $codeOf = [];
+        foreach ($registrations as $registration) {
+            $code = $registration->event_walk_in_code_id ?? ($registration->purchase_id === null ? null : ($purchaseCodes[$registration->purchase_id] ?? null));
+            if ($code !== null) {
+                $codeOf[$registration->id] = $code;
+            }
+        }
+        if ($codeOf === []) {
+            return [];
+        }
+        $makers = array_map(intval(...), EventWalkInCode::query()->whereKey(array_values(array_unique($codeOf)))->pluck('made_by_person_id', 'id')->all());
+        $people = Person::query()->whereKey(array_values(array_unique($makers)))->get()->keyBy('id')->all();
+        $by = [];
+        foreach ($codeOf as $registrationKey => $code) {
+            $maker = $people[$makers[$code] ?? 0] ?? null;
+            if ($maker instanceof Person) {
+                $by[$registrationKey] = PersonSummary::of($maker);
+            }
+        }
+
+        return $by;
     }
 
     /**

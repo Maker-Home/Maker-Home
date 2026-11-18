@@ -49,6 +49,13 @@ use Psr\Log\LoggerInterface;
  * Opening locks the event's row, so of two buyers wanting its last seat one holds it and the other is
  * refused before anything is made. Its answer and its time are the same whatever is on file: it looks no
  * address up (SEC-16, D214).
+ *
+ * A person let in at the door opens one with an event walk-in code (EVT-40), for their own one seat: under
+ * the event's lock, once the caller's earlier purchases there are let go, the code must still be open, and
+ * the checks are asked with what it lifts. The bounds on the seats and free seats of one address (SEC-13)
+ * are not asked of it, since everyone at the door comes from one address and the code is the bound. The
+ * purchase names its code, and runs out or fails as any does, leaving the code open again for what is
+ * left of its time.
  */
 final readonly class EventPurchases
 {
@@ -78,6 +85,7 @@ final readonly class EventPurchases
      * @param  WaitlistReader  $waitlist  The offer a buyer holds.
      * @param  Waitlists  $waitlists  Ends the place whose offered seat a purchase takes.
      * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
+     * @param  EventWalkInCodes  $walkInCodes  Whether an event walk-in code still lets a person in.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -93,6 +101,7 @@ final readonly class EventPurchases
         private WaitlistReader $waitlist,
         private Waitlists $waitlists,
         private WaitlistOpenings $openings,
+        private EventWalkInCodes $walkInCodes,
     ) {}
 
     /**
@@ -105,8 +114,10 @@ final readonly class EventPurchases
      *
      * @param  EventPurchaseAsk  $ask  The call.
      * @return StartedPurchase|Refusal A refusal: `malformed` for no seat asked, or for what the event asks
-     *                                 and was not typed; `paymentUnderWay` while a charge for the caller's
-     *                                 earlier purchase there is not settled; what {@see RegistrationChecks}
+     *                                 and was not typed, or for more than the buyer's own seat with an
+     *                                 event walk-in code; `paymentUnderWay` while a charge for the caller's
+     *                                 earlier purchase there is not settled; `walkInCodeRefused` for a code
+     *                                 that no longer lets the buyer in; what {@see RegistrationChecks}
      *                                 refuses, in its order; `overLimit` past the seats one address holds
      *                                 or lets lapse there, past the free seats for one address, or past the
      *                                 bounds on open purchases; what the price quote refuses.
@@ -140,6 +151,10 @@ final readonly class EventPurchases
         if ($ask->seats() > GuestRule::MOST_SEATS_A_CALL) {
             return StandardRefusals::malformed(['guestCount' => 'One purchase seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.');
         }
+        $code = $ask->walkInCode;
+        if ($code !== null && ($ask->seats() !== 1 || ! $ask->attends)) {
+            return StandardRefusals::malformed([self::walkInExtra($ask) => 'An event walk-in code seats the buyer alone, so no child or guest is registered with it.'], 'An event walk-in code seats the buyer alone.');
+        }
         $offer = $ask->waitlistEntry === null ? ($ask->buyer === null ? null : $this->waitlist->liveOfferOf($event, $ask->buyer)) : EventWaitlistEntry::query()->whereKey($ask->waitlistEntry->id)->lockForUpdate()->firstOrFail();
         if ($ask->waitlistEntry !== null && ($offer === null || ! $this->waitlist->offerLive($offer))) {
             return new Refusal(RefusalCode::OfferRanOut, 'This seat is no longer held for you. You keep your place on the waitlist.', 'The place holds no live offer.');
@@ -149,23 +164,25 @@ final readonly class EventPurchases
             return $earlier;
         }
         $undo = static fn (Refusal $refusal): Refusal => $earlier ? throw new RegistrationRefused($refusal) : $refusal;
-        $refusal = $ask->buyer === null ? $this->typedRefusal($event, $ask) : $this->checks->firstRefusal($event, $this->onRecord($ask), $ask->buyer, $ask->guestCount, lock: true);
+        // Asked once the caller's own earlier purchase with the code is let go, so they keep its seat.
+        $refusal = $code === null ? null : $this->walkInCodes->refusalAt($code, $event);
+        $refusal ??= $ask->buyer === null ? $this->typedRefusal($event, $ask) : $this->checks->firstRefusal($event, $this->onRecord($ask), $ask->buyer, $ask->guestCount, lock: true, walkIn: $code !== null);
         if ($refusal !== null && $refusal->code === RefusalCode::EventFull && $offer?->offer_shared === true) {
             // A seat offered to everyone waiting that another place took first.
             $refusal = new Refusal(RefusalCode::OfferRanOut, 'This seat is no longer held for you. You keep your place on the waitlist.', 'A shared offer whose seat another place took.');
         }
         $standing = $offer ?? ($ask->buyer !== null ? $this->waitlist->standingOf($event, $ask->buyer) : $this->waitlist->standingOfAddress($event, $ask->email));
-        $refusal ??= $this->openings->refusal($event, $standing !== null);
+        $refusal ??= $code === null ? $this->openings->refusal($event, $standing !== null) : null;
         if ($refusal !== null) {
             return $undo($refusal);
         }
-        $held = $ask->buyer === null ? $this->heldFromAddressRefusal($event, $ask) : null;
+        $held = $ask->buyer === null && $code === null ? $this->heldFromAddressRefusal($event, $ask) : null;
         if ($held !== null) {
             return $undo($held);
         }
         $details = $this->priced($event, $ask);
         $items = $this->items($event, $details);
-        if ($items === [] && $ask->waitlistEntry === null) {
+        if ($items === [] && $ask->waitlistEntry === null && $code === null) {
             $over = $this->freeSeatsOver($event, $ask);
             if ($over !== null) {
                 return $undo($over);
@@ -193,7 +210,7 @@ final readonly class EventPurchases
         if ($opened instanceof Refusal) {
             return $undo($opened);
         }
-        (new EventPurchase(['purchase_id' => $opened->view->purchase->id, 'event_id' => $event->id]))->save();
+        (new EventPurchase(['purchase_id' => $opened->view->purchase->id, 'event_id' => $event->id, 'event_walk_in_code_id' => $code?->id]))->save();
         if ($offer !== null) {
             $this->waitlists->accepted($offer, $ask->buyer, $opened->view->purchase->id);
         }
@@ -483,7 +500,23 @@ final readonly class EventPurchases
             $attendees[] = new TypedAttendee($child->name, $child->dateOfBirth, false, "children.{$place}");
         }
 
-        return $this->checks->firstRefusalOfTyped($event, $attendees, $ask->attends, $ask->guestCount, $ask->waitlistEntry === null ? null : $this->waitlist->find($ask->waitlistEntry->public_id));
+        return $this->checks->firstRefusalOfTyped($event, $attendees, $ask->attends, $ask->guestCount, $ask->waitlistEntry === null ? null : $this->waitlist->find($ask->waitlistEntry->public_id), $ask->walkInCode !== null);
+    }
+
+    /**
+     * The field a call with an event walk-in code is refused by, where it seats more than the buyer: the
+     * children on record, the children typed, the guests, or the buyer's own seat.
+     *
+     * @param  EventPurchaseAsk  $ask  The call.
+     */
+    private static function walkInExtra(EventPurchaseAsk $ask): string
+    {
+        return match (true) {
+            $ask->children !== [] => 'childIds',
+            $ask->typedChildren !== [] => 'children',
+            $ask->guestCount > 0 => 'guestCount',
+            default => 'attends',
+        };
     }
 
     /**

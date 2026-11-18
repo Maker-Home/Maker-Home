@@ -29,6 +29,7 @@ final readonly class Registrant
      * @param  RegistrantIdentityCheck|null  $identityCheck  Their ID check step; null where the class's course grants no certification that requires an ID check.
      * @param  list<RegistrationRestsOn>|null  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration of theirs that gives it (CERT-5); empty where it rests on nothing; left out for an instructor.
      * @param  list<HeldUpRegistration>|null  $heldUp  The later registrations of the same person that rest on it, down the chain (CERT-5); empty where none does; left out for an instructor.
+     * @param  PersonSummary|null  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
      */
     public function __construct(
         public string $id,
@@ -46,6 +47,7 @@ final readonly class Registrant
         public ?RegistrantIdentityCheck $identityCheck,
         public ?array $restsOn,
         public ?array $heldUp,
+        public ?PersonSummary $walkInBy,
     ) {}
 
     /**
@@ -73,6 +75,7 @@ final readonly class Registrant
             identityCheck: (Decode::field($data, 'identityCheck')) === null ? null : RegistrantIdentityCheck::fromArray(Decode::asObject(Decode::field($data, 'identityCheck'))),
             restsOn: ($data['restsOn'] ?? null) === null ? null : array_map(static fn (mixed $item): RegistrationRestsOn => RegistrationRestsOn::fromArray(Decode::asObject($item)), Decode::asList($data['restsOn'] ?? null)),
             heldUp: ($data['heldUp'] ?? null) === null ? null : array_map(static fn (mixed $item): HeldUpRegistration => HeldUpRegistration::fromArray(Decode::asObject($item)), Decode::asList($data['heldUp'] ?? null)),
+            walkInBy: ($data['walkInBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['walkInBy'] ?? null)),
         );
     }
 
@@ -99,6 +102,7 @@ final readonly class Registrant
         $fields['identityCheck'] = $this->identityCheck === null ? null : $this->identityCheck->toArray();
         $fields['restsOn'] = $this->restsOn === null ? null : array_map(static fn (RegistrationRestsOn $item): array => $item->toArray(), $this->restsOn);
         $fields['heldUp'] = $this->heldUp === null ? null : array_map(static fn (HeldUpRegistration $item): array => $item->toArray(), $this->heldUp);
+        $fields['walkInBy'] = $this->walkInBy === null ? null : $this->walkInBy->toArray();
 
         return $fields;
     }
