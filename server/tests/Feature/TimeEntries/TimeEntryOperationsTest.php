@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\TimeEntries;
 
+use App\Contracts\EventGround\ClassTimes;
 use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\TimeEntries\EventTimeEntry;
 use App\Services\Audit\MigrationWindow;
+use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\InstructorPay\PayArrangements;
 use App\Services\TimeEntries\TimeEntries;
@@ -239,6 +242,59 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
         $this->travelBack();
     }
 
+    public function test_submitting_stamps_only_the_meeting_being_taught_and_an_earlier_one_of_the_day_keeps_its_scheduled_end(): void
+    {
+        [$event, $teacher] = $this->taughtClass(3, 2);
+        [$morning, $afternoon] = $this->meetings($event);
+        $nine = $morning->starts_at;
+        $this->byHand($morning, ['starts_at' => $nine, 'ends_at' => $nine->addHours(3)]);
+        $this->byHand($afternoon, ['starts_at' => $nine->addHours(4), 'ends_at' => $nine->addHours(7)]);
+        foreach ([$nine, $nine->addHours(4)] as $at) {
+            $this->travelTo($at);
+            [$meeting] = array_values(array_filter($this->meetings($event), static fn (EventMeeting $one): bool => $one->starts_at->equalTo($at)));
+            $this->start($meeting, $teacher, $this->signedIn(person: $teacher)[1])->assertStatus(200);
+        }
+        $this->travelTo($nine->addHours(7)->addMinutes(5));
+
+        $this->submit($event, $this->signedIn(person: $teacher)[1])->assertStatus(200);
+
+        $this->assertNull($this->stored(EventTimeEntry::class)->where('meeting_id', $morning->id)->sole()->stopped_at, 'The morning has no stop from the submitting.');
+        $stopped = $this->stored(EventTimeEntry::class)->where('meeting_id', $afternoon->id)->sole()->stopped_at;
+        $this->assertNotNull($stopped);
+        $this->assertSame(self::iso($nine->addHours(7)->addMinutes(5)), self::iso($stopped));
+        $submitted = $this->stored(Event::class)->whereKey($event->id)->sole();
+        $this->assertSame([$teacher->id => 3 * 3600 + 3 * 3600 + 300], $this->app->make(ClassTimes::class)->secondsTaught($submitted, [$teacher->id]), 'The morning to its scheduled end, the afternoon to the submitting.');
+        $this->travelBack();
+    }
+
+    public function test_end_class_with_no_start_records_the_stop_and_a_start_after_it_changes_nothing(): void
+    {
+        [$event, $teacher] = $this->taughtClass(3, 2);
+        [$first] = $this->meetings($event);
+        $this->travelTo($first->ends_at);
+        [, $as] = $this->signedIn(person: $teacher);
+
+        $this->end($first, $teacher, $as)->assertStatus(200)->assertJsonPath('startedAt', null)->assertJsonPath('stoppedAt', self::iso($first->ends_at));
+        $this->travelTo($first->ends_at->addMinutes(2));
+        $this->start($first, $teacher, $as)->assertStatus(200)->assertJsonPath('startedAt', null)->assertJsonPath('stoppedAt', self::iso($first->ends_at));
+
+        $entry = $this->stored(EventTimeEntry::class)->where('meeting_id', $first->id)->sole();
+        $this->assertNull($entry->started_at, 'A start after the end would come after it, so none is recorded.');
+        $this->travelBack();
+    }
+
+    public function test_a_correction_of_a_time_on_a_canceled_class_is_refused(): void
+    {
+        [$event, $teacher] = $this->taughtClass();
+        $meeting = $this->meetings($event)[0];
+        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($event, 'The room is closed.'));
+        [, $asTreasurer] = $this->treasurer();
+
+        $this->correct($meeting, $teacher, ['startedAt' => self::iso($meeting->starts_at), 'stoppedAt' => self::iso($meeting->ends_at), 'reason' => 'From the sign-in sheet.'], $asTreasurer)
+            ->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
+        $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->count());
+    }
+
     public function test_a_submission_that_is_refused_records_no_stop(): void
     {
         [$event, $teacher] = $this->taughtClass();
@@ -405,5 +461,21 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
         DB::disableQueryLog();
 
         return $count;
+    }
+
+    /**
+     * Write a meeting's times by hand, through its audited model, for a day of two meetings that nothing
+     * else here makes.
+     *
+     * @param  EventMeeting  $meeting  The meeting.
+     * @param  array<string, mixed>  $values  The columns to write.
+     */
+    private function byHand(EventMeeting $meeting, array $values): void
+    {
+        DB::transaction(function () use ($meeting, $values): void {
+            $stored = $this->stored(EventMeeting::class)->whereKey($meeting->id)->lockForUpdate()->firstOrFail();
+            $stored->forceFill($values);
+            $stored->save();
+        });
     }
 }

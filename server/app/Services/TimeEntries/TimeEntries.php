@@ -24,7 +24,8 @@ use Illuminate\Database\ConnectionInterface;
  * POR-12): the one writer of {@see EventTimeEntry} rows. Only a class that is timed, paid by the hours
  * really taught ({@see TimedClasses}), has its times taken. Start class records the server's own moment,
  * never one a caller sends, once: a repeat changes nothing. Submitting the class's attendance records its
- * moment as the stop of each instructor who started and has none ({@see self::ending()}); End class records
+ * moment as the stop of each instructor who started the meeting being taught and has none
+ * ({@see self::ending()}); End class records
  * one instructor's stop where attendance cannot be submitted yet, as at a meeting before the last.
  * Start class is taken from the organization's minutes before the meeting starts, or earlier where the
  * instructor confirms it ({@see EarlyStarts}); End class, and the stops submitting records, from the start
@@ -92,7 +93,9 @@ final readonly class TimeEntries
     /**
      * Submitting the attendance of a class ends it: for a class that is timed, record the moment as the
      * stop of each instructor who has a start and no stop, at each meeting whose times can still be taken
-     * at that moment. At any other meeting nothing is recorded and the scheduled end stands. Runs inside
+     * at that moment and no later meeting of which has started: the meeting being taught. At any other
+     * meeting nothing is recorded and the scheduled end stands, as at a morning meeting left without End
+     * class once the afternoon's has started. Runs inside
      * the submission's transaction, the class's row locked by it.
      *
      * @param  Event  $event  The class, locked.
@@ -104,8 +107,19 @@ final readonly class TimeEntries
             return;
         }
         $now = CarbonImmutable::instance($at);
+        $meetings = EventMeeting::query()->where('event_id', $event->id)->orderBy('starts_at')->orderBy('id')->get()->all();
+        $lastStarted = null;
+        foreach ($meetings as $meeting) {
+            if ($meeting->starts_at <= $now) {
+                $lastStarted = $meeting->starts_at;
+            }
+        }
         $open = [];
-        foreach (EventMeeting::query()->where('event_id', $event->id)->orderBy('starts_at')->orderBy('id')->get()->all() as $meeting) {
+        foreach ($meetings as $meeting) {
+            // A meeting with a later one already started is not the one being taught: its scheduled end stands.
+            if ($lastStarted !== null && $meeting->starts_at < $lastStarted) {
+                continue;
+            }
             if ($this->timeTakenAt($meeting, $now) === null) {
                 $open[] = $meeting->id;
             }
@@ -114,7 +128,8 @@ final readonly class TimeEntries
             return;
         }
         $entries = EventTimeEntry::query()->whereIn('meeting_id', $open)->whereNotNull('started_at')->whereNull('stopped_at')
-            ->where('started_at', '<', $now)->orderBy('id')->lockForUpdate()->get()->all();
+            // To the microsecond, so a start in the same second as the submitting is still before it.
+            ->where('started_at', '<', $now->format('Y-m-d H:i:s.uP'))->orderBy('id')->lockForUpdate()->get()->all();
         foreach ($entries as $entry) {
             $entry->stopped_at = $now;
             $entry->save();

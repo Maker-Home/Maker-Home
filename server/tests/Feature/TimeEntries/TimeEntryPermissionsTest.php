@@ -18,7 +18,8 @@ use App\Support\Refusal;
  * refused, asked by an instructor of the same class or by an admin, and so is a person who does not teach
  * the class, one with no live second factor, a personal token and a key. A correction asks its permission
  * and a recent reauthentication, and no key holds it. The list is read by the class's instructors and by
- * a role that sees events, and by nobody else.
+ * a role that sees events, and by nobody else: an instructor reads their own entries alone, each with its
+ * own correction, and a role that sees every class's times reads every instructor's, teaching it or not.
  */
 final class TimeEntryPermissionsTest extends TimeEntriesTestCase
 {
@@ -98,5 +99,34 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         $this->answered($this->listed($event, $this->signedIn(person: $otherTeacher)[1]), 404, 'an instructor of another class')->assertJsonPath('error.code', 'notFound');
         $this->answered($this->listed($event, $this->signedIn(person: $this->member(null))[1]), 404, 'a member who neither teaches it nor holds the level');
         $this->listed($other, $asTeacher)->assertStatus(404);
+    }
+
+    public function test_an_instructor_reads_their_own_times_alone_and_a_role_for_every_class_reads_every_instructors(): void
+    {
+        [$event, $ann] = $this->taughtClass(3, 2);
+        $bob = $this->people->withSignIn();
+        [$admin, $asAdmin] = $this->signedIn([Permission::EventsTimeEntryView]);
+        $this->teach($event, [$ann, $bob, $admin]);
+        [$first] = $this->meetings($event);
+        $this->travelTo($first->starts_at);
+        $this->start($first, $ann, $this->signedIn(person: $ann)[1])->assertStatus(200);
+        $this->travelBack();
+        $this->correct($first, $bob, ['startedAt' => self::iso($first->starts_at), 'stoppedAt' => self::iso($first->ends_at), 'reason' => 'Taught the whole meeting from the sign-in sheet.'], $this->treasurer()[1])->assertStatus(200);
+
+        $ofAnn = (array) $this->listed($event, $this->signedIn(person: $ann)[1])->assertStatus(200)->json('items');
+        $this->assertSame([$ann->public_id, $ann->public_id], array_column(array_column($ofAnn, 'instructor'), 'id'), 'Her own entry at each meeting, and no other instructor\'s.');
+        $this->assertSame(self::iso($first->starts_at), $ofAnn[0]['startedAt']);
+        $this->assertSame([null, null], array_column($ofAnn, 'correction'), 'Another\'s correction does not follow.');
+        $ofBob = (array) $this->listed($event, $this->signedIn(person: $bob)[1], '?meetingId='.$first->public_id)->assertStatus(200)->json('items');
+        $this->assertSame([[$bob->public_id, 'Taught the whole meeting from the sign-in sheet.']], array_map(static fn (array $item): array => [$item['instructor']['id'], $item['correction']['reason'] ?? null], $ofBob), 'His own correction\'s reason follows his entry.');
+
+        foreach (['an admin who teaches it' => $asAdmin, 'an admin who does not' => $this->signedIn([Permission::EventsTimeEntryView])[1]] as $who => $as) {
+            $every = (array) $this->listed($event, $as, '?meetingId='.$first->public_id)->assertStatus(200)->json('items');
+            $ids = array_column(array_column($every, 'instructor'), 'id');
+            sort($ids);
+            $expected = [$ann->public_id, $bob->public_id, $admin->public_id];
+            sort($expected);
+            $this->assertSame($expected, $ids, $who.' reads every instructor\'s');
+        }
     }
 }

@@ -7,6 +7,9 @@ namespace Tests\Feature\TimeEntries;
 use App\Enums\Catalogue\Permission;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
+use App\Http\Requests\EventChangeRequests\DecideEventChangeRequestRequest;
+use App\Http\Requests\EventChangeRequests\RequestEventChangeRequest;
+use App\Http\Requests\Events\SetEventMeetingsRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\TimeEntries\CorrectTimeEntryRequest;
 use App\Http\Requests\TimeEntries\ListEventTimeEntriesRequest;
@@ -29,7 +32,7 @@ use Tests\Feature\Registrations\AttendanceTestCase;
 abstract class TimeEntriesTestCase extends AttendanceTestCase
 {
     /** The form requests the operations bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [CorrectTimeEntryRequest::class, ListEventTimeEntriesRequest::class, PagedListRequest::class, StartClassRequest::class];
+    private const array FORM_REQUESTS = [CorrectTimeEntryRequest::class, DecideEventChangeRequestRequest::class, ListEventTimeEntriesRequest::class, PagedListRequest::class, RequestEventChangeRequest::class, SetEventMeetingsRequest::class, StartClassRequest::class];
 
     /**
      * Call an operation, as the base class does, forgetting the form requests the call bound.

@@ -73,9 +73,11 @@ final readonly class TimeEntryAnswers
      * @param  Event  $event  The class.
      * @param  ?EventMeeting  $meeting  The one meeting asked for, of the class; null for every one.
      * @param  PageRequest  $page  The page.
+     * @param  ?string  $onlyPersonId  The public id of the one person whose entries are listed, for an
+     *                                 instructor who reads their own; null for every instructor's.
      * @return Page<TimeEntry>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(Event $event, ?EventMeeting $meeting, PageRequest $page): Page|Refusal
+    public function page(Event $event, ?EventMeeting $meeting, PageRequest $page, ?string $onlyPersonId = null): Page|Refusal
     {
         $offset = 0;
         if ($page->cursor !== null) {
@@ -87,6 +89,9 @@ final readonly class TimeEntryAnswers
             $offset = $value;
         }
         $all = $this->of($event, $meeting);
+        if ($onlyPersonId !== null) {
+            $all = array_values(array_filter($all, static fn (TimeEntry $entry): bool => $entry->instructor->id->value === $onlyPersonId));
+        }
         $items = array_slice($all, $offset, $page->limit);
         $next = $offset + $page->limit < count($all) ? $this->pager->seal(new Cursor([self::OFFSET => $offset + $page->limit])) : null;
 

@@ -118,7 +118,7 @@ final readonly class EventBook
      * @param  CourseInstructorList  $courseInstructors  Who is on that course's list of instructors.
      * @param  MeetingAttendance  $attendance  Which meetings hold attendance, so none of them is removed.
      * @param  PendingChangeRequests  $changeRequests  Withdraws an instructor's request waiting on an event moved or canceled.
-     * @param  MeetingRemoval  $removal  Removes what is recorded of a meeting before the meeting is removed.
+     * @param  MeetingRemoval  $removal  Removes what is recorded of a meeting before the meeting is removed or given another start.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -1165,7 +1165,8 @@ final readonly class EventBook
 
     /**
      * Write an event's meetings: one sent with an id moves that one, one with none is new, one not sent is
-     * removed.
+     * removed. A meeting removed, or moved to another start, loses what is recorded of it first (INS-2): a
+     * start pressed for the old time is no start of the new one. One whose start stays keeps it.
      *
      * @param  Event  $event  The event, locked.
      * @param  list<array{0: MeetingInput, 1: MeetingSpan}>  $spans  The meetings sent, with their ends.
@@ -1183,6 +1184,9 @@ final readonly class EventBook
             $end = CarbonImmutable::instance($span->end);
             if ($meeting->exists && $meeting->starts_at->equalTo($start) && $meeting->ends_at->equalTo($end)) {
                 continue;
+            }
+            if ($meeting->exists && ! $meeting->starts_at->equalTo($start)) {
+                $this->removal->removing($meeting->id);
             }
             $meeting->starts_at = $start;
             $meeting->ends_at = $end;

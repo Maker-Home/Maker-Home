@@ -50,7 +50,8 @@ Route::put('/eventMeetings/{meetingId}/timeEntries/{personId}/correction', [Corr
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::EventCanceled),
 ]);
-// Read by the class's instructors on the teacher card and by an admin who sees events.
+// Read by the class's instructors on the teacher card, each their own entries alone, and whole by an admin
+// who sees events.
 Route::get('/events/{eventId}/timeEntries', [ListEventTimeEntries::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsTimeEntryView),
     RateLimit::using(RateLimitClass::SignedInMember),
