@@ -15,7 +15,7 @@ use App\Support\Admin\Words;
 final class ClosureWords
 {
     /** The line under each announcement. */
-    public const string SENT_TO = 'Sent to every member, on the channels each chose.';
+    public const string SENT_TO = 'Sent to every member, on the channel each chose.';
 
     /** The three choices for an event, by value, in the order drawn. */
     public const array CHOICES = [
