@@ -66,6 +66,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-35 | Signing a person off by hand | Instructor, shop steward |
 | W-36 | Renewing a certification, before or after it expires | Member, events |
 | W-37 | Earning a certification from an online course (*Next*) | Member |
+| W-128 | Orientation by video, with the ID checked in person (*Next*) | New member, admin |
 | W-38 | Revoking a certification | Board, shop steward |
 | **Events and classes** | | |
 | W-39 | Scheduling a class or an event | Events, instructor |
@@ -180,17 +181,19 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 ### W-3 Orientation, the access card and first entry
 **Who:** a new member and the orientation instructor. **Starts when:** the orientation class begins.
 1. The instructor checks the member in from the teacher card (W-95).
-2. The member shows their ID, and proof of a local address if the ID does not show it. The instructor checks the document itself against the person and ticks that they checked it. The system records the type of document, who checked it and when. No image of the document is taken. Bringing the new member on at this session is the onboarding, and it cannot be finished without the tick.
-3. The instructor takes the member's orientation photo.
-4. After the session the instructor marks the member as completed. The member now holds the "Orientation" certification.
+2. The member shows their ID, and proof of a local address if the ID does not show it. On the member's row of the roster the instructor opens the ID check step, checks the document itself against the person, and records the check with the type of document. The system records who checked it and when. No image of the document is taken.
+3. At the same step the instructor takes the member's orientation photo. It is asked for and not required.
+4. After the session the instructor marks the member as completed. The orientation certification requires an ID check (CERT-15), so this is refused for a member whose check is not on record. The member now holds the "Orientation" certification.
 5. The instructor scans a blank access card to bind it to the member. The member is told on every channel they have that a card was bound.
 6. Access is now granted. The building marks the orientation certification as required, so its doors, and the tools and areas inside it, now accept them, each for what else it asks (CERT-2).
 7. The member installs the portal and puts the badge on their phone (W-25).
 8. The member lets themselves in with the card or the badge (W-26).
 
 **Ends with:** a member with access: a card, a badge and a first entry on the record.
-**Goes wrong:** the card is already bound to someone (refused, ACC-18); the member is a child on a plan who has not set up their own way to sign in (no card is bound: they come in with their parent, by the parent's card, until they have, ACC-18); the member already has a card (the new one is bound beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
-**Needs:** MEM-5, MEM-6, MEM-13, MEM-18, CERT-3, ACC-6, ACC-18, PRM-3, NTF-9, EVT-9, EVT-10, QUE-3.
+**Goes wrong:** the member's ID was checked before, as for a person who rejoins (the step shows it as done, and nothing is asked again); the instructor marks a member as completed with no ID check on record (refused, and the roster says the ID check is needed); the card is already bound to someone (refused, ACC-18); the member is a child on a plan who has not set up their own way to sign in (no card is bound: they come in with their parent, by the parent's card, until they have, ACC-18); the member already has a card (the new one is bound beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
+The ID check step on the roster, the refusal without it and the photo at that step are not built yet (CERT-15). The orientation given as a video is W-128.
+
+**Needs:** MEM-5, MEM-6, MEM-13, MEM-18, CERT-3, CERT-15, ACC-6, ACC-18, PRM-3, NTF-9, EVT-9, EVT-10, QUE-3.
 
 ### W-4 Adding a person to a Family plan
 **Who:** the payer and the person being added. **Starts when:** the payer adds them in the portal.
@@ -702,7 +705,7 @@ Asking with no scan comes with phase 4: the first slice of access does not build
 ## Certifications
 
 ### W-34 Setting up a certification, its course and what it unlocks
-1. Create the certification: name, how long it stays valid, the area it is managed from or none (CERT-1), who may grant it by hand, and whether its expiry or revocation takes a person out of the course's Slack channel. That option starts as no.
+1. Create the certification: name, how long it stays valid, the area it is managed from or none (CERT-1), who may grant it by hand, whether it requires an ID check (CERT-15), and whether its expiry or revocation takes a person out of the course's Slack channel. Both options start as no.
 2. Create the course that grants it: description, the certifications required first, the prices, materials fee, length and seats that every class of it takes, and the certification its teacher must hold. A course may grant more than one certification. Name a Slack channel for the people who complete it, if it should have one.
 3. If it expires, name its refresher course.
 4. Attach it to each tool and each area it is for (CERT-2). Who may come into an area follows from that, and nothing more is set for a door. On an area it can also be marked as required, as the building marks the orientation.
@@ -732,6 +735,20 @@ A course's name, description, prices, materials fee, length and seats are built 
 2. The course site reports the pass. The certification is granted with the online course as its source.
 
 **Needs:** CERT-14. **Open:** question 24.
+
+### W-128 Orientation by video, with the ID checked in person (*Next*)
+**Who:** a new member, and a person who may record ID checks. **Starts when:** the hackerspace gives its orientation as an online course, and a new member has joined.
+1. The member takes the orientation's online course in their own time: they watch the video and pass its quiz (W-37).
+2. The course site reports the pass. The orientation certification requires an ID check (CERT-15). Where the member's check is on record, the certification is granted at once. Where it is not, the pass is kept, and the member's portal says the one thing still ahead: their ID is checked in person, with when and where.
+3. The member comes in. A person who may record ID checks checks the document, records its type, takes the orientation photo, and binds the access card (W-3, steps 2, 3 and 5).
+4. The certification is granted the moment the check is recorded. The building requires it, so its doors now accept the member.
+
+**Ends with:** a member with access who was never in an orientation class.
+**Goes wrong:** the ID was checked first, at a tour or at the desk (the pass grants the certification at once); the member never comes in (they have no access, and the "Members without access yet" queue shows them); the certification requires no ID check (the pass grants it at once, W-37).
+
+Not built: earning a certification from an online course is Next (CERT-14). What is built now keeps it open: a certification's own setting says whether it requires an ID check, and every way of granting one asks it.
+
+**Needs:** CERT-14, CERT-15, MEM-18, MEM-5, ACC-18.
 
 ### W-38 Revoking a certification
 1. Admins open the member, choose the certification, give the reason and confirm.

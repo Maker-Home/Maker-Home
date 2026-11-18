@@ -41,7 +41,7 @@ Built: 15 of 29.
 | A person who starts to join with an email address that is already on file is told that an account exists, and signs in before paying, so no second record is made | Launch | Asked | MEM-4 | ✓ |
 | A person under 18 joins at the desk with their guardian, and not online | Launch | Useful | MEM-4 | Part: the refusal online; joining at the desk is not built |
 | A member from the moment of joining; access granted at the orientation walk-through | Launch | Asked | MEM-5 | Part: a member at once on joining; the access decision asks the orientation's certification where the building requires it; no screen sets what a tool or an area requires |
-| Identity checked in person at orientation, when a new member is brought on: the admin ticks that they checked the ID, and the onboarding cannot be finished without the tick. At the same step the admin takes the person's orientation photo. No image of the ID is taken or kept. The access card is bound to the member and handed over | Launch | Asked | MEM-18, ACC-18 | Part: an admin records that an identity document was checked; the tick as a step the onboarding cannot be finished without, and the orientation photo, are not built; no access card is assigned, and no screen records the check |
+| Identity checked in person. A certification can require an ID check, and nobody is granted it, by a class or by hand, until their check is on record. The hackerspace sets that on its orientation, so each new member has an ID check step on the orientation's roster, where the instructor also takes their orientation photo. No image of the ID is taken or kept. The access card is bound to the member and handed over | Launch | Asked | MEM-18, CERT-15, ACC-18 | Part: an admin records that an identity document was checked; a certification that requires the check, the step on the roster and the photo at that step are not built; no access card is assigned, and no screen records the check |
 | Each person signs in with an email address of their own; a payer or a guardian acts for another person from their own sign-in, as far as the relationship on record allows, and any adult on a family account can view the whole account | Launch | Asked | MEM-20, PRM-15 | ✓ |
 | Changing a sign-in address: by the person, proving again who they are, or by an admin who first checks a photo ID; the old address is told | Launch | Asked | MEM-21 | ✓ |
 | Standing worked out from dates, never set by hand | Launch | Useful | MEM-6 | ✓ |
@@ -633,6 +633,8 @@ Not designed and not promised. Each is here so it is not forgotten, and so the d
 | Idea | Note |
 |---|---|
 | Booking time on a tool | Written up in `design.md` section 22.2, with what the architecture keeps open for it. |
+| An orientation given as a video, with the ID checked in person afterwards | `design.md` CERT-14 and CERT-15, and `workflows.md` W-128. A certification's own setting says whether it requires an ID check, so nothing built now rules it out. |
+| A starting set of certifications made when the system is installed, such as an orientation that requires an ID check | Ordinary records that an organization renames, changes or deletes. Nothing is built into the system for one organization's way of working. |
 | Billing by use: laser time, printer filament | Written up in `design.md` section 22.3. Session length is recorded from launch. |
 | Selling consumables and merchandise | Stays on Square for now. |
 | Running board elections | Written up in `design.md` section 22.1, with what the architecture keeps open for it. |
