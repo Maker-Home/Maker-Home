@@ -1,20 +1,20 @@
 {{--
-    The Requests tab of Class demand (App\Http\Controllers\Admin\ClassDemand\ShowClassRequests, EVT-17):
+    The Interested tab of Class demand (App\Http\Controllers\Admin\ClassDemand\ShowClassRequests, EVT-17):
     each open request for a course ($listed, paged by the API's cursor), narrowed to one course where
     $courseId names it, with the course, the person as the server names them or nothing where it names
-    nobody, the days and the times that suit, when it was asked, and Close (admin.classDemand.close).
+    nobody, the days and the times that suit, since when, and Close (admin.classDemand.close).
 --}}
 @use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
 <x-layouts.admin title="Class demand">
     @include('admin.classDemand.head')
-    <x-card title="Requests" id="requestsTitle" flush testid="requests">
+    <x-card title="People interested" id="requestsTitle" flush testid="requests">
         @if ($courseId !== null)
             <div class="card-body pb-0"><a href="{{ route('admin.classDemand.requests') }}" data-testid="everyCourse">Show every course</a></div>
         @endif
         @if ($listed->items === [])
-            <x-empty icon="inbox" testid="noRequests">No open requests.</x-empty>
+            <x-empty icon="inbox" testid="noRequests">Nobody is interested yet.</x-empty>
         @else
-            <x-table label="Open requests" :headings="['Course', 'Person', 'Days', 'Times', 'Asked', 'Close']" actions>
+            <x-table label="People interested" :headings="['Course', 'Person', 'Days', 'Times', 'Since', 'Close']" actions>
                 @foreach ($listed->items as $asked)
                     <tr data-testid="requestRow">
                         <td>

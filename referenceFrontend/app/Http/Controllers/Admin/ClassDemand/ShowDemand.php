@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\ClassDemand;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Course;
+use App\ApiClient\CourseDemand;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -19,7 +21,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/classDemand`: the Demand tab of Class demand (docs/design.md EVT-20, REP-10, listCourses),
  * each course with its demand in numbers and its status, paged by the API's cursor and filtered on
- * Needs a teacher and Not meeting demand. A person who may not read the demand but may open another tab
+ * Needs a teacher and Not meeting demand; the expiring holders are drawn as {@see ExpiringDemand} says. A person who may not read the demand but may open another tab
  * is led to the first of those; one who may open none is refused as the API refuses a missing permission.
  */
 final readonly class ShowDemand
@@ -35,6 +37,7 @@ final readonly class ShowDemand
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  ClassDemandTabs  $tabs  The tabs the person may not open.
+     * @param  ExpiringDemand  $expiring  Whether the expiring holders are drawn.
      * @param  UrlGenerator  $urls  The tab the person is led to.
      * @param  Factory  $views  Blade.
      */
@@ -43,6 +46,7 @@ final readonly class ShowDemand
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private ClassDemandTabs $tabs,
+        private ExpiringDemand $expiring,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -85,6 +89,7 @@ final readonly class ShowDemand
             'disabledTabs' => $this->tabs->disabled(),
             'mayOpenCourse' => $this->access->holds(PermissionKey::EventsCourseView),
             'mayOpenClass' => $this->access->holds(PermissionKey::EventsEventViewAll),
+            'expiring' => $this->expiring->shown(array_map(static fn (Course $course): ?CourseDemand => $course->demand, $courses->items)),
         ])->render());
     }
 }

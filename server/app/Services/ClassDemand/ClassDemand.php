@@ -28,8 +28,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  *
  * A coming class is the one {@see ClassRequestReader::comingClasses()} gives a course's next class by.
  * The people who want a course are each person with an open request for it and, while no class of it is
- * coming, each holder due for renewal or expired, as {@see CertificationStandings} decides it today, in a
- * certification not deleted that the course refreshes; a person counts once. It needs a teacher while
+ * coming and the setting `classDemandCountsExpiring` is on, each holder due for renewal or expired, as
+ * {@see CertificationStandings} decides it today, in a certification not deleted that the course
+ * refreshes; a person counts once. It needs a teacher while
  * they are at or over the threshold and no class is coming. Its last classes that have started are its
  * published classes, not canceled and not private, whose first meeting has started, the latest first, as
  * many as the setting says; one began with a place still on the waiting list where a place joined by
@@ -51,7 +52,7 @@ final readonly class ClassDemand
      * @param  CertificationStandings  $standings  The rule of a holding due for renewal or expired, as a condition of a query.
      * @param  CertificationHoldings  $holdings  The day today, as the certifications count it.
      * @param  EventDays  $days  The time now.
-     * @param  SettingsReader  $settings  The threshold and how many classes are looked at.
+     * @param  SettingsReader  $settings  The threshold, how many classes are looked at, and whether expiring holders count.
      * @param  ConnectionInterface  $database  Reads the numbers.
      * @param  TeachingOfferTables  $offers  Whether the offers to teach are kept yet.
      */
@@ -251,7 +252,8 @@ final readonly class ClassDemand
 
     /**
      * The holdings due for renewal or expired today in a certification not deleted that the course of the
-     * row refreshes, while no class of it is coming.
+     * row refreshes, while no class of it is coming; none while the setting that counts them is off, so the
+     * statement keeps its shape either way.
      */
     private function expiring(): QueryBuilder
     {
@@ -264,7 +266,8 @@ final readonly class ClassDemand
             ->whereColumn('certifications.refresher_course_id', 'courses.id')
             ->whereNull('certifications.retired_at')
             ->whereRaw("({$due} OR {$expired})", [...$dueBindings, ...$expiredBindings])
-            ->whereNotExists($this->coming());
+            ->whereNotExists($this->coming())
+            ->when(! $this->settings->boolean(ClassDemandSettings::COUNTS_EXPIRING), static fn (QueryBuilder $none): QueryBuilder => $none->whereRaw('false'));
     }
 
     /**

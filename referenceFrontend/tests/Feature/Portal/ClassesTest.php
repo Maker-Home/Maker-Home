@@ -170,14 +170,14 @@ final class ClassesTest extends PortalTestCase
         self::assertPortalPage($page);
         $page->assertSeeTextInOrder([
             'Laser', 'Laser basics', 'Ages 16 and up', 'Next class '.$this->now->addDay()->format('D j F'), 'Details',
-            'Class', 'Lathe basics', 'You asked', 'Details',
+            'Class', 'Lathe basics', 'You\'re interested', 'Details',
             'Class', 'Welding basics', 'Nothing scheduled', 'I\'m interested!',
         ]);
         $html = (string) $page->getContent();
         $this->assertSame(3, substr_count($html, 'data-testid="course"'));
         $this->assertStringContainsString('href="'.url('/portal/classes/'.A::id('coming')).'" data-mh-modal data-testid="course"', $html);
         $page->assertSee('<span class="mh-seats" data-testid="courseLine">', false)
-            ->assertSee('<span class="mh-seats mh-seats--few" data-testid="courseLine">You asked</span>', false)
+            ->assertSee('<span class="mh-seats mh-seats--few" data-testid="courseLine">You&#039;re interested</span>', false)
             ->assertSee('<span class="mh-seats mh-seats--none" data-testid="courseLine">Nothing scheduled</span>', false);
         $this->assertSame([], $this->api->callsTo('GET', self::COURSES)[0]['query']);
         $this->assertSame(['status' => 'open'], $this->api->callsTo('GET', $this->requestsPath())[0]['query']);
@@ -204,7 +204,7 @@ final class ClassesTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $page->assertSee('data-testid="noCourses"', false)->assertSeeText('No classes to show')
-            ->assertSee('data-testid="noClassRequests"', false)->assertSeeText('No requests')
+            ->assertSee('data-testid="noClassRequests"', false)->assertSeeText('Nothing yet')
             ->assertSee('href="'.url('/portal/classes/suggest').'" data-mh-modal data-testid="suggestClassOpen">Suggest a class</a>', false);
     }
 
@@ -219,7 +219,7 @@ final class ClassesTest extends PortalTestCase
         $page = $this->get('/portal/classes');
 
         self::assertPortalPage($page);
-        $page->assertSeeTextInOrder(['Your requests', 'Lathe basics', 'Monday, Saturday · Evening', 'Withdraw', 'Sample suggested class', 'Any day · Any time', 'Withdraw', 'Suggest a class']);
+        $page->assertSeeTextInOrder(['You\'re interested in', 'Lathe basics', 'Monday, Saturday · Evening', 'Not interested', 'Remove your interest in Lathe basics?', 'Sample suggested class', 'Any day · Any time', 'Not interested', 'Suggest a class']);
         $page->assertSee('action="'.url('/portal/classes/requests/'.A::id('forCourse')).'"', false)->assertSee('name="_method" value="DELETE"', false);
         $page->assertDontSee('data-testid="noClassRequests"', false);
     }
@@ -252,7 +252,7 @@ final class ClassesTest extends PortalTestCase
         $page = $this->get('/portal/classes/'.A::id('asked'));
 
         self::assertPortalPage($page);
-        $page->assertSeeTextInOrder(['I\'m interested!', 'You asked', 'Tuesday · Morning, Evening', 'Withdraw']);
+        $page->assertSeeTextInOrder(['I\'m interested!', 'You\'re interested', 'Tuesday · Morning, Evening', 'Not interested', 'Remove your interest in Lathe basics?']);
         $page->assertSee('action="'.url('/portal/classes/requests/'.A::id('mine')).'"', false)
             ->assertSee('name="courseId" value="'.A::id('asked').'"', false)
             ->assertDontSee('data-testid="courseAskForm"', false);
@@ -307,8 +307,8 @@ final class ClassesTest extends PortalTestCase
         $this->assertSame(['courseId' => A::id('quiet'), 'weekdays' => ['monday', 'saturday'], 'timesOfDay' => ['evening']], $call['body']);
         $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key']);
         $this->scriptCourse(self::course('quiet', 'Welding basics', ['yours' => self::yours(self::request('mine', ['id' => A::id('quiet'), 'name' => 'Welding basics'], ['monday', 'saturday'], ['evening']), false)]));
-        $this->get('/portal/classes/'.A::id('quiet'))->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Request sent');
-        $this->get('/portal/classes/'.A::id('quiet'))->assertOk()->assertDontSeeText('Request sent');
+        $this->get('/portal/classes/'.A::id('quiet'))->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Interest saved');
+        $this->get('/portal/classes/'.A::id('quiet'))->assertOk()->assertDontSeeText('Interest saved');
     }
 
     public function test_submit_with_nothing_ticked_sends_empty_lists_for_any(): void
@@ -345,8 +345,8 @@ final class ClassesTest extends PortalTestCase
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/classRequests/'.A::id('mine')));
         $this->scriptList([]);
-        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Request withdrawn');
-        $this->get('/portal/classes')->assertOk()->assertDontSeeText('Request withdrawn');
+        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Interest removed');
+        $this->get('/portal/classes')->assertOk()->assertDontSeeText('Interest removed');
     }
 
     public function test_withdraw_on_a_course_page_comes_back_to_the_course_page(): void
@@ -357,7 +357,7 @@ final class ClassesTest extends PortalTestCase
         $this->delete('/portal/classes/requests/'.A::id('mine'), ['courseId' => A::id('asked')])->assertRedirect(url('/portal/classes/'.A::id('asked')));
 
         $this->scriptCourse(self::course('asked', 'Lathe basics'));
-        $this->get('/portal/classes/'.A::id('asked'))->assertOk()->assertSeeText('Request withdrawn');
+        $this->get('/portal/classes/'.A::id('asked'))->assertOk()->assertSeeText('Interest removed');
     }
 
     public function test_the_form_of_a_suggestion_asks_its_fields(): void

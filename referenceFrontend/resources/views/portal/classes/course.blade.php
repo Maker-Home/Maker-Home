@@ -7,8 +7,9 @@
     The top: the mark "Class", the name, the description as text ($text), the facts ($facts), and Next
     class, a link to that class's own page ($nextClass), drawn with the classes of <x-facts.fact>. The side,
     "I'm interested!", is one of four ($side): the form, with "Days that suit you", "Times that suit
-    you" (portal/classes/times.blade.php), Submit and one line under it ($action, $key); "You asked", the
-    days and times, and Withdraw behind the kit's "are you sure", which names the course so it comes back
+    you" (portal/classes/times.blade.php), Submit and one line under it ($action, $key); "You're
+    interested", the days and times, and Not interested behind the kit's "are you sure", which names the
+    course so it comes back
     here ($asked); "A class is scheduled", its day, and Details, to the class's page; or what stops the
     person, in the server's words ($missing), and nothing to press. What the last press did, or the
     refusal of its form, is drawn at the top of the side.
@@ -61,10 +62,10 @@
                                 <p class="text-secondary small mt-2 mb-0">You will be told first when it is scheduled.</p>
                             </form>
                         @elseif ($side === ShowCourse::ASKED && $asked !== null)
-                            <p class="fw-bold mb-1" data-testid="courseAsked">You asked</p>
+                            <p class="fw-bold mb-1" data-testid="courseAsked">You're interested</p>
                             <p class="text-secondary" data-testid="courseAskedWhen">{{ $asked['when'] }}</p>
-                            <x-confirm-action id="withdrawCourseRequest" testid="withdrawClassRequest" label="Withdraw" title="Withdraw this request?" confirm="Withdraw" method="delete"
-                                              :action="$asked['withdraw']" small>
+                            <x-confirm-action id="withdrawCourseRequest" testid="withdrawClassRequest" label="Not interested" :title="'Remove your interest in '.$course->name.'?'" confirm="Remove"
+                                              method="delete" :action="$asked['withdraw']" small>
                                 <x-slot:fields>
                                     <input type="hidden" name="{{ WithdrawClassRequest::FROM_COURSE }}" value="{{ $course->id }}">
                                 </x-slot:fields>

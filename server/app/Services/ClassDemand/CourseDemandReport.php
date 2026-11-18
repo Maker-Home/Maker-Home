@@ -124,7 +124,7 @@ final readonly class CourseDemandReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'For each course, the classes that started in the period, how many were full and how quickly they filled, who was still waiting, the offers that ran out, and the requests made while no class was scheduled.';
+        return 'For each course, the classes that started in the period, how many were full and how quickly they filled, who was still waiting, the offers that ran out, and the people who became interested while no class was scheduled.';
     }
 
     /**
@@ -142,7 +142,7 @@ final readonly class CourseDemandReport implements ReportDefinition
             new ReportNumber('Median hours to full', 'Of the full classes, the middle of the hours from publishing to the registration that took the last seat, rounded to the hour. Empty where none was full.'),
             new ReportNumber('Waiting at start', 'Of those classes, the places joined on a waiting list by the start of the first meeting and not ended by then.'),
             new ReportNumber('Offers ran out', 'Of those classes, the offers from a waiting list that ran out without an answer.'),
-            new ReportNumber('Requests', 'The requests for the course made in the period at a moment when no class of it was coming: published, not private, not canceled and not started.'),
+            new ReportNumber('Interested', 'The people who became interested in the course in the period, at a moment when no class of it was coming: published, not private, not canceled and not started.'),
         ];
     }
 
@@ -172,7 +172,7 @@ final readonly class CourseDemandReport implements ReportDefinition
             new ReportColumn('medianHoursToFull', 'Median hours to full', ReportColumnType::Integer),
             new ReportColumn('waitingAtStart', 'Waiting at start', ReportColumnType::Integer, totaled: true),
             new ReportColumn('offersRanOut', 'Offers ran out', ReportColumnType::Integer, totaled: true),
-            new ReportColumn('requests', 'Requests', ReportColumnType::Integer, totaled: true),
+            new ReportColumn('requests', 'Interested', ReportColumnType::Integer, totaled: true),
         ];
     }
 

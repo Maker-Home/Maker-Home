@@ -14,7 +14,7 @@ use App\Enums\CalendarSeats;
  * fact is the server's; this chooses only the words.
  *
  * - **The line:** green, "Next class" and its day, where the server names a class coming; else amber,
- *   "You asked", where the person has an open request for it; else grey, "Nothing scheduled".
+ *   "You're interested", where the person has an open request for it; else grey, "Nothing scheduled".
  * - **The button:** "Details" where a class is coming or the person has asked; "I'm interested!", as
  *   the main type of button, where the server's `yours` says they may ask now; "Details" otherwise.
  */
@@ -67,7 +67,7 @@ final readonly class CourseCard
         $mayAsk = $course->yours !== null && $course->yours->mayRequest;
         [$line, $dot] = match (true) {
             $next !== null => [$next->startsAt === null ? 'Next class' : 'Next class '.$next->startsAt->setTimezone($zone)->format(self::DAY), CalendarSeats::Plenty],
-            $asked => ['You asked', CalendarSeats::Few],
+            $asked => ['You\'re interested', CalendarSeats::Few],
             default => ['Nothing scheduled', CalendarSeats::NoSignUp],
         };
         $leads = $next === null && ! $asked && $mayAsk;

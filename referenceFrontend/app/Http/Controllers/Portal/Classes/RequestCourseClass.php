@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/classes/{courseId}/requests`: Submit, on a course's page ({@see ShowCourse}), which asks
  * for a class of the course with the days and the times ticked (`requestClass`, docs/design.md EVT-17).
- * It comes back to the course's page, which says "Request sent" once; a refusal is drawn on the form in
+ * It comes back to the course's page, which says "Interest saved" once; a refusal is drawn on the form in
  * the server's words, with the boxes kept. The form carries the key its page drew, so a second press
  * asks once (API-4).
  */
@@ -64,6 +64,6 @@ final readonly class RequestCourseClass
             return $this->outcome->refused($request, $asked, 'requestClass', self::FORM, $page);
         }
 
-        return $this->outcome->done($request, $page, 'Request sent');
+        return $this->outcome->done($request, $page, 'Interest saved');
     }
 }

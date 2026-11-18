@@ -74,6 +74,22 @@ final class SettingsScreensTest extends SystemScreenTestCase
         self::assertNothingInline($response);
     }
 
+    public function test_counting_expiring_certifications_as_class_demand_reads_in_its_own_words_with_its_line(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings', 200, ['items' => [
+            self::setting('classDemandCountsExpiring', false, type: 'boolean'),
+            self::setting('classDemandThreshold', 3, type: 'integer'),
+        ], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/settings/classDemandCountsExpiring', 200, self::setting('classDemandCountsExpiring', false, type: 'boolean'));
+
+        $this->get('/admin/settings')->assertOk()
+            ->assertSeeTextInOrder(['Count expiring certifications as class demand', 'Turn this on when more certifications expire.', 'Class demand threshold']);
+        $this->get('/admin/settings/classDemandCountsExpiring')->assertOk()
+            ->assertSeeTextInOrder(['Count expiring certifications as class demand', 'Turn this on when more certifications expire.', 'New value']);
+    }
+
     public function test_the_next_page_passes_the_apis_cursor_and_offers_the_first_page(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingView);

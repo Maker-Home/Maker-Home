@@ -13,9 +13,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /portal/classes/requests/{classRequestId}`: Withdraw, behind the kit's "are you sure", on the
+ * `DELETE /portal/classes/requests/{classRequestId}`: Not interested, behind the kit's "are you sure", on the
  * page of classes or on a course's page (`withdrawClassRequest`, docs/design.md EVT-17). It comes back to
- * where it was pressed, which says "Request withdrawn" once; a refusal is drawn there in the server's
+ * where it was pressed, which says "Interest removed" once; a refusal is drawn there in the server's
  * words. The box on a course's page names the course in its field `courseId`; with none, or one that is
  * not an id, the page of classes is where it was pressed.
  */
@@ -42,7 +42,7 @@ final readonly class WithdrawClassRequest
     ) {}
 
     /**
-     * Withdraw.
+     * Remove the interest.
      *
      * @param  Request  $request  The form.
      * @param  string  $classRequestId  The request, from the path.
@@ -58,6 +58,6 @@ final readonly class WithdrawClassRequest
             return $this->outcome->refused($request, $withdrawn, 'withdrawClassRequest', self::FORM, $back);
         }
 
-        return $this->outcome->done($request, $back, 'Request withdrawn');
+        return $this->outcome->done($request, $back, 'Interest removed');
     }
 }

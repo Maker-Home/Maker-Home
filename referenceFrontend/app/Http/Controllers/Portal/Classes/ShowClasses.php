@@ -24,9 +24,9 @@ use Illuminate\Http\Response;
  * `GET /portal/classes`: the courses the person can come to, and their requests for classes
  * (docs/design.md EVT-17, POR-8), in two columns. The main one holds a card for each course the server
  * lists, by name, each one link to the course's page in the modal ({@see CourseCard}); with none, "No
- * classes to show". The side holds "Your requests", each open request of the person by its course's name
- * or the name typed for a suggestion, with the days and times in one line and Withdraw behind the kit's
- * "are you sure" ({@see WithdrawClassRequest}), or "No requests"; and "Suggest a class", which opens its
+ * classes to show". The side holds "You're interested in", each open request of the person by its
+ * course's name or the name typed for a suggestion, with the days and times in one line and Not
+ * interested behind the kit's "are you sure" ({@see WithdrawClassRequest}), or "Nothing yet"; and "Suggest a class", which opens its
  * form ({@see ShowSuggestClass}). Both lists are read whole ({@see ClassesReader}). A refusal of either is
  * drawn in its place, in the server's words.
  */

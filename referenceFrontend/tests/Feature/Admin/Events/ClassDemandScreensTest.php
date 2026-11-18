@@ -132,12 +132,37 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Class demand');
         $page->assertSee('href="http://localhost/admin/classDemand"', false);
-        $page->assertSeeInOrder(['Course', 'Requests', 'Expiring', 'Waitlist', 'Recent classes', 'Last taught', 'Next class', 'Status']);
+        $page->assertSeeInOrder(['Course', 'Interested', 'Certifications expiring', 'Waitlist', 'Recent classes', 'Last taught', 'Next class', 'Status']);
         $page->assertSee('href="http://localhost/admin/courses/'.self::COURSE.'">Sample course</a>', false);
         $page->assertSeeTextInOrder(['Sample course', '5', '3', '4', '2 of 3 had a waitlist', self::shown(self::at('-40 days')), 'Safety class one', 'Needs a teacher', 'Not meeting demand',
             'Quiet course', 'None', 'Never', 'None']);
         $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'">Safety class one</a>', false);
         $page->assertSee('href="http://localhost/admin/classDemand/offers"', false);
+    }
+
+    public function test_while_the_setting_is_off_the_demand_tab_and_a_courses_card_draw_no_expiring_certifications(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([[...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['expiringCount' => 0])]]));
+        $this->get('/admin/classDemand')->assertOk()->assertSeeInOrder(['Course', 'Interested', 'Waitlist'])->assertDontSeeText('expiring');
+
+        $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, [...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['expiringCount' => 0])]);
+        $this->get('/admin/courses/'.self::COURSE)->assertOk()->assertSeeTextInOrder(['Interested', '5', 'Waitlist'])->assertDontSeeText('expiring');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/classDemandCountsExpiring'), 'A person who may not read the settings is not sent to read one.');
+    }
+
+    public function test_while_the_setting_is_on_the_demand_tab_and_a_courses_card_draw_certifications_expiring_though_none_is(): void
+    {
+        $this->holding(...[...self::EVERY, PermissionKey::SystemSettingView]);
+        $this->api->fallback('GET', '/api/v1/settings/classDemandCountsExpiring', 200, ['key' => 'classDemandCountsExpiring', 'secret' => false, 'isSet' => true, 'type' => 'boolean', 'keyed' => false,
+            'value' => true, 'updatedAt' => A::MOMENT, 'default' => false]);
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([[...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['expiringCount' => 0])]]));
+        $this->get('/admin/classDemand')->assertOk()->assertSeeInOrder(['Course', 'Interested', 'Certifications expiring', 'Waitlist']);
+
+        $this->api->fallback('GET', '/api/v1/managedEvents', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, [...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['expiringCount' => 0])]);
+        $this->get('/admin/courses/'.self::COURSE)->assertOk()->assertSeeTextInOrder(['Interested', '5', 'Certifications expiring', '0', 'Waitlist']);
     }
 
     public function test_the_demand_tab_with_no_course_says_so(): void
@@ -183,7 +208,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->fallback('GET', '/api/v1/classRequests', 200, A::list([]));
 
-        $this->get('/admin/classDemand/requests')->assertOk()->assertSeeText('No open requests.');
+        $this->get('/admin/classDemand/requests')->assertOk()->assertSeeText('Nobody is interested yet.');
         $this->get('/admin/classDemand/suggestions')->assertOk()->assertSeeText('No open suggestions.');
     }
 
@@ -196,7 +221,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $this->assertSame('true', $this->api->callsTo('GET', '/api/v1/classRequests')[0]['query']['suggestion'] ?? null);
-        $page->assertSeeTextInOrder(['Name', 'Description', 'Person', 'Days', 'Times', 'Asked', 'Chair caning', 'Weaving a seat.', 'Sample Asker', 'Any day', 'Any time']);
+        $page->assertSeeTextInOrder(['Name', 'Description', 'Person', 'Days', 'Times', 'Since', 'Chair caning', 'Weaving a seat.', 'Sample Asker', 'Any day', 'Any time']);
         $page->assertSee('href="http://localhost/admin/classDemand/suggestions/'.self::SUGGESTION.'/course"', false)->assertSee('data-testid="setCourse">Set course</a>', false);
         $page->assertSee('data-testid="close"', false);
     }
@@ -386,7 +411,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->get('/admin/classDemand')->assertRedirect('http://localhost/admin/classDemand/offers');
         $page = $this->get('/admin/classDemand/offers')->assertOk();
 
-        foreach (['Demand', 'Requests', 'Suggestions'] as $tab) {
+        foreach (['Demand', 'Interested', 'Suggestions'] as $tab) {
             $page->assertSee('<a class="opacity-50" aria-disabled="true" title="You do not have permission for this.">'.$tab.'<span class="visually-hidden">', false);
         }
         $page->assertSee('href="http://localhost/admin/classDemand/offers"', false);
@@ -451,9 +476,9 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="courseDemand"', false);
-        $page->assertSeeTextInOrder(['Demand', 'Requests', '5', 'Expiring', '3', 'Waitlist', '4', 'Recent classes', '2 of 3 had a waitlist', 'Last taught', self::shown(self::at('-40 days')),
+        $page->assertSeeTextInOrder(['Demand', 'Interested', '5', 'Certifications expiring', '3', 'Waitlist', '4', 'Recent classes', '2 of 3 had a waitlist', 'Last taught', self::shown(self::at('-40 days')),
             'Status', 'Needs a teacher, Not meeting demand']);
-        $page->assertSee('href="http://localhost/admin/classDemand/requests?courseId='.self::COURSE.'">5 open requests</a>', false);
+        $page->assertSee('href="http://localhost/admin/classDemand/requests?courseId='.self::COURSE.'">5 people interested</a>', false);
         $page->assertSeeText('2 open offers to teach')->assertDontSee('href="http://localhost/admin/classDemand/offers?courseId=', false);
     }
 }

@@ -22,7 +22,7 @@ use Illuminate\Support\ServiceProvider;
  * The demand for each course (docs/design.md EVT-18, EVT-20, REP-10): worked out when asked, by
  * {@see ClassDemand}, and never stored.
  *
- * It declares the three settings the demand is judged by, each with its check, the events role's queue
+ * It declares the four settings the demand is judged by, each number with its check, the events role's queue
  * of the courses that need a teacher or are not meeting demand, and the report of the demand for each
  * course over a span of days.
  */

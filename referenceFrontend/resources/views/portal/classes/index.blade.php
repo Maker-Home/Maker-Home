@@ -7,10 +7,11 @@
     (<x-calendar.event>) is not used: it draws a line of when and where from a start and an end, which a
     course does not have, so the card is drawn with the kit's plain parts.
 
-    The side: "Your requests" ($requests), each open request by its course's name or the name typed, with
-    the days and times in one line and Withdraw behind the kit's "are you sure", or "No requests"; and
+    The side: "You're interested in" ($requests), each open request by its course's name or the name
+    typed, with the days and times in one line and Not interested behind the kit's "are you sure", or
+    "Nothing yet"; and
     "Suggest a class", with the soft button that opens its form ($suggest) in the modal. A refusal of a
-    list ($coursesRefused, $requestsRefused) is drawn in its place, and of Withdraw in "Your requests", in
+    list ($coursesRefused, $requestsRefused) is drawn in its place, and of Not interested in its card, in
     the server's words. What the last form did is drawn at the top.
 --}}
 @use('App\Http\Controllers\Portal\Classes\ShowClasses')
@@ -22,22 +23,22 @@
     <x-split>
         <x-slot:side>
             <div class="d-grid gap-3">
-                <x-card plain title="Your requests" id="classRequestsTitle" testid="classRequests">
+                <x-card plain title="You're interested in" id="classRequestsTitle" testid="classRequests">
                     @if ($faults->refusalFor(WithdrawClassRequest::FORM) !== null)
                         <x-refusal :refusal="$faults->refusalFor(WithdrawClassRequest::FORM)" />
                     @endif
                     @if ($requestsRefused !== null)
                         <x-refusal :refusal="$requestsRefused" />
                     @elseif ($requests === [])
-                        <p class="mb-0" data-testid="noClassRequests">No requests</p>
+                        <p class="mb-0" data-testid="noClassRequests">Nothing yet</p>
                     @else
                         <ul class="list-unstyled d-grid gap-3 mb-0">
                             @foreach ($requests as $request)
                                 <li data-testid="classRequest">
                                     <span class="d-block fw-bold">{{ $request['name'] }}</span>
                                     <span class="d-block text-secondary mb-2" data-testid="classRequestWhen">{{ $request['when'] }}</span>
-                                    <x-confirm-action :id="'withdrawClassRequest'.$loop->index" testid="withdrawClassRequest" label="Withdraw" title="Withdraw this request?" confirm="Withdraw" method="delete"
-                                                      :action="$request['withdraw']" small />
+                                    <x-confirm-action :id="'withdrawClassRequest'.$loop->index" testid="withdrawClassRequest" label="Not interested" :title="'Remove your interest in '.$request['name'].'?'" confirm="Remove"
+                                                      method="delete" :action="$request['withdraw']" small />
                                 </li>
                             @endforeach
                         </ul>

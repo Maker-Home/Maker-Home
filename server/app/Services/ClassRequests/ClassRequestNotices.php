@@ -73,7 +73,7 @@ final readonly class ClassRequestNotices
     public static function entries(): array
     {
         return [
-            self::toPerson(self::SCHEDULED, 'A class you asked for is scheduled: {course}', '{course} is scheduled for {when}. You asked to be told first. Register on the calendar while seats are left.'),
+            self::toPerson(self::SCHEDULED, 'A class you\'re interested in is scheduled: {course}', '{course} is scheduled for {when}. You said you were interested, so you are told first. Register on the calendar while seats are left.'),
             self::toPerson(self::CLOSED, 'Your request for {course} was closed', 'Your request for {course} was closed. {reason}'),
             new NotificationEntry(
                 key: self::SUGGESTED,

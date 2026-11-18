@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Courses;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\ClassDemand\ExpiringDemand;
 use App\Http\Controllers\Admin\InstructorPay\InstructorPayCard;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -45,6 +46,7 @@ final readonly class ShowCourse
      * @param  RefusalsForPeople  $refusals  The list's refusal, as the page shows it.
      * @param  CourseInstructorCard  $instructors  The Instructors card.
      * @param  InstructorPayCard  $pay  The Instructor pay card.
+     * @param  ExpiringDemand  $expiring  Whether the Demand card draws the expiring holders.
      */
     public function __construct(
         private ApiClient $api,
@@ -56,6 +58,7 @@ final readonly class ShowCourse
         private RefusalsForPeople $refusals,
         private CourseInstructorCard $instructors,
         private InstructorPayCard $pay,
+        private ExpiringDemand $expiring,
     ) {}
 
     /**
@@ -91,6 +94,7 @@ final readonly class ShowCourse
             'maySchedule' => $this->access->holds(PermissionKey::EventsEventManage) && $course->retiredAt === null,
             'mayOpenRequests' => $this->access->holds(PermissionKey::EventsClassRequestView),
             'mayOpenOffers' => $this->access->holds(PermissionKey::EventsTeachingOfferView),
+            'expiring' => $course->demand !== null && $this->expiring->shown([$course->demand]),
         ])->render());
     }
 }

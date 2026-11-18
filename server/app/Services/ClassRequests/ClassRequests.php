@@ -216,7 +216,7 @@ final readonly class ClassRequests
             return StandardRefusals::malformed(['reason' => 'A reason is given only when an admin closes another person\'s request.'], 'A person withdraws their own request with no reason.');
         }
         if (! $own && $reason === null) {
-            return StandardRefusals::malformed(['reason' => 'Say why the request is closed. The person who asked is told.'], 'An admin closes another person\'s request with a reason.');
+            return StandardRefusals::malformed(['reason' => 'Say why. The person is told.'], 'An admin closes another person\'s request with a reason.');
         }
 
         return $this->database->transaction(function () use ($request, $by, $reason, $own): ClassRequest {
@@ -356,7 +356,7 @@ final readonly class ClassRequests
     private function askerRefusal(?Refusal $notMember): ?Refusal
     {
         if ($notMember !== null && $this->settings->text(ClassRequestSettings::CLASS_REQUESTS_FROM) === ClassRequestsFrom::Members->value) {
-            return new Refusal(RefusalCode::AudienceExcludes, 'Only members can ask for a class. A membership in good standing opens it.', 'The setting classRequestsFrom lets only members ask, and the person is not one now.', audience: $notMember->audience);
+            return new Refusal(RefusalCode::AudienceExcludes, 'Only members can show interest in a class. A membership in good standing opens it.', 'The setting classRequestsFrom lets only members ask, and the person is not one now.', audience: $notMember->audience);
         }
 
         return null;
@@ -465,7 +465,7 @@ final readonly class ClassRequests
      */
     private static function alreadyRequested(): Refusal
     {
-        return new Refusal(RefusalCode::AlreadyRequested, 'You have asked for this class already. You will be told when it is scheduled.', 'The person has an open request for the course.', ['courseId' => 'Asked for already.']);
+        return new Refusal(RefusalCode::AlreadyRequested, 'You\'re already interested in this class. You\'ll be told when it is scheduled.', 'The person has an open request for the course.', ['courseId' => 'You\'re already interested.']);
     }
 
     /**

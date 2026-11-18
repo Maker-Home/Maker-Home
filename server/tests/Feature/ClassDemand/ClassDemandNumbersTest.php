@@ -9,18 +9,21 @@ use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\ClassDemand\ClassDemand;
+use App\Services\ClassDemand\ClassDemandQueue;
 use App\Services\Events\EventBook;
 use App\Support\ClassDemand\ClassDemandSettings;
+use App\Support\Queues\QueueFact;
 use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The numbers of a course's demand (docs/design.md EVT-20, EVT-18, REP-10, CERT-8, P6), each worked out
- * when asked: the people who want it, each once, those who asked and, while no class of it is coming,
- * the holders due for renewal or expired in a certification it refreshes; the days and the times asked
- * for; the places on the waiting lists of its coming classes; its last classes that have started, how
- * many began with a place still waiting and when the last began; and the two flags at each setting. The
- * demand of a page of ten courses is read in one statement however many requests, classes and holders.
+ * when asked: the people who want it, each once, those who asked and, while no class of it is coming and
+ * the setting that counts them is on, the holders due for renewal or expired in a certification it
+ * refreshes; the days and the times asked for; the places on the waiting lists of its coming classes;
+ * its last classes that have started, how many began with a place still waiting and when the last began;
+ * and the two flags at each setting. The demand of a page of ten courses is read in one statement however
+ * many requests, classes and holders, with the expiring holders counted or not.
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
  */
@@ -51,9 +54,16 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
         $this->callOperation('POST', '/api/v1/people/'.$both->public_id.'/classRequests', ['courseId' => $course->public_id], [...$bothAs, 'Idempotency-Key' => 'ask-'.$this->unknownId()->value])->assertStatus(201);
         $this->asked($course);
 
+        $queue = $this->app->make(ClassDemandQueue::class);
+
+        $demand = $this->demandOf($course);
+        $this->assertSame([2, 0, 2, false], [$demand['requestCount'], $demand['expiringCount'], $demand['total'], $demand['needsTeacher']], 'While the setting is off, only the two who asked want it.');
+        $this->assertNull($queue->find($course->publicId()), 'Two are below the threshold of three.');
+        $this->settings->set(ClassDemandSettings::COUNTS_EXPIRING, true);
         $demand = $this->demandOf($course);
 
-        $this->assertSame([2, 3, 4], [$demand['requestCount'], $demand['expiringCount'], $demand['total']], 'Two asked; the holder who also asked, one due and one expired are expiring; four people want it.');
+        $this->assertSame([2, 3, 4, true], [$demand['requestCount'], $demand['expiringCount'], $demand['total'], $demand['needsTeacher']], 'Two asked; the holder who also asked, one due and one expired are expiring; four people want it.');
+        $this->assertInstanceOf(QueueFact::class, $queue->find($course->publicId()));
         $this->classIn($course, 48);
         $demand = $this->demandOf($course);
         $this->assertSame([0, $demand['requestCount']], [$demand['expiringCount'], $demand['total']], 'While a class is coming, the holders are not counted.');
@@ -167,9 +177,12 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
             $read = $demand->of($courses);
         });
 
+        $this->settings->set(ClassDemandSettings::COUNTS_EXPIRING, true);
+        $counting = $this->statementsOf(static fn (): array => $demand->of($courses));
+
         $this->assertCount(10, $read);
         $this->assertSame(2, $read[$courses[0]->id]->requestCount);
-        $this->assertSame([1, 1], [$before, $after]);
+        $this->assertSame([1, 1, 1], [$before, $after, $counting], 'One statement with the expiring holders left out, and one with them counted.');
     }
 
     /**

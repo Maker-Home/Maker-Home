@@ -2,7 +2,7 @@
     The Suggestions tab of Class demand (App\Http\Controllers\Admin\ClassDemand\ShowClassRequests,
     EVT-17): each open suggestion of a class no course is ($listed, paged by the API's cursor), with its
     name and description as the person typed them, the person as the server names them or nothing, the
-    days and the times that suit, when it was asked, Set course, which opens its form in a modal, and
+    days and the times that suit, since when, Set course, which opens its form in a modal, and
     Close (admin.classDemand.close). Both are drawn disabled for a person who may not manage the requests.
 --}}
 @use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
@@ -12,7 +12,7 @@
         @if ($listed->items === [])
             <x-empty icon="inbox" testid="noSuggestions">No open suggestions.</x-empty>
         @else
-            <x-table label="Open suggestions" :headings="['Name', 'Description', 'Person', 'Days', 'Times', 'Asked', 'Actions']" actions>
+            <x-table label="Open suggestions" :headings="['Name', 'Description', 'Person', 'Days', 'Times', 'Since', 'Actions']" actions>
                 @foreach ($listed->items as $asked)
                     <tr data-testid="suggestionRow">
                         <td>{{ $asked->suggestion?->name }}</td>

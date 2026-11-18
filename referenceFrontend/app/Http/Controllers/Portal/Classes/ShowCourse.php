@@ -30,8 +30,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * The top: the mark "Class", the name, the description as text, and the facts Length, Member price,
  * Price, Who can come and Next class, a link to that class's own page; a fact with nothing to say is not
  * drawn. The side, "I'm interested!", is one of four, by what the server's `yours` answers: the person
- * has asked, and it says so with the days and times and Withdraw ({@see WithdrawClassRequest}); a class is
- * coming, and it names its day with Details, to the class's page; the person may ask, and it is the form
+ * is interested, and it says "You're interested" with the days and times and Not interested
+ * ({@see WithdrawClassRequest}); a class is coming, and it names its day with Details, to the class's page; the person may ask, and it is the form
  * ({@see RequestCourseClass}); or anything else that stops them, in the server's words, and nothing to
  * press. What the last press did, or its refusal, is drawn at the top of the side.
  *

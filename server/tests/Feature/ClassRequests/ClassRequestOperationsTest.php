@@ -117,7 +117,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $this->ask($member, ['courseId' => $forMembers->id], $asMember)->assertStatus(201);
         $this->settings->set(ClassRequestSettings::CLASS_REQUESTS_FROM, ClassRequestsFrom::Members->value);
         $this->ask($nonmember, ['courseId' => $course->id], $asNonmember)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes')
-            ->assertJsonPath('error.message', 'Only members can ask for a class. A membership in good standing opens it.');
+            ->assertJsonPath('error.message', 'Only members can show interest in a class. A membership in good standing opens it.');
         $this->ask($member, ['courseId' => $course->id], $asMember)->assertStatus(201);
     }
 
@@ -220,7 +220,7 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $this->assertAnswersAsDeclared($withdrawn);
         $withdrawn->assertJsonPath('status', 'withdrawn');
         $this->callOperation('DELETE', '/api/v1/classRequests/'.$mine, headers: $as)->assertStatus(200)->assertJsonPath('endedAt', $withdrawn->json('endedAt'));
-        $this->callOperation('DELETE', '/api/v1/classRequests/'.$suggested, headers: $asAdmin)->assertStatus(400)->assertJsonPath('error.fields.reason', 'Say why the request is closed. The person who asked is told.');
+        $this->callOperation('DELETE', '/api/v1/classRequests/'.$suggested, headers: $asAdmin)->assertStatus(400)->assertJsonPath('error.fields.reason', 'Say why. The person is told.');
         $this->callOperation('DELETE', '/api/v1/classRequests/'.$suggested.'?reason='.rawurlencode('We have no room for resin.'), headers: $asAdmin)->assertStatus(200)->assertJsonPath('status', 'closed');
         $this->callOperation('DELETE', '/api/v1/classRequests/'.$suggested.'?reason=Again', headers: $asAdmin)->assertStatus(200)->assertJsonPath('status', 'closed');
 

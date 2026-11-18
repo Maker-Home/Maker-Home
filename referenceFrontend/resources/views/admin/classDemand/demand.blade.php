@@ -1,13 +1,15 @@
 {{--
     The Demand tab of Class demand (App\Http\Controllers\Admin\ClassDemand\ShowDemand, EVT-20, REP-10):
     the filters Needs a teacher and Not meeting demand ($filters, each `yes` or `no` where it is on), and
-    a table of the courses ($courses, paged by the API's cursor) with their demand in numbers: the open
-    requests, the holders whose certification it refreshes are due or expired, the places on the waiting
-    lists, how many of its recent classes had a waitlist, when it was last taught, its next class and its
+    a table of the courses ($courses, paged by the API's cursor) with their demand in numbers: the people
+    interested, the holders whose certification it refreshes are due or expired, as "Certifications
+    expiring" and only while the setting that counts them is on ($expiring, ExpiringDemand), the places on
+    the waiting lists, how many of its recent classes had a waitlist, when it was last taught, its next class and its
     status. A course's name leads to its page where the person may open courses ($mayOpenCourse), and the
     next class to its page where they may see every event ($mayOpenClass).
 --}}
 @use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
+@use('App\Http\Controllers\Admin\ClassDemand\ExpiringDemand')
 @use('App\Http\Controllers\Admin\ClassDemand\ShowDemand')
 <x-layouts.admin title="Class demand">
     @include('admin.classDemand.head')
@@ -20,7 +22,7 @@
         @if ($courses->items === [])
             <x-empty icon="calendar-event" testid="noDemand">{{ $filters === [] ? 'No courses yet.' : 'No results.' }}</x-empty>
         @else
-            <x-table label="The demand for each course" :headings="['Course', 'Requests', 'Expiring', 'Waitlist', 'Recent classes', 'Last taught', 'Next class', 'Status']">
+            <x-table label="The demand for each course" :headings="['Course', 'Interested', ...($expiring ? [ExpiringDemand::LABEL] : []), 'Waitlist', 'Recent classes', 'Last taught', 'Next class', 'Status']">
                 @foreach ($courses->items as $course)
                     <tr data-testid="demandRow">
                         <td>
@@ -31,10 +33,12 @@
                             @endif
                         </td>
                         @if ($course->demand === null)
-                            <td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>
+                            <td>—</td>@if ($expiring)<td>—</td>@endif<td>—</td><td>—</td><td>—</td><td>—</td>
                         @else
                             <td>{{ $course->demand->requestCount }}</td>
-                            <td>{{ $course->demand->expiringCount }}</td>
+                            @if ($expiring)
+                                <td>{{ $course->demand->expiringCount }}</td>
+                            @endif
                             <td>{{ $course->demand->waitlistCount }}</td>
                             <td>{{ ClassDemandWords::recent($course->demand) }}</td>
                             <td>

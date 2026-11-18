@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Services\Admin\CurrentPerson;
 
 /**
- * The four tabs of Class demand (docs/design.md EVT-17, EVT-18, EVT-20, REP-10): Demand, Requests,
+ * The four tabs of Class demand (docs/design.md EVT-17, EVT-18, EVT-20, REP-10): Demand, Interested,
  * Suggestions and Offers, each a page of its own, and the permission each one's list asks for. A tab
  * whose permission the person does not hold is drawn disabled and says so (docs/codingStandards.md,
  * Pages).
@@ -24,7 +24,7 @@ final readonly class ClassDemandTabs
     /** @var array<string, string> Each tab's route, and what it says, in order. */
     public const array TABS = [
         'admin.classDemand.index' => 'Demand',
-        'admin.classDemand.requests' => 'Requests',
+        'admin.classDemand.requests' => 'Interested',
         'admin.classDemand.suggestions' => 'Suggestions',
         'admin.classDemand.offers' => 'Offers',
     ];

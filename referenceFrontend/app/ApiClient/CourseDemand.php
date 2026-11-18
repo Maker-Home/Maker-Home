@@ -16,7 +16,7 @@ final readonly class CourseDemand
      *
      * @param  int  $total  The people who want it, each once.
      * @param  int  $requestCount  The open requests for it.
-     * @param  int  $expiringCount  The holders due for renewal or expired in a certification it refreshes, while no class of it is coming; 0 while one is. A holder who also asked is counted here and in the requests, and once in the total.
+     * @param  int  $expiringCount  The holders due for renewal or expired in a certification it refreshes, while no class of it is coming; 0 while one is, and while the setting `classDemandCountsExpiring` is off. A holder who also asked is counted here and in the requests, and once in the total.
      * @param  array<string, int>  $weekdays  For each day of the week, `monday` to `sunday`, how many open requests named it, a request that named none counted for every one.
      * @param  array<string, int>  $timesOfDay  For each time of day, `morning`, `afternoon` and `evening`, how many open requests named it, a request that named none counted for every one.
      * @param  int  $waitlistCount  The places standing on the waiting lists of its coming classes.
