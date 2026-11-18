@@ -28,8 +28,9 @@ use App\Support\Notifications\SequenceStepChannels;
  * ({@see TextNotice}), only in the decent hours ({@see TextHours}), and only to a number the person
  * confirmed and consented to texts at, which is the only text address they have.
  *
- * A notice that goes everywhere takes every channel, whatever the person chose, and a notice to one
- * address of the person's goes by email. A notice to an email address alone, that is no person's, goes
+ * A notice that goes everywhere takes every channel of its own, whatever the person chose, and in a step
+ * of a sequence whatever the step names, but a text only in a step that names text (NTF-4, NTF-9, D94);
+ * a notice to one address of the person's goes by email. A notice to an email address alone, that is no person's, goes
  * by email or not at all, as that address's day's cap and the do-not-send list allow, and falls back to
  * nothing. Any other follows the person's choice (NTF-3), read for each
  * step. It is sent on the channels they chose that the step names. A notice they may switch off goes on
@@ -86,6 +87,10 @@ final readonly class ChannelChoice
         if ($start === null || ! in_array($start, $order, true)) {
             return $order;
         }
+        if ($entry->everywhere) {
+            // A step's send from one of its channels goes on that one alone, so each goes once (PAY-23).
+            return [$start];
+        }
 
         return [$start, ...array_values(array_filter($order, static fn (Channel $channel): bool => $channel !== $start))];
     }
@@ -113,8 +118,8 @@ final readonly class ChannelChoice
      * for a notice {@see TextNotice} names, and only in the decent hours unless the person asked for it,
      * as they ask for the code that confirms their number. An address on the
      * do-not-send list works only for a link the person asked for on the sign-in pages, and, when it was
-     * listed for a complaint, for a notice that goes everywhere; one listed for failing gets nothing else
-     * (MSG-6, R79). An email address not known to be the person's works until it has had the day's
+     * listed for a complaint, for a security notice that goes everywhere, which a notice about payments that
+     * goes everywhere is not; one listed for failing gets nothing else (MSG-6, R79). An email address not known to be the person's works until it has had the day's
      * number of messages (SEC-14, R80). The cap is applied once, when a message is first recorded: a
      * message already recorded for the same cause, notification, recipient and channel, waiting to be
      * tried again, is not counted against itself.
@@ -138,7 +143,7 @@ final readonly class ChannelChoice
             return true;
         }
         $listed = $this->doNotSend->reasonFor($address);
-        if ($listed !== null && ! $entry->askedFor && ! ($entry->everywhere && $listed === NotWorkingReason::Complained)) {
+        if ($listed !== null && ! $entry->askedFor && ! ($entry->everywhere && $entry->security && $listed === NotWorkingReason::Complained)) {
             return false;
         }
 
@@ -212,7 +217,12 @@ final readonly class ChannelChoice
             return ['together' => $channels, 'order' => $channels];
         }
         if ($person === null || $entry->everywhere || $recipient->email !== null) {
-            $channels = $person !== null && ! $entry->everywhere ? array_values(array_filter([Channel::Email], $inStep)) : $step;
+            $channels = match (true) {
+                $person === null => $step,
+                // Every channel of the notice, in a step of a sequence too, but a text only in a step that names it (NTF-4, D94).
+                $entry->everywhere => array_values(array_filter($entry->channels, static fn (Channel $channel): bool => $channel !== Channel::Text || $inStep(Channel::Text))),
+                default => array_values(array_filter([Channel::Email], $inStep)),
+            };
             $channels = array_values(array_filter($channels, $works));
 
             return ['together' => $channels, 'order' => $channels];

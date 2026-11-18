@@ -30,7 +30,8 @@ use Tests\Support\FakeActorContext;
 /**
  * What is told ahead of a renewal (docs/design.md PAY-20, MSG-2, NTF-4): a yearly renewal coming, and a
  * saved card that runs out before a renewal, each once for that renewal however often the job runs, each
- * with its reason checked when it is sent; a monthly renewal is not told. And the billing part's two jobs
+ * with its reason checked when it is sent; a monthly renewal is not told; and a saved card that has run
+ * out, once, where something would still be charged to it. And the billing part's two jobs
  * are schedulable, on their schedules.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
@@ -104,6 +105,28 @@ final class ComingChargesTest extends BillingTestCase
             $this->app->make(PaymentMethods::class)->end($method, PaymentsMethodEnd::Removed);
         });
         $this->assertFalse($reason->stillHolds($entry, $target), 'A card no longer saved tells nothing.');
+    }
+
+    public function test_a_saved_card_whose_last_month_has_ended_is_told_once_where_something_would_be_charged_to_it(): void
+    {
+        $today = $this->billingToday();
+        $ended = CarbonImmutable::parse($today)->startOfMonth()->subMonth();
+        $payer = $this->payer(null);
+        $method = $this->payments->savedMethod($payer, $this->plugin, $this->fakeMethod('succeeded', (int) $ended->format('Y'), (int) $ended->format('n')));
+        $due = MembershipTermDays::after($today, 60);
+        $this->paidMembership($payer, $this->planOf(PlanTerm::Yearly, 30000), CarbonImmutable::parse($due)->subYear()->format('Y-m-d'), MembershipTermDays::after($due, -1));
+        $idle = $this->payer(null);
+        $idleMethod = $this->payments->savedMethod($idle, $this->plugin, $this->fakeMethod('succeeded', (int) $ended->format('Y'), (int) $ended->format('n')));
+
+        $this->announce();
+        $this->announce();
+
+        $this->assertSame([[BillingNotices::CARD_EXPIRED, $method->public_id, $due]], $this->noticesFor([$method->public_id, $idleMethod->public_id]), 'Told once, ahead of a renewal past the days a card about to expire is told in, and not for a card nothing would charge.');
+        $this->runNotices([$method->public_id]);
+        $sent = array_values(array_filter($this->notifier->sent, static fn (array $sent): bool => $sent['key'] === BillingNotices::CARD_EXPIRED));
+        $this->assertCount(1, $sent);
+        $this->assertSame($payer->id, $sent[0]['target']->recipient->person?->id);
+        $this->assertSame($due, $sent[0]['target']->parameters['renewsOn']);
     }
 
     public function test_the_billing_jobs_are_schedulable_hourly_and_daily(): void

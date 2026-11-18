@@ -29,10 +29,13 @@ use Illuminate\Database\ConnectionInterface;
  * Heads off what a renewal would meet (docs/design.md PAY-20, R669, MSG-2): a yearly renewal coming within
  * a setting's days is told to its payer, since the amount is large and long forgotten; a saved card that
  * runs out before a renewal within a setting's days is announced as `paymentMethod.expiring` and told to
- * its holder; and a payer who holds no saved method that can be charged is told within the same days
- * before a renewal that would be charged. Only what this system bills is asked about, so a member the
+ * its holder; a saved card whose last month has ended is told to its holder once, where something billed
+ * here would next be charged to it, and a card that nothing would charge tells nothing; and a payer who
+ * holds no saved method that can be charged is told within the same days before a renewal that would be
+ * charged. Only what this system bills is asked about, so a member the
  * import source bills is told nothing. A renewal held, and one that renews by invoice and so is never
- * charged, are not told of a missing method. Each is claimed once for that renewal in the working table
+ * charged, are not told of a missing method or of a card run out. Each is claimed once, for that renewal
+ * or, for a card run out, for the last day it worked, in the working table
  * `coming_charge_announcements`, in the transaction that announces any hook and pushes the notice's job,
  * so a run made twice tells nobody twice. It reads when a renewal falls from the billing schedule, and
  * decides nothing of its own.
@@ -44,6 +47,9 @@ final readonly class ComingCharges
 
     /** The claim of a card that runs out before a renewal. */
     private const string CARD = 'cardExpiring';
+
+    /** The claim of a card that has run out. */
+    private const string CARD_EXPIRED = 'cardExpired';
 
     /** The claim of a payer with no saved method that can be charged before a renewal. */
     private const string NO_METHOD = 'noSavedMethod';
@@ -81,7 +87,7 @@ final readonly class ComingCharges
     /**
      * Announce what is coming, each once.
      *
-     * @return array{renewals: int, cards: int, noSavedMethod: int} How many of each were announced now.
+     * @return array{renewals: int, cards: int, expiredCards: int, noSavedMethod: int} How many of each were announced now.
      */
     public function announce(): array
     {
@@ -116,7 +122,37 @@ final readonly class ComingCharges
             });
         }
 
-        return ['renewals' => $renewals, 'cards' => $cards, 'noSavedMethod' => $noMethod];
+        return ['renewals' => $renewals, 'cards' => $cards, 'expiredCards' => $this->expiredCards($today), 'noSavedMethod' => $noMethod];
+    }
+
+    /**
+     * Tell the holder of each saved card whose last month has ended, once for that card, of the next day
+     * something billed here would be charged to it; a card that nothing would charge tells nothing.
+     *
+     * @param  string  $today  Today, `Y-m-d`.
+     * @return int How many were announced now.
+     */
+    private function expiredCards(string $today): int
+    {
+        [$year, $month] = array_map(intval(...), explode('-', $today));
+        $expired = PaymentMethod::query()->whereNotNull('saved_at')->whereNull('ended_at')
+            ->whereNotNull('expiry_year')->whereNotNull('expiry_month')
+            ->whereRaw('expiry_year * 12 + expiry_month < ?', [$year * 12 + $month])
+            ->orderBy('id')->get();
+        $told = 0;
+        foreach ($expired as $method) {
+            $holder = Person::query()->whereKey($method->person_id)->first();
+            $chargedOn = $holder === null ? null : $this->nextChargedDay($holder, $today, null);
+            if ($chargedOn === null) {
+                continue;
+            }
+            $lastDay = self::lastDayOf($method);
+            $told += $this->once(self::CARD_EXPIRED, $method->public_id, $lastDay, function () use ($method, $chargedOn): void {
+                $this->jobs->dispatch(new SendBillingNotice(BillingNotices::CARD_EXPIRED, $method->public_id, $chargedOn));
+            });
+        }
+
+        return $told;
     }
 
     /**
@@ -131,10 +167,32 @@ final readonly class ComingCharges
      */
     private function noMethodAhead(Person $payer, string $today, string $through): int
     {
+        $day = $this->nextChargedDay($payer, $today, $through);
+        if ($day === null) {
+            return 0;
+        }
+        $payerId = $payer->public_id;
+
+        return $this->once(self::NO_METHOD, $payerId, $day, function () use ($payerId, $day): void {
+            $this->jobs->dispatch(new SendBillingNotice(BillingNotices::NO_SAVED_METHOD, $payerId, $day));
+        });
+    }
+
+    /**
+     * The soonest day after today, and on or before a last day where one is given, on which something
+     * billed here to a payer falls due that is not held and does not renew by invoice, so a run would
+     * charge it; null where there is none.
+     *
+     * @param  Person  $payer  The payer.
+     * @param  string  $today  Today, `Y-m-d`.
+     * @param  ?string  $through  The last day, `Y-m-d`; null for no last day.
+     */
+    private function nextChargedDay(Person $payer, string $today, ?string $through): ?string
+    {
         $days = [];
         foreach ($this->schedule->billedThings($payer->public_id, $today) as $thing) {
             $due = $thing->nextDueOn;
-            if ($due !== null && $due > $today && $due <= $through) {
+            if ($due !== null && $due > $today && ($through === null || $due <= $through)) {
                 $days[$due] = true;
             }
         }
@@ -142,17 +200,12 @@ final readonly class ComingCharges
         foreach (array_keys($days) as $day) {
             $day = (string) $day;
             $items = array_values(array_filter($this->schedule->itemsDue($payer->public_id, $day, MembershipBiller::Here), static fn (DueItem $item): bool => $item->term === null || $item->term->startsOn === $day));
-            if ($this->charged($items) === []) {
-                continue;
+            if ($this->charged($items) !== []) {
+                return $day;
             }
-            $payerId = $payer->public_id;
-
-            return $this->once(self::NO_METHOD, $payerId, $day, function () use ($payerId, $day): void {
-                $this->jobs->dispatch(new SendBillingNotice(BillingNotices::NO_SAVED_METHOD, $payerId, $day));
-            });
         }
 
-        return 0;
+        return null;
     }
 
     /**
@@ -227,6 +280,17 @@ final readonly class ComingCharges
             return false;
         }
 
-        return (new \DateTimeImmutable(sprintf('%04d-%02d-01', $method->expiry_year, $method->expiry_month)))->modify('last day of this month')->format('Y-m-d') < $day;
+        return self::lastDayOf($method) < $day;
+    }
+
+    /**
+     * The last day a method with an expiry works: the last day of the month it expires in.
+     *
+     * @param  PaymentMethod  $method  The method, with an expiry.
+     * @return string `Y-m-d`.
+     */
+    private static function lastDayOf(PaymentMethod $method): string
+    {
+        return (new \DateTimeImmutable(sprintf('%04d-%02d-01', (int) $method->expiry_year, (int) $method->expiry_month)))->modify('last day of this month')->format('Y-m-d');
     }
 }

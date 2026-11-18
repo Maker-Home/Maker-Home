@@ -32,7 +32,10 @@ use App\Support\Notifications\Wording;
  * leads a person who holds one to the portal, where they sign in (D130, D227); and a person who was asked
  * is told once a method is saved (R568). Each
  * notice is about the person's own money, so none may be switched off (NTF-3), and each names the check
- * that its reason still holds, since each is sent later than what caused it.
+ * that its reason still holds, since each is sent later than what caused it. Each notice to the payer of a
+ * payment that failed, the final one among them, goes on every channel the payer has, whatever they chose,
+ * since missing one costs them their membership (NTF-9); the step that opens a case goes so too, though it
+ * names email alone, and a text still goes only in a step that names it.
  */
 final readonly class RecoveryNotices
 {
@@ -122,15 +125,15 @@ final readonly class RecoveryNotices
             self::entry(self::PAYMENT_FAILED, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage], RecoveryCaseStillOpen::class,
                 'A payment to {organization} did not go through',
                 'Hello {name}. Your payment of {amount} for {what} did not go through. {whatToDo} You can pay it here: {payLink}',
-                '{organization}: your payment of {amount} for {what} did not go through. Pay it here: {payLink}', ['payLink']),
+                '{organization}: your payment of {amount} for {what} did not go through. Pay it here: {payLink}', ['payLink'], everywhere: true),
             self::entry(self::PAYMENT_PROBLEM, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage, Channel::Text], RecoveryCaseStillOpen::class,
                 'Your payment to {organization} is still due',
                 'Hello {name}. Your payment of {amount} for {what} is still due. {whatToDo} You can pay it here: {payLink}',
-                '{organization}: your payment of {amount} for {what} is still due. Pay it here: {payLink}', ['payLink']),
+                '{organization}: your payment of {amount} for {what} is still due. Pay it here: {payLink}', ['payLink'], everywhere: true),
             self::entry(self::FINAL_NOTICE, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage], RecoveryCaseStillOpen::class,
                 'Access with {organization} ends on {endsOn}',
                 'Hello {name}. Your payment of {amount} for {what} is still due, and access ends on {endsOn} unless it is paid. You can pay it here: {payLink}',
-                '{organization}: your payment of {amount} for {what} is still due, and access ends on {endsOn} unless it is paid. Pay it here: {payLink}', ['payLink']),
+                '{organization}: your payment of {amount} for {what} is still due, and access ends on {endsOn} unless it is paid. Pay it here: {payLink}', ['payLink'], everywhere: true),
             self::entry(self::FINAL_NOTICE_HOUSEHOLD, Audience::Person, [Channel::Email, Channel::ChatDirectMessage], RecoveryCaseStillOpen::class,
                 'Access with {organization} ends on {endsOn}',
                 'Hello {name}. A payment for {what} is still due, and the access it gives ends on {endsOn} unless it is paid. The person who pays for it has been told how to pay.',
@@ -273,8 +276,9 @@ final readonly class RecoveryNotices
      * @param  string  $long  Its long words.
      * @param  string  $short  Its short words.
      * @param  list<string>  $secrets  The parameters that are secret, as a link that saves or pays.
+     * @param  bool  $everywhere  Whether it goes on every channel the person has, whatever they chose (NTF-9).
      */
-    private static function entry(string $key, Audience $audience, array $channels, string $reason, string $subject, string $long, string $short, array $secrets): NotificationEntry
+    private static function entry(string $key, Audience $audience, array $channels, string $reason, string $subject, string $long, string $short, array $secrets, bool $everywhere = false): NotificationEntry
     {
         $named = [];
         preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$long.' '.$short, $named);
@@ -292,7 +296,7 @@ final readonly class RecoveryNotices
             audience: $audience,
             channels: $channels,
             canBeTurnedOff: false,
-            everywhere: false,
+            everywhere: $everywhere,
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $long), Wording::short($short)],
             samples: $samples,

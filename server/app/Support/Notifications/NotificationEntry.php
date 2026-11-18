@@ -20,7 +20,9 @@ use App\Enums\Notifications\WordingVersion;
  * values; who it tells; the channels it may use, in the order they are tried; whether a person may
  * switch it off, which a notice about their own money, registrations, waiver, certifications, security
  * or a closure may not (NTF-3); whether it goes on every channel the person has, whatever they chose,
- * as some security notices do (NTF-9); when it goes; its default wording in each version its channels
+ * as some security notices and four notices about a person's own payments do (NTF-9); whether it is a
+ * security notice, which, where it goes everywhere, still goes to an address on the do-not-send list for a
+ * complaint, as a notice about payments does not (MSG-6); when it goes; its default wording in each version its channels
  * carry (D201: email carries the long version, a chat message the short one, so a notice by email alone
  * has no short version and one by chat alone no long one); a made-up value for each parameter, which a preview and a test send are filled with; which parameters
  * are secret (a link that carries a secret, a code), so are put in the message and kept nowhere else
@@ -82,6 +84,9 @@ final readonly class NotificationEntry
      *                                       a wording that does not name one, such as one an admin saved
      *                                       before the parameter was added, carries it at its end
      *                                       ({@see carrying()}).
+     * @param  bool  $security  Whether it is a security notice about the person's own account: one that goes
+     *                          everywhere is sent to an address on the do-not-send list for a complaint as
+     *                          well, since it is not what the complaint was about (MSG-6).
      *
      * @throws \InvalidArgumentException When the entry contradicts itself: a key of the wrong shape, no
      *                                   channel, a version its channels carry with no default or a
@@ -113,6 +118,7 @@ final readonly class NotificationEntry
         public bool $lastingLink = false,
         public bool $handedAgainOnSchedule = false,
         public array $alwaysCarried = [],
+        public bool $security = false,
     ) {
         if (preg_match(self::KEY_PATTERN, $key) !== 1 || strlen($key) > self::KEY_MAX_LENGTH) {
             throw new \InvalidArgumentException("The notification key {$key} is not of the catalogue's shape.");

@@ -143,6 +143,7 @@ final readonly class SecurityNotices
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: NoticeValues::SAMPLES,
             typedParameters: NoticeValues::TYPED,
+            security: true,
         );
     }
 

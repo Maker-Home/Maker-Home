@@ -14,6 +14,7 @@ use App\Enums\Integrations\Capability;
 use App\Jobs\PaymentReports\MatchKeptPaymentReports;
 use App\Jobs\PaymentReports\SettlePendingRefunds;
 use App\Services\Integrations\PluginDependents;
+use App\Services\PaymentReports\DisputeNotices;
 use App\Services\PaymentReports\DisputePathResolver;
 use App\Services\PaymentReports\Disputes;
 use App\Services\PaymentReports\DisputesQueue;
@@ -31,6 +32,7 @@ use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Notifications\NotificationCatalogue;
 use App\Support\PaymentReports\PaymentReportsSettings;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclaration;
@@ -50,7 +52,7 @@ use Illuminate\Support\ServiceProvider;
  * refunds under way hold, which the ledger's writer asks
  * ({@see RefundsUnderWay}); declares
  * how long a refund order can be confirmed in; resolves `refundOrderId` and `disputeId`; declares the
- * treasurer's queue of disputes; gives the reauthentication's page the words of a refund order, its amount and
+ * treasurer's queue of disputes and the notice to the person whose payment is disputed; gives the reauthentication's page the words of a refund order, its amount and
  * its payer, to a person who may confirm it and be given its payer alone (SEC-59, SEC-10); keeps a plugin
  * with a refund under way from being switched off; moves a merged admin's references; and schedules the
  * jobs that settle refunds waiting on a plugin and take kept reports again.
@@ -75,7 +77,7 @@ final class PaymentReportsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the path parameters, the queue, the words of a reauthentication, the dependents, the
+     * Declare the settings, the path parameters, the queue, the notice to a payer whose payment is disputed, the words of a reauthentication, the dependents, the
      * holder of references to people, and the jobs' schedule.
      */
     public function boot(): void
@@ -90,6 +92,11 @@ final class PaymentReportsServiceProvider extends ServiceProvider
         $paths->register('disputeId', fn (): PathRecordResolver => $this->app->make(DisputePathResolver::class));
 
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Disputes, 'Disputes', [QueueKey::Disputes->startingRole()], fn (): QueueReader => $this->app->make(DisputesQueue::class)));
+
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (DisputeNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
 
         $this->app->afterResolving(ReauthenticationWords::class, function (ReauthenticationWords $words): void {
             $words->describe('refundOrderId', fn (string $orderId, Caller $caller): ?string => $this->app->make(RefundReauthenticationWords::class)->words($orderId, $caller));

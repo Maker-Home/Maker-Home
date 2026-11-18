@@ -10,8 +10,8 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 
 /**
- * Whether a saved card announced as running out before a renewal is still the one charged (docs/design.md
- * PAY-20, NTF-4): a card replaced or removed meanwhile tells nothing.
+ * Whether a saved card announced as running out before a renewal, or as run out, is still the one charged
+ * (docs/design.md PAY-20, NTF-4): a card replaced or removed meanwhile tells nothing.
  */
 final readonly class CardExpiringReason implements NotificationReason
 {

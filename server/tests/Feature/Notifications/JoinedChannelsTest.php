@@ -21,13 +21,14 @@ use Tests\Support\FakeActorContext;
 
 /**
  * Where the one decider of channels meets the parts that send through it (docs/design.md NTF-3, NTF-6,
- * PAY-23, MSG-3): a person who chose email alone gets every step of every sequence recovery declares by
- * email, whatever other channels the step names and they can be reached on; and a message to an address
+ * NTF-9, PAY-23, MSG-3): a person who chose email alone gets every step of every sequence recovery declares
+ * by email alone, whatever other channels the step names and they can be reached on, but a step that tells
+ * them of a payment that failed, which goes on every channel they have; and a message to an address
  * alone, that is no person's, goes by email only and falls back to nothing.
  */
 final class JoinedChannelsTest extends NotificationsTestCase
 {
-    public function test_a_person_who_chose_email_alone_gets_every_step_of_recovery_by_email(): void
+    public function test_a_person_who_chose_email_alone_gets_every_step_of_recovery_by_email_but_a_failed_payment_s_on_every_channel(): void
     {
         $plugin = $this->transport(['carriesEmail', 'carriesChat']);
         $person = $this->knownPerson();
@@ -49,13 +50,15 @@ final class JoinedChannelsTest extends NotificationsTestCase
                 }
                 $origin = "test.{$sequence->key}.{$number}";
                 [$together, $order] = $steps->during($origin, $step->channels, static fn (): array => [$choice->sentTogether($entry, $target, $origin), $choice->allowed($entry, $target, $origin)]);
-                $reached["{$sequence->key} {$number}"] = [$together, $order[0] ?? null];
+                $reached["{$sequence->key} {$number}"] = [$together, $order[0] ?? null, $entry->everywhere];
             }
         }
 
         $this->assertNotSame([], $reached);
-        foreach ($reached as $step => [$together, $first]) {
-            $this->assertSame([Channel::Email], $together, "The step {$step} goes by email alone.");
+        $this->assertContains(true, array_column($reached, 2), 'Some step tells of a payment that failed.');
+        $this->assertContains(false, array_column($reached, 2), 'Some step does not.');
+        foreach ($reached as $step => [$together, $first, $everywhere]) {
+            $this->assertSame($everywhere ? [Channel::Email, Channel::ChatDirectMessage] : [Channel::Email], $together, $everywhere ? "The step {$step} goes on every channel the person has." : "The step {$step} goes by email alone.");
             $this->assertSame(Channel::Email, $first, "The step {$step} is tried by email first.");
         }
     }

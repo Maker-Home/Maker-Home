@@ -6,6 +6,7 @@ namespace Tests\Feature\PaymentReports;
 
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentMethodType;
@@ -23,13 +24,19 @@ use App\Models\Payments\Charge;
 use App\Models\Payments\MethodRemoval;
 use App\Models\Payments\PaymentMethod;
 use App\Services\Ledger\LedgerReader;
+use App\Services\PaymentReports\DisputeNotices;
 use App\Services\PaymentReports\KeptPaymentReports;
+use App\Services\PaymentReports\PayerOfDisputeHook;
 use App\Services\PaymentReports\PaymentReportTaker;
+use App\Support\Hooks\HookAnnouncement;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
+use App\Support\Notifications\NotificationCatalogue;
 use App\Support\PaymentReports\PaymentReportsSettings;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\Permissions\StartingRoles;
+use App\Support\PublicIdGenerator;
 use App\Support\Queues\QueueDeclarations;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -41,7 +48,7 @@ use PHPUnit\Framework\Attributes\Group;
  * included; a report that arrives before the worker's commit holds nothing and the charge settles once; a
  * report that matches no charge is kept once, never with a token, and matched by a later run; a dispute is
  * recorded once, announced, queued while it is open, decided by its newest report, and does nothing to the
- * member; a refund made at the company is on the ledger once; and a method the company updated or removed
+ * member, whose payer is told the payment's amount and day; a refund made at the company is on the ledger once; and a method the company updated or removed
  * is brought up to date or ended.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
@@ -192,6 +199,28 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $this->assertSame(PaymentsChargeState::Succeeded, $this->charge($charge)->state);
         $this->assertSame($refunds, $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->count());
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($paid['invoice'])->owed(), 'The invoice stays paid.');
+    }
+
+    public function test_the_payer_of_a_disputed_payment_is_told_its_amount_and_its_day(): void
+    {
+        $paid = $this->paid([1800]);
+        $charge = $paid['charge'];
+        $opened = $this->disputeReport((string) $charge->company_reference, PaymentDisputeState::Opened, '-2 hours');
+        $this->report($paid['plugin'], $opened);
+        $dispute = $this->stored(Dispute::class)->where('company_reference', 'fake-dp-'.$charge->public_id)->sole();
+        $row = DB::table('hook_outbox')->where('name', 'payment.disputed')->whereRaw('ids->>? = ?', ['disputeId', $dispute->public_id])->sole(['ids']);
+        /** @var array<string, string> $ids */
+        $ids = json_decode((string) $row->ids, true, 512, JSON_THROW_ON_ERROR);
+        $entry = $this->app->make(NotificationCatalogue::class)->find(DisputeNotices::PAYMENT_DISPUTED);
+        $this->assertNotNull($entry);
+        $this->assertSame(HookName::PaymentDisputed, $entry->hook);
+        $hook = new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), HookName::PaymentDisputed, HookAnnouncement::VERSION, new \DateTimeImmutable, $ids, [], [], null, null, null);
+
+        $targets = $this->app->make(PayerOfDisputeHook::class)->targets($entry, $hook);
+
+        $this->assertCount(1, $targets);
+        $this->assertSame($paid['payer']->id, $targets[0]->recipient->person?->id);
+        $this->assertSame([LedgerAmounts::words(new Money(1800, self::CURRENCY)), $paid['payment']->received_on], [$targets[0]->parameters['amount'], $targets[0]->parameters['paidOn']]);
     }
 
     public function test_the_disputes_queue_is_the_treasurers(): void
