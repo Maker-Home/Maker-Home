@@ -211,7 +211,9 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
         $this->inEnvironment(EnvironmentName::Local);
         $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
-        $session = $this->sessionsOf($admin)[0];
+        // The sample admin is one person for the whole run, and other tests leave sessions of theirs open.
+        $sessions = $this->sessionsOf($admin);
+        $session = $sessions[count($sessions) - 1];
         [$headers, $client] = $this->tokenFor($session);
         $this->travel($this->settings->integer(SignInSettings::ROLE_POWERS_IDLE_SECONDS) + 60)->seconds();
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
@@ -235,7 +237,9 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
         $this->inEnvironment(EnvironmentName::Local);
         $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
-        $session = $this->sessionsOf($admin)[0];
+        // The sample admin is one person for the whole run, and other tests leave sessions of theirs open.
+        $sessions = $this->sessionsOf($admin);
+        $session = $sessions[count($sessions) - 1];
         [, $client] = $this->tokenFor($session);
         $this->travel($this->settings->integer(SignInSettings::ROLE_POWERS_IDLE_SECONDS) + 60)->seconds();
         $this->browse('GET', $this->againAddress($client))->assertStatus(200);

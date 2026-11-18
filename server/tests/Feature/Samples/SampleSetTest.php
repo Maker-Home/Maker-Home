@@ -288,7 +288,11 @@ final class SampleSetTest extends ApiTestCase
         $taught = $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->addDays(60)->format('Y-m-d').'&coming=true&instructorId='.$ada->public_id, headers: $signedIn['headers'])->assertStatus(200);
         $this->assertNotEmpty($taught->json('items'));
         $this->assertSame(true, $taught->json('items.0.yours.mayTakeAttendance'));
-        $classes = DB::table('event_instructors')->distinct()->count('event_id');
+        // Other tests of the run name instructors of their own, and loads of the set weeks on name more: only
+        // the classes the set's teachers were named on by a load of this day are counted. A load walks its
+        // clock on as it goes, so a day on from now is the bound.
+        $teachers = array_map(fn (SamplePerson $sample): int => $this->person($sample->firstName)->id, array_slice(SampleRoster::people(), 0, 3));
+        $classes = DB::table('event_instructors')->whereIn('person_id', $teachers)->where('created_at', '<', $today->addDay())->distinct()->count('event_id');
         $this->assertGreaterThanOrEqual(2, $classes);
         $this->assertLessThanOrEqual(3, $classes);
     }

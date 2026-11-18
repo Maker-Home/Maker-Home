@@ -20,6 +20,7 @@ use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
+use Tests\Support\Samples\OnlyTheSamplePaymentPlugin;
 
 /**
  * The sample set's payouts (docs/design.md PAY-14, PAY-51): on a machine whose registry lists the
@@ -30,6 +31,8 @@ use Tests\ApiTestCase;
  */
 final class SamplePayoutsTest extends ApiTestCase
 {
+    use OnlyTheSamplePaymentPlugin;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -37,6 +40,7 @@ final class SamplePayoutsTest extends ApiTestCase
         $development = [base_path(IntegrationsServiceProvider::DEVELOPMENT_PLUGINS)];
         $this->app->instance(PluginFolders::class, new PluginFolders([base_path('plugins'), ...$development], $this->app->make(LoggerInterface::class), $development));
         $this->app->forgetInstance(PluginRegistry::class);
+        $this->windDownOtherPaymentPlugins();
         $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, OrganizationSamples::WAIVER));
         $this->app->make(StoredSettings::class)->refresh();
         [$exit, $output] = $this->runCommand('mh:db:load-samples');

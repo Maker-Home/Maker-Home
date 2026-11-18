@@ -18,9 +18,12 @@ final class ListBlockedAddressesTest extends RateLimitsTestCase
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemAddressBlock);
         $this->permissions->hold($adminId, Permission::SystemRateLimitView);
+        $older = $this->ownAddress();
         $first = $this->ownAddress();
         $second = $this->ownIpv6Prefix().'::/64';
         $ending = $this->ownAddress();
+        // The oldest of the test's own, so that a page of three has a next page whatever else is there.
+        $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $older, 'reason' => 'Older.'], $as)->assertStatus(201);
         $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $first, 'reason' => 'First.'], $as)->assertStatus(201);
         $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $second, 'reason' => 'Second.'], $as)->assertStatus(201);
         $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $ending, 'reason' => 'Soon over.', 'endsAt' => now()->addMinutes(5)->format('Y-m-d\TH:i:sP')], $as)->assertStatus(201);
@@ -33,6 +36,7 @@ final class ListBlockedAddressesTest extends RateLimitsTestCase
         $this->assertSame([$ending, $second, $first], array_column((array) $page->json('items'), 'range'));
         $this->assertSame(['id', 'range', 'reason', 'blockedByPersonId', 'createdAt', 'endsAt'], array_keys((array) $page->json('items.0')));
         $this->assertIsString($page->json('nextCursor'));
+        $this->assertSame($older, $this->callOperation('GET', '/api/v1/blockedAddresses?limit=1&cursor='.urlencode((string) $page->json('nextCursor')), headers: $as)->json('items.0.range'));
         $next = $this->callOperation('GET', '/api/v1/blockedAddresses?limit=1&cursor='.urlencode((string) $this->callOperation('GET', '/api/v1/blockedAddresses?limit=1', headers: $as)->json('nextCursor')), headers: $as);
         $this->assertSame($second, $next->json('items.0.range'));
 

@@ -111,11 +111,13 @@ final class BadgeCheckTest extends BadgesTestCase
         $phone = $this->phoneOf($person);
         $stranger = PhoneKey::make();
         $now = now()->getTimestamp();
+        // The signature's last two characters changed, to AA unless they are AA already, as about one in a thousand are.
+        $signed = $this->codeOfPhone($phone, $person);
         $texts = [
             'no enrollment' => $stranger->code($person->public_id, $this->ids->next()->value, $now),
             'another key' => $stranger->code($person->public_id, $phone['enrollment']->public_id, $now),
             'another person' => $phone['key']->code($other->public_id, $phone['enrollment']->public_id, $now),
-            'a broken signature' => substr($this->codeOfPhone($phone, $person), 0, -2).'AA',
+            'a broken signature' => substr($signed, 0, -2).(str_ends_with($signed, 'AA') ? 'BA' : 'AA'),
             'no code at all' => 'mb.v1.'.str_repeat('A', 75).'.'.str_repeat('A', 86),
         ];
         $before = $this->lastRecord();

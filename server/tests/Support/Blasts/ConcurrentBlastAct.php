@@ -11,6 +11,8 @@ use App\Models\Blasts\Blast;
 use App\Services\Blasts\BlastBook;
 use App\Services\Blasts\BlastSending;
 use App\Support\SettingDeclarations;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Application;
 use Tests\Support\FakeActorContext;
@@ -19,9 +21,10 @@ use Tests\Support\StaticSettings;
 /**
  * A process of its own that acts on one blast's send at the same moment as others, for the tests of acts
  * sent together: several run together against the run's database, each booting the application afresh,
- * so they truly meet. Started as `php -r` with the run's environment, it says `ready` on a line of its own
- * and waits at the gate, a session lock the test holds; then runs the pace of the sends, and prints
- * `ran` or `held` where another run held its lock, or cancels the blast's send and prints its status.
+ * so they truly meet. Started as `php -r` with the run's environment and its clock at the test's moment,
+ * it says `ready` on a line of its own and waits at the gate, a session lock the test holds; then runs the
+ * pace of the sends, and prints `ran` or `held` where another run held its lock, or cancels the blast's
+ * send and prints its status.
  */
 final class ConcurrentBlastAct
 {
@@ -36,12 +39,13 @@ final class ConcurrentBlastAct
      *
      * @param  string  $act  The act: {@see self::RUN} or {@see self::CANCEL}.
      * @param  string  $blastId  The public id of the blast.
+     * @param  string  $at  The moment its clock stands at, `U.u`: the test's own.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function command(string $act, string $blastId, string $gate): string
+    public static function command(string $act, string $blastId, string $at, string $gate): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.var_export($act, true).', '.var_export($blastId, true).', '.var_export($gate, true).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$act, $blastId, $at, $gate])).');';
     }
 
     /**
@@ -49,11 +53,12 @@ final class ConcurrentBlastAct
      *
      * @param  string  $act  The act.
      * @param  string  $blastId  The public id of the blast.
+     * @param  string  $at  The moment its clock stands at, `U.u`.
      * @param  string  $gate  The session lock to wait at.
      *
-     * @throws \RuntimeException When the gate did not open within a minute, or the blast is not there.
+     * @throws \RuntimeException When the gate did not open within a minute, the moment is not one, or the blast is not there.
      */
-    public static function run(string $act, string $blastId, string $gate): void
+    public static function run(string $act, string $blastId, string $at, string $gate): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -64,6 +69,9 @@ final class ConcurrentBlastAct
             $settings[$name] = $declaration->default;
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
+        $moment = CarbonImmutable::createFromFormat('U.u', $at) ?: throw new \RuntimeException('Not a moment.');
+        CarbonImmutable::setTestNow($moment);
+        Carbon::setTestNow($moment);
         $blasts = $app->make(BlastBook::class);
         $blast = $blasts->find($blastId) ?? throw new \RuntimeException('The blast is not there.');
 

@@ -117,7 +117,7 @@ final class BlastRacesTest extends BlastsTestCase
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $started = [];
         foreach ($acts as $act) {
-            $process = proc_open([PHP_BINARY, '-r', ConcurrentBlastAct::command($act, $blast->public_id, $gate)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+            $process = proc_open([PHP_BINARY, '-r', ConcurrentBlastAct::command($act, $blast->public_id, now()->format('U.u'), $gate)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];
         }

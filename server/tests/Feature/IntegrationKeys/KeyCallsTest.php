@@ -184,8 +184,10 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
         $reader = $this->makeKey($admin['headers'], ['members.person.list', 'members.person.view', 'system.integrationKey.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
 
-        $people = $this->callOperation('GET', '/api/v1/people?limit=3', headers: $this->withKey($reader['key']));
+        // Only the test's own person is on the page, so the answer holds one person whatever else the run left.
+        $people = $this->callOperation('GET', '/api/v1/people?limit=3&search='.urlencode((string) $admin['person']->name), headers: $this->withKey($reader['key']));
         $this->assertSame(200, $people->getStatusCode(), (string) $people->getContent());
+        $this->assertSame([$admin['personId']], array_column((array) $people->json('items'), 'id'));
         $this->callOperation('GET', '/api/v1/integrationKeys', headers: $this->withKey($reader['key']))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people?limit=3', headers: [...$admin['headers'], ...$this->withKey($reader['key'])])->assertStatus(200);
 
@@ -199,8 +201,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
             $this->assertIsArray($change);
             $facts[(string) $change['field']] = $change['after'] ?? null;
         }
-        $this->assertSame(['peopleCount' => count((array) $people->json('items')), 'sentTo' => $this->address], $facts);
-        $this->assertGreaterThan(0, $facts['peopleCount']);
+        $this->assertSame(['peopleCount' => 1, 'sentTo' => $this->address], $facts);
     }
 
     public function test_a_frontends_key_alone_reaches_only_what_the_public_can(): void

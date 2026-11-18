@@ -23,6 +23,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
+use Carbon\CarbonImmutable;
 use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 
 /**
@@ -94,7 +95,8 @@ final class RefundsAndDisputesReportTest extends PaymentReportsTestCase
     }
 
     /**
-     * Report a dispute of a payment the fake plugin took, as its company would, and the dispute's id there.
+     * Report a dispute of a payment the fake plugin took, as its company would, at the test's moment and so
+     * on its day, and the dispute's id there.
      *
      * @param  array{payment: Payment, charge: Charge, invoice: Invoice, plugin: InstalledPlugin, payer: Person}  $paid  The payment.
      * @param  PaymentDisputeState  $state  Where it stands.
@@ -102,7 +104,7 @@ final class RefundsAndDisputesReportTest extends PaymentReportsTestCase
     private function dispute(array $paid, PaymentDisputeState $state): string
     {
         $reference = 'fake-dp-'.bin2hex(random_bytes(6));
-        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Dispute, $reference, new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: $state));
+        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Dispute, $reference, CarbonImmutable::now(), chargeCompanyReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: $state));
         $this->assertSame(1, $this->stored(Dispute::class)->where('company_reference', $reference)->count());
 
         return $reference;

@@ -25,6 +25,7 @@ use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\Samples\OrganizationSamples;
+use Database\Fixtures\Samples\SamplePerson;
 use Database\Fixtures\Samples\SampleRoster;
 use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\SettingFixture;
@@ -33,6 +34,7 @@ use Illuminate\Support\Once;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
+use Tests\Support\Samples\OnlyTheSamplePaymentPlugin;
 
 /**
  * The sample set's saved cards (docs/design.md PAY-9, OPS-6): on a machine whose registry lists the
@@ -50,6 +52,8 @@ use Tests\ApiTestCase;
  */
 final class SampleCardsTest extends ApiTestCase
 {
+    use OnlyTheSamplePaymentPlugin;
+
     /** How many addresses this class has handed out. */
     private static int $addresses = 0;
 
@@ -65,6 +69,7 @@ final class SampleCardsTest extends ApiTestCase
         $development = [base_path(IntegrationsServiceProvider::DEVELOPMENT_PLUGINS)];
         $this->app->instance(PluginFolders::class, new PluginFolders([base_path('plugins'), ...$development], $this->app->make(LoggerInterface::class), $development));
         $this->app->forgetInstance(PluginRegistry::class);
+        $this->windDownOtherPaymentPlugins();
         $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, OrganizationSamples::WAIVER));
         $this->app->make(StoredSettings::class)->refresh();
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
@@ -101,15 +106,18 @@ final class SampleCardsTest extends ApiTestCase
 
     public function test_three_card_payments_are_disputed_and_a_payment_that_matched_nobody_is_held(): void
     {
-        $disputes = $this->items(QueueKey::Disputes);
+        // Other tests of the run open disputes and hold payments of their own: only the set's are counted.
+        $samples = $this->samplePeople();
+        $disputes = array_filter($this->items(QueueKey::Disputes), static fn (QueueFact $fact): bool => $fact->person !== null && in_array($fact->person->id, $samples, true));
         $people = array_values(array_unique(array_map(static fn (QueueFact $fact): ?string => $fact->person?->public_id, $disputes)));
         sort($people);
         $expected = [$this->person('Dev')->public_id, $this->person('Eli')->public_id, $this->person($this->firstName(4))->public_id];
         sort($expected);
 
         $this->assertSame($expected, $people, 'Each of the three members has a dispute open.');
-        $this->assertSame(1, DB::table('disputes')->join('charges', 'charges.id', '=', 'disputes.charge_id')->join('charge_lines', 'charge_lines.charge_id', '=', 'charges.id')->join('invoice_lines', 'invoice_lines.id', '=', 'charge_lines.invoice_line_id')->where('invoice_lines.type', 'classSeat')->count(), 'One dispute is of a seat in a class.');
-        $held = array_filter($this->items(QueueKey::PaymentsWithNoMember), static fn (QueueFact $fact): bool => $fact->type === QueueRecordType::HeldPayment);
+        $this->assertSame(1, DB::table('disputes')->join('charges', 'charges.id', '=', 'disputes.charge_id')->join('charge_lines', 'charge_lines.charge_id', '=', 'charges.id')->join('invoice_lines', 'invoice_lines.id', '=', 'charge_lines.invoice_line_id')->whereIn('disputes.person_id', $samples)->where('invoice_lines.type', 'classSeat')->count(), 'One dispute is of a seat in a class.');
+        $sampleHeld = DB::table('held_payments')->where('payment_reference', 'sample-subpay-unmatched')->value('public_id');
+        $held = array_filter($this->items(QueueKey::PaymentsWithNoMember), static fn (QueueFact $fact): bool => $fact->type === QueueRecordType::HeldPayment && $fact->recordId->value === $sampleHeld);
         $this->assertCount(1, $held, 'The payment that matched nobody is held.');
     }
 
@@ -143,6 +151,18 @@ final class SampleCardsTest extends ApiTestCase
         $this->assertNotNull($declaration, $key->value);
 
         return $declaration->reader()->items();
+    }
+
+    /**
+     * The row keys of the set's people, by the address each is given.
+     *
+     * @return list<int>
+     */
+    private function samplePeople(): array
+    {
+        $emails = array_map(static fn (SamplePerson $sample): string => strtolower($sample->firstName).'.'.strtolower(SampleSetWords::FAMILY_NAME).'@'.SampleSetWords::EMAIL_DOMAIN, SampleRoster::people());
+
+        return array_values(array_map(static fn (mixed $key): int => (int) $key, DB::table('contact_points')->where('type', ContactPointType::Email->value)->whereIn('value', $emails)->pluck('person_id')->all()));
     }
 
     /**

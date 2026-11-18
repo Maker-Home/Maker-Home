@@ -77,6 +77,8 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $this->work();
         $this->assertSame(2, $this->stored(Charge::class)->where('person_id', $donor->id)->where('amount', 500)->count(), 'The billing run raises its line at 500.');
 
+        // A month on, the token signed in at the start has lapsed: the donor signs in again to stop it.
+        [, $as] = $this->signedIn(person: $donor);
         $this->callOperation('PUT', '/api/v1/recurringItems/'.$holdingId.'/ending', [], $as)->assertStatus(200)->assertJsonPath('state', 'ended');
     }
 
