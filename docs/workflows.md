@@ -801,7 +801,7 @@ The check is built for who the event is for, for age and for the certifications 
 
 **Goes wrong:** they cancel the earlier class (the page warns that the later registration is canceled with it, and on their confirming both are, W-44); attendance is submitted without their completion (they are told that the later registration needs the certification by the time its class starts, and the registration is an item under Needs Attention for the events role, where an admin cancels it, choosing what is given back, or lets it stand); the later class starts and they still do not hold the certification (the same item, where it is not there already; nothing is canceled by the system); the earlier class does not end before the later one starts (the seat does not count, and registering is refused as for any missing certification, W-42).
 
-Built on the server. The pages that say what a registration depends on, and that warn before the cancel, are not built yet.
+Built, with the person's pages.
 
 **Needs:** CERT-5, CERT-3, EVT-7, EVT-10, EVT-12, QUE-2, QUE-3.
 
