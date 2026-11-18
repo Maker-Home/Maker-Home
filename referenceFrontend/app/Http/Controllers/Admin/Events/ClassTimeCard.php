@@ -19,7 +19,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * instructor at each meeting, as `listEventTimeEntries` answers them and in its order, with the meeting's
  * day, the times it was scheduled for, and when the instructor really started and stopped it, or that a
  * time was not recorded; a row that was corrected is marked so. The card is drawn only for an admin who
- * may read the times, and each row's Edit only for one who may correct them; the server judges both
+ * may read the times, and only where the list gives entries, which it does only for a timed class; each
+ * row's Edit only for one who may correct them; the server judges both
  * again. Every page of the list is read, up to {@see MOST_PAGES}.
  */
 final readonly class ClassTimeCard
@@ -55,7 +56,8 @@ final readonly class ClassTimeCard
     ) {}
 
     /**
-     * The card's facts; null where the admin may not read the times, so no card is drawn.
+     * The card's facts; null where the admin may not read the times or the list gives no entry, so no
+     * card is drawn.
      *
      * @param  string  $eventId  The class.
      * @return ?array{rows: list<array{day: string, instructor: string, scheduled: string, started: string, ended: string, corrected: bool, edit: ?string}>, mayCorrect: bool, refused: ?ShownRefusal}
@@ -68,6 +70,9 @@ final readonly class ClassTimeCard
         $entries = $this->entries($eventId, null);
         if ($entries instanceof Refusal) {
             return ['rows' => [], 'mayCorrect' => false, 'refused' => $this->refusals->forPerson($entries, 'listEventTimeEntries')];
+        }
+        if ($entries === []) {
+            return null;
         }
         $mayCorrect = $this->access->holds(PermissionKey::MoneyTimeEntryCorrect);
         $zone = $this->organization->zone();

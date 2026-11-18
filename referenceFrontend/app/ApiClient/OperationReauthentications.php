@@ -514,7 +514,6 @@ final class OperationReauthentications
         'readClosure' => Reauthentication::None,
         'liftClosure' => Reauthentication::Recent,
         'correctTimeEntry' => Reauthentication::Recent,
-        'endClass' => Reauthentication::None,
         'startClass' => Reauthentication::None,
         'listEventTimeEntries' => Reauthentication::None,
         'setCoursePayArrangement' => Reauthentication::None,

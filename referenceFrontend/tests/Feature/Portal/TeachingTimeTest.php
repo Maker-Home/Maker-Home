@@ -14,9 +14,11 @@ use Tests\Support\CalendarAnswers as C;
 
 /**
  * The instructor's own time on a class's card (docs/design.md POR-12, INS-2), with the client faked: the
- * line in each of its states; nothing drawn where the list gives no entry for the person; Start class and
- * End class each calling its one operation for this person and this meeting and coming back to the card
- * at it; a refusal shown at the top; the lead to the second factor; and a class of several meetings
+ * line in each of its states, with Start class until it is pressed and no button to end; nothing drawn
+ * where the list gives no entry for the person; Submit attendance reading Submit attendance and end class
+ * where the list gives entries, as it does only for a timed class, and Submit attendance where it gives
+ * none; Start class calling its one operation for this person and this meeting and coming back to the
+ * card at it; a refusal shown at the top; the lead to the second factor; and a class of several meetings
  * showing the chosen meeting's own time.
  */
 final class TeachingTimeTest extends PortalTestCase
@@ -103,24 +105,24 @@ final class TeachingTimeTest extends PortalTestCase
 
     /**
      * The line's states: the times recorded, whether attendance is submitted, the words drawn, and
-     * whether Start class and End class are offered.
+     * whether Start class is offered.
      *
-     * @return array<string, array{?string, ?string, bool, ?string, bool, bool}>
+     * @return array<string, array{?string, ?string, bool, ?string, bool}>
      */
     public static function states(): array
     {
         return [
-            'nothing recorded' => [null, null, false, null, true, false],
-            'started' => ['18:02', null, false, 'Started 6:02 pm', false, true],
-            'both recorded' => ['18:02', '20:05', false, 'Started 6:02 pm. Ended 8:05 pm.', false, false],
-            'submitted, stop missing' => ['18:02', null, true, 'Started 6:02 pm. Not recorded. The scheduled time stands.', false, false],
-            'submitted, nothing recorded' => [null, null, true, 'Not recorded. The scheduled time stands.', false, false],
-            'stop with no start' => [null, '20:05', false, 'Start not recorded. Ended 8:05 pm.', false, false],
+            'nothing recorded' => [null, null, false, null, true],
+            'started' => ['18:02', null, false, 'Started 6:02 pm', false],
+            'submitted, both recorded' => ['18:02', '20:05', true, 'Started 6:02 pm. Ended 8:05 pm.', false],
+            'submitted, stop missing' => ['18:02', null, true, 'Started 6:02 pm. Not recorded. The scheduled time stands.', false],
+            'submitted, nothing recorded' => [null, null, true, 'Not recorded. The scheduled time stands.', false],
+            'corrected, stop with no start' => [null, '20:05', true, 'Start not recorded. Ended 8:05 pm.', false],
         ];
     }
 
     #[DataProvider('states')]
-    public function test_the_line_says_what_is_recorded_and_offers_the_press_still_to_make(?string $started, ?string $stopped, bool $submitted, ?string $words, bool $start, bool $end): void
+    public function test_the_line_says_what_is_recorded_and_offers_start_class_until_it_is_pressed(?string $started, ?string $stopped, bool $submitted, ?string $words, bool $start): void
     {
         $this->scriptClass(1, $submitted ? ['attendanceSubmittedAt' => $this->now->format(C::MOMENT)] : []);
         $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', $started, $stopped)]);
@@ -133,10 +135,26 @@ final class TeachingTimeTest extends PortalTestCase
             $page->assertSee('data-testid="teachingTimeWords">'.$words.'</p>', false);
         }
         $this->assertSame($start, str_contains((string) $page->getContent(), 'action="'.self::card().'/start"'), 'Start class');
-        $this->assertSame($end, str_contains((string) $page->getContent(), 'action="'.self::card().'/end"'), 'End class');
-        if ($end) {
-            $page->assertSeeTextInOrder(['End class', 'End class?']);
-        }
+        $this->assertStringNotContainsString(self::card().'/end', (string) $page->getContent(), 'No button ends the class.');
+        $page->assertDontSeeText('End class');
+    }
+
+    public function test_where_the_list_gives_entries_submit_reads_submit_attendance_and_end_class(): void
+    {
+        $this->scriptClass();
+        $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', null)]);
+
+        $this->get(self::card())->assertOk()->assertSee('data-testid="submitAttendance"', false)
+            ->assertSeeTextInOrder(['Submit attendance and end class', 'Submit attendance and end class?', 'Submit attendance and end class']);
+    }
+
+    public function test_where_the_list_gives_no_entry_nothing_is_drawn_and_submit_reads_submit_attendance(): void
+    {
+        $this->scriptClass();
+        $this->scriptEntries([]);
+
+        $this->get(self::card())->assertOk()->assertDontSee('data-testid="teachingTime"', false)->assertDontSeeText('Start class')
+            ->assertSeeTextInOrder(['Submit attendance', 'Submit attendance?'])->assertDontSeeText('end class');
     }
 
     public function test_nothing_is_drawn_where_the_list_gives_no_entry_for_the_person(): void
@@ -151,17 +169,14 @@ final class TeachingTimeTest extends PortalTestCase
         $this->assertSame(A::id(self::CLASS_WORD.'m0'), $calls[0]['query']['meetingId']);
     }
 
-    public function test_each_press_calls_its_operation_for_this_person_and_this_meeting_and_comes_back_to_the_card(): void
+    public function test_start_class_calls_its_operation_for_this_person_and_this_meeting_and_comes_back_to_the_card(): void
     {
-        $meeting = A::id(self::CLASS_WORD.'m0');
-        foreach (['start' => ['18:02', null], 'end' => ['18:02', '20:05']] as $press => [$started, $stopped]) {
-            $path = '/api/v1/eventMeetings/'.$meeting.'/timeEntries/'.$this->personId.'/'.$press;
-            $this->api->answer('PUT', $path, 200, $this->entry($this->personId, self::CLASS_WORD.'m0', $started, $stopped));
+        $path = '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start';
+        $this->api->answer('PUT', $path, 200, $this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', null));
 
-            $this->from(self::card())->put(self::card().'/'.$press)->assertRedirect(self::card());
+        $this->from(self::card())->put(self::card().'/start')->assertRedirect(self::card());
 
-            $this->assertCount(1, $this->api->callsTo('PUT', $path), $press);
-        }
+        $this->assertCount(1, $this->api->callsTo('PUT', $path));
     }
 
     public function test_a_refused_press_is_shown_at_the_top_in_the_servers_words(): void
@@ -178,10 +193,10 @@ final class TeachingTimeTest extends PortalTestCase
 
     public function test_a_press_refused_for_the_second_factor_goes_back_to_the_card_with_the_dialog(): void
     {
-        $this->api->answer('PUT', '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/end', 403, A::refusal('secondFactorNeeded', 'Give your second factor again.'));
+        $this->api->answer('PUT', '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start', 403, A::refusal('secondFactorNeeded', 'Give your second factor again.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
 
-        $this->from(self::card())->put(self::card().'/end')->assertRedirect(self::card());
+        $this->from(self::card())->put(self::card().'/start')->assertRedirect(self::card());
 
         $this->assertIsArray(session(Reauthentications::DIALOG_KEY), 'The card draws the dialog.');
     }
@@ -192,7 +207,7 @@ final class TeachingTimeTest extends PortalTestCase
         $this->scriptEntries([$this->entry($this->personId, self::CLASS_WORD.'m0', '18:02', '20:05'), $this->entry($this->personId, self::CLASS_WORD.'m2', '18:04', null)]);
 
         $this->get(self::card(self::CLASS_WORD.'m2'))->assertOk()->assertSee('data-testid="teachingTimeWords">Started 6:04 pm</p>', false)
-            ->assertSee('action="'.self::card(self::CLASS_WORD.'m2').'/end"', false)->assertDontSeeText('Ended 8:05 pm');
+            ->assertDontSeeText('Ended 8:05 pm');
 
         $calls = $this->api->callsTo('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries');
         $this->assertSame(A::id(self::CLASS_WORD.'m2'), $calls[0]['query']['meetingId']);

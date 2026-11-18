@@ -50,9 +50,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * "are you sure" ({@see WithdrawChangeRequest}); the two buttons are then drawn only where they read Move
  * and Cancel class, since a change made at once withdraws the request.
  *
- * Above the scan panel, where the class's time entries give one for the person at the meeting, a line
- * about their own time there, with Start class or End class while attendance is not submitted
- * ({@see TeachingTime}); it costs the card one call.
+ * Above the scan panel, where the class's time entries give one for the person at the meeting, which they
+ * do only for a timed class, a line about their own time there, with Start class until it is pressed while
+ * attendance is not submitted ({@see TeachingTime}); it costs the card one call. For a timed class Submit
+ * attendance reads Submit attendance and end class, since submitting ends it.
  *
  * Above the roster, where the person may take attendance and the roster was read, the scan panel, drawn
  * hidden for public/assets/portal/scan.js to show where the browser can open a camera: a code read is
@@ -120,6 +121,7 @@ final readonly class ShowTeachingCard
         }
         $lines = $meeting === null ? [] : $this->roster->lines($eventId, $meeting->id);
         $editable = $event->yours?->mayTakeAttendance === true;
+        $time = $meeting === null ? ['timed' => false, 'line' => null] : $this->time->of($event, $meeting);
 
         return new Response($this->views->make('portal.teaching.card', [
             'event' => $event,
@@ -129,9 +131,9 @@ final readonly class ShowTeachingCard
             'rosterRefused' => is_array($lines) ? null : $lines,
             'editable' => $editable && is_array($lines),
             'camera' => $editable && is_array($lines) && $event->asksIdentityCheck === true,
-            'submit' => $editable && is_array($lines) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines) : null,
+            'submit' => $editable && is_array($lines) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $time['timed']) : null,
             'scan' => $editable && is_array($lines) && $meeting !== null ? $this->scan($event, $meeting) : null,
-            'time' => $meeting === null ? null : $this->time->line($event, $meeting),
+            'time' => $time['line'],
             'faults' => FormFaults::fromSession($this->session),
             'back' => $this->urls->route('portal.teaching'),
             'pending' => $this->pending($event),
@@ -229,17 +231,20 @@ final readonly class ShowTeachingCard
     }
 
     /**
-     * Submit attendance: where it goes, its key, and the words that count what is about to be submitted.
+     * Submit attendance: where it goes, its key, what its button reads, and the words that count what is
+     * about to be submitted.
      *
      * @param  Request  $request  The request, for the form's key.
      * @param  CalendarEvent  $event  The class.
      * @param  CalendarMeeting  $meeting  The meeting chosen, which a refusal comes back to.
      * @param  list<RosterLine>  $lines  The roster.
-     * @return array{action: string, key: string, words: string}
+     * @param  bool  $timed  Whether the class is timed, so submitting also ends it.
+     * @return array{action: string, key: string, label: string, words: string}
      */
-    private function submit(Request $request, CalendarEvent $event, CalendarMeeting $meeting, array $lines): array
+    private function submit(Request $request, CalendarEvent $event, CalendarMeeting $meeting, array $lines, bool $timed): array
     {
         return [
+            'label' => RosterActions::submitLabel($timed),
             'action' => $this->urls->route('portal.teaching.submit', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
             'key' => $this->keys->forForm($request, RosterActions::SUBMIT_FORM),
             'words' => RosterActions::counts($lines),

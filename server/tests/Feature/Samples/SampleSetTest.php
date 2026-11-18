@@ -314,23 +314,19 @@ final class SampleSetTest extends ApiTestCase
         $this->assertGreaterThan(0, DB::table('event_registrations')->where('event_id', $submitted[0])->whereNotNull('completed_at')->count());
     }
 
-    public function test_two_past_classes_have_their_instructors_times_and_one_never_had_end_class_pressed(): void
+    public function test_only_the_timed_class_has_its_instructors_times(): void
     {
         $entries = DB::table('event_time_entries')->join('event_meetings', 'event_meetings.id', '=', 'event_time_entries.meeting_id')
-            ->join('events', 'events.id', '=', 'event_meetings.event_id')->where('event_time_entries.person_id', $this->person('Ada')->id)
-            ->get(['events.id as event_id', 'events.attendance_submitted_at', 'event_time_entries.started_at', 'event_time_entries.stopped_at'])->all();
-        $byClass = [];
-        foreach ($entries as $entry) {
-            $byClass[$entry->event_id][] = $entry;
-        }
+            ->join('events', 'events.id', '=', 'event_meetings.event_id')
+            ->get(['events.id as event_id', 'events.attendance_submitted_at', 'event_time_entries.person_id', 'event_time_entries.started_at', 'event_time_entries.stopped_at'])->all();
+        $classes = array_values(array_unique(array_map(static fn (object $row): int => (int) $row->event_id, $entries)));
 
-        $this->assertCount(2, $byClass);
-        $whole = array_values(array_filter($byClass, static fn (array $rows): bool => array_filter($rows, static fn (object $row): bool => $row->stopped_at === null) === []));
-        $open = array_values(array_filter($byClass, static fn (array $rows): bool => array_filter($rows, static fn (object $row): bool => $row->stopped_at !== null) === []));
-        $this->assertCount(1, $whole, 'One class has its start and end recorded.');
-        $this->assertNotNull($whole[0][0]->attendance_submitted_at, 'It is the class whose attendance is submitted.');
-        $this->assertCount(1, $open, 'The other never had End class pressed.');
-        $this->assertSame([], array_filter($entries, static fn (object $row): bool => $row->started_at === null), 'Start class was pressed at each.');
+        $this->assertCount(1, $classes, 'One class has times.');
+        $event = $this->app->make(EventBook::class)->byKeys($classes)[0];
+        $this->assertTrue($this->app->make(TimedClasses::class)->isTimed($event), 'It is the timed class.');
+        $this->assertNotNull($entries[0]->attendance_submitted_at, 'Its attendance is submitted.');
+        $ada = $this->person('Ada')->id;
+        $this->assertSame([], array_filter($entries, static fn (object $row): bool => (int) $row->person_id !== $ada || $row->started_at === null || $row->stopped_at === null), 'Its instructor has a start and a stop at each meeting.');
     }
 
     public function test_every_course_pays_a_flat_fee_and_the_course_of_the_submitted_class_pays_by_the_hours_taught(): void

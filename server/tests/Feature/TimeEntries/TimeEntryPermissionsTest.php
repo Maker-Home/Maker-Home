@@ -13,7 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Who may press Start class and End class, correct a time and read a class's times (docs/design.md INS-2,
+ * Who may press Start class, correct a time and read a class's times (docs/design.md INS-2,
  * PRM-12, PRM-15, SEC-2). An instructor of the class presses their own entry alone: another person's is
  * refused, asked by an instructor of the same class or by an admin, and so is a person who does not teach
  * the class, one with no live second factor, a personal token and a key. A correction asks its permission
@@ -34,12 +34,11 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         $before = $this->stored(EventTimeEntry::class)->count();
 
         foreach (['an instructor of the same class' => $asFirst, 'an admin' => $admin] as $who => $as) {
-            $this->answered($this->press('start', $meeting, $second, $as), 404, $who.' pressing another person\'s start')->assertJsonPath('error.code', 'notFound');
-            $this->answered($this->press('end', $meeting, $second, $as), 404, $who.' pressing another person\'s end');
+            $this->answered($this->start($meeting, $second, $as), 404, $who.' pressing another person\'s start')->assertJsonPath('error.code', 'notFound');
         }
         $this->assertSame($before, $this->stored(EventTimeEntry::class)->count(), 'Nothing is recorded for another person.');
 
-        $answer = $this->press('start', $meeting, $first, $asFirst)->assertStatus(200)
+        $answer = $this->start($meeting, $first, $asFirst)->assertStatus(200)
             ->assertJsonPath('instructor.id', $first->public_id)->assertJsonPath('meetingId', $meeting->public_id)->assertJsonPath('eventId', $event->public_id)
             ->assertJsonPath('startedAt', self::iso($meeting->starts_at->subMinutes(5)))->assertJsonPath('stoppedAt', null)->assertJsonPath('correction', null);
         $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
@@ -56,10 +55,10 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         $lapsed = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
         [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
 
-        $this->answered($this->press('start', $meeting, $stranger, $asStranger), 404, 'a person who does not teach it');
-        $this->answered($this->press('start', $meeting, $teacher, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
-        $this->assertStringContainsString('record or read the times of a class you teach', (string) $this->press('start', $meeting, $teacher, $lapsed)->json('error.message'));
-        $this->answered($this->press('start', $meeting, $teacher, $personal), 403, 'a personal token')->assertJsonPath('error.code', 'scopeExcludes');
+        $this->answered($this->start($meeting, $stranger, $asStranger), 404, 'a person who does not teach it');
+        $this->answered($this->start($meeting, $teacher, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
+        $this->assertStringContainsString('record or read the times of a class you teach', (string) $this->start($meeting, $teacher, $lapsed)->json('error.message'));
+        $this->answered($this->start($meeting, $teacher, $personal), 403, 'a personal token')->assertJsonPath('error.code', 'scopeExcludes');
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsTimeEntryRecord, $meeting));
         $this->assertTrue(Permission::EventsTimeEntryRecord->personOnly(), 'No key may hold it.');

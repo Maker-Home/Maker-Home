@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature\TimeEntries;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\InstructorPay\PaidHours;
+use App\Enums\InstructorPay\PayArrangementType;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\TimeEntries\CorrectTimeEntryRequest;
 use App\Http\Requests\TimeEntries\ListEventTimeEntriesRequest;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
+use App\Services\InstructorPay\PayArrangements;
+use App\Support\InstructorPay\PayTerms;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,7 +22,8 @@ use Tests\Feature\Registrations\AttendanceTestCase;
 
 /**
  * The base of the tests of time entries (docs/design.md INS-2, POR-12): a class for members with its
- * instructor, Start class, End class, the correction and the list through the API.
+ * instructor, timed unless asked otherwise, and Start class, the submission of its attendance, the
+ * correction and the list through the API.
  */
 abstract class TimeEntriesTestCase extends AttendanceTestCase
 {
@@ -50,29 +55,54 @@ abstract class TimeEntriesTestCase extends AttendanceTestCase
      *
      * @param  int  $days  How many days from now it starts.
      * @param  int  $meetings  How many meetings it has.
+     * @param  bool  $timed  Whether it is timed, paid by the hours taught; otherwise it has no arrangement.
      * @return array{0: Event, 1: Person}
      */
-    protected function taughtClass(int $days = 3, int $meetings = 1): array
+    protected function taughtClass(int $days = 3, int $meetings = 1, bool $timed = true): array
     {
         $event = $this->aClass($days, $meetings);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
+        if ($timed) {
+            $this->timed($event);
+        }
 
         return [$event, $teacher];
     }
 
     /**
-     * Press Start class or End class.
+     * Make a class timed: its own arrangement pays by the hours taught.
      *
-     * @param  string  $which  `start` or `end`.
+     * @param  Event  $event  The class.
+     */
+    protected function timed(Event $event): void
+    {
+        $this->assertTrue($this->app->make(PayArrangements::class)->setForEvent($event, new PayTerms(PayArrangementType::Hourly, $this->money(2500), hours: PaidHours::Taught), null));
+    }
+
+    /**
+     * Press Start class.
+     *
      * @param  EventMeeting  $meeting  The meeting.
      * @param  Person  $person  Whose entry.
      * @param  array<string, string>  $as  The caller's headers.
      * @return TestResponse<Response>
      */
-    protected function press(string $which, EventMeeting $meeting, Person $person, array $as): TestResponse
+    protected function start(EventMeeting $meeting, Person $person, array $as): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$person->public_id.'/'.$which, headers: $as);
+        return $this->callOperation('PUT', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$person->public_id.'/start', headers: $as);
+    }
+
+    /**
+     * Submit a class's attendance.
+     *
+     * @param  Event  $event  The class.
+     * @param  array<string, string>  $as  The caller's headers.
+     * @return TestResponse<Response>
+     */
+    protected function submit(Event $event, array $as): TestResponse
+    {
+        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as);
     }
 
     /**

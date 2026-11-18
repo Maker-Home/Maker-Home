@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Certifications\ClassCertifications;
+use App\Contracts\EventGround\ClassEnding;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\RegistrationState;
 use App\Jobs\Registrations\SendRegistrationNotice;
@@ -30,7 +31,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * nothing. Attendance is not submitted while a person marked completed in a class whose course grants a
  * certification that requires an identity check has no check on record, as when the certification came to
  * require one after the mark: the refusal names each such registration the caller is given, as the roster
- * gives them, and nothing is submitted, so nobody is completed without what they earned (CERT-15). The
+ * gives them, and nothing is submitted, so nobody is completed without what they earned (CERT-15).
+ * Submitting ends the class: what is recorded of that is the class times' own, asked in the same
+ * transaction ({@see ClassEnding}), and a submission that is refused records none of it. The
  * event's row is taken for update, so two at once submit once, and a mark, which takes it
  * for share, waits for the submission or the submission for it.
  */
@@ -44,6 +47,7 @@ final readonly class AttendanceSubmissions
      * @param  Dispatcher  $jobs  Pushes the notice to each of them.
      * @param  ClassCertifications  $certifications  The identity check step of each person completed.
      * @param  RosterReach  $reach  Which registrations the caller is given, as the roster gives them.
+     * @param  ClassEnding  $ending  Records what ends with the class.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -53,6 +57,7 @@ final readonly class AttendanceSubmissions
         private Dispatcher $jobs,
         private ClassCertifications $certifications,
         private RosterReach $reach,
+        private ClassEnding $ending,
     ) {}
 
     /**
@@ -92,6 +97,7 @@ final readonly class AttendanceSubmissions
             }
             $locked->attendance_submitted_at = CarbonImmutable::instance($now);
             $locked->save();
+            $this->ending->ending($locked, $now);
             $earned = $this->completions->earnedOf(array_values(array_map(static fn (Registration $registration): int => $registration->id, $completed)));
             foreach ($completed as $registration) {
                 if ($registration->state() === RegistrationState::Confirmed) {

@@ -41,7 +41,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Whether the admin may take the attendance is the server's answer (`mayTakeAttendance`). Once it is
  * submitted the page says "Attendance submitted" with the moment and offers no Submit; the rows keep their
  * controls only for an admin the API says may manage events, and are words alone for anyone else.
- * Under it, where the admin may read them, the Class time card ({@see ClassTimeCard}).
+ * Under it, where the admin may read them and the class is timed, the Class time card ({@see ClassTimeCard});
+ * for a timed class Submit reads Submit attendance and end class, since submitting ends it.
  */
 final readonly class ShowAttendance
 {
@@ -98,6 +99,7 @@ final readonly class ShowAttendance
         $mayTake = $managed->mayTakeAttendance === true && is_array($lines);
         $submitted = $event->attendanceSubmittedAt;
         $editable = $mayTake && ($submitted === null || $this->person->holds(PermissionKey::EventsEventManage));
+        $classTime = $this->classTime->of($event->id);
 
         return new Response($this->views->make('admin.events.attendance', [
             'event' => $event,
@@ -108,9 +110,9 @@ final readonly class ShowAttendance
             'editable' => $editable,
             'camera' => $editable && $event->asksIdentityCheck === true,
             'submitted' => $submitted,
-            'submit' => $mayTake && $submitted === null && $meeting !== null ? $this->submit($request, $event, $meeting, $lines) : null,
+            'submit' => $mayTake && $submitted === null && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $classTime !== null && $classTime['refused'] === null) : null,
             'back' => $this->urls->route('admin.events.show', ['eventId' => $event->id]),
-            'classTime' => $this->classTime->of($event->id),
+            'classTime' => $classTime,
         ])->render());
     }
 
@@ -204,17 +206,20 @@ final readonly class ShowAttendance
     }
 
     /**
-     * Submit attendance: where it goes, its key, and the words that count what is about to be submitted.
+     * Submit attendance: where it goes, its key, what its button reads, and the words that count what is
+     * about to be submitted.
      *
      * @param  Request  $request  The request, for the form's key.
      * @param  CalendarEvent  $event  The event.
      * @param  CalendarMeeting  $meeting  The meeting chosen, which the browser comes back to.
      * @param  list<RosterLine>  $lines  The roster.
-     * @return array{action: string, key: string, words: string}
+     * @param  bool  $timed  Whether the class is timed, as the Class time card's entries show, so submitting also ends it.
+     * @return array{action: string, key: string, label: string, words: string}
      */
-    private function submit(Request $request, CalendarEvent $event, CalendarMeeting $meeting, array $lines): array
+    private function submit(Request $request, CalendarEvent $event, CalendarMeeting $meeting, array $lines, bool $timed): array
     {
         return [
+            'label' => RosterActions::submitLabel($timed),
             'action' => $this->urls->route('admin.events.attendance.submit', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
             'key' => $this->keys->forForm($request, RosterActions::SUBMIT_FORM),
             'words' => RosterActions::counts($lines),

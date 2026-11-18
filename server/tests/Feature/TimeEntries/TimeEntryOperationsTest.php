@@ -7,19 +7,28 @@ namespace Tests\Feature\TimeEntries;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\TimeEntries\EventTimeEntry;
+use App\Services\Audit\MigrationWindow;
 use App\Services\Events\EventDays;
+use App\Services\InstructorPay\PayArrangements;
+use App\Services\TimeEntries\TimeEntries;
+use App\Services\TimeEntries\TimeEntriesTable;
 use App\Services\TimeEntries\TimeEntryAnswers;
+use App\Services\TimeEntries\TimeEntryClassEnding;
 use App\Services\TimeEntries\TimeEntryReferenceHolder;
 use App\Support\Api\PageRequest;
 use App\Support\People\PersonMerge;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
- * What Start class, End class, the correction and the list do (docs/design.md INS-1, INS-2, POR-12,
- * EVT-11, MEM-14): a press is taken from the start of the meeting's day until attendance is submitted and
- * for twelve hours after the scheduled start, at the server's moment, once; End with no Start leaves the
- * start not recorded; a correction sets both times with a reason at any time, and the audit trail keeps the
+ * What Start class, the submission of attendance, the correction and the list do (docs/design.md INS-1,
+ * INS-2, POR-12, EVT-11, MEM-14): only a class paid by the hours taught is timed, and one that is not is
+ * not started, lists nothing, has no time to correct and records none at its submission; a press is taken
+ * from the start of the meeting's day until attendance is submitted and for twelve hours after the
+ * scheduled start, at the server's moment, once; submitting the attendance records its moment as the stop
+ * of each instructor who started, at each meeting whose times are still taken, and a submission refused
+ * records nothing; a correction sets both times with a reason at any time, and the audit trail keeps the
  * times before and after; the list holds every instructor at every meeting, a stored row or not, and the
  * entry of a person since taken off, in a fixed number of statements; a merge carries an entry; and the
  * record passes the audit census.
@@ -35,43 +44,136 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
 
         $this->travelTo((new \DateTimeImmutable('@'.$dayStarts->getTimestamp()))->modify('-1 minute'));
         [, $as] = $this->signedIn(person: $teacher);
-        $this->press('start', $meeting, $teacher, $as)->assertStatus(422)->assertJsonPath('error.code', 'notTeachingTime')
+        $this->start($meeting, $teacher, $as)->assertStatus(422)->assertJsonPath('error.code', 'notTeachingTime')
             ->assertJsonPath('error.message', 'You can\'t start a class before the day it is on. This class is on '.$days->local($meeting->starts_at)->format('l, F j').'.');
         $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->count(), 'No row is made before a press is taken.');
 
         $this->travelTo($dayStarts);
         [, $as] = $this->signedIn(person: $teacher);
-        $this->press('start', $meeting, $teacher, $as)->assertStatus(200)->assertJsonPath('startedAt', self::iso($dayStarts))
+        $this->start($meeting, $teacher, $as)->assertStatus(200)->assertJsonPath('startedAt', self::iso($dayStarts))
             ->assertJsonPath('scheduledStartsAt', self::iso($meeting->starts_at))->assertJsonPath('scheduledEndsAt', self::iso($meeting->ends_at));
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
-        $this->press('start', $meeting, $teacher, $as)->assertStatus(200)->assertJsonPath('startedAt', self::iso($dayStarts));
+        $this->start($meeting, $teacher, $as)->assertStatus(200)->assertJsonPath('startedAt', self::iso($dayStarts));
         $this->assertSame(1, $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->count(), 'A repeat changes nothing.');
 
         $this->travelTo($meeting->starts_at->addHours(12)->addMinute());
         [, $as] = $this->signedIn(person: $teacher);
-        $this->press('end', $meeting, $teacher, $as)->assertStatus(422)->assertJsonPath('error.code', 'notTeachingTime')
-            ->assertJsonPath('error.message', 'You can\'t start or end a class more than 12 hours after its start time. An admin who manages money can correct the times.');
+        $this->start($meeting, $teacher, $as)->assertStatus(422)->assertJsonPath('error.code', 'notTeachingTime')
+            ->assertJsonPath('error.message', 'You can\'t start a class more than 12 hours after its start time. An admin who manages money can correct the times.');
         $this->assertNull($this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->sole()->stopped_at);
         $this->travelBack();
     }
 
-    public function test_end_with_no_start_leaves_the_start_not_recorded_and_a_press_after_attendance_is_submitted_is_refused(): void
+    public function test_a_class_that_is_not_timed_is_not_started_lists_nothing_and_its_times_are_not_found(): void
     {
         [$event, $teacher] = $this->taughtClass();
         $meeting = $this->meetings($event)[0];
         $this->travelTo($meeting->starts_at->addMinutes(30));
         [, $as] = $this->signedIn(person: $teacher);
+        [, $asTreasurer] = $this->treasurer();
+        // A time recorded while the class was timed stays stored, and is shown nowhere.
+        $this->start($meeting, $teacher, $as)->assertStatus(200);
+        $this->assertTrue($this->app->make(PayArrangements::class)->clearForEvent($event));
 
-        $this->press('end', $meeting, $teacher, $as)->assertStatus(200)->assertJsonPath('startedAt', null)->assertJsonPath('stoppedAt', self::iso($meeting->starts_at->addMinutes(30)));
-        $this->press('start', $meeting, $teacher, $as)->assertStatus(200)->assertJsonPath('startedAt', null);
-        $this->travelTo($meeting->starts_at->addMinutes(35));
-        $this->press('end', $meeting, $teacher, $as)->assertStatus(200)->assertJsonPath('stoppedAt', self::iso($meeting->starts_at->addMinutes(30)));
-
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
-        $this->press('start', $meeting, $teacher, $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
-        $this->assertNull($this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->sole()->started_at);
+        $this->start($meeting, $teacher, $as)->assertStatus(422)->assertJsonPath('error.code', 'notTeachingTime')
+            ->assertJsonPath('error.message', 'This class isn\'t timed, so there is nothing to start.');
+        $this->listed($event, $as)->assertStatus(200)->assertJsonCount(0, 'items');
+        $this->listed($event, $asTreasurer)->assertStatus(200)->assertJsonCount(0, 'items');
+        $this->answered($this->correct($meeting, $teacher, ['startedAt' => self::iso($meeting->starts_at), 'stoppedAt' => self::iso($meeting->ends_at), 'reason' => 'From the sign-in sheet.'], $asTreasurer), 404, 'a class that is not timed')->assertJsonPath('error.code', 'notFound');
+        $this->submit($event, $as)->assertStatus(200);
+        $kept = $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->sole();
+        $this->assertNull($kept->stopped_at, 'Submitting records no time for a class that is not timed.');
+        $this->assertNull($kept->correction_reason);
         $this->travelBack();
+    }
+
+    public function test_submitting_attendance_records_the_stop_of_the_instructor_who_started_and_of_no_other(): void
+    {
+        [$event, $started] = $this->taughtClass();
+        $other = $this->people->withSignIn();
+        $this->teach($event, [$started, $other]);
+        $meeting = $this->meetings($event)[0];
+        $this->travelTo($meeting->starts_at->subMinutes(2));
+        [, $as] = $this->signedIn(person: $started);
+        $this->start($meeting, $started, $as)->assertStatus(200);
+        $this->travelTo($meeting->ends_at->addMinutes(6));
+        [, $as] = $this->signedIn(person: $started);
+
+        $this->submit($event, $as)->assertStatus(200);
+
+        $entry = $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->sole();
+        $this->assertNotNull($entry->started_at);
+        $this->assertNotNull($entry->stopped_at);
+        $this->assertSame([$started->id, self::iso($meeting->starts_at->subMinutes(2)), self::iso($meeting->ends_at->addMinutes(6))], [$entry->person_id, self::iso($entry->started_at), self::iso($entry->stopped_at)]);
+        $items = (array) $this->listed($event, $this->treasurer()[1])->assertStatus(200)->json('items');
+        $others = array_values(array_filter($items, static fn (array $item): bool => $item['instructor']['id'] === $other->public_id));
+        $this->assertSame([null, null], [$others[0]['startedAt'], $others[0]['stoppedAt']], 'One who did not start has nothing recorded.');
+        $this->travelBack();
+    }
+
+    public function test_submitting_records_the_stop_at_each_meeting_whose_times_are_still_taken_and_not_at_one_twelve_hours_past(): void
+    {
+        [$event, $teacher] = $this->taughtClass(3, 2);
+        [$first, $second] = $this->meetings($event);
+        foreach ([$first, $second] as $meeting) {
+            $this->travelTo($meeting->starts_at);
+            $this->start($meeting, $teacher, $this->signedIn(person: $teacher)[1])->assertStatus(200);
+        }
+        $this->travelTo($second->starts_at->addHours(12));
+        [, $as] = $this->signedIn(person: $teacher);
+
+        $this->submit($event, $as)->assertStatus(200);
+
+        $this->assertNull($this->stored(EventTimeEntry::class)->where('meeting_id', $first->id)->sole()->stopped_at, 'A meeting a week past keeps its scheduled end.');
+        $stopped = $this->stored(EventTimeEntry::class)->where('meeting_id', $second->id)->sole()->stopped_at;
+        $this->assertNotNull($stopped);
+        $this->assertSame(self::iso($second->starts_at->addHours(12)), self::iso($stopped), 'Twelve hours after the start is still inside.');
+
+        [$late, $lateTeacher] = $this->taughtClass(4);
+        $lateMeeting = $this->meetings($late)[0];
+        $this->travelTo($lateMeeting->starts_at);
+        $this->start($lateMeeting, $lateTeacher, $this->signedIn(person: $lateTeacher)[1])->assertStatus(200);
+        $this->travelTo($lateMeeting->starts_at->addHours(12)->addMinute());
+        [, $asLate] = $this->signedIn(person: $lateTeacher);
+        $this->submit($late, $asLate)->assertStatus(200);
+        $this->assertNull($this->stored(EventTimeEntry::class)->where('meeting_id', $lateMeeting->id)->sole()->stopped_at, 'Past twelve hours the scheduled end stands.');
+        $this->travelBack();
+    }
+
+    public function test_a_submission_that_is_refused_records_no_stop(): void
+    {
+        [$event, $teacher] = $this->taughtClass();
+        $meeting = $this->meetings($event)[0];
+        $days = $this->app->make(EventDays::class);
+        $this->travelTo($days->startOf($days->dayOf($meeting->starts_at)));
+        [, $as] = $this->signedIn(person: $teacher);
+        $this->start($meeting, $teacher, $as)->assertStatus(200);
+
+        $this->submit($event, $as)->assertStatus(422)->assertJsonPath('error.code', 'lastMeetingNotStarted');
+
+        $this->assertNull($this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->sole()->stopped_at);
+        $this->travelBack();
+    }
+
+    public function test_while_the_migration_is_pending_attendance_is_submitted_as_before(): void
+    {
+        [$event] = $this->taughtClass();
+        $window = $this->app->make(MigrationWindow::class);
+        $locked = $this->stored(Event::class)->whereKey($event->id)->sole();
+
+        DB::beginTransaction();
+        try {
+            $window->during(static function (): void {
+                DB::statement('DROP TABLE event_time_entries');
+            });
+            $ending = new TimeEntryClassEnding(new TimeEntriesTable(DB::connection()), $this->app->make(TimeEntries::class));
+
+            $ending->ending($locked, new \DateTimeImmutable);
+            $this->assertFalse(Schema::hasTable('event_time_entries'), 'Nothing asked of a table that is not there.');
+        } finally {
+            DB::rollBack();
+        }
     }
 
     public function test_a_correction_sets_both_times_with_a_reason_at_any_time_and_the_audit_trail_keeps_before_and_after(): void
@@ -80,8 +182,9 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
         $meeting = $this->meetings($event)[0];
         $this->travelTo($meeting->starts_at->addMinutes(3));
         [, $as] = $this->signedIn(person: $teacher);
-        $this->press('start', $meeting, $teacher, $as)->assertStatus(200);
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
+        $this->start($meeting, $teacher, $as)->assertStatus(200);
+        $this->submit($event, $as)->assertStatus(200);
+        $this->start($meeting, $teacher, $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->travelBack();
         [$treasurer, $asTreasurer] = $this->treasurer();
         $entry = $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->sole();
@@ -109,7 +212,7 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
         [$event, $teacher] = $this->taughtClass();
         $meeting = $this->meetings($event)[0];
         [, $asTreasurer] = $this->treasurer();
-        $body = ['startedAt' => null, 'stoppedAt' => self::iso($meeting->ends_at), 'reason' => 'End class was not pressed.'];
+        $body = ['startedAt' => null, 'stoppedAt' => self::iso($meeting->ends_at), 'reason' => 'Start class was not pressed.'];
 
         $this->answered($this->correct($meeting, $this->people->withSignIn(), $body, $asTreasurer), 404, 'a person who does not teach it')->assertJsonPath('error.code', 'notFound');
         $this->correct($meeting, $teacher, $body, $asTreasurer)->assertStatus(200)->assertJsonPath('startedAt', null)->assertJsonPath('stoppedAt', self::iso($meeting->ends_at));
@@ -121,9 +224,10 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
         $event = $this->aClass(3, 2);
         [$ann, $bob, $cy] = [$this->people->withSignIn(), $this->people->withSignIn(), $this->people->withSignIn()];
         $this->teach($event, [$ann, $bob]);
+        $this->timed($event);
         [$first, $second] = $this->meetings($event);
         $this->travelTo($first->starts_at);
-        $this->press('start', $first, $bob, $this->signedIn(person: $bob)[1])->assertStatus(200);
+        $this->start($first, $bob, $this->signedIn(person: $bob)[1])->assertStatus(200);
         $this->travelBack();
         $this->teach($event, [$ann, $cy]);
         [, $asTreasurer] = $this->treasurer();
@@ -156,9 +260,10 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
         $large = $this->aClass(5, 4);
         $people = [$this->people->withSignIn(), $this->people->withSignIn(), $this->people->withSignIn()];
         $this->teach($large, $people);
+        $this->timed($large);
         $this->travelTo($this->meetings($large)[0]->starts_at);
         foreach ($people as $person) {
-            $this->press('start', $this->meetings($large)[0], $person, $this->signedIn(person: $person)[1])->assertStatus(200);
+            $this->start($this->meetings($large)[0], $person, $this->signedIn(person: $person)[1])->assertStatus(200);
         }
         $this->travelBack();
 

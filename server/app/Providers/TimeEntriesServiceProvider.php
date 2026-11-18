@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\EventGround\ClassEnding;
 use App\Contracts\EventGround\MeetingRemoval;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Services\TimeEntries\TimeEntriesTable;
+use App\Services\TimeEntries\TimeEntryClassEnding;
 use App\Services\TimeEntries\TimeEntryMeetingRemoval;
 use App\Services\TimeEntries\TimeEntryReferenceHolder;
 use App\Support\People\PersonReferenceHolders;
@@ -14,21 +16,24 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * When each instructor really started and stopped each meeting of a class (docs/design.md INS-1, INS-2,
- * POR-12): Start class, End class, an admin's correction and a class's list of them.
+ * POR-12): Start class, the stops that submitting a class's attendance records, an admin's correction and a
+ * class's list of them.
  *
- * It registers its holder of references to people for a merge, and removes a meeting's entries before the
- * events part removes the meeting. Its paths name a meeting and a person,
+ * It registers its holder of references to people for a merge, removes a meeting's entries before the
+ * events part removes the meeting, and records the stops as the registrations part submits attendance. Its paths name a meeting and a person,
  * which the registrations and the people parts resolve.
  */
 final class TimeEntriesServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the events part's contract for a meeting that is removed.
+     * Fulfil the events part's contract for a meeting that is removed, and the registrations part's for a
+     * class whose attendance is submitted.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(MeetingRemoval::class, TimeEntryMeetingRemoval::class);
+        $this->app->singleton(ClassEnding::class, TimeEntryClassEnding::class);
         $this->app->singleton(TimeEntriesTable::class);
     }
 

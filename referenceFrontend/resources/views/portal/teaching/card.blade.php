@@ -9,8 +9,9 @@
     marks in words and no button.
 
     Above the scan panel, where the class's time entries give one for the person at the meeting ($time),
-    a line about their own time there: what is recorded, and Start class, or End class behind the kit's
-    "are you sure", while attendance is not submitted; each a form, so it works with script off.
+    a line about their own time there: what is recorded, and Start class until it is pressed, while
+    attendance is not submitted; a form, so it works with script off. The list gives entries only for a
+    timed class, and for one Submit attendance reads Submit attendance and end class ($submit['label']).
 
     Above the roster, where the person may take attendance and the roster was read ($scan), the scan
     panel (portal.teaching.scanPanel) with the answer to the last scan, and the script that reads a code
@@ -83,10 +84,6 @@
                     <button type="submit" class="btn btn-primary">Start class</button>
                 </form>
             @endif
-            @if ($time['end'] !== null)
-                <x-confirm-action id="endClassBox" testid="endClass" label="End class" title="End class?" confirm="End class" method="put" tone="primary"
-                                  :action="$time['end']" />
-            @endif
         </div>
     @endif
 
@@ -118,7 +115,7 @@
 
     @if ($submit !== null)
         <div class="mt-4" data-testid="submitAttendance">
-            <x-confirm-action id="submitAttendanceBox" label="Submit attendance" title="Submit attendance?" confirm="Submit attendance" tone="primary"
+            <x-confirm-action id="submitAttendanceBox" :label="$submit['label']" :title="$submit['label'].'?'" :confirm="$submit['label']" tone="primary"
                               :action="$submit['action']" testid="submitBox">
                 <x-slot:fields>
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $submit['key'] }}">

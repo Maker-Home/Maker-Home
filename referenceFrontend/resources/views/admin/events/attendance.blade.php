@@ -7,7 +7,8 @@
     page says so with the moment, and the rows draw their marks in words and no button where the admin may
     no longer change them ($editable false). A refusal of a mark is drawn at the top, in the server's
     words; a refusal of the roster ($rosterRefused) is drawn in its place. Last, the Class time card
-    (admin/events/classTime.blade.php), where the admin may read the times ($classTime not null).
+    (admin/events/classTime.blade.php), where the admin may read the times and the list gives entries, as it
+    does only for a timed class ($classTime not null); for one Submit reads as $submit['label'] says.
     Where the rows lead to Check ID or Photo ($camera), the page loads public/assets/camera.js, which takes
     the orientation photo with the device's camera when that form opens in the modal here.
 --}}
@@ -61,7 +62,7 @@
 
     @if ($submit !== null)
         <div class="mt-4" data-testid="submitAttendance">
-            <x-confirm-action id="submitAttendanceBox" label="Submit attendance" title="Submit attendance?" confirm="Submit attendance" tone="primary"
+            <x-confirm-action id="submitAttendanceBox" :label="$submit['label']" :title="$submit['label'].'?'" :confirm="$submit['label']" tone="primary"
                               :action="$submit['action']" testid="submitBox">
                 <x-slot:fields>
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $submit['key'] }}">

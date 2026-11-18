@@ -15,10 +15,10 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Start class: record now as when the caller started a meeting of a class they teach (docs/design.md INS-2,
- * POR-12), where no start is recorded and the meeting is not ended already. No moment is taken from the
- * caller. A repeat changes nothing and answers the entry as it stands. Only the instructor's own entry is pressed: the path names
- * them, and another person's is answered as not found.
+ * Start class: record now as when the caller started a meeting of a timed class they teach (docs/design.md
+ * INS-2, POR-12), where no start is recorded and the meeting is not ended already. No moment is taken from
+ * the caller. A repeat changes nothing and answers the entry as it stands. Only the instructor's own entry
+ * is pressed: the path names them, and another person's is answered as not found.
  */
 final readonly class StartClass
 {
@@ -37,8 +37,9 @@ final readonly class StartClass
      * @param  Request  $request  The call, which carries nothing.
      * @param  EventMeeting  $meetingId  The meeting the path names.
      * @param  Person  $personId  The instructor the path names, the caller.
-     * @return TimeEntry|Refusal A refusal: `eventCanceled`; `attendanceSubmitted`; `notTeachingTime`
-     *                           saying whether the meeting's day has not come or the time has passed.
+     * @return TimeEntry|Refusal A refusal: `notTeachingTime` for a class that is not timed, or saying whether
+     *                           the meeting's day has not come or the time has passed; `eventCanceled`;
+     *                           `attendanceSubmitted`.
      */
     public function __invoke(Request $request, EventMeeting $meetingId, Person $personId): TimeEntry|Refusal
     {

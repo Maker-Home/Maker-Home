@@ -113,7 +113,7 @@ final class TimeEntryMeetingRemovalTest extends TimeEntriesTestCase
         [$first, $second] = $this->meetings($event);
         $days = $this->app->make(EventDays::class);
         $this->travelTo($days->startOf($days->dayOf($first->starts_at)));
-        $this->press('start', $first, $teacher, $this->signedIn(person: $teacher)[1])->assertStatus(200);
+        $this->start($first, $teacher, $this->signedIn(person: $teacher)[1])->assertStatus(200);
 
         return [$event, $teacher, $first, $second];
     }

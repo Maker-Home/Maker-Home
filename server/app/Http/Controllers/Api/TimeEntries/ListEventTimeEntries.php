@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\TimeEntries;
 
+use App\Contracts\EventGround\TimedClasses;
 use App\Http\Requests\TimeEntries\ListEventTimeEntriesRequest;
 use App\Http\Resources\TimeEntries\TimeEntryList;
 use App\Models\Events\Event;
@@ -15,14 +16,19 @@ use App\Support\Refusal;
  * stopped it (docs/design.md INS-1, INS-2): an entry for each instructor at each meeting, in the meetings'
  * order and then by name, whether or not a time is recorded, and the recorded entry of a person since taken
  * off the class. The teacher card and the admin's page of a class's attendance read it. A meeting of
- * another event lists nothing.
+ * another event lists nothing, and so does a class that is not timed: a time recorded for one while it was
+ * stays stored, and is shown nowhere.
  */
 final readonly class ListEventTimeEntries
 {
     /**
      * @param  TimeEntryAnswers  $answers  The entries.
+     * @param  TimedClasses  $timed  Whether the class is timed.
      */
-    public function __construct(private TimeEntryAnswers $answers) {}
+    public function __construct(
+        private TimeEntryAnswers $answers,
+        private TimedClasses $timed,
+    ) {}
 
     /**
      * One page of the entries.
@@ -33,6 +39,9 @@ final readonly class ListEventTimeEntries
      */
     public function __invoke(ListEventTimeEntriesRequest $request, Event $eventId): TimeEntryList|Refusal
     {
+        if (! $this->timed->isTimed($eventId)) {
+            return new TimeEntryList([], null);
+        }
         $meetingId = $request->meetingId();
         $meeting = $meetingId === null ? null : $this->answers->meetingOf($eventId, $meetingId);
         if ($meetingId !== null && $meeting === null) {

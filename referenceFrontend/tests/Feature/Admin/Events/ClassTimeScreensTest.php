@@ -10,7 +10,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 /**
  * The Class time card of a class's attendance page and the form that corrects a time (docs/design.md
  * INS-1, INS-2), with the client faked: the card with times recorded, not recorded and corrected, and
- * with no instructor; no card without the permission to read the times; Edit only with the permission to
+ * Submit reading Submit attendance and end class; no card where the list gives no entry, as for a class
+ * that is not timed, and Submit reading Submit attendance; no card without the permission to read the times; Edit only with the permission to
  * correct; the form filled; the call as sent, a time emptied sent as null, through the reauthentication;
  * a refusal shown by its field; and "Class time corrected." said once.
  */
@@ -117,15 +118,17 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
         $page->assertSee('data-testid="classTimeCorrected"', false);
         $page->assertDontSeeText('the button was pressed late');
         $page->assertDontSee('data-testid="editClassTime"', false);
+        $page->assertSeeTextInOrder(['Submit attendance and end class', 'Submit attendance and end class?', 'Submit attendance and end class']);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/timeEntries'));
     }
 
-    public function test_a_class_with_no_instructor_says_so(): void
+    public function test_no_card_is_drawn_where_the_list_gives_no_entry_and_submit_reads_submit_attendance(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView);
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsTimeEntryView);
         $this->scriptPage([]);
 
-        $this->get(self::roster())->assertOk()->assertSeeTextInOrder(['Class time', 'No instructors']);
+        $this->get(self::roster())->assertOk()->assertDontSee('data-testid="classTime"', false)
+            ->assertSee('data-testid="submitAttendance"', false)->assertSeeTextInOrder(['Submit attendance', 'Submit attendance?'])->assertDontSeeText('end class');
     }
 
     public function test_no_card_is_drawn_for_an_admin_who_may_not_read_the_times(): void

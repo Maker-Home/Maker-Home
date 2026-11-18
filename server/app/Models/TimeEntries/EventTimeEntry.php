@@ -20,8 +20,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * When one instructor really started and stopped one meeting of a class (docs/design.md INS-2, POR-12): the
- * moments of their presses of Start class and End class, each null where it was not pressed, and the last
- * correction of them, with its reason, when and by whom. Written through {@see TimeEntries}; the sample
+ * moment they pressed Start class and the moment the class's attendance was submitted, each null where it
+ * was not recorded, and the last correction of them, with its reason, when and by whom. Written through {@see TimeEntries}; the sample
  * set writes its past presses as they would have been made.
  *
  * Its public id is for the audit trail alone: the API names an entry by its meeting and its person.

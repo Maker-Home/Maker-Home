@@ -11680,7 +11680,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Correct when an instructor started and stopped a meeting of a class.
+     * Correct when an instructor started and stopped a meeting of a timed class.
      *
      * `PUT /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/correction`, permission money.timeEntry.correct.
      *
@@ -11693,26 +11693,6 @@ final readonly class ApiClient
     public function correctTimeEntry(string $meetingId, string $personId, CorrectTimeEntryRequest $body): TimeEntry|Refusal
     {
         $response = $this->transport->send('PUT', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/correction', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return TimeEntry::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * End class.
-     *
-     * `PUT /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end`, permission events.timeEntry.record.
-     *
-     * @param  string  $meetingId  The meeting's id.
-     * @param  string  $personId  The person's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function endClass(string $meetingId, string $personId): TimeEntry|Refusal
-    {
-        $response = $this->transport->send('PUT', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

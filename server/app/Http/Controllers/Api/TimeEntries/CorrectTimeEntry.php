@@ -16,9 +16,9 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Correct when an instructor started and stopped a meeting of a class (docs/design.md INS-2): an admin who
- * manages money sets both times as they should stand, either not recorded, with a reason, at any time,
- * attendance submitted or not. The audit trail keeps the times before and after and the reason. The admin's
+ * Correct when an instructor started and stopped a meeting of a timed class (docs/design.md INS-2): an
+ * admin who manages money sets both times as they should stand, either not recorded, with a reason, at any
+ * time, attendance submitted or not. A class that is not timed is answered as not found. The audit trail keeps the times before and after and the reason. The admin's
  * page of a class's attendance draws it beside each meeting's times.
  */
 final readonly class CorrectTimeEntry
@@ -40,8 +40,8 @@ final readonly class CorrectTimeEntry
      * @param  CorrectTimeEntryRequest  $request  The times and the reason.
      * @param  EventMeeting  $meetingId  The meeting the path names.
      * @param  Person  $personId  The instructor the path names.
-     * @return TimeEntry|Refusal A refusal: `notFound` for a person who does not teach the class and has no
-     *                           entry at the meeting; `eventCanceled`; `malformed` for a stop that is not
+     * @return TimeEntry|Refusal A refusal: `notFound` for a class that is not timed, and for a person who
+     *                           does not teach the class and has no entry at the meeting; `eventCanceled`; `malformed` for a stop that is not
      *                           after its start.
      */
     public function __invoke(CorrectTimeEntryRequest $request, EventMeeting $meetingId, Person $personId): TimeEntry|Refusal

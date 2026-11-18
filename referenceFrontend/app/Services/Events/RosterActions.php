@@ -122,6 +122,17 @@ final readonly class RosterActions
     }
 
     /**
+     * What the button that submits attendance, and the title and the button of its confirm, read: for a
+     * timed class submitting also ends it, and says so (INS-2).
+     *
+     * @param  bool  $timed  Whether the class is timed.
+     */
+    public static function submitLabel(bool $timed): string
+    {
+        return $timed ? 'Submit attendance and end class' : 'Submit attendance';
+    }
+
+    /**
      * The words of the box that confirms Submit attendance: how many are checked in, how many completed
      * and how many did not come, of the roster as it stands.
      *
