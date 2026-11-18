@@ -61,7 +61,7 @@
         @endforeach
         @include('admin.events.facts', [
             'form' => $form, 'values' => $values, 'courses' => $courses, 'categories' => $categories,
-            'keptCourse' => $event->course, 'keptCategories' => $event->categories ?? [], 'courseLeftLabel' => null, 'courseFixed' => $published,
+            'keptCourse' => $event->course, 'keptCategories' => $event->categories ?? [], 'courseLeftLabel' => null, 'courseFixed' => $published, 'courseKnown' => false,
             'class' => $isClass ? $event : null, 'group' => $isClass ? null : $event->whoCanCome,
             'type' => $isClass ? EventInput::CLASS_TYPE : '',
             'privateOffered' => ! $published, 'fromLabel' => null, 'currency' => $organization->organization()?->currency,

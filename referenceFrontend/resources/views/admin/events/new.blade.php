@@ -8,8 +8,8 @@
     carries its id, and chooses nothing, so what is left empty is the server's to fill from it; started
     from a class, it draws the course's facts read only. $hold is Book an area: private and an area are
     chosen. $course is the course Schedule a class chose on a course's page, or null. $classCourse is the
-    course of the class started from or scheduled, as readCourse answered it, whose prices and seats are
-    drawn read only, or a ShownRefusal, or null. $areas, $categories and $courses are what the API gave,
+    course of the class started from or scheduled, as readCourse answered it, whose facts, prices and seats
+    are drawn read only and not asked, or a ShownRefusal, or null. $areas, $categories and $courses are what the API gave,
     or a ShownRefusal each; $idempotencyKey is the key the form sends, so a second press makes no second
     event.
 --}}
@@ -57,11 +57,11 @@
         @endif
         @include('admin.events.facts', [
             'form' => $form, 'values' => $values, 'courses' => $courses, 'categories' => $categories,
-            'keptCourse' => null, 'keptCategories' => [], 'courseLeftLabel' => $from !== null ? 'As in the event it starts from' : null, 'courseFixed' => false,
+            'keptCourse' => null, 'keptCategories' => [], 'courseLeftLabel' => $from !== null ? 'As in the event it starts from' : null, 'courseFixed' => false, 'courseKnown' => $classCourse !== null,
             'class' => $from !== null && $from->event->course !== null ? $from->event : null, 'group' => null,
             'type' => $from !== null && $from->event->course !== null ? EventInput::CLASS_TYPE : '',
             'privateOffered' => true, 'fromLabel' => $fromLabel, 'currency' => $organization->organization()?->currency,
-            'classCourse' => $classCourse, 'ownPrices' => true,
+            'classCourse' => $classCourse, 'ownPrices' => $classCourse === null,
         ])
         @include('admin.events.place', ['form' => $form, 'values' => $values, 'areas' => $areas, 'keptArea' => null, 'leftLabel' => $from !== null ? 'As in the event it starts from' : 'Not yet'])
         <fieldset class="mb-3" data-testid="dateAndTime">

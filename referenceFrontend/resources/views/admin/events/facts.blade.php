@@ -3,8 +3,9 @@
     (App\Http\Controllers\Admin\Events\EventInput; docs/design.md EVT-1, R570). First its course or none.
     A general event, which has no course, then states what it is and its rules: its title, its text, its
     categories as boxes that can each be ticked, who can come (<x-who-can-come>) and the waiver. A class
-    states none of those, since they are its course's: on a class's form they are drawn read only, from the
-    course, with a link to the course where they are changed ($class, the class as the API answered it).
+    states none of those, since they are its course's: where the course is known as the form is drawn they
+    are drawn read only, with a link to the course where they are changed, from $class, the class as the API
+    answered it, or, on Schedule a class, from $classCourse; and none is asked.
     Then what is the event's own: whether it is a private use of an area, its registration (required here,
     not needed, or on another site, each a radio button with a short line where it needs one), and, where
     people register here, the guests each person may bring and, for a general event, its prices and seats;
@@ -18,18 +19,21 @@
     a ShownRefusal; $keptCourse and $keptCategories the course and categories the event names already,
     offered even where they were retired since; $courseLeftLabel, where not null, is what the course's
     empty choice says (the event started from is kept); $courseFixed, where true, draws the course as words,
-    since a published event's course does not change; $group who can come as a general event's page drew it,
+    since a published event's course does not change; $courseKnown, where true, draws the course as words
+    and sends it in a hidden field, since Schedule a class and Duplicate of a class are for the course they
+    were opened for, and only New event chooses one; $group who can come as a general event's page drew it,
     or null for a new event; $type what type the event drawn for or started from is (EventInput::TYPE), or
     empty; $privateOffered whether private is offered, which it is not on a published event; $fromLabel,
     where not null, says under each choice that one left unchosen is the event's it starts from; $currency
     the organization's currency, in which prices are typed, or null where it could not be read; $ownPrices
-    whether the general event's price and seat fields are drawn, which they are not on a class's Edit.
+    whether the general event's price and seat fields are drawn, which they are not where the course is
+    known as the form is drawn.
 
     Fields that do not fit a choice are marked data-mh-shown-when, which assets/formFits.js reads: with
     script they are hidden, and with script off they show and the frontend sends nothing that does not fit.
-    A general event's facts stand on a new event's form whatever course is chosen, and are not sent for a
-    class. Its price and seat fields hide while a course is chosen, and the course's read only prices
-    while another is.
+    A general event's facts and its price and seat fields hide while a course is chosen, the course's read
+    only facts and prices while another is, and one line stands in their place while a course is chosen
+    whose facts are not drawn. None of the general event's facts is sent for a class.
 --}}
 @use('App\ApiClient\Course')
 @use('App\ApiClient\EventRegistration')
@@ -71,18 +75,28 @@
         EventRegistration::Elsewhere->value => ['On another site: sign-up is elsewhere', 'Say where in the event\'s text.'],
     ];
     $isClass = $class !== null;
-    $courseChosen = ! ($courseFixed && $keptCourse !== null);
+    $courseChosen = ! ($courseFixed && $keptCourse !== null) && ! $courseKnown;
     $leftIsClass = $courseLeftLabel !== null && $type === EventInput::CLASS_TYPE;
     $leftIsGeneral = $courseLeftLabel !== null && $type !== EventInput::CLASS_TYPE;
     $classCourseId = $classCourse instanceof Course ? $classCourse->id : ($class?->course?->id ?? $keptCourse?->id);
     $classPricesWhen = $courseChosen && $classCourseId !== null ? 'courseId:'.($leftIsClass ? ' ' : '').$classCourseId : null;
     $ownPricesWhen = $courseChosen ? 'courseId:'.($leftIsGeneral ? ' ' : '').$noCourse : null;
+    $scheduledCourse = ! $isClass ? $classCourse : null;
+    $otherCourses = array_values(array_filter(array_map('strval', array_keys($offeredCourses)), static fn (string $courseId): bool => $courseId !== $classCourseId));
+    $courseLineWhen = $courseChosen && $otherCourses !== [] ? 'courseId:'.implode(' ', $otherCourses) : null;
+    $knownCourseName = $classCourse instanceof Course ? $classCourse->name : $class?->course?->name;
 @endphp
 <input type="hidden" name="{{ EventInput::TYPE }}" value="{{ $type }}">
 @if ($courseFixed && $keptCourse !== null)
     <div class="mb-3" data-testid="courseFixed">
         <span class="form-label d-block">Course</span>
         <p class="mb-0">A class of <a href="{{ route('admin.courses.show', ['courseId' => $keptCourse->id]) }}">{{ $keptCourse->name }}</a>. A published event keeps its course.</p>
+    </div>
+@elseif ($courseKnown && $classCourseId !== null)
+    <div class="mb-3" data-testid="courseKnown">
+        <input type="hidden" name="courseId" value="{{ $classCourseId }}">
+        <span class="form-label d-block">Course</span>
+        <p class="mb-0">A class of <a href="{{ route('admin.courses.show', ['courseId' => $classCourseId]) }}">{{ $knownCourseName ?? 'its course' }}</a>.</p>
     </div>
 @else
     <div class="mb-3">
@@ -111,18 +125,29 @@
     </div>
 @endif
 
-@if ($isClass)
-    <section class="mb-3" aria-labelledby="{{ $form }}-courseFacts" data-testid="classCourseFacts">
+@if ($courseLineWhen !== null)
+    <p class="form-hint mb-3" data-testid="courseFactsLine" data-mh-shown-when="{{ $courseLineWhen }}">Its name, description, categories, who can attend, waiver, prices, duration and seats are the course's.</p>
+@endif
+@if ($isClass || $scheduledCourse !== null)
+    @php
+        $facts = $scheduledCourse instanceof Course ? $scheduledCourse : $class;
+        $factsCourseId = $scheduledCourse instanceof Course ? $scheduledCourse->id : $class?->course?->id;
+    @endphp
+    <section class="mb-3" aria-labelledby="{{ $form }}-courseFacts" data-testid="classCourseFacts"@if ($classPricesWhen !== null) data-mh-shown-when="{{ $classPricesWhen }}"@endif>
         <h3 class="h4" id="{{ $form }}-courseFacts">From its course</h3>
-        <p class="mb-1"><strong>{{ $class->title }}</strong></p>
-        @foreach (array_filter(explode("\n", (string) $class->description), static fn (string $line): bool => trim($line) !== '') as $line)
-            <p class="text-secondary mb-1">{{ $line }}</p>
-        @endforeach
-        <p class="mb-2">Categories: {{ ($class->categories ?? []) === [] ? 'none' : implode(', ', array_map(static fn ($category): string => $category->name, $class->categories ?? [])) }}. Waiver required: {{ $class->waiverAsked ? 'yes' : 'no' }}.</p>
-        <x-who-can-come :form="$form" :faults="$faults" :group="$class->whoCanCome" :read-only="true" :course="$class->course === null ? null : route('admin.courses.show', ['courseId' => $class->course->id])" testid="classWhoCanCome" />
+        @if ($scheduledCourse instanceof ShownRefusal)
+            <x-refusal :refusal="$scheduledCourse" />
+        @else
+            <p class="mb-1"><strong>{{ $facts instanceof Course ? $facts->name : $facts->title }}</strong></p>
+            @foreach (array_filter(explode("\n", (string) $facts->description), static fn (string $line): bool => trim($line) !== '') as $line)
+                <p class="text-secondary mb-1">{{ $line }}</p>
+            @endforeach
+            <p class="mb-2">Categories: {{ ($facts->categories ?? []) === [] ? 'none' : implode(', ', array_map(static fn ($category): string => $category->name, $facts->categories ?? [])) }}. Waiver required: {{ $facts->waiverAsked ? 'yes' : 'no' }}.</p>
+            <x-who-can-come :form="$form" :faults="$faults" :group="$facts->whoCanCome" :read-only="true" :course="$factsCourseId === null ? null : route('admin.courses.show', ['courseId' => $factsCourseId])" testid="classWhoCanCome" />
+        @endif
     </section>
 @else
-    <div data-testid="generalFacts">
+    <div data-testid="generalFacts"@if ($ownPricesWhen !== null) data-mh-shown-when="{{ $ownPricesWhen }}"@endif>
         @if (! $courseFixed && $keptCourse === null)
             <p class="form-hint mt-0">For a general event alone. A class is sent none of these: it takes them from its course.</p>
         @endif
