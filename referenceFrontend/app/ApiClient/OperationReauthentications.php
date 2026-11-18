@@ -498,6 +498,7 @@ final class OperationReauthentications
         'listPersonClassRequests' => Reauthentication::None,
         'requestClass' => Reauthentication::None,
         'listChangeRequests' => Reauthentication::None,
+        'readEventChangeRequest' => Reauthentication::None,
         'withdrawEventChangeRequest' => Reauthentication::None,
         'approveEventChangeRequest' => Reauthentication::None,
         'declineEventChangeRequest' => Reauthentication::None,

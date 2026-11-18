@@ -13,8 +13,8 @@ final readonly class RequestEventChangeRequest
      * The fields, as the contract names them.
      *
      * @param  EventChangeRequestType  $type  Move or cancel.
-     * @param  string  $reason  Why, as the admin reads it and, once the change is made, as people read it on the calendar.
-     * @param  list<RequestEventChangeRequestMeetings>|Omitted  $meetings  For a move to other times: every meeting the class would have, none overlapping another, as giving a class its meetings takes them. One sent with the id of a meeting the class has moves that one; one with none is new; one it has that is not sent would be removed. Refused for a cancel.
+     * @param  string  $reason  Why, as the admin reads it and, once the change is made, as people read it on the calendar unless the admin who approves it gives words of their own.
+     * @param  list<RequestEventChangeRequestMeetings>|Omitted  $meetings  For a move to other times: every meeting the class would have, one to twelve, none overlapping another, as giving a class its meetings takes them. One sent with the id of a meeting the class has moves that one; one with none is new; one it has that is not sent would be removed. Each starts later than now, but one the class has sent at its own start. Refused for a cancel.
      * @param  string|Omitted  $areaId  For a move to another area: the area, not retired. Refused for a cancel.
      */
     public function __construct(

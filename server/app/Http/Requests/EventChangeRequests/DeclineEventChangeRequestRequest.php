@@ -16,6 +16,9 @@ use App\Support\Contract\Example;
 #[Example(['reason' => 'Another class holds that area then. Ask for another evening.'])]
 final class DeclineEventChangeRequestRequest extends ApiRequest
 {
+    /** The most characters of the words. */
+    public const int REASON_MAX = 1000;
+
     /**
      * The field.
      *
@@ -24,7 +27,7 @@ final class DeclineEventChangeRequestRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return ['reason' => ['required', 'string', 'min:1', 'max:'.RequestEventChangeRequest::REASON_MAX]];
+        return ['reason' => ['required', 'string', 'min:1', 'max:'.self::REASON_MAX]];
     }
 
     /**

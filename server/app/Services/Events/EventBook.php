@@ -305,25 +305,6 @@ final readonly class EventBook
                 return $checked;
             }
             [$place, $spans, $byId, $published] = $checked;
-            $moved = [];
-            foreach ($spans as [$input, $span]) {
-                $stored = $input->id === null ? null : $byId[$input->id];
-                if ($stored !== null && (! $stored->starts_at->equalTo(CarbonImmutable::instance($span->start)) || ! $stored->ends_at->equalTo(CarbonImmutable::instance($span->end)))) {
-                    $moved[$stored->id] = [$stored, (int) array_search($input, $schedule->meetings, true)];
-                }
-            }
-            $heldMoved = $this->attendance->holdingAttendance(array_keys($moved));
-            if ($heldMoved !== []) {
-                [$kept, $index] = $moved[$heldMoved[0]];
-                $day = $this->days->local($kept->starts_at)->format('l, F j, g:i a');
-
-                return new Refusal(
-                    RefusalCode::MeetingHasAttendance,
-                    "The meeting of {$day} has people checked in or marked no-shows, so its time is not changed. Send it again with its own start and end.",
-                    "Meeting {$kept->public_id} holds attendance and is sent with another start or end.",
-                    ["meetings.{$index}" => "The meeting of {$day} holds attendance and keeps its time."],
-                );
-            }
             if ($place->areaKey !== null) {
                 $clash = $this->areaClash($place->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), $locked->id, 'meetings');
                 if ($clash !== null && ! $allowDoubleBooking) {
@@ -368,10 +349,13 @@ final readonly class EventBook
      *
      * @param  Event  $event  The event.
      * @param  EventSchedule  $schedule  Its meetings, place and reason as they would stand.
-     * @return bool|Refusal Whether it would change its meetings or its place; a refusal as {@see schedule()}
-     *                      gives one, but `areaClash`.
+     * @return array{0: bool, 1: array<int, MeetingSpan>}|Refusal Whether it would change its meetings or its
+     *                                                            place, and each meeting's start and end by its
+     *                                                            index as sent, an end left out worked out from
+     *                                                            the event's length as it is now; a refusal as
+     *                                                            {@see schedule()} gives one, but `areaClash`.
      */
-    public function wouldSchedule(Event $event, EventSchedule $schedule): bool|Refusal
+    public function wouldSchedule(Event $event, EventSchedule $schedule): array|Refusal
     {
         $stored = Event::query()->whereKey($event->id)->firstOrFail();
         $checked = $this->checkedSchedule($stored, $schedule);
@@ -379,23 +363,30 @@ final readonly class EventBook
             return $checked;
         }
         [$place, $spans, $byId] = $checked;
+        $byIndex = [];
+        foreach ($spans as [$input, $span]) {
+            $byIndex[(int) array_search($input, $schedule->meetings, true)] = $span;
+        }
+        ksort($byIndex);
         if (! $place->sameAs(self::storedPlace($stored)) || count($spans) !== count($byId)) {
-            return true;
+            return [true, $byIndex];
         }
         foreach ($spans as [$input, $span]) {
             $meeting = $input->id === null ? null : $byId[$input->id];
             if ($meeting === null || ! $meeting->starts_at->equalTo(CarbonImmutable::instance($span->start)) || ! $meeting->ends_at->equalTo(CarbonImmutable::instance($span->end))) {
-                return true;
+                return [true, $byIndex];
             }
         }
 
-        return false;
+        return [false, $byIndex];
     }
 
     /**
      * The checks of giving an event its times and its place that come before its area is asked: one
      * canceled or over, a published one moved with no reason, an area not on record, a meeting the event
-     * does not have or sent twice, a meeting that holds attendance left out, and meetings at fault.
+     * does not have or sent twice, a meeting that holds attendance left out or sent with another start or
+     * end, and meetings at fault. Giving the class its meetings, asking for a move and approving one all
+     * ask these, so each refuses alike.
      *
      * @param  Event  $event  The event as it is stored.
      * @param  EventSchedule  $schedule  Its meetings, place and reason.
@@ -447,6 +438,25 @@ final readonly class EventBook
         $spans = $this->spansOf($schedule->meetings, $this->rules->one($event)->lengthSeconds, $event->course_id !== null);
         if ($spans instanceof Refusal) {
             return $spans;
+        }
+        $moved = [];
+        foreach ($spans as [$input, $span]) {
+            $stored = $input->id === null ? null : $byId[$input->id];
+            if ($stored !== null && (! $stored->starts_at->equalTo(CarbonImmutable::instance($span->start)) || ! $stored->ends_at->equalTo(CarbonImmutable::instance($span->end)))) {
+                $moved[$stored->id] = [$stored, (int) array_search($input, $schedule->meetings, true)];
+            }
+        }
+        $heldMoved = $this->attendance->holdingAttendance(array_keys($moved));
+        if ($heldMoved !== []) {
+            [$kept, $index] = $moved[$heldMoved[0]];
+            $day = $this->days->local($kept->starts_at)->format('l, F j, g:i a');
+
+            return new Refusal(
+                RefusalCode::MeetingHasAttendance,
+                "The meeting of {$day} has people checked in or marked no-shows, so its time is not changed. Send it again with its own start and end.",
+                "Meeting {$kept->public_id} holds attendance and is sent with another start or end.",
+                ["meetings.{$index}" => "The meeting of {$day} holds attendance and keeps its time."],
+            );
         }
 
         return [$place, $spans, $byId, $published];

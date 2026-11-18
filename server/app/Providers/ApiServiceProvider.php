@@ -11,6 +11,7 @@ use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\PathPersons;
+use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Contracts\ReauthenticationVerifier;
@@ -30,6 +31,7 @@ use App\Support\Api\ExceptionAnswers;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\Api\NoFieldsShownByRole;
 use App\Support\Api\NoIntegrationKeys;
+use App\Support\Api\NoMadeLimit;
 use App\Support\Api\NoPathPersons;
 use App\Support\Api\NoReauthentications;
 use App\Support\Api\NoRefusedCredentialLimit;
@@ -91,6 +93,7 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singletonIf(HookAnnouncer::class, RefusingHookAnnouncer::class);
         $this->app->singletonIf(RefusedCredentialLimit::class, NoRefusedCredentialLimit::class);
         $this->app->singletonIf(TargetLimit::class, NoTargetLimit::class);
+        $this->app->singletonIf(MadeLimit::class, NoMadeLimit::class);
     }
 
     /**

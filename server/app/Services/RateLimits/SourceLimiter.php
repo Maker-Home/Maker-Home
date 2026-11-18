@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\RateLimits;
 
+use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Contracts\SettingsReader;
@@ -17,6 +18,7 @@ use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
+use App\Support\PublicId;
 use App\Support\RateLimits\IpAddress;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\RateLimits\RateLimitTarget;
@@ -62,12 +64,18 @@ use Psr\Clock\ClockInterface;
  * A credential that was sent and refused is counted here too ({@see refusedCredential()}), against the
  * caller's address by a number of its own, so that guessing a token or a key is limited.
  *
+ * A class that counts what its operation makes ({@see RateLimitClass::countsWhatIsMade()}) is asked here
+ * and counted nothing by the rate limit step; its operation counts each thing made ({@see countMade()}),
+ * once the transaction that made it commits, by the same key, so a call that makes nothing is not
+ * counted. Two calls at once may both pass the step and both make, as two calls of any class may both
+ * pass before either is counted.
+ *
  * Every count, and every security event, is written outside any transaction ({@see AfterTransactions}):
  * at once when none is open, as for the layer's own limit step, or else once the outermost has ended, as
  * for the brake the token address puts on one sign-in session, so a refused call's rollback takes no
  * count with it and no store counts one twice.
  */
-final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimit
+final readonly class SourceLimiter implements MadeLimit, RefusedCredentialLimit, TargetLimit
 {
     /**
      * How long the window of the refused credentials is, and of every class but one that counts a day, in
@@ -109,7 +117,35 @@ final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimi
      */
     public function limit(RateLimitClass $class, Request $request): RefusalResponse|Unlimited
     {
-        return $this->limitCounts($class, $this->countsFor($class, $request));
+        $counts = $this->countsFor($class, $request);
+        if (! $class->countsWhatIsMade()) {
+            return $this->limitCounts($class, $counts);
+        }
+        $refused = $this->overAny($class, $counts, $class->value, null);
+
+        return $refused ?? Limit::none();
+    }
+
+    /**
+     * Count one thing made by a person against its class, by the key the class's source count has, once
+     * the transaction that made it commits.
+     *
+     * @param  RateLimitClass  $class  The class, which counts what is made by the person.
+     * @param  PublicId  $personId  The person who made it.
+     *
+     * @throws \LogicException When the class counts every call, or does not count people.
+     */
+    #[\Override]
+    public function countMade(RateLimitClass $class, PublicId $personId): void
+    {
+        if (! $class->countsWhatIsMade() || ! in_array(CountedBy::Person, $class->countedBy(), true)) {
+            throw new \LogicException("The class {$class->value} counts every call, or counts no person: it is counted by the rate limit step.");
+        }
+        $key = $this->key($class->value, CountedBy::Person, $personId->value);
+        $window = $class->windowSeconds();
+        $this->after->runOnceCommitted(function () use ($key, $window): void {
+            $this->limiter->hit($key, $window);
+        });
     }
 
     /**
@@ -135,6 +171,31 @@ final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimi
     public function limitCounts(RateLimitClass $class, array $counts, ?string $under = null, ?\Closure $whenNotWritten = null): RefusalResponse|Unlimited
     {
         $limit = $under ?? $class->value;
+        $refused = $this->overAny($class, $counts, $limit, $whenNotWritten);
+        if ($refused !== null) {
+            return $refused;
+        }
+        $keys = array_map(fn (array $count): string => $this->key($count[3] ?? $limit, $count[0], $count[1]), $counts);
+        $window = $class->windowSeconds();
+        $this->after->run(self::guarded(function () use ($keys, $window): void {
+            foreach ($keys as $key) {
+                $this->limiter->hit($key, $window);
+            }
+        }, $whenNotWritten));
+
+        return Limit::none();
+    }
+
+    /**
+     * The refusal of the first count over its limit, counted as a security event; null where none is.
+     *
+     * @param  RateLimitClass  $class  The class the limits belong to.
+     * @param  list<array{0: CountedBy, 1: string, 2: int, 3?: string}>  $counts  The counts, as {@see limitCounts()} takes them.
+     * @param  string  $limit  The name the counts are kept under, where a count names none of its own.
+     * @param  ?\Closure(\Throwable): void  $whenNotWritten  Told of a security event that could not be written; null to let it throw.
+     */
+    private function overAny(RateLimitClass $class, array $counts, string $limit, ?\Closure $whenNotWritten): ?RefusalResponse
+    {
         foreach ($counts as $count) {
             [$countedBy, $subject, $maximum] = $count;
             $key = $this->key($count[3] ?? $limit, $countedBy, $subject);
@@ -147,15 +208,8 @@ final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimi
                 return self::overLimitAnswer($wait);
             }
         }
-        $keys = array_map(fn (array $count): string => $this->key($count[3] ?? $limit, $count[0], $count[1]), $counts);
-        $window = $class->windowSeconds();
-        $this->after->run(self::guarded(function () use ($keys, $window): void {
-            foreach ($keys as $key) {
-                $this->limiter->hit($key, $window);
-            }
-        }, $whenNotWritten));
 
-        return Limit::none();
+        return null;
     }
 
     /**

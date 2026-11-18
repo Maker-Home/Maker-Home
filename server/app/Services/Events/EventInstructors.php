@@ -12,6 +12,7 @@ use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
 use App\Models\People\Person;
+use App\Services\EventChangeRequests\PendingChangeRequests;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -40,17 +41,21 @@ final readonly class EventInstructors implements Teaching
      * @param  EventDays  $days  The moment now.
      * @param  CourseInstructorList  $courseInstructors  Who is on a course's list of instructors.
      * @param  CourseBook  $courses  The course's name, for a refusal.
+     * @param  PendingChangeRequests  $changeRequests  Withdraws the request of a person taken off.
      */
     public function __construct(
         private ConnectionInterface $database,
         private EventDays $days,
         private CourseInstructorList $courseInstructors,
         private CourseBook $courses,
+        private PendingChangeRequests $changeRequests,
     ) {}
 
     /**
      * Set who teaches an event, whole: each person named is given a row, each other's row is removed, and a
-     * setting that changes nothing writes nothing. Each change is in the audit trail.
+     * setting that changes nothing writes nothing. Each change is in the audit trail. A request to move or
+     * cancel the class that a person taken off asked, and that waits, is withdrawn with it (EVT-11), and
+     * nothing is sent for it.
      *
      * @param  Event  $event  The event.
      * @param  list<Person>  $people  Who teaches it from now, each once, eight at most, in the order sent.
@@ -77,11 +82,14 @@ final readonly class EventInstructors implements Teaching
             if ($refused instanceof Refusal) {
                 return $refused;
             }
+            $off = [];
             foreach ($rows as $row) {
                 if (! in_array($row->person_id, $wanted, true)) {
                     $row->delete();
+                    $off[] = $row->person_id;
                 }
             }
+            $this->changeRequests->withdrawAskedBy($locked, $off);
             foreach ($wanted as $key) {
                 if (! in_array($key, $had, true)) {
                     (new EventInstructor(['event_id' => $locked->id, 'person_id' => $key]))->save();

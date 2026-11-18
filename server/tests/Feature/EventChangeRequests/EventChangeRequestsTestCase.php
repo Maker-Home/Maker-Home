@@ -90,7 +90,8 @@ abstract class EventChangeRequestsTestCase extends AttendanceTestCase
     }
 
     /**
-     * The body of a request to move a class's one meeting some days on, keeping its length.
+     * The body of a request to move a class's one meeting some days on, keeping its length: its end is left
+     * out, as an instructor leaves it out where the course states how long a meeting is.
      *
      * @param  Event  $event  The class.
      * @param  int  $days  How many days on.
@@ -103,7 +104,6 @@ abstract class EventChangeRequestsTestCase extends AttendanceTestCase
         return ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => [[
             'id' => $meeting->public_id,
             'startsAt' => self::iso($meeting->starts_at->addDays($days)),
-            'endsAt' => self::iso($meeting->ends_at->addDays($days)),
         ]]];
     }
 

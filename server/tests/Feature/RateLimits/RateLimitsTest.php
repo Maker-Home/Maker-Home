@@ -51,6 +51,12 @@ final class RateLimitsTest extends RateLimitsTestCase
             Caller::nobody()->keepOn($request);
 
             $this->assertInstanceOf(Unlimited::class, $limiter($request), "{$class->value} lets the first call through.");
+            if ($class->countsWhatIsMade()) {
+                // The step counts nothing of such a class: its operation counts what it makes.
+                $this->assertInstanceOf(Unlimited::class, $limiter($request), "{$class->value} counts no call itself.");
+
+                continue;
+            }
             $refused = $limiter($request);
 
             $this->assertInstanceOf(RefusalResponse::class, $refused, "{$class->value} refuses the second.");

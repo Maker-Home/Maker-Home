@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\EventChangeRequests;
 
 use App\Contracts\EventGround\AreaBook;
+use App\Contracts\Events\Teaching;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventChangeRequests\EventChangeRequestState;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
@@ -14,6 +15,7 @@ use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
+use App\Services\Events\ClassScheduling;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Support\Api\StandardRefusals;
@@ -37,6 +39,11 @@ use Psr\Log\LoggerInterface;
  * transaction that marks the request approved; or declines it with words of their own. The instructor is
  * told either way. Each act runs with the class locked first and then the request, the order a move or a
  * cancel of the class takes, so a request decided twice at once is decided once.
+ *
+ * A move asked is bounded as an instructor's own scheduling is ({@see ClassScheduling::outOfBounds()}),
+ * and is kept as it would be made: each meeting with its end, one left out worked out when it is asked
+ * from the class's length as it is then, so a later change of the length changes nothing of a request
+ * that waits, and what is approved is what was asked.
  */
 final readonly class EventChangeRequests
 {
@@ -47,6 +54,8 @@ final readonly class EventChangeRequests
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  EventBook  $book  Checks a move, and makes the move or the cancel once approved.
      * @param  AreaBook  $areas  The area a move names.
+     * @param  ClassScheduling  $scheduling  The bounds of what an instructor schedules.
+     * @param  Teaching  $teaching  Whether the person who asks teaches the class, asked again under its lock.
      * @param  EventDays  $days  The moment now.
      * @param  Dispatcher  $jobs  Pushes the notices.
      * @param  LoggerInterface  $log  The log.
@@ -55,6 +64,8 @@ final readonly class EventChangeRequests
         private ConnectionInterface $database,
         private EventBook $book,
         private AreaBook $areas,
+        private ClassScheduling $scheduling,
+        private Teaching $teaching,
         private EventDays $days,
         private Dispatcher $jobs,
         private LoggerInterface $log,
@@ -66,9 +77,11 @@ final readonly class EventChangeRequests
      * @param  Event  $event  The class, which the person teaches.
      * @param  Person  $by  Who asks.
      * @param  EventChangeRequestAsk  $ask  What they ask, and why.
-     * @return EventChangeRequest|Refusal A refusal: `changeRequestPending`, carrying the request waiting;
-     *                                    `eventCanceled`; `eventEnded` for a class that is over;
-     *                                    `malformed` for a move that changes nothing or meetings at fault;
+     * @return EventChangeRequest|Refusal A refusal: `notFound` for a person who no longer teaches it, as
+     *                                    the permission step answers one; `changeRequestPending`,
+     *                                    carrying the request waiting; `eventCanceled`; `eventEnded` for
+     *                                    a class that is over; `malformed` for a move that changes nothing,
+     *                                    meetings at fault or past what an instructor schedules;
      *                                    `unknownReference` naming `areaId` or a meeting the class does
      *                                    not have.
      */
@@ -77,6 +90,10 @@ final readonly class EventChangeRequests
         try {
             return $this->database->transaction(function () use ($event, $by, $ask): EventChangeRequest|Refusal {
                 $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
+                // Asked again under the lock, so a person taken off the class meanwhile asks nothing.
+                if (! $this->teaching->teachesEvent($by->id, $locked->id)) {
+                    return StandardRefusals::notFound();
+                }
                 $pending = EventChangeRequest::query()->where('event_id', $locked->id)->where('state', EventChangeRequestState::Pending->value)->first();
                 if ($pending !== null) {
                     return self::pending($pending);
@@ -85,20 +102,26 @@ final readonly class EventChangeRequests
                     return EventBook::canceled();
                 }
                 $areaKey = null;
+                $spans = [];
                 if ($ask->type === EventChangeRequestType::Move) {
                     $area = $ask->areaId === null ? null : $this->areas->find($ask->areaId);
                     if ($ask->areaId !== null && $area === null) {
                         return EventBook::unknown('areaId', 'No area that is not retired has that id.');
                     }
                     $areaKey = $area?->key;
+                    $bounded = $ask->meetings === null ? null : $this->outOfBounds($locked, $ask->meetings);
+                    if ($bounded !== null) {
+                        return $bounded;
+                    }
                     $schedule = $this->askedSchedule($locked, $ask->meetings, $ask->areaId, $ask->reason);
                     if ($schedule instanceof Refusal) {
                         return $schedule;
                     }
-                    $changes = $this->book->wouldSchedule($locked, $schedule);
-                    if ($changes instanceof Refusal) {
-                        return self::asAsked($changes);
+                    $would = $this->book->wouldSchedule($locked, $schedule);
+                    if ($would instanceof Refusal) {
+                        return self::asAsked($would);
                     }
+                    [$changes, $spans] = $would;
                     if (! $changes) {
                         return StandardRefusals::malformed([($ask->meetings === null ? 'areaId' : 'meetings') => 'The class meets at these times and in this place already.'], 'The move asked changes neither the meetings nor the place.');
                     }
@@ -109,11 +132,11 @@ final readonly class EventChangeRequests
                     'event_id' => $locked->id,
                     'requested_by_person_id' => $by->id,
                     'type' => $ask->type,
-                    'meetings' => $ask->meetings === null ? null : array_map(static fn (MeetingInput $meeting): array => [
+                    'meetings' => $ask->meetings === null ? null : array_map(static fn (MeetingInput $meeting, int $index): array => [
                         'meetingId' => $meeting->id,
                         'startsAt' => CarbonImmutable::instance($meeting->startsAt)->utc()->format(self::MOMENT),
-                        'endsAt' => $meeting->endsAt === null ? null : CarbonImmutable::instance($meeting->endsAt)->utc()->format(self::MOMENT),
-                    ], $ask->meetings),
+                        'endsAt' => CarbonImmutable::instance(($spans[$index] ?? throw new \LogicException('Every meeting asked is given its end.'))->end)->utc()->format(self::MOMENT),
+                    ], $ask->meetings, array_keys($ask->meetings)),
                     'area_id' => $areaKey,
                     'reason' => $ask->reason,
                     'state' => EventChangeRequestState::Pending,
@@ -161,20 +184,24 @@ final readonly class EventChangeRequests
     /**
      * Approve a request: in one transaction it is marked approved and the move or the cancel is made as an
      * admin's own is, so everyone registered is told and refunds are made where owed. A move whose area is
-     * held then is refused, with nothing changed, until a double booking is allowed. A cancel carries the
-     * request's reason. The instructor is told once the transaction commits.
+     * held then is refused, with nothing changed, until a double booking is allowed. The move or the cancel
+     * carries the admin's words to everyone registered, or the request's own where the admin gives none;
+     * the request keeps the instructor's words as they were. The instructor is told once the transaction
+     * commits. A refusal of the change keeps its code and its words and names no field, since what it
+     * would name is the request's and not the approval's.
      *
      * @param  EventChangeRequest  $request  The request.
-     * @param  ?Person  $by  The admin who approves it; null for a key that names no person.
+     * @param  Person  $by  The admin who approves it.
      * @param  bool  $allowDoubleBooking  Whether a move to a time its area is held is made all the same.
+     * @param  ?string  $reason  What the move or the cancel tells everyone registered; null for the request's own.
      * @return EventChangeRequest|Refusal A refusal: `changeRequestDecided`; for a move, any refusal of
      *                                    giving the class its meetings, `areaClash` among them; for a
      *                                    cancel, `eventEnded`.
      */
-    public function approve(EventChangeRequest $request, ?Person $by, bool $allowDoubleBooking): EventChangeRequest|Refusal
+    public function approve(EventChangeRequest $request, Person $by, bool $allowDoubleBooking, ?string $reason = null): EventChangeRequest|Refusal
     {
         try {
-            return $this->database->transaction(function () use ($request, $by, $allowDoubleBooking): EventChangeRequest|Refusal {
+            return $this->database->transaction(function () use ($request, $by, $allowDoubleBooking, $reason): EventChangeRequest|Refusal {
                 $locked = $this->lock($request);
                 if ($locked->state !== EventChangeRequestState::Pending) {
                     return self::decided();
@@ -183,13 +210,13 @@ final readonly class EventChangeRequests
                 $this->decide($locked, EventChangeRequestState::Approved, $by, null);
                 $event = Event::query()->whereKey($locked->event_id)->firstOrFail();
                 if ($locked->type === EventChangeRequestType::Move) {
-                    $schedule = $this->scheduleOf($locked, $event);
+                    $schedule = $this->scheduleOf($locked, $event, $reason);
                     $made = $schedule instanceof Refusal ? $schedule : $this->book->schedule($event, $schedule, $allowDoubleBooking);
                 } else {
-                    $made = $this->book->cancel($event, $locked->reason);
+                    $made = $this->book->cancel($event, $reason ?? $locked->reason);
                 }
                 if ($made instanceof Refusal) {
-                    throw new RefusedChange($made);
+                    throw new RefusedChange(new Refusal($made->code, $made->message, $made->devMessage));
                 }
                 $this->jobs->dispatch(new SendEventChangeRequestNotice(EventChangeRequestNotices::APPROVED, $locked->public_id));
                 $this->log->info('A change to a class was approved', ['eventChangeRequestId' => $locked->public_id, 'type' => $locked->type->value]);
@@ -205,11 +232,11 @@ final readonly class EventChangeRequests
      * Decline a request, with words the instructor is told. Nothing of the class changes.
      *
      * @param  EventChangeRequest  $request  The request.
-     * @param  ?Person  $by  The admin who declines it; null for a key that names no person.
+     * @param  Person  $by  The admin who declines it.
      * @param  string  $reason  Why, as the instructor reads it.
      * @return EventChangeRequest|Refusal A refusal with code `changeRequestDecided`.
      */
-    public function decline(EventChangeRequest $request, ?Person $by, string $reason): EventChangeRequest|Refusal
+    public function decline(EventChangeRequest $request, Person $by, string $reason): EventChangeRequest|Refusal
     {
         return $this->database->transaction(function () use ($request, $by, $reason): EventChangeRequest|Refusal {
             $locked = $this->lock($request);
@@ -229,10 +256,11 @@ final readonly class EventChangeRequests
      *
      * @param  EventChangeRequest  $request  A request to move the class.
      * @param  Event  $event  The class.
+     * @param  ?string  $reason  What the move tells everyone registered; null for the request's own.
      * @return EventSchedule|Refusal A refusal with code `malformed` naming `areaId` for a class with no
      *                               place yet and no area asked.
      */
-    public function scheduleOf(EventChangeRequest $request, Event $event): EventSchedule|Refusal
+    public function scheduleOf(EventChangeRequest $request, Event $event, ?string $reason = null): EventSchedule|Refusal
     {
         $meetings = $request->meetings === null ? null : array_map(static fn (array $meeting): MeetingInput => new MeetingInput(
             $meeting['meetingId'],
@@ -241,7 +269,31 @@ final readonly class EventChangeRequests
         ), $request->meetings);
         $area = $request->area_id === null ? null : ($this->areas->byKeys([$request->area_id])[$request->area_id] ?? null);
 
-        return $this->askedSchedule($event, $meetings, $area?->id, $request->reason);
+        return $this->askedSchedule($event, $meetings, $area?->id, $reason ?? $request->reason);
+    }
+
+    /**
+     * The refusal of meetings asked past what an instructor schedules; null where they are within it. A
+     * meeting the class has, sent at its own start, is not asked to start later than now, so a class under
+     * way can still be moved from its next meeting on.
+     *
+     * @param  Event  $event  The class, locked.
+     * @param  list<MeetingInput>  $meetings  The meetings asked, in the order sent.
+     */
+    private function outOfBounds(Event $event, array $meetings): ?Refusal
+    {
+        $starts = [];
+        foreach ($this->book->meetingsOf([$event])[$event->id] ?? [] as $meeting) {
+            $starts[$meeting->public_id] = $meeting->starts_at;
+        }
+        $kept = [];
+        foreach ($meetings as $index => $meeting) {
+            if ($meeting->id !== null && isset($starts[$meeting->id]) && $starts[$meeting->id]->equalTo(CarbonImmutable::instance($meeting->startsAt))) {
+                $kept[] = $index;
+            }
+        }
+
+        return $this->scheduling->outOfBounds($event->course_id, $meetings, $kept);
     }
 
     /**
@@ -288,13 +340,13 @@ final readonly class EventChangeRequests
      *
      * @param  EventChangeRequest  $request  The request, locked.
      * @param  EventChangeRequestState  $state  How it was decided.
-     * @param  ?Person  $by  Who decided it; null for none.
+     * @param  Person  $by  Who decided it.
      * @param  ?string  $declineReason  An admin's words, for one declined; null for any other.
      */
-    private function decide(EventChangeRequest $request, EventChangeRequestState $state, ?Person $by, ?string $declineReason): void
+    private function decide(EventChangeRequest $request, EventChangeRequestState $state, Person $by, ?string $declineReason): void
     {
         $request->state = $state;
-        $request->decided_by_person_id = $by?->id;
+        $request->decided_by_person_id = $by->id;
         $request->decided_at = CarbonImmutable::instance($this->days->now());
         $request->decline_reason = $declineReason;
         $request->save();

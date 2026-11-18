@@ -260,10 +260,10 @@ final class QueuesTest extends AdminTestCase
         $this->api->answer('GET', '/api/v1/queues/instructorRequests/items', 200, self::page([
             self::item(['queueKey' => 'instructorRequests', 'record' => ['type' => 'eventChangeRequest', 'id' => $requestId], 'person' => ['id' => self::OTHER, 'name' => 'Sample Teacher']]),
         ]));
-        $this->api->answer('GET', '/api/v1/eventChangeRequests', 200, A::list([[
+        $this->api->answer('GET', '/api/v1/eventChangeRequests/'.$requestId, 200, [
             'id' => $requestId, 'event' => ['id' => $eventId, 'title' => 'Router Table'], 'requestedBy' => ['id' => self::OTHER, 'name' => 'Sample Teacher'], 'type' => 'cancel',
             'reason' => 'Too few registered.', 'state' => 'pending', 'createdAt' => self::at('-1 day'),
-        ]]));
+        ]);
         $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId]);
 
         $page = $this->get('/admin/queues/instructorRequests')->assertOk();
@@ -271,7 +271,7 @@ final class QueuesTest extends AdminTestCase
         $page->assertSeeInOrder(['Requests from instructors', 'Sample Teacher',
             'href="http://localhost/admin/events/'.$eventId.'/changeRequests/'.$requestId.'" data-testid="itemLeadsTo">The request</a>',
             'data-testid="itemRegistration">Asked to cancel Router Table, '.$starts->format('l, F j').'.</p>'], false);
-        $this->assertSame(['state' => 'pending', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/eventChangeRequests')[0]['query']);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventChangeRequests'), 'The request is read by itself, and no list is paged for it.');
     }
 
     public function test_a_plugins_fault_leads_to_its_plugin_and_the_backup_watchs_line_to_backups(): void

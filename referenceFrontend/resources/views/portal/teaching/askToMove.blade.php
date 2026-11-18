@@ -1,7 +1,9 @@
 {{--
     Ask to move (App\Http\Controllers\Portal\Teaching\ShowAskToMove, EVT-11, POR-12), a page of its own
     made for a phone (<x-modal-page>): for each meeting ($rows, the first first) its date, start time and
-    end time, filled with what stands and kept as typed after a refusal, each row keeping its meeting's id;
+    end time, filled with what stands and kept as typed after a refusal, each row keeping its meeting's id.
+    Where the course's length is known ($row['endShown'] not null) the end is shown, worked out from the
+    start, and is not a field;
     Area, a choice among $areas with the present one ($areaNow) chosen, drawn only where $areas holds any;
     Reason; and Send request. A double booking or any other refusal is drawn at the top in the server's
     words and at each field it names. $idempotencyKey is the key the form sends, so a second press asks once.
@@ -30,7 +32,14 @@
                 <input type="hidden" name="meetings[{{ $index }}][id]" value="{{ $row['id'] }}">
                 @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.'.$index.'.date', 'apiField' => 'meetings.'.$index.'.date', 'name' => 'meetings['.$index.'][date]', 'label' => 'Date', 'type' => 'date', 'required' => true, 'value' => $row['date']])
                 @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.'.$index.'.startTime', 'apiField' => 'meetings.'.$index.'.startsAt', 'name' => 'meetings['.$index.'][startTime]', 'label' => 'Start time', 'type' => 'time', 'required' => true, 'value' => $row['startTime']])
-                @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.'.$index.'.endTime', 'apiField' => 'meetings.'.$index.'.endsAt', 'name' => 'meetings['.$index.'][endTime]', 'label' => 'End time', 'type' => 'time', 'required' => true, 'value' => $row['endTime']])
+                @if ($row['endShown'] === null)
+                    @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.'.$index.'.endTime', 'apiField' => 'meetings.'.$index.'.endsAt', 'name' => 'meetings['.$index.'][endTime]', 'label' => 'End time', 'type' => 'time', 'required' => true, 'value' => $row['endTime']])
+                @else
+                    <div class="mb-3" data-testid="endShown">
+                        <span class="form-label">End time</span>
+                        <p class="form-control-plaintext mb-0">{{ $row['endShown'] }}</p>
+                    </div>
+                @endif
             </fieldset>
         @endforeach
         @if ($meetingsFault !== null)

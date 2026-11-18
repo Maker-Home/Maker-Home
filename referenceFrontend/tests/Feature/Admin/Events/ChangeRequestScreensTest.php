@@ -51,14 +51,14 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * Script the page's two reads: the class and its requests.
+     * Script the page's two reads: the class and the request.
      *
      * @param  array<string, mixed>  $request  The request.
      */
     private function scriptPage(array $request): void
     {
         $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published']));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/changeRequests', 200, A::list([$request]));
+        $this->api->answer('GET', '/api/v1/eventChangeRequests/'.self::REQUEST, 200, $request);
     }
 
     public function test_a_move_waiting_shows_its_meetings_and_area_now_and_asked_side_by_side_with_approve_and_decline(): void
@@ -118,7 +118,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
         $clash = 'Laser lab is held then by Open night, from 6:00 pm to 9:00 pm.';
-        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval', 409, self::refused('areaClash', $clash, ['meetings' => $clash]));
+        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval', 409, self::refused('areaClash', $clash));
         $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval', 200, self::request(['state' => 'approved']));
 
         $this->from(self::page())->post(self::page('/approval'), ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::page());
@@ -144,7 +144,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
     public function test_decline_asks_the_reason_and_sends_it(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/changeRequests', 200, A::list([self::request()]));
+        $this->api->answer('GET', '/api/v1/eventChangeRequests/'.self::REQUEST, 200, self::request());
         $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/decline', 200, self::request(['state' => 'declined', 'declineReason' => 'The lab is booked all week.']));
 
         $form = $this->get(self::page('/decline'));

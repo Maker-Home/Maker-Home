@@ -40,15 +40,16 @@ final class ChangeRequestsTest extends PortalTestCase
      * whether the areas can be read for them.
      *
      * @param  bool  $schedules  Whether they may schedule a class.
+     * @param  ?int  $lengthSeconds  How long a meeting of the class's course is, where it states one.
      */
-    private function signInTeaching(bool $schedules = true): void
+    private function signInTeaching(bool $schedules = true, ?int $lengthSeconds = null): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'schedulesClasses' => $schedules] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
         $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/classScheduling', 200, [
-            'courses' => [['id' => A::id('course'), 'name' => 'Sample course', 'lengthSeconds' => null]],
+            'courses' => [['id' => A::id('course'), 'name' => 'Sample course', 'lengthSeconds' => $lengthSeconds]],
             'areas' => [['id' => A::id('area'), 'name' => 'Area one'], ['id' => A::id('lab'), 'name' => 'Laser lab']],
         ]);
     }
@@ -210,6 +211,48 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->assertSame(str_repeat('d', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->get(self::card())->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Request sent')->assertSeeText('You asked to move this class.');
         $this->get(self::card())->assertOk()->assertDontSeeText('Request sent');
+    }
+
+    public function test_where_the_course_states_its_length_ask_to_move_shows_each_end_and_sends_none(): void
+    {
+        $this->signInTeaching(lengthSeconds: 7200);
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+
+        $page = $this->get(self::card('/changeRequests/move'))->assertOk();
+
+        $page->assertDontSee('name="meetings[0][endTime]"', false)->assertSee('data-testid="endShown"', false)->assertSeeTextInOrder(['Meeting 1', 'End time', '8:00 pm', 'Meeting 2', 'End time', '8:00 pm']);
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('move'));
+        $sent = $this->moveSent();
+        $sent['meetings'][1]['startTime'] = '17:00';
+        foreach ($sent['meetings'] as $index => $row) {
+            unset($sent['meetings'][$index]['endTime']);
+        }
+
+        $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $sent)->assertRedirect(self::card());
+
+        $this->assertSame(['type' => 'move', 'reason' => 'The saw is out for repair.', 'meetings' => [
+            ['startsAt' => $this->now->addDay()->setTime(18, 0)->format(C::MOMENT), 'id' => A::id(self::CLASS_WORD.'m0')],
+            ['startsAt' => $this->now->addDays(8)->setTime(17, 0)->format(C::MOMENT), 'id' => A::id(self::CLASS_WORD.'m1')],
+        ]], $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests')[0]['body']);
+    }
+
+    public function test_where_the_length_cannot_be_known_end_time_is_a_field_and_the_servers_words_are_shown_at_it(): void
+    {
+        $this->signInTeaching(false);
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $words = 'A meeting of Sample course is 2 hours long.';
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['meetings.1.endsAt' => $words]));
+        $sent = $this->moveSent();
+        $sent['meetings'][1]['endTime'] = '21:00';
+
+        $this->from(self::card('/changeRequests/move'))->post(self::card('/changeRequests'), $sent)->assertRedirect(self::card('/changeRequests/move'));
+
+        $this->assertSame($this->now->addDays(8)->setTime(21, 0)->format(C::MOMENT), $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests')[0]['body']['meetings'][1]['endsAt'] ?? null);
+        $this->api->answer('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $page = $this->get(self::card('/changeRequests/move'))->assertOk();
+        $page->assertDontSee('data-testid="endShown"', false)->assertSeeTextInOrder(['Meeting 2', 'End time', $words]);
+        $page->assertSeeInOrder(['name="meetings[1][endTime]"', 'value="21:00"'], false);
     }
 
     public function test_send_request_sends_the_area_alone_where_only_the_area_changed(): void

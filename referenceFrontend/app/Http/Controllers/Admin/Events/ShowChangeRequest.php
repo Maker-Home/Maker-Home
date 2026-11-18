@@ -11,7 +11,6 @@ use App\ApiClient\EventChangeRequest;
 use App\ApiClient\EventChangeRequestMeeting;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Events\ChangeRequestReader;
 use App\Support\Admin\Events\EventWords;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\MeetingChoice;
@@ -22,8 +21,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/events/{eventId}/changeRequests/{eventChangeRequestId}`: an instructor's request to move or
- * cancel a class (docs/design.md EVT-11, QUE-3), read among the class's requests
- * ({@see ChangeRequestReader}) beside the class as `readManagedEvent` answers it. The class by its title,
+ * cancel a class (docs/design.md EVT-11, QUE-3), read by itself (`readEventChangeRequest`) beside the
+ * class as `readManagedEvent` answers it. The class by its title,
  * linked to its page; who asked; what is asked, a move as its meetings and its area as they stand and as
  * asked, side by side, a cancel in words; the reason; and the day. While it waits, Approve
  * ({@see ApproveChangeRequest}), with Approve anyway after a double booking, and Decline, which opens its
@@ -37,14 +36,12 @@ final readonly class ShowChangeRequest
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  ChangeRequestReader  $requests  The request.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  The key Approve carries.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private ChangeRequestReader $requests,
         private AdminAnswers $answers,
         private IdempotencyKeys $keys,
         private Factory $views,
@@ -57,7 +54,7 @@ final readonly class ShowChangeRequest
      * @param  string  $eventId  The class, from the path.
      * @param  string  $eventChangeRequestId  The request, from the path.
      *
-     * @throws NotFoundHttpException For a request the class does not have.
+     * @throws NotFoundHttpException For a request of another class.
      */
     public function __invoke(Request $request, string $eventId, string $eventChangeRequestId): Response
     {
@@ -65,11 +62,11 @@ final readonly class ShowChangeRequest
         if ($managed instanceof Refusal) {
             return $this->answers->refusedPage($managed, 'readManagedEvent', self::TITLE);
         }
-        $asked = $this->requests->find($eventId, $eventChangeRequestId);
+        $asked = $this->api->readEventChangeRequest($eventChangeRequestId);
         if ($asked instanceof Refusal) {
-            return $this->answers->refusedPage($asked, 'listEventChangeRequests', self::TITLE);
+            return $this->answers->refusedPage($asked, 'readEventChangeRequest', self::TITLE);
         }
-        if ($asked === null) {
+        if ($asked->event->id !== $eventId) {
             throw new NotFoundHttpException('The class has no such request.');
         }
 

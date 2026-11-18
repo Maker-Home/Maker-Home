@@ -3,7 +3,8 @@
 /*
  * The operations of the class change requests tag (docs/design.md EVT-11, QUE-3): an instructor asking for
  * a class they teach to be moved or canceled, the requests of one class and every one for an admin who runs
- * events, withdrawing one's own, and an admin's approval or decline. Loaded under /api/v1 in the api group.
+ * events, one request by itself, withdrawing one's own, and an admin's approval or decline. Loaded under
+ * /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -17,6 +18,7 @@ use App\Http\Controllers\Api\EventChangeRequests\ApproveEventChangeRequest;
 use App\Http\Controllers\Api\EventChangeRequests\DeclineEventChangeRequest;
 use App\Http\Controllers\Api\EventChangeRequests\ListChangeRequests;
 use App\Http\Controllers\Api\EventChangeRequests\ListEventChangeRequests;
+use App\Http\Controllers\Api\EventChangeRequests\ReadEventChangeRequest;
 use App\Http\Controllers\Api\EventChangeRequests\RequestEventChange;
 use App\Http\Controllers\Api\EventChangeRequests\WithdrawEventChangeRequest;
 use App\Http\Middleware\AnswerStatus;
@@ -60,9 +62,17 @@ Route::delete('/eventChangeRequests/{eventChangeRequestId}', [WithdrawEventChang
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ChangeRequestDecided),
 ]);
-// The move or the cancel is made as an admin's own is, and asks what that asks.
+// The request by itself: to an admin who reads every request, and to the instructor who asked it.
+Route::get('/eventChangeRequests/{eventChangeRequestId}', [ReadEventChangeRequest::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsChangeRequestView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// Decided by a person, who also holds what the move or the cancel itself asks; the change is made as an
+// admin's own is.
 Route::post('/eventChangeRequests/{eventChangeRequestId}/approval', [ApproveEventChangeRequest::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsEventManage),
+    CheckPermission::using(Permission::EventsChangeRequestDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -70,7 +80,7 @@ Route::post('/eventChangeRequests/{eventChangeRequestId}/approval', [ApproveEven
     KeepIdempotency::class,
 ]);
 Route::post('/eventChangeRequests/{eventChangeRequestId}/decline', [DeclineEventChangeRequest::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsEventManage),
+    CheckPermission::using(Permission::EventsChangeRequestDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

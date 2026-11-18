@@ -28,7 +28,9 @@ use Illuminate\Http\Request;
  * which in its field `type`. A move sends every meeting as typed, each date and time read in the
  * organization's time zone and each keeping its meeting's id, where any of them differs from what stands,
  * and the area chosen where it differs from the present one; where neither differs it sends the meetings
- * as they stand, which the server refuses in its own words. A cancel sends the reason alone. Once sent
+ * as they stand, which the server refuses in its own words. A meeting whose form shows its end and asks
+ * none, where the course states its length, is sent without one, and the server works it out. A cancel
+ * sends the reason alone. Once sent
  * the person lands on the class's card, which says "Request sent" once. A refusal goes back to the form in
  * the server's words, at its field, what was typed kept; a second factor not live leads to giving it
  * again and then sends the form. The form carries the key its page drew, so a second press asks once
@@ -122,7 +124,7 @@ final readonly class RequestChange
                 continue;
             }
             $id = self::cell($row, 'id');
-            $meetings[] = new RequestEventChangeRequestMeetings($read[0], $read[1], $id === '' ? Omitted::Field : $id);
+            $meetings[] = new RequestEventChangeRequestMeetings($read[0], $read[1] ?? Omitted::Field, $id === '' ? Omitted::Field : $id);
             $changed = $changed || self::moved($standing[$id] ?? null, $read[0], $read[1]);
         }
         $reason = FormInput::text($request, 'reason');
@@ -145,36 +147,41 @@ final readonly class RequestChange
     }
 
     /**
-     * One meeting as typed: its start and its end, read in the organization's time zone.
+     * One meeting as typed: its start and its end, read in the organization's time zone; no end where the
+     * form asks none, as where it shows the end its course's length gives.
      *
      * @param  array<array-key, mixed>  $row  The row's fields.
      * @param  string  $field  The meeting's field, as the operation names it (`meetings.0`).
      * @param  array<string, string>  $faults  The fields at fault so far, added to.
-     * @return ?array{0: \DateTimeImmutable, 1: \DateTimeImmutable} Null where the row is at fault.
+     * @return ?array{0: \DateTimeImmutable, 1: ?\DateTimeImmutable} Null where the row is at fault.
      */
     private function meeting(array $row, string $field, array &$faults): ?array
     {
         $date = self::cell($row, 'date');
         $start = self::cell($row, 'startTime');
+        $asksEnd = array_key_exists('endTime', $row);
         $end = self::cell($row, 'endTime');
         if ($date === '' || $start === '') {
             $faults[$field.'.startsAt'] = 'Give the date and the start time.';
         }
-        if ($end === '') {
+        if ($asksEnd && $end === '') {
             $faults[$field.'.endsAt'] = 'Give the end time.';
         }
-        if ($date === '' || $start === '' || $end === '') {
+        if ($date === '' || $start === '' || ($asksEnd && $end === '')) {
             return null;
         }
         $starts = $this->time->fromField($date.'T'.$start, $field.'.startsAt');
-        $ends = $this->time->fromField($date.'T'.$end, $field.'.endsAt');
+        $ends = $asksEnd ? $this->time->fromField($date.'T'.$end, $field.'.endsAt') : null;
         foreach ([$starts, $ends] as $read) {
             if ($read instanceof ShownRefusal) {
                 $faults = [...$faults, ...$read->fields];
             }
         }
+        if (! $starts instanceof \DateTimeImmutable || $ends instanceof ShownRefusal) {
+            return null;
+        }
 
-        return $starts instanceof \DateTimeImmutable && $ends instanceof \DateTimeImmutable ? [$starts, $ends] : null;
+        return [$starts, $ends];
     }
 
     /**
@@ -182,11 +189,11 @@ final readonly class RequestChange
      *
      * @param  ?CalendarMeeting  $standing  The meeting as it stands; null for one the class does not have.
      * @param  \DateTimeImmutable  $starts  The start typed.
-     * @param  \DateTimeImmutable  $ends  The end typed.
+     * @param  ?\DateTimeImmutable  $ends  The end typed; null where the form asks none.
      */
-    private static function moved(?CalendarMeeting $standing, \DateTimeImmutable $starts, \DateTimeImmutable $ends): bool
+    private static function moved(?CalendarMeeting $standing, \DateTimeImmutable $starts, ?\DateTimeImmutable $ends): bool
     {
-        return $standing === null || $standing->startsAt->getTimestamp() !== $starts->getTimestamp() || $standing->endsAt->getTimestamp() !== $ends->getTimestamp();
+        return $standing === null || $standing->startsAt->getTimestamp() !== $starts->getTimestamp() || ($ends !== null && $standing->endsAt->getTimestamp() !== $ends->getTimestamp());
     }
 
     /**

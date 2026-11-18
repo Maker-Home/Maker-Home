@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Enums\Catalogue;
 
+use App\Contracts\RateLimits\MadeLimit;
+
 /**
  * The rate limit classes (docs/design.md SEC-7, API-10): the catalogue `x-catalogues.rateLimitClasses`.
  *
@@ -67,7 +69,8 @@ enum RateLimitClass: string
 
     /**
      * An instructor scheduling a class of a course they teach (EVT-11): counted for the person, a number
-     * of calls a day, since each publishes a class at once that opens doors and tools to whoever registers.
+     * of classes made a day, since each publishes a class at once that opens doors and tools to whoever
+     * registers. A call that makes no class is not counted ({@see countsWhatIsMade()}).
      */
     case ClassScheduling = 'classScheduling';
 
@@ -92,6 +95,17 @@ enum RateLimitClass: string
             self::AccessCheck => [CountedBy::Key, CountedBy::Target],
             self::ClassScheduling => [CountedBy::Person],
         };
+    }
+
+    /**
+     * Whether the class counts what its operation makes rather than every call: the rate limit step asks
+     * the limit and counts nothing, and the operation counts once it has made what it makes
+     * ({@see MadeLimit}), so a call refused for any reason, a double booking
+     * warned of among them, costs nothing.
+     */
+    public function countsWhatIsMade(): bool
+    {
+        return $this === self::ClassScheduling;
     }
 
     /**

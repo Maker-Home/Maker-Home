@@ -18,7 +18,7 @@ use Illuminate\Validation\Validator;
  */
 #[Describes('Its meetings, one to twelve, none overlapping another, the first starting later than now; each holds the area, and one at a time the area is held is refused with areaClash, unless allowDoubleBooking is true.', field: 'meetings', checkedBeyondRules: true)]
 #[Describes('The meeting\'s start, at most a year ahead; one later is refused with malformed.', field: 'meetings.*.startsAt')]
-#[Describes('Its end, after its start and at most twelve hours after it, sent only where the course states no length: left out, it is the start and the course\'s length, and sent where the course states one, or left out where it states none, it is refused with malformed.', field: 'meetings.*.endsAt')]
+#[Describes('Its end, after its start and at most twelve hours after it. Left out, it is the start and the course\'s length; where the course states a length, one sent is taken only where it is the start and that length, and any other is refused with malformed, as one left out where the course states none is.', field: 'meetings.*.endsAt')]
 #[Describes('The area it is held in, not retired.', field: 'areaId')]
 #[Describes(EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
 #[Example(['meetings' => [['startsAt' => '2030-05-04T18:00:00Z']], 'areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N'])]

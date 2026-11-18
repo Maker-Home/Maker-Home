@@ -11315,6 +11315,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Read one request to move or cancel a class, as the lists answer it.
+     *
+     * `GET /api/v1/eventChangeRequests/{eventChangeRequestId}`, permission events.changeRequest.view.
+     *
+     * @param  string  $eventChangeRequestId  The event change request's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readEventChangeRequest(string $eventChangeRequestId): EventChangeRequest|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/eventChangeRequests/{eventChangeRequestId}', ['{eventChangeRequestId}' => rawurlencode((string) $eventChangeRequestId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventChangeRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Withdraw a request to move or cancel a class.
      *
      * `DELETE /api/v1/eventChangeRequests/{eventChangeRequestId}`, permission events.changeRequest.make.
@@ -11336,7 +11355,7 @@ final readonly class ApiClient
     /**
      * Approve a request to move or cancel a class.
      *
-     * `POST /api/v1/eventChangeRequests/{eventChangeRequestId}/approval`, permission events.event.manage.
+     * `POST /api/v1/eventChangeRequests/{eventChangeRequestId}/approval`, permission events.changeRequest.decide.
      *
      * @param  string  $eventChangeRequestId  The event change request's id.
      * @param  ApproveEventChangeRequestRequest  $body  What the operation takes.
@@ -11361,7 +11380,7 @@ final readonly class ApiClient
     /**
      * Decline a request to move or cancel a class, with words the instructor is told.
      *
-     * `POST /api/v1/eventChangeRequests/{eventChangeRequestId}/decline`, permission events.event.manage.
+     * `POST /api/v1/eventChangeRequests/{eventChangeRequestId}/decline`, permission events.changeRequest.decide.
      *
      * @param  string  $eventChangeRequestId  The event change request's id.
      * @param  DeclineEventChangeRequestRequest  $body  What the operation takes.

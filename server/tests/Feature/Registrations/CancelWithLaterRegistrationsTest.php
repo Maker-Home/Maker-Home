@@ -152,11 +152,15 @@ final class CancelWithLaterRegistrationsTest extends OnItsWayTestCase
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         [, $asGuardian] = $this->signedIn(person: $guardian);
         $childSeat = $this->registrations->registered($this->classOf($earlierCourse, 4), $child, [], $guardian)->registrations[0];
-        $childLater = $this->classOf($this->course(requires: $safety), 11);
+        $childCourse = $this->course(requires: $safety);
+        $childLater = $this->classOf($childCourse, 11);
         $this->registrations->registered($childLater, $child, [], $guardian);
 
         $this->cancel($childSeat, $asGuardian)->assertStatus(409)->assertJsonPath('error.code', 'registrationsRestOnThis');
-        $this->cancel($childSeat, $asGuardian, ['cancelLater' => true])->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
+        $this->cancel($childSeat, $asGuardian, ['cancelLater' => true])->assertStatus(200)->assertJsonPath('registration.state', 'canceled')
+            ->assertJsonCount(2, 'canceled')->assertJsonPath('canceled.0.registrationId', $childSeat->public_id)
+            ->assertJsonPath('canceled.1.registrationId', $this->registrationOf($childLater, $child)->public_id)->assertJsonPath('canceled.1.eventTitle', $childCourse->name)
+            ->assertJsonMissingPath('canceled.1.givenBack');
         $this->assertNotNull($this->registrationOf($childLater, $child)->canceled_at);
     }
 

@@ -165,16 +165,20 @@ final readonly class RegistrationAnswers
     public function canceled(RegistrationCanceled $canceled, bool $byLink = false): RegistrationCancellation
     {
         $refund = $canceled->refund;
+        $every = [$canceled, ...$canceled->withIt];
+        $answers = $this->registrations(array_map(static fn (RegistrationCanceled $each): Registration => $each->registration, $every), $byLink);
 
         return new RegistrationCancellation(
-            $this->registrations([$canceled->registration], $byLink)[0],
+            $answers[0],
             $refund === null ? null : Money::of(new MoneyValue($refund->amount, $refund->currency)),
             $refund?->publicId(),
-            array_map(static fn (RegistrationCanceled $each): CanceledRegistration => new CanceledRegistration(
+            array_map(static fn (RegistrationCanceled $each, RegistrationAnswer $answer): CanceledRegistration => new CanceledRegistration(
                 $each->registration->publicId(),
+                $answer->eventTitle,
                 $each->refund === null ? null : Money::of(new MoneyValue($each->refund->amount, $each->refund->currency)),
                 $each->refund?->publicId(),
-            ), [$canceled, ...$canceled->withIt]),
+                $answer->belongsTo(),
+            ), $every, $answers),
         );
     }
 

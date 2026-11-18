@@ -6,14 +6,20 @@ namespace Tests\Feature\EventChangeRequests;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Models\EventChangeRequests\EventChangeRequest;
+use App\Models\Events\Event;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\EventChangeRequests\ConcurrentChangeRequestApproval;
 
 /**
- * A request to move a class decided twice at once (docs/design.md EVT-11): each approval in a process of
- * its own, released together from a gate. One approves it and makes the move; the other is refused as
- * decided already, and the class is moved once.
+ * A request to move a class acted on twice at once (docs/design.md EVT-11): each act in a process of its
+ * own, released together from a gate. Two approvals: one approves it and makes the move, the other is
+ * refused as decided already, and the class is moved once. An approval against a withdrawal or a decline:
+ * one of the two is done and the other refused as decided already, and the class is moved only where the
+ * approval was done. An approval against an admin's cancel of the class: the class is canceled either
+ * way, and the request is approved and the class moved first, or withdrawn by the cancel and the approval
+ * refused.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -38,6 +44,48 @@ final class EventChangeRequestRacesTest extends EventChangeRequestsTestCase
         $this->assertSame(['approved', 'changeRequestDecided'], $answers);
         $this->assertTrue($this->meetings($event)[0]->starts_at->equalTo($meeting->starts_at->addDays(3)));
         $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::EventChanged->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->count(), 'The class is moved once.');
+    }
+
+    public function test_an_approval_against_a_withdrawal_or_a_decline_at_once_does_one_of_the_two(): void
+    {
+        foreach (['withdraw' => 'withdrawn', 'decline' => 'declined'] as $act => $done) {
+            [$event, $teacher] = $this->taughtClass(10);
+            $meeting = $this->meetings($event)[0];
+            $id = (string) $this->ask($event, $this->moveBody($event, 3), $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
+            [$admin] = $this->signedIn([Permission::EventsEventManage]);
+            [$other] = $this->signedIn([Permission::EventsEventManage]);
+            $gate = 'test.gate:changeRequest-'.bin2hex(random_bytes(4));
+
+            [$approval, $against] = $this->runTogether($gate, [
+                ConcurrentChangeRequestApproval::command($id, $admin->public_id, $gate),
+                ConcurrentChangeRequestApproval::command($id, ($act === 'withdraw' ? $teacher : $other)->public_id, $gate, $act),
+            ]);
+
+            $this->assertContains([$approval, $against], [['approved', 'changeRequestDecided'], ['changeRequestDecided', $done]], $act);
+            $moved = $this->meetings($event)[0]->starts_at->equalTo($meeting->starts_at->addDays(3));
+            $this->assertSame($approval === 'approved', $moved, 'The class is moved only where the approval was done: '.$act);
+            $this->assertSame($approval === 'approved' ? 'approved' : $done, $this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->state->value);
+        }
+    }
+
+    public function test_an_approval_while_an_admin_cancels_the_class_leaves_it_canceled_and_the_request_decided_once(): void
+    {
+        [$event, $teacher] = $this->taughtClass(10);
+        $id = (string) $this->ask($event, $this->moveBody($event, 3), $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
+        [$admin] = $this->signedIn([Permission::EventsEventManage]);
+        [$other] = $this->signedIn([Permission::EventsEventManage]);
+        $gate = 'test.gate:changeRequest-'.bin2hex(random_bytes(4));
+
+        [$approval, $cancel] = $this->runTogether($gate, [
+            ConcurrentChangeRequestApproval::command($id, $admin->public_id, $gate),
+            ConcurrentChangeRequestApproval::command($id, $other->public_id, $gate, 'cancel', $event->public_id),
+        ]);
+
+        $this->assertSame('canceled', $cancel);
+        $this->assertContains($approval, ['approved', 'changeRequestDecided']);
+        $this->assertNotNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
+        $this->assertSame($approval === 'approved' ? 'approved' : 'withdrawn', $this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->state->value);
+        $this->assertSame($approval === 'approved' ? 1 : 0, DB::table('hook_outbox')->where('name', HookName::EventChanged->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->count());
     }
 
     /**

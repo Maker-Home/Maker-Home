@@ -223,8 +223,10 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $start = $this->at(5);
         $before = $this->stored(Event::class)->count();
 
+        $length = (int) $course->lengthSeconds;
+        $this->assertSame(10800, $length, 'The fixture\'s course is three hours long.');
         $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+60 days'))]], 'areaId' => $area], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['meetings.0.endsAt' => 'This course sets how long a meeting is, so leave the end out.']);
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['meetings.0.endsAt' => "A meeting of {$course->name} is 3 hours long."]);
         $this->schedule($open, ['meetings' => [['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+12 hours +1 minute'))]], 'areaId' => $area], $asOpen)
             ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.endsAt' => 'A meeting of a class you schedule is at most twelve hours long.']);
         $this->schedule($course, ['meetings' => array_map(fn (int $day): array => ['startsAt' => self::iso($this->at($day))], range(2, 14)), 'areaId' => $area], $as)
@@ -235,6 +237,10 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
 
         $this->schedule($open, ['meetings' => [['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+12 hours'))]], 'areaId' => $area, 'allowDoubleBooking' => true], $asOpen)->assertStatus(201);
         $this->schedule($course, ['meetings' => array_map(fn (int $day): array => ['startsAt' => self::iso($this->at($day))], range(2, 13)), 'areaId' => $area, 'allowDoubleBooking' => true], $as)->assertStatus(201);
+        $this->schedule($course, ['meetings' => [['startsAt' => self::iso(CarbonImmutable::now()->addDays(365))]], 'areaId' => $area, 'allowDoubleBooking' => true], $as)->assertStatus(201);
+        $exact = $this->at(20);
+        $made = $this->schedule($course, ['meetings' => [['startsAt' => self::iso($exact), 'endsAt' => self::iso($exact->modify('+'.$length.' seconds'))]], 'areaId' => $area, 'allowDoubleBooking' => true], $as)->assertStatus(201);
+        $this->assertSame(self::iso($exact->modify('+'.$length.' seconds')), self::iso(new \DateTimeImmutable((string) $made->json('meetings.0.endsAt'))), 'An end that is the start and the course\'s length is taken.');
     }
 
     public function test_a_person_schedules_a_set_number_of_classes_a_day_and_is_then_told_how_long_to_wait(): void
@@ -251,6 +257,24 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $this->assertGreaterThan(3600, (int) $refused->headers->get('Retry-After'), 'The wait is what is left of the day.');
         [, $other] = $this->instructorOf($course);
         $this->schedule($course, $body(8), $other)->assertStatus(201);
+    }
+
+    public function test_only_a_class_made_counts_against_the_day_and_a_refused_call_or_a_double_booking_warned_of_costs_nothing(): void
+    {
+        $this->settings->set(RateLimitSettings::perSource(RateLimitClass::ClassScheduling), 2);
+        $course = $this->course();
+        [, $as] = $this->instructorOf($course);
+        $area = $this->ground->area()->id;
+        $start = $this->at(5);
+        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start)]], 'areaId' => $area], $as)->assertStatus(201);
+
+        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(-1))]], 'areaId' => $area], $as)->assertStatus(400);
+        $this->schedule($course, ['meetings' => [], 'areaId' => $area], $as)->assertStatus(400);
+        $clashing = ['meetings' => [['startsAt' => self::iso($start->modify('+1 hour'))]], 'areaId' => $area];
+        $this->schedule($course, $clashing, $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
+        $this->schedule($course, [...$clashing, 'allowDoubleBooking' => true], $as)->assertStatus(201);
+
+        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(9))]], 'areaId' => $area], $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
     }
 
     public function test_a_class_sent_twice_is_made_once(): void

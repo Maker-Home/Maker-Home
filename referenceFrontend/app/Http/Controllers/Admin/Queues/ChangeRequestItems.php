@@ -8,8 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\EventChangeRequest;
-use App\ApiClient\EventChangeRequestList;
-use App\ApiClient\EventChangeRequestState;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueItem;
 use App\ApiClient\QueueRecordType;
@@ -22,15 +20,12 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * What an item of the queue "Requests from instructors" says (docs/design.md QUE-3, EVT-11): what the
  * instructor named at its head asked, move or cancel, and the class with its first day, "Asked to move
  * Router Table, Saturday, March 14."; and where it opens: the request's page, for an admin who may read
- * the requests. The item names only the request, so the requests waiting are read once
- * (`listChangeRequests`), as large a page as a list gives, and each class once (`readEvent`) for its first
- * day. Where a request cannot be read, the item says nothing more than the person.
+ * the requests. The item names only the request, so each request is read by itself
+ * (`readEventChangeRequest`), and each class once (`readEvent`) for its first day. Where a request cannot
+ * be read, the item says nothing more than the person.
  */
 final readonly class ChangeRequestItems
 {
-    /** How many requests waiting are read: one page, as large as a list gives. */
-    private const int MOST = 200;
-
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  Whether the admin may open the request's page.
@@ -54,16 +49,11 @@ final readonly class ChangeRequestItems
         if ($about === []) {
             return [];
         }
-        $waiting = $this->api->listChangeRequests(EventChangeRequestState::Pending, null, self::MOST);
-        $requests = [];
-        foreach ($waiting instanceof EventChangeRequestList ? $waiting->items : [] as $request) {
-            $requests[$request->id] = $request;
-        }
         $events = [];
         $shown = [];
         foreach ($about as $item) {
-            $request = $requests[$item->record->id] ?? null;
-            if ($request === null) {
+            $request = $this->api->readEventChangeRequest($item->record->id);
+            if (! $request instanceof EventChangeRequest) {
                 $shown[$item->id] = ['line' => null, 'link' => null];
 
                 continue;

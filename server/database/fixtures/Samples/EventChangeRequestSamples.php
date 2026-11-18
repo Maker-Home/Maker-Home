@@ -14,6 +14,7 @@ use App\Services\EventChangeRequests\EventChangeRequests;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventLists;
+use App\Services\Events\EventRules;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\EventChangeRequests\EventChangeRequestAsk;
@@ -46,6 +47,7 @@ final readonly class EventChangeRequestSamples implements SampleChapter
      * @param  EventLists  $lists  The calendar, for the classes.
      * @param  EventInstructors  $instructors  Which classes the person teaches now.
      * @param  EventBook  $book  Each class's meetings.
+     * @param  EventRules  $rules  Whether a class's course states how long a meeting is.
      */
     public function __construct(
         private EventChangeRequests $requests,
@@ -53,6 +55,7 @@ final readonly class EventChangeRequestSamples implements SampleChapter
         private EventLists $lists,
         private EventInstructors $instructors,
         private EventBook $book,
+        private EventRules $rules,
     ) {}
 
     /**
@@ -121,7 +124,9 @@ final readonly class EventChangeRequestSamples implements SampleChapter
         // One not started yet is asked of first; where a load finds only one under way, that one is moved.
         usort($classes, static fn (Event $one, Event $other): int => [$meetings[$one->id][0]->starts_at->toDateTimeImmutable() <= $context->now, $one->id] <=> [$meetings[$other->id][0]->starts_at->toDateTimeImmutable() <= $context->now, $other->id]);
         foreach (array_slice($classes, 0, 1) as $event) {
-            $moved = array_map(static fn (EventMeeting $meeting): MeetingInput => new MeetingInput($meeting->public_id, $meeting->starts_at->addDays(7)->toDateTimeImmutable(), $meeting->ends_at->addDays(7)->toDateTimeImmutable()), $meetings[$event->id]);
+            // Where the course states how long a meeting is, the end is left out, as an instructor's is.
+            $ends = $this->rules->one($event)->lengthSeconds === null;
+            $moved = array_map(static fn (EventMeeting $meeting): MeetingInput => new MeetingInput($meeting->public_id, $meeting->starts_at->addDays(7)->toDateTimeImmutable(), $ends ? $meeting->ends_at->addDays(7)->toDateTimeImmutable() : null), $meetings[$event->id]);
             $asked = $this->requests->request($event, $person, new EventChangeRequestAsk(EventChangeRequestType::Move, self::REASON, $moved));
 
             return $asked instanceof EventChangeRequest ? 1 : 0;
