@@ -10,7 +10,6 @@ use App\Models\Events\Event;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventNoShow;
 use App\Models\Registrations\Registration;
-use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
 use App\Support\EventGround\RosterCount;
 use App\Support\Registrations\RegistrationAttendance;
@@ -19,7 +18,7 @@ use App\Support\Registrations\RegistrationAttendance;
  * Attendance as it is worked out, never stored (docs/design.md EVT-9, EVT-10, P6): for each registration,
  * attended once it is checked in at any meeting; a no-show once its event's attendance is submitted, where
  * it is checked in at none and was not canceled before the cancellation deadline, the end of the full
- * refund; nothing otherwise. A row that waits for the waiver is no check-in, and a no-show mark changes
+ * refund that held for it (EVT-8); nothing otherwise. A row that waits for the waiver is no check-in, and a no-show mark changes
  * nothing of it. For the events part, how many are registered and, at each meeting, how many are checked
  * in and marked no-shows, and the guests among those registered and checked in ({@see RosterCounts}).
  * Each read takes a fixed number of statements.
@@ -28,12 +27,12 @@ final readonly class AttendanceReader implements RosterCounts
 {
     /**
      * @param  EventBook  $events  Each event's meetings.
-     * @param  EventTermsReader  $terms  Each event's cancellation deadline.
+     * @param  RegistrationTermsReader  $terms  Each registration's cancellation deadline.
      * @param  CheckInGuestsPresentColumn  $guestsPresent  Whether a check-in keeps how many guests came yet.
      */
     public function __construct(
         private EventBook $events,
-        private EventTermsReader $terms,
+        private RegistrationTermsReader $terms,
         private CheckInGuestsPresentColumn $guestsPresent,
     ) {}
 
@@ -49,13 +48,11 @@ final readonly class AttendanceReader implements RosterCounts
             return [];
         }
         $keys = array_map(static fn (Registration $registration): int => $registration->id, $registrations);
-        /** @var list<Event> $events */
-        $events = array_values(Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->all());
-        $meetings = $this->events->meetingsOf($events);
-        $deadlines = [];
+        /** @var array<int, Event> $events */
+        $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id')->all();
+        $terms = $this->terms->of($registrations, $events, $this->events->meetingsOf(array_values($events)));
         $submitted = [];
         foreach ($events as $event) {
-            $deadlines[$event->id] = $this->terms->termsOf($event, $meetings[$event->id] ?? [])->fullRefundUntil;
             $submitted[$event->id] = $event->attendance_submitted_at !== null;
         }
         $latest = [];
@@ -74,7 +71,7 @@ final readonly class AttendanceReader implements RosterCounts
         foreach ($registrations as $registration) {
             $checkedInAt = $latest[$registration->id] ?? null;
             $isSubmitted = $submitted[$registration->event_id] ?? false;
-            $deadline = $deadlines[$registration->event_id] ?? null;
+            $deadline = $terms[$registration->id]->fullRefundUntil;
             $excused = $registration->canceled_at !== null && ($deadline === null || $registration->canceled_at <= $deadline);
             $answers[$registration->id] = new RegistrationAttendance(
                 match (true) {

@@ -60,6 +60,21 @@ final class RegistrationsTest extends PortalTestCase
         $this->assertSame('true', $calls[count($calls) - 1]['query']['coming']);
     }
 
+    public function test_the_cancel_box_says_what_is_given_back_by_the_registrations_own_full_refund_not_the_events(): void
+    {
+        $this->signInAsMember();
+        $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+5 hours');
+        $yours = ['registrationId' => A::id('coming'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false,
+            'fullRefundUntil' => $starts->format('Y-m-d\TH:i:s\Z'), 'mayCancel' => true, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []];
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['yours' => $yours, 'priceFor' => 'member',
+            'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]])]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'confirmed')]));
+
+        $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        $this->assertStringContainsString('Your seat is released, and everything you paid is refunded to your card.', $html);
+    }
+
     public function test_a_registration_that_brings_people_says_how_many_coming_up_and_in_the_past(): void
     {
         $this->signInAsMember();
@@ -242,7 +257,7 @@ final class RegistrationsTest extends PortalTestCase
     private function scriptComing(bool $third = false, bool $mayCancel = true, array $restsOn = [], array $heldUp = []): void
     {
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
-        $yours = static fn (string $word, string $state, bool $may = true, array $rests = [], array $held = []): array => ['yours' => ['registrationId' => A::id($word), 'registrationState' => $state, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => $may, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => $rests, 'heldUp' => $held], 'priceFor' => 'member',
+        $yours = static fn (string $word, string $state, bool $may = true, array $rests = [], array $held = []): array => ['yours' => ['registrationId' => A::id($word), 'registrationState' => $state, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => $may, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => $rests, 'heldUp' => $held], 'priceFor' => 'member',
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
             C::event('comingEvent', 'Coming class', $starts, $yours('coming', 'confirmed', $mayCancel, $restsOn, $heldUp)),
@@ -265,7 +280,7 @@ final class RegistrationsTest extends PortalTestCase
             'id' => A::id($word), 'eventId' => A::id($word.'Event'), 'eventTitle' => $title,
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null, 'mayCancel' => $state !== 'canceled', 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => $state !== 'canceled', 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ];
     }
 

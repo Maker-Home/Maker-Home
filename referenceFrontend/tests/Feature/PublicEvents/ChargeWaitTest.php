@@ -160,7 +160,7 @@ final class ChargeWaitTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, [
             'priceFor' => 'member',
             'prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => null],
-            'yours' => ['registrationId' => $state === null ? null : A::id('registration'), 'registrationState' => $state, 'mayRegister' => $state === null, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => $state !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []],
+            'yours' => ['registrationId' => $state === null ? null : A::id('registration'), 'registrationState' => $state, 'mayRegister' => $state === null, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => $state !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []],
         ]));
         if ($state === null) {
             $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[
@@ -201,7 +201,7 @@ final class ChargeWaitTest extends PortalTestCase
                 'id' => A::id('registration'), 'eventId' => $this->eventId, 'eventTitle' => 'Sample class',
                 'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'),
                 'state' => 'awaitingPayment', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => A::id('invoice'), 'withoutCharge' => false,
-                'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => null, 'cancelReason' => null, 'mayCancel' => true, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+                'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
             ]],
             'charge' => $this->charge($state),
         ];

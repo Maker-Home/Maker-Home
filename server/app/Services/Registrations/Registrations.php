@@ -25,7 +25,6 @@ use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
@@ -84,7 +83,7 @@ final readonly class Registrations
      * @param  RegistrationChecks  $checks  The checks of registering.
      * @param  RegistrationReader  $reader  The registrations as they stand.
      * @param  EventBook  $events  An event's meetings.
-     * @param  EventTermsReader  $terms  An event's terms for canceling.
+     * @param  RegistrationTermsReader  $terms  The terms that hold for a registration, for canceling it.
      * @param  EventPurchases  $purchases  Lets go the open purchases of seats of the people registered.
      * @param  PriceQuotes  $quotes  Prices the lines.
      * @param  Ledger  $ledger  Raises the invoice, and voids its lines when it is undone or canceled.
@@ -106,7 +105,7 @@ final readonly class Registrations
         private RegistrationChecks $checks,
         private RegistrationReader $reader,
         private EventBook $events,
-        private EventTermsReader $terms,
+        private RegistrationTermsReader $terms,
         private EventPurchases $purchases,
         private PriceQuotes $quotes,
         private Ledger $ledger,
@@ -551,7 +550,7 @@ final readonly class Registrations
             return new RegistrationCanceled($stored, $this->refundOf($stored));
         }
         $event = Event::query()->whereKey($stored->event_id)->firstOrFail();
-        $terms = $this->terms->termsOf($event, $this->events->meetingsOf([$event])[$event->id] ?? []);
+        $terms = $this->terms->of([$stored], [$event->id => $event], $this->events->meetingsOf([$event]))[$stored->id];
         $now = $this->days->now();
         if (! $asAdmin && ! $terms->personMayCancelAt($now)) {
             throw new RegistrationRefused(new Refusal(RefusalCode::RegistrationClosed, 'This event has started, so the registration can no longer be canceled here. Please ask an admin.', 'A person cancels their own registration until the first meeting starts.'));

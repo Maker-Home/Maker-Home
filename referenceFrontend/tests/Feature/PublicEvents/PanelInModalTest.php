@@ -228,7 +228,7 @@ final class PanelInModalTest extends PortalTestCase
             'prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => null],
             'yours' => [
                 'registrationId' => $state === null ? null : A::id('registration'), 'registrationState' => $state, 'mayRegister' => $state === null,
-                'missing' => null, 'toSign' => $toSign ? ['agreementKey' => 'liabilityWaiver', 'agreementVersionNumber' => 3] : null, 'paymentUnderWay' => false, 'mayCancel' => $state !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
+                'missing' => null, 'toSign' => $toSign ? ['agreementKey' => 'liabilityWaiver', 'agreementVersionNumber' => 3] : null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => $state !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
             ],
         ]));
         if ($state === null) {
@@ -258,7 +258,7 @@ final class PanelInModalTest extends PortalTestCase
                 'id' => A::id('registration'), 'eventId' => $this->eventId, 'eventTitle' => 'Sample class',
                 'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'),
                 'state' => 'awaitingPayment', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => A::id('invoice'), 'withoutCharge' => false,
-                'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => null, 'cancelReason' => null, 'mayCancel' => true, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+                'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
             ]],
             'charge' => $this->charge($state),
         ];

@@ -14,7 +14,8 @@ use App\Support\PublicId;
  * What an event is to the signed-in caller (docs/design.md EVT-3, EVT-12, POR-8), as the registrations
  * part answers it: the registration they hold that is not canceled, with where it stands, or else whether
  * they may register now and, where not, what is missing; and, either way, the agreement the event asks
- * that they have still to sign; whether they may cancel the registration they hold themselves now; and
+ * that they have still to sign; whether they may cancel the registration they hold themselves now, and until
+ * when a cancel of it gives back everything, by the terms that hold for it (EVT-8); and
  * whether a payment for seats they bought there is going through; and whether they may take its attendance,
  * as an instructor of it or an admin, as the permission function answers it; and what the registration they
  * hold rests on and what rests on it, as its own read gives them (CERT-5); and whether a move or a cancel
@@ -29,6 +30,7 @@ final readonly class CalendarYours
      * @param  ?CalendarMissing  $missing  What keeps them from registering now; null where they may, or are registered.
      * @param  ?CalendarToSign  $toSign  The agreement the event asks that they have still to sign, which keeps them from nothing; null where it asks none or they are current in it.
      * @param  bool  $mayCancel  Whether canceling their registration themselves now would be accepted by the event's terms: until its first meeting starts; false where they hold none.
+     * @param  ?\DateTimeInterface  $fullRefundUntil  Until when a cancel of their registration gives back everything: the event's deadline, or its start where the event moved after their seat was taken; null where they hold none, or the event has no meeting yet.
      * @param  bool  $paymentUnderWay  Whether a purchase of seats at this event that they started has a charge not settled; while it has, they may not register.
      * @param  ?WaitlistEntry  $waitlistEntry  Their place on the event's waitlist that has not ended; null for none.
      * @param  bool  $mayTakeAttendance  Whether they may take its attendance now: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's.
@@ -43,6 +45,7 @@ final readonly class CalendarYours
         public ?CalendarMissing $missing,
         public ?CalendarToSign $toSign,
         public bool $mayCancel,
+        public ?\DateTimeInterface $fullRefundUntil,
         public bool $paymentUnderWay,
         public ?WaitlistEntry $waitlistEntry,
         public bool $mayTakeAttendance,

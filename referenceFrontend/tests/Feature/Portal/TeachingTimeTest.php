@@ -51,7 +51,7 @@ final class TeachingTimeTest extends PortalTestCase
         $starts = $this->now->modify('-'.(7 * ($meetings - 1)).' days')->setTime(18, 0);
         $event = C::event(self::CLASS_WORD, 'Woodshop basics', $starts, [
             'priceFor' => 'member',
-            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false],
+            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false],
             'instructors' => [['id' => $this->personId, 'name' => 'Sample Member', 'hasPhoto' => false]],
             'registeredCount' => 0,
         ], $meetings);

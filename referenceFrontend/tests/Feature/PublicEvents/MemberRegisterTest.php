@@ -300,17 +300,34 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
-            'yours' => self::yours(false, registered: 'confirmed'),
+            'yours' => self::yours(false, registered: 'confirmed', fullRefundUntil: CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z')),
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 25, 'fullRefundUntil' => CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
 
         $this->assertStringContainsString('Your seat is released, and 25% of what you paid is refunded to your card.', $this->side());
+    }
+
+    public function test_a_registration_the_server_gives_a_full_refund_until_the_start_says_so_though_the_events_deadline_has_passed(): void
+    {
+        $this->signInAsMember();
+        $this->eventId = A::id('event');
+        $starts = CarbonImmutable::now('UTC')->addHours(5)->startOfMinute();
+        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts->toDateTimeImmutable(), [
+            'priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
+            'yours' => self::yours(false, registered: 'confirmed', fullRefundUntil: $starts->format('Y-m-d\TH:i:s\Z')),
+            'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 25, 'fullRefundUntil' => $starts->subHours(24)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null],
+        ]));
+
+        $side = $this->side();
+
+        $this->assertStringContainsString('Your seat is released, and everything you paid is refunded to your card.', $side);
+        $this->assertStringContainsString('Cancel any time before it starts for a full refund.', $side);
     }
 
     public function test_after_the_full_refund_ends_with_nothing_given_back_the_cancel_stays_and_the_box_says_nothing_is_given_back(): void
     {
         $this->signInAsMember();
         $this->scriptEvent(['priceFor' => 'member', 'prices' => ['member' => C::money(16000), 'nonmember' => C::money(22000), 'materialsFee' => null],
-            'yours' => self::yours(false, registered: 'confirmed'),
+            'yours' => self::yours(false, registered: 'confirmed', fullRefundUntil: CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z')),
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
 
         $side = $this->side();
@@ -560,9 +577,10 @@ final class MemberRegisterTest extends PortalTestCase
      * @param  ?string  $registered  The state of their registration; null for none.
      * @param  ?array{0: string, 1: int}  $toSign  The agreement the server names as still to sign, by its key and the number of its current version; null for none.
      * @param  ?bool  $mayCancel  Whether the server says they may cancel now; null for whether they hold a registration.
+     * @param  ?string  $fullRefundUntil  Until when the server says a cancel of their registration gives back everything; null for none.
      * @return array<string, mixed>
      */
-    private static function yours(bool $may, ?string $code = null, string $words = '', ?string $registered = null, ?array $toSign = null, ?bool $mayCancel = null): array
+    private static function yours(bool $may, ?string $code = null, string $words = '', ?string $registered = null, ?array $toSign = null, ?bool $mayCancel = null, ?string $fullRefundUntil = null): array
     {
         return [
             'registrationId' => $registered === null ? null : A::id('registration'),
@@ -570,7 +588,7 @@ final class MemberRegisterTest extends PortalTestCase
             'mayRegister' => $may,
             'missing' => $code === null ? null : ['code' => $code, 'words' => $words],
             'toSign' => $toSign === null ? null : ['agreementKey' => $toSign[0], 'agreementVersionNumber' => $toSign[1]],
-            'paymentUnderWay' => false, 'mayCancel' => $mayCancel ?? $registered !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
+            'paymentUnderWay' => false, 'fullRefundUntil' => $fullRefundUntil, 'mayCancel' => $mayCancel ?? $registered !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
         ];
     }
 
@@ -677,7 +695,7 @@ final class MemberRegisterTest extends PortalTestCase
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'),
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => $state === 'confirmed' ? A::MOMENT : null,
-            'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null, 'mayCancel' => $state !== 'canceled', 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
+            'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => $state !== 'canceled', 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ];
     }
 

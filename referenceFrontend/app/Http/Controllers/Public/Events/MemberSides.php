@@ -118,6 +118,9 @@ final readonly class MemberSides
     {
         $refusal = $faults->refusalFor(MemberSide::REGISTER_FORM) ?? $faults->refusalFor(MemberSide::CANCEL_FORM) ?? $faults->refusalFor(MemberSide::WAITLIST_FORM);
         $terms = $event->terms;
+        if ($terms !== null && $event->yours !== null && $event->yours->registrationId !== null) {
+            $terms = TermsWords::forRegistration($terms, $event->yours->fullRefundUntil);
+        }
         $closing = $terms === null ? '' : TermsWords::closingLine($terms, self::firstStart($event));
         $done = $faults->done;
         $chargeId = $this->charges->remembered($event->id);

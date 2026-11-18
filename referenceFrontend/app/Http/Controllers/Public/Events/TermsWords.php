@@ -11,7 +11,9 @@ use App\ApiClient\CalendarTerms;
  * in the words a person reads: the closing line under the button ("Cancel up to two days before for a
  * full refund."), and, before a person cancels, what is given back if they cancel now. Every figure is the
  * server's: the hours before the start until which everything is given back, the moment that ends
- * (`fullRefundUntil`, which a move puts at the start), and the share given back after it. Nothing here
+ * (`fullRefundUntil`), and the share given back after it. The event's terms are its own, which a move
+ * changes nothing of; to a person who holds a registration, the moment is the one the server gives for that
+ * registration, which a move puts at the start where their seat was taken before it (EVT-8). Nothing here
  * decides what is given back: canceling answers that, and its answer is what the page says afterwards.
  */
 final class TermsWords
@@ -21,6 +23,18 @@ final class TermsWords
 
     /** Small numbers as a sentence writes them. */
     private const array NUMBERS = [2 => 'two', 3 => 'three', 4 => 'four', 5 => 'five', 6 => 'six', 7 => 'seven', 8 => 'eight', 9 => 'nine', 10 => 'ten'];
+
+    /**
+     * The terms that hold for a registration: the event's, with the moment the full refund ends that the
+     * server gives for the registration.
+     *
+     * @param  CalendarTerms  $terms  The event's terms.
+     * @param  ?\DateTimeImmutable  $fullRefundUntil  Until when a cancel of the registration gives back everything, as the server gives it.
+     */
+    public static function forRegistration(CalendarTerms $terms, ?\DateTimeImmutable $fullRefundUntil): CalendarTerms
+    {
+        return new CalendarTerms($terms->cancelHoursBefore, $terms->refundPercentAfter, $fullRefundUntil, $terms->registrationClosesAt);
+    }
 
     /**
      * The closing line under the button: until when a cancel gives back everything, and the share after.

@@ -26,7 +26,6 @@ use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
-use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventRules;
 use App\Services\Memberships\MembershipDays;
@@ -51,7 +50,7 @@ final readonly class RegistrationAnswers
      * @param  PaymentsReader  $payments  The charge a call ordered.
      * @param  EventRules  $rules  Each event's title, a class's its course's name.
      * @param  EventBook  $events  Each event's meetings.
-     * @param  EventTermsReader  $terms  Each event's terms, which say until when a person cancels.
+     * @param  RegistrationTermsReader  $terms  The terms that hold for each registration, which say until when a person cancels it.
      * @param  MembershipDays  $days  Now.
      * @param  ClassPasses  $passes  When each registration's working class pass was issued.
      * @param  PersonPhotoFiles  $photos  Which people registered have a photo the roster shows.
@@ -65,7 +64,7 @@ final readonly class RegistrationAnswers
         private PaymentsReader $payments,
         private EventRules $rules,
         private EventBook $events,
-        private EventTermsReader $terms,
+        private RegistrationTermsReader $terms,
         private MembershipDays $days,
         private ClassPasses $passes,
         private PersonPhotoFiles $photos,
@@ -93,10 +92,7 @@ final readonly class RegistrationAnswers
         $people = $this->people($registrations);
         $titles = array_map(static fn (EventRuleSet $set): string => $set->title, $this->rules->of(array_values($events->all())));
         $meetings = $this->events->meetingsOf(array_values($events->all()));
-        $terms = [];
-        foreach ($events as $key => $event) {
-            $terms[$key] = $this->terms->termsOf($event, $meetings[$key] ?? []);
-        }
+        $terms = $this->terms->of($registrations, $events->all(), $meetings);
         $now = $this->days->now();
         $invoiceKeys = array_values(array_filter(array_map(static fn (Registration $registration): ?int => $registration->invoice_id, $registrations)));
         $invoices = $invoiceKeys === [] ? [] : Invoice::query()->whereKey($invoiceKeys)->pluck('public_id', 'id')->all();
@@ -130,8 +126,9 @@ final readonly class RegistrationAnswers
                 $registration->confirmed_at,
                 $registration->canceled_at,
                 $registration->cancel_reason,
-                $registration->canceled_at === null && $terms[$event->id]->personMayCancelAt($now),
-                $terms[$event->id]->startsAt,
+                $registration->canceled_at === null && $terms[$registration->id]->personMayCancelAt($now),
+                $terms[$registration->id]->startsAt,
+                $registration->canceled_at === null ? $terms[$registration->id]->fullRefundUntil : null,
                 $registration->guest_count,
                 $passes[$registration->id] ?? null,
                 $attended[$registration->id]->checkedInAt,

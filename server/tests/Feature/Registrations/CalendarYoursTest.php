@@ -53,9 +53,9 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $registration = $this->registrations->registered($registered, $member)->registrations[0];
 
         $this->callOperation('GET', '/api/v1/events/'.$open->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours', ['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null, 'mayCancel' => false, 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false]);
+            ->assertJsonPath('yours', ['registrationId' => null, 'registrationState' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => null, 'mayCancel' => false, 'fullRefundUntil' => null, 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false]);
         $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours', ['registrationId' => $registration->public_id, 'registrationState' => 'awaitingPayment', 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'mayCancel' => true, 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false]);
+            ->assertJsonPath('yours', ['registrationId' => $registration->public_id, 'registrationState' => 'awaitingPayment', 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'mayCancel' => true, 'fullRefundUntil' => CarbonImmutable::instance($this->at(10))->subHours(24)->format('Y-m-d\TH:i:s\Z'), 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [], 'mayMoveOrCancel' => false]);
         $this->work();
         $this->callOperation('GET', '/api/v1/events/'.$registered->public_id, headers: $as)->assertJsonPath('yours.registrationState', 'confirmed');
     }

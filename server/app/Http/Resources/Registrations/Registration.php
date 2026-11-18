@@ -17,7 +17,7 @@ use App\Support\PublicId;
 
 /**
  * A registration for an event, as the API gives it (docs/design.md EVT-3, EVT-7, POR-8): the event, the
- * person and who registered them, where it stands, whether it may be canceled now and until when, the price the seat was given and whether as a member's
+ * person and who registered them, where it stands, whether it may be canceled now and until when, until when a cancel gives back everything, the price the seat was given and whether as a member's
  * or a nonmember's, the invoice it is on, its moments, whether the person attended and completed it, and what it rests on and what rests on it (CERT-5). It is its person's record, given only to a
  * caller who may see that person's name (SEC-10); the price and the invoice only to one who may see their
  * money, and who registered them only to one who may see that person.
@@ -43,6 +43,7 @@ final readonly class Registration implements PersonRecordAnswer
      * @param  bool  $mayCancel  Whether its person, their guardian or its link may cancel it now: it is not
      *                           canceled and its first meeting has not started.
      * @param  ?\DateTimeInterface  $mayCancelUntil  When its first meeting starts, after which only an admin cancels it; null for an event with no meeting yet.
+     * @param  ?\DateTimeInterface  $fullRefundUntil  Until when a cancel of it gives back everything: its event's deadline, or the start where the event moved after its seat was taken (EVT-8); null for one canceled, or an event with no meeting yet.
      * @param  int  $guestCount  How many guests the person brings, each taking a seat and none named.
      * @param  ?\DateTimeInterface  $passIssuedAt  When the class pass that works was last issued, for a seat priced as a nonmember's; null where it has no working pass.
      * @param  ?\DateTimeInterface  $checkedInAt  When they were last checked in at a meeting; null for never.
@@ -70,6 +71,7 @@ final readonly class Registration implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?string $cancelReason,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $mayCancel,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $mayCancelUntil,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $fullRefundUntil,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public int $guestCount,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $passIssuedAt,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $checkedInAt,

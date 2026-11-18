@@ -145,6 +145,20 @@ final class RegistrationLinksTest extends PortalTestCase
         $after->assertDontSee('Cancel my registration</summary>', false);
     }
 
+    public function test_the_registrations_page_says_what_is_given_back_by_the_registrations_own_full_refund_not_the_events(): void
+    {
+        $this->holdToken('manageRegistration');
+        $starts = CarbonImmutable::now('UTC')->addHours(5)->startOfMinute();
+        $terms = ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->subHours(24)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null];
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('confirmed'), 'fullRefundUntil' => $starts->format('Y-m-d\TH:i:s\Z')])
+            ->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts->toDateTimeImmutable(), ['terms' => $terms]))
+            ->answer('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [...$this->registration('confirmed'), 'fullRefundUntil' => $terms['fullRefundUntil']])
+            ->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts->toDateTimeImmutable(), ['terms' => $terms]));
+
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('Your seat is released, and everything you paid is refunded to your card.', false);
+        $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('It is too close to the start for anything to be refunded.', false);
+    }
+
     public function test_the_registrations_page_says_how_many_people_the_person_brings(): void
     {
         $this->holdToken('manageRegistration');
@@ -358,6 +372,7 @@ final class RegistrationLinksTest extends PortalTestCase
             'state' => $state, 'priceFor' => 'nonmember', 'price' => C::money(3500), 'invoiceId' => A::id('invoice'), 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,
             'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'cancelReason' => null,
+            'fullRefundUntil' => null,
             'mayCancel' => $state !== 'canceled' && ($mayCancelUntil === null || new \DateTimeImmutable($mayCancelUntil) > new \DateTimeImmutable),
             'mayCancelUntil' => $mayCancelUntil, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null,
         ];

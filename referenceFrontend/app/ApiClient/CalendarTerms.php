@@ -16,7 +16,7 @@ final readonly class CalendarTerms
      *
      * @param  int  $cancelHoursBefore  The hours before the first meeting that the full refund ends.
      * @param  int  $refundPercentAfter  The share of what was paid given back after that, in whole percent.
-     * @param  \DateTimeImmutable|null  $fullRefundUntil  The moment the full refund ends: the start, for an event moved after it was published; null for an event with no meeting yet.
+     * @param  \DateTimeImmutable|null  $fullRefundUntil  The moment the full refund ends by the event's own terms, its cancellation deadline; null for an event with no meeting yet.
      * @param  \DateTimeImmutable|null  $registrationClosesAt  When registration closes: the moment the event states, or its start; null for an event with no meeting yet.
      */
     public function __construct(
