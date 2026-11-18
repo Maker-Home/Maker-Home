@@ -41,6 +41,10 @@ use Psr\Clock\ClockInterface;
  * - **The address:** the held step shows back the email address typed, where the confirmation goes.
  * - **The waiting list:** where the event's seats say its waiting list is open (`seats.waitlistOpen`),
  *   the form joins it in place of registering (EVT-31).
+ * - **An event walk-in** (EVT-40): for a person an instructor lets in with a code, the form registers
+ *   whatever the waiting list says, and brings no child. Where the server answers the event in its short
+ *   form, which says neither its price nor whether a date of birth is asked, the date of birth is asked and
+ *   the button goes on to payment, and the server decides both.
  */
 final readonly class NonmemberSides
 {
@@ -78,14 +82,15 @@ final readonly class NonmemberSides
      * @param  Request  $request  The page's request, with what the last press left.
      * @param  CalendarEvent  $event  The event, as readEvent answered it.
      * @param  FormFaults  $faults  What the last press left: its refusal, or what it did.
+     * @param  bool  $walkIn  Whether an event walk-in code is kept for the event.
      */
-    public function of(Request $request, CalendarEvent $event, FormFaults $faults): NonmemberSide
+    public function of(Request $request, CalendarEvent $event, FormFaults $faults, bool $walkIn = false): NonmemberSide
     {
         $closing = $event->terms === null ? '' : TermsWords::closingLine($event->terms, self::firstStart($event));
         $refusal = $faults->refusalFor(NonmemberSide::START_FORM) ?? $faults->refusalFor(NonmemberSide::HELD_FORM);
         $kept = $this->held->find($event->id);
         if ($kept === null) {
-            return $this->form($request, $event, $closing, $refusal, $faults->done);
+            return $this->form($request, $event, $closing, $refusal, $faults->done, walkIn: $walkIn);
         }
         $purchase = $this->api->readPurchase($kept['purchaseId'], $kept['secret']);
         if ($purchase instanceof Refusal) {
@@ -93,7 +98,7 @@ final readonly class NonmemberSides
             if ($shown->knownCode() === RefusalCode::NotFound) {
                 $this->held->forget($event->id);
 
-                return $this->form($request, $event, $closing, $refusal, $faults->done);
+                return $this->form($request, $event, $closing, $refusal, $faults->done, walkIn: $walkIn);
             }
 
             return new NonmemberSide(NonmemberSide::UNKNOWN, $closing, $shown, null);
@@ -102,7 +107,7 @@ final readonly class NonmemberSides
 
         $settled = in_array($purchase->state, [PurchaseState::Completed, PurchaseState::Unfulfilled], true);
         if ($settled && ! $this->held->stillShown($event->id, $now->getTimestamp())) {
-            return $this->form($request, $event, $closing, $refusal, $faults->done);
+            return $this->form($request, $event, $closing, $refusal, $faults->done, walkIn: $walkIn);
         }
 
         return match ($purchase->state) {
@@ -111,8 +116,8 @@ final readonly class NonmemberSides
                 : new NonmemberSide(NonmemberSide::PAYING, $closing, $refusal, null, purchaseId: $purchase->id),
             PurchaseState::Completed => new NonmemberSide(NonmemberSide::DONE, $closing, null, null, purchaseId: $purchase->id, email: $kept['email']),
             PurchaseState::Unfulfilled => new NonmemberSide(NonmemberSide::UNFULFILLED, $closing, null, null, purchaseId: $purchase->id, reason: $purchase->unfulfilledReason),
-            PurchaseState::Expired => $this->ended($event, $this->form($request, $event, $closing, $refusal, $faults->done, NonmemberSide::RAN_OUT)),
-            default => $this->ended($event, $this->form($request, $event, $closing, $refusal, $faults->done)),
+            PurchaseState::Expired => $this->ended($event, $this->form($request, $event, $closing, $refusal, $faults->done, NonmemberSide::RAN_OUT, $walkIn)),
+            default => $this->ended($event, $this->form($request, $event, $closing, $refusal, $faults->done, walkIn: $walkIn)),
         };
     }
 
@@ -139,9 +144,18 @@ final readonly class NonmemberSides
      * @param  ?ShownRefusal  $refusal  The refusal of the last press.
      * @param  ?string  $done  What the last press did.
      * @param  ?string  $notice  One sentence above the form; null for none.
+     * @param  bool  $walkIn  Whether an event walk-in code is kept for the event: the form registers, alone.
      */
-    private function form(Request $request, CalendarEvent $event, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $notice = null): NonmemberSide
+    private function form(Request $request, CalendarEvent $event, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $notice = null, bool $walkIn = false): NonmemberSide
     {
+        if ($walkIn) {
+            return new NonmemberSide(
+                NonmemberSide::FORM, $closing, $refusal, $done, $notice,
+                key: $this->keys->forForm($request, NonmemberSide::START_FORM),
+                asksDateOfBirth: $event->dateOfBirthAsked ?? true,
+                paid: $event->prices === null || self::paid($event),
+            );
+        }
         if ($event->seats->waitlistOpen ?? false) {
             return new NonmemberSide(NonmemberSide::WAITLIST, $closing, $refusal, $done, WaitlistWords::full($event), key: $this->keys->forForm($request, NonmemberSide::START_FORM));
         }

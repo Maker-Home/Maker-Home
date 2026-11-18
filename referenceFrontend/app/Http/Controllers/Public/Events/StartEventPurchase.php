@@ -40,6 +40,10 @@ use Illuminate\Http\Request;
  * words, with what was typed put back; a refusal of the checkout or of completing it is drawn on the held
  * step.
  *
+ * Where this browser keeps an event walk-in code for the event ({@see WalkInCodes}), the call carries it,
+ * and the buyer comes alone, with no child and no guest (docs/design.md EVT-40). The server's refusal of
+ * the code forgets it, and the page is then drawn as it is for anybody.
+ *
  * "Add a child", "Add another child" and "Remove" send the same form with one row more or one row less:
  * nothing is sent to the server, and the form is drawn again with what was typed.
  */
@@ -72,6 +76,7 @@ final readonly class StartEventPurchase
      * @param  FormOutcome  $outcome  Back to the event's page.
      * @param  UrlGenerator  $urls  The event's page.
      * @param  PayForEventPurchase  $pay  The checkout of the seats held.
+     * @param  WalkInCodes  $walkIns  The event walk-in code kept for the event, which the call carries.
      */
     public function __construct(
         private ApiClient $api,
@@ -79,6 +84,7 @@ final readonly class StartEventPurchase
         private FormOutcome $outcome,
         private UrlGenerator $urls,
         private PayForEventPurchase $pay,
+        private WalkInCodes $walkIns,
     ) {}
 
     /**
@@ -94,8 +100,9 @@ final readonly class StartEventPurchase
         if (FormInput::sent($request, self::MORE_FIELD) !== null || FormInput::sent($request, self::REMOVE_FIELD) !== null) {
             return $this->redraw($request, $rows, $backTo);
         }
-        $children = $rows > 0 ? self::children($request) : [];
-        $attends = $rows === 0 || FormInput::ticked($request, self::ATTENDS_FIELD);
+        $walkIn = $this->walkIns->find($eventId);
+        $children = $rows > 0 && $walkIn === null ? self::children($request) : [];
+        $attends = $rows === 0 || $walkIn !== null || FormInput::ticked($request, self::ATTENDS_FIELD);
         if ($children === [] && ! $attends) {
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NO_CHILD, 'No child was named.', ['children.0.name' => self::NO_CHILD], null, null, null, null, null, null, null, null, null)), 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
         }
@@ -111,10 +118,13 @@ final readonly class StartEventPurchase
             dateOfBirth: FormInput::filled($request, 'dateOfBirth') ?? Omitted::Field,
             attends: $attends ? Omitted::Field : false,
             children: $children === [] ? Omitted::Field : $children,
-            guestCount: $attends ? Guests::chosen($request) : Omitted::Field,
+            guestCount: $attends && $walkIn === null ? Guests::chosen($request) : Omitted::Field,
             replacementFor: $earlier === null ? Omitted::Field : new ReplacementForInput($earlier['purchaseId'], $earlier['secret']),
+            walkInCode: $walkIn ?? Omitted::Field,
         ), $key);
         if ($started instanceof Refusal) {
+            $this->walkIns->forgetWhereRefused($eventId, $started);
+
             return $this->outcome->refused($request, $started, 'startEventPurchase', NonmemberSide::START_FORM, $backTo);
         }
         $this->held->keep($eventId, $started->purchase->id, $started->secret, count($children), $email);

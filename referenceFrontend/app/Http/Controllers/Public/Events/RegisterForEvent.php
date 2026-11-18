@@ -40,6 +40,10 @@ use Illuminate\Http\Request;
  * the event's page: registered; the card not charged and what to do, drawn on the panel; the payment
  * taking longer than usual, which the page then reads again until it is settled; or the server's refusal,
  * drawn on the panel in its own words with who was ticked put back.
+ *
+ * Where this browser keeps an event walk-in code for the event ({@see WalkInCodes}), each call that
+ * registers carries it, and the person registers alone (docs/design.md EVT-40). The server's refusal of
+ * the code forgets it, and the page is then drawn as it is for anybody.
  */
 final readonly class RegisterForEvent
 {
@@ -61,6 +65,7 @@ final readonly class RegisterForEvent
      * @param  AdminFeedback  $feedback  Where the panel's words of the charge are kept for the page.
      * @param  HeldPurchases  $held  The seat held for a card that is not saved.
      * @param  PayForEventPurchase  $pay  The checkout of that seat.
+     * @param  WalkInCodes  $walkIns  The event walk-in code kept for the event, which the calls carry.
      */
     public function __construct(
         private ApiClient $api,
@@ -71,6 +76,7 @@ final readonly class RegisterForEvent
         private AdminFeedback $feedback,
         private HeldPurchases $held,
         private PayForEventPurchase $pay,
+        private WalkInCodes $walkIns,
     ) {}
 
     /**
@@ -93,14 +99,20 @@ final readonly class RegisterForEvent
         if (FormInput::text($request, 'method') === MemberSide::ANOTHER) {
             return $this->withAnotherCard($request, $eventId, $token->personId, $coming, $backTo);
         }
+        $walkIn = $this->walkIns->find($eventId);
+        if ($walkIn !== null) {
+            $coming = [$token->personId];
+        }
         $personId = in_array($token->personId, $coming, true) ? $token->personId : $coming[0];
         $childIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $personId));
         $made = $this->api->registerForEvent(
             $personId,
-            new RegisterForEventRequest($eventId, $childIds === [] ? Omitted::Field : $childIds, $personId === $token->personId ? Guests::chosen($request) : Omitted::Field),
+            new RegisterForEventRequest($eventId, $childIds === [] ? Omitted::Field : $childIds, $personId === $token->personId && $walkIn === null ? Guests::chosen($request) : Omitted::Field, $walkIn ?? Omitted::Field),
             FormInput::text($request, IdempotencyKeys::FIELD),
         );
         if ($made instanceof Refusal) {
+            $this->walkIns->forgetWhereRefused($eventId, $made);
+
             return $this->outcome->refused($request, $made, 'registerForEvent', MemberSide::REGISTER_FORM, $backTo);
         }
         $paying = array_filter($made->registrations, static fn (Registration $registration): bool => $registration->state === RegistrationState::AwaitingPayment);
@@ -129,13 +141,20 @@ final readonly class RegisterForEvent
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
         $checkoutKey = substr(hash('sha256', $key.'checkout'), 0, 32);
         $page = $this->urls->route('events.event', ['eventId' => $eventId], false);
+        $walkIn = $this->walkIns->find($eventId);
+        if ($walkIn !== null) {
+            $coming = [$ownId];
+        }
         $childIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $ownId));
         $purchase = $this->api->startEventPurchase($eventId, new StartEventPurchaseRequest(
             attends: in_array($ownId, $coming, true) ? Omitted::Field : false,
             childIds: $childIds === [] ? Omitted::Field : $childIds,
-            guestCount: in_array($ownId, $coming, true) ? Guests::chosen($request) : Omitted::Field,
+            guestCount: in_array($ownId, $coming, true) && $walkIn === null ? Guests::chosen($request) : Omitted::Field,
+            walkInCode: $walkIn ?? Omitted::Field,
         ), $key);
         if ($purchase instanceof Refusal) {
+            $this->walkIns->forgetWhereRefused($eventId, $purchase);
+
             return $this->outcome->refused($request, $purchase, 'startEventPurchase', MemberSide::REGISTER_FORM, $backTo);
         }
         $this->held->keep($eventId, $purchase->purchase->id, $purchase->secret, count($childIds), null);

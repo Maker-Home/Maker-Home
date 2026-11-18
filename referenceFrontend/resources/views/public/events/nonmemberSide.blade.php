@@ -69,7 +69,7 @@
             @if ($side->asksDateOfBirth)
                 @include('public.events.purchaseField', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Your date of birth', 'type' => 'date', 'autocomplete' => 'bday'])
             @endif
-            @if (($event->guestLimit ?? 0) > 0)
+            @if (! ($walkIn ?? false) && ($event->guestLimit ?? 0) > 0)
                 @include('public.events.guestsField', ['limit' => $event->guestLimit, 'id' => 'eventPurchaseGuestCount'])
             @endif
             @if ($side->takesChildren)

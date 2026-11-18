@@ -51,12 +51,13 @@ final class SecretFields
     public const array FLAGS = ['secret' => '1'];
 
     /**
-     * The pages a link lands on with its secret in the query, and the pages a pay link, a mailing
-     * list's links and a donation's stop link open after it, which send no referrer either (docs/design.md SEC-32).
+     * The pages a link lands on with its secret in the query, the landing of an event walk-in code
+     * (docs/design.md EVT-40), and the pages a pay link, a mailing list's links and a donation's stop link
+     * open after it, which send no referrer either (docs/design.md SEC-32).
      *
      * @var list<string>
      */
-    public const array LINK_LANDINGS = ['signin/link', 'confirm/link', 'pay', 'pay/*', 'lists/*', 'membershipinvitation', 'membershipinvitation/*', 'donate/stop', 'donate/stop/*'];
+    public const array LINK_LANDINGS = ['signin/link', 'confirm/link', 'pay', 'pay/*', 'lists/*', 'membershipinvitation', 'membershipinvitation/*', 'donate/stop', 'donate/stop/*', 'walkin'];
 
     /**
      * The pages that take a sign-in secret: signing in, the dialog that confirms it is you, and the

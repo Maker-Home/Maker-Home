@@ -155,6 +155,29 @@ final readonly class EventPanel
     }
 
     /**
+     * The panel for a person an instructor lets in with an event walk-in code (docs/design.md EVT-40),
+     * which lifts registration that has closed, an event that has started or ended, a full event and an
+     * event for members: both sides are drawn wherever the event is not canceled and people register here,
+     * or the server's short answer does not say how they register; that it is over is not said, and
+     * nothing of its waiting list.
+     *
+     * @param  CalendarEvent  $event  The answer, whole or short.
+     */
+    public function forWalkIn(CalendarEvent $event): self
+    {
+        $sides = $event->cancellation === null && in_array($event->registration, [EventRegistration::Here, null], true);
+
+        return new self(
+            mark: $this->mark, tone: $this->tone, marks: $this->marks, text: $this->text, facts: $this->facts,
+            meetingDays: $this->meetingDays, asks: $this->asks,
+            notice: $event->cancellation === null && $event->over === true ? null : $this->notice,
+            sides: $sides, line: $sides ? null : $this->line,
+            nonmemberPrice: $this->nonmemberPrice, memberPrice: $this->memberPrice, memberFree: $this->memberFree,
+            yourPrice: $this->yourPrice, yourPriceIsMembers: $this->yourPriceIsMembers, yourFree: $this->yourFree,
+        );
+    }
+
+    /**
      * What the event's waiting list is to the caller (docs/design.md EVT-31): to a person waiting with no
      * seat for them yet, how a seat that opens is given out; to one with a seat offered, or free to sign up
      * for a seat open, nothing, since the member's side says it; to anyone else, where a seat open is for the
