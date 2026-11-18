@@ -57,28 +57,29 @@ final class ClassDemandReadersTest extends ClassDemandTestCase
     #[Group('slow')]
     public function test_a_page_of_courses_costs_the_same_statements_whether_its_caller_teaches_one_or_ten_of_it(): void
     {
+        // The courses an earlier test of the run left are read too, so the courses taught are taken from the page the teachers read.
+        $this->freezeTime();
         for ($made = 0; $made < 11; $made++) {
             $this->demandCourse();
         }
-        $page = array_map(static fn (array $item): string => (string) $item['id'], $this->items('', $this->demandAdmin(), 11));
-        $onPage = array_slice(array_values(array_filter(array_map(fn (string $id): ?Course => $this->stored(Course::class)->where('public_id', $id)->first(), array_slice($page, 0, 11)))), 0, 10);
-        $this->assertCount(10, $onPage);
         $noneAs = $this->callers->signedIn($this->people->withSignIn());
         $this->app->make(SignInSessions::class)->prove($noneAs['session'], SignInFactor::AuthenticatorCode);
+        $read = fn (array $as): array => (array) $this->callOperation('GET', '/api/v1/courses?limit=11', headers: $as)->assertStatus(200)->json('items');
+        $onPage = array_map(fn (mixed $item): Course => $this->stored(Course::class)->where('public_id', is_array($item) ? $item['id'] ?? null : null)->sole(), array_slice($read($noneAs['headers']), 0, 10));
+        $this->assertCount(10, $onPage);
         [$one, $oneAs] = $this->teacherOf($onPage[0]);
         [$ten, $tenAs] = $this->teacherOf($onPage[1]);
         foreach ([...array_slice($onPage, 2), $onPage[0]] as $taught) {
             $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $taught, $ten));
         }
         $this->assertNotSame($one->id, $ten->id);
+        $demandShown = static fn (array $items): int => count(array_filter($items, static fn (mixed $item): bool => is_array($item) && array_key_exists('demand', $item)));
+        $this->assertSame([0, 1, 10], [$demandShown($read($noneAs['headers'])), $demandShown($read($oneAs)), $demandShown($read($tenAs))], 'Each is given the demand of the courses of the page they teach.');
         $cost = fn (array $as): int => $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/courses?limit=11', headers: $as)->assertStatus(200));
-        $cost($noneAs['headers']);
 
-        $teachesNone = $cost($noneAs['headers']);
         $teachesOne = $cost($oneAs);
         $teachesTen = $cost($tenAs);
 
-        $this->assertGreaterThanOrEqual($teachesNone, $teachesOne);
         $this->assertSame($teachesOne, $teachesTen, 'Ten courses taught cost what one does.');
     }
 
