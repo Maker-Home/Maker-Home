@@ -1,0 +1,200 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\Events;
+
+use App\ApiClient\PermissionKey;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The Class time card of a class's attendance page and the form that corrects a time (docs/design.md
+ * INS-1, INS-2), with the client faked: the card with times recorded, not recorded and corrected, and
+ * with no instructor; no card without the permission to read the times; Edit only with the permission to
+ * correct; the form filled; the call as sent, a time emptied sent as null, through the reauthentication;
+ * a refusal shown by its field; and "Class time corrected." said once.
+ */
+final class ClassTimeScreensTest extends EventsScreenTestCase
+{
+    /**
+     * The meeting's scheduled start: yesterday at six in the evening, where the organization is.
+     */
+    private static function evening(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('yesterday 18:00', new \DateTimeZone(self::ZONE));
+    }
+
+    /**
+     * A moment as the API writes it, some minutes after the meeting's scheduled start.
+     *
+     * @param  string  $relative  How far after, as PHP reads it (`+4 minutes +30 seconds`).
+     */
+    private static function after(string $relative): string
+    {
+        return self::evening()->modify($relative)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+    }
+
+    /**
+     * An entry as listEventTimeEntries answers it.
+     *
+     * @param  string  $word  The word the instructor's id is made from.
+     * @param  string  $name  The instructor's name.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function entry(string $word, string $name, array $fields = []): array
+    {
+        return [
+            'eventId' => self::EVENT, 'meetingId' => self::MEETING, 'instructor' => ['id' => A::id($word), 'name' => $name],
+            'scheduledStartsAt' => self::after('+0 minutes'), 'scheduledEndsAt' => self::after('+2 hours'),
+            'startedAt' => null, 'stoppedAt' => null, 'correction' => null, ...$fields,
+        ];
+    }
+
+    /**
+     * Script the attendance page: the event, an empty roster, and, where given, the class's time entries.
+     *
+     * @param  ?list<array<string, mixed>>  $entries  The entries; null where the page must not ask for them.
+     */
+    private function scriptPage(?array $entries): void
+    {
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-3 days'), 'mayTakeAttendance' => true]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/checkIns', 200, A::list([]));
+        if ($entries !== null) {
+            $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list($entries));
+        }
+    }
+
+    /**
+     * The attendance page at the meeting.
+     */
+    private static function roster(): string
+    {
+        return 'http://localhost/admin/events/'.self::EVENT.'/attendance/meetings/'.self::MEETING;
+    }
+
+    /**
+     * The form of one instructor's times.
+     *
+     * @param  string  $word  The word the instructor's id is made from.
+     */
+    private static function form(string $word): string
+    {
+        return self::roster().'/timeEntries/'.A::id($word);
+    }
+
+    /**
+     * The entry of an instructor whose times were recorded and then corrected.
+     *
+     * @return array<string, mixed>
+     */
+    private static function corrected(): array
+    {
+        return self::entry('cara', 'Cara Corrected', [
+            'startedAt' => self::after('+4 minutes +30 seconds'), 'stoppedAt' => self::after('+2 hours +10 minutes +15 seconds'),
+            'correction' => ['reason' => 'Started on time; the button was pressed late.', 'correctedAt' => self::at('-1 hour'), 'correctedBy' => ['id' => A::id('treasurer'), 'name' => 'Terry Treasurer']],
+        ]);
+    }
+
+    public function test_the_card_lists_each_instructor_with_the_times_recorded_not_recorded_and_corrected(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsTimeEntryView);
+        $this->scriptPage([
+            self::entry('ann', 'Ann Started', ['startedAt' => self::after('+2 minutes')]),
+            self::entry('nell', 'Nell Never'),
+            self::corrected(),
+        ]);
+
+        $page = $this->get(self::roster());
+
+        self::assertAdminPage($page);
+        $day = self::evening()->format('D j M');
+        $page->assertSeeTextInOrder(['Class time', 'Meeting', 'Instructor', 'Scheduled', 'Started', 'Ended',
+            $day, 'Ann Started', '6:00 pm to 8:00 pm', '6:02 pm', 'Not recorded',
+            $day, 'Nell Never', '6:00 pm to 8:00 pm', 'Not recorded', 'Not recorded',
+            $day, 'Cara Corrected', 'Corrected', '6:00 pm to 8:00 pm', '6:04 pm', '8:10 pm']);
+        $page->assertSee('data-testid="classTimeCorrected"', false);
+        $page->assertDontSeeText('the button was pressed late');
+        $page->assertDontSee('data-testid="editClassTime"', false);
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/timeEntries'));
+    }
+
+    public function test_a_class_with_no_instructor_says_so(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView);
+        $this->scriptPage([]);
+
+        $this->get(self::roster())->assertOk()->assertSeeTextInOrder(['Class time', 'No instructors']);
+    }
+
+    public function test_no_card_is_drawn_for_an_admin_who_may_not_read_the_times(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::MoneyTimeEntryCorrect);
+        $this->scriptPage(null);
+
+        $this->get(self::roster())->assertOk()->assertDontSee('data-testid="classTime"', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/timeEntries'));
+    }
+
+    public function test_edit_is_drawn_for_an_admin_who_may_correct_and_opens_the_form_filled(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect);
+        $this->scriptPage([self::corrected(), self::entry('nell', 'Nell Never')]);
+
+        $this->get(self::roster())->assertOk()
+            ->assertSee('href="'.self::form('cara').'" data-mh-modal="" data-testid="editClassTime">Edit</a>', false)
+            ->assertSee('href="'.self::form('nell').'" data-mh-modal="" data-testid="editClassTime">Edit</a>', false);
+
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([self::corrected(), self::entry('nell', 'Nell Never')]));
+        $form = $this->get(self::form('cara'));
+
+        self::assertAdminPage($form);
+        $this->assertSame(self::MEETING, $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/timeEntries')[1]['query']['meetingId'] ?? null);
+        $form->assertSeeTextInOrder(['Correct class time', 'Meeting', self::evening()->format('D j M'), 'Instructor', 'Cara Corrected', 'Scheduled', '6:00 pm to 8:00 pm',
+            'Corrected', 'Started on time; the button was pressed late.', 'Terry Treasurer, '.self::shown(self::at('-1 hour')), 'Started', 'Ended', 'Reason', 'Save']);
+        $form->assertSee('name="startedAt" value="'.self::typed(self::after('+4 minutes +30 seconds')).'"', false);
+        $form->assertSee('name="stoppedAt" value="'.self::typed(self::after('+2 hours +10 minutes +15 seconds')).'"', false);
+        $form->assertSee('action="'.self::form('cara').'"', false);
+
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([self::entry('nell', 'Nell Never')]));
+        $empty = $this->get(self::form('nell'))->assertOk();
+        $empty->assertSee('name="startedAt" value=""', false)->assertSee('name="stoppedAt" value=""', false);
+        $empty->assertDontSeeText('Started on time');
+    }
+
+    public function test_save_goes_through_the_reauthentication_sends_an_emptied_time_as_null_and_says_so_once(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect);
+        $stopped = self::after('+2 hours +10 minutes +15 seconds');
+        $input = [
+            'startedAt' => '', 'startedAtShown' => (new \DateTimeImmutable(self::after('+4 minutes +30 seconds')))->format(DATE_ATOM),
+            'stoppedAt' => self::typed($stopped), 'stoppedAtShown' => (new \DateTimeImmutable($stopped))->format(DATE_ATOM),
+            'reason' => 'Start was pressed by mistake.',
+        ];
+        $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correction';
+
+        $form = parse_url(self::form('cara'), PHP_URL_PATH);
+        $this->assertIsString($form);
+        $this->sendThroughReauthentication('PUT', $path, 200, self::entry('cara', 'Cara Corrected', ['stoppedAt' => $stopped]), $form, 'PUT', $form, $input, 'correctTimeEntry', ['meetingId' => self::MEETING, 'personId' => A::id('cara')])
+            ->assertRedirect(self::roster());
+
+        $this->assertSame(['startedAt' => null, 'stoppedAt' => $stopped, 'reason' => 'Start was pressed by mistake.'], $this->api->callsTo('PUT', $path)[1]['body']);
+        $this->scriptPage([self::corrected()]);
+        $this->get(self::roster())->assertOk()->assertSeeText('Class time corrected.');
+        $this->scriptPage([self::corrected()]);
+        $this->get(self::roster())->assertOk()->assertDontSeeText('Class time corrected.');
+    }
+
+    public function test_a_refusal_is_shown_on_the_form_by_its_field(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect);
+        $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correction';
+        $this->api->answer('PUT', $path, 400, self::refused('malformed', 'Nothing was changed: the end is before the start.', ['stoppedAt' => 'Give an end after the start.']));
+
+        $answer = $this->from(self::form('cara'))->put(self::form('cara'), ['startedAt' => self::typed(self::after('+1 hour')), 'stoppedAt' => self::typed(self::after('+0 minutes')), 'reason' => 'Swapped.']);
+
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([self::corrected()]));
+        $this->assertBackWithRefusal($answer, self::form('cara'), 'Nothing was changed: the end is before the start.', 'correctTimeEnded');
+    }
+}

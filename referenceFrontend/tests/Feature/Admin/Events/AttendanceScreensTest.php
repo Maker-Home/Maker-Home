@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
+use App\Services\Admin\AdminFeedback;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -188,12 +189,13 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->assertSame(A::id('meeting1'), $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/checkIns')[1]['query']['meetingId']);
     }
 
-    public function test_submit_attendance_calls_the_operation_and_comes_back_to_the_roster_at_the_meeting(): void
+    public function test_submit_attendance_calls_the_operation_and_comes_back_to_the_roster_at_the_meeting_with_no_second_sentence(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/attendanceSubmission', 200, self::readable(true, self::at('-1 minute'))['event']);
 
-        $this->post(self::roster().'/attendanceSubmission', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::roster());
+        $this->post(self::roster().'/attendanceSubmission', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::roster())
+            ->assertSessionMissing(AdminFeedback::DONE);
 
         $this->assertSame(str_repeat('b', 32), $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/attendanceSubmission')[0]['headers']['Idempotency-Key'] ?? null);
     }

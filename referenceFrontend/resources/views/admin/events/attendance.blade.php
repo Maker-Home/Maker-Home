@@ -6,11 +6,13 @@
     that counts what is about to be submitted ($submit). Once attendance is submitted ($submitted) the
     page says so with the moment, and the rows draw their marks in words and no button where the admin may
     no longer change them ($editable false). A refusal of a mark is drawn at the top, in the server's
-    words; a refusal of the roster ($rosterRefused) is drawn in its place.
+    words; a refusal of the roster ($rosterRefused) is drawn in its place. Last, the Class time card
+    (admin/events/classTime.blade.php), where the admin may read the times ($classTime not null).
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin :title="$event->title">
     <x-page-header :title="$event->title" :back="$back" back-label="Event" />
+    @include('admin.shared.done')
     @if ($faults->form !== null && $faults->refusal !== null)
         <div class="mb-3" data-testid="markRefused"><x-refusal :refusal="$faults->refusal" /></div>
     @endif
@@ -57,5 +59,9 @@
                 <p class="mb-0" data-testid="submitCounts">{{ $submit['words'] }}</p>
             </x-confirm-action>
         </div>
+    @endif
+
+    @if ($classTime !== null)
+        @include('admin.events.classTime')
     @endif
 </x-layouts.admin>

@@ -40,6 +40,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Whether the admin may take the attendance is the server's answer (`mayTakeAttendance`). Once it is
  * submitted the page says "Attendance submitted" with the moment and offers no Submit; the rows keep their
  * controls only for an admin the API says may manage events, and are words alone for anyone else.
+ * Under it, where the admin may read them, the Class time card ({@see ClassTimeCard}).
  */
 final readonly class ShowAttendance
 {
@@ -49,6 +50,7 @@ final readonly class ShowAttendance
     /**
      * @param  ApiClient  $api  The API.
      * @param  RosterReader  $roster  The roster at the meeting.
+     * @param  ClassTimeCard  $classTime  The Class time card.
      * @param  AdminAnswers  $answers  The page when the event cannot be read.
      * @param  CurrentPerson  $person  Whether the admin may manage events.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
@@ -60,6 +62,7 @@ final readonly class ShowAttendance
     public function __construct(
         private ApiClient $api,
         private RosterReader $roster,
+        private ClassTimeCard $classTime,
         private AdminAnswers $answers,
         private CurrentPerson $person,
         private OrganizationTime $organization,
@@ -104,6 +107,7 @@ final readonly class ShowAttendance
             'submitted' => $submitted,
             'submit' => $mayTake && $submitted === null && $meeting !== null ? $this->submit($request, $event, $meeting, $lines) : null,
             'back' => $this->urls->route('admin.events.show', ['eventId' => $event->id]),
+            'classTime' => $this->classTime->of($event->id),
         ])->render());
     }
 

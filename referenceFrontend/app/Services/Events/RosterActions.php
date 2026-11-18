@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
  * with nothing to say, since the row shows it; a refusal goes back with the server's words, kept under the
  * form's name ({@see self::form()}), or with the dialog that confirms it is you where the second factor is
  * needed again ({@see FormOutcome}). Submitting attendance goes to the page given for it, with
- * {@see self::SUBMITTED}.
+ * {@see self::SUBMITTED} where that page does not say so by itself.
  *
  * A scanned code ({@see self::scan()}) goes back with one line for the scan panel, in one of its three
  * tones, kept for the next page under {@see self::SCANNED}. The code is a credential: it is passed on in
@@ -270,21 +270,22 @@ final readonly class RosterActions
 
     /**
      * Submit the event's attendance (`submitEventAttendance`), with the form's idempotency key: once
-     * done, to the page given for it, which says so; a refusal goes back to the roster.
+     * done, to the page given for it, with the sentence given; a refusal goes back to the roster.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
      * @param  string  $backTo  The roster's address.
      * @param  string  $doneTo  Where the browser goes once it is submitted.
+     * @param  ?string  $done  What that page says once; null for a page whose own line says it is submitted.
      */
-    public function submit(Request $request, string $eventId, string $backTo, string $doneTo): RedirectResponse
+    public function submit(Request $request, string $eventId, string $backTo, string $doneTo, ?string $done = self::SUBMITTED): RedirectResponse
     {
         $answer = $this->api->submitEventAttendance($eventId, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($answer instanceof Refusal) {
             return $this->outcome->refused($request, $answer, 'submitEventAttendance', self::SUBMIT_FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $doneTo, self::SUBMITTED);
+        return $done === null ? new RedirectResponse($doneTo, 303) : $this->outcome->done($request, $doneTo, $done);
     }
 
     /**
