@@ -65,7 +65,7 @@ final class TeachingTest extends PortalTestCase
     {
         $event = C::event($word, $title, $starts, [
             'priceFor' => 'member',
-            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => $mayTake, 'restsOn' => [], 'heldUp' => []],
+            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => $mayTake, 'restsOn' => [], 'heldUp' => []],
             'instructors' => [['id' => A::id('signedIn'), 'name' => 'Sample Member', 'hasPhoto' => false]],
         ], $meetings);
         if ($mayTake) {

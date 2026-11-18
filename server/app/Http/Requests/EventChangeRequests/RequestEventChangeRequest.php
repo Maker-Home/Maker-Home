@@ -15,16 +15,18 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of asking for a class one teaches to be moved or canceled (docs/design.md EVT-11): which, why,
- * and for a move every meeting as it would stand, another area, or both.
+ * The input of asking for a class one teaches to be moved or canceled (docs/design.md EVT-11, EVT-25):
+ * which, why, for a move every meeting as it would stand, another area, or both, and whether a move made at
+ * once into an area held then is made all the same.
  */
 #[Describes('Move or cancel.', field: 'type', checkedBeyondRules: true)]
-#[Describes('Why, as the admin reads it and, once the change is made, as people read it on the calendar unless the admin who approves it gives words of their own.', field: 'reason')]
+#[Describes('Why, as the admin reads it and, once the change is made, as people read it on the calendar unless the admin who approves it gives words of their own. Needed while somebody is signed up for the class, and refused with malformed where it is left out then. While nobody is, it may be left out, and the change is then made as an admin\'s own with no reason is: a cancel, and a move of a published class, still say why.', field: 'reason')]
 #[Describes('For a move to other times: every meeting the class would have, one to twelve, none overlapping another, as giving a class its meetings takes them. One sent with the id of a meeting the class has moves that one; one with none is new; one it has that is not sent would be removed. Each starts later than now, but one the class has sent at its own start. Refused for a cancel.', field: 'meetings', checkedBeyondRules: true)]
 #[Describes('A meeting of the class that this one moves.', field: 'meetings.*.id')]
 #[Describes('The meeting\'s start, at most a year ahead; one later is refused with malformed.', field: 'meetings.*.startsAt')]
 #[Describes('Its end, after its start and at most twelve hours after it. Left out, it is the start and the course\'s length, worked out when the request is made and kept with it; where the course states a length, one sent is taken only where it is the start and that length, and any other is refused with malformed.', field: 'meetings.*.endsAt')]
 #[Describes('For a move to another area: the area, not retired. Refused for a cancel.', field: 'areaId')]
+#[Describes('Read only where nobody is signed up for the class, so the move is made at once. '.EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
 #[Example(['type' => 'move', 'reason' => 'The wood shop suits this class better.', 'areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N'])]
 final class RequestEventChangeRequest extends ApiRequest
 {
@@ -41,9 +43,10 @@ final class RequestEventChangeRequest extends ApiRequest
 
         return [
             'type' => ['required', Rule::enum(EventChangeRequestType::class)],
-            'reason' => ['required', 'string', 'min:1', 'max:'.EventFields::REASON_MAX],
+            'reason' => ['sometimes', 'string', 'min:1', 'max:'.EventFields::REASON_MAX],
             ...$meetings,
             'areaId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            ...EventFields::doubleBookingRules(),
         ];
     }
 
@@ -76,12 +79,14 @@ final class RequestEventChangeRequest extends ApiRequest
     public function ask(): EventChangeRequestAsk
     {
         $areaId = $this->validated('areaId');
+        $reason = $this->validated('reason');
 
         return new EventChangeRequestAsk(
             EventChangeRequestType::from((string) $this->validated('type')),
-            (string) $this->validated('reason'),
+            is_string($reason) ? $reason : null,
             $this->has('meetings') ? EventFields::meetings($this) : null,
             is_string($areaId) ? $areaId : null,
+            EventFields::allowDoubleBooking($this),
         );
     }
 }

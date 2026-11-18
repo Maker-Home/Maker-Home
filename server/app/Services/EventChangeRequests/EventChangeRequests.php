@@ -10,6 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventChangeRequests\EventChangeRequestState;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
 use App\Enums\Events\EventPlaceType;
+use App\Jobs\EventChangeRequests\SendClassChangedByInstructorNotice;
 use App\Jobs\EventChangeRequests\SendEventChangeRequestNotice;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
@@ -34,7 +35,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Requests to move or cancel a class (docs/design.md EVT-11): the one place a request is made, withdrawn,
  * approved and declined. An instructor asks, saying what is wanted and why; one request of a class waits
- * at a time. An admin approves it, and the move or the cancel is then made by the same code an admin's own
+ * at a time. While nobody is signed up for the class, the instructor's move or cancel is made at once and
+ * no admin decides it. Otherwise an admin approves it, and the move or the cancel is then made by the same code an admin's own
  * move or cancel runs ({@see EventBook}), with everyone registered told and refunds where owed, in the one
  * transaction that marks the request approved; or declines it with words of their own. The instructor is
  * told either way. Each act runs with the class locked first and then the request, the order a move or a
@@ -57,6 +59,7 @@ final readonly class EventChangeRequests
      * @param  ClassScheduling  $scheduling  The bounds of what an instructor schedules.
      * @param  Teaching  $teaching  Whether the person who asks teaches the class, asked again under its lock.
      * @param  EventDays  $days  The moment now.
+     * @param  ClassSignUps  $signUps  Whether anybody is signed up for the class, asked under its lock.
      * @param  Dispatcher  $jobs  Pushes the notices.
      * @param  LoggerInterface  $log  The log.
      */
@@ -67,23 +70,31 @@ final readonly class EventChangeRequests
         private ClassScheduling $scheduling,
         private Teaching $teaching,
         private EventDays $days,
+        private ClassSignUps $signUps,
         private Dispatcher $jobs,
         private LoggerInterface $log,
     ) {}
 
     /**
-     * Ask for a class to be moved or canceled, with the class locked.
+     * Ask for a class to be moved or canceled, with the class locked. While nobody is signed up for it
+     * ({@see ClassSignUps}), the change is made at once, in the same transaction, by the code an approval
+     * runs, so every rule of a move or a cancel holds as it does there: the request is kept as made and
+     * approved in one moment with nobody who decided it, a request of the class that was waiting is
+     * withdrawn as any change of the class withdraws it, and the events role is told. Once somebody is
+     * signed up, the request waits for an admin, and a reason is needed.
      *
      * @param  Event  $event  The class, which the person teaches.
      * @param  Person  $by  Who asks.
      * @param  EventChangeRequestAsk  $ask  What they ask, and why.
      * @return EventChangeRequest|Refusal A refusal: `notFound` for a person who no longer teaches it, as
      *                                    the permission step answers one; `changeRequestPending`,
-     *                                    carrying the request waiting; `eventCanceled`; `eventEnded` for
-     *                                    a class that is over; `malformed` for a move that changes nothing,
-     *                                    meetings at fault or past what an instructor schedules;
-     *                                    `unknownReference` naming `areaId` or a meeting the class does
-     *                                    not have.
+     *                                    carrying the request waiting, while somebody is signed up;
+     *                                    `eventCanceled`; `eventEnded` for a class that is over;
+     *                                    `malformed` for a move that changes nothing, meetings at fault
+     *                                    or past what an instructor schedules, and naming `reason` for
+     *                                    none given where one is needed; `unknownReference` naming
+     *                                    `areaId` or a meeting the class does not have; for a change made
+     *                                    at once, any refusal of making it, `areaClash` among them.
      */
     public function request(Event $event, Person $by, EventChangeRequestAsk $ask): EventChangeRequest|Refusal
     {
@@ -94,15 +105,23 @@ final readonly class EventChangeRequests
                 if (! $this->teaching->teachesEvent($by->id, $locked->id)) {
                     return StandardRefusals::notFound();
                 }
-                $pending = EventChangeRequest::query()->where('event_id', $locked->id)->where('state', EventChangeRequestState::Pending->value)->first();
-                if ($pending !== null) {
-                    return self::pending($pending);
+                // Asked under the lock that signing up takes, so nobody signs up between this and the change.
+                $atOnce = ! $this->signUps->any($locked->id);
+                if (! $atOnce) {
+                    if ($ask->reason === null) {
+                        return StandardRefusals::malformed(['reason' => 'Somebody is signed up for this class, so an admin decides: say why, for the admin.'], 'A request that waits for an admin gives a reason.');
+                    }
+                    $pending = EventChangeRequest::query()->where('event_id', $locked->id)->where('state', EventChangeRequestState::Pending->value)->first();
+                    if ($pending !== null) {
+                        return self::pending($pending);
+                    }
                 }
                 if ($locked->canceled_at !== null) {
                     return EventBook::canceled();
                 }
                 $areaKey = null;
                 $spans = [];
+                $schedule = null;
                 if ($ask->type === EventChangeRequestType::Move) {
                     $area = $ask->areaId === null ? null : $this->areas->find($ask->areaId);
                     if ($ask->areaId !== null && $area === null) {
@@ -127,6 +146,8 @@ final readonly class EventChangeRequests
                     }
                 } elseif ($this->book->isOver($this->book->meetingsOf([$locked])[$locked->id] ?? [])) {
                     return EventBook::ended();
+                } elseif ($atOnce && $ask->reason === null) {
+                    return StandardRefusals::malformed(['reason' => 'Say why the class is canceled: people read it on the calendar.'], 'A cancel gives a reason, as an admin\'s own does.');
                 }
                 $request = new EventChangeRequest([
                     'event_id' => $locked->id,
@@ -139,16 +160,29 @@ final readonly class EventChangeRequests
                     ], $ask->meetings, array_keys($ask->meetings)),
                     'area_id' => $areaKey,
                     'reason' => $ask->reason,
-                    'state' => EventChangeRequestState::Pending,
+                    'state' => $atOnce ? EventChangeRequestState::Approved : EventChangeRequestState::Pending,
                     'decided_by_person_id' => null,
-                    'decided_at' => null,
+                    // Made and decided in one moment, by no admin.
+                    'decided_at' => $atOnce ? CarbonImmutable::instance($this->days->now()) : null,
                     'decline_reason' => null,
                 ]);
                 $request->save();
-                $this->log->info('A change to a class was asked for', ['eventChangeRequestId' => $request->public_id, 'eventId' => $locked->public_id, 'type' => $ask->type->value]);
+                if (! $atOnce) {
+                    $this->log->info('A change to a class was asked for', ['eventChangeRequestId' => $request->public_id, 'eventId' => $locked->public_id, 'type' => $ask->type->value]);
+
+                    return $request;
+                }
+                $made = $this->make($request, $locked, $schedule, $ask->reason, $ask->allowDoubleBooking);
+                if ($made instanceof Refusal) {
+                    throw new RefusedChange(self::asAsked($made));
+                }
+                $this->jobs->dispatch(new SendClassChangedByInstructorNotice($request->public_id));
+                $this->log->info('A class was changed by its instructor, nobody being signed up for it', ['eventChangeRequestId' => $request->public_id, 'eventId' => $locked->public_id, 'type' => $ask->type->value]);
 
                 return $request;
             });
+        } catch (RefusedChange $refused) {
+            return $refused->refusal;
         } catch (UniqueConstraintViolationException) {
             $pending = EventChangeRequest::query()->where('event_id', $event->id)->where('state', EventChangeRequestState::Pending->value)->first();
 
@@ -209,12 +243,8 @@ final readonly class EventChangeRequests
                 // Marked first, so the move or the cancel made below does not withdraw it as moot.
                 $this->decide($locked, EventChangeRequestState::Approved, $by, null);
                 $event = Event::query()->whereKey($locked->event_id)->firstOrFail();
-                if ($locked->type === EventChangeRequestType::Move) {
-                    $schedule = $this->scheduleOf($locked, $event, $reason);
-                    $made = $schedule instanceof Refusal ? $schedule : $this->book->schedule($event, $schedule, $allowDoubleBooking);
-                } else {
-                    $made = $this->book->cancel($event, $reason ?? $locked->reason);
-                }
+                $schedule = $locked->type === EventChangeRequestType::Move ? $this->scheduleOf($locked, $event, $reason) : null;
+                $made = $schedule instanceof Refusal ? $schedule : $this->make($locked, $event, $schedule, $reason ?? $locked->reason, $allowDoubleBooking);
                 if ($made instanceof Refusal) {
                     throw new RefusedChange(new Refusal($made->code, $made->message, $made->devMessage));
                 }
@@ -273,6 +303,30 @@ final readonly class EventChangeRequests
     }
 
     /**
+     * Make the move or the cancel a request asks, as an admin's own is made: the one function an approval
+     * and a change made at once both run, in the transaction that marked the request approved, which is
+     * marked first so the change does not withdraw it as moot.
+     *
+     * @param  EventChangeRequest  $request  The request, approved.
+     * @param  Event  $event  The class.
+     * @param  ?EventSchedule  $schedule  For a move, the times and place it asks, whole; null for a cancel.
+     * @param  ?string  $reason  What the move or the cancel tells everyone registered and the calendar; null for none.
+     * @param  bool  $allowDoubleBooking  Whether a move to a time its area is held is made all the same.
+     * @return Event|Refusal A refusal: for a move, any refusal of giving the class its meetings, `areaClash`
+     *                       among them; for a cancel, `eventEnded`.
+     *
+     * @throws \LogicException For a move given no times and place, or a cancel given no reason.
+     */
+    private function make(EventChangeRequest $request, Event $event, ?EventSchedule $schedule, ?string $reason, bool $allowDoubleBooking): Event|Refusal
+    {
+        if ($request->type === EventChangeRequestType::Move) {
+            return $this->book->schedule($event, $schedule ?? throw new \LogicException('A move is made with its times and place.'), $allowDoubleBooking);
+        }
+
+        return $this->book->cancel($event, $reason ?? throw new \LogicException('A cancel is made with a reason.'));
+    }
+
+    /**
      * The refusal of meetings asked past what an instructor schedules; null where they are within it. A
      * meeting the class has, sent at its own start, is not asked to start later than now, so a class under
      * way can still be moved from its next meeting on.
@@ -302,11 +356,11 @@ final readonly class EventChangeRequests
      * @param  Event  $event  The class.
      * @param  ?list<MeetingInput>  $meetings  The meetings asked; null for the class's own.
      * @param  ?string  $areaId  The public id of the area asked; null for the class's own place.
-     * @param  string  $reason  Why.
+     * @param  ?string  $reason  Why; null for none given.
      * @return EventSchedule|Refusal A refusal with code `malformed` naming `areaId` for a class with no
      *                               place yet and no area asked.
      */
-    private function askedSchedule(Event $event, ?array $meetings, ?string $areaId, string $reason): EventSchedule|Refusal
+    private function askedSchedule(Event $event, ?array $meetings, ?string $areaId, ?string $reason): EventSchedule|Refusal
     {
         if ($meetings === null) {
             $meetings = array_map(static fn (EventMeeting $meeting): MeetingInput => new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $this->book->meetingsOf([$event])[$event->id] ?? []);

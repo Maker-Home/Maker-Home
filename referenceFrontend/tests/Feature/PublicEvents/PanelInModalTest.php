@@ -228,7 +228,7 @@ final class PanelInModalTest extends PortalTestCase
             'prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => null],
             'yours' => [
                 'registrationId' => $state === null ? null : A::id('registration'), 'registrationState' => $state, 'mayRegister' => $state === null,
-                'missing' => null, 'toSign' => $toSign ? ['agreementKey' => 'liabilityWaiver', 'agreementVersionNumber' => 3] : null, 'paymentUnderWay' => false, 'mayCancel' => $state !== null, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
+                'missing' => null, 'toSign' => $toSign ? ['agreementKey' => 'liabilityWaiver', 'agreementVersionNumber' => 3] : null, 'paymentUnderWay' => false, 'mayCancel' => $state !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
             ],
         ]));
         if ($state === null) {

@@ -8,6 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
+use App\Services\EventChangeRequests\ClassChangedByInstructorNotice;
 use App\Services\EventChangeRequests\EventChangeRequestNotices;
 use App\Services\EventChangeRequests\EventChangeRequestPathResolver;
 use App\Services\EventChangeRequests\EventChangeRequestReferenceHolder;
@@ -24,7 +25,8 @@ use Illuminate\Support\ServiceProvider;
  * and an admin's approval or decline of it.
  *
  * It resolves the path parameter `eventChangeRequestId`, registers its holder of references to people for
- * a merge, declares the events role's queue of requests from instructors, and declares its two notices.
+ * a merge, declares the events role's queue of requests from instructors, and declares its two notices to
+ * the instructor and its two to the events role of a class its instructor moved or canceled themselves.
  */
 final class EventChangeRequestsServiceProvider extends ServiceProvider
 {
@@ -37,7 +39,7 @@ final class EventChangeRequestsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventChangeRequestReferenceHolder::class));
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::InstructorRequests, 'Requests from instructors', [QueueKey::InstructorRequests->startingRole()], fn (): QueueReader => $this->app->make(InstructorRequestsQueue::class)));
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach (EventChangeRequestNotices::entries() as $entry) {
+        foreach ([...EventChangeRequestNotices::entries(), ...ClassChangedByInstructorNotice::entries()] as $entry) {
             $catalogue->declare($entry);
         }
     }

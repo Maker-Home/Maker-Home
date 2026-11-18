@@ -137,7 +137,7 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
 
         $this->assertSame('The class moves a few days on.', $this->stored(Event::class)->whereKey($moved->id)->sole()->move_reason);
         $this->assertSame('The instructor cannot teach it.', $this->stored(Event::class)->whereKey($canceled->id)->sole()->cancel_reason);
-        $this->assertSame(['I am away that week.', 'I broke my wrist.'], array_map(fn (string $id): string => $this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->reason, [$moveId, $cancelId]));
+        $this->assertSame(['I am away that week.', 'I broke my wrist.'], array_map(fn (string $id): ?string => $this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->reason, [$moveId, $cancelId]));
     }
 
     public function test_an_approval_into_an_area_retired_since_keeps_its_code_and_words_names_no_field_and_the_request_waits(): void
@@ -162,6 +162,9 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
         $this->work();
         $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], [...$this->signedIn(person: $member)[1], 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(200);
         $this->assertSame(1, $this->stored(RefundOrder::class)->where('person_id', $member->id)->count());
+        // Another stays signed up, so the request waits for an admin.
+        $this->registrations->registered($event, $this->member());
+        $this->work();
         $id = (string) $this->ask($event, ['type' => 'cancel', 'reason' => 'I broke my wrist.'], $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
         [$admin, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
 

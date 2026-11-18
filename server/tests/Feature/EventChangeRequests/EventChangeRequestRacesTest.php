@@ -8,9 +8,11 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
+use App\Models\Registrations\Registration;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\EventChangeRequests\ConcurrentChangeRequestApproval;
+use Tests\Support\Registrations\ConcurrentRegistration;
 
 /**
  * A request to move a class acted on twice at once (docs/design.md EVT-11): each act in a process of its
@@ -19,7 +21,9 @@ use Tests\Support\EventChangeRequests\ConcurrentChangeRequestApproval;
  * one of the two is done and the other refused as decided already, and the class is moved only where the
  * approval was done. An approval against an admin's cancel of the class: the class is canceled either
  * way, and the request is approved and the class moved first, or withdrawn by the cancel and the approval
- * refused.
+ * refused. A person registering while the instructor asks for the class to be canceled, nobody being
+ * signed up before: the person is registered and the request waits for an admin, or the class is canceled
+ * at once and the registration is refused, and never both.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -86,6 +90,25 @@ final class EventChangeRequestRacesTest extends EventChangeRequestsTestCase
         $this->assertNotNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
         $this->assertSame($approval === 'approved' ? 'approved' : 'withdrawn', $this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->state->value);
         $this->assertSame($approval === 'approved' ? 1 : 0, DB::table('hook_outbox')->where('name', HookName::EventChanged->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->count());
+    }
+
+    public function test_a_registration_and_an_instructors_cancel_at_once_end_in_one_of_two_ways(): void
+    {
+        for ($round = 0; $round < 6; $round++) {
+            [$event, $teacher] = $this->taughtClass(10, signedUp: false);
+            $member = $this->member(null);
+            $gate = 'test.gate:changeAtOnce-'.bin2hex(random_bytes(4));
+
+            [$registered, $asked] = $this->runTogether($gate, [
+                ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate),
+                ConcurrentChangeRequestApproval::command('', $teacher->public_id, $gate, 'ask', $event->public_id),
+            ]);
+
+            $this->assertContains([$registered, $asked], [['registered', 'pending'], ['eventCanceled', 'approved']], 'Round '.$round);
+            $canceled = $this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at !== null;
+            $live = $this->stored(Registration::class)->where('event_id', $event->id)->whereNull('canceled_at')->count();
+            $this->assertSame($asked === 'approved' ? [true, 0] : [false, 1], [$canceled, $live], 'Round '.$round);
+        }
     }
 
     /**

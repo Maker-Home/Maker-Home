@@ -16,8 +16,9 @@ use App\Support\Refusal;
 
 /**
  * Ask for a class one teaches to be moved or canceled (docs/design.md EVT-11): an instructor of the class,
- * while their right over it holds, says what is wanted and why, and the request waits in the events role's
- * queue. One request of a class waits at a time.
+ * while their right over it holds, says what is wanted and why. While nobody is signed up for the class,
+ * the move or the cancel is made at once and the answer is the request approved, made automatically.
+ * Otherwise the request waits in the events role's queue, and one request of a class waits at a time.
  */
 final readonly class RequestEventChange
 {
@@ -39,8 +40,9 @@ final readonly class RequestEventChange
      * @param  Event  $eventId  The class the path names.
      * @return EventChangeRequest|Refusal A refusal: `changeRequestPending`, carrying the request waiting;
      *                                    `eventCanceled`; `eventEnded`; `malformed` for a move that
-     *                                    changes nothing or meetings at fault; `unknownReference` for an
-     *                                    area or a meeting not on record.
+     *                                    changes nothing, meetings at fault or a reason left out where
+     *                                    one is needed; `unknownReference` for an area or a meeting not on
+     *                                    record; `areaClash` for a move made at once into an area held then.
      */
     public function __invoke(RequestEventChangeRequest $request, Event $eventId): EventChangeRequest|Refusal
     {

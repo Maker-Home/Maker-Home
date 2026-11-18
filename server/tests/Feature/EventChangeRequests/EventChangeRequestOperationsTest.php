@@ -142,6 +142,7 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
         $event = $this->aClass(5);
         $teacher = $this->member(null);
         $this->teach($event, [$teacher]);
+        $this->registered($event);
         [, $as] = $this->signedIn(person: $teacher);
         $id = (string) $this->ask($event, $this->moveBody($event), $as)->json('id');
 

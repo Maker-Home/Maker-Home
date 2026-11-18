@@ -10,9 +10,14 @@ use App\Http\Requests\EventChangeRequests\DeclineEventChangeRequestRequest;
 use App\Http\Requests\EventChangeRequests\ListEventChangeRequestsRequest;
 use App\Http\Requests\EventChangeRequests\RequestEventChangeRequest;
 use App\Http\Requests\PagedListRequest;
+use App\Jobs\EventChangeRequests\SendClassChangedByInstructorNotice;
 use App\Jobs\EventChangeRequests\SendEventChangeRequestNotice;
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Permissions\Role;
+use App\Models\Permissions\RoleGrant;
+use App\Services\Permissions\RoleGrantService;
+use App\Support\Permissions\StartingRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -23,7 +28,8 @@ use Tests\Support\MailingLists\QueuedJobWithId;
 
 /**
  * The base of the tests of requests to move or cancel a class (docs/design.md EVT-11): a class for members
- * with its instructor, asking and deciding through the API, and the notices the decisions push.
+ * with its instructor, and somebody signed up for it unless a test says not, asking and deciding through
+ * the API, and the notices the decisions push.
  */
 abstract class EventChangeRequestsTestCase extends AttendanceTestCase
 {
@@ -51,17 +57,22 @@ abstract class EventChangeRequestsTestCase extends AttendanceTestCase
     }
 
     /**
-     * A class some days from now and a person who teaches it.
+     * A class some days from now and a person who teaches it, with a member registered for it, so a
+     * request of its instructor's waits for an admin, unless nobody is to be signed up.
      *
      * @param  int  $days  How many days from now it starts.
      * @param  ?string  $courseId  The id of its course; a new one when null.
+     * @param  bool  $signedUp  Whether a member is registered for it.
      * @return array{0: Event, 1: Person}
      */
-    protected function taughtClass(int $days = 5, ?string $courseId = null): array
+    protected function taughtClass(int $days = 5, ?string $courseId = null, bool $signedUp = true): array
     {
         $event = $this->aClass($days, courseId: $courseId);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
+        if ($signedUp) {
+            $this->registered($event);
+        }
 
         return [$event, $teacher];
     }
@@ -170,6 +181,48 @@ abstract class EventChangeRequestsTestCase extends AttendanceTestCase
         }
 
         return $run;
+    }
+
+    /**
+     * Run each notice to the events role of a change an instructor made themselves that was pushed, as a
+     * worker would, and take it off the queue: of some requests alone, since other tests' stay queued.
+     *
+     * @param  list<string>  $requestIds  The public ids of the requests.
+     * @return int How many were run.
+     */
+    protected function sendChangeNotices(array $requestIds): int
+    {
+        $run = 0;
+        foreach (DB::table('jobs')->where('payload', 'like', '%SendClassChangedByInstructorNotice%')->orderBy('id')->get() as $row) {
+            $command = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? '';
+            $job = is_string($command) ? unserialize($command, ['allowed_classes' => [SendClassChangedByInstructorNotice::class]]) : null;
+            if (! $job instanceof SendClassChangedByInstructorNotice || ! in_array($job->requestId, $requestIds, true)) {
+                continue;
+            }
+            DB::table('jobs')->where('id', $row->id)->delete();
+            $job->setJob(new QueuedJobWithId('job-'.$this->unknownId()->value));
+            $this->actors->actingAs(FakeActorContext::job('queuedJob:sendClassChangedByInstructorNotice'), function () use ($job): bool {
+                $this->app->call([$job, 'handle']);
+
+                return true;
+            });
+            $run++;
+        }
+
+        return $run;
+    }
+
+    /**
+     * A person with a sign-in who holds the events role.
+     */
+    protected function eventsRoleHolder(): Person
+    {
+        $person = $this->people->withSignIn();
+        $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf(StartingRoles::EVENTS))->whereNull('retired_at')->sole();
+        $this->assertInstanceOf(Role::class, $role);
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, null));
+
+        return $person;
     }
 
     /**

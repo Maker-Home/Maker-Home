@@ -84,6 +84,7 @@ final readonly class EventChangeRequestAnswers
                 $move,
                 $request->reason,
                 $request->state,
+                $request->automatic(),
                 $request->created_at,
                 $decider instanceof Person ? PersonSummary::of($decider) : null,
                 $request->decided_at,

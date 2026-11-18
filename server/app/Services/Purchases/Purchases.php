@@ -272,6 +272,23 @@ final readonly class Purchases
     }
 
     /**
+     * The purchases open now with a charge for them ordered and not yet settled, as
+     * {@see chargeUnderWay()} asks it of one: for a type's part to find, in one statement, the subjects a
+     * payment is going through for.
+     *
+     * @return Builder<Purchase>
+     */
+    public function openWithChargeUnderWay(): Builder
+    {
+        $unsettled = self::unsettled();
+
+        return $this->openNow()->whereExists(static function (QueryBuilder $charge) use ($unsettled): void {
+            $charge->from('checkouts')->join('charges', 'charges.public_id', '=', 'checkouts.charge_reference')
+                ->whereColumn('checkouts.purchase_id', 'purchases.id')->whereNotNull('checkouts.completed_at')->whereIn('charges.state', $unsettled);
+        });
+    }
+
+    /**
      * Whether a purchase owes nothing on the invoice placing it raised: true for one with no invoice. A
      * purchase placed whose payment a handler of a paid line could not apply owes it all, and its payment
      * waits for the treasurer's decision.

@@ -13,15 +13,17 @@ final readonly class RequestEventChangeRequest
      * The fields, as the contract names them.
      *
      * @param  EventChangeRequestType  $type  Move or cancel.
-     * @param  string  $reason  Why, as the admin reads it and, once the change is made, as people read it on the calendar unless the admin who approves it gives words of their own.
+     * @param  string|Omitted  $reason  Why, as the admin reads it and, once the change is made, as people read it on the calendar unless the admin who approves it gives words of their own. Needed while somebody is signed up for the class, and refused with malformed where it is left out then. While nobody is, it may be left out, and the change is then made as an admin's own with no reason is: a cancel, and a move of a published class, still say why.
      * @param  list<RequestEventChangeRequestMeetings>|Omitted  $meetings  For a move to other times: every meeting the class would have, one to twelve, none overlapping another, as giving a class its meetings takes them. One sent with the id of a meeting the class has moves that one; one with none is new; one it has that is not sent would be removed. Each starts later than now, but one the class has sent at its own start. Refused for a cancel.
      * @param  string|Omitted  $areaId  For a move to another area: the area, not retired. Refused for a cancel.
+     * @param  bool|Omitted  $allowDoubleBooking  Read only where nobody is signed up for the class, so the move is made at once. True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
      */
     public function __construct(
         public EventChangeRequestType $type,
-        public string $reason,
+        public string|Omitted $reason = Omitted::Field,
         public array|Omitted $meetings = Omitted::Field,
         public string|Omitted $areaId = Omitted::Field,
+        public bool|Omitted $allowDoubleBooking = Omitted::Field,
     ) {}
 
     /**
@@ -35,9 +37,10 @@ final readonly class RequestEventChangeRequest
     {
         return new self(
             type: Decode::case(EventChangeRequestType::class, Decode::asString(Decode::field($data, 'type'))),
-            reason: Decode::asString(Decode::field($data, 'reason')),
+            reason: array_key_exists('reason', $data) ? (Decode::asString($data['reason'])) : Omitted::Field,
             meetings: array_key_exists('meetings', $data) ? (array_map(static fn (mixed $item): RequestEventChangeRequestMeetings => RequestEventChangeRequestMeetings::fromArray(Decode::asObject($item)), Decode::asList($data['meetings']))) : Omitted::Field,
             areaId: array_key_exists('areaId', $data) ? (Decode::asString($data['areaId'])) : Omitted::Field,
+            allowDoubleBooking: array_key_exists('allowDoubleBooking', $data) ? (Decode::asBool($data['allowDoubleBooking'])) : Omitted::Field,
         );
     }
 
@@ -50,12 +53,17 @@ final readonly class RequestEventChangeRequest
     {
         $fields = [];
         $fields['type'] = $this->type->value;
-        $fields['reason'] = $this->reason;
+        if ($this->reason !== Omitted::Field) {
+            $fields['reason'] = $this->reason;
+        }
         if ($this->meetings !== Omitted::Field) {
             $fields['meetings'] = array_map(static fn (RequestEventChangeRequestMeetings $item): array => $item->toArray(), $this->meetings);
         }
         if ($this->areaId !== Omitted::Field) {
             $fields['areaId'] = $this->areaId;
+        }
+        if ($this->allowDoubleBooking !== Omitted::Field) {
+            $fields['allowDoubleBooking'] = $this->allowDoubleBooking;
         }
 
         return $fields;

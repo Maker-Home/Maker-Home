@@ -2,7 +2,7 @@
 
 /*
  * The operations of the class change requests tag (docs/design.md EVT-11, QUE-3): an instructor asking for
- * a class they teach to be moved or canceled, the requests of one class and every one for an admin who runs
+ * a class they teach to be moved or canceled, made at once while nobody is signed up for it, the requests of one class and every one for an admin who runs
  * events, one request by itself, withdrawing one's own, and an admin's approval or decline. Loaded under
  * /api/v1 in the api group.
  */
@@ -30,13 +30,14 @@ use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
-// Only an instructor of the class asks, through the relationship, while their second factor is live.
+// Only an instructor of the class asks, through the relationship, while their second factor is live. While
+// nobody is signed up for the class, the move or the cancel is made at once, so a double booking is refused.
 Route::post('/events/{eventId}/changeRequests', [RequestEventChange::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsChangeRequestMake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::ChangeRequestPending, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::UnknownReference, RefusalCode::MeetingHasAttendance),
+    DeclareRefusals::using(RefusalCode::ChangeRequestPending, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::UnknownReference, RefusalCode::MeetingHasAttendance, RefusalCode::AreaClash),
     // A repeat answers the request the first call made, and makes no second one.
     KeepIdempotency::class,
     AnswerStatus::using(201),

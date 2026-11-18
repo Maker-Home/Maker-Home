@@ -46,7 +46,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
                 ['meetingId' => self::MEETING, 'startsAt' => self::at('+3 days'), 'endsAt' => self::at('+3 days +2 hours')],
                 ['startsAt' => self::at(self::NEW_START), 'endsAt' => self::at(self::NEW_START.' +2 hours')],
             ], 'area' => ['id' => 'AreaAreaAreaAreaArea02', 'name' => 'Laser lab']],
-            'reason' => 'The wood shop is closed that day.', 'state' => 'pending', 'createdAt' => self::at('-1 day'), ...$fields,
+            'reason' => 'The wood shop is closed that day.', 'state' => 'pending', 'automatic' => false, 'createdAt' => self::at('-1 day'), ...$fields,
         ];
     }
 

@@ -262,7 +262,7 @@ final class QueuesTest extends AdminTestCase
         ]));
         $this->api->answer('GET', '/api/v1/eventChangeRequests/'.$requestId, 200, [
             'id' => $requestId, 'event' => ['id' => $eventId, 'title' => 'Router Table'], 'requestedBy' => ['id' => self::OTHER, 'name' => 'Sample Teacher'], 'type' => 'cancel',
-            'reason' => 'Too few registered.', 'state' => 'pending', 'createdAt' => self::at('-1 day'),
+            'reason' => 'Too few registered.', 'state' => 'pending', 'automatic' => false, 'createdAt' => self::at('-1 day'),
         ]);
         $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId]);
 

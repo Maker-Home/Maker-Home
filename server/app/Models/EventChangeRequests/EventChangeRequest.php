@@ -36,9 +36,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property EventChangeRequestType $type
  * @property ?list<array{meetingId: ?string, startsAt: string, endsAt: ?string}> $meetings For a move to other times, every meeting as it would stand, each with the meeting it moves; null for none.
  * @property ?int $area_id For a move to another area, that area; null for none.
- * @property string $reason
+ * @property ?string $reason Why; null only for one made at once that gave none.
  * @property EventChangeRequestState $state
- * @property ?int $decided_by_person_id Who decided it; null while it is pending, or where the system withdrew it.
+ * @property ?int $decided_by_person_id Who decided it; null while it is pending, where the system withdrew it, or for one made at once while nobody was signed up for the class.
  * @property ?CarbonImmutable $decided_at When it was decided; null while it is pending.
  * @property ?string $decline_reason An admin's words, for one declined; null for any other.
  * @property CarbonImmutable $created_at
@@ -94,6 +94,16 @@ final class EventChangeRequest extends Model implements AuditedRecord, Instructe
     public function instructedEventKey(): int
     {
         return $this->event_id;
+    }
+
+    /**
+     * Whether it was made at once, decided by no admin: an instructor's own move or cancel of a class
+     * nobody was signed up for. Worked out from its state and its decider, and never stored: one approved
+     * with nobody who decided it.
+     */
+    public function automatic(): bool
+    {
+        return $this->state === EventChangeRequestState::Approved && $this->decided_by_person_id === null;
     }
 
     /**

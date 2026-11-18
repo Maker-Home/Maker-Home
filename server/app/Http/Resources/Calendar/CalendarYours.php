@@ -17,7 +17,8 @@ use App\Support\PublicId;
  * that they have still to sign; whether they may cancel the registration they hold themselves now; and
  * whether a payment for seats they bought there is going through; and whether they may take its attendance,
  * as an instructor of it or an admin, as the permission function answers it; and what the registration they
- * hold rests on and what rests on it, as its own read gives them (CERT-5).
+ * hold rests on and what rests on it, as its own read gives them (CERT-5); and whether a move or a cancel
+ * they asked for as an instructor of it would be made at once, nobody being signed up (EVT-11).
  */
 final readonly class CalendarYours
 {
@@ -33,6 +34,7 @@ final readonly class CalendarYours
      * @param  bool  $mayTakeAttendance  Whether they may take its attendance now: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's.
      * @param  list<RegistrationRestsOn>  $restsOn  For each certification the class requires that they do not hold yet and have on its way, the earlier registration of theirs that gives it; empty where it rests on nothing or they hold none.
      * @param  list<HeldUpRegistration>  $heldUp  Their later registrations that rest on the one they hold, down the chain, which a cancel of it cancels too; empty where none does or they hold none.
+     * @param  bool  $mayMoveOrCancel  Whether a request they made now to move or cancel it would be made at once: they may ask for one, as one of its instructors, and nobody is signed up for it. False where somebody is, so a request would wait for an admin, and where they may make none.
      */
     public function __construct(
         public ?PublicId $registrationId,
@@ -46,5 +48,6 @@ final readonly class CalendarYours
         public bool $mayTakeAttendance,
         public array $restsOn,
         public array $heldUp,
+        public bool $mayMoveOrCancel,
     ) {}
 }

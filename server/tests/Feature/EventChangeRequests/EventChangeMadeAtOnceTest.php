@@ -1,0 +1,281 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\EventChangeRequests;
+
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialType;
+use App\Enums\EventChangeRequests\EventChangeRequestState;
+use App\Enums\Events\EventAudience;
+use App\Models\EventChangeRequests\EventChangeRequest;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Services\EventChangeRequests\ClassChangedByInstructorNotice;
+use App\Services\EventChangeRequests\ClassSignUps;
+use App\Support\Api\Caller;
+use App\Support\Refusal;
+use App\Support\System\SystemSettings;
+use Carbon\CarbonImmutable;
+use Database\Fixtures\EventFixture;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * An instructor moves or cancels a class themselves while nobody is signed up for it (docs/design.md
+ * EVT-11, EVT-25): the critical test set of who may cancel a class without an admin. While the class has
+ * no registration that is not canceled, the move or the cancel is made at once by the code an approval
+ * runs, the request is answered approved and automatic with nobody who decided it, and the audit and the
+ * hooks name the instructor; a confirmed registration, or one awaiting payment, makes the request wait as
+ * before, and a reason is then needed. A person who does not teach the class, one with no live second
+ * factor, a personal token and a key change nothing. A move made at once is bounded as an instructor's own
+ * scheduling is, and a double booking is refused, carrying what it clashes with, until it is allowed. A
+ * request that was waiting is withdrawn by a change made at once. The events role is told once, and the
+ * instructor is not. The event's answer says, to its instructor alone, whether a request would be made at
+ * once now, and works it out for a page in a fixed number of statements.
+ */
+final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
+{
+    /** The statements made since the test began listening. */
+    private int $statements = 0;
+
+    /** Whether the test listens to the statements made. */
+    private bool $listening = false;
+
+    public function test_a_move_and_a_cancel_are_made_at_once_while_nobody_is_signed_up_and_name_the_instructor(): void
+    {
+        [$moved, $teacher] = $this->taughtClass(10, signedUp: false);
+        $area = $this->ground->area();
+        $meeting = $this->meetings($moved)[0];
+
+        $answer = $this->ask($moved, [...$this->moveBody($moved, 3), 'areaId' => $area->id], $this->signedIn(person: $teacher)[1])->assertStatus(201)
+            ->assertJsonPath('state', 'approved')->assertJsonPath('automatic', true)->assertJsonPath('requestedBy.id', $teacher->public_id)->assertJsonMissingPath('decidedBy');
+        $this->assertNotNull($answer->json('decidedAt'));
+
+        $this->assertTrue($this->meetings($moved)[0]->starts_at->equalTo($meeting->starts_at->addDays(3)));
+        $stored = $this->stored(Event::class)->whereKey($moved->id)->sole();
+        $this->assertSame([$area->key, 'I am away that week.'], [$stored->area_id, $stored->move_reason]);
+        $this->assertSame([$teacher->public_id], DB::table('hook_outbox')->where('name', HookName::EventChanged->value)->whereRaw("ids->>'eventId' = ?", [$moved->public_id])->pluck('caused_by_person')->all(), 'Announced as the instructor\'s own move.');
+        $this->assertGreaterThan(0, DB::table('audit_entries')->where('record_type', 'event')->where('record_public_id', $moved->public_id)->where('operation_id', 'requestEventChange')->where('actor_person_id', $teacher->public_id)->count(), 'The class\'s history names the instructor.');
+        $request = $this->stored(EventChangeRequest::class)->where('public_id', (string) $answer->json('id'))->sole();
+        $this->assertSame([EventChangeRequestState::Approved, null], [$request->state, $request->decided_by_person_id]);
+        $this->assertSame([], $this->noticesOf($request->public_id), 'The instructor is told nothing of their own change.');
+
+        [$canceled, $canceledTeacher] = $this->taughtClass(12, signedUp: false);
+        $this->ask($canceled, ['type' => 'cancel', 'reason' => 'I broke my wrist.'], $this->signedIn(person: $canceledTeacher)[1])->assertStatus(201)
+            ->assertJsonPath('state', 'approved')->assertJsonPath('automatic', true);
+        $stored = $this->stored(Event::class)->whereKey($canceled->id)->sole();
+        $this->assertNotNull($stored->canceled_at);
+        $this->assertSame('I broke my wrist.', $stored->cancel_reason);
+        $this->assertSame([$canceledTeacher->public_id], DB::table('hook_outbox')->where('name', HookName::EventCanceled->value)->whereRaw("ids->>'eventId' = ?", [$canceled->public_id])->pluck('caused_by_person')->all());
+    }
+
+    public function test_a_request_waits_with_a_confirmed_registration_or_one_awaiting_payment_and_is_made_at_once_once_the_only_one_is_canceled(): void
+    {
+        [$confirmed, $teacher] = $this->taughtClass();
+        $this->ask($confirmed, ['type' => 'cancel', 'reason' => 'I have to be away.'], $this->signedIn(person: $teacher)[1])->assertStatus(201)
+            ->assertJsonPath('state', 'pending')->assertJsonPath('automatic', false);
+        $this->assertNull($this->stored(Event::class)->whereKey($confirmed->id)->sole()->canceled_at);
+
+        $awaiting = $this->membersClass(seats: 4, price: 2500);
+        $awaitingTeacher = $this->people->withSignIn();
+        $this->teach($awaiting, [$awaitingTeacher]);
+        $registration = $this->registrations->registered($awaiting, $this->member('pending'))->registrations[0];
+        $this->assertNull($registration->confirmed_at, 'It awaits payment.');
+        $this->ask($awaiting, ['type' => 'cancel', 'reason' => 'I have to be away.'], $this->signedIn(person: $awaitingTeacher)[1])->assertStatus(201)->assertJsonPath('state', 'pending');
+        $this->assertNull($this->stored(Event::class)->whereKey($awaiting->id)->sole()->canceled_at);
+
+        [$emptied, $emptiedTeacher] = $this->taughtClass(signedUp: false);
+        $only = $this->registered($emptied);
+        $this->registrations->canceled($only, $this->stored(Person::class)->whereKey($only->person_id)->sole());
+        $this->ask($emptied, ['type' => 'cancel', 'reason' => 'I have to be away.'], $this->signedIn(person: $emptiedTeacher)[1])->assertStatus(201)->assertJsonPath('automatic', true);
+        $this->assertNotNull($this->stored(Event::class)->whereKey($emptied->id)->sole()->canceled_at);
+    }
+
+    public function test_another_classes_instructor_no_live_second_factor_a_personal_token_and_a_key_change_nothing(): void
+    {
+        [$event, $teacher] = $this->taughtClass(signedUp: false);
+        [, $siblingTeacher] = $this->taughtClass(courseId: $this->courseOf($event)->public_id, signedUp: false);
+        $body = ['type' => 'cancel', 'reason' => 'I have to be away.'];
+
+        $this->answered($this->ask($event, $body, $this->signedIn(person: $siblingTeacher)[1]), 404, 'another class of the course')->assertJsonPath('error.code', 'notFound');
+        $this->answered($this->ask($event, $body, $this->callers->signedIn($teacher, secondFactor: false)['headers']), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
+        $this->answered($this->ask($event, $body, $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher)[1]), 403, 'a personal token')->assertJsonPath('error.code', 'scopeExcludes');
+        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId()), Permission::EventsChangeRequestMake, $event));
+
+        $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at, 'Nothing was canceled.');
+        $this->assertSame(0, $this->stored(EventChangeRequest::class)->where('event_id', $event->id)->count());
+    }
+
+    public function test_a_move_made_at_once_is_bounded_as_an_instructors_own_scheduling_is(): void
+    {
+        [$event, $teacher] = $this->taughtClass(signedUp: false);
+        [, $as] = $this->signedIn(person: $teacher);
+        $meeting = $this->meetings($event)[0];
+        $move = static fn (array $meeting): array => ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => [$meeting]];
+
+        $this->ask($event, $move(['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(366))]), $as)
+            ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.startsAt' => 'A class you schedule starts at most a year ahead.']);
+        $this->ask($event, $move(['id' => $meeting->public_id, 'startsAt' => self::iso($meeting->starts_at->addDay()), 'endsAt' => self::iso($meeting->starts_at->addDays(2))]), $as)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['meetings.0.endsAt']]]);
+
+        $this->assertTrue($this->meetings($event)[0]->starts_at->equalTo($meeting->starts_at), 'Nothing was moved.');
+        $this->assertSame(0, $this->stored(EventChangeRequest::class)->where('event_id', $event->id)->count());
+    }
+
+    public function test_a_double_booking_made_at_once_is_refused_carrying_the_clash_until_it_is_allowed_and_is_not_read_while_somebody_is_signed_up(): void
+    {
+        [$event, $teacher] = $this->taughtClass(10, signedUp: false);
+        [, $as] = $this->signedIn(person: $teacher);
+        $meeting = $this->meetings($event)[0];
+        $area = $this->ground->area();
+        $this->events->event('Another class', [$this->category], EventFixture::area($area), $meeting->starts_at->addDays(3)->toDateTimeImmutable(), ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id, 'audience' => EventAudience::Members]);
+        $body = [...$this->moveBody($event, 3), 'areaId' => $area->id];
+
+        $this->ask($event, $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonStructure(['error' => ['fields' => ['meetings']]]);
+        $this->assertStringContainsString(' is held then by ', (string) $this->ask($event, $body, $as)->json('error.message'));
+        $this->assertTrue($this->meetings($event)[0]->starts_at->equalTo($meeting->starts_at), 'Nothing was moved.');
+        $this->assertSame(0, $this->stored(EventChangeRequest::class)->where('event_id', $event->id)->count());
+
+        $this->ask($event, [...$body, 'allowDoubleBooking' => true], $as)->assertStatus(201)->assertJsonPath('automatic', true);
+        $this->assertTrue($this->meetings($event)[0]->starts_at->equalTo($meeting->starts_at->addDays(3)));
+
+        [$taken, $takenTeacher] = $this->taughtClass(10);
+        $this->ask($taken, [...$this->moveBody($taken, 3), 'areaId' => $area->id], $this->signedIn(person: $takenTeacher)[1])->assertStatus(201)->assertJsonPath('state', 'pending');
+    }
+
+    public function test_a_waiting_request_is_withdrawn_by_a_change_made_at_once(): void
+    {
+        [$event, $teacher] = $this->taughtClass(10, signedUp: false);
+        [, $as] = $this->signedIn(person: $teacher);
+        $registration = $this->registered($event);
+        $waiting = (string) $this->ask($event, ['type' => 'cancel', 'reason' => 'I have to be away.'], $as)->assertStatus(201)->assertJsonPath('state', 'pending')->json('id');
+        $this->registrations->canceled($registration, $this->stored(Person::class)->whereKey($registration->person_id)->sole());
+
+        $this->ask($event, $this->moveBody($event, 3), $as)->assertStatus(201)->assertJsonPath('automatic', true);
+
+        $withdrawn = $this->stored(EventChangeRequest::class)->where('public_id', $waiting)->sole();
+        $this->assertSame([EventChangeRequestState::Withdrawn, null], [$withdrawn->state, $withdrawn->decided_by_person_id]);
+        $this->assertSame([], $this->noticesOf($waiting));
+    }
+
+    public function test_a_reason_is_needed_while_somebody_is_signed_up_and_a_cancel_or_a_published_move_made_at_once_still_says_why(): void
+    {
+        [$signedUp, $teacher] = $this->taughtClass();
+        [$empty, $emptyTeacher] = $this->taughtClass(signedUp: false);
+        $before = $this->stored(EventChangeRequest::class)->count();
+
+        $this->ask($signedUp, ['type' => 'cancel'], $this->signedIn(person: $teacher)[1])->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+            ->assertJsonPath('error.fields', ['reason' => 'Somebody is signed up for this class, so an admin decides: say why, for the admin.']);
+        [, $asEmpty] = $this->signedIn(person: $emptyTeacher);
+        $this->ask($empty, ['type' => 'cancel'], $asEmpty)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $move = $this->moveBody($empty, 3);
+        unset($move['reason']);
+        $this->ask($empty, $move, $asEmpty)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+
+        $this->assertSame($before, $this->stored(EventChangeRequest::class)->count());
+        $this->assertNull($this->stored(Event::class)->whereKey($empty->id)->sole()->canceled_at);
+    }
+
+    public function test_the_events_role_is_told_once_of_each_and_the_instructor_and_nobody_else_is(): void
+    {
+        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://members.example.org');
+        $holder = $this->eventsRoleHolder();
+        [$moved, $teacher] = $this->taughtClass(10, signedUp: false);
+        $area = $this->ground->area('Wood shop');
+        $ids = [(string) $this->ask($moved, [...$this->moveBody($moved, 3), 'areaId' => $area->id], $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id')];
+        [$canceled, $canceledTeacher] = $this->taughtClass(12, signedUp: false);
+        $ids[] = (string) $this->ask($canceled, ['type' => 'cancel', 'reason' => 'I broke my wrist.'], $this->signedIn(person: $canceledTeacher)[1])->assertStatus(201)->json('id');
+        $sentBefore = count($this->notifier->sent);
+
+        $this->assertSame(2, $this->sendChangeNotices($ids));
+        $this->assertSame(0, $this->sendChangeNotices($ids), 'Each is pushed once.');
+
+        $sent = array_slice($this->notifier->sent, $sentBefore);
+        $toHolder = static fn (string $key): array => array_values(array_filter($sent, static fn (array $one): bool => $one['key'] === $key && $one['target']->recipient->person?->id === $holder->id));
+        $this->assertCount(1, $toHolder(ClassChangedByInstructorNotice::MOVED));
+        $this->assertCount(1, $toHolder(ClassChangedByInstructorNotice::CANCELED));
+        $values = $toHolder(ClassChangedByInstructorNotice::MOVED)[0]['target']->parameters;
+        $this->assertSame([$teacher->name, $area->name, 'https://members.example.org/admin/events/'.$moved->public_id], [$values['person'], $values['area'], $values['link']]);
+        $this->assertSame([], array_values(array_filter($sent, static fn (array $one): bool => ! in_array($one['key'], [ClassChangedByInstructorNotice::MOVED, ClassChangedByInstructorNotice::CANCELED], true))), 'Nobody is registered, so nobody else is told anything.');
+        $this->assertSame([], array_values(array_filter($sent, static fn (array $one): bool => in_array($one['target']->recipient->person?->id, [$teacher->id, $canceledTeacher->id], true))), 'The instructor is not told of their own change.');
+    }
+
+    public function test_the_events_answer_says_to_its_instructor_alone_whether_a_request_would_be_made_at_once(): void
+    {
+        // A member, so the class for members is answered whole to them.
+        $event = $this->aClass(5);
+        $teacher = $this->member(null);
+        $this->teach($event, [$teacher]);
+        [, $as] = $this->signedIn(person: $teacher);
+        $read = fn (array $headers): mixed => $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $headers)->assertStatus(200)->json('yours.mayMoveOrCancel');
+
+        $this->assertTrue($read($as), 'Nobody is signed up.');
+        $this->assertFalse($read($this->signedIn(person: $this->member(null))[1]), 'A member who does not teach it.');
+        $this->assertNotTrue($read($this->signedIn(scope: TokenScope::PersonalToken, person: $teacher)[1]), 'A personal token.');
+        $this->assertFalse($read($this->callers->signedIn($teacher, secondFactor: false)['headers']), 'No live second factor.');
+        $registration = $this->registered($event);
+        $this->assertFalse($read($as), 'Somebody is signed up.');
+        $this->registrations->canceled($registration, $this->stored(Person::class)->whereKey($registration->person_id)->sole());
+        $this->assertTrue($read($as), 'The only registration is canceled.');
+        $this->ask($event, ['type' => 'cancel', 'reason' => 'I have to be away.'], $as)->assertStatus(201);
+        $this->assertFalse($read($as), 'It is canceled.');
+    }
+
+    public function test_the_page_of_the_calendar_works_it_out_in_a_fixed_number_of_statements(): void
+    {
+        $teacher = $this->member(null);
+        [, $as] = $this->signedIn(person: $teacher);
+        [, $asOther] = $this->signedIn(person: $this->member(null));
+        $page = '/api/v1/events?from='.CarbonImmutable::now()->utc()->subDay()->format('Y-m-d').'&until='.CarbonImmutable::now()->utc()->addDays(60)->format('Y-m-d').'&categoryId='.$this->category->id;
+        $cost = function () use ($page, $as, $asOther): array {
+            $mine = $this->statementsOf(fn (): mixed => $this->callOperation('GET', $page, headers: $as)->assertStatus(200)->json('items.*.yours.mayMoveOrCancel'));
+            $theirs = $this->statementsOf(fn (): mixed => $this->callOperation('GET', $page, headers: $asOther)->assertStatus(200)->json('items.*.yours.mayMoveOrCancel'));
+
+            return [$mine[0] - $theirs[0], $mine[1], $theirs[1]];
+        };
+        $classes = [];
+        for ($day = 4; $day < 14; $day++) {
+            $class = $this->aClass($day);
+            $this->teach($class, [$teacher]);
+            if ($day % 2 === 0 && $day > 4) {
+                $this->registered($class);
+            }
+            $classes[] = $class->id;
+            if ($day === 4) {
+                $this->callOperation('GET', $page, headers: $as)->assertStatus(200);
+                $one = $cost();
+            }
+        }
+        $ten = $cost();
+        $signUps = $this->app->make(ClassSignUps::class);
+
+        $this->assertSame([true, true, false, true, false, true, false, true, false, true], $ten[1]);
+        $this->assertSame(array_fill(0, 10, false), $ten[2], 'Never worked out for a caller who may make no request.');
+        $this->assertSame($one[0], $ten[0], 'A page of ten costs the instructor what a page of one does, beyond what anyone\'s costs.');
+        $this->assertSame(3, $this->statementsOf(static fn (): array => $signUps->signedUpAt([$classes[0]]))[0]);
+        $this->assertSame(3, $this->statementsOf(static fn (): array => $signUps->signedUpAt($classes))[0]);
+    }
+
+    /**
+     * How many statements a call makes, and what it answered.
+     *
+     * @param  \Closure(): mixed  $call  The call.
+     * @return array{0: int, 1: mixed}
+     */
+    private function statementsOf(\Closure $call): array
+    {
+        if (! $this->listening) {
+            DB::listen(function (): void {
+                $this->statements++;
+            });
+            $this->listening = true;
+        }
+        $start = $this->statements;
+        $answer = $call();
+
+        return [$this->statements - $start, $answer];
+    }
+}

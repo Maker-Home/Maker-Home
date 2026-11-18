@@ -12,8 +12,8 @@ use App\Support\PublicId;
 
 /**
  * A request to move or cancel a class, as the API gives it (docs/design.md EVT-11): the class, who asked,
- * what is asked and why, where it stands, when it was made, and, once decided, who decided it, when, and an
- * admin's words where it was declined.
+ * what is asked and why, where it stands, whether it was made at once with no admin deciding it, when it was
+ * made, and, once decided, who decided it, when, and an admin's words where it was declined.
  */
 final readonly class EventChangeRequest
 {
@@ -23,10 +23,11 @@ final readonly class EventChangeRequest
      * @param  ?PersonSummary  $requestedBy  Who asked; left out to a caller who may not see their name.
      * @param  EventChangeRequestType  $type  Move or cancel.
      * @param  ?EventChangeRequestMove  $move  What a move asks; left out for a cancel.
-     * @param  string  $reason  Why, as the instructor gave it.
+     * @param  ?string  $reason  Why, as the instructor gave it; left out for a change made at once that gave none.
      * @param  EventChangeRequestState  $state  Waiting, or how it was decided.
+     * @param  bool  $automatic  True for a move or a cancel made at once because nobody was signed up for the class: approved as it was made, and decided by no admin. False for every other request.
      * @param  \DateTimeInterface  $createdAt  When it was made.
-     * @param  ?PersonSummary  $decidedBy  Who approved, declined or withdrew it; left out while it waits, for one withdrawn because the class was moved or canceled, and to a caller who may not see their name.
+     * @param  ?PersonSummary  $decidedBy  Who approved, declined or withdrew it; left out while it waits, for one withdrawn because the class was moved or canceled, for one made at once, and to a caller who may not see their name.
      * @param  ?\DateTimeInterface  $decidedAt  When it was decided; left out while it waits.
      * @param  ?string  $declineReason  An admin's words, for one declined; left out for any other.
      */
@@ -36,8 +37,9 @@ final readonly class EventChangeRequest
         #[MayBeLeftOut] public ?PersonSummary $requestedBy,
         public EventChangeRequestType $type,
         #[MayBeLeftOut] public ?EventChangeRequestMove $move,
-        public string $reason,
+        #[MayBeLeftOut] public ?string $reason,
         public EventChangeRequestState $state,
+        public bool $automatic,
         public \DateTimeInterface $createdAt,
         #[MayBeLeftOut] public ?PersonSummary $decidedBy = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $decidedAt = null,

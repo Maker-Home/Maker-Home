@@ -65,7 +65,7 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         $event = C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->addDay()->setTime(18, 0), [
             'priceFor' => 'member',
-            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => []],
+            'yours' => ['registrationId' => null, 'registrationState' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => true, 'restsOn' => [], 'heldUp' => []],
             'instructors' => [['id' => A::id('signedIn'), 'name' => 'Sample Member', 'hasPhoto' => false]],
         ], 2);
 
@@ -83,7 +83,7 @@ final class ChangeRequestsTest extends PortalTestCase
     {
         return [
             'id' => A::id(self::REQUEST_WORD), 'event' => ['id' => A::id(self::CLASS_WORD), 'title' => 'Woodshop basics'], 'requestedBy' => A::personSummary('signedIn', 'Sample Member'),
-            'type' => $type, 'reason' => 'The saw is out for repair.', 'state' => 'pending', 'createdAt' => $this->now->subDays(2)->format(C::MOMENT), ...$fields,
+            'type' => $type, 'reason' => 'The saw is out for repair.', 'state' => 'pending', 'automatic' => false, 'createdAt' => $this->now->subDays(2)->format(C::MOMENT), ...$fields,
         ];
     }
 
