@@ -7,10 +7,13 @@ namespace App\Http\Controllers\Api\Certifications;
 use App\Http\Resources\Certifications\Certification;
 use App\Models\Certifications\Certification as CertificationRecord;
 use App\Services\Certifications\CertificationAnswers;
+use App\Support\Api\Caller;
+use Illuminate\Http\Request;
 
 /**
- * Read a certification (docs/design.md CERT-1, CERT-6, CERT-7): its figures, its courses and the area it
- * is managed from. A certification's page reads it when it opens.
+ * Read a certification (docs/design.md CERT-1, CERT-2, CERT-6, CERT-7): its figures, its courses, the area
+ * it is managed from, and the tools and areas that require it, those the caller may see. A certification's
+ * page reads it when it opens.
  */
 final readonly class ReadCertification
 {
@@ -22,10 +25,11 @@ final readonly class ReadCertification
     /**
      * The certification.
      *
+     * @param  Request  $request  The call, which carries the caller.
      * @param  CertificationRecord  $certificationId  The certification the path named.
      */
-    public function __invoke(CertificationRecord $certificationId): Certification
+    public function __invoke(Request $request, CertificationRecord $certificationId): Certification
     {
-        return $this->answers->certification($certificationId);
+        return $this->answers->certification($certificationId, Caller::of($request));
     }
 }

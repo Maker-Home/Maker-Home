@@ -4,27 +4,38 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
+use App\Contracts\Permissions\LimitedReach;
+use App\Enums\Catalogue\HoldingLimitType;
+use App\Enums\Catalogue\Permission;
+use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Certifications\Certification as CertificationAnswer;
 use App\Http\Resources\Certifications\CertificationGrant as GrantAnswer;
 use App\Http\Resources\Certifications\CertificationHolding as HoldingAnswer;
+use App\Http\Resources\Certifications\CertificationRequiredBy;
 use App\Http\Resources\Certifications\CertificationRevocation;
 use App\Http\Resources\Certifications\CertificationSourceEvent;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Http\Resources\Tools\ToolSummary;
+use App\Models\Areas\Area;
+use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Tools\Tool;
+use App\Models\Tools\ToolCertification;
+use App\Services\Areas\Areas;
 use App\Services\Events\EventRules;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
 
 /**
  * The answers of the certifications part (docs/design.md CERT-1, CERT-6, CERT-10, SEC-10, R129): a
- * certification with its area and courses, and a holding with where it stands today, worked out by
+ * certification with its area and courses, its read with the tools and areas that require it, and a holding with where it stands today, worked out by
  * {@see CertificationStandings}, its last grant and its refresher course with that course's next class. A
- * page of certifications is read in a fixed number of statements, and a page of holdings in a fixed
+ * page of certifications, and the read of one, is read in a fixed number of statements, and a page of holdings in a fixed
  * number and one more for each refresher course its certifications name. Who granted and who revoked are
  * named only to a caller who may see their names, and null to any other; the holder is always named, so a
  * holding of a person whose name the caller may not see is not given at all. A grant by completing a class
@@ -37,22 +48,30 @@ final readonly class CertificationAnswers
      * @param  NamesShown  $names  Whose names the caller may see.
      * @param  CertificationRefreshers  $refreshers  Each certification's refresher course and its next class.
      * @param  EventRules  $rules  The title of each class a grant came from.
+     * @param  LimitedReach  $limits  Which areas a caller who may see tools or areas only in some reaches.
+     * @param  Areas  $areas  The areas inside each.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private NamesShown $names,
         private CertificationRefreshers $refreshers,
         private EventRules $rules,
+        private LimitedReach $limits,
+        private Areas $areas,
     ) {}
 
     /**
-     * The answer for one certification.
+     * The answer for one certification, as its read gives it: with the tools and the areas that require
+     * it, those the caller may see.
      *
      * @param  Certification  $certification  The certification, saved.
+     * @param  Caller  $caller  Who is answered.
      */
-    public function certification(Certification $certification): CertificationAnswer
+    public function certification(Certification $certification, Caller $caller): CertificationAnswer
     {
-        return $this->certifications([$certification])[0];
+        (new Certification)->newCollection([$certification])->load(['area', 'course', 'refresherCourse']);
+
+        return CertificationAnswer::of($certification, $this->requiredBy($certification, $caller));
     }
 
     /**
@@ -149,6 +168,56 @@ final readonly class CertificationAnswers
 
             return GrantAnswer::of($grant, $by !== null && $shown($by) ? PersonSummary::of($by) : null, $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null));
         }, $grants);
+    }
+
+    /**
+     * The tools and the areas, not retired, that require a certification, each by name, with those the
+     * caller may not see left out: a tool or an area outside the areas a limited caller reaches, and a
+     * tool in no area for any limited caller, as the lists of tools and areas leave them out.
+     *
+     * @param  Certification  $certification  The certification, saved.
+     * @param  Caller  $caller  Who is answered.
+     */
+    private function requiredBy(Certification $certification, Caller $caller): CertificationRequiredBy
+    {
+        $toolsWithin = $this->within($caller, Permission::AccessToolView);
+        $areasWithin = $this->within($caller, Permission::AccessAreaView);
+        $tools = [];
+        if ($toolsWithin !== []) {
+            $query = Tool::query()->whereNull('retired_at')->whereIn('id', ToolCertification::query()->where('certification_id', $certification->id)->select('tool_id'));
+            if ($toolsWithin !== null) {
+                $query->whereIn('area_id', $toolsWithin);
+            }
+            $tools = array_values($query->orderBy('name')->orderBy('id')->get()->all());
+        }
+        $areas = [];
+        if ($areasWithin !== []) {
+            $query = Area::query()->whereNull('retired_at')->whereIn('id', AreaCertification::query()->where('certification_id', $certification->id)->select('area_id'));
+            if ($areasWithin !== null) {
+                $query->whereIn('id', $areasWithin);
+            }
+            $areas = array_values($query->orderBy('name')->orderBy('id')->get()->all());
+        }
+
+        return new CertificationRequiredBy(
+            array_map(ToolSummary::of(...), $tools),
+            array_map(static fn (Area $area): AreaSummary => new AreaSummary($area->publicId(), $area->name), $areas),
+        );
+    }
+
+    /**
+     * The areas, by row key, in which a caller may see the records a permission is for: null where they
+     * may see them everywhere, and empty where nowhere.
+     *
+     * @param  Caller  $caller  Who is answered.
+     * @param  Permission  $permission  The permission to see them, one a holding may be limited to an area for.
+     * @return ?list<int>
+     */
+    private function within(Caller $caller, Permission $permission): ?array
+    {
+        $limited = $this->limits->limitedTo($caller, $permission, HoldingLimitType::Area);
+
+        return $limited === null ? null : $this->areas->keysWithin($limited);
     }
 
     /**

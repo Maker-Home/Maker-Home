@@ -8,7 +8,9 @@ use App\Http\Resources\Certifications\Certification;
 use App\Models\Certifications\Certification as CertificationRecord;
 use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\Certifications;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
+use Illuminate\Http\Request;
 
 /**
  * Delete a certification (docs/design.md CERT-1): it is granted to nobody from now on and takes no change,
@@ -30,13 +32,14 @@ final readonly class DeleteCertification
     /**
      * Delete it.
      *
+     * @param  Request  $request  The call, which carries the caller.
      * @param  CertificationRecord  $certificationId  The certification the path named.
      * @return Certification|Refusal A refusal with code `certificationInUse` while a tool or an area requires it.
      */
-    public function __invoke(CertificationRecord $certificationId): Certification|Refusal
+    public function __invoke(Request $request, CertificationRecord $certificationId): Certification|Refusal
     {
         $deleted = $this->certifications->delete($certificationId);
 
-        return $deleted instanceof Refusal ? $deleted : $this->answers->certification($deleted);
+        return $deleted instanceof Refusal ? $deleted : $this->answers->certification($deleted, Caller::of($request));
     }
 }

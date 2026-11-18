@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Certifications;
 
 use App\Enums\Catalogue\Area as CatalogueArea;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
 use App\Http\Requests\Areas\SetAreaRequirementsRequest;
 use App\Http\Requests\Tools\SetToolRequirementsRequest;
@@ -12,9 +13,15 @@ use App\Models\Areas\AreaCertification;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
+use App\Models\Permissions\RoleGrant;
 use App\Models\Tools\Tool;
 use App\Models\Tools\ToolCertification;
 use App\Services\Badges\BadgeEnrollments;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
+use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\HoldingLimit;
+use App\Support\Permissions\RoleDefinition;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCheckFixture;
 use Illuminate\Testing\TestResponse;
@@ -25,7 +32,8 @@ use Tests\Support\Badges\PhoneKey;
  * What tools and areas require, and the decider's certification step at a reader (docs/design.md CERT-2,
  * CERT-6, CERT-9, CERT-10, ACC-2 step 7, ACC-3, ACC-29, MEM-5, SEC-59): a tool's list and an area's are
  * set whole behind a recent reauthentication, each certification once and ten at most, one not found or
- * deleted refused; a tool's read names what it and the areas above it require and, to a person, what it
+ * deleted refused; a certification's read names the tools and areas that require it, those the caller may
+ * see; a tool's read names what it and the areas above it require and, to a person, what it
  * is to them; a certification still required is not deleted; and at a reader a member without the one the
  * building marks as required is refused as not certified until it is granted, and again once it is
  * revoked, whatever role they hold.
@@ -156,6 +164,47 @@ final class CertificationRequirementsTest extends CertificationsTestCase
 
         $this->callOperation('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200);
         $this->assertNotNull($this->stored(Certification::class)->where('public_id', $id)->value('retired_at'));
+    }
+
+    public function test_a_certifications_read_names_the_tools_and_areas_that_require_it_by_name_leaving_out_those_the_caller_may_not_see(): void
+    {
+        $admin = $this->keeper();
+        [$building, $shop] = $this->chain($admin['headers'], 2);
+        $id = $this->certification($admin['headers']);
+        $this->assertSame(['tools' => [], 'areas' => []], $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200)->json('requiredBy'), 'Nothing requires it yet.');
+        $suffix = $this->ids->next()->value;
+        $tools = [];
+        foreach ([['B saw '.$suffix, $shop], ['A lathe '.$suffix, $shop], ['Door tool '.$suffix, $building], ['Loose tool '.$suffix, null], ['Old tool '.$suffix, $shop]] as [$name, $areaId]) {
+            $tools[] = (string) $this->callOperation('POST', '/api/v1/tools', ['name' => $name, 'areaId' => $areaId], $admin['headers'])->assertStatus(201)->json('id');
+            $this->requireOnTool($admin['headers'], $tools[array_key_last($tools)], [$id])->assertStatus(200);
+        }
+        $this->callOperation('DELETE', '/api/v1/tools/'.$tools[4], headers: $admin['headers'])->assertStatus(200);
+        $this->requireOnArea($admin['headers'], $building, [[$id, true]])->assertStatus(200);
+        $this->requireOnArea($admin['headers'], $shop, [[$id, false]])->assertStatus(200);
+        $names = static fn (TestResponse $read, string $field): array => array_map(static fn (array $line): string => (string) $line['id'], (array) $read->json('requiredBy.'.$field));
+
+        $everything = $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200);
+        $this->assertSame([$tools[1], $tools[0], $tools[2], $tools[3]], $names($everything, 'tools'), 'By name, a retired tool left out.');
+        $areaNames = array_map(static fn (array $line): string => (string) $line['name'], (array) $everything->json('requiredBy.areas'));
+        $sorted = $areaNames;
+        sort($sorted);
+        $this->assertEqualsCanonicalizing([$building, $shop], $names($everything, 'areas'));
+        $this->assertSame($sorted, $areaNames, 'The areas by name.');
+        $this->assertArrayNotHasKey('requiredBy', (array) $this->callOperation('GET', '/api/v1/certifications', headers: $admin['headers'])->assertStatus(200)->json('items.0'), 'A row leaves it out.');
+
+        $signedIn = $this->callers->admin();
+        $roles = $this->app->make(RoleService::class);
+        $grants = $this->app->make(RoleGrantService::class);
+        foreach ([[CatalogueArea::Certifications, null], [CatalogueArea::Access, new HoldingLimit(HoldingLimitType::Area, $shop)]] as [$kept, $limit]) {
+            $levels = [];
+            foreach (CatalogueArea::cases() as $area) {
+                $levels[$area->value] = $area === $kept ? Level::View : Level::None;
+            }
+            $role = $roles->create(new RoleDefinition('Viewer '.$this->ids->next()->value, new AreaLevels($levels), []));
+            $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $role, null, null, $limit));
+        }
+        $inShop = $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $signedIn['headers'])->assertStatus(200);
+        $this->assertSame([[$tools[1], $tools[0]], [$shop]], [$names($inShop, 'tools'), $names($inShop, 'areas')], 'A tool or an area outside the shop, and a tool in no area, are left out.');
     }
 
     public function test_a_member_reads_a_tool_with_what_it_would_take_to_use_it_and_a_lapsed_person_reads_none(): void
