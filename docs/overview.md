@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 160 of 313. Partly built: 92. Not started: 61.
+In the whole section, built: 161 of 313. Partly built: 92. Not started: 60.
 
 ### Members and plans
 Built: 15 of 29.
@@ -205,7 +205,7 @@ Built: 10 of 32.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 11 of 25.
+Built: 12 of 25.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -233,7 +233,7 @@ Built: 11 of 25.
 | Posted to Meetup, a Slack channel, Google Calendar and social media: by program where the place allows it, as prepared text for an admin where it does not. The Meetup listing is posted by hand | Launch | Asked | EVT-13, EVT-38 | |
 | Calendar feeds anyone can subscribe to | Launch | Asked | EVT-14 | Part: the public feed and a person's own feed on the server, and a person gets their own feed's address from My registrations; no page links the public feed |
 | Calendar embedded in the hackerspace's website | Launch | WA | EVT-16 | Part: the public operations; no embed |
-| Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 | Part: the server declares and lifts a closure, cancels and refunds its events and tells the members; no admin's page yet |
+| Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 | ✓ |
 
 ### Check-in, completion and no-shows
 Built: 5 of 16.
@@ -251,7 +251,7 @@ Built: 5 of 16.
 | The no-show policy carried out: warning, rising fees, blocks | Launch | Hand | EVT-21 | |
 | Appeals | Launch | Hand | EVT-22 | |
 | No-show fees credited to the instructor | Launch | Hand | EVT-23 | |
-| Start and stop times recorded for each instructor of a class | Launch | Asked | INS-2 | |
+| Start and stop times recorded for each instructor of a class | Launch | Asked | INS-2 | Part: the server records each instructor's start and stop and an admin's correction; the card's two buttons and the admin's card are not built |
 | A pay arrangement on each class: none, a set amount, by the hour, by the head, or a share of the fees | Launch | Asked | INS-3 | |
 | Earnings worked out when attendance is handed in, each showing the facts behind it | Launch | Asked | INS-4 | |
 | The treasurer approves, records payments, and reports what is owed, what was paid and each year's totals | Launch | Asked | INS-5, INS-6, INS-8 | |
