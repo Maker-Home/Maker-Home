@@ -61,8 +61,8 @@ Route::patch('/items/{itemId}', [ChangeItem::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// An item's pictures (SVC-1, POR-20, SEC-17): added and removed by an admin, read by whoever may read the
-// item, and by nobody else, who is answered not found as for an item that is not there.
+// An item's pictures (SVC-1, POR-20, SEC-17): added and removed by an admin, and read by anyone, since a
+// picture is public whether its item is offered or not.
 Route::post('/items/{itemId}/pictures', [AddItemPicture::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyItemManage),
     RateLimit::using(RateLimitClass::Admin),

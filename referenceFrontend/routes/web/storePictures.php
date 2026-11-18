@@ -5,8 +5,8 @@
  * picture, read from the API with no person's token and passed on, to be kept for a year. The route stands
  * outside the steps of the web group, which every file here is loaded under (bootstrap/app.php), so it
  * starts and reads no session and no sign-in, sets no cookie, and answers a signed-in member exactly as a
- * visitor. The member's Store, an item's page and the Donate page draw their pictures from here; the
- * admin's Store reads its own as the admin (routes/web/adminStore.php).
+ * visitor. Every picture of an item is public, offered or not, so this is the one address of a picture:
+ * the member's Store, an item's page, the Donate page and the admin's Store all draw their pictures from here.
  */
 
 declare(strict_types=1);

@@ -186,7 +186,7 @@ final class ItemPictureTest extends DirectoryTestCase
         $this->callOperation('DELETE', $this->path($item, 'pictures/'.$ids[0]), headers: $this->admin)->assertStatus(404);
     }
 
-    public function test_a_picture_is_read_by_whoever_may_read_its_item_and_by_nobody_else(): void
+    public function test_a_picture_is_read_by_anyone_whether_its_item_is_offered_or_not_and_only_under_its_own_item(): void
     {
         $offered = $this->items->item();
         $hidden = $this->items->item();
@@ -195,12 +195,12 @@ final class ItemPictureTest extends DirectoryTestCase
         $this->assertInstanceOf(Item::class, $this->app->make(Items::class)->change($hidden, new ItemChange(offered: false)));
         [, $member] = $this->member();
 
-        foreach (['visitor' => [], 'member' => $member, 'admin' => $this->admin] as $who => $headers) {
+        foreach (['visitor' => [], 'member' => $member, 'admin' => $this->admin] as $headers) {
             $this->callOperation('GET', $this->path($offered, 'pictures/'.$shown), headers: $headers)->assertStatus(200);
-            $this->callOperation('GET', $this->path($hidden, 'pictures/'.$kept), headers: $headers)->assertStatus($who === 'admin' ? 200 : 404);
+            $this->callOperation('GET', $this->path($hidden, 'pictures/'.$kept), headers: $headers)->assertStatus(200);
             $this->callOperation('GET', $this->path($offered, 'pictures/'.$kept), headers: $headers)->assertStatus(404);
         }
-        $this->callOperation('GET', $this->path($hidden, 'pictures/'.$kept))->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', $this->path($offered, 'pictures/'.$kept))->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_pictures_are_added_and_removed_only_under_the_items_permission_with_a_full_token(): void

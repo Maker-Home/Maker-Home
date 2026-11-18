@@ -2,7 +2,7 @@
     The form that adds an item or edits one (App\Http\Controllers\Admin\Store\ShowItemForm, SVC-1, SVC-3,
     POR-20, PAY-18). $item is the item edited, or null for a new one; $currency the organization's
     currency, every amount's, or null where it could not be read; $classes the tax classes where the person
-    may set one, or null, with $classesRefusal where they could not be read. In order: the name, the
+    may set one and at least one is taxed, or null, with $classesRefusal where they could not be read. In order: the name, the
     description, whether it is a donation (a new one alone), who can buy it, whether it has numbered units (a
     new one alone), the prices, one row for each price the item has and three empty rows under them, each
     row a term, an amount or, for a donation, Any amount, and Remove (every item, a donation or not, may be

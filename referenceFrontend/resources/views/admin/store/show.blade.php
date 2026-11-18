@@ -48,7 +48,7 @@
                 <ol class="mh-item-pictures__list" aria-label="Pictures in order">
                     @foreach ($item->pictures as $picture)
                         <li class="mh-item-pictures__entry" data-testid="pictureEntry">
-                            <img class="mh-item-pictures__small" src="{{ route('admin.store.pictures.show', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" width="{{ $picture->width }}" height="{{ $picture->height }}" alt="Picture {{ $loop->iteration }}">
+                            <img class="mh-item-pictures__small" src="{{ route('store.picture', ['itemId' => $item->id, 'itemPictureId' => $picture->id]) }}" width="{{ $picture->width }}" height="{{ $picture->height }}" alt="Picture {{ $loop->iteration }}">
                             @if ($mayManage)
                                 <div class="d-flex flex-wrap gap-2">
                                     @unless ($loop->first)

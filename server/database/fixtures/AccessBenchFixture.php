@@ -54,7 +54,13 @@ use Psr\Clock\ClockInterface;
  * range ({@see BUILDING_NETWORK}), where it lists nothing yet, so the bench reader is answered on the
  * development site, by the address of this machine or of the containers' own network; a list someone
  * set is kept. A database whose sample key was made before readers were
- * hardware had the key made a reader by its upgrade, so the key is found and left as it is. Each person stays in their standing for years, whatever the day:
+ * hardware had the key made a reader by its upgrade, so the key is found and left as it is.
+ *
+ * The key's short id is never given again, so where an admin revoked the reader's key, or retired the
+ * reader, it was done on purpose, often to set a real reader up by its own set-up code: the reader is left
+ * exactly as it is, no key is made, no set-up code is started, and the lines say so.
+ *
+ * Each person stays in their standing for years, whatever the day:
  * a member in good standing is paid for years ahead, one in grace is under a plan whose grace lasts
  * years, a lapsed one stays so until someone acts, and one whose joining is not finished
  * holds a membership with nothing paid. The texts are this class's constants and are in the repository,
@@ -71,6 +77,9 @@ final readonly class AccessBenchFixture
 {
     /** The sample reader's integration key: a development value, and no secret. */
     public const string KEY = 'mhk_devBenchRead_sampleReaderKeyForDevelopmentUse';
+
+    /** The short id of the sample reader's key, as its text carries it. */
+    private const string KEY_SHORT_ID = 'devBenchRead';
 
     /** The name the sample reader's key is given. */
     public const string KEY_NAME = 'Sample reader';
@@ -231,7 +240,7 @@ final readonly class AccessBenchFixture
     {
         $this->database->transaction(function (): void {
             $admin = $this->sampleAdmin->sampleAdmin();
-            if ($this->keys->liveKeyOf(self::KEY) === null) {
+            if ($this->keys->withShortId(self::KEY_SHORT_ID) === null) {
                 $reader = $this->hardware->addKnown(self::KEY_NAME, HardwareType::Reader, self::text(self::KEY), $admin);
                 self::accepted($this->hardware->setScreen($reader->hardware, new Screen(self::SCREEN_LAYOUT, self::SCREEN_VALUES)));
             }
@@ -411,14 +420,18 @@ final readonly class AccessBenchFixture
     }
 
     /**
-     * What the command prints: the key, each code with its label and its person, each card's number with
-     * its person, where the reader is placed, and the warning.
+     * What the command prints: the key, or what became of it, each code with its label and its person,
+     * each card's number with its person, where the reader is placed, and the warning.
      *
      * @return list<string>
      */
     private function lines(): array
     {
-        $lines = ['The sample reader, '.self::KEY_NAME.', checks access with this key: '.self::KEY];
+        $key = $this->keys->liveKeyOf(self::KEY);
+        $reader = $key === null ? null : $this->hardware->ofKey($key);
+        $lines = [$key === null
+            ? 'The bench reader\'s key was revoked, so it is left as it is.'
+            : 'The sample reader, '.self::KEY_NAME.', checks access with this key: '.self::KEY];
         foreach (self::PEOPLE as $code => [$name, $standing]) {
             $lines[] = self::LABEL." for {$name}, {$standing}: {$code}";
         }
@@ -426,8 +439,6 @@ final readonly class AccessBenchFixture
         foreach (self::CARDS as $code => $number) {
             $lines[] = self::CARD_NAME.' for '.self::PEOPLE[$code][0].": {$number}";
         }
-        $key = $this->keys->liveKeyOf(self::KEY);
-        $reader = $key === null ? null : $this->hardware->ofKey($key);
         $place = $reader === null ? null : $this->hardware->locationOf($reader);
         $lines[] = $place === null ? 'The sample reader is placed nowhere.' : 'The sample reader is placed at '.$place->name.($place instanceof Area && $place->parent_id === null ? ', the way into the building.' : '.');
         $lines[] = 'Anyone who can reach this server can use this key, these codes and these cards, since they are in the repository.';

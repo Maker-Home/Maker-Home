@@ -133,14 +133,14 @@ final class StoreScreensTest extends AdminScreenTestCase
     public function test_the_new_item_form_asks_every_field_in_order_and_no_currency(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', '/api/v1/taxTable', 200, B::taxTable());
+        $this->api->answer('GET', '/api/v1/taxTable', 200, ['classes' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'lineTypes' => []]);
 
         $form = $this->get('/admin/store/new');
 
         self::assertAdminPage($form);
         self::assertStoreWords($form);
         $form->assertSeeInOrder(['New item', 'Name', 'Description', 'This is a donation', 'Who can buy it', 'Members in good standing', 'Admins only', 'Anyone', 'Numbered units',
-            'Prices, in USD', 'Term', 'One time', 'Monthly', 'Yearly', 'Amount', 'Any amount', 'Remove', 'Grace period, in days', 'Tax class', 'Default', 'Goods (not taxed)', 'Advised by',
+            'Prices, in USD', 'Term', 'One time', 'Monthly', 'Yearly', 'Amount', 'Any amount', 'Remove', 'Grace period, in days', 'Tax class', 'Default', 'Goods (not taxed)', 'Supplies', 'Advised by',
             'Offered in the Store', 'Save']);
         $form->assertDontSee('name="currency"', false);
         $form->assertSee('value="membersInGoodStanding" required checked', false)->assertSee('name="donation" value="0" checked', false);
@@ -153,6 +153,19 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/data-mh-shown-when="donation:0"\s+data-testid="taxClassField"/', $content, 'A donation has no tax class of its own.');
         $this->assertSame(3, preg_match_all('/<label class="form-check"\s+data-mh-shown-when="donation:1"\s*>/', $content), 'Any amount is for a donation, at each term.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/items'), 'A new one reads no item.');
+    }
+
+    public function test_while_no_class_of_the_tax_table_is_taxed_the_form_asks_no_tax_class_and_sends_none(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->answer('GET', '/api/v1/taxTable', 200, B::taxTable());
+
+        $form = $this->get('/admin/store/new')->assertOk();
+
+        $form->assertSeeInOrder(['Grace period, in days', 'Offered in the Store', 'Save']);
+        $form->assertDontSee('Tax class')->assertDontSee('Advised by')->assertDontSee('name="taxClassKey"', false)->assertDontSee('name="advisedBy"', false)
+            ->assertDontSee('data-testid="taxClassField"', false);
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/taxTable'));
     }
 
     public function test_a_person_who_may_not_set_tax_classes_is_asked_none_and_the_table_is_not_read(): void
@@ -673,7 +686,7 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/store')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<img class="mh-item-name__picture" src="'.preg_quote(url('/admin/store/'.A::id('tote').'/pictures/'.A::id('pic1')), '#').'" width="400" height="300" alt=""\s+data-testid="itemPicture">\s*<a href="[^"]+" data-testid="itemName">Storage tote</a>#', $html);
+        $this->assertMatchesRegularExpression('#<img class="mh-item-name__picture" src="'.preg_quote(url('/store/pictures/'.A::id('tote').'/'.A::id('pic1')), '#').'" width="400" height="300" alt=""\s+data-testid="itemPicture">\s*<a href="[^"]+" data-testid="itemName">Storage tote</a>#', $html);
         $this->assertSame(1, substr_count($html, 'data-testid="itemPicture"'), 'An item with no picture shows none, and one with two shows its first.');
         $this->assertStringNotContainsString(A::id('pic2'), $html);
     }
@@ -696,22 +709,8 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('action="'.url('/admin/store/'.$toteId.'/pictures/'.A::id('pic3')).'"', $html);
         $this->assertStringContainsString('enctype="multipart/form-data"', $html);
         $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', $html);
-        $this->assertStringContainsString('width="400" height="300" alt="Picture 2"', $html);
-    }
-
-    public function test_the_admin_reads_a_picture_at_the_admins_own_address_as_the_admin_and_it_is_not_stored(): void
-    {
-        $this->signInHolding(['money.item.manage']);
-        $path = '/api/v1/items/'.A::id('tote').'/pictures/'.A::id('pic1');
-        $this->api->answerFile('GET', $path, "\x89PNG\r\n\x1a\nsample", 'image/png', 'picture.png');
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote').'/pictures/'.A::id('pic2'), 404, A::refusal('notFound', 'There is no such picture.'));
-
-        $answer = $this->get('/admin/store/'.A::id('tote').'/pictures/'.A::id('pic1'))->assertOk();
-
-        $this->assertSame("\x89PNG\r\n\x1a\nsample", $answer->getContent());
-        $answer->assertHeader('Content-Type', 'image/png')->assertHeader('Cache-Control', 'no-store, private');
-        $this->assertCount(1, $this->api->callsTo('GET', $path));
-        $this->get('/admin/store/'.A::id('tote').'/pictures/'.A::id('pic2'))->assertNotFound()->assertDontSee('There is no such picture.');
+        $this->assertStringContainsString('src="'.url('/store/pictures/'.$toteId.'/'.A::id('pic2')).'" width="400" height="300" alt="Picture 2"', $html);
+        $this->assertStringNotContainsString('src="'.url('/admin/store/'), $html);
     }
 
     public function test_an_item_with_no_pictures_says_so_and_a_person_who_may_not_manage_items_is_offered_nothing_to_change(): void

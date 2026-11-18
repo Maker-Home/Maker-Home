@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Store;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\ApiClient\TaxClass;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -20,8 +21,8 @@ use Illuminate\Http\Response;
  * buy it, whether it has numbered units, its prices, its grace in days, its tax class and whether it is
  * offered in the Store. Whether it is a donation and whether it has numbered units are asked of a new one
  * alone, since they never change. Every amount is in the organization's currency, read from the
- * organization. The tax class is asked only of a person who may set it (readTaxTable for its classes), and
- * never of a donation. An edit starts from the item as readItem gives it. The list opens it in a modal, and
+ * organization. The tax class is asked only of a person who may set it (readTaxTable for its classes), only
+ * while at least one class of the table is taxed (PAY-65, PAY-66), and never of a donation. An edit starts from the item as readItem gives it. The list opens it in a modal, and
  * it is a page of its own with script off.
  */
 final readonly class ShowItemForm
@@ -63,7 +64,7 @@ final readonly class ShowItemForm
             $table = $this->api->readTaxTable();
             if ($table instanceof Refusal) {
                 $classesRefusal = $this->refusals->forPerson($table, 'readTaxTable');
-            } else {
+            } elseif (array_any($table->classes, static fn (TaxClass $class): bool => $class->taxed)) {
                 $classes = $table->classes;
             }
         }

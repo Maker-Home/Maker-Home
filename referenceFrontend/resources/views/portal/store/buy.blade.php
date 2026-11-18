@@ -1,7 +1,7 @@
 {{--
     Buying an item, or giving to a donation (App\Http\Controllers\Portal\Store\ShowBuyItem): $item at $price,
     which $priceWords says, with $chosen, the amount the giver chose where the price has none; $preview, what
-    buying it now charges, the tax and, for a recurring price, for which days, or null with $previewRefused
+    buying it now charges, the tax where it is more than nothing and, for a recurring price, for which days, or null with $previewRefused
     where the API refused it; and $method, the member's saved card, or null, with $methodsRefused where the
     list was refused. With no unit free, or a refusal, the page says so in the server's words and offers no
     press. Otherwise one that charges nothing, or one with a saved card, has one press: Give for a
@@ -39,8 +39,10 @@
                 @endif
                 <dt class="col-7">Price</dt>
                 <dd class="col-5 text-end">{{ MembershipWords::money($preview->priceBeforeTax) }}</dd>
-                <dt class="col-7">Tax</dt>
-                <dd class="col-5 text-end">{{ MembershipWords::money($preview->tax) }}</dd>
+                @if ($preview->tax->amount > 0)
+                    <dt class="col-7">Tax</dt>
+                    <dd class="col-5 text-end" data-testid="buyTax">{{ MembershipWords::money($preview->tax) }}</dd>
+                @endif
                 <dt class="col-7">Charged now</dt>
                 <dd class="col-5 text-end fw-bold" data-testid="buyTotal">{{ MembershipWords::money($preview->total) }}</dd>
                 @unless (StoreWords::once($price->term))

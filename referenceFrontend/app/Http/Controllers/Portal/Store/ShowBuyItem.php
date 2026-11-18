@@ -28,8 +28,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * `GET /portal/store/{itemId}/prices/{itemPriceId}`: buying an item, or giving to a donation, at one of
  * its prices, with what is charged shown before the press (docs/design.md POR-20, PAY-18, SVC-2, SVC-3,
- * W-20): the item and its price (`readItem`), what buying it now charges, the tax and, for a recurring
- * price, for which days (`previewItemTake`, which writes nothing), and the member's saved card
+ * W-20): the item and its price (`readItem`), what buying it now charges, the tax where it is more than
+ * nothing (PAY-65) and, for a recurring price, for which days (`previewItemTake`, which writes nothing), and the member's saved card
  * (`listPersonPaymentMethods`). Three calls. Where the giver chooses the amount, it comes in the query as
  * `amount`, in minor units, as the Store's form sent it ({@see ShowGiveAmount}). With a saved card, one
  * press buys it and charges that card; with none, a press saves a card at the checkout page, which comes

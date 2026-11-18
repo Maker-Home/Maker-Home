@@ -392,7 +392,7 @@ final class StoreTest extends CheckoutTestCase
             ->assertDontSee('itemsTitle', false)->assertDontSee('donationsTitle', false);
     }
 
-    public function test_buying_shows_the_price_the_tax_and_what_is_charged_before_the_press_and_the_card(): void
+    public function test_buying_shows_the_price_and_what_is_charged_before_the_press_and_the_card_and_no_tax_where_there_is_none(): void
     {
         $this->signInAsMember();
         $this->scriptBuy(S::item('tote', 'Storage tote'), S::preview(250));
@@ -401,13 +401,22 @@ final class StoreTest extends CheckoutTestCase
 
         self::assertPortalPage($page);
         $page->assertSeeInOrder(['Buy', 'Storage tote', '$5.00 a month', 'For', MembershipWords::day(S::day('+0 days')).' to '.MembershipWords::day(S::day('+16 days')),
-            'Price', '$2.50', 'Tax', '$0.00', 'Charged now', '$2.50', 'After that', '$5.00 a month', 'Buy and pay $2.50', 'Charged to your Visa ending in 4242.']);
+            'Price', '$2.50', 'Charged now', '$2.50', 'After that', '$5.00 a month', 'Buy and pay $2.50', 'Charged to your Visa ending in 4242.']);
+        $page->assertDontSee('data-testid="buyTax"', false)->assertDontSee('>Tax<', false)->assertDontSee('$0.00');
         $this->assertSame(['itemPriceId' => A::id('toteM')], $this->api->callsTo('POST', $this->person().'/itemTakePreviews')[0]['body']);
         foreach (['GET /api/v1/items/'.A::id('tote'), 'POST '.$this->person().'/itemTakePreviews', 'GET '.$this->person().'/paymentMethods'] as $call) {
             [$method, $path] = explode(' ', $call);
             $this->assertCount(1, $this->api->callsTo($method, $path), $call.' is made once.');
         }
         $this->assertSame(0, preg_match(self::NEVER_SHOWN, self::textOf((string) $page->getContent())));
+    }
+
+    public function test_buying_where_tax_is_charged_shows_the_tax_between_the_price_and_what_is_charged(): void
+    {
+        $this->signInAsMember();
+        $this->scriptBuy(S::item('tote', 'Storage tote'), ['tax' => S::money(15), 'total' => S::money(265)] + S::preview(250));
+
+        $this->get(self::totePage())->assertSeeInOrder(['Price', '$2.50', 'Tax', '<dd class="col-5 text-end" data-testid="buyTax">$0.15</dd>', 'Charged now', '$2.65'], false);
     }
 
     public function test_buying_with_the_saved_card_sends_the_key_once_and_is_back_at_the_store_once_paid(): void
@@ -438,8 +447,8 @@ final class StoreTest extends CheckoutTestCase
         $this->scriptBuy($item, self::oncePreview(2500));
         $page = '/portal/store/'.A::id('class').'/prices/'.A::id('classOnce');
 
-        $this->get($page)->assertSeeInOrder(['Laser class fee', '$25.00', 'Price', '$25.00', 'Tax', '$0.00', 'Charged now', '$25.00', '>Buy</button>'], false)
-            ->assertDontSee('data-testid="buyDays"', false)->assertDontSee('After that')->assertDontSee('Buy and pay');
+        $this->get($page)->assertSeeInOrder(['Laser class fee', '$25.00', 'Price', '$25.00', 'Charged now', '$25.00', '>Buy</button>'], false)
+            ->assertDontSee('data-testid="buyDays"', false)->assertDontSee('data-testid="buyTax"', false)->assertDontSee('After that')->assertDontSee('Buy and pay');
 
         $this->api->answer('POST', $this->person().'/itemTakes', 202, ['recurringItem' => null, 'charge' => S::charge('ordered', 'signedIn')]);
         $this->post($page.'/purchases', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/portal/store/charges/'.A::id('charge'));

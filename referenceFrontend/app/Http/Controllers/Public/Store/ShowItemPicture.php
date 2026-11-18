@@ -20,8 +20,9 @@ use Illuminate\Http\Response;
  * the picture is public, and it may be kept for a year by the browser and the front alike: a picture's
  * bytes never change under its id. Its bytes are given as the API gave them, with the type the server
  * read from them, as a page's file is ({@see ShowPageFile}); only a picture of a type a page draws is
- * passed on. A picture a visitor may not read, an item not offered among them, any other refusal and any
- * other type are not found, for everyone, with nothing in the answer and nothing kept.
+ * passed on. Every picture of an item is public, offered or not, so this is the one address of a picture,
+ * the admin's Store's included. A refusal and any other type are not found, for everyone, with nothing in
+ * the answer and nothing kept.
  */
 final readonly class ShowItemPicture
 {
