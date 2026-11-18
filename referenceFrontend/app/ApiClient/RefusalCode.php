@@ -166,6 +166,7 @@ enum RefusalCode: string
     case AlreadyRequested = 'alreadyRequested';
     case ChangeRequestPending = 'changeRequestPending';
     case ChangeRequestDecided = 'changeRequestDecided';
+    case NotTeachingTime = 'notTeachingTime';
     case SettingsNeeded = 'settingsNeeded';
     case NotRunnable = 'notRunnable';
     case AlreadySetUp = 'alreadySetUp';

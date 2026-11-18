@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\TimeEntries;
+
+use App\Http\Requests\TimeEntries\ListEventTimeEntriesRequest;
+use App\Http\Resources\TimeEntries\TimeEntryList;
+use App\Models\Events\Event;
+use App\Services\TimeEntries\TimeEntryAnswers;
+use App\Support\Refusal;
+
+/**
+ * List when each instructor of a class was to start and end each meeting and when they really started and
+ * stopped it (docs/design.md INS-1, INS-2): an entry for each instructor at each meeting, in the meetings'
+ * order and then by name, whether or not a time is recorded, and the recorded entry of a person since taken
+ * off the class. The teacher card and the admin's page of a class's attendance read it. A meeting of
+ * another event lists nothing.
+ */
+final readonly class ListEventTimeEntries
+{
+    /**
+     * @param  TimeEntryAnswers  $answers  The entries.
+     */
+    public function __construct(private TimeEntryAnswers $answers) {}
+
+    /**
+     * One page of the entries.
+     *
+     * @param  ListEventTimeEntriesRequest  $request  The meeting and the page.
+     * @param  Event  $eventId  The class the path names.
+     * @return TimeEntryList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function __invoke(ListEventTimeEntriesRequest $request, Event $eventId): TimeEntryList|Refusal
+    {
+        $meetingId = $request->meetingId();
+        $meeting = $meetingId === null ? null : $this->answers->meetingOf($eventId, $meetingId);
+        if ($meetingId !== null && $meeting === null) {
+            return new TimeEntryList([], null);
+        }
+        $page = $this->answers->page($eventId, $meeting, $request->page());
+        if ($page instanceof Refusal) {
+            return $page;
+        }
+
+        return new TimeEntryList($page->items, $page->nextCursor);
+    }
+}

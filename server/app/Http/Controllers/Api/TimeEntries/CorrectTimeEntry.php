@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\TimeEntries;
+
+use App\Contracts\People\PersonRecords;
+use App\Http\Requests\TimeEntries\CorrectTimeEntryRequest;
+use App\Http\Resources\TimeEntries\TimeEntry;
+use App\Models\Events\EventMeeting;
+use App\Models\People\Person;
+use App\Services\TimeEntries\TimeEntries;
+use App\Services\TimeEntries\TimeEntryAnswers;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
+
+/**
+ * Correct when an instructor started and stopped a meeting of a class (docs/design.md INS-2): an admin who
+ * manages money sets both times as they should stand, either not recorded, with a reason, at any time,
+ * attendance submitted or not. The audit trail keeps the times before and after and the reason. The admin's
+ * page of a class's attendance draws it beside each meeting's times.
+ */
+final readonly class CorrectTimeEntry
+{
+    /**
+     * @param  TimeEntries  $entries  Corrects the entry.
+     * @param  TimeEntryAnswers  $answers  The answer.
+     * @param  PersonRecords  $people  Who corrects it.
+     */
+    public function __construct(
+        private TimeEntries $entries,
+        private TimeEntryAnswers $answers,
+        private PersonRecords $people,
+    ) {}
+
+    /**
+     * Correct it.
+     *
+     * @param  CorrectTimeEntryRequest  $request  The times and the reason.
+     * @param  EventMeeting  $meetingId  The meeting the path names.
+     * @param  Person  $personId  The instructor the path names.
+     * @return TimeEntry|Refusal A refusal: `notFound` for a person who does not teach the class and has no
+     *                           entry at the meeting; `eventCanceled`; `malformed` for a stop that is not
+     *                           after its start.
+     */
+    public function __invoke(CorrectTimeEntryRequest $request, EventMeeting $meetingId, Person $personId): TimeEntry|Refusal
+    {
+        $signedIn = Caller::of($request)->signedInPersonId();
+        $by = $signedIn === null ? null : $this->people->find($signedIn->value);
+        if ($by === null) {
+            return StandardRefusals::notFound();
+        }
+        $entry = $this->entries->correct($meetingId, $personId, $request->startedAt(), $request->stoppedAt(), $request->reason(), $by);
+        if ($entry instanceof Refusal) {
+            return $entry;
+        }
+
+        return $this->answers->one($meetingId, $personId, $entry);
+    }
+}

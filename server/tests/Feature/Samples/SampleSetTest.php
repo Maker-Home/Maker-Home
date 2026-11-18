@@ -313,6 +313,25 @@ final class SampleSetTest extends ApiTestCase
         $this->assertGreaterThan(0, DB::table('event_registrations')->where('event_id', $submitted[0])->whereNotNull('completed_at')->count());
     }
 
+    public function test_two_past_classes_have_their_instructors_times_and_one_never_had_end_class_pressed(): void
+    {
+        $entries = DB::table('event_time_entries')->join('event_meetings', 'event_meetings.id', '=', 'event_time_entries.meeting_id')
+            ->join('events', 'events.id', '=', 'event_meetings.event_id')->where('event_time_entries.person_id', $this->person('Ada')->id)
+            ->get(['events.id as event_id', 'events.attendance_submitted_at', 'event_time_entries.started_at', 'event_time_entries.stopped_at'])->all();
+        $byClass = [];
+        foreach ($entries as $entry) {
+            $byClass[$entry->event_id][] = $entry;
+        }
+
+        $this->assertCount(2, $byClass);
+        $whole = array_values(array_filter($byClass, static fn (array $rows): bool => array_filter($rows, static fn (object $row): bool => $row->stopped_at === null) === []));
+        $open = array_values(array_filter($byClass, static fn (array $rows): bool => array_filter($rows, static fn (object $row): bool => $row->stopped_at !== null) === []));
+        $this->assertCount(1, $whole, 'One class has its start and end recorded.');
+        $this->assertNotNull($whole[0][0]->attendance_submitted_at, 'It is the class whose attendance is submitted.');
+        $this->assertCount(1, $open, 'The other never had End class pressed.');
+        $this->assertSame([], array_filter($entries, static fn (object $row): bool => $row->started_at === null), 'Start class was pressed at each.');
+    }
+
     #[Group('slow')]
     public function test_the_set_names_its_waiver_and_a_sample_member_registers_for_a_free_public_class(): void
     {

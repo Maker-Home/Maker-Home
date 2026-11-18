@@ -211,6 +211,9 @@ final class RefusalCodes
         'changeRequestPending' => 409,
         'changeRequestDecided' => 409,
 
+        // The time entries part.
+        'notTeachingTime' => 422,
+
         // The certifications part.
         'certificationHeld' => 409,
         'renewalMethodNotAllowed' => 422,

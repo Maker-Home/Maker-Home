@@ -9,6 +9,7 @@ use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\EventGround\MeetingAttendance;
+use App\Contracts\EventGround\MeetingRemoval;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
@@ -111,6 +112,7 @@ final readonly class EventBook
      * @param  CourseInstructorList  $courseInstructors  Who is on that course's list of instructors.
      * @param  MeetingAttendance  $attendance  Which meetings hold attendance, so none of them is removed.
      * @param  PendingChangeRequests  $changeRequests  Withdraws an instructor's request waiting on an event moved or canceled.
+     * @param  MeetingRemoval  $removal  Removes what is recorded of a meeting before the meeting is removed.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -128,6 +130,7 @@ final readonly class EventBook
         private CourseInstructorList $courseInstructors,
         private MeetingAttendance $attendance,
         private PendingChangeRequests $changeRequests,
+        private MeetingRemoval $removal,
     ) {}
 
     /**
@@ -1149,6 +1152,7 @@ final readonly class EventBook
         }
         foreach ($existing as $id => $meeting) {
             if (! in_array($id, $kept, true)) {
+                $this->removal->removing($meeting->id);
                 $meeting->delete();
                 $changed = true;
             }

@@ -11551,6 +11551,99 @@ final readonly class ApiClient
     }
 
     /**
+     * Correct when an instructor started and stopped a meeting of a class.
+     *
+     * `PUT /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/correction`, permission money.timeEntry.correct.
+     *
+     * @param  string  $meetingId  The meeting's id.
+     * @param  string  $personId  The person's id.
+     * @param  CorrectTimeEntryRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function correctTimeEntry(string $meetingId, string $personId, CorrectTimeEntryRequest $body): TimeEntry|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/correction', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TimeEntry::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * End class.
+     *
+     * `PUT /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end`, permission events.timeEntry.record.
+     *
+     * @param  string  $meetingId  The meeting's id.
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function endClass(string $meetingId, string $personId): TimeEntry|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TimeEntry::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Start class.
+     *
+     * `PUT /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/start`, permission events.timeEntry.record.
+     *
+     * @param  string  $meetingId  The meeting's id.
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function startClass(string $meetingId, string $personId): TimeEntry|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/start', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TimeEntry::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List when each instructor of a class was to start and end each meeting and when they really started and stopped it.
+     *
+     * `GET /api/v1/events/{eventId}/timeEntries`, permission events.timeEntry.view.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string|null  $meetingId  Only the entries at this meeting of the class.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listEventTimeEntries(string $eventId, ?string $meetingId = null, ?string $cursor = null, ?int $limit = null): TimeEntryList|Refusal
+    {
+        $query = [];
+        if ($meetingId !== null) {
+            $query['meetingId'] = $meetingId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/timeEntries', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TimeEntryList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Search every group at once.
      *
      * `GET /api/v1/searchGroups`, permission system.search.own.

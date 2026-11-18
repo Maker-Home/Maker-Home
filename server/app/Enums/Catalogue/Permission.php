@@ -1402,6 +1402,32 @@ enum Permission: string
      * @see docs/design.md EVT-27, D107
      */
     case EventsClosureDeclare = 'events.closure.declare';
+    // The time entries part.
+
+    /**
+     * Record when one really started and stopped a meeting of a class one teaches, by Start class and End
+     * class: one's own entry alone, through the relationship `instructor` over that one class while the
+     * second factor is live, and no role gives it.
+     *
+     * @see docs/design.md INS-2, POR-12
+     */
+    case EventsTimeEntryRecord = 'events.timeEntry.record';
+
+    /**
+     * Read when each instructor of a class really started and stopped each meeting: a role that sees
+     * events, and the instructors of the class.
+     *
+     * @see docs/design.md INS-2
+     */
+    case EventsTimeEntryView = 'events.timeEntry.view';
+
+    /**
+     * Correct when an instructor started or stopped a meeting, with a reason, at any time: the manage level
+     * of money, with a recent reauthentication, and for a person only.
+     *
+     * @see docs/design.md INS-2
+     */
+    case MoneyTimeEntryCorrect = 'money.timeEntry.correct';
 
     // The search part.
 
@@ -1734,6 +1760,10 @@ enum Permission: string
             // The closures part.
             self::EventsClosureView,
             self::EventsClosureDeclare => Area::Events,
+            // The time entries part.
+            self::EventsTimeEntryRecord,
+            self::EventsTimeEntryView => Area::Events,
+            self::MoneyTimeEntryCorrect => Area::Money,
             // The search part.
             self::SystemSearchOwn,
             self::SystemSearchView,
@@ -1989,6 +2019,11 @@ enum Permission: string
             // The closures part: a role that sees events reads them; the highest level declares and lifts.
             self::EventsClosureView => Level::View,
             self::EventsClosureDeclare => Level::Manage,
+            // The time entries part: an instructor records their own through the relationship alone; a role
+            // that sees events reads them, and the manage level of money corrects them.
+            self::EventsTimeEntryRecord => Level::None,
+            self::EventsTimeEntryView => Level::View,
+            self::MoneyTimeEntryCorrect => Level::Manage,
             // The search part.
             self::SystemSearchOwn => Level::None,
             self::SystemSearchView => Level::View,
@@ -2128,6 +2163,11 @@ enum Permission: string
             // The closures part: a closure is the organization's, and nobody's own.
             self::EventsClosureView,
             self::EventsClosureDeclare => [],
+            // The time entries part: an instructor presses for themselves, the person the path names, at a
+            // meeting of a class they teach, and reads the class's entries.
+            self::EventsTimeEntryRecord => [Relationship::Own, Relationship::Instructor],
+            self::EventsTimeEntryView => [Relationship::Instructor],
+            self::MoneyTimeEntryCorrect => [],
 
             // The certifications part: a person sees their own holdings, and an adult of a household those
             // of its people (D142). A definition is the organization's, and nobody's own.
@@ -2247,6 +2287,10 @@ enum Permission: string
             // it go only to a caller who may see them.
             self::EventsClosureView,
             self::EventsClosureDeclare => false,
+            // The time entries part: the list names who taught each meeting and when they worked.
+            self::EventsTimeEntryView => true,
+            self::EventsTimeEntryRecord,
+            self::MoneyTimeEntryCorrect => false,
 
             // The certifications part: a holding names its person; a definition names nobody.
             self::CertificationsHoldingView => true,
@@ -2585,6 +2629,11 @@ enum Permission: string
             // who declared and lifted it, so no key does either; a key may read them.
             self::EventsClosureDeclare => true,
             self::EventsClosureView => false,
+            // The time entries part: a press is the instructor's own and a correction names who made it, so
+            // no key does either; a key may read them.
+            self::EventsTimeEntryRecord,
+            self::MoneyTimeEntryCorrect => true,
+            self::EventsTimeEntryView => false,
             // The search part: a search is one person's own, so no key searches; a key may read and order the copy.
             self::SystemSearchOwn => true,
             self::SystemSearchView,

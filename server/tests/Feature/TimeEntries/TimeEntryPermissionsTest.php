@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\TimeEntries;
+
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialType;
+use App\Models\TimeEntries\EventTimeEntry;
+use App\Support\Api\Caller;
+use App\Support\Refusal;
+
+/**
+ * Who may press Start class and End class, correct a time and read a class's times (docs/design.md INS-2,
+ * PRM-12, PRM-15, SEC-2). An instructor of the class presses their own entry alone: another person's is
+ * refused, asked by an instructor of the same class or by an admin, and so is a person who does not teach
+ * the class, one with no live second factor, a personal token and a key. A correction asks its permission
+ * and a recent reauthentication, and no key holds it. The list is read by the class's instructors and by
+ * a role that sees events, and by nobody else.
+ */
+final class TimeEntryPermissionsTest extends TimeEntriesTestCase
+{
+    public function test_an_instructor_presses_their_own_entry_and_no_one_presses_another_persons(): void
+    {
+        [$event, $first] = $this->taughtClass();
+        $second = $this->people->withSignIn();
+        $this->teach($event, [$first, $second]);
+        $meeting = $this->meetings($event)[0];
+        $this->travelTo($meeting->starts_at->subMinutes(5));
+        [, $asFirst] = $this->signedIn(person: $first);
+        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::MoneyTimeEntryCorrect, Permission::MembersPersonView]);
+        $before = $this->stored(EventTimeEntry::class)->count();
+
+        foreach (['an instructor of the same class' => $asFirst, 'an admin' => $admin] as $who => $as) {
+            $this->answered($this->press('start', $meeting, $second, $as), 404, $who.' pressing another person\'s start')->assertJsonPath('error.code', 'notFound');
+            $this->answered($this->press('end', $meeting, $second, $as), 404, $who.' pressing another person\'s end');
+        }
+        $this->assertSame($before, $this->stored(EventTimeEntry::class)->count(), 'Nothing is recorded for another person.');
+
+        $answer = $this->press('start', $meeting, $first, $asFirst)->assertStatus(200)
+            ->assertJsonPath('instructor.id', $first->public_id)->assertJsonPath('meetingId', $meeting->public_id)->assertJsonPath('eventId', $event->public_id)
+            ->assertJsonPath('startedAt', self::iso($meeting->starts_at->subMinutes(5)))->assertJsonPath('stoppedAt', null)->assertJsonPath('correction', null);
+        $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
+        $this->travelBack();
+    }
+
+    public function test_one_who_does_not_teach_one_with_no_live_second_factor_a_personal_token_and_a_key_are_refused(): void
+    {
+        [$event, $teacher] = $this->taughtClass();
+        $meeting = $this->meetings($event)[0];
+        $this->travelTo($meeting->starts_at);
+        $stranger = $this->people->withSignIn();
+        [, $asStranger] = $this->signedIn(person: $stranger);
+        $lapsed = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
+        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
+
+        $this->answered($this->press('start', $meeting, $stranger, $asStranger), 404, 'a person who does not teach it');
+        $this->answered($this->press('start', $meeting, $teacher, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
+        $this->assertStringContainsString('record or read the times of a class you teach', (string) $this->press('start', $meeting, $teacher, $lapsed)->json('error.message'));
+        $this->answered($this->press('start', $meeting, $teacher, $personal), 403, 'a personal token')->assertJsonPath('error.code', 'scopeExcludes');
+        $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
+        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsTimeEntryRecord, $meeting));
+        $this->assertTrue(Permission::EventsTimeEntryRecord->personOnly(), 'No key may hold it.');
+        $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->count());
+        $this->travelBack();
+    }
+
+    public function test_a_correction_asks_its_permission_and_a_recent_reauthentication(): void
+    {
+        [$event, $teacher] = $this->taughtClass();
+        $meeting = $this->meetings($event)[0];
+        $body = ['startedAt' => self::iso($meeting->starts_at), 'stoppedAt' => self::iso($meeting->ends_at), 'reason' => 'The buttons were not pressed.'];
+        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventManage, Permission::MembersPersonView]);
+        [, $asTeacher] = $this->signedIn(person: $teacher);
+        [, $treasurer] = $this->treasurer();
+
+        $this->answered($this->correct($meeting, $teacher, $body, $eventsAdmin), 403, 'an admin who does not manage money')->assertJsonPath('error.code', 'permissionMissing');
+        $this->answered($this->correct($meeting, $teacher, $body, $asTeacher), 403, 'the instructor')->assertJsonPath('error.code', 'permissionMissing');
+        $this->reauthentications->given = false;
+        $this->answered($this->correct($meeting, $teacher, $body, $treasurer), 403, 'no recent reauthentication')->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->count());
+        $this->reauthentications->given = true;
+        $this->correct($meeting, $teacher, $body, $treasurer)->assertStatus(200)->assertJsonPath('startedAt', self::iso($meeting->starts_at));
+        $this->assertTrue(Permission::MoneyTimeEntryCorrect->personOnly(), 'No key may hold it.');
+    }
+
+    public function test_the_list_is_read_by_the_classs_instructors_and_a_role_that_sees_events_and_by_nobody_else(): void
+    {
+        [$event, $teacher] = $this->taughtClass();
+        [, $asTeacher] = $this->signedIn(person: $teacher);
+        [, $viewer] = $this->signedIn([Permission::EventsTimeEntryView]);
+        [$other, $otherTeacher] = $this->taughtClass();
+
+        $this->listed($event, $asTeacher)->assertStatus(200)->assertJsonPath('items.0.instructor.id', $teacher->public_id);
+        $this->listed($event, $viewer)->assertStatus(200)->assertJsonPath('items.0.instructor.id', $teacher->public_id);
+        $this->answered($this->listed($event, $this->signedIn(person: $otherTeacher)[1]), 404, 'an instructor of another class')->assertJsonPath('error.code', 'notFound');
+        $this->answered($this->listed($event, $this->signedIn(person: $this->member(null))[1]), 404, 'a member who neither teaches it nor holds the level');
+        $this->listed($other, $asTeacher)->assertStatus(404);
+    }
+}

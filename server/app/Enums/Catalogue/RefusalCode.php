@@ -641,6 +641,15 @@ enum RefusalCode: string
     /** The request to move or cancel the class was approved, declined or withdrawn already (EVT-11). */
     case ChangeRequestDecided = 'changeRequestDecided';
 
+    // The time entries part.
+
+    /**
+     * Start class or End class was pressed outside the time a class's times are taken: before the start of
+     * the meeting's day, or more than twelve hours after its scheduled start. The message says which; an
+     * admin who manages money corrects a time after that (INS-2).
+     */
+    case NotTeachingTime = 'notTeachingTime';
+
     // The plugins part.
 
     /**
@@ -972,6 +981,8 @@ enum RefusalCode: string
             // The class change requests part.
             self::ChangeRequestPending,
             self::ChangeRequestDecided => RefusalType::Conflict,
+            // The time entries part.
+            self::NotTeachingTime => RefusalType::Rule,
             // The plugins part.
             self::SettingsNeeded => RefusalType::Rule,
             // The job queue part.
