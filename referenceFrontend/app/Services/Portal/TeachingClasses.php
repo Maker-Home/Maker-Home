@@ -1,0 +1,239 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Portal;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEvent;
+use App\ApiClient\CalendarMeeting;
+use App\ApiClient\CurrentToken;
+use App\ApiClient\EventPlaceType;
+use App\ApiClient\EventRegistration;
+use App\ApiClient\Refusal;
+use App\Services\Admin\OrganizationTime;
+use App\Services\Api\RefusalsForPeople;
+use App\Support\Api\ShownRefusal;
+use App\Support\Events\MeetingChoice;
+use App\Support\Portal\PortalRefusals;
+use App\Support\Portal\TaughtClass;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Psr\Clock\ClockInterface;
+
+/**
+ * The classes the signed-in person teaches (docs/design.md POR-12, EVT-11), as `listEvents` answers them
+ * when asked with the person's own id as `instructorId`: those registered for here and not canceled,
+ * today's first, then by the next meeting, then those whose meetings are all over, the latest first.
+ *
+ * - **The list** reads the widest span the operation takes, back and then ahead, and keeps a class while
+ *   a meeting of it is yet to end or its attendance is not submitted. The server says it is not submitted
+ *   by letting the person take its attendance (`yours.mayTakeAttendance`). While the person's second
+ *   factor is not live the server lets them take none, and says nothing of a submission, so then a class
+ *   over is kept unless the server says it was submitted: its roster then leads them to give the factor.
+ * - **The card on the home** reads only what is to come: one call, made only for a person who teaches.
+ */
+final readonly class TeachingClasses
+{
+    /** The most days the server lists events for at once. */
+    public const int DAYS = 92;
+
+    /** The most events read for one span. */
+    public const int MOST = 200;
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalPerson  $person  Who is signed in.
+     * @param  OrganizationTime  $organization  The time zone every time is shown in.
+     * @param  ClockInterface  $clock  Today.
+     * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
+     * @param  UrlGenerator  $urls  Each class's roster.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PortalPerson $person,
+        private OrganizationTime $organization,
+        private ClockInterface $clock,
+        private RefusalsForPeople $refusals,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * Whether the person teaches a class that counts now, as the read of who is calling says, which every
+     * portal page reads: the member's menu offers Teaching, and the home draws its card, only then.
+     *
+     * @param  PortalPerson  $person  Who is signed in.
+     */
+    public static function teaches(PortalPerson $person): bool
+    {
+        $token = $person->token();
+
+        return $token instanceof CurrentToken && $token->teaching;
+    }
+
+    /**
+     * The person's list of classes.
+     *
+     * @return list<TaughtClass>|ShownRefusal
+     */
+    public function classes(): array|ShownRefusal
+    {
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return $this->refusals->forPerson($token ?? PortalRefusals::unreadable(), 'readCurrentToken');
+        }
+        $now = $this->now();
+        $today = $now->setTimezone($this->organization->zone());
+        $back = $this->api->listEvents($today->modify('-'.self::DAYS.' days')->format('Y-m-d'), $today->modify('-1 day')->format('Y-m-d'), instructorId: $token->personId, limit: self::MOST);
+        if ($back instanceof Refusal) {
+            return $this->refusals->forPerson($back, 'listEvents');
+        }
+        $ahead = $this->api->listEvents($today->format('Y-m-d'), $today->modify('+'.self::DAYS.' days')->format('Y-m-d'), instructorId: $token->personId, limit: self::MOST);
+        if ($ahead instanceof Refusal) {
+            return $this->refusals->forPerson($ahead, 'listEvents');
+        }
+        $events = [];
+        foreach ([...$back->items, ...$ahead->items] as $event) {
+            if (self::counts($event) && (MeetingChoice::next($event->meetings, $now) !== null || self::notSubmitted($event, $token))) {
+                $events[$event->id] = $event;
+            }
+        }
+
+        return $this->ordered(array_values($events), $now);
+    }
+
+    /**
+     * The class on today, or else the next, for the card on the person's home.
+     *
+     * @return TaughtClass|ShownRefusal|null Null where the person teaches nothing to come.
+     */
+    public function next(): TaughtClass|ShownRefusal|null
+    {
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return null;
+        }
+        $now = $this->now();
+        $today = $now->setTimezone($this->organization->zone());
+        $ahead = $this->api->listEvents($today->format('Y-m-d'), $today->modify('+'.self::DAYS.' days')->format('Y-m-d'), instructorId: $token->personId, coming: true, limit: self::MOST);
+        if ($ahead instanceof Refusal) {
+            return $this->refusals->forPerson($ahead, 'listEvents');
+        }
+
+        return $this->ordered(array_values(array_filter($ahead->items, self::counts(...))), $now)[0] ?? null;
+    }
+
+    /**
+     * Whether a class counts at all: registered for here, and not canceled.
+     *
+     * @param  CalendarEvent  $event  The class.
+     */
+    private static function counts(CalendarEvent $event): bool
+    {
+        return $event->cancellation === null && $event->registration === EventRegistration::Here;
+    }
+
+    /**
+     * Whether a class's attendance is not submitted, as far as the server says to this person.
+     *
+     * @param  CalendarEvent  $event  The class.
+     * @param  CurrentToken  $token  Who is calling, and whether their second factor is live.
+     */
+    private static function notSubmitted(CalendarEvent $event, CurrentToken $token): bool
+    {
+        if ($event->attendanceSubmittedAt !== null) {
+            return false;
+        }
+
+        return $event->yours?->mayTakeAttendance === true || ! $token->rolePowersLive;
+    }
+
+    /**
+     * The classes as the list draws them: today's first, then by the next meeting, then those all over,
+     * the latest first.
+     *
+     * @param  list<CalendarEvent>  $events  The classes.
+     * @param  \DateTimeImmutable  $now  Now.
+     * @return list<TaughtClass>
+     */
+    private function ordered(array $events, \DateTimeImmutable $now): array
+    {
+        $zone = $this->organization->zone();
+        $shown = [];
+        foreach ($events as $event) {
+            $today = MeetingChoice::today($event->meetings, $now, $zone);
+            $next = MeetingChoice::next($event->meetings, $now);
+            $meeting = $today ?? $next ?? MeetingChoice::last($event->meetings);
+            if ($meeting === null) {
+                continue;
+            }
+            $group = $today !== null ? 0 : ($next !== null ? 1 : 2);
+            $at = $meeting->startsAt->getTimestamp();
+            $shown[] = [[$group, $group === 2 ? -$at : $at, $event->title], $this->line($event, $meeting, $today !== null, $zone)];
+        }
+        usort($shown, static fn (array $one, array $other): int => $one[0] <=> $other[0]);
+
+        return array_column($shown, 1);
+    }
+
+    /**
+     * One class as a line draws it.
+     *
+     * @param  CalendarEvent  $event  The class.
+     * @param  CalendarMeeting  $meeting  The meeting shown.
+     * @param  bool  $today  Whether it is on today.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     */
+    private function line(CalendarEvent $event, CalendarMeeting $meeting, bool $today, \DateTimeZone $zone): TaughtClass
+    {
+        return new TaughtClass(
+            $event->id,
+            $event->title,
+            $this->urls->route('portal.teaching.class', ['eventId' => $event->id]),
+            $meeting->startsAt->setTimezone($zone)->format('D j F, g:i a'),
+            self::where($event),
+            self::countWords($event->registeredCount, $meeting->checkedInCount),
+            $today,
+        );
+    }
+
+    /**
+     * "8 registered, 5 checked in", from the counts the server gives; null where it gives none.
+     *
+     * @param  ?int  $registered  How many are registered.
+     * @param  ?int  $checkedIn  How many are checked in at the meeting.
+     */
+    public static function countWords(?int $registered, ?int $checkedIn): ?string
+    {
+        $words = array_filter([
+            $registered === null ? null : $registered.' registered',
+            $checkedIn === null ? null : $checkedIn.' checked in',
+        ], static fn (?string $part): bool => $part !== null);
+
+        return $words === [] ? null : implode(', ', $words);
+    }
+
+    /**
+     * Where a class is: its area's name, online, or the words of a place elsewhere.
+     *
+     * @param  CalendarEvent  $event  The class.
+     */
+    public static function where(CalendarEvent $event): ?string
+    {
+        $place = $event->place;
+
+        return match (true) {
+            $place === null => null,
+            $place->type === EventPlaceType::Area => $place->area?->name,
+            $place->type === EventPlaceType::Online => 'Online',
+            default => $place->words,
+        };
+    }
+
+    /**
+     * Now.
+     */
+    private function now(): \DateTimeImmutable
+    {
+        return \DateTimeImmutable::createFromInterface($this->clock->now());
+    }
+}

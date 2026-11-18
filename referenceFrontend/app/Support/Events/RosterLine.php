@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Events;
+
+/**
+ * One person on a roster at one meeting (docs/design.md POR-12, EVT-9, EVT-10), as the server answers
+ * their registration and their check-in there: what a roster's row draws, and the ids its forms send.
+ */
+final readonly class RosterLine
+{
+    /**
+     * @param  string  $registrationId  The registration's id.
+     * @param  string  $name  The person's name.
+     * @param  int  $guests  How many guests they bring.
+     * @param  bool  $waiverSigned  Whether they are current in the waiver, or the event asks none.
+     * @param  bool  $hasPhoto  Whether the server gives their photo.
+     * @param  ?string  $checkInId  Their check-in at the meeting; null for none.
+     * @param  ?\DateTimeImmutable  $checkedInAt  When they were checked in there; null while not, or while the waiver waits.
+     * @param  bool  $late  Whether they came late.
+     * @param  bool  $leftEarly  Whether they left before the meeting ended.
+     * @param  bool  $noShow  Whether they are marked a no-show at the meeting.
+     * @param  bool  $completed  Whether they are marked completed.
+     * @param  bool  $attended  Whether they are checked in at any meeting of the event.
+     */
+    public function __construct(
+        public string $registrationId,
+        public string $name,
+        public int $guests,
+        public bool $waiverSigned,
+        public bool $hasPhoto,
+        public ?string $checkInId,
+        public ?\DateTimeImmutable $checkedInAt,
+        public bool $late,
+        public bool $leftEarly,
+        public bool $noShow,
+        public bool $completed,
+        public bool $attended,
+    ) {}
+}

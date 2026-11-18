@@ -5,7 +5,9 @@
     gives back, or, where the server says it may be canceled no more, that it is too late and no cancel,
     or, while the payment goes through, that sentence and no cancel; then the past and
     canceled ones ($earlier), a page at a time, each leading to its event. A part the server refused says
-    so in its words ($comingRefused, $earlierRefused); a refusal of a cancel is drawn above the list.
+    so in its words ($comingRefused, $earlierRefused); a refusal of a cancel is drawn above the list. Under
+    each past registration's state, where it answers them, "Checked in" with the time, "Completed" and
+    "No-show" (App\Support\Portal\AttendanceWords).
     $cancelKey is the idempotency key each cancel box carries. Then the card "Your calendar"
     (portal.registrations.calendarFeed), with $madeAddress where an address was just made.
 --}}
@@ -15,6 +17,7 @@
 @use('App\Http\Controllers\Portal\Registrations\ShowRegistrations')
 @use('App\Http\Controllers\Public\Events\MemberSide')
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Portal\AttendanceWords')
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.portal :title="ShowRegistrations::TITLE">
     <x-page-header :title="ShowRegistrations::TITLE" />
@@ -76,7 +79,7 @@
                     <tr data-testid="earlierRegistration">
                         <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a></td>
                         <td>{{ $registration->person->name }}@if (Guests::words($registration->guestCount) !== null)<span class="d-block text-secondary" data-testid="earlierBringing">{{ Guests::words($registration->guestCount) }}</span>@endif</td>
-                        <td>{{ RegistrationsReader::stateWords($registration->state) }}</td>
+                        <td>{{ RegistrationsReader::stateWords($registration->state) }}@foreach (AttendanceWords::of($registration, $moments->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="earlierAttendance">{{ $attendanceWord }}</span>@endforeach</td>
                         <td>{{ $moments->show($registration->createdAt) }}</td>
                     </tr>
                 @endforeach

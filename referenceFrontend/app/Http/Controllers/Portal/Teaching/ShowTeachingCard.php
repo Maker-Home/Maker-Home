@@ -1,0 +1,217 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Teaching;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEvent;
+use App\ApiClient\CalendarMeeting;
+use App\ApiClient\Refusal;
+use App\Services\Admin\OrganizationTime;
+use App\Services\Events\RosterActions;
+use App\Services\Events\RosterReader;
+use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\TeachingClasses;
+use App\Support\Admin\FormFaults;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Events\MeetingChoice;
+use App\Support\Events\RosterLine;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * `GET /portal/teaching/{eventId}`, and `/meetings/{meetingId}` under it: a class's roster, on the
+ * member's side, made for a phone (docs/design.md POR-12, EVT-9, EVT-10, EVT-11, AGR-6). The class as
+ * the server answers it (`readEvent`): its title, then When, Where, Registered and Checked in. For a
+ * class of several meetings, the meetings as a choice by date, the one on today chosen, or else the
+ * next, or else the last ({@see MeetingChoice}); the check-ins, the no-shows and the count are those of
+ * the meeting chosen. Then the roster ({@see RosterReader}), by name, each person a row of the kit with
+ * their photo, their guests, "Waiver not signed", and Check in, No-show, Late, Left early and Mark
+ * completed, each with its Undo: every one a form that posts to a route of this page and comes back to
+ * the roster at the same meeting ({@see RosterActions}). A refusal of one is shown at the top, in the
+ * server's words, with the roster as it stands. Under the roster, Submit attendance, behind a box that
+ * counts what is about to be submitted.
+ *
+ * While the person's second factor is not live the server refuses the roster, and the refusal leads
+ * them to give it again, or to set one up, and back here. A class the person may no longer take
+ * attendance for shows its marks in words, with no button. The page does not read itself again: the
+ * roster is a list of forms, and swapping it while a person reaches for a button would lose the press.
+ */
+final readonly class ShowTeachingCard
+{
+    /** The page's title where the class cannot be read. */
+    public const string TITLE = 'Teaching';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  RosterReader  $roster  The roster at the meeting.
+     * @param  PortalAnswers  $answers  The page when the class cannot be read.
+     * @param  OrganizationTime  $organization  The time zone every time is shown in.
+     * @param  IdempotencyKeys  $keys  The key each form that makes something carries.
+     * @param  ClockInterface  $clock  Today.
+     * @param  UrlGenerator  $urls  The page's routes.
+     * @param  Session  $session  What the last form left.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private RosterReader $roster,
+        private PortalAnswers $answers,
+        private OrganizationTime $organization,
+        private IdempotencyKeys $keys,
+        private ClockInterface $clock,
+        private UrlGenerator $urls,
+        private Session $session,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, with what the last form left.
+     * @param  string  $eventId  The class.
+     * @param  ?string  $meetingId  The meeting chosen; null for the one on today, or else the next, or else the last.
+     *
+     * @throws NotFoundHttpException For a meeting the class does not have.
+     */
+    public function __invoke(Request $request, string $eventId, ?string $meetingId = null): Response
+    {
+        $event = $this->api->readEvent($eventId);
+        if ($event instanceof Refusal) {
+            return $this->answers->refusedPage($event, 'readEvent', self::TITLE);
+        }
+        $zone = $this->organization->zone();
+        $meeting = MeetingChoice::chosen($event->meetings, $meetingId, \DateTimeImmutable::createFromInterface($this->clock->now()), $zone);
+        if ($meeting === null && $meetingId !== null) {
+            throw new NotFoundHttpException('The class has no such meeting.');
+        }
+        $lines = $meeting === null ? [] : $this->roster->lines($eventId, $meeting->id);
+        $editable = $event->yours?->mayTakeAttendance === true;
+
+        return new Response($this->views->make('portal.teaching.card', [
+            'event' => $event,
+            'facts' => self::facts($event, $meeting, $zone),
+            'meetings' => $meeting === null ? [] : $this->meetingChoices($event, $meeting, $zone),
+            'rows' => is_array($lines) && $meeting !== null ? array_map(fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line), $lines) : [],
+            'rosterRefused' => is_array($lines) ? null : $lines,
+            'editable' => $editable && is_array($lines),
+            'submit' => $editable && is_array($lines) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines) : null,
+            'faults' => FormFaults::fromSession($this->session),
+            'back' => $this->urls->route('portal.teaching'),
+        ])->render());
+    }
+
+    /**
+     * The class's facts: when the meeting chosen is, where, how many are registered, and how many are
+     * checked in at that meeting, each where the server says.
+     *
+     * @param  CalendarEvent  $event  The class.
+     * @param  ?CalendarMeeting  $meeting  The meeting chosen; null where there is none.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     * @return list<array{label: string, value: string|list<string>}>
+     */
+    private static function facts(CalendarEvent $event, ?CalendarMeeting $meeting, \DateTimeZone $zone): array
+    {
+        $facts = [];
+        if ($meeting !== null) {
+            $starts = $meeting->startsAt->setTimezone($zone);
+            $facts[] = ['label' => 'When', 'value' => [$starts->format('D j F'), $starts->format('g:i a').' to '.$meeting->endsAt->setTimezone($zone)->format('g:i a')]];
+        }
+        $where = TeachingClasses::where($event);
+        if ($where !== null && $where !== '') {
+            $facts[] = ['label' => 'Where', 'value' => $where];
+        }
+        if ($event->registeredCount !== null) {
+            $facts[] = ['label' => 'Registered', 'value' => (string) $event->registeredCount];
+        }
+        if ($meeting?->checkedInCount !== null) {
+            $facts[] = ['label' => 'Checked in', 'value' => (string) $meeting->checkedInCount];
+        }
+
+        return $facts;
+    }
+
+    /**
+     * The meetings as a choice by date, for a class of more than one.
+     *
+     * @param  CalendarEvent  $event  The class.
+     * @param  CalendarMeeting  $chosen  The meeting chosen.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     * @return list<array{label: string, href: string, current: bool}>
+     */
+    private function meetingChoices(CalendarEvent $event, CalendarMeeting $chosen, \DateTimeZone $zone): array
+    {
+        if (count($event->meetings) < 2) {
+            return [];
+        }
+
+        return array_map(fn (CalendarMeeting $meeting): array => [
+            'label' => $meeting->startsAt->setTimezone($zone)->format('D j M'),
+            'href' => $this->card($event->id, $meeting->id),
+            'current' => $meeting->id === $chosen->id,
+        ], MeetingChoice::ordered($event->meetings));
+    }
+
+    /**
+     * What one row of the kit's roster is given: the person's marks and the address of each form.
+     *
+     * @param  Request  $request  The request, for the key the row's Check in carries.
+     * @param  CalendarEvent  $event  The class.
+     * @param  CalendarMeeting  $meeting  The meeting chosen.
+     * @param  RosterLine  $line  The person.
+     * @return array<string, mixed>
+     */
+    private function row(Request $request, CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line): array
+    {
+        $at = ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => $line->registrationId];
+        $checkIn = $line->checkInId === null ? null : $this->urls->route('portal.teaching.checkIns', [...$at, 'eventCheckInId' => $line->checkInId]);
+
+        return [
+            'line' => $line,
+            'photo' => $line->hasPhoto ? $this->urls->route('portal.teaching.photo', ['eventId' => $event->id, 'eventRegistrationId' => $line->registrationId]) : null,
+            'checkIn' => $line->checkedInAt !== null && $checkIn !== null ? $checkIn : $this->urls->route('portal.teaching.checkIn', $at),
+            'checkInChange' => $line->checkedInAt !== null ? $checkIn : null,
+            'noShow' => $this->urls->route('portal.teaching.noShow', $at),
+            'completion' => $this->urls->route('portal.teaching.completion', $at),
+            'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $line->registrationId)),
+        ];
+    }
+
+    /**
+     * Submit attendance: where it goes, its key, and the words that count what is about to be submitted.
+     *
+     * @param  Request  $request  The request, for the form's key.
+     * @param  CalendarEvent  $event  The class.
+     * @param  CalendarMeeting  $meeting  The meeting chosen, which a refusal comes back to.
+     * @param  list<RosterLine>  $lines  The roster.
+     * @return array{action: string, key: string, words: string}
+     */
+    private function submit(Request $request, CalendarEvent $event, CalendarMeeting $meeting, array $lines): array
+    {
+        $attended = count(array_filter($lines, static fn (RosterLine $line): bool => $line->attended));
+        $completed = count(array_filter($lines, static fn (RosterLine $line): bool => $line->completed));
+
+        return [
+            'action' => $this->urls->route('portal.teaching.submit', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
+            'key' => $this->keys->forForm($request, RosterActions::SUBMIT_FORM),
+            'words' => $attended.' checked in, '.$completed.' completed, '.(count($lines) - $attended).' did not come.',
+        ];
+    }
+
+    /**
+     * The roster at one meeting.
+     *
+     * @param  string  $eventId  The class.
+     * @param  string  $meetingId  The meeting.
+     */
+    private function card(string $eventId, string $meetingId): string
+    {
+        return $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]);
+    }
+}

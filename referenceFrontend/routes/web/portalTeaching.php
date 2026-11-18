@@ -1,0 +1,47 @@
+<?php
+
+/*
+ * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11): the list of the classes a
+ * person teaches, a class's roster at one meeting, the photo of a person on it, each mark of the roster
+ * with its Undo, and Submit attendance. Each mark comes back to the roster at the meeting it was made at.
+ * Every route passes the sign-in door. App\Providers\PortalTeachingServiceProvider adds the list to the
+ * member's menu and the card to their home.
+ */
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Portal\Teaching\ChangeCheckIn;
+use App\Http\Controllers\Portal\Teaching\CheckIn;
+use App\Http\Controllers\Portal\Teaching\ClearCompleted;
+use App\Http\Controllers\Portal\Teaching\ClearNoShow;
+use App\Http\Controllers\Portal\Teaching\MarkCompleted;
+use App\Http\Controllers\Portal\Teaching\MarkNoShow;
+use App\Http\Controllers\Portal\Teaching\RemoveCheckIn;
+use App\Http\Controllers\Portal\Teaching\ShowRosterPhoto;
+use App\Http\Controllers\Portal\Teaching\ShowTeaching;
+use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
+use App\Http\Controllers\Portal\Teaching\SubmitAttendance;
+use App\Http\Middleware\RequireSignIn;
+use Illuminate\Support\Facades\Route;
+
+$id = '[A-Za-z0-9]{22}';
+$event = ['eventId' => $id];
+$meeting = [...$event, 'meetingId' => $id];
+$registration = [...$meeting, 'eventRegistrationId' => $id];
+$checkIn = [...$registration, 'eventCheckInId' => $id];
+$person = '/{eventId}/meetings/{meetingId}/registrations/{eventRegistrationId}';
+
+Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal.teaching')->group(function () use ($event, $meeting, $registration, $checkIn, $person, $id): void {
+    Route::get('/', ShowTeaching::class);
+    Route::get('/{eventId}', ShowTeachingCard::class)->where($event)->name('.class');
+    Route::get('/{eventId}/meetings/{meetingId}', ShowTeachingCard::class)->where($meeting)->name('.meeting');
+    Route::get('/{eventId}/registrations/{eventRegistrationId}/photo', ShowRosterPhoto::class)->where([...$event, 'eventRegistrationId' => $id])->name('.photo');
+    Route::post($person.'/checkIn', CheckIn::class)->where($registration)->name('.checkIn');
+    Route::patch($person.'/checkIns/{eventCheckInId}', ChangeCheckIn::class)->where($checkIn)->name('.checkIns');
+    Route::delete($person.'/checkIns/{eventCheckInId}', RemoveCheckIn::class)->where($checkIn)->name('.checkIns.remove');
+    Route::put($person.'/noShow', MarkNoShow::class)->where($registration)->name('.noShow');
+    Route::delete($person.'/noShow', ClearNoShow::class)->where($registration)->name('.noShow.clear');
+    Route::put($person.'/completion', MarkCompleted::class)->where($registration)->name('.completion');
+    Route::delete($person.'/completion', ClearCompleted::class)->where($registration)->name('.completion.clear');
+    Route::post('/{eventId}/meetings/{meetingId}/attendanceSubmission', SubmitAttendance::class)->where($meeting)->name('.submit');
+});

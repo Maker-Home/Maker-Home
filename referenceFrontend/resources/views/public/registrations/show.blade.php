@@ -6,11 +6,14 @@
     registration" behind a box that first says what is given back, where it may still be canceled, or that
     it is too late once the event has started. A move or a canceling of the event is said in one sentence.
     Where the browser holds no token for the registration, or the link has stopped, it says to open the
-    link from the email again, or to sign in.
+    link from the email again, or to sign in. Under how it stands, where the registration answers them,
+    "Checked in" with the time, "Completed" and "No-show" (App\Support\Portal\AttendanceWords).
 --}}
 @use('App\Http\Controllers\Public\Events\Guests')
 @use('App\Http\Controllers\Public\Registrations\ShowManagedRegistration')
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Portal\AttendanceWords')
+@inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.public :title="ShowManagedRegistration::TITLE" width="reading" :site-name="$organizationName">
     <x-page-header :title="ShowManagedRegistration::TITLE" />
     @if ($faults->done !== null)
@@ -30,6 +33,10 @@
     @else
         <x-card :title="$registration->person === null ? 'A seat at '.$registration->eventTitle : $registration->eventTitle" id="manageEventTitle" testid="manageRegistration">
             <p data-testid="manageState">{{ $stateWords }}</p>
+            @php($attendanceWords = AttendanceWords::of($registration, $moments->zone()))
+            @if ($attendanceWords !== [])
+                <p data-testid="manageAttendance">{{ implode(' · ', $attendanceWords) }}</p>
+            @endif
             <dl class="mb-3">
                 @if ($registration->person === null)
                     <dd data-testid="manageNameLater">{{ ShowManagedRegistration::NAME_LATER }}</dd>

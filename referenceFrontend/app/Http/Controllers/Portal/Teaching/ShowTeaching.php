@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Teaching;
+
+use App\Services\Portal\TeachingClasses;
+use App\Support\Admin\FormFaults;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /portal/teaching`: the classes the person teaches (docs/design.md POR-12, EVT-11), today's first,
+ * then by the next meeting ({@see TeachingClasses::classes()}). Each is one link to its roster, with its
+ * title, when its next meeting is (or its last, where all are over), where, and how many are registered
+ * and checked in. With none, it says so. Once attendance is submitted the roster comes back here, which
+ * says so once.
+ */
+final readonly class ShowTeaching
+{
+    /** The page's title, which is its entry in the member's menu. */
+    public const string TITLE = 'Teaching';
+
+    /**
+     * @param  TeachingClasses  $classes  The classes the person teaches.
+     * @param  Session  $session  What the last form left.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private TeachingClasses $classes,
+        private Session $session,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     */
+    public function __invoke(): Response
+    {
+        $classes = $this->classes->classes();
+
+        return new Response($this->views->make('portal.teaching.index', [
+            'classes' => is_array($classes) ? $classes : [],
+            'refused' => is_array($classes) ? null : $classes,
+            'faults' => FormFaults::fromSession($this->session),
+        ])->render());
+    }
+}
