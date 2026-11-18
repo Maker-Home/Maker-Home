@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 158 of 312. Partly built: 91. Not started: 63.
+In the whole section, built: 159 of 312. Partly built: 90. Not started: 63.
 
 ### Members and plans
 Built: 15 of 29.
@@ -205,7 +205,7 @@ Built: 10 of 32.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 10 of 25.
+Built: 11 of 25.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -220,8 +220,8 @@ Built: 10 of 25.
 | A member pays for a class with a card that is not saved, at the member's price | Launch | Useful | EVT-3 | ✓ |
 | An event can let each registration bring a number of guests, who take a seat each and are not named | Launch | Asked | EVT-4 | ✓ |
 | Members-only events; free-to-members classes. A visitor sees a members-only event on the calendar by its title, day and time, marked as for members, and nothing more | Launch | WA | EVT-2, EVT-5, EVT-12 | ✓ |
-| Seat holds, and waitlists that offer a freed seat by themselves | Launch | WA | EVT-6 | Part: seat holds, and the waitlist on the server; no screen for the waitlist |
-| A waitlist offer must be confirmed in time, or it passes to the next person | Launch | Asked | EVT-31 | Part: the server; no page takes an offered seat |
+| Seat holds, and waitlists that offer a freed seat by themselves | Launch | WA | EVT-6 | ✓ |
+| A waitlist offer must be confirmed in time, or it passes to the next person | Launch | Asked | EVT-31 | Part: built for a member; a person not signed in joins from the event's page and cannot yet take an offered seat, since the page their message's link opens is not built |
 | First come, first served on a waiting list: when a person leaves a class that has one, everyone waiting is told at once and asked to sign up, and whoever signs up first has the seat, which is for those waiting alone for a set time, 30 minutes to start with, before anyone may take it. Each event says which way its list works, this one or the offer in turn, and the organization's default, a setting, is this one | Launch | Asked | EVT-31 | Part: built, with the event's choice, the two settings and the event page's words; the notice goes by email and chat and not by text, and an admin's registration is still held by the time for those waiting |
 | Cancellation deadline and refund policy per event. A person cancels their own registration until the event starts, and an admin at any time | Launch | WA | EVT-7 | Part: a cancel is refused when its refund is refused, where the money should then be kept as credit awaiting a decision (PAY-24) |
 | A canceled event cancels and refunds every registration in full. A moved event tells everyone registered and keeps their seats, and whoever cannot make the new time cancels for a full refund until it starts | Launch | Asked | EVT-8, EVT-7 | Part: a canceled event cancels and refunds every registration, a moved one tells everyone, and the full refund on request after a move is built; a canceled event refunds only what a charge here took, and a refusal of the refund leaves the registration live |
