@@ -17,11 +17,13 @@ final readonly class RegistrationCancellation
      * @param  Registration  $registration  The registration, canceled.
      * @param  Money|null  $givenBack  What is given back, tax included; null for nothing.
      * @param  string|null  $refundOrderId  The refund ordered, which the client may read; null for none.
+     * @param  list<CanceledRegistration>|null  $canceled  Each registration this cancel canceled, the one asked for first, then those canceled with it, each class's first meeting first, with what was given back for each.
      */
     public function __construct(
         public Registration $registration,
         public ?Money $givenBack,
         public ?string $refundOrderId,
+        public ?array $canceled,
     ) {}
 
     /**
@@ -37,6 +39,7 @@ final readonly class RegistrationCancellation
             registration: Registration::fromArray(Decode::asObject(Decode::field($data, 'registration'))),
             givenBack: ($data['givenBack'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['givenBack'] ?? null)),
             refundOrderId: ($data['refundOrderId'] ?? null) === null ? null : Decode::asString($data['refundOrderId'] ?? null),
+            canceled: ($data['canceled'] ?? null) === null ? null : array_map(static fn (mixed $item): CanceledRegistration => CanceledRegistration::fromArray(Decode::asObject($item)), Decode::asList($data['canceled'] ?? null)),
         );
     }
 
@@ -51,6 +54,7 @@ final readonly class RegistrationCancellation
         $fields['registration'] = $this->registration->toArray();
         $fields['givenBack'] = $this->givenBack === null ? null : $this->givenBack->toArray();
         $fields['refundOrderId'] = $this->refundOrderId;
+        $fields['canceled'] = $this->canceled === null ? null : array_map(static fn (CanceledRegistration $item): array => $item->toArray(), $this->canceled);
 
         return $fields;
     }

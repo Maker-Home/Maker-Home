@@ -63,8 +63,10 @@ use Illuminate\Database\Eloquent\Model;
  *                                          attendance; null for one not marked. It takes effect when
  *                                          attendance is submitted (EVT-10).
  * @property ?bool $certification_on_its_way Whether, when it was confirmed, a certification its class's
- *                                           course requires was not held and was on its way by a seat in
- *                                           an earlier class (CERT-5); null until it is confirmed.
+ *                                           course requires was not held, where it was not an admin's
+ *                                           registration past the requirement: on its way by a seat in
+ *                                           an earlier class, or no longer (CERT-5); null until it is
+ *                                           confirmed.
  * @property ?CarbonImmutable $completion_took_effect_at When its completion first took effect, so it is
  *                                                       announced once; null for one that never did.
  * @property CarbonImmutable $created_at

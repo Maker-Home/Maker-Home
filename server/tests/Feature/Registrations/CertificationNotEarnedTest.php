@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Enums\Events\EventPlaceType;
 use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -14,17 +15,25 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\CertificationNotEarnedQueue;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\Registrations;
+use App\Support\Events\EventPlaceInput;
+use App\Support\Events\EventSchedule;
+use App\Support\Events\MeetingInput;
 use App\Support\Queues\QueueFact;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A certification on its way that was not earned in time (docs/design.md CERT-5, QUE-2, QUE-3): when the
  * earlier class's attendance is submitted without the person's completion they are told, and the later
  * registration is an item of the queue of certifications not earned from that moment; so is one whose
  * class's first meeting starts with the certification not held. It leaves when the certification is
- * granted or the registration is canceled. An admin's registration past the requirement is never an
- * item. The read of a registration says what it rests on and what rests on it.
+ * granted or the registration is canceled. A registration confirmed after its earlier seat went is an item
+ * at once, as is one whose earlier class is canceled or moved past it, and each stands. A class that has
+ * started is judged by the certification as it stood then. The queue reads in a fixed number of
+ * statements. The notice about a child goes to the child and their guardians. An admin's registration
+ * past the requirement is never an item. The read of a registration says what it rests on and what rests
+ * on it.
  */
 final class CertificationNotEarnedTest extends OnItsWayTestCase
 {
@@ -110,6 +119,136 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$seat->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('restsOn', [])
             ->assertJsonPath('heldUp.0.id', $resting->public_id)->assertJsonPath('heldUp.0.eventId', $later->public_id);
+    }
+
+    public function test_a_registration_confirmed_after_its_earlier_seat_went_is_an_item_at_once_and_stands(): void
+    {
+        foreach (['person', 'admin'] as $who) {
+            $earlierCourse = $this->course();
+            $safety = $this->grants($earlierCourse);
+            $earlier = $this->classOf($earlierCourse, 3);
+            $later = $this->classOf($this->course(3000, $safety), 10);
+            $member = $this->member();
+            [, $as] = $this->signedIn(person: $member);
+            $seat = $this->registrations->registered($earlier, $member)->registrations[0];
+            $bought = $this->buy($later, [], $as)->assertStatus(201);
+            $begun = $this->callOperation('POST', '/api/v1/purchases/'.$bought->json('purchase.id').'/checkouts', ['secret' => (string) $bought->json('secret'), 'pluginId' => $this->plugin->id->value], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+
+            $this->completeCheckout((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
+
+            // While the card payment goes through, the earlier seat goes.
+            if ($who === 'person') {
+                $this->cancel($seat, $as)->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
+            } else {
+                $this->assertNotInstanceOf(Refusal::class, $this->app->make(Registrations::class)->cancel($seat, $this->people->withSignIn(), true, 'An admin let it go.'));
+            }
+            $this->work();
+
+            $resting = $this->registrationOf($later, $member);
+            $this->assertNotNull($resting->confirmed_at, $who);
+            $this->assertNull($resting->canceled_at, $who.': a payment that has succeeded is not undone.');
+            $this->assertTrue($resting->certification_on_its_way, $who);
+            $this->assertNotNull($this->item($resting), $who.': it is an item at once.');
+        }
+    }
+
+    public function test_an_item_is_made_at_once_when_the_earlier_class_is_canceled_or_moved_past_the_later_one_and_the_later_registration_stands(): void
+    {
+        $book = $this->app->make(EventBook::class);
+        foreach (['canceled', 'moved'] as $what) {
+            [, $earlier, $later, , $resting] = $this->resting();
+            if ($what === 'canceled') {
+                $this->assertInstanceOf(Event::class, $book->cancel($earlier, 'The instructor is away.'));
+            } else {
+                $meeting = $book->meetingsOf([$earlier])[$earlier->id][0];
+                $start = $this->at(12);
+                $this->assertInstanceOf(Event::class, $book->schedule($earlier, new EventSchedule([new MeetingInput($meeting->public_id, $start, $start->modify('+2 hours'))], new EventPlaceInput(EventPlaceType::Area, areaId: $this->ground->area()->id), 'The room is being painted.'), true));
+            }
+
+            $this->assertNotNull($this->item($resting), $what);
+            $this->assertNull($this->registrationOf($later, $this->stored(Person::class)->whereKey($resting->person_id)->sole())->canceled_at, $what);
+        }
+    }
+
+    public function test_a_certification_held_when_the_later_class_started_makes_no_item_when_it_expires_or_is_revoked_afterwards(): void
+    {
+        $earlierCourse = $this->course();
+        $safety = $this->grants($earlierCourse, 30);
+        $earlier = $this->classOf($earlierCourse, 3);
+        $later = $this->classOf($this->course(requires: $safety), 10);
+        $member = $this->member();
+        $seat = $this->registrations->registered($earlier, $member)->registrations[0];
+        $this->register($member, $later, $this->signedIn(person: $member)[1])->assertStatus(201);
+        $resting = $this->registrationOf($later, $member);
+        $this->submit($earlier, [$seat]);
+        $first = $this->app->make(EventBook::class)->meetingsOf([$later])[$later->id][0];
+
+        $this->travelTo(CarbonImmutable::instance($first->starts_at)->addMinutes(5));
+        $this->assertNull($this->item($resting), 'It was held when the class started.');
+
+        $this->travelTo(CarbonImmutable::instance($first->starts_at)->addDays(60));
+        $this->assertNull($this->item($resting), 'It expired long after the class began.');
+
+        $this->revoke($member, $safety);
+        $this->assertNull($this->item($resting), 'It was revoked after the class began.');
+    }
+
+    public function test_the_queue_costs_the_same_statements_however_many_registered_on_their_way(): void
+    {
+        $this->resting();
+        $first = $this->statementsOfTheQueue();
+        foreach (range(1, 5) as $ignored) {
+            $this->resting();
+        }
+
+        $this->assertSame($first, $this->statementsOfTheQueue());
+    }
+
+    public function test_the_notice_about_a_child_goes_to_the_child_and_their_guardians_and_none_goes_where_another_seat_still_gives_it(): void
+    {
+        $earlierCourse = $this->course();
+        $safety = $this->grants($earlierCourse);
+        $earlier = $this->classOf($earlierCourse, 3);
+        $later = $this->classOf($this->course(requires: $safety), 10);
+        ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
+        [, $as] = $this->signedIn(person: $guardian);
+        $this->registrations->registered($earlier, $guardian);
+        $this->registrations->registered($earlier, $child, [], $guardian);
+        $this->register($guardian, $later, $as, ['childIds' => [$child->public_id]])->assertStatus(201);
+        $other = $this->member();
+        $this->registrations->registered($earlier, $other);
+        $this->registrations->registered($this->classOf($earlierCourse, 4), $other);
+        $this->register($other, $later, $this->signedIn(person: $other)[1])->assertStatus(201);
+        $this->submit($earlier);
+
+        $this->assertSame([], array_values(array_filter($this->noticesFor($this->registrationOf($later, $other)->public_id), static fn (string $key): bool => $key === RegistrationNotices::NOT_EARNED)), 'Another seat still gives it.');
+        $this->assertTrue($this->app->make(RegistrationNotices::class)->send(RegistrationNotices::NOT_EARNED, $this->registrationOf($later, $child)->public_id, $this->registrationOf($earlier, $child)->public_id));
+        $told = [];
+        foreach ($this->notifier->sent as $sent) {
+            if ($sent['key'] === RegistrationNotices::NOT_EARNED) {
+                $told[(int) $sent['target']->recipient->person?->id] = $sent['target']->parameters['person'];
+            }
+        }
+        ksort($told);
+        $expected = [$child->id => 'you', $guardian->id => $child->name];
+        ksort($expected);
+        $this->assertSame($expected, $told);
+    }
+
+    /**
+     * How many statements the queue's items and count take.
+     */
+    private function statementsOfTheQueue(): int
+    {
+        $queue = $this->app->make(CertificationNotEarnedQueue::class);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $queue->items();
+        $queue->count();
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
     }
 
     /**

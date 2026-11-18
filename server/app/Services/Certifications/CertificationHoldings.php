@@ -18,6 +18,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Certifications\CertificationStanding;
+use App\Support\Certifications\HoldingRecord;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -289,6 +290,89 @@ final readonly class CertificationHoldings
         }
 
         return array_map(static fn (array $keys): array => array_values(array_unique($keys)), $counting);
+    }
+
+    /**
+     * The holdings of some people of some certifications, revoked ones included, each with every grant
+     * made under it, in three statements however many people are asked about.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  list<int>  $certificationKeys  The certifications' row keys.
+     * @return array<int, list<HoldingRecord>> By the person's row key; a person who holds none is left out.
+     */
+    public function recordsOf(array $personKeys, array $certificationKeys): array
+    {
+        if ($personKeys === [] || $certificationKeys === []) {
+            return [];
+        }
+        $holdings = CertificationHolding::query()->with('certification')->whereIn('person_id', array_values(array_unique($personKeys)))->whereIn('certification_id', array_values(array_unique($certificationKeys)))->orderBy('id')->get()->all();
+        if ($holdings === []) {
+            return [];
+        }
+        $grants = [];
+        foreach (CertificationGrant::query()->whereIn('certification_holding_id', array_map(static fn (CertificationHolding $holding): int => $holding->id, $holdings))->orderBy('id')->get()->all() as $grant) {
+            $grants[$grant->certification_holding_id][] = $grant;
+        }
+        $records = [];
+        foreach ($holdings as $holding) {
+            $records[$holding->person_id][] = new HoldingRecord($holding, $grants[$holding->id] ?? []);
+        }
+
+        return $records;
+    }
+
+    /**
+     * Which certifications some holdings of one person gave in a state that counts, current or due for
+     * renewal, at a moment (CERT-6): each holding not revoked by then, as its last grant made by then
+     * stands on that moment's day. Asked of now, it is {@see countingOf()}.
+     *
+     * @param  list<HoldingRecord>  $records  The person's holdings.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<int> The row keys of the certifications that counted, each once.
+     */
+    public function countingAt(array $records, \DateTimeImmutable $at): array
+    {
+        $day = $this->days->dayOf($at);
+        $counting = [];
+        foreach ($records as $record) {
+            $holding = $record->holding;
+            if ($holding->revoked_at !== null && $holding->revoked_at->toDateTimeImmutable() <= $at) {
+                continue;
+            }
+            $last = null;
+            foreach ($record->grants as $grant) {
+                if ($grant->granted_at->toDateTimeImmutable() <= $at) {
+                    $last = $grant;
+                }
+            }
+            if ($last !== null && $this->standings->standing($holding->certification, $last->period_starts_on, false, $day)->state->counts()) {
+                $counting[] = $holding->certification_id;
+            }
+        }
+
+        return array_values(array_unique($counting));
+    }
+
+    /**
+     * Which certifications some holdings of one person were granted at or after a moment, whatever became
+     * of the grant since.
+     *
+     * @param  list<HoldingRecord>  $records  The person's holdings.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<int> The row keys of the certifications, each once.
+     */
+    public function grantedSince(array $records, \DateTimeImmutable $at): array
+    {
+        $granted = [];
+        foreach ($records as $record) {
+            foreach ($record->grants as $grant) {
+                if ($grant->granted_at->toDateTimeImmutable() >= $at) {
+                    $granted[] = $record->holding->certification_id;
+                }
+            }
+        }
+
+        return array_values(array_unique($granted));
     }
 
     /**

@@ -22,6 +22,7 @@ use App\Support\Hooks\HookListeners;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 
@@ -202,6 +203,26 @@ final class AttendanceTest extends AttendanceTestCase
         $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $only([$meeting($second)]), $as)->assertStatus(409)->assertJsonPath('error.code', 'meetingHasAttendance');
         $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $only([$meeting($first)]), $as)->assertStatus(200);
         $this->assertCount(1, $this->meetings($event), 'A meeting with no attendance is removed.');
+    }
+
+    public function test_a_meeting_that_holds_attendance_is_not_moved_either(): void
+    {
+        $event = $this->aClass(days: 3, meetings: 2);
+        $came = $this->registered($event);
+        [$first, $second] = $this->meetings($event);
+        $this->travelTo($first->starts_at);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsEventManage, Permission::MembersPersonView], person: $this->member(null));
+        $this->checkIn($event, $came, $first, $as)->assertStatus(201);
+        $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200);
+        $iso = static fn (CarbonImmutable $moment): string => $moment->utc()->format('Y-m-d\TH:i:s\Z');
+        $body = fn (array $meetings): array => ['meetings' => $meetings, 'place' => ['type' => 'area', 'areaId' => $read->json('place.area.id')], 'reason' => 'The times change.'];
+        $kept = ['id' => $first->public_id, 'startsAt' => $iso($first->starts_at), 'endsAt' => $iso($first->ends_at)];
+
+        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $body([['id' => $second->public_id, 'startsAt' => $iso($second->starts_at), 'endsAt' => $iso($second->ends_at)], [...$kept, 'endsAt' => $iso($first->ends_at->addHour())]]), $as)
+            ->assertStatus(409)->assertJsonPath('error.code', 'meetingHasAttendance')->assertJsonStructure(['error' => ['fields' => ['meetings.1']]]);
+        $this->assertTrue($this->meetings($event)[0]->ends_at->equalTo($first->ends_at), 'Nothing is moved.');
+
+        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $body([$kept, ['id' => $second->public_id, 'startsAt' => $iso($second->starts_at->addHour()), 'endsAt' => $iso($second->ends_at->addHour())]]), $as)->assertStatus(200);
     }
 
     public function test_the_check_ins_cost_as_many_statements_however_many_people_they_list(): void

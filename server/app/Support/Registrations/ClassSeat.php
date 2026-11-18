@@ -42,7 +42,8 @@ final readonly class ClassSeat
      * Whether this seat can still give a certification to its person before a later class starts: it is
      * not canceled and confirmed, its class is not canceled and is of the course that grants it, a class
      * other than the later one, its last meeting ends before the later one's first starts, and its
-     * attendance is not submitted, or is submitted with its person marked as having earned it.
+     * attendance is not submitted. Once it is submitted the seat gives nothing: the certification itself
+     * answers, as for anyone, so one granted there and since revoked, expired or lapsed is not passed.
      *
      * @param  Certification  $certification  The certification, which its granting course names.
      * @param  Event  $laterEvent  The later class.
@@ -50,13 +51,13 @@ final readonly class ClassSeat
      */
     public function gives(Certification $certification, Event $laterEvent, ?\DateTimeImmutable $laterStart): bool
     {
-        return $this->live() && $this->wouldGive($certification, $laterEvent, $laterStart) && ($this->event->attendance_submitted_at === null || $this->earnedHere($certification));
+        return $this->live() && $this->wouldGive($certification, $laterEvent, $laterStart) && $this->event->attendance_submitted_at === null;
     }
 
     /**
      * When this seat stopped being able to give a certification before a later class starts, where it
-     * once could: when it or its class was canceled, or its attendance was submitted without its person
-     * marked as having earned it, the first of them; null where it still gives it, or never could.
+     * once could: when it or its class was canceled, or its attendance was submitted, the first of them;
+     * null where it still gives it, or never could.
      *
      * @param  Certification  $certification  The certification.
      * @param  Event  $laterEvent  The later class.
@@ -70,7 +71,7 @@ final readonly class ClassSeat
         $moments = array_values(array_filter([
             $this->registration->canceled_at?->toDateTimeImmutable(),
             $this->event->canceled_at?->toDateTimeImmutable(),
-            $this->earnedHere($certification) ? null : $this->event->attendance_submitted_at?->toDateTimeImmutable(),
+            $this->event->attendance_submitted_at?->toDateTimeImmutable(),
         ]));
 
         return $moments === [] ? null : min($moments);

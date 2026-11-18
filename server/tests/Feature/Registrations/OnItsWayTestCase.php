@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\Courses;
@@ -59,10 +61,24 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
      * A certification a course grants.
      *
      * @param  CourseFacts  $course  The course.
+     * @param  ?int  $validityDays  How many days a grant of it is current; null for always.
      */
-    protected function grants(CourseFacts $course): Certification
+    protected function grants(CourseFacts $course, ?int $validityDays = null): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts('Sample safety '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $this->courseRecord($course), null, true));
+        return $this->app->make(Certifications::class)->create(new CertificationFacts('Sample safety '.bin2hex(random_bytes(3)), '', null, $validityDays, $validityDays === null ? 30 : 1, 30, [], $this->courseRecord($course), null, true));
+    }
+
+    /**
+     * Revoke a person's holding of a certification.
+     *
+     * @param  Person  $person  Who.
+     * @param  Certification  $certification  What.
+     */
+    protected function revoke(Person $person, Certification $certification): void
+    {
+        $holding = $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $certification->id)->whereNull('revoked_at')->sole();
+        $this->assertInstanceOf(CertificationHolding::class, $holding);
+        $this->app->make(CertificationHoldings::class)->revoke($holding, null, 'Sample reason.');
     }
 
     /**

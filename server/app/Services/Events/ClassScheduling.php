@@ -40,9 +40,25 @@ use Illuminate\Database\ConnectionInterface;
  * undoes the whole call ({@see ClassSchedulingRefused}). The events role is told by a job pushed in that
  * transaction ({@see ClassScheduledNotice}). Each write is audited with the caller as who did it, as the
  * request's actor is. Nothing here moves or cancels a class.
+ *
+ * What an instructor schedules is bounded, since a class opens doors and tools to the people registered
+ * for as long as it meets (EVT-34): the course's length stands where it states one, so no end is sent;
+ * otherwise a meeting is at most {@see LONGEST_MEETING_SECONDS} long; a class has at most
+ * {@see MOST_MEETINGS} meetings; and none starts more than {@see MOST_DAYS_AHEAD} days ahead. How many a
+ * person schedules in a day is the rate limit class `classScheduling`. An admin's making of a class is
+ * bounded by none of it.
  */
 final readonly class ClassScheduling
 {
+    /** The most meetings a class an instructor schedules has. */
+    public const int MOST_MEETINGS = 12;
+
+    /** The longest a meeting of a class an instructor schedules is, in seconds, where its course states no length. */
+    public const int LONGEST_MEETING_SECONDS = 43_200;
+
+    /** The most days ahead a meeting of a class an instructor schedules starts. */
+    public const int MOST_DAYS_AHEAD = 365;
+
     /**
      * @param  ConnectionInterface  $database  The one transaction scheduling runs in.
      * @param  EventBook  $events  Makes and publishes the class.
@@ -102,7 +118,9 @@ final readonly class ClassScheduling
      * @param  list<MeetingInput>  $meetings  Its meetings, one at least, each with its end where the course states no length.
      * @param  bool  $allowDoubleBooking  Whether a meeting at a time the area is held is saved all the same.
      * @return Event|Refusal A refusal: `malformed` naming `meetings.N.startsAt` for a first meeting that
-     *                       starts before now, or what {@see EventBook::create()} refuses of a class
+     *                       starts before now, or for one that starts more than a year ahead, and naming
+     *                       `meetings.N.endsAt` for an end sent where the course states a length, or a
+     *                       meeting longer than twelve hours where it states none; or what {@see EventBook::create()} refuses of a class
      *                       (`unknownReference` naming `courseId` for a retired course, or `areaId` for
      *                       an area not on record or retired; `malformed` for a meeting with no end and
      *                       no length to take it from, or meetings that overlap; `areaClash`);
@@ -111,7 +129,8 @@ final readonly class ClassScheduling
      */
     public function schedule(Person $instructor, Course $course, string $areaId, array $meetings, bool $allowDoubleBooking): Event|Refusal
     {
-        $early = self::startsInThePast($meetings, $this->days->now());
+        $now = $this->days->now();
+        $early = self::startsInThePast($meetings, $now) ?? self::beyondBounds($meetings, ($this->courses->byKeys([$course->id])[$course->id] ?? null)?->lengthSeconds, $now);
         if ($early !== null) {
             return $early;
         }
@@ -157,6 +176,34 @@ final readonly class ClassScheduling
         }
 
         return StandardRefusals::malformed(["meetings.{$first}.startsAt" => 'A class is scheduled to start later than now.'], 'The first meeting starts before now.');
+    }
+
+    /**
+     * The refusal of the first meeting past what an instructor may schedule, naming its field; null where
+     * none is: an end sent where the course states a length, a meeting longer than
+     * {@see LONGEST_MEETING_SECONDS} where it states none, or a start more than {@see MOST_DAYS_AHEAD}
+     * days ahead. How many meetings there are is the request's.
+     *
+     * @param  list<MeetingInput>  $meetings  The meetings, in the order sent.
+     * @param  ?int  $lengthSeconds  The length of a meeting its course states, in seconds; null for none.
+     * @param  \DateTimeImmutable  $now  The moment now.
+     */
+    private static function beyondBounds(array $meetings, ?int $lengthSeconds, \DateTimeImmutable $now): ?Refusal
+    {
+        $latest = $now->modify('+'.self::MOST_DAYS_AHEAD.' days');
+        foreach ($meetings as $index => $meeting) {
+            if ($meeting->startsAt > $latest) {
+                return StandardRefusals::malformed(["meetings.{$index}.startsAt" => 'A class you schedule starts at most a year ahead.'], 'The meeting starts more than '.self::MOST_DAYS_AHEAD.' days ahead.');
+            }
+            if ($meeting->endsAt !== null && $lengthSeconds !== null) {
+                return StandardRefusals::malformed(["meetings.{$index}.endsAt" => 'This course sets how long a meeting is, so leave the end out.'], 'The course states a length, and an end was sent.');
+            }
+            if ($meeting->endsAt !== null && $meeting->endsAt->getTimestamp() - $meeting->startsAt->getTimestamp() > self::LONGEST_MEETING_SECONDS) {
+                return StandardRefusals::malformed(["meetings.{$index}.endsAt" => 'A meeting of a class you schedule is at most twelve hours long.'], 'The meeting is longer than '.self::LONGEST_MEETING_SECONDS.' seconds.');
+            }
+        }
+
+        return null;
     }
 
     /**

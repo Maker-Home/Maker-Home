@@ -7,6 +7,7 @@ namespace Tests\Feature\Events;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Models\Certifications\Certification;
@@ -21,6 +22,7 @@ use App\Services\Courses\Courses;
 use App\Services\Events\EventInstructors;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\EventGround\CourseFacts;
+use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -32,7 +34,9 @@ use Illuminate\Support\Facades\DB;
  * list, on none, taken off it, or whose holding was revoked or expired, is refused; it holds only with a
  * live second factor, never for a personal token or a key, and no role gives it; and the relationship
  * reaches nothing but scheduling. A double booking is warned of until the caller says to go on, and a
- * class sent twice is made once.
+ * class sent twice is made once. What an instructor schedules is bounded: the course's length stands, a
+ * meeting is otherwise at most twelve hours, a class has at most twelve meetings and starts at most a year
+ * ahead, and a person schedules a set number of classes a day.
  */
 final class ClassSchedulingTest extends ClassSchedulingTestCase
 {
@@ -202,6 +206,51 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(4))]], 'areaId' => $area->id], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['courseId']]]);
         $this->assertSame($before, $this->stored(Event::class)->count());
+    }
+
+    public function test_what_an_instructor_schedules_is_bounded_and_nothing_is_made_past_a_bound(): void
+    {
+        $course = $this->course();
+        [, $as] = $this->instructorOf($course);
+        $open = $this->course();
+        DB::transaction(function () use ($open): void {
+            $record = $this->courseRecord($open);
+            $record->length_seconds = null;
+            $record->save();
+        });
+        [, $asOpen] = $this->instructorOf($open);
+        $area = $this->ground->area()->id;
+        $start = $this->at(5);
+        $before = $this->stored(Event::class)->count();
+
+        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+60 days'))]], 'areaId' => $area], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['meetings.0.endsAt' => 'This course sets how long a meeting is, so leave the end out.']);
+        $this->schedule($open, ['meetings' => [['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+12 hours +1 minute'))]], 'areaId' => $area], $asOpen)
+            ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.endsAt' => 'A meeting of a class you schedule is at most twelve hours long.']);
+        $this->schedule($course, ['meetings' => array_map(fn (int $day): array => ['startsAt' => self::iso($this->at($day))], range(2, 14)), 'areaId' => $area], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['meetings']]]);
+        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(366))]], 'areaId' => $area], $as)
+            ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.startsAt' => 'A class you schedule starts at most a year ahead.']);
+        $this->assertSame($before, $this->stored(Event::class)->count(), 'Nothing is made past a bound.');
+
+        $this->schedule($open, ['meetings' => [['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+12 hours'))]], 'areaId' => $area, 'allowDoubleBooking' => true], $asOpen)->assertStatus(201);
+        $this->schedule($course, ['meetings' => array_map(fn (int $day): array => ['startsAt' => self::iso($this->at($day))], range(2, 13)), 'areaId' => $area, 'allowDoubleBooking' => true], $as)->assertStatus(201);
+    }
+
+    public function test_a_person_schedules_a_set_number_of_classes_a_day_and_is_then_told_how_long_to_wait(): void
+    {
+        $this->settings->set(RateLimitSettings::perSource(RateLimitClass::ClassScheduling), 2);
+        $course = $this->course();
+        [, $as] = $this->instructorOf($course);
+        $area = $this->ground->area()->id;
+        $body = fn (int $day): array => ['meetings' => [['startsAt' => self::iso($this->at($day))]], 'areaId' => $area, 'allowDoubleBooking' => true];
+
+        $this->schedule($course, $body(5), $as)->assertStatus(201);
+        $this->schedule($course, $body(6), $as)->assertStatus(201);
+        $refused = $this->schedule($course, $body(7), $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->assertGreaterThan(3600, (int) $refused->headers->get('Retry-After'), 'The wait is what is left of the day.');
+        [, $other] = $this->instructorOf($course);
+        $this->schedule($course, $body(8), $other)->assertStatus(201);
     }
 
     public function test_a_class_sent_twice_is_made_once(): void

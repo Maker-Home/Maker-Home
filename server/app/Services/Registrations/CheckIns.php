@@ -75,7 +75,8 @@ final readonly class CheckIns
         return $this->database->transaction(function () use ($event, $registration, $meeting, $late, $asManager): EventCheckIn|Refusal {
             $event = self::lockedEvent($event->id);
             $locked = $this->locked($registration);
-            $refusal = $this->refusal($event, $locked, $meeting, $asManager, true);
+            $meeting = self::meetingNow($meeting);
+            $refusal = $meeting instanceof Refusal ? $meeting : $this->refusal($event, $locked, $meeting, $asManager, true);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -171,7 +172,8 @@ final readonly class CheckIns
         return $this->database->transaction(function () use ($registration, $meeting, $asManager): true|Refusal {
             $event = self::lockedEvent($registration->event_id);
             $locked = $this->locked($registration);
-            $refusal = $this->refusal($event, $locked, $meeting, $asManager, false);
+            $meeting = self::meetingNow($meeting);
+            $refusal = $meeting instanceof Refusal ? $meeting : $this->refusal($event, $locked, $meeting, $asManager, false);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -405,6 +407,19 @@ final readonly class CheckIns
     public static function lockedEvent(int $eventKey): Event
     {
         return Event::query()->whereKey($eventKey)->sharedLock()->firstOrFail();
+    }
+
+    /**
+     * A meeting as it stands now that the event's row is held, read again so that a mark that waited for
+     * a change of the event's meetings judges and writes the meeting as it was left: a meeting removed
+     * meanwhile is refused, and one moved is judged by its new day.
+     *
+     * @param  EventMeeting  $meeting  The meeting as it was read before.
+     * @return EventMeeting|Refusal A refusal with code `registrationNotValid` for a meeting gone.
+     */
+    private static function meetingNow(EventMeeting $meeting): EventMeeting|Refusal
+    {
+        return EventMeeting::query()->whereKey($meeting->id)->first() ?? self::notValid('That meeting is no longer one of this class.');
     }
 
     /**

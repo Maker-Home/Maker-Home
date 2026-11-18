@@ -8,7 +8,8 @@ namespace App\Enums\Catalogue;
  * The rate limit classes (docs/design.md SEC-7, API-10): the catalogue `x-catalogues.rateLimitClasses`.
  *
  * An operation declares one on its route, and its limiter is the named Laravel limiter of the case's
- * value. The numbers are settings, never code.
+ * value. The numbers are settings, never code. Each counts calls a minute, but one that says it counts
+ * them a day.
  */
 enum RateLimitClass: string
 {
@@ -65,6 +66,12 @@ enum RateLimitClass: string
     case HardwareSetUp = 'hardwareSetUp';
 
     /**
+     * An instructor scheduling a class of a course they teach (EVT-11): counted for the person, a number
+     * of calls a day, since each publishes a class at once that opens doors and tools to whoever registers.
+     */
+    case ClassScheduling = 'classScheduling';
+
+    /**
      * What the limits of the class are counted by.
      *
      * @return list<CountedBy>
@@ -83,6 +90,20 @@ enum RateLimitClass: string
             self::Admin => [CountedBy::Person, CountedBy::Key, CountedBy::Target],
             self::Integration => [CountedBy::Key],
             self::AccessCheck => [CountedBy::Key, CountedBy::Target],
+            self::ClassScheduling => [CountedBy::Person],
+        };
+    }
+
+    /**
+     * How long the class's window is, in seconds: a count lasts no longer from the moment it was made.
+     *
+     * @return int<1, max>
+     */
+    public function windowSeconds(): int
+    {
+        return match ($this) {
+            self::ClassScheduling => 86_400,
+            default => 60,
         };
     }
 }

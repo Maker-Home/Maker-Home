@@ -11,6 +11,7 @@ use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Payments\PaymentsCharge;
 use App\Http\Resources\Registrations\AttendeeSummary;
+use App\Http\Resources\Registrations\CanceledRegistration;
 use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
 use App\Http\Resources\Registrations\Registrant;
 use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
@@ -169,6 +170,11 @@ final readonly class RegistrationAnswers
             $this->registrations([$canceled->registration], $byLink)[0],
             $refund === null ? null : Money::of(new MoneyValue($refund->amount, $refund->currency)),
             $refund?->publicId(),
+            array_map(static fn (RegistrationCanceled $each): CanceledRegistration => new CanceledRegistration(
+                $each->registration->publicId(),
+                $each->refund === null ? null : Money::of(new MoneyValue($each->refund->amount, $each->refund->currency)),
+                $each->refund?->publicId(),
+            ), [$canceled, ...$canceled->withIt]),
         );
     }
 

@@ -97,13 +97,14 @@ final readonly class RegistrationChecks
      * @param  Person  $registrar  Who registers them.
      * @param  int  $guestCount  How many guests the first person brings.
      * @param  bool  $certificationsAsked  Whether what a class's course requires is asked; false for an admin's registration alone.
+     * @param  bool  $lock  Whether the earlier registrations that give a certification on its way are taken for share, as they are where a seat is given; false for a read, which locks nothing.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded` or `registrationClosed` for
      *                  the event; `audienceExcludes`, `ageLineExcludes`, `guardianNeeded` or
      *                  `certificationRequired` naming the person; `guestsNotAllowed` naming `guestCount` for more guests than it takes;
      *                  `agreementNeeded` where the event asks a waiver that is not set up;
      *                  `alreadyRegistered`; `eventFull` for the people and the guests together.
      */
-    public function firstRefusal(Event $event, array $people, Person $registrar, int $guestCount = 0, bool $certificationsAsked = true): ?Refusal
+    public function firstRefusal(Event $event, array $people, Person $registrar, int $guestCount = 0, bool $certificationsAsked = true, bool $lock = false): ?Refusal
     {
         $meetings = $this->events->meetingsOf([$event])[$event->id] ?? [];
         $refusal = $this->open($event, $meetings);
@@ -124,7 +125,7 @@ final readonly class RegistrationChecks
             }
         }
         if ($certificationsAsked) {
-            $refusal = $this->certificationsRefusal($event, $people, $registrar);
+            $refusal = $this->certificationsRefusal($event, $people, $registrar, $lock);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -202,9 +203,10 @@ final readonly class RegistrationChecks
      * @param  Event  $event  The event; a general event requires nothing.
      * @param  array<int, ?Person>  $people  Who would hold a seat, by their place; null for one typed, who holds none.
      * @param  ?Person  $registrar  Who registers them; null for a buyer typed.
+     * @param  bool  $lock  Whether the earlier registrations that give a certification on its way are taken for share, as they are where a seat is given; false for a read.
      * @return ?Refusal `certificationRequired` naming the first person who lacks one, and what they lack.
      */
-    public function certificationsRefusal(Event $event, array $people, ?Person $registrar): ?Refusal
+    public function certificationsRefusal(Event $event, array $people, ?Person $registrar, bool $lock): ?Refusal
     {
         if ($event->course_id === null) {
             return null;
@@ -212,7 +214,7 @@ final readonly class RegistrationChecks
         foreach ($people as $place => $person) {
             $missing = $person === null
                 ? ($this->certifications->requiredOf([$event->course_id])[$event->course_id] ?? [])
-                : $this->onItsWay->missingFor($event, $person, true);
+                : $this->onItsWay->missingFor($event, $person, $lock);
             if ($missing !== []) {
                 return self::certificationRequired($missing, $person === null || $person->id === $registrar?->id ? null : $person->name, self::field($place, self::lacks($missing)));
             }

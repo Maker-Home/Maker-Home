@@ -9,6 +9,9 @@ use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Registrations\Registrations;
 use App\Support\Registrations\RegistrationCanceled;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -19,7 +22,9 @@ use Symfony\Component\HttpFoundation\Response;
  * without that seat is refused `certificationRequired`. A seat that ends too late, one canceled, a
  * canceled class, a place on the earlier waitlist, attendance submitted without the person's completion
  * and another person's seat each count for nothing; completion with the certification earned does count,
- * and so does a chain of three classes. The event's answer gives no refusal.
+ * and so does a chain of three classes. Once the earlier class's attendance is submitted the certification
+ * itself answers, so one granted there and since revoked or expired is not passed. The event's answer
+ * gives no refusal, and locks no row to give it.
  */
 final class CertificationOnItsWayTest extends OnItsWayTestCase
 {
@@ -195,6 +200,46 @@ final class CertificationOnItsWayTest extends OnItsWayTestCase
         $this->register($member, $this->classOf($first, 3), $as)->assertStatus(201);
         $this->register($member, $this->classOf($second, 10), $as)->assertStatus(201);
         $this->register($member, $last, $as)->assertStatus(201);
+    }
+
+    public function test_a_certification_the_earlier_class_granted_and_since_revoked_or_expired_is_not_passed_by_that_class(): void
+    {
+        $earlierCourse = $this->course();
+        $safety = $this->grants($earlierCourse, 10);
+        $earlier = $this->classOf($earlierCourse, 3);
+        $revoked = $this->member();
+        $expired = $this->member();
+        $seats = [$this->registrations->registered($earlier, $revoked)->registrations[0], $this->registrations->registered($earlier, $expired)->registrations[0]];
+        $laterCourse = $this->course(requires: $safety);
+        $later = $this->classOf($laterCourse, 60);
+        $this->submit($earlier, $seats);
+
+        $this->revoke($revoked, $safety);
+        $this->register($revoked, $later, $this->signedIn(person: $revoked)[1])->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
+
+        $this->travelTo(CarbonImmutable::instance($this->at(25)));
+        $this->register($expired, $later, $this->signedIn(person: $expired)[1])->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
+    }
+
+    public function test_the_events_read_locks_no_row_where_a_certification_is_on_its_way(): void
+    {
+        $earlierCourse = $this->course();
+        $safety = $this->grants($earlierCourse);
+        $earlier = $this->classOf($earlierCourse, 3);
+        $later = $this->classOf($this->course(requires: $safety), 10);
+        $member = $this->member();
+        [, $as] = $this->signedIn(person: $member);
+        $this->registrations->registered($earlier, $member);
+        $locking = [];
+        DB::listen(static function (QueryExecuted $query) use (&$locking): void {
+            if (preg_match('/\bfor (share|update)\b/i', $query->sql) === 1 && str_contains($query->sql, 'event_registrations')) {
+                $locking[] = $query->sql;
+            }
+        });
+
+        $this->callOperation('GET', '/api/v1/events/'.$later->public_id, headers: $as)->assertStatus(200)->assertJsonPath('yours.mayRegister', true);
+
+        $this->assertSame([], $locking, 'The read takes no lock on a registration.');
     }
 
     /**

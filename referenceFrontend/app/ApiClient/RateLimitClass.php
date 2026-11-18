@@ -22,4 +22,5 @@ enum RateLimitClass: string
     case AccessCheck = 'accessCheck';
     case IncomingNotification = 'incomingNotification';
     case HardwareSetUp = 'hardwareSetUp';
+    case ClassScheduling = 'classScheduling';
 }

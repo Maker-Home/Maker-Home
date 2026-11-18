@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Events;
 
 use App\Http\Requests\ApiRequest;
+use App\Services\Events\ClassScheduling;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Events\MeetingInput;
@@ -15,9 +16,9 @@ use Illuminate\Validation\Validator;
  * EVT-25): its meetings and its area, and nothing else. What the class is comes from its course: its title,
  * text, who can come, prices and seats are never sent.
  */
-#[Describes('Its meetings, one at least, none overlapping another, the first starting later than now; each holds the area, and one at a time the area is held is refused with areaClash, unless allowDoubleBooking is true.', field: 'meetings', checkedBeyondRules: true)]
-#[Describes('The meeting\'s start.', field: 'meetings.*.startsAt')]
-#[Describes('Its end, after its start. Left out, it is the start and the course\'s length; where the course states none it is refused with malformed.', field: 'meetings.*.endsAt')]
+#[Describes('Its meetings, one to twelve, none overlapping another, the first starting later than now; each holds the area, and one at a time the area is held is refused with areaClash, unless allowDoubleBooking is true.', field: 'meetings', checkedBeyondRules: true)]
+#[Describes('The meeting\'s start, at most a year ahead; one later is refused with malformed.', field: 'meetings.*.startsAt')]
+#[Describes('Its end, after its start and at most twelve hours after it, sent only where the course states no length: left out, it is the start and the course\'s length, and sent where the course states one, or left out where it states none, it is refused with malformed.', field: 'meetings.*.endsAt')]
 #[Describes('The area it is held in, not retired.', field: 'areaId')]
 #[Describes(EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
 #[Example(['meetings' => [['startsAt' => '2030-05-04T18:00:00Z']], 'areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N'])]
@@ -33,7 +34,7 @@ final class ScheduleClassRequest extends ApiRequest
     {
         return [
             ...EventFields::meetingRules(false),
-            'meetings' => ['required', 'list', 'min:1', 'max:'.EventFields::MOST_MEETINGS],
+            'meetings' => ['required', 'list', 'min:1', 'max:'.ClassScheduling::MOST_MEETINGS],
             'areaId' => ['required', 'string', EventFields::ID_PATTERN],
             ...EventFields::doubleBookingRules(),
         ];

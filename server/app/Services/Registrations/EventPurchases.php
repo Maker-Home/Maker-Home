@@ -149,7 +149,7 @@ final readonly class EventPurchases
             return $earlier;
         }
         $undo = static fn (Refusal $refusal): Refusal => $earlier ? throw new RegistrationRefused($refusal) : $refusal;
-        $refusal = $ask->buyer === null ? $this->typedRefusal($event, $ask) : $this->checks->firstRefusal($event, $this->onRecord($ask), $ask->buyer, $ask->guestCount);
+        $refusal = $ask->buyer === null ? $this->typedRefusal($event, $ask) : $this->checks->firstRefusal($event, $this->onRecord($ask), $ask->buyer, $ask->guestCount, lock: true);
         if ($refusal !== null && $refusal->code === RefusalCode::EventFull && $offer?->offer_shared === true) {
             // A seat offered to everyone waiting that another place took first.
             $refusal = new Refusal(RefusalCode::OfferRanOut, 'This seat is no longer held for you. You keep your place on the waitlist.', 'A shared offer whose seat another place took.');

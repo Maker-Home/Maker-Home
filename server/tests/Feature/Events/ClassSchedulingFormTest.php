@@ -14,6 +14,7 @@ use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Events\ClassScheduledNotice;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\EventGround\CourseFacts;
 use App\Support\Permissions\StartingRoles;
@@ -92,6 +93,7 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
         $values = $toAdmin[0]['target']->parameters;
         $this->assertSame([$teacher->name, $course->name, $area->name, self::FRONTEND.'/admin/events/'.$id], [$values['person'], $values['class'], $values['area'], $values['link']]);
         $this->assertStringContainsString(' at ', $values['when']);
+        $this->assertSame($this->app->make(EventDays::class)->local($this->at(5)->modify('+3 hours'))->format('l j F \\a\\t g:i a'), $values['until'], 'It says when the class\'s last meeting ends.');
         $this->assertSame([], array_values(array_filter($notifier->sent, static fn (array $sent): bool => $sent['target']->recipient->person?->id === $teacher->id)), 'It is no notice to the instructor.');
     }
 

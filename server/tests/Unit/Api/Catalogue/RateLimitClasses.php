@@ -23,5 +23,6 @@ final class RateLimitClasses
         'accessCheck' => ['key', 'target'],
         'incomingNotification' => ['address'],
         'hardwareSetUp' => ['address'],
+        'classScheduling' => ['person'],
     ];
 }

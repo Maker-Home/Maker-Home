@@ -6,6 +6,7 @@ namespace App\Services\Registrations;
 
 use App\Contracts\EventGround\AreaBook;
 use App\Contracts\Notifications\Notifier;
+use App\Contracts\People\Guardianships;
 use App\Contracts\SettingsReader;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Notifications\Audience;
@@ -31,7 +32,9 @@ use App\Support\System\SystemSettings;
  * people registered and the admins is given; and a registration canceled because its payment did not go
  * through; and a registration that rested on an earlier class whose attendance was submitted without its
  * person's completion, which says that it needs the certification by the time its class starts (CERT-5).
- * Each goes to the person registered, or to the guardian who registered them. Each is sent by a
+ * Each goes to the person registered, or to the guardian who registered them, but the last, which goes
+ * to the person it is about and, while they are under 18, to each of their guardians of today, as a notice
+ * about a person turning an age goes, never to whoever made the registration because they made it. Each is sent by a
  * job the part pushes in the transaction that caused it, so a change rolled back tells nobody, and checks
  * when it is sent that its reason still holds. Neither may be switched off, as each is about the person's
  * own registration (NTF-3). The notifier sends nothing twice for one cause.
@@ -86,6 +89,7 @@ final readonly class RegistrationNotices
      * @param  ClassPassSentences  $passes  The class pass a confirmation of a seat priced as a nonmember's carries.
      * @param  RegistrationLinks  $links  The link to the button a confirmation of an admin's registration carries.
      * @param  CertificationsOnTheWay  $onItsWay  The certifications a registration still needs that an earlier class did not give.
+     * @param  Guardianships  $guardianships  The guardians of today of a person under 18.
      */
     public function __construct(
         private Notifier $notifier,
@@ -98,6 +102,7 @@ final readonly class RegistrationNotices
         private ClassPassSentences $passes,
         private RegistrationLinks $links,
         private CertificationsOnTheWay $onItsWay,
+        private Guardianships $guardianships,
     ) {}
 
     /**
@@ -157,11 +162,8 @@ final readonly class RegistrationNotices
         $to = $registration->reason === null && $registration->registered_by_person_id !== $registration->person_id
             ? Person::query()->whereKey($registration->registered_by_person_id)->first() ?? $person
             : $person;
-        $parameters = [
-            'name' => $to->name,
-            'person' => $to->id === $person->id ? 'you' : $person->name,
-            ...$this->eventFacts($event),
-        ];
+        $told = $key === self::NOT_EARNED ? [$person, ...$this->guardianships->guardiansOf($person)] : [$to];
+        $parameters = $this->eventFacts($event);
         if ($key === self::CHANGED || $key === self::CANCELED) {
             $parameters['reason'] = rtrim((string) ($key === self::CANCELED ? $event->cancel_reason : $event->move_reason), '.');
         }
@@ -176,7 +178,10 @@ final readonly class RegistrationNotices
             $parameters['certification'] = self::listed(array_map(static fn (Certification $certification): string => $certification->name, $missed));
         }
         $secrets = $key === self::REGISTERED ? [ClassPassSentences::PARAMETER => $this->passes->issued([$registration]), self::CONFIRM => $this->confirmWords($registration)] : [];
-        $this->notifier->send($key, new NotificationTarget(Recipient::person($to), $parameters, $secrets), $key.'.'.$registration->public_id.($cause === null ? '' : '.'.$cause));
+        foreach ($told as $each) {
+            $named = ['name' => $each->name, 'person' => $each->id === $person->id ? 'you' : $person->name, ...$parameters];
+            $this->notifier->send($key, new NotificationTarget(Recipient::person($each), $named, $secrets), $key.'.'.$registration->public_id.($cause === null ? '' : '.'.$cause));
+        }
 
         return true;
     }

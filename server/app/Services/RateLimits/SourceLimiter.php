@@ -49,7 +49,8 @@ use Psr\Clock\ClockInterface;
  * address where the class does not count keys (SEC-54).
  * Otherwise, and always for a call with no
  * credential, it is the caller's address as the one caller-address function worked it out, an IPv6
- * address by its /64. The numbers are settings, each calls a minute. Over a limit the call is answered
+ * address by its /64. The numbers are settings, each calls in its class's window, a minute but for a
+ * class that counts a day. Over a limit the call is answered
  * `overLimit` with `Retry-After`, the seconds to wait, and the refusal is counted as a security event.
  * Nothing here depends on a front: the limits are whole without one.
  *
@@ -68,7 +69,10 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimit
 {
-    /** How long a limit's window is, in seconds: a count lasts no longer from the moment it was made. */
+    /**
+     * How long the window of the refused credentials is, and of every class but one that counts a day, in
+     * seconds: a count lasts no longer from the moment it was made.
+     */
     public const int WINDOW_SECONDS = 60;
 
     /** The name the refused credentials are counted under, beside the classes' names. */
@@ -135,7 +139,7 @@ final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimi
             [$countedBy, $subject, $maximum] = $count;
             $key = $this->key($count[3] ?? $limit, $countedBy, $subject);
             if ($this->limiter->tooManyAttempts($key, $maximum)) {
-                [$endsAt, $wait] = $this->waitOf($key);
+                [$endsAt, $wait] = $this->waitOf($key, $class->windowSeconds());
                 $this->after->run(self::guarded(function () use ($class, $countedBy, $subject, $endsAt): void {
                     $this->events->countOverLimit($class, $countedBy, $subject, $endsAt);
                 }, $whenNotWritten));
@@ -144,9 +148,10 @@ final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimi
             }
         }
         $keys = array_map(fn (array $count): string => $this->key($count[3] ?? $limit, $count[0], $count[1]), $counts);
-        $this->after->run(self::guarded(function () use ($keys): void {
+        $window = $class->windowSeconds();
+        $this->after->run(self::guarded(function () use ($keys, $window): void {
             foreach ($keys as $key) {
-                $this->limiter->hit($key, self::WINDOW_SECONDS);
+                $this->limiter->hit($key, $window);
             }
         }, $whenNotWritten));
 
@@ -186,7 +191,7 @@ final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimi
         $key = $this->key(self::BAD_CREDENTIAL, CountedBy::Address, self::countedAs($callerAddress));
 
         return $this->limiter->tooManyAttempts($key, $this->settings->integer(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE))
-            ? self::overLimitAnswer($this->waitOf($key)[1])
+            ? self::overLimitAnswer($this->waitOf($key, self::WINDOW_SECONDS)[1])
             : null;
     }
 
@@ -207,7 +212,7 @@ final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimi
         });
         $key = $this->key(self::BAD_CREDENTIAL, CountedBy::Address, $subject);
         if ($this->limiter->tooManyAttempts($key, $this->settings->integer(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE))) {
-            return self::overLimitAnswer($this->waitOf($key)[1]);
+            return self::overLimitAnswer($this->waitOf($key, self::WINDOW_SECONDS)[1]);
         }
         $this->after->run(function () use ($key): void {
             $this->limiter->hit($key, self::WINDOW_SECONDS);
@@ -373,16 +378,17 @@ final readonly class SourceLimiter implements RefusedCredentialLimit, TargetLimi
      * end by a moment.
      *
      * @param  string  $key  The count's key.
+     * @param  int  $window  The count's window, in seconds, for a count whose end is not kept.
      * @return array{0: CarbonImmutable, 1: int<1, max>}
      */
-    private function waitOf(string $key): array
+    private function waitOf(string $key, int $window): array
     {
         $now = CarbonImmutable::instance($this->clock->now())->utc();
         $store = $this->config->get('cache.limiter');
         $timer = $this->caches->store(is_string($store) ? $store : null)->get($this->limiter->cleanRateLimiterKey($key).':timer');
         $endsAt = is_numeric($timer)
             ? CarbonImmutable::createFromTimestampUTC((int) $timer)
-            : $now->setMicrosecond(0)->addSeconds(self::WINDOW_SECONDS);
+            : $now->setMicrosecond(0)->addSeconds($window);
 
         return [$endsAt, max(1, $endsAt->getTimestamp() - $now->getTimestamp())];
     }

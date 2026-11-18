@@ -139,7 +139,8 @@ Route::get('/people/{personId}/classScheduling', [ReadClassScheduling::class, '_
 ]);
 Route::post('/courses/{courseId}/classes', [ScheduleClass::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsClassSchedule),
-    RateLimit::using(RateLimitClass::SignedInMember),
+    // A number of classes a day for each person, since each is published at once (EVT-11).
+    RateLimit::using(RateLimitClass::ClassScheduling),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AreaClash, RefusalCode::EventIncomplete, RefusalCode::NotCourseInstructor),

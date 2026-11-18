@@ -30,7 +30,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The notice to the events role of a class an instructor scheduled (docs/design.md EVT-11, NTF-5): the
- * instructor by name, the class by its title, its first day and time and its area, and the address of the
+ * instructor by name, the class by its title, its first day and time, when its last meeting ends, its area, and the address of the
  * class's admin page. It goes to the holders of the events role as a notice to a role goes
  * ({@see NotificationRoles}, R211): to every holder but the instructor, then to the other system admins
  * where none of them can be reached. It is no notice to the instructor. It is sent by a job pushed in the
@@ -77,7 +77,7 @@ final readonly class ClassScheduledNotice
      */
     public static function entry(): NotificationEntry
     {
-        $body = '{person} scheduled {class} for {when}, in {area}. It is on the calendar now. See it here: {link}';
+        $body = '{person} scheduled {class}, from {when} until {until}, in {area}. It is on the calendar now. See it here: {link}';
 
         return new NotificationEntry(
             key: self::KEY,
@@ -89,7 +89,7 @@ final readonly class ClassScheduledNotice
             everywhere: false,
             timing: Timing::AtOnce,
             defaults: [Wording::long('{person} scheduled {class}', 'Hello {name}. '.$body), Wording::short($body)],
-            samples: ['name' => 'Sample Person', 'person' => 'Another Person', 'class' => 'Sample course', 'when' => 'Saturday 4 May at 6:00 pm', 'area' => 'Sample area', 'link' => 'https://members.example.org/admin/events/h4Tq9ZsLw2RxK7nVb5McJp'],
+            samples: ['name' => 'Sample Person', 'person' => 'Another Person', 'class' => 'Sample course', 'when' => 'Saturday 4 May at 6:00 pm', 'until' => 'Saturday 4 May at 9:00 pm', 'area' => 'Sample area', 'link' => 'https://members.example.org/admin/events/h4Tq9ZsLw2RxK7nVb5McJp'],
             startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
             typedParameters: [...NoticeValues::TYPED, 'person' => 'An instructor'],
         );
@@ -114,13 +114,19 @@ final readonly class ClassScheduledNotice
         }
         $entry = $this->catalogue->find(self::KEY) ?? throw new \LogicException('The notice of a class scheduled by an instructor is declared.');
         $instructor = Person::query()->where('public_id', $instructorId)->first();
-        $first = ($this->events->meetingsOf([$event])[$event->id] ?? [])[0] ?? null;
+        $meetings = $this->events->meetingsOf([$event])[$event->id] ?? [];
+        $first = $meetings[0] ?? null;
+        $lastEnd = null;
+        foreach ($meetings as $meeting) {
+            $lastEnd = $lastEnd === null || $meeting->ends_at > $lastEnd ? $meeting->ends_at : $lastEnd;
+        }
         $area = $event->area_id === null ? null : ($this->areas->byKeys([$event->area_id])[$event->area_id] ?? null);
         $address = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
         $values = [
             'person' => $instructor->name ?? RoleHoldersOfEntry::NOBODY_NAMED,
             'class' => $this->rules->one($event)->title,
             'when' => $first === null ? 'a time still to be set' : $this->days->local($first->starts_at)->format('l j F \a\t g:i a'),
+            'until' => $lastEnd === null ? 'a time still to be set' : $this->days->local($lastEnd)->format('l j F \a\t g:i a'),
             'area' => $area->name ?? 'no area',
             'link' => $address === '' ? '' : $address.self::EVENT_PAGE_PATH.$event->public_id,
         ];

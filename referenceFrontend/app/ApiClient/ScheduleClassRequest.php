@@ -12,7 +12,7 @@ final readonly class ScheduleClassRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<ScheduleClassRequestMeetings>  $meetings  Its meetings, one at least, none overlapping another, the first starting later than now; each holds the area, and one at a time the area is held is refused with areaClash, unless allowDoubleBooking is true.
+     * @param  list<ScheduleClassRequestMeetings>  $meetings  Its meetings, one to twelve, none overlapping another, the first starting later than now; each holds the area, and one at a time the area is held is refused with areaClash, unless allowDoubleBooking is true.
      * @param  string  $areaId  The area it is held in, not retired.
      * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
      */

@@ -108,7 +108,7 @@ final readonly class EventPurchaseType implements PurchaseType
         }
 
         $details = self::details($purchase);
-        $refusal = $this->checks->certificationsRefusal($event, $this->onRecord($purchase, $details), $purchase->buyer);
+        $refusal = $this->checks->certificationsRefusal($event, $this->onRecord($purchase, $details), $purchase->buyer, true);
 
         return $refusal ?? $this->checks->guestsRefusal($event, $details->guestCount);
     }

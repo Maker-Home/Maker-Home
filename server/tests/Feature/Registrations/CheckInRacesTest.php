@@ -19,7 +19,8 @@ use Tests\Support\Registrations\ConcurrentCompletion;
  * one name at once: each runs in a process of its own, released together from a gate, and the lock on the
  * registration's row makes one row, the other answered that the person is checked in already. A mark of
  * completion made while a submission of the class's attendance holds the event's row waits for it and
- * reads it (EVT-10), so no mark is left that the submission never gave effect to.
+ * reads it (EVT-10), so no mark is left that the submission never gave effect to. A check-in that waited
+ * for a change of the event's meetings reads its meeting again, and is refused where it is gone.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -84,6 +85,43 @@ final class CheckInRacesTest extends AttendanceTestCase
 
         $this->assertSame('attendanceSubmitted', $answer, 'The mark waited for the submission and read it.');
         $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->completed_at, 'No mark is left that the submission never saw.');
+    }
+
+    public function test_a_check_in_that_waited_for_a_change_of_the_meetings_is_refused_where_its_meeting_is_gone(): void
+    {
+        $start = CarbonImmutable::now()->addMinutes(5)->toDateTimeImmutable();
+        $event = $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $start, ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id]);
+        $registration = $this->registered($event);
+        $meeting = $this->meetings($event)[0];
+        $gate = 'test.gate:meetingGone-'.bin2hex(random_bytes(4));
+        $change = $this->connection();
+        $gatekeeper = $this->connection();
+        $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
+        $process = proc_open([PHP_BINARY, '-r', ConcurrentCheckIn::command($registration->public_id, $meeting->public_id, $this->waiver->key, $gate)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+        $this->assertIsResource($process);
+        $this->assertSame("ready\n", fgets($pipes[1]), 'The process did not get ready.');
+
+        // Where a change of the event's meetings stands once it holds the event's row and has removed the meeting, before it commits.
+        $change->beginTransaction();
+        $change->prepare('SELECT id FROM events WHERE id = ? FOR UPDATE')->execute([$event->id]);
+        $change->prepare('DELETE FROM event_meetings WHERE id = ?')->execute([$meeting->id]);
+        $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
+        $waiting = $gatekeeper->prepare("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND wait_event <> 'advisory'");
+        $deadline = microtime(true) + 30.0;
+        do {
+            $waiting->execute();
+            $blocked = (int) $waiting->fetchColumn() > 0;
+            $running = proc_get_status($process)['running'];
+        } while (! $blocked && $running && microtime(true) < $deadline);
+        $change->commit();
+        $answer = (string) stream_get_contents($pipes[1]);
+        $errors = (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $this->assertSame(0, proc_close($process), "The process failed: {$answer} {$errors}");
+
+        $this->assertSame('registrationNotValid', $answer, 'The check-in read its meeting again once it held the event.');
+        $this->assertSame(0, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
     }
 
     /**

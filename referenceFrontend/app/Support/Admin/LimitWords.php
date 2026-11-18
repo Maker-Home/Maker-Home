@@ -33,6 +33,7 @@ final readonly class LimitWords
             RateLimitClass::AccessCheck => 'Door and tool readers',
             RateLimitClass::IncomingNotification => 'Incoming webhooks',
             RateLimitClass::HardwareSetUp => 'Setting up hardware',
+            RateLimitClass::ClassScheduling => 'Instructors scheduling classes',
             null => Words::of($class),
         };
     }

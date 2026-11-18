@@ -283,8 +283,8 @@ final readonly class EventBook
     /**
      * Give an event its times and its place: the one writer of either. A meeting sent with the id of one the
      * event has moves that one, keeping its row; one sent with no id is new; one the event has that is not
-     * sent is removed, unless it holds attendance: a check-in or a no-show mark keeps it. A published event
-     * moved keeps the moment and the reason.
+     * sent is removed, unless it holds attendance: a check-in or a no-show mark keeps it where it is, so
+     * such a meeting is neither removed nor moved. A published event moved keeps the moment and the reason.
      *
      * @param  Event  $event  The event; it is given the stored values after the change.
      * @param  EventSchedule  $schedule  Its meetings, place and reason.
@@ -292,8 +292,9 @@ final readonly class EventBook
      * @return Event|Refusal A refusal: `eventCanceled`; `eventEnded` for an event that is over;
      *                       `malformed` naming `reason` for a published event moved with none, or a
      *                       meeting at fault; `unknownReference` naming the area or a meeting the event
-     *                       does not have; `meetingHasAttendance` naming a meeting not sent that holds
-     *                       attendance; `areaClash`, unless a double booking is allowed.
+     *                       does not have; `meetingHasAttendance` naming a meeting not sent, or sent
+     *                       with another start or end, that holds attendance; `areaClash`, unless a
+     *                       double booking is allowed.
      */
     public function schedule(Event $event, EventSchedule $schedule, bool $allowDoubleBooking = false): Event|Refusal
     {
@@ -304,6 +305,25 @@ final readonly class EventBook
                 return $checked;
             }
             [$place, $spans, $byId, $published] = $checked;
+            $moved = [];
+            foreach ($spans as [$input, $span]) {
+                $stored = $input->id === null ? null : $byId[$input->id];
+                if ($stored !== null && (! $stored->starts_at->equalTo(CarbonImmutable::instance($span->start)) || ! $stored->ends_at->equalTo(CarbonImmutable::instance($span->end)))) {
+                    $moved[$stored->id] = [$stored, (int) array_search($input, $schedule->meetings, true)];
+                }
+            }
+            $heldMoved = $this->attendance->holdingAttendance(array_keys($moved));
+            if ($heldMoved !== []) {
+                [$kept, $index] = $moved[$heldMoved[0]];
+                $day = $this->days->local($kept->starts_at)->format('l, F j, g:i a');
+
+                return new Refusal(
+                    RefusalCode::MeetingHasAttendance,
+                    "The meeting of {$day} has people checked in or marked no-shows, so its time is not changed. Send it again with its own start and end.",
+                    "Meeting {$kept->public_id} holds attendance and is sent with another start or end.",
+                    ["meetings.{$index}" => "The meeting of {$day} holds attendance and keeps its time."],
+                );
+            }
             if ($place->areaKey !== null) {
                 $clash = $this->areaClash($place->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), $locked->id, 'meetings');
                 if ($clash !== null && ! $allowDoubleBooking) {

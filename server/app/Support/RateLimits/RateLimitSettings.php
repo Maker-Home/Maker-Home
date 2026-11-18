@@ -13,7 +13,8 @@ use App\Support\SettingDeclaration;
 /**
  * The settings of the rate limits part, by name, with their defaults (docs/design.md SEC-7, SEC-28,
  * SEC-54). The numbers of every limit are settings, never code: one setting a class for its sources, and
- * one more for a class that is also counted by target. Each counts calls a minute. So are the numbers at
+ * one more for a class that is also counted by target. Each counts calls in its class's window, a minute
+ * but for a class that counts them a day. So are the numbers at
  * which a security event reaches a person: one setting a type, the count in one window, and how long it
  * stays in its queue.
  */
@@ -148,13 +149,14 @@ final class RateLimitSettings
     }
 
     /**
-     * The name of a class's setting for one source a minute.
+     * The name of a class's setting for one source in its window: a minute, or a day for a class that
+     * counts a day.
      *
      * @param  RateLimitClass  $class  The class.
      */
     public static function perSource(RateLimitClass $class): string
     {
-        return 'rateLimit'.ucfirst($class->value).'PerMinute';
+        return 'rateLimit'.ucfirst($class->value).($class->windowSeconds() === 86_400 ? 'PerDay' : 'PerMinute');
     }
 
     /**
@@ -196,7 +198,8 @@ final class RateLimitSettings
     }
 
     /**
-     * The calls one source may make a minute until the setting is changed. The steps of signing in that
+     * The calls one source may make in its class's window until the setting is changed: ten classes a
+     * day for an instructor's scheduling. The steps of signing in that
      * check nothing are allowed several a sign-in, for the pages a person draws on the way, and for
      * several people behind one address.
      *
@@ -216,6 +219,7 @@ final class RateLimitSettings
             RateLimitClass::AccessCheck => 600,
             RateLimitClass::IncomingNotification => 300,
             RateLimitClass::HardwareSetUp => 10,
+            RateLimitClass::ClassScheduling => 10,
         };
     }
 

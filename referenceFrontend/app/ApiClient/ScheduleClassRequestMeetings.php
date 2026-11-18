@@ -12,8 +12,8 @@ final readonly class ScheduleClassRequestMeetings
     /**
      * The fields, as the contract names them.
      *
-     * @param  \DateTimeImmutable  $startsAt  The meeting's start.
-     * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start. Left out, it is the start and the course's length; where the course states none it is refused with malformed.
+     * @param  \DateTimeImmutable  $startsAt  The meeting's start, at most a year ahead; one later is refused with malformed.
+     * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start and at most twelve hours after it, sent only where the course states no length: left out, it is the start and the course's length, and sent where the course states one, or left out where it states none, it is refused with malformed.
      */
     public function __construct(
         public \DateTimeImmutable $startsAt,

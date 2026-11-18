@@ -13,6 +13,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Events\EventDays;
+use App\Support\Certifications\HoldingRecord;
 use App\Support\Registrations\ClassSeat;
 use App\Support\Registrations\RestingOn;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,13 +23,15 @@ use Illuminate\Database\Eloquent\Builder;
  * requires counts as held by a person who does not hold it where the person holds a confirmed
  * registration in an earlier class that can still give it to them, a class of the course that grants
  * it, not canceled, whose last meeting ends before the later class's first starts, and whose attendance
- * is not submitted, or is submitted with the person marked as having earned it. A place on a waitlist is
- * no registration, and a child is judged by their own. What a registration rests on, and what rests on
+ * is not submitted: once it is submitted the certification itself answers. A place on a waitlist is no
+ * registration, and a child is judged by their own. What a registration rests on, and what rests on
  * it, is worked out when asked from the records and never stored (P6).
  *
  * A later registration rests on an earlier one where a certification it needs, not held, is given by the
  * earlier one and by no other seat of its person. What rests on a registration goes down a chain: a seat
  * that rests on it, and whatever rests on that in turn.
+ *
+ * @phpstan-type Standing array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>, records: list<HoldingRecord>}
  */
 final readonly class CertificationsOnTheWay
 {
@@ -78,13 +81,25 @@ final readonly class CertificationsOnTheWay
     }
 
     /**
-     * Whether a registration is taken now with a certification its course requires on its way, not held:
-     * asked once, as it is confirmed.
+     * Whether a registration is taken now without a certification its class's course requires, held
+     * current or due for renewal: asked once, as it is confirmed. A person's own registration that lacks
+     * one is, whether or not a seat in an earlier class still has it on its way, so one confirmed after
+     * the seat it was asked on went (a payment under way while the earlier one was canceled) is still
+     * one, and the queue judges it by its facts. An admin's registration is one only where a seat has
+     * what it lacks on its way: one that lacks it with nothing on its way was made past the requirement.
      *
      * @param  Registration  $registration  The registration.
      */
-    public function takenOnItsWay(Registration $registration): bool
+    public function takenWithout(Registration $registration): bool
     {
+        $event = Event::query()->whereKey($registration->event_id)->first();
+        $person = $event?->course_id === null ? null : Person::query()->whereKey($registration->person_id)->first();
+        if ($event === null || $event->course_id === null || $person === null || $this->certifications->missingFor($event->course_id, $person) === []) {
+            return false;
+        }
+        if ($registration->reason === null) {
+            return true;
+        }
         $standing = $this->standingOf($registration->person_id);
         $later = $standing['seats'][$registration->id] ?? null;
         if ($later === null) {
@@ -130,7 +145,7 @@ final readonly class CertificationsOnTheWay
      * What each of some registrations rests on, from their people's standings.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @param  array<int, array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}>  $standings  Their people's, by the person's row key.
+     * @param  array<int, Standing>  $standings  Their people's, by the person's row key.
      * @return array<int, list<RestingOn>> By the registration's row key.
      */
     private function restsOnIn(array $registrations, array $standings): array
@@ -175,7 +190,7 @@ final readonly class CertificationsOnTheWay
      * What rests on each of some registrations, from their people's standings.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @param  array<int, array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}>  $standings  Their people's, by the person's row key.
+     * @param  array<int, Standing>  $standings  Their people's, by the person's row key.
      * @return array<int, list<ClassSeat>> By the registration's row key.
      */
     private function heldUpIn(array $registrations, array $standings): array
@@ -244,10 +259,13 @@ final readonly class CertificationsOnTheWay
     }
 
     /**
-     * Of some confirmed registrations taken with a certification on its way, those whose person neither
-     * holds nor has on its way a certification their class's course requires, or no longer has it on its
-     * way because the class's first meeting has started: each with since when, the first of the moment
-     * what gave it stopped giving it and the class's first meeting starting.
+     * Of some confirmed registrations taken without a certification their class's course requires, those
+     * whose person neither holds it nor has it on its way, or no longer has it on its way because the
+     * class's first meeting has started: each with since when, the first of the moment what gave it
+     * stopped giving it and the class's first meeting starting, and never before it was confirmed. A class
+     * whose first meeting has started is judged by the certification as it stood then: one held then,
+     * current or due for renewal, or granted since, makes no item, whatever became of it afterwards. Read
+     * in a fixed number of statements, however many registrations are asked about.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @return array<int, \DateTimeImmutable> By the registration's row key; one that is no item is left out.
@@ -263,15 +281,19 @@ final readonly class CertificationsOnTheWay
                     continue;
                 }
                 $started = $seat->firstStart !== null && $seat->firstStart <= $now;
+                $held = $started && $seat->firstStart !== null
+                    ? array_merge($this->holdings->countingAt($standing['records'], $seat->firstStart), $this->holdings->grantedSince($standing['records'], $seat->firstStart))
+                    : $standing['held'];
                 $since = null;
-                foreach ($this->missingOf($seat, $standing) as $certification) {
+                foreach ($this->missingOf($seat, $standing, $held) as $certification) {
                     $given = $this->giversOf($certification, $seat, $standing['seats']) !== [];
                     if ($given && ! $started) {
                         continue;
                     }
                     $moments = array_values(array_filter(array_map(static fn (ClassSeat $earlier): ?\DateTimeImmutable => $earlier->lostAt($certification, $seat->event, $seat->firstStart), $standing['seats'])));
                     $candidates = array_values(array_filter([$started ? $seat->firstStart : null, $given || $moments === [] ? null : max($moments)]));
-                    $at = $candidates === [] ? $registration->confirmed_at->toDateTimeImmutable() : min($candidates);
+                    $confirmed = $registration->confirmed_at->toDateTimeImmutable();
+                    $at = $candidates === [] ? $confirmed : max($confirmed, min($candidates));
                     $since = $since === null || $at < $since ? $at : $since;
                 }
                 if ($since !== null) {
@@ -289,7 +311,7 @@ final readonly class CertificationsOnTheWay
      *
      * @param  Registration  $earlier  The earlier registration.
      * @param  ClassSeat  $later  The later seat.
-     * @param  array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}  $standing  The person's.
+     * @param  Standing  $standing  The person's.
      * @return list<Certification>
      */
     private function missedAt(Registration $earlier, ClassSeat $later, array $standing): array
@@ -306,7 +328,7 @@ final readonly class CertificationsOnTheWay
      * The chain of registrations that rest on one, each class's first meeting first.
      *
      * @param  int  $registrationKey  The registration's row key.
-     * @param  array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}  $standing  Its person's.
+     * @param  Standing  $standing  Its person's.
      * @return list<ClassSeat>
      */
     private function chainOf(int $registrationKey, array $standing): array
@@ -345,14 +367,16 @@ final readonly class CertificationsOnTheWay
      * What a seat's class's course requires that its person does not hold.
      *
      * @param  ClassSeat  $seat  The seat.
-     * @param  array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}  $standing  Its person's.
+     * @param  Standing  $standing  Its person's.
+     * @param  ?list<int>  $held  The certifications counted as held; null for those held now.
      * @return list<Certification>
      */
-    private function missingOf(ClassSeat $seat, array $standing): array
+    private function missingOf(ClassSeat $seat, array $standing, ?array $held = null): array
     {
         $required = $seat->event->course_id === null ? [] : ($standing['required'][$seat->event->course_id] ?? []);
+        $held ??= $standing['held'];
 
-        return array_values(array_filter($required, static fn (Certification $certification): bool => ! in_array($certification->id, $standing['held'], true)));
+        return array_values(array_filter($required, static fn (Certification $certification): bool => ! in_array($certification->id, $held, true)));
     }
 
     /**
@@ -385,10 +409,11 @@ final readonly class CertificationsOnTheWay
     }
 
     /**
-     * The standing of each person of some registrations.
+     * The standing of each person of some registrations, in a fixed number of statements however many
+     * people they are of.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @return array<int, array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}> By the person's row key.
+     * @return array<int, Standing> By the person's row key.
      */
     private function standingsOf(array $registrations): array
     {
@@ -396,11 +421,10 @@ final readonly class CertificationsOnTheWay
     }
 
     /**
-     * A person's seats, canceled ones among them, what their classes' courses require, and which of that
-     * they hold, in a fixed number of statements.
+     * A person's standing.
      *
      * @param  int  $personKey  The person's row key.
-     * @return array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}
+     * @return Standing The person's.
      */
     private function standingOf(int $personKey): array
     {
@@ -408,11 +432,11 @@ final readonly class CertificationsOnTheWay
     }
 
     /**
-     * The standing of each of some people, as {@see standingOf()} gives one, in a fixed number of
-     * statements for them all, however many they are and however many seats they hold.
+     * Some people's seats, canceled ones among them, what their classes' courses require, their holdings
+     * of that with every grant, and which of it they hold now, in a fixed number of statements.
      *
      * @param  list<int>  $personKeys  The people's row keys.
-     * @return array<int, array{seats: array<int, ClassSeat>, required: array<int, list<Certification>>, held: list<int>}> By the person's row key, every one given.
+     * @return array<int, Standing> By the person's row key, one for each.
      */
     private function standingsOfPeople(array $personKeys): array
     {
@@ -423,14 +447,15 @@ final readonly class CertificationsOnTheWay
         $courseKeys = array_values(array_unique(array_filter(array_map(static fn (ClassSeat $seat): ?int => $seat->event->course_id, $seats))));
         $required = $courseKeys === [] ? [] : $this->certifications->requiredOf($courseKeys);
         $keys = array_values(array_unique(array_map(static fn (Certification $certification): int => $certification->id, array_merge([], ...array_values($required)))));
-        $held = $this->holdings->countingOfEach($personKeys, $keys);
-        $byPerson = [];
+        $records = $this->holdings->recordsOf($personKeys, $keys);
+        $now = $this->days->now();
+        $seatsOf = [];
         foreach ($seats as $key => $seat) {
-            $byPerson[$seat->registration->person_id][$key] = $seat;
+            $seatsOf[$seat->registration->person_id][$key] = $seat;
         }
         $standings = [];
         foreach ($personKeys as $personKey) {
-            $standings[$personKey] = ['seats' => $byPerson[$personKey] ?? [], 'required' => $required, 'held' => $held[$personKey] ?? []];
+            $standings[$personKey] = ['seats' => $seatsOf[$personKey] ?? [], 'required' => $required, 'held' => $this->holdings->countingAt($records[$personKey] ?? [], $now), 'records' => $records[$personKey] ?? []];
         }
 
         return $standings;
