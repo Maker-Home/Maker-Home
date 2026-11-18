@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 164 of 315. Partly built: 93. Not started: 58.
+In the whole section, built: 164 of 317. Partly built: 93. Not started: 60.
 
 ### Members and plans
 Built: 15 of 29.
@@ -236,7 +236,7 @@ Built: 12 of 25.
 | Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 | ✓ |
 
 ### Check-in, completion and no-shows
-Built: 6 of 16.
+Built: 6 of 17.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -247,6 +247,7 @@ Built: 6 of 16.
 | The instructor marks who completed the class | Launch | Asked | EVT-10 | ✓ |
 | The instructor marks a person on the roster as a no-show, as late or as having left early | Launch | Asked | EVT-9, POR-12 | ✓ |
 | An event walk-in: the instructor lets a person in at the door, at any time, whatever would stop them registering themselves. The card shows a code for one seat. The person scans it, registers and pays on their own phone, and is on the roster once the seat is paid, so nobody is checked in unpaid and nothing is owed | Launch | Asked | EVT-40, EVT-11, POR-12 | Part: built on the server, and the pages on the person's phone that register and pay with a code; the instructor's card does not show a code yet |
+| A guided tour of a page that has many controls: the page dims, each control is lit in turn and a short text says what it does. First on the teacher card, the first time an instructor opens a class and again whenever they ask, on a practice class that is always in their list and shows every case | Launch | Asked | POR-21, POR-12 | |
 | Attendance chased until handed in | Launch | Hand | EVT-24 | ✓ |
 | The no-show policy carried out: warning, rising fees, blocks | Launch | Hand | EVT-21 | |
 | Appeals | Launch | Hand | EVT-22 | |
@@ -338,11 +339,12 @@ Built: 5 of 9.
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
 
 ### Admin screens, queues and reports
-Built: 13 of 19.
+Built: 13 of 20.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | Lists with search, filters, saved views, export | Launch | WA | ADM-1 | Part: search and filters; saved views and export are on the server alone |
+| A list shows its most used filters from the start, not set, and has built-in views beside a person's own saved views. Stepping from one record to the next keeps the view and the filters | Launch | Asked | ADM-1, REP-3 | |
 | One search box across the system: it finds people, events, invoices, pages and the rest, with the results under a heading for each type. A name finds the person, and an invoice or a payment is found by an identifier alone | Launch | Asked | ADM-13, ADM-14 | ✓ |
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15 | ✓ |
 | The person page: one head, and tabs for Overview, Billing, Access, Registrations, Messages and Activity. Every card is read-only and is changed by a form opened from its head | Launch | WA | ADM-2 | Part: the head with Overview, Billing and Messages tabs; each card reads, and is changed by its own form. Access, Registrations and Activity are not built |
