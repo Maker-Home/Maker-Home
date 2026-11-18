@@ -62,6 +62,14 @@ enum Relationship: string
     case Instructor = 'instructor';
 
     /**
+     * The caller is on the list of instructors of the course the record is (EVT-11, CERT-11): they hold the
+     * certification the course names for its teachers. It holds as `instructor` holds: only while the
+     * caller's roles' powers are live, and never for a personal token, a key or a token issued for one
+     * record (SEC-2).
+     */
+    case CourseInstructor = 'courseInstructor';
+
+    /**
      * Whether the relationship holds only while a person is not known to be an adult (PRM-15, AGE-8,
      * D187): the catalogue's `onlyUnder18`, so no screen works it out. It ends by itself on the
      * eighteenth birthday where a date of birth is on record; `householdUnder18` also holds while none
@@ -71,7 +79,7 @@ enum Relationship: string
     {
         return match ($this) {
             self::HouseholdUnder18, self::Guardian, self::Child => true,
-            self::Own, self::Payer, self::HouseholdAdult, self::QueueRole, self::Audience, self::ScopeSubject, self::Instructor => false,
+            self::Own, self::Payer, self::HouseholdAdult, self::QueueRole, self::Audience, self::ScopeSubject, self::Instructor, self::CourseInstructor => false,
         };
     }
 }

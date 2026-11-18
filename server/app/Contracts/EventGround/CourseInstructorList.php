@@ -20,4 +20,21 @@ interface CourseInstructorList
      * @return list<int> The row keys of those on it, each once.
      */
     public function instructorsAmong(int $courseKey, array $personKeys): array;
+
+    /**
+     * The courses a person is on the list of instructors of and may schedule a class of (EVT-11): those
+     * not retired, by name then by when they were made, found in one statement.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @return list<int> The courses' row keys.
+     */
+    public function taughtBy(int $personKey): array;
+
+    /**
+     * Whether {@see self::taughtBy()} would name any course, asked in one statement: the read of who is
+     * calling asks it, so the member's menu offers Teaching to a person who teaches no class yet.
+     *
+     * @param  int  $personKey  The person's row key.
+     */
+    public function teachesAny(int $personKey): bool;
 }

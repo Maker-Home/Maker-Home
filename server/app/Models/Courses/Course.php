@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Courses;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\InstructedCourseRecord;
 use App\Enums\AuditClass;
 use App\Enums\Events\EventAudience;
 use App\Models\Certifications\Certification;
@@ -57,7 +58,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('courses')]
 #[Fillable(['name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'seats', 'audience', 'waiver_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id'])]
-final class Course extends Model implements AuditedRecord
+final class Course extends Model implements AuditedRecord, InstructedCourseRecord
 {
     use Audited;
     use HasPublicId;
@@ -115,6 +116,15 @@ final class Course extends Model implements AuditedRecord
     public static function auditNamingFields(): array
     {
         return ['name'];
+    }
+
+    /**
+     * The course itself, whose list of instructors schedules its classes (EVT-11).
+     */
+    #[\Override]
+    public function instructedCourseKey(): int
+    {
+        return $this->id;
     }
 
     /**

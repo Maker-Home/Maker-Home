@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching;
 
+use App\Services\Portal\PortalPerson;
 use App\Services\Portal\TeachingClasses;
 use App\Support\Admin\FormFaults;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -15,7 +17,8 @@ use Illuminate\Http\Response;
  * then by the next meeting ({@see TeachingClasses::classes()}). Each is one link to its roster, with its
  * title, when its next meeting is (or its last, where all are over), where, and how many are registered
  * and checked in. With none, it says so. Once attendance is submitted the roster comes back here, which
- * says so once.
+ * says so once. To a person who may schedule a class of a course they teach, the page offers Schedule a
+ * class ({@see ShowScheduleClass}, EVT-11).
  */
 final readonly class ShowTeaching
 {
@@ -24,11 +27,15 @@ final readonly class ShowTeaching
 
     /**
      * @param  TeachingClasses  $classes  The classes the person teaches.
+     * @param  PortalPerson  $person  Who is signed in, and whether they may schedule a class.
+     * @param  UrlGenerator  $urls  The page that schedules one.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private TeachingClasses $classes,
+        private PortalPerson $person,
+        private UrlGenerator $urls,
         private Session $session,
         private Factory $views,
     ) {}
@@ -43,6 +50,7 @@ final readonly class ShowTeaching
         return new Response($this->views->make('portal.teaching.index', [
             'classes' => is_array($classes) ? $classes : [],
             'refused' => is_array($classes) ? null : $classes,
+            'schedule' => TeachingClasses::schedules($this->person) ? $this->urls->route('portal.teaching.schedule') : null,
             'faults' => FormFaults::fromSession($this->session),
         ])->render());
     }

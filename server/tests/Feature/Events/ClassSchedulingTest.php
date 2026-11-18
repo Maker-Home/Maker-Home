@@ -1,0 +1,247 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Events;
+
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Relationship;
+use App\Enums\Catalogue\TokenScope;
+use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationHolding;
+use App\Models\Courses\Course;
+use App\Models\Events\Event;
+use App\Models\Events\EventInstructor;
+use App\Models\Events\EventMeeting;
+use App\Models\People\Person;
+use App\Services\Certifications\CertificationHoldings;
+use App\Services\Courses\Courses;
+use App\Services\Events\EventInstructors;
+use App\Services\Permissions\PermissionFunction;
+use App\Support\EventGround\CourseFacts;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * An instructor of a course schedules a class of it themselves (docs/design.md EVT-11, POR-12, EVT-1,
+ * EVT-25, CERT-11, PRM-15, SEC-2), through `scheduleClass` and the relationship `courseInstructor`: a
+ * person on the course's list makes a class of it, published at once, with themselves its one instructor,
+ * that carries nothing but its meetings, its area and what its course states; a person on another course's
+ * list, on none, taken off it, or whose holding was revoked or expired, is refused; it holds only with a
+ * live second factor, never for a personal token or a key, and no role gives it; and the relationship
+ * reaches nothing but scheduling. A double booking is warned of until the caller says to go on, and a
+ * class sent twice is made once.
+ */
+final class ClassSchedulingTest extends ClassSchedulingTestCase
+{
+    public function test_an_instructor_of_the_course_schedules_a_class_published_at_once_with_themselves_its_one_instructor(): void
+    {
+        $course = $this->course();
+        $area = $this->ground->area();
+        [$teacher, $as] = $this->instructorOf($course);
+        $start = $this->at(5);
+
+        $answer = $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start)]], 'areaId' => $area->id], $as)->assertStatus(201)
+            ->assertJsonPath('title', $course->name)->assertJsonPath('place.area.id', $area->id)->assertJsonPath('instructors.0.id', $teacher->public_id);
+        $this->assertSame('no-store', $answer->headers->get('Cache-Control'));
+
+        $event = $this->stored(Event::class)->where('public_id', (string) $answer->json('id'))->sole();
+        $this->assertNotNull($event->published_at, 'It is published with no admin\'s step between.');
+        $this->assertSame([$teacher->id], $this->stored(EventInstructor::class)->where('event_id', $event->id)->pluck('person_id')->all());
+        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
+        $this->assertSame(self::iso($start->modify('+3 hours')), self::iso($meeting->ends_at), 'A meeting sent with its start alone ends at its course\'s length.');
+        $this->assertSame([[HookName::EventPublished, ['eventId' => $event->public_id]]], array_map(static fn (array $hook): array => [$hook[0], $hook[1]], array_values(array_filter($this->eventHooks(), static fn (array $hook): bool => $hook[0] === HookName::EventPublished))));
+        foreach (['event' => 'created', 'eventInstructor' => 'created'] as $record => $action) {
+            $this->assertSame(1, DB::table('audit_entries')->where('record_type', $record)->where('operation_id', 'scheduleClass')->where('actor_person_id', $teacher->public_id)->where('action', $action)->count(), $record);
+        }
+        $publishing = DB::table('audit_entries')->where('record_type', 'event')->where('record_public_id', $event->public_id)->where('operation_id', 'scheduleClass')->where('actor_person_id', $teacher->public_id)->where('action', 'updated')->sole();
+        $this->assertStringContainsString('"publishedAt"', (string) $publishing->changes, 'Publishing it is audited as the instructor\'s.');
+    }
+
+    public function test_the_class_made_carries_nothing_the_body_did_not_state_but_what_its_course_states(): void
+    {
+        $course = $this->course();
+        $area = $this->ground->area();
+        [, $as] = $this->instructorOf($course);
+
+        $id = (string) $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(6))]], 'areaId' => $area->id], $as)->assertStatus(201)->json('id');
+
+        $event = $this->stored(Event::class)->where('public_id', $id)->sole();
+        $this->assertSame($course->key, $event->course_id);
+        $this->assertSame($area->key, $event->area_id);
+        foreach (['title', 'description', 'audience', 'seat_limit', 'member_price_amount', 'nonmember_price_amount', 'materials_fee_amount', 'length_seconds', 'waiver_asked', 'note', 'registration_closes_at', 'waitlist_mode', 'first_of_run_event_id'] as $column) {
+            $this->assertNull($event->getAttribute($column), $column);
+        }
+        $this->assertFalse($event->private);
+        $this->assertSame('here', $event->registration->value);
+        $this->assertSame(0, $event->guest_limit);
+    }
+
+    public function test_a_person_on_another_course_s_list_or_on_none_is_answered_as_if_the_course_were_not_there(): void
+    {
+        $course = $this->course();
+        $area = $this->ground->area();
+        [, $onAnother] = $this->instructorOf($this->course());
+        $nobody = $this->live($this->people->withSignIn());
+        $before = $this->stored(Event::class)->count();
+
+        foreach ([$onAnother, $nobody] as $as) {
+            $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $area->id], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        }
+        $this->assertSame($before, $this->stored(Event::class)->count());
+    }
+
+    public function test_a_person_taken_off_the_list_or_whose_holding_was_revoked_or_has_expired_is_refused(): void
+    {
+        $course = $this->course();
+        $area = $this->ground->area();
+        [$takenOff, $asTakenOff] = $this->instructorOf($course);
+        [$revoked, $asRevoked] = $this->instructorOf($course);
+        [, $asExpired] = $this->instructorOf($course);
+        [, $admin] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsCertificationView, Permission::CertificationsCertificationManage, Permission::CertificationsHoldingGrant, Permission::CertificationsHoldingRevoke, Permission::MembersPersonView]);
+        $this->callOperation('DELETE', '/api/v1/courses/'.$course->id.'/instructors/'.$takenOff->public_id, headers: $admin)->assertStatus(204);
+        $holding = $this->stored(CertificationHolding::class)->where('person_id', $revoked->id)->whereNull('revoked_at')->sole();
+        $this->app->make(CertificationHoldings::class)->revoke($holding, null, 'Unsafe at the machine.');
+        $body = ['meetings' => [['startsAt' => self::iso($this->at(20))]], 'areaId' => $area->id];
+
+        $this->schedule($course, $body, $asTakenOff)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->schedule($course, $body, $asRevoked)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+
+        $this->callOperation('PATCH', '/api/v1/certifications/'.$this->certificationOf($course)->public_id, ['validityDays' => 10, 'renewalOpensDays' => 0], $admin)->assertStatus(200);
+        $this->schedule($course, $body, $asExpired)->assertStatus(201);
+        $this->travelTo(CarbonImmutable::now()->addDays(12));
+        $this->schedule($course, $body, $asExpired)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->travelBack();
+    }
+
+    public function test_without_a_live_second_factor_it_asks_for_one_and_names_no_role(): void
+    {
+        $course = $this->course();
+        [$teacher] = $this->instructorOf($course);
+        $notLive = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
+
+        $answer = $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $this->ground->area()->id], $notLive)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+        $this->assertStringContainsString('schedule a class of a course you teach', (string) $answer->json('error.message'));
+        $this->assertStringNotContainsStringIgnoringCase('role', (string) $answer->json('error.message'));
+    }
+
+    public function test_a_personal_token_and_a_key_never_schedule(): void
+    {
+        $course = $this->course();
+        [$teacher] = $this->instructorOf($course);
+        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
+        $body = ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $this->ground->area()->id];
+
+        $this->assertSame(403, $this->schedule($course, $body, $personal)->status());
+        $this->assertSame(403, $this->schedule($course, $body, $this->eventsKey())->status());
+        $this->assertSame([], $this->app->make(PermissionFunction::class)->reachedThrough($this->callers->caller($teacher, TokenScope::PersonalToken), Permission::EventsClassSchedule, $this->courseRecord($course)), 'A personal token is never on a course\'s list.');
+        $this->assertTrue(Permission::EventsClassSchedule->personOnly(), 'No key may hold it.');
+    }
+
+    public function test_no_role_gives_it_so_an_admin_who_manages_events_makes_a_class_by_create_event_alone(): void
+    {
+        $course = $this->course();
+        [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::SystemGlobalAdmin]);
+
+        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $this->ground->area()->id], $admin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+    }
+
+    public function test_the_relationship_reaches_nothing_but_scheduling(): void
+    {
+        $course = $this->course();
+        [$teacher, $as] = $this->instructorOf($course);
+        $others = $this->events->event('Another class', [$this->ground->category()], self::elsewhere(), $this->at(9), ['courseId' => $course->id]);
+        $this->onCourseList($others, [$colleague = $this->people->person()]);
+        $this->assertTrue($this->app->make(EventInstructors::class)->set($others, [$colleague]));
+        $answers = $this->app->make(PermissionAnswer::class);
+        $caller = $this->callers->caller($teacher);
+
+        $this->assertTrue($answers->forRecord($caller, Permission::EventsClassSchedule, $this->courseRecord($course)));
+        $this->assertSame([Relationship::CourseInstructor], $this->app->make(PermissionFunction::class)->reachedThrough($caller, Permission::EventsClassSchedule, $this->courseRecord($course)));
+        foreach ([Permission::EventsRosterView, Permission::EventsAttendanceTake, Permission::EventsEventManage, Permission::EventsEventViewAll] as $permission) {
+            $this->assertNotTrue($answers->forRecord($caller, $permission, $others), "{$permission->value} of another's class of the course");
+        }
+        foreach ([Permission::EventsCourseManage, Permission::EventsCourseView] as $permission) {
+            $this->assertNotTrue($answers->forRecord($caller, $permission, $this->courseRecord($course)), "{$permission->value} of the course");
+        }
+        $this->callOperation('GET', '/api/v1/events/'.$others->public_id.'/registrations', headers: $as)->assertStatus(404);
+        $this->callOperation('PATCH', '/api/v1/events/'.$others->public_id, ['note' => 'Changed.'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/events', ['courseId' => $course->id], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+    }
+
+    public function test_a_double_booking_of_the_area_is_answered_until_the_caller_says_to_go_on(): void
+    {
+        $course = $this->course();
+        $area = $this->ground->area();
+        [, $as] = $this->instructorOf($course);
+        $start = $this->at(7);
+        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start)]], 'areaId' => $area->id], $as)->assertStatus(201);
+        $before = $this->stored(Event::class)->count();
+        $clashing = ['meetings' => [['startsAt' => self::iso($start->modify('+1 hour'))]], 'areaId' => $area->id];
+
+        $this->schedule($course, $clashing, $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonStructure(['error' => ['fields' => ['meetings']]]);
+        $this->assertSame($before, $this->stored(Event::class)->count(), 'Nothing is saved until the caller says to go on.');
+        $this->schedule($course, [...$clashing, 'allowDoubleBooking' => true], $as)->assertStatus(201);
+    }
+
+    public function test_it_is_refused_where_making_the_class_would_be_and_for_a_first_meeting_already_begun(): void
+    {
+        $course = $this->course();
+        [, $as] = $this->instructorOf($course);
+        $area = $this->ground->area();
+        $before = $this->stored(Event::class)->count();
+
+        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(4))], ['startsAt' => self::iso($this->at(-1))]], 'areaId' => $area->id], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['meetings.1.startsAt']]]);
+        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(4))]], 'areaId' => $this->ground->area('Old shop', retired: true)->id], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['areaId']]]);
+        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(4))]], 'areaId' => $area->id, 'price' => 0], $as)->assertStatus(400);
+        $this->app->make(Courses::class)->retire($this->courseRecord($course));
+        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(4))]], 'areaId' => $area->id], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['courseId']]]);
+        $this->assertSame($before, $this->stored(Event::class)->count());
+    }
+
+    public function test_a_class_sent_twice_is_made_once(): void
+    {
+        $course = $this->course();
+        [, $as] = $this->instructorOf($course);
+        $headers = [...$as, 'Idempotency-Key' => 'class-'.$this->unknownId()->value];
+        $body = ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $this->ground->area()->id];
+        $before = $this->stored(Event::class)->count();
+
+        $first = (string) $this->callOperation('POST', '/api/v1/courses/'.$course->id.'/classes', $body, $headers)->assertStatus(201)->json('id');
+        $this->callOperation('POST', '/api/v1/courses/'.$course->id.'/classes', $body, $headers)->assertStatus(201)->assertJsonPath('id', $first);
+
+        $this->assertSame($before + 1, $this->stored(Event::class)->count());
+    }
+
+    /**
+     * The certification a course's teachers hold.
+     *
+     * @param  CourseFacts  $course  The course.
+     */
+    private function certificationOf(CourseFacts $course): Certification
+    {
+        return $this->stored(Certification::class)->whereKey($this->courseRecord($course)->instructor_certification_id)->firstOrFail();
+    }
+
+    /**
+     * The header of an integration key that manages events.
+     *
+     * @return array<string, string>
+     */
+    private function eventsKey(): array
+    {
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsEventManage]);
+        $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
+            'name' => 'Key '.$this->ids->next()->value,
+            'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+            'permissions' => [Permission::EventsEventManage->value],
+        ], $admin)->assertStatus(201)->json('key');
+
+        return ['MH-Integration-Key' => (string) $key];
+    }
+}

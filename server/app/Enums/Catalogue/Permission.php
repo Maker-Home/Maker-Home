@@ -1220,6 +1220,16 @@ enum Permission: string
      */
     case EventsEventRead = 'events.event.read';
 
+    /**
+     * Schedule a class of a course one is an instructor of, from the member's side, published at once with
+     * oneself as its instructor; and read the courses one may schedule and the areas a class may be held
+     * in. No role gives it: an instructor of the course has it for that course, and a person reads their
+     * own.
+     *
+     * @see docs/design.md EVT-11, POR-12, CERT-11
+     */
+    case EventsClassSchedule = 'events.class.schedule';
+
     // The registrations part.
 
     /**
@@ -1649,7 +1659,8 @@ enum Permission: string
             self::EventsCourseManage,
             self::EventsEventViewAll,
             self::EventsEventManage,
-            self::EventsEventRead => Area::Events,
+            self::EventsEventRead,
+            self::EventsClassSchedule => Area::Events,
             // The registrations part.
             self::EventsRegistrationRegister,
             self::EventsRegistrationView,
@@ -1893,7 +1904,9 @@ enum Permission: string
             self::EventsCategoryManage,
             self::EventsCourseManage,
             self::EventsEventManage => Level::Manage,
-            self::EventsEventRead => Level::None,
+            self::EventsEventRead,
+            // An instructor of a course schedules a class of it through a relationship alone.
+            self::EventsClassSchedule => Level::None,
             // The registrations part: a person registers, reads and cancels their own through a
             // relationship alone; a role that manages events cancels every registration.
             self::EventsRegistrationRegister,
@@ -2021,6 +2034,8 @@ enum Permission: string
             self::AccessOutOfServiceMark => [],
             // The events part.
             self::EventsEventRead => [Relationship::Audience],
+            // A person reads what they may schedule, and an instructor of a course schedules a class of it.
+            self::EventsClassSchedule => [Relationship::Own, Relationship::CourseInstructor],
             // The registrations part.
             // A registration's links reach the one registration each was issued for (SEC-32).
             self::EventsRegistrationRegister => [Relationship::Own, Relationship::Guardian],
@@ -2459,6 +2474,8 @@ enum Permission: string
             self::EventsEventViewAll,
             self::EventsEventManage,
             self::EventsEventRead => false,
+            // Scheduling makes its caller the class's instructor, which a key alone never is.
+            self::EventsClassSchedule => true,
             // The registrations part.
             self::EventsRegistrationRegister,
             self::EventsRegistrationView,

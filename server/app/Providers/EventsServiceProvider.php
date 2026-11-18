@@ -12,6 +12,7 @@ use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
 use App\Jobs\Events\RecordWhatClassesRanAt;
 use App\Services\EventGround\EventAreas;
+use App\Services\Events\ClassScheduledNotice;
 use App\Services\Events\EventInstructorReferenceHolder;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventPathResolver;
@@ -19,6 +20,7 @@ use App\Services\Events\EventsSearchSource;
 use App\Support\Api\PathRecords;
 use App\Support\Events\EventsSettings;
 use App\Support\Events\SeatsTaken;
+use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Search\SearchSources;
@@ -36,7 +38,8 @@ use Illuminate\Support\ServiceProvider;
  * at which seats stand as few; resolves the path parameter `eventId`; and schedules, hourly, the job that
  * records what each class that is over ran at ({@see RecordWhatClassesRanAt}). Who teaches an event names
  * a person, so it registers that holder of references to people, and answers whether a person teaches now
- * ({@see Teaching}).
+ * ({@see Teaching}). It declares the notice to the events role of a class an instructor scheduled
+ * ({@see ClassScheduledNotice}).
  */
 final class EventsServiceProvider extends ServiceProvider
 {
@@ -52,8 +55,8 @@ final class EventsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the setting and the path parameter, offer the events to search, and schedule the record of
-     * what classes ran at.
+     * Declare the setting, the path parameter and the notice, offer the events to search, and schedule the
+     * record of what classes ran at.
      */
     public function boot(): void
     {
@@ -66,6 +69,8 @@ final class EventsServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->register('eventId', fn (): PathRecordResolver => $this->app->make(EventPathResolver::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventInstructorReferenceHolder::class));
+
+        $this->app->make(NotificationCatalogue::class)->declare(ClassScheduledNotice::entry());
 
         $this->app->make(SchedulableJobs::class)->register(RecordWhatClassesRanAt::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {

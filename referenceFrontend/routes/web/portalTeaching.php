@@ -4,6 +4,7 @@
  * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11): the list of the classes a
  * person teaches, a class's roster at one meeting, the photo of a person on it, each mark of the roster
  * with its Undo, and Submit attendance. Each mark comes back to the roster at the meeting it was made at.
+ * Schedule a class is its form and the press that sends it, which lands on the new class's roster.
  * Every route passes the sign-in door. App\Providers\PortalTeachingServiceProvider adds the list to the
  * member's menu and the card to their home.
  */
@@ -17,7 +18,9 @@ use App\Http\Controllers\Portal\Teaching\ClearNoShow;
 use App\Http\Controllers\Portal\Teaching\MarkCompleted;
 use App\Http\Controllers\Portal\Teaching\MarkNoShow;
 use App\Http\Controllers\Portal\Teaching\RemoveCheckIn;
+use App\Http\Controllers\Portal\Teaching\ScheduleClass;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPhoto;
+use App\Http\Controllers\Portal\Teaching\ShowScheduleClass;
 use App\Http\Controllers\Portal\Teaching\ShowTeaching;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Controllers\Portal\Teaching\SubmitAttendance;
@@ -33,6 +36,8 @@ $person = '/{eventId}/meetings/{meetingId}/registrations/{eventRegistrationId}';
 
 Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal.teaching')->group(function () use ($event, $meeting, $registration, $checkIn, $person, $id): void {
     Route::get('/', ShowTeaching::class);
+    Route::get('/schedule', ShowScheduleClass::class)->name('.schedule');
+    Route::post('/schedule', ScheduleClass::class)->name('.schedule.send');
     Route::get('/{eventId}', ShowTeachingCard::class)->where($event)->name('.class');
     Route::get('/{eventId}/meetings/{meetingId}', ShowTeachingCard::class)->where($meeting)->name('.meeting');
     Route::get('/{eventId}/registrations/{eventRegistrationId}/photo', ShowRosterPhoto::class)->where([...$event, 'eventRegistrationId' => $id])->name('.photo');

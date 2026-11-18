@@ -71,6 +71,30 @@ final readonly class TeachingClasses
     }
 
     /**
+     * Whether the person may schedule a class of a course they are an instructor of, as the read of who is
+     * calling says: the Teaching list then offers Schedule a class (EVT-11).
+     *
+     * @param  PortalPerson  $person  Who is signed in.
+     */
+    public static function schedules(PortalPerson $person): bool
+    {
+        $token = $person->token();
+
+        return $token instanceof CurrentToken && $token->schedulesClasses;
+    }
+
+    /**
+     * Whether the member's menu offers Teaching: to a person who teaches a class that counts now, or who
+     * may schedule one, so a person who teaches nothing yet can schedule their first.
+     *
+     * @param  PortalPerson  $person  Who is signed in.
+     */
+    public static function offered(PortalPerson $person): bool
+    {
+        return self::teaches($person) || self::schedules($person);
+    }
+
+    /**
      * The person's list of classes.
      *
      * @return list<TaughtClass>|ShownRefusal

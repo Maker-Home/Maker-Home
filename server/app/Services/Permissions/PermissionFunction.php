@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Permissions;
 
+use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\Events\Teaching;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\Households;
@@ -13,6 +14,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\AudienceRecord;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\HiddenOutsideLimits;
+use App\Contracts\Permissions\InstructedCourseRecord;
 use App\Contracts\Permissions\InstructedRecord;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\LimitedReach;
@@ -104,6 +106,12 @@ use Psr\Clock\ClockInterface;
  *   so a person taken off a class reaches it no more at once. It holds only while the caller's roles'
  *   powers are live and with a token that carries their roles, never a personal token's (SEC-2); while the
  *   powers are not live the answer is `secondFactorNeeded`.
+ * - `courseInstructor` reaches a course ({@see InstructedCourseRecord}) whose list of instructors the caller
+ *   is on ({@see CourseInstructorList}), and nothing of another course or of a class of it (EVT-11,
+ *   CERT-11). Who is on the list is read each time, so a person taken off it, or whose holding ended,
+ *   reaches it no more at once. It holds as `instructor` holds: only while the roles' powers are live and
+ *   with a token that carries the person's roles; while they are not live the answer is
+ *   `secondFactorNeeded`.
  * - `scopeSubject` reaches the one record a link's or a hand-over's token was issued for
  *   ({@see ScopeSubjects}), and a record under it: one that says so ({@see ScopedRecord}), or one the
  *   subject's own part says is ({@see RecordsUnderSubjects}). Such a token reaches nothing else, not even
@@ -151,6 +159,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      * @param  ClockInterface  $clock  The time now, for standing and sets.
      * @param  RecordNames  $names  The name of the plan or role a set names, for a refusal that names the set.
      * @param  Teaching  $teaching  Whether the caller teaches the event a record is, or is under.
+     * @param  CourseInstructorList  $courseInstructors  Whether the caller is on the list of instructors of the course a record is.
      */
     public function __construct(
         private PersonRecords $people,
@@ -168,6 +177,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         private ClockInterface $clock,
         private RecordNames $names,
         private Teaching $teaching,
+        private CourseInstructorList $courseInstructors,
     ) {}
 
     /**
@@ -272,6 +282,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         }
         if (in_array(Relationship::Instructor, $through, true) && ! $this->powers->areLive($caller) && $this->teaches($caller, $record)) {
             return self::secondFactorNeededToTeach($permission);
+        }
+        if (in_array(Relationship::CourseInstructor, $through, true) && ! $this->powers->areLive($caller) && $this->teachesCourse($caller, $record)) {
+            return self::secondFactorNeededToSchedule($permission);
         }
         if ($record instanceof AudienceRecord && in_array(Relationship::Audience, $through, true)) {
             return $this->audienceExcludes($record);
@@ -814,6 +827,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
         if (in_array(Relationship::Instructor, $through, true) && $this->powers->areLive($caller) && $this->teaches($caller, $record)) {
             $found[] = Relationship::Instructor;
         }
+        if (in_array(Relationship::CourseInstructor, $through, true) && $this->powers->areLive($caller) && $this->teachesCourse($caller, $record)) {
+            $found[] = Relationship::CourseInstructor;
+        }
         if (in_array(Relationship::Audience, $through, true) && $record instanceof AudienceRecord && $this->inAudience($personId, $record)) {
             $found[] = Relationship::Audience;
         }
@@ -1023,6 +1039,24 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     }
 
     /**
+     * Whether the caller's person is on the list of instructors of the course a record is, with a token that
+     * carries their roles, whether or not the powers are live: the relationship `courseInstructor` holds
+     * where they are.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  object  $record  The record.
+     */
+    private function teachesCourse(Caller $caller, object $record): bool
+    {
+        if (! $record instanceof InstructedCourseRecord || $caller->personId === null || ! self::carriesRoles($caller)) {
+            return false;
+        }
+        $person = $this->people->find($caller->personId->value);
+
+        return $person !== null && $this->courseInstructors->instructorsAmong($record->instructedCourseKey(), [$person->id]) !== [];
+    }
+
+    /**
      * The answer to a caller whose roles would give the permission but whose role's powers are not live
      * in this session (SEC-21).
      *
@@ -1042,6 +1076,17 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     private static function secondFactorNeededToTeach(Permission $permission): Refusal
     {
         return new Refusal(RefusalCode::SecondFactorNeeded, 'Verify with your second factor to take attendance for a class you teach, or set one up on the security page if you have none.', "The relationship instructor gives {$permission->value} here only while the second factor is live in this session.");
+    }
+
+    /**
+     * The answer to a caller on the list of instructors of the course a record is, who holds no role that
+     * gives the permission there, and has no second factor live in this session (SEC-2): it names no role.
+     *
+     * @param  Permission  $permission  The permission.
+     */
+    private static function secondFactorNeededToSchedule(Permission $permission): Refusal
+    {
+        return new Refusal(RefusalCode::SecondFactorNeeded, 'Verify with your second factor to schedule a class of a course you teach, or set one up on the security page if you have none.', "The relationship courseInstructor gives {$permission->value} here only while the second factor is live in this session.");
     }
 
     /**

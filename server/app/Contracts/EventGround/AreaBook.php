@@ -52,4 +52,12 @@ interface AreaBook
      * @return Page<AreaSummary>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
     public function offered(PageRequest $page): Page|Refusal;
+
+    /**
+     * Every area an event can be held in, as {@see self::offered()} pages them, in one list: for a form
+     * that offers them all at once, as an instructor's scheduling of a class does (EVT-11).
+     *
+     * @return list<AreaSummary>
+     */
+    public function everyOffered(): array;
 }

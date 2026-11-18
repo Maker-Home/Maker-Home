@@ -100,6 +100,7 @@ final class CurrentPersonPermissionsTest extends TestCase
             'rolePowersLive' => true,
             'rolePowersUntil' => null,
             'teaching' => false,
+            'schedulesClasses' => false,
             'onFamilyAccount' => false,
         ]);
     }

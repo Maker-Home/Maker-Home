@@ -9969,6 +9969,29 @@ final readonly class ApiClient
     }
 
     /**
+     * Schedule a class of a course one is an instructor of, from the member's side.
+     *
+     * `POST /api/v1/courses/{courseId}/classes`, permission events.class.schedule.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  ScheduleClassRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function scheduleClass(string $courseId, ScheduleClassRequest $body, string $idempotencyKey): CalendarEvent|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/courses/{courseId}/classes', ['{courseId}' => rawurlencode((string) $courseId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the areas an event can be held in.
      *
      * `GET /api/v1/eventAreas`, permission events.event.manage.
@@ -10371,6 +10394,25 @@ final readonly class ApiClient
         }
 
         return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read what the form that schedules a class needs, in one read.
+     *
+     * `GET /api/v1/people/{personId}/classScheduling`, permission events.class.schedule.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readClassScheduling(string $personId): ClassSchedulingOptions|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/classScheduling', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ClassSchedulingOptions::fromArray(Decode::asObject($response->object()));
     }
 
     /**

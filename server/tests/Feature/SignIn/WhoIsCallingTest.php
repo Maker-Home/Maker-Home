@@ -135,7 +135,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         foreach ([$other['personId'], $other['person']->name, $admin['role']->public_id, $admin['role']->name, $admin['grant']->public_id] as $absent) {
             $this->assertStringNotContainsString($absent, $read);
         }
-        $this->assertSame(['personId', 'personName', 'signInAddress', 'permissionsHeld', 'clientId', 'personalTokenId', 'scope', 'issuedAt', 'expiresAt', 'signInSessionId', 'factors', 'rolePowersLive', 'rolePowersUntil', 'teaching', 'onFamilyAccount'], array_keys((array) json_decode($read, true)));
+        $this->assertSame(['personId', 'personName', 'signInAddress', 'permissionsHeld', 'clientId', 'personalTokenId', 'scope', 'issuedAt', 'expiresAt', 'signInSessionId', 'factors', 'rolePowersLive', 'rolePowersUntil', 'teaching', 'schedulesClasses', 'onFamilyAccount'], array_keys((array) json_decode($read, true)));
     }
 
     public function test_the_read_makes_as_many_statements_for_twenty_roles_as_for_one(): void

@@ -266,7 +266,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
         $this->api->always('GET', '/api/v1/tokens/current', 200, [
             'personId' => 'SomeoneElseEntirely001', 'personName' => 'Sample Person', 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'FrontendClientId000001', 'personalTokenId' => null, 'scope' => 'everything',
             'issuedAt' => self::at('-1 minute'), 'expiresAt' => self::at('+9 minutes'), 'signInSessionId' => 'SignInSessionId0000002',
-            'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'onFamilyAccount' => false,
+            'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false,
         ]);
         // Each request to a real frontend is a process of its own; here the application, and the
         // controllers its routes keep, last from one request to the next, so what they hold of the person

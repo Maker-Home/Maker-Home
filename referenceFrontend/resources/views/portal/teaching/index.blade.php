@@ -3,10 +3,17 @@
     ($classes, App\Support\Portal\TaughtClass) one link to its roster, with when and where and how many
     are registered and checked in, today's first. With none, "No classes to teach". A refusal of the list
     ($refused) is shown in its place. The sentence of attendance just submitted is drawn at the top.
+    Schedule a class leads to its form ($schedule), drawn only for a person who may schedule one.
 --}}
 @use('App\Http\Controllers\Portal\Teaching\ShowTeaching')
 <x-layouts.portal :title="ShowTeaching::TITLE">
-    <x-page-header :title="ShowTeaching::TITLE" />
+    <x-page-header :title="ShowTeaching::TITLE">
+        <x-slot:actions>
+            @if ($schedule !== null)
+                <a class="btn btn-primary" href="{{ $schedule }}" data-testid="scheduleClass">Schedule a class</a>
+            @endif
+        </x-slot:actions>
+    </x-page-header>
     @include('admin.shared.done')
 
     <x-card title="Classes" id="teachingTitle" testid="teachingClasses" flush>

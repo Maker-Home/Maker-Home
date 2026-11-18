@@ -103,4 +103,18 @@ final readonly class EventAreas implements AreaBook
 
         return new Page(array_map(static fn (Area $area): AreaSummary => new AreaSummary($area->publicId(), $area->name), $items), $areas->nextCursor);
     }
+
+    /**
+     * Every area not retired, by name then id, read in one statement.
+     *
+     * @return list<AreaSummary>
+     */
+    #[\Override]
+    public function everyOffered(): array
+    {
+        return array_values(array_map(
+            static fn (Area $area): AreaSummary => new AreaSummary($area->publicId(), $area->name),
+            Area::query()->select(['id', 'public_id', 'name'])->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all(),
+        ));
+    }
 }
