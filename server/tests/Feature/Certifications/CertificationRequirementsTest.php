@@ -186,8 +186,10 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $everything = $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200);
         $this->assertSame([$tools[1], $tools[0], $tools[2], $tools[3]], $names($everything, 'tools'), 'By name, a retired tool left out.');
         $areaNames = array_map(static fn (array $line): string => (string) $line['name'], (array) $everything->json('requiredBy.areas'));
+        // The areas' names end in ids made at random, and the database orders names without regard to case,
+        // so the order expected is worked out the same way and not by the bytes.
         $sorted = $areaNames;
-        sort($sorted);
+        usort($sorted, strcasecmp(...));
         $this->assertEqualsCanonicalizing([$building, $shop], $names($everything, 'areas'));
         $this->assertSame($sorted, $areaNames, 'The areas by name.');
         $this->assertArrayNotHasKey('requiredBy', (array) $this->callOperation('GET', '/api/v1/certifications', headers: $admin['headers'])->assertStatus(200)->json('items.0'), 'A row leaves it out.');
