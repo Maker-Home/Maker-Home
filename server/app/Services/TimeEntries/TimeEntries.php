@@ -176,13 +176,13 @@ final readonly class TimeEntries
             return EventBook::canceled();
         }
         if ($event->attendance_submitted_at !== null) {
-            return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance for this class is submitted, so its start and end are recorded no more. An admin who manages money can correct them.', 'The event\'s attendance is submitted.');
+            return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance is already submitted, so the class can\'t be started or ended. An admin who manages money can correct the times.', 'The event\'s attendance is submitted.');
         }
         if ($now < CarbonImmutable::instance($this->days->startOf($this->days->dayOf($meeting->starts_at)))) {
-            return new Refusal(RefusalCode::NotTeachingTime, 'This meeting of the class is on a later day, so its start and end are not recorded yet.', 'The meeting\'s day has not begun where the organization is.');
+            return new Refusal(RefusalCode::NotTeachingTime, 'You can\'t start a class before the day it is on. This class is on '.$this->days->local($meeting->starts_at)->format('l, F j').'.', 'The meeting\'s day has not begun where the organization is.');
         }
         if ($now > $meeting->starts_at->addHours(self::HOURS_AFTER_START)) {
-            return new Refusal(RefusalCode::NotTeachingTime, 'More than '.self::HOURS_AFTER_START.' hours have passed since this class was to start, so its start and end are recorded no more. An admin who manages money can correct them.', 'More than '.self::HOURS_AFTER_START.' hours have passed since the meeting\'s scheduled start.');
+            return new Refusal(RefusalCode::NotTeachingTime, 'You can\'t start or end a class more than '.self::HOURS_AFTER_START.' hours after its start time. An admin who manages money can correct the times.', 'More than '.self::HOURS_AFTER_START.' hours have passed since the meeting\'s scheduled start.');
         }
 
         return null;

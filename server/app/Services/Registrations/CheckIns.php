@@ -411,7 +411,7 @@ final readonly class CheckIns
             $meeting->event_id !== $event->id => self::notValid('That meeting is not one of this class.'),
             $registration->state() === RegistrationState::Canceled => self::notValid('That registration was canceled.'),
             $registration->state() !== RegistrationState::Confirmed => self::notValid('That registration is not confirmed: it is waiting or not paid yet.'),
-            $this->days->dayOf($this->days->now()) < $this->days->dayOf($meeting->starts_at) => self::notValid('That meeting is on '.$this->days->local($meeting->starts_at)->format('l, F j').', and its day has not come.'),
+            $this->days->dayOf($this->days->now()) < $this->days->dayOf($meeting->starts_at) => self::notValid('You can\'t check people in before the day of the class. This class is on '.$this->days->local($meeting->starts_at)->format('l, F j').'.'),
             default => null,
         };
         if ($refusal !== null) {

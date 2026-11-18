@@ -36,7 +36,7 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
         $this->travelTo((new \DateTimeImmutable('@'.$dayStarts->getTimestamp()))->modify('-1 minute'));
         [, $as] = $this->signedIn(person: $teacher);
         $this->press('start', $meeting, $teacher, $as)->assertStatus(422)->assertJsonPath('error.code', 'notTeachingTime')
-            ->assertJsonPath('error.message', 'This meeting of the class is on a later day, so its start and end are not recorded yet.');
+            ->assertJsonPath('error.message', 'You can\'t start a class before the day it is on. This class is on '.$days->local($meeting->starts_at)->format('l, F j').'.');
         $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->count(), 'No row is made before a press is taken.');
 
         $this->travelTo($dayStarts);
@@ -51,7 +51,7 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
         $this->travelTo($meeting->starts_at->addHours(12)->addMinute());
         [, $as] = $this->signedIn(person: $teacher);
         $this->press('end', $meeting, $teacher, $as)->assertStatus(422)->assertJsonPath('error.code', 'notTeachingTime')
-            ->assertJsonPath('error.message', 'More than 12 hours have passed since this class was to start, so its start and end are recorded no more. An admin who manages money can correct them.');
+            ->assertJsonPath('error.message', 'You can\'t start or end a class more than 12 hours after its start time. An admin who manages money can correct the times.');
         $this->assertNull($this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->sole()->stopped_at);
         $this->travelBack();
     }
