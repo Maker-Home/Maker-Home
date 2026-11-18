@@ -240,13 +240,13 @@ Built: 6 of 16.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Teacher card on the instructor's phone, in the installed portal, reached from a Teaching entry in the member's menu that only an instructor sees: the instructor takes the roster by scanning each attendee's code, which is their ticket to the class. A member shows their badge, and a nonmember the pass from their confirmation, on their phone or printed on paper | Launch | Asked | POR-12, EVT-9, EVT-33 | Part: the Teaching entry, the list of classes, scheduling a class, the roster with check-in by hand and by a scanned code, the marks, completion, Submit attendance, Start class and End class, and the instructor's own move or cancel are built; letting a person in at the door, the ID check step, the guest count and the message to the class are not |
+| Teacher card on the instructor's phone, in the installed portal, reached from a Teaching entry in the member's menu that only an instructor sees: the instructor takes the roster by scanning each attendee's code, which is their ticket to the class. A member shows their badge, and a nonmember the pass from their confirmation, on their phone or printed on paper | Launch | Asked | POR-12, EVT-9, EVT-33 | Part: the Teaching entry, the list of classes, scheduling a class, the roster with check-in by hand and by a scanned code, the marks, completion, Submit attendance, Start class and End class, and the instructor's own move or cancel are built; a class walk-in, the ID check step, the guest count and the message to the class are not |
 | The teacher card answers every scan: checked in, already checked in, for another class or day, canceled, not registered, or not known | Launch | Useful | POR-12 | ✓ |
 | A check-in tablet at the room: hardware that an instructor points at their own class and leaves at the door. It shows no roster | Launch | Asked | ADM-7, HW-11, EVT-9 | |
 | Web page roster check-in | Launch | Asked | EVT-9 | ✓ |
 | The instructor marks who completed the class | Launch | Asked | EVT-10 | ✓ |
 | The instructor marks a person on the roster as a no-show, as late or as having left early | Launch | Asked | EVT-9, POR-12 | ✓ |
-| The instructor lets a person in at the door, at any time, whatever would stop them registering themselves. The card shows a code for one seat. The person scans it, registers and pays on their own phone, and is on the roster once the seat is paid, so nobody is checked in unpaid and nothing is owed | Launch | Asked | EVT-40, EVT-11, POR-12 | |
+| A class walk-in: the instructor lets a person in at the door, at any time, whatever would stop them registering themselves. The card shows a code for one seat. The person scans it, registers and pays on their own phone, and is on the roster once the seat is paid, so nobody is checked in unpaid and nothing is owed | Launch | Asked | EVT-40, EVT-11, POR-12 | |
 | Attendance chased until handed in | Launch | Hand | EVT-24 | ✓ |
 | The no-show policy carried out: warning, rising fees, blocks | Launch | Hand | EVT-21 | |
 | Appeals | Launch | Hand | EVT-22 | |
