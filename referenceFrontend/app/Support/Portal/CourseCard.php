@@ -15,7 +15,7 @@ use App\Enums\CalendarSeats;
  *
  * - **The line:** green, "Next class" and its day, where the server names a class coming; else amber,
  *   "You asked", where the person has an open request for it; else grey, "Nothing scheduled".
- * - **The button:** "Details" where a class is coming or the person has asked; "Ask for this class", as
+ * - **The button:** "Details" where a class is coming or the person has asked; "I'm interested!", as
  *   the main type of button, where the server's `yours` says they may ask now; "Details" otherwise.
  */
 final readonly class CourseCard
@@ -27,7 +27,7 @@ final readonly class CourseCard
     public const string DETAILS = 'Details';
 
     /** What the button says where the person may ask for a class. */
-    public const string ASK = 'Ask for this class';
+    public const string ASK = 'I\'m interested!';
 
     /** How a day is written on the card. */
     public const string DAY = 'D j F';

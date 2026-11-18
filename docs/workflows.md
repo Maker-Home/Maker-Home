@@ -1030,7 +1030,7 @@ Each event of a run of repeats is moved or canceled by itself. A week that is sk
 **Needs:** EVT-1, EVT-7, EVT-8, EVT-11, EVT-13, EVT-14, EVT-15, EVT-25, EVT-26, EVT-38.
 
 ### W-50 Asking for a class
-1. A person opens a course that has nothing scheduled and chooses "Ask for this class", with the days and times that suit them. Or they suggest a class that does not exist.
+1. A person opens a course that has nothing scheduled and chooses "I'm interested!", with the days and times that suit them. Or they suggest a class that does not exist.
 2. The request counts on the demand board. Past a threshold the events role and the instructors channel are told.
 3. When the class is scheduled, everyone who asked hears first.
 

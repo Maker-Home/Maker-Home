@@ -171,7 +171,7 @@ final class ClassesTest extends PortalTestCase
         $page->assertSeeTextInOrder([
             'Laser', 'Laser basics', 'Ages 16 and up', 'Next class '.$this->now->addDay()->format('D j F'), 'Details',
             'Class', 'Lathe basics', 'You asked', 'Details',
-            'Class', 'Welding basics', 'Nothing scheduled', 'Ask for this class',
+            'Class', 'Welding basics', 'Nothing scheduled', 'I\'m interested!',
         ]);
         $html = (string) $page->getContent();
         $this->assertSame(3, substr_count($html, 'data-testid="course"'));
@@ -234,7 +234,7 @@ final class ClassesTest extends PortalTestCase
         self::assertPortalPage($page);
         $page->assertSeeTextInOrder(['Class', 'Welding basics', 'How to use the sample machine safely.', 'Bring closed shoes.',
             'Length', '2 hours', 'Member price', 'Free', 'Price', '$40.00', 'Who can come', 'Ages 16 and up',
-            'Ask for this class', 'Days that suit you', 'Monday', 'Sunday', 'Times that suit you', 'Morning', 'Afternoon', 'Evening', 'Submit',
+            'I\'m interested!', 'Days that suit you', 'Monday', 'Sunday', 'Times that suit you', 'Morning', 'Afternoon', 'Evening', 'Submit',
             'You will be told first when it is scheduled.']);
         $page->assertSee('action="'.url('/portal/classes/'.A::id('quiet').'/requests').'"', false)
             ->assertSee('data-mh-modal-stays', false)
@@ -252,7 +252,7 @@ final class ClassesTest extends PortalTestCase
         $page = $this->get('/portal/classes/'.A::id('asked'));
 
         self::assertPortalPage($page);
-        $page->assertSeeTextInOrder(['Ask for this class', 'You asked', 'Tuesday · Morning, Evening', 'Withdraw']);
+        $page->assertSeeTextInOrder(['I\'m interested!', 'You asked', 'Tuesday · Morning, Evening', 'Withdraw']);
         $page->assertSee('action="'.url('/portal/classes/requests/'.A::id('mine')).'"', false)
             ->assertSee('name="courseId" value="'.A::id('asked').'"', false)
             ->assertDontSee('data-testid="courseAskForm"', false);
@@ -267,7 +267,7 @@ final class ClassesTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $day = $this->now->addDay()->format('D j F');
-        $page->assertSeeTextInOrder(['Next class', $day, 'Ask for this class', 'A class is scheduled', $day, 'Details']);
+        $page->assertSeeTextInOrder(['Next class', $day, 'I\'m interested!', 'A class is scheduled', $day, 'Details']);
         $page->assertSee('href="'.url('/events/'.A::id('nextClass')).'" data-mh-modal data-testid="courseNextClass">'.$day.'</a>', false)
             ->assertSee('href="'.url('/events/'.A::id('nextClass')).'" data-mh-modal data-testid="courseScheduledDetails">Details</a>', false)
             ->assertDontSee('data-testid="courseAskForm"', false)
@@ -331,7 +331,7 @@ final class ClassesTest extends PortalTestCase
 
         $this->scriptCourse(self::course('quiet', 'Welding basics'));
         $page = $this->get('/portal/classes/'.A::id('quiet'))->assertOk();
-        $page->assertSeeTextInOrder(['Ask for this class', 'You have already asked for this class.', 'Days that suit you']);
+        $page->assertSeeTextInOrder(['I\'m interested!', 'You have already asked for this class.', 'Days that suit you']);
         $this->assertMatchesRegularExpression('#value="friday" checked#', (string) $page->getContent());
         $this->assertDoesNotMatchRegularExpression('#value="monday" checked#', (string) $page->getContent());
     }

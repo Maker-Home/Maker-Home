@@ -6,7 +6,7 @@
 
     The top: the mark "Class", the name, the description as text ($text), the facts ($facts), and Next
     class, a link to that class's own page ($nextClass), drawn with the classes of <x-facts.fact>. The side,
-    "Ask for this class", is one of four ($side): the form, with "Days that suit you", "Times that suit
+    "I'm interested!", is one of four ($side): the form, with "Days that suit you", "Times that suit
     you" (portal/classes/times.blade.php), Submit and one line under it ($action, $key); "You asked", the
     days and times, and Withdraw behind the kit's "are you sure", which names the course so it comes back
     here ($asked); "A class is scheduled", its day, and Details, to the class's page; or what stops the
@@ -43,9 +43,9 @@
             @endif
         </x-slot:facts>
         <x-slot:sides>
-            <x-register id="courseAsk" label="Ask for this class" testid="courseAsk" :signed-in="true">
+            <x-register id="courseAsk" label="I'm interested!" testid="courseAsk" :signed-in="true">
                 <x-slot:member>
-                    <x-register.side id="courseAskTitle" title="Ask for this class" level="2">
+                    <x-register.side id="courseAskTitle" title="I'm interested!" level="2">
                         @if ($faults->done !== null)
                             <div class="alert alert-success" role="status" data-testid="done">{{ $faults->done }}</div>
                         @endif
