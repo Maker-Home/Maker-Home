@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Audit;
 
+use App\Console\Commands\OneOff\ReencryptSecretsCommand;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\OperatorFacts;
@@ -48,8 +49,10 @@ use Tests\TestCase;
  * AUD-6, AUD-9): each keeps its id, its entry, its record and its field, the entry and its fingerprint
  * are not touched, and the value reads the same under the new key alone; the store takes the lock on the
  * record's kept-apart values before it reads the value for update, so a removal of the record's values at
- * the same moment removes the value as it is put back. The case of more values than the database's table
- * of locks holds is in the group longRun: mh test phpunit integration --group longRun --filter AuditSensitiveValueSecretsTest.
+ * the same moment removes the value as it is put back. The one-off that encrypts every value again gives its
+ * locks back after each batch, so no number of values can fill the database's table of locks; that case
+ * makes a batch and a half of values and is in the group slow, which the default run leaves out and a
+ * landing runs: `mh test phpunit integration --group slow`.
  */
 final class AuditSensitiveValueSecretsTest extends TestCase
 {
@@ -175,13 +178,14 @@ final class AuditSensitiveValueSecretsTest extends TestCase
         $this->assertLessThan($forUpdate[0], $lock, 'The lock is taken before the value is read for update.');
     }
 
-    #[Group('longRun')]
-    public function test_more_values_than_the_databases_table_of_locks_holds_are_encrypted_again_by_the_one_off(): void
+    #[Group('slow')]
+    public function test_the_one_off_gives_its_locks_back_after_each_batch_so_they_never_fill_the_databases_table(): void
     {
-        $held = DB::selectOne("SELECT current_setting('max_locks_per_transaction')::int * (current_setting('max_connections')::int + current_setting('max_prepared_transactions')::int) AS locks");
-        $this->assertNotNull($held);
-        $count = 2 * (int) $held->locks;
+        // One batch and half of another: enough to see the locks given back where the second batch begins.
+        $count = ReencryptSecretsCommand::BATCH + intdiv(ReencryptSecretsCommand::BATCH, 2);
         $ids = [];
+        /** @var \ArrayObject<int, int> $locks How many locks the one-off's connection held as each value was reached. */
+        $locks = new \ArrayObject;
         for ($made = 0; $made < $count; $made += 100) {
             DB::transaction(function () use ($made, $count): void {
                 for ($index = $made; $index < min($made + 100, $count); $index++) {
@@ -196,13 +200,14 @@ final class AuditSensitiveValueSecretsTest extends TestCase
         $this->app->instance(Keyring::class, $this->replaced);
         $store = new AuditSensitiveValueSecrets($this->app->make(ConnectionResolverInterface::class), $this->replaced, $this->app->make(NamedLock::class));
         $stores = new ReencryptableStores;
-        $stores->add('auditSensitiveValues', static fn (): ReencryptableStore => new readonly class($store, $ids) implements ReencryptableStore
+        $stores->add('auditSensitiveValues', static fn (): ReencryptableStore => new readonly class($store, $ids, $locks) implements ReencryptableStore
         {
             /**
              * @param  AuditSensitiveValueSecrets  $store  The store.
              * @param  array<string, true>  $ids  The values this test made.
+             * @param  \ArrayObject<int, int>  $locks  How many locks the one-off's connection held as each value was reached.
              */
-            public function __construct(private AuditSensitiveValueSecrets $store, private array $ids) {}
+            public function __construct(private AuditSensitiveValueSecrets $store, private array $ids, private \ArrayObject $locks) {}
 
             /**
              * The store's name.
@@ -249,13 +254,16 @@ final class AuditSensitiveValueSecretsTest extends TestCase
             }
 
             /**
-             * As the store.
+             * As the store, noting first how many locks the connection holds.
              *
              * @param  StoredSecret  $secret  The value.
              */
             #[\Override]
             public function reencrypt(StoredSecret $secret): bool
             {
+                $held = DB::selectOne('SELECT count(*) AS held FROM pg_locks WHERE pid = pg_backend_pid()');
+                $this->locks->append($held === null ? 0 : (int) $held->held);
+
                 return $this->store->reencrypt($secret);
             }
         });
@@ -271,6 +279,12 @@ final class AuditSensitiveValueSecretsTest extends TestCase
 
         $this->assertSame(0, $exit, $output);
         $this->assertStringContainsString('Encrypted again: '.count($ids).'.', $output);
+        /** @var non-empty-list<int> $noted */
+        $noted = array_values($locks->getArrayCopy());
+        $this->assertCount(count($ids), $noted, 'The locks held are noted at each value.');
+        $this->assertGreaterThan($noted[0] + 5, $noted[ReencryptSecretsCommand::BATCH - 1], 'Within a batch the locks grow with the values, which is why a batch has an end.');
+        $this->assertLessThanOrEqual($noted[0] + 5, $noted[ReencryptSecretsCommand::BATCH], 'Where the second batch begins the locks of the first are given back.');
+        $this->assertLessThanOrEqual($noted[ReencryptSecretsCommand::BATCH - 1] + 5, max($noted), 'No later value holds more than the end of a batch did, so the locks never grow with the number of values.');
         $this->assertSame(0, DB::table('audit_sensitive_values')->whereIn('record_public_id', $this->made)->where('encrypted_values', 'not like', '{enc:'.$this->current->version.'.%')->count());
     }
 
