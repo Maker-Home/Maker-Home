@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 165 of 322. Partly built: 94. Not started: 63.
+In the whole section, built: 165 of 323. Partly built: 94. Not started: 64.
 
 ### Members and plans
 Built: 15 of 29.
@@ -265,7 +265,7 @@ Built: 8 of 17.
 | A survey sent after a class to each person who attended, with a line to tip the instructor, and the tip passed on to the instructor | Future | Asked | D274, `design.md` section 22.7 | |
 
 ### Class requests and teachers
-Built: 2 of 7.
+Built: 2 of 8.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -273,6 +273,7 @@ Built: 2 of 7.
 | Requesters told first when it is scheduled | Launch | Asked | EVT-17 | ✓ |
 | Needs-a-teacher board; instructors told | Launch | Asked | EVT-18 | Part: built on the server: what needs a teacher, the instructors told once, the events role warned, and the queue; the board is not built |
 | Offer to teach from the portal or from Slack | Launch | Asked | EVT-18, SLK-8 | Part: built on the server: offering, accepting and declining; no page offers it yet, and not from Slack |
+| A person volunteers to be evaluated to teach a course that has no instructor: "I can teach that". The admins who manage events evaluate them and make them one of the course's instructors, or decline | Launch | Asked | EVT-41, CERT-11 | |
 | Demand board: requests, expiring certifications, waitlists | Launch | Useful | EVT-20 | Part: each course's demand in numbers on the server, with the class demand queue; the admin's demand page is not built |
 | Courses that regularly start with people still waiting are flagged as not meeting demand | Launch | Asked | REP-10 | Part: the flag on a course, the queue's item and the report of demand by course on the server; no page shows them |
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
