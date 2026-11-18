@@ -177,8 +177,8 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 ### W-3 Orientation, the access card and first entry
 **Who:** a new member and the orientation instructor. **Starts when:** the orientation class begins.
 1. The instructor checks the member in from the teacher card (W-95).
-2. The member shows their ID, and proof of a local address if the ID does not show it. The instructor checks the document itself against the person and records the check: the type of document, who checked it and when.
-3. What else is kept is a setting. Where the hackerspace keeps the record alone, no image is taken. Where it keeps the image as well, the member photographs each document in the portal, or an admin scans it. The instructor never needs to open an image.
+2. The member shows their ID, and proof of a local address if the ID does not show it. The instructor checks the document itself against the person and ticks that they checked it. The system records the type of document, who checked it and when. No image of the document is taken. Bringing the new member on at this session is the onboarding, and it cannot be finished without the tick.
+3. The instructor takes the member's orientation photo.
 4. After the session the instructor marks the member as completed. The member now holds the "Orientation" certification.
 5. The instructor scans a blank access card to bind it to the member. The member is told on every channel they have that a card was bound.
 6. Access is now granted. The building marks the orientation certification as required, so its doors, and the tools and areas inside it, now accept them, each for what else it asks (CERT-2).
@@ -187,7 +187,7 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 
 **Ends with:** a member with access: a card, a badge and a first entry on the record.
 **Goes wrong:** the card is already bound to someone (refused, ACC-18); the member is a child on a plan who has not set up their own way to sign in (no card is bound: they come in with their parent, by the parent's card, until they have, ACC-18); the member already has a card (the new one is bound beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
-**Needs:** MEM-5, MEM-6, MEM-18, SEC-35, CERT-3, ACC-6, ACC-18, PRM-3, NTF-9, EVT-9, EVT-10, QUE-3.
+**Needs:** MEM-5, MEM-6, MEM-13, MEM-18, CERT-3, ACC-6, ACC-18, PRM-3, NTF-9, EVT-9, EVT-10, QUE-3.
 
 ### W-4 Adding a person to a Family plan
 **Who:** the payer and the person being added. **Starts when:** the payer adds them in the portal.
@@ -1268,7 +1268,7 @@ When a role ends or its holder is suspended, an integration key they made with c
 ### W-88 Changing what a role or an age band may do
 **Who:** a system admin. **Starts when:** the board changes who is permitted what.
 1. They open the permission screen: roles and age bands across the top, areas down the side.
-2. For a role, they set its level in each area and tick any of the permissions that stand apart, such as opening identity documents.
+2. For a role, they set its level in each area and tick any of the permissions that stand apart, such as exporting personal data.
 3. For the age bands, they set where the lines between them fall and each band's default for a newly added tool, area or class. The lines for one particular tool, area or class are set on that thing (W-34).
 4. Before saving, the screen shows who is affected and what each gains or loses. They confirm with a reauthentication (W-108).
 5. The change applies at once, everywhere: screens, the API and the readers.
@@ -1318,11 +1318,11 @@ The hand-over, in which the admin passes their device to the person, is a future
 **Needs:** INT-7, INT-8, REP-7, PRM-8, SEC-59, SEC-65.
 
 ### W-68 A person asks for their data, or to be forgotten
-1. The person requests a copy from the portal, signed in, and reauthenticates (W-108). They receive a download. It lists their identity documents and includes the images, where the hackerspace keeps them.
+1. The person requests a copy from the portal, signed in, and reauthenticates (W-108). They receive a download.
 2. For deletion, a system admin reviews what must be kept and confirms. Personal details are removed, and what the ledger and the law require remains, detached from the person. Every liability waiver the person signed is kept as it is, with the name as signed: deleting a person's data never deletes one (SEC-5). The audit trail keeps its entries, without the values that were kept apart from them.
 
 **Goes wrong:** the copy is asked for with a personal token or from a link in a message (refused: neither can reauthenticate).
-**Needs:** SEC-5, SEC-3, SEC-35, SEC-59, AUD-8. **Open:** question 37.
+**Needs:** SEC-5, SEC-3, SEC-59, AUD-8. **Open:** question 37.
 
 ### W-69 Someone is testing stolen cards on the checkout
 1. Declines pile up. Every decline on a public payment form is counted: an event's checkout, the donation page, joining, a payment link and paying one invoice another way.
@@ -1411,7 +1411,7 @@ This is built (`design.md` ADM-15).
 **Who:** a member or an admin who is not at the hackerspace. **Starts when:** they do something from home or from their phone.
 1. Their request goes through the filtering front, which turns away bad traffic and bots. The front is a Cloudflare tunnel that the server opens outward, and it is the only route in: the building accepts nothing from the internet.
 2. The request reaches the server in the building and is handled exactly as it would be from inside: the same sign-in, the same permission and the same rate limit decide. Where it came from grants nothing.
-3. An admin gives their second factor at sign-in (W-107), and a reauthentication for a sensitive action such as a refund or opening an identity document (W-108).
+3. An admin gives their second factor at sign-in (W-107), and a reauthentication for a sensitive action such as a refund (W-108).
 
 **Ends with:** people doing from anywhere what they are allowed to do.
 **Goes wrong:** the internet or the front is down (people outside wait; inside, requests go straight to the server, so doors, readers and check-in carry on); a hardware's key or the card system's key is used from outside the building (refused, not slowed: those keys work only from the building's own network; the refusal alerts, and the key is revoked, W-70); the system has to come off the internet (a system admin stops the tunnel's connector, which is one step, and everything inside the building carries on).
@@ -1428,7 +1428,7 @@ This is built (`design.md` ADM-15).
 Two parts of this exist from launch and are not Later. A member's own script has a personal token (W-111). And the way an app would get a token is already how any client gets one, which is the OAuth 2 standard's way: the person is sent to the server's sign-in pages, a one-time code is exchanged, and the token carries a scope. What is Later is the person's consent, scopes of the member's choosing, and members registering apps themselves.
 
 **Ends with:** members building on the system without being handed anything they could not already do themselves.
-**Goes wrong:** the app asks for something no app may have, such as an identity document (it cannot be granted); the app floods the API (its own limit stops it, and nobody else's).
+**Goes wrong:** the app asks for something no app may have, such as an export of personal data (it cannot be granted); the app floods the API (its own limit stops it, and nobody else's).
 **Needs:** APP-1 to APP-10, API-14, API-24, PRM-14, SEC-47 to SEC-51, API-2, API-9.
 
 ### W-106 The treasurer sets what is taxed

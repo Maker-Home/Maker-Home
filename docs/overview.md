@@ -25,10 +25,10 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 148 of 308. Partly built: 90. Not started: 70.
+In the whole section, built: 148 of 307. Partly built: 89. Not started: 70.
 
 ### Members and plans
-Built: 15 of 30.
+Built: 15 of 29.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -41,8 +41,7 @@ Built: 15 of 30.
 | A person who starts to join with an email address that is already on file is told that an account exists, and signs in before paying, so no second record is made | Launch | Asked | MEM-4 | ✓ |
 | A person under 18 joins at the desk with their guardian, and not online | Launch | Useful | MEM-4 | Part: the refusal online; joining at the desk is not built |
 | A member from the moment of joining; access granted at the orientation walk-through | Launch | Asked | MEM-5 | Part: a member at once on joining; the access decision asks the orientation's certification where the building requires it; no screen sets what a tool or an area requires |
-| Identity checked at orientation, and the access card bound to the member and handed over | Launch | Hand | MEM-18, ACC-18 | Part: an admin records that an identity document was checked; no access card is assigned, and no screen records the check |
-| What is kept of an identity document is a setting: only the record that it was checked, or the image as well, encrypted and behind its own permission | Launch | Asked | MEM-18, SEC-35 | Part: the server keeps the record, or the image as well, encrypted under a key of its own, with every opening recorded and the person told; no screen adds or opens an image |
+| Identity checked in person at orientation, when a new member is brought on: the admin ticks that they checked the ID, and the onboarding cannot be finished without the tick. At the same step the admin takes the person's orientation photo. No image of the ID is taken or kept. The access card is bound to the member and handed over | Launch | Asked | MEM-18, ACC-18 | Part: an admin records that an identity document was checked; the tick as a step the onboarding cannot be finished without, and the orientation photo, are not built; no access card is assigned, and no screen records the check |
 | Each person signs in with an email address of their own; a payer or a guardian acts for another person from their own sign-in, as far as the relationship on record allows, and any adult on a family account can view the whole account | Launch | Asked | MEM-20, PRM-15 | ✓ |
 | Changing a sign-in address: by the person, proving again who they are, or by an admin who first checks a photo ID; the old address is told | Launch | Asked | MEM-21 | ✓ |
 | Standing worked out from dates, never set by hand | Launch | Useful | MEM-6 | ✓ |
