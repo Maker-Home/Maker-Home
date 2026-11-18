@@ -31,7 +31,7 @@ final class MemberPagesTest extends PortalTestCase
     public function test_the_list_shows_the_pages_the_person_may_read_from_one_call(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/pages', 200, A::list([['id' => A::id('page'), 'title' => 'Sample shop rules', 'audience' => null, 'version' => 1,
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([['id' => A::id('page'), 'title' => 'Sample shop rules', 'audience' => null, 'version' => 1,
             'changedAt' => A::MOMENT, 'retiredAt' => null]]));
 
         $page = $this->get('/portal/pages');
@@ -39,13 +39,13 @@ final class MemberPagesTest extends PortalTestCase
         self::assertPortalPage($page);
         $this->assertStringContainsString('<span class="nav-link-title">Pages</span>', self::barOf($page), 'The menu offers the pages.');
         $page->assertSeeText('Sample shop rules')->assertSee('href="'.url('/portal/pages/'.A::id('page')).'"', false);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/pages'));
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/documents'));
     }
 
     public function test_with_no_page_for_them_the_list_says_so(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/pages', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
 
         $this->get('/portal/pages')->assertOk()->assertSeeText('There are no pages for you yet.');
     }
@@ -55,7 +55,7 @@ final class MemberPagesTest extends PortalTestCase
         $this->signInAsMember();
         $body = "# Before you start\nRead *all* of this. <script>alert('typed')</script>\n- Wear [glasses](https://example.org/glasses)\n"
             ."- Never [this](javascript:alert(1))\nThe [rules](file:".A::id('rulesFile').') and ![the map](file:'.A::id('mapFile').")\n";
-        $this->api->answer('GET', '/api/v1/pages/'.A::id('page'), 200, self::page($body));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page($body));
 
         $page = $this->get('/portal/pages/'.A::id('page'));
 
@@ -70,13 +70,13 @@ final class MemberPagesTest extends PortalTestCase
         $this->assertStringContainsString('href="'.url('/portal/pages/'.A::id('page').'/files/'.A::id('rulesFile')).'" download>rules</a>', $html);
         $this->assertStringContainsString('<img class="img-fluid rounded" src="'.url('/portal/pages/'.A::id('page').'/files/'.A::id('mapFile')).'" alt="the map">', $html);
         $this->assertSame(2, substr_count($html, 'data-testid="pageFile"'), 'Each of its files is offered to save.');
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/pages/'.A::id('page')));
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/documents/'.A::id('page')));
     }
 
     public function test_a_page_for_others_is_refused_in_the_servers_words(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/pages/'.A::id('page'), 403, A::refusal('audienceExcludes', 'This page is for members in good standing.'));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 403, A::refusal('audienceExcludes', 'This page is for members in good standing.'));
 
         $this->get('/portal/pages/'.A::id('page'))->assertSeeText('This page is for members in good standing.')->assertDontSee('data-testid="pageBody"', false);
     }
@@ -84,7 +84,7 @@ final class MemberPagesTest extends PortalTestCase
     public function test_a_file_is_given_as_an_attachment_and_never_as_a_page(): void
     {
         $this->signInAsMember();
-        $this->api->answerFile('GET', '/api/v1/pages/'.A::id('page').'/files/'.A::id('rulesFile'), '<html><script>alert(1)</script></html>', 'text/html', 'rules.html');
+        $this->api->answerFile('GET', '/api/v1/documents/'.A::id('page').'/files/'.A::id('rulesFile'), '<html><script>alert(1)</script></html>', 'text/html', 'rules.html');
 
         $file = $this->get('/portal/pages/'.A::id('page').'/files/'.A::id('rulesFile'));
 
@@ -95,7 +95,7 @@ final class MemberPagesTest extends PortalTestCase
     public function test_a_picture_keeps_its_type_so_the_page_can_draw_it(): void
     {
         $this->signInAsMember();
-        $this->api->answerFile('GET', '/api/v1/pages/'.A::id('page').'/files/'.A::id('mapFile'), "\x89PNG\r\n\x1a\nmap", 'image/png', 'map.png');
+        $this->api->answerFile('GET', '/api/v1/documents/'.A::id('page').'/files/'.A::id('mapFile'), "\x89PNG\r\n\x1a\nmap", 'image/png', 'map.png');
 
         $this->get('/portal/pages/'.A::id('page').'/files/'.A::id('mapFile'))->assertOk()->assertHeader('Content-Type', 'image/png');
     }

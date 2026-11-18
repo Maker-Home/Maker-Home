@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Pages;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PageFile;
+use App\ApiClient\DocumentFile;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/pages/{pageId}`: one page as it stands, whoever it is for (docs/design.md CNT-1, CNT-3,
- * CNT-4, readManagedPage): who can see it, the version it stands at, its text drawn as members see it
+ * CNT-4, readManagedDocument): who can see it, the version it stands at, its text drawn as members see it
  * from the server's marks into markup of the frontend's own, so nothing its writer typed becomes markup
  * (SEC-19), and its files, each a link that saves it, with the mark that puts it in the text. For a
  * person who may manage pages, and while the page is not deleted: Edit and Add file, each a form that
@@ -50,17 +50,17 @@ final readonly class ShowPage
      */
     public function __invoke(string $pageId): Response
     {
-        $page = $this->api->readManagedPage($pageId);
+        $page = $this->api->readManagedDocument($pageId);
         if ($page instanceof Refusal) {
-            return $this->pages->refusedPage($page, 'readManagedPage', self::TITLE);
+            return $this->pages->refusedPage($page, 'readManagedDocument', self::TITLE);
         }
 
         return new Response($this->views->make('admin.pages.show', [
             'page' => $page,
             'names' => $this->audiences->names([$page->audience]),
-            'blocks' => PageMarks::blocks($page->body, array_map(static fn (PageFile $file): string => $file->id, $page->files)),
-            'files' => array_column(array_map(static fn (PageFile $file): array => ['id' => $file->id, 'file' => $file], $page->files), 'file', 'id'),
-            'mayManage' => $this->access->holds(PermissionKey::MessagesPageManage) && $page->retiredAt === null,
+            'blocks' => PageMarks::blocks($page->body, array_map(static fn (DocumentFile $file): string => $file->id, $page->files)),
+            'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $page->files), 'file', 'id'),
+            'mayManage' => $this->access->holds(PermissionKey::MessagesDocumentManage) && $page->retiredAt === null,
         ])->render());
     }
 }

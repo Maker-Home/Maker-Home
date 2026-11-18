@@ -160,6 +160,10 @@
         'blockedAddress' => 'Blocked IP address',
         'reportSchedule' => 'Scheduled report',
         'pageFile' => 'File on a page',
+        'document' => 'Page',
+        'documentVersion' => 'Page version',
+        'documentFile' => 'File on a page',
+        'documentVersionFile' => 'Page version file',
         'checkoutPause' => 'Pause of payments on the public pages',
         default => Words::of($type),
     };

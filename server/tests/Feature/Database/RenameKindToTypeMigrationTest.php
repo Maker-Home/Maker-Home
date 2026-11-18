@@ -66,6 +66,7 @@ final class RenameKindToTypeMigrationTest extends TestCase
             $this->assertTrue(DB::getSchemaBuilder()->hasColumn('audit_entries', 'kind'), 'The scratch database holds the old names.');
             $this->assertTrue(DB::getSchemaBuilder()->hasTable('line_kind_tax_classes'));
             $entries = (int) DB::scalar('SELECT count(*) FROM audit_entries');
+            $last = (int) DB::scalar('SELECT coalesce(max(id), 0) FROM audit_entries');
             $this->assertGreaterThan(0, $entries, 'The earlier migrations wrote entries, under the trail\'s old names.');
             $this->writeOldRows();
 
@@ -75,7 +76,7 @@ final class RenameKindToTypeMigrationTest extends TestCase
                 $this->migrate($later);
             }
 
-            $this->assertSame($entries, (int) DB::scalar('SELECT count(*) FROM audit_entries WHERE type IS NOT NULL AND actor_type IS NOT NULL AND credential_type IS NOT NULL'), 'Every entry reads under the new names.');
+            $this->assertSame($entries, (int) DB::scalar('SELECT count(*) FROM audit_entries WHERE id <= ? AND type IS NOT NULL AND actor_type IS NOT NULL AND credential_type IS NOT NULL', [$last]), 'Every entry written before reads under the new names; a later migration may write its own.');
             $this->assertSame(['type' => 'hardware', 'firstParty' => false], json_decode((string) DB::scalar("SELECT facts FROM hook_outbox WHERE public_id = 'hookOldShape0000000001'"), true));
             $this->assertSame(['kind' => 'other'], json_decode((string) DB::scalar("SELECT facts FROM hook_outbox WHERE public_id = 'hookOtherName000000001'"), true), 'Another hook\'s facts are left.');
             $payload = (string) DB::scalar("SELECT payload FROM failed_jobs WHERE uuid = 'failed-old-shape'");

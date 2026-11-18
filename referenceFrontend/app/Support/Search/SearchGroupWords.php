@@ -30,7 +30,7 @@ final class SearchGroupWords
             SearchGroup::Courses => 'Courses',
             SearchGroup::Invoices => 'Invoices',
             SearchGroup::Payments => 'Payments',
-            SearchGroup::Pages => 'Pages',
+            SearchGroup::Documents => 'Pages',
             SearchGroup::Plans => 'Plans',
             SearchGroup::Roles => 'Roles',
             SearchGroup::Clients => 'Apps',
@@ -47,7 +47,7 @@ final class SearchGroupWords
     {
         return match ($group) {
             SearchGroup::Events, SearchGroup::People => 'Past',
-            SearchGroup::Courses, SearchGroup::Pages, SearchGroup::Plans, SearchGroup::Roles => 'Deleted',
+            SearchGroup::Courses, SearchGroup::Documents, SearchGroup::Plans, SearchGroup::Roles => 'Deleted',
             SearchGroup::Invoices => 'Voided',
             SearchGroup::Payments => 'Refunded',
             SearchGroup::Clients => 'Removed',

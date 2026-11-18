@@ -122,7 +122,7 @@ final class OperationDeclarationsTest extends TestCase
     {
         $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
 
-        foreach ([Permission::MessagesPageRead, Permission::MembersHandOverUse, Permission::MembersSignInOwn] as $permission) {
+        foreach ([Permission::MessagesDocumentRead, Permission::MembersHandOverUse, Permission::MembersSignInOwn] as $permission) {
             $declared = (new OperationDeclarations)->read($this->route([CheckPermission::ownRecords($permission), ...$rest]));
 
             $this->assertSame([true, false], [$declared->ownRecordsOnly, $declared->asksForEveryRecord()], $permission->value);

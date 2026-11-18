@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Pages;
 
-use App\ApiClient\PageAudience;
+use App\ApiClient\DocumentAudience;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\StoredFileType;
 use App\Support\Admin\Words;
@@ -32,10 +32,10 @@ final class PageWords
     /**
      * Who a page is shown to, in a sentence's words.
      *
-     * @param  ?PageAudience  $audience  Its audience; null for everyone.
+     * @param  ?DocumentAudience  $audience  Its audience; null for everyone.
      * @param  array<string, string>  $names  The names of plans and roles, by id, that the screen has.
      */
-    public static function audience(?PageAudience $audience, array $names = []): string
+    public static function audience(?DocumentAudience $audience, array $names = []): string
     {
         if ($audience === null) {
             return 'Everyone';
@@ -54,9 +54,9 @@ final class PageWords
     /**
      * The value of the form's audience choice for an audience.
      *
-     * @param  ?PageAudience  $audience  The audience; null for everyone.
+     * @param  ?DocumentAudience  $audience  The audience; null for everyone.
      */
-    public static function choiceOf(?PageAudience $audience): string
+    public static function choiceOf(?DocumentAudience $audience): string
     {
         if ($audience === null) {
             return self::EVERYONE;

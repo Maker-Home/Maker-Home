@@ -144,9 +144,9 @@ enum PermissionKey: string
     case MessagesBlastSend = 'messages.blast.send';
     case MessagesChannelView = 'messages.channel.view';
     case MessagesChannelManage = 'messages.channel.manage';
-    case MessagesPageRead = 'messages.page.read';
-    case MessagesPageViewAll = 'messages.page.viewAll';
-    case MessagesPageManage = 'messages.page.manage';
+    case MessagesDocumentRead = 'messages.document.read';
+    case MessagesDocumentViewAll = 'messages.document.viewAll';
+    case MessagesDocumentManage = 'messages.document.manage';
     case ReportsReportRun = 'reports.report.run';
     case ReportsSavedViewOwn = 'reports.savedView.own';
     case ReportsScheduleManage = 'reports.schedule.manage';

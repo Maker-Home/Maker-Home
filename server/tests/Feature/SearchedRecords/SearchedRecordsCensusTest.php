@@ -13,27 +13,27 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Models\Documents\Document;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
-use App\Models\Pages\Page;
 use App\Models\People\Person;
+use App\Services\Documents\DocumentBook;
+use App\Services\Documents\DocumentSearchSource;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Integrations\PluginSearchSource;
 use App\Services\Ledger\InvoiceSearchSource;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\PaymentSearchSource;
 use App\Services\Memberships\PlanSearchSource;
-use App\Services\Pages\PageBook;
-use App\Services\Pages\PageSearchSource;
 use App\Services\Permissions\RoleSearchSource;
 use App\Services\Permissions\RoleService;
 use App\Services\SignIn\ClientSearchSource;
 use App\Services\SignIn\ClientService;
 use App\Support\Api\Caller;
+use App\Support\Documents\DocumentWriting;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
-use App\Support\Pages\PageWriting;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Search\SearchDocument;
@@ -42,7 +42,7 @@ use Database\Fixtures\LedgerFixture;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The census of the sources of money, pages and the system's own records (docs/design.md ADM-13, P6,
+ * The census of the sources of money, documents and the system's own records (docs/design.md ADM-13, P6,
  * SEC-10, D264): each is added by its own part, each collection declares exactly its fields, no document
  * carries anything of a person, an invoice's and a payment's not even the payer's name, and none holds an
  * admin's reason or note, a card's digits, a key's text or fingerprint, or a client's secret; and a page
@@ -54,7 +54,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
     private const array DECLARED = [
         'invoices' => [InvoiceSearchSource::class, ['invoiceId']],
         'payments' => [PaymentSearchSource::class, ['reference', 'companyReference']],
-        'pages' => [PageSearchSource::class, ['title', 'body', 'retired', 'audience']],
+        'documents' => [DocumentSearchSource::class, ['title', 'body', 'retired', 'audience']],
         'plans' => [PlanSearchSource::class, ['name']],
         'roles' => [RoleSearchSource::class, ['name']],
         'clients' => [ClientSearchSource::class, ['name']],
@@ -86,8 +86,8 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
         $this->assertInstanceOf(Invoice::class, $invoice);
         $payment = $this->ledger()->recordOutsidePayment($invoice, $this->rows()->money(1000), LedgerOutsideMethod::Check, $this->rows()->day(0), $note, $person);
         $this->assertInstanceOf(Payment::class, $payment);
-        $page = $this->app->make(PageBook::class)->create(new PageWriting('Census page', 'Made by a person.', null), $person);
-        $this->assertInstanceOf(Page::class, $page);
+        $document = $this->app->make(DocumentBook::class)->create(new DocumentWriting('Census page', 'Made by a person.', null), $person);
+        $this->assertInstanceOf(Document::class, $document);
         $key = $this->app->make(IntegrationKeyService::class)->make('Census key', [Permission::MembersPlanView], null, null, $person->publicId());
         $client = $this->app->make(ClientService::class)->register('Census client', ['https://census.example.org/back']);
         $levels = [];
@@ -96,7 +96,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
         }
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Census role '.$this->ids->next()->value, new AreaLevels($levels), []));
         $ids = [
-            'invoices' => $invoice->public_id, 'payments' => $payment->public_id, 'pages' => $page->public_id, 'plans' => $this->fixture->plan()->public_id,
+            'invoices' => $invoice->public_id, 'payments' => $payment->public_id, 'documents' => $document->public_id, 'plans' => $this->fixture->plan()->public_id,
             'roles' => $role->public_id, 'clients' => $client->client->public_id, 'plugins' => $this->plugin->id->value,
         ];
         $secrets = [$reason, $note, $key->text->text(), $key->text->secret, $key->key->secret_hash, $key->key->short_code, $client->secret, $client->client->secret];
@@ -114,7 +114,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
 
     public function test_a_page_of_lines_is_read_in_the_same_statements_however_many_lines_it_holds(): void
     {
-        [$self] = $this->signedIn([Permission::MoneyInvoiceList, Permission::MoneyPaymentList, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MessagesPageViewAll, Permission::MembersPlanView, Permission::SystemRoleView, Permission::SystemClientView, Permission::SystemPluginView]);
+        [$self] = $this->signedIn([Permission::MoneyInvoiceList, Permission::MoneyPaymentList, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MessagesDocumentViewAll, Permission::MembersPlanView, Permission::SystemRoleView, Permission::SystemClientView, Permission::SystemPluginView]);
         [$moneyOnly] = $this->signedIn([Permission::MoneyInvoiceList, Permission::MoneyPaymentList, Permission::MoneyAccountView]);
         [$member] = $this->signedIn();
         $made = [];
@@ -123,9 +123,9 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
             $invoice = $this->rows()->invoice($payer, [500]);
             $made['invoices'][] = $invoice->public_id;
             $made['payments'][] = $this->rows()->pay($invoice)->public_id;
-            $page = $this->app->make(PageBook::class)->create(new PageWriting('Cost page '.$index, 'A page.', null), null);
-            $this->assertInstanceOf(Page::class, $page);
-            $made['pages'][] = $page->public_id;
+            $document = $this->app->make(DocumentBook::class)->create(new DocumentWriting('Cost page '.$index, 'A page.', null), null);
+            $this->assertInstanceOf(Document::class, $document);
+            $made['documents'][] = $document->public_id;
             $made['plans'][] = $this->fixture->plan()->public_id;
             $made['clients'][] = $this->app->make(ClientService::class)->register('Cost client '.$index, ['https://cost.example.org/back'])->client->public_id;
             $levels = [];

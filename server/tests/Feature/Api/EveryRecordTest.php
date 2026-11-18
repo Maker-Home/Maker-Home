@@ -19,14 +19,14 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Models\Courses\Course;
-use App\Models\Pages\Page;
+use App\Models\Documents\Document;
 use App\Models\Reports\SavedView;
-use App\Services\Pages\PageBook;
+use App\Services\Documents\DocumentBook;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\SavedViews;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
-use App\Support\Pages\PageWriting;
+use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -110,7 +110,7 @@ final class EveryRecordTest extends ApiTestCase
         $operations = $this->app->make(OperationDeclarations::class);
         $callers = $this->app->make(CallerFixture::class);
         $actors = $this->app->make(ActorContext::class);
-        $this->assertInstanceOf(Page::class, $actors->actingAs(FakeActorContext::person(), fn (): Page|Refusal => $this->app->make(PageBook::class)->create(new PageWriting('A page for a set', "Read me.\n", new PeopleSetChoice(PeopleSetKey::GoodStanding)), null)));
+        $this->assertInstanceOf(Document::class, $actors->actingAs(FakeActorContext::person(), fn (): Document|Refusal => $this->app->make(DocumentBook::class)->create(new DocumentWriting('A page for a set', "Read me.\n", new PeopleSetChoice(PeopleSetKey::GoodStanding)), null)));
         $this->assertInstanceOf(Course::class, $actors->actingAs(FakeActorContext::person(), fn (): Course => $this->app->make(CourseFixture::class)->forMembers()));
         $report = $this->app->make(ReportDefinitions::class)->find('peopleList');
         $this->assertNotNull($report);
@@ -162,7 +162,7 @@ final class EveryRecordTest extends ApiTestCase
         $routes = [];
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use (&$routes): void {
             $routes[] = Routes::get('/samplePages', ReadSampleStatus::class)->middleware([
-                CheckPermission::ownRecords(Permission::MessagesPageRead),
+                CheckPermission::ownRecords(Permission::MessagesDocumentRead),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),

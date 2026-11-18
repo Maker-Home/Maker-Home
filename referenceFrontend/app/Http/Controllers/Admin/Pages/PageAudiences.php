@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Pages;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PageAudience;
+use App\ApiClient\DocumentAudience;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\Plan;
 use App\ApiClient\Refusal;
@@ -57,12 +57,12 @@ final readonly class PageAudiences
      * The names of the plans and roles some audiences name, by id: a list is read only where an audience
      * names one of its records, and a list that is refused names none.
      *
-     * @param  list<?PageAudience>  $audiences  The audiences shown.
+     * @param  list<?DocumentAudience>  $audiences  The audiences shown.
      * @return array<string, string>
      */
     public function names(array $audiences): array
     {
-        $sets = array_map(static fn (?PageAudience $audience): PeopleSetKey|string|null => $audience?->set, $audiences);
+        $sets = array_map(static fn (?DocumentAudience $audience): PeopleSetKey|string|null => $audience?->set, $audiences);
         $names = [];
         if (in_array(PeopleSetKey::OnPlan, $sets, true)) {
             $plans = $this->api->listPlans(null, self::MOST);

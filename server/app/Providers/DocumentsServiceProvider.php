@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\PathRecordResolver;
+use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Search\SearchSource;
+use App\Enums\Catalogue\SearchGroup;
+use App\Services\Documents\DocumentFileNamePathResolver;
+use App\Services\Documents\DocumentFilePathResolver;
+use App\Services\Documents\DocumentFiles;
+use App\Services\Documents\DocumentPathResolver;
+use App\Services\Documents\DocumentReferenceHolder;
+use App\Services\Documents\DocumentSearchSource;
+use App\Services\Documents\DocumentVersionPathResolver;
+use App\Support\Api\PathRecords;
+use App\Support\Contract\PathParameterSchemas;
+use App\Support\Documents\DocumentFileName;
+use App\Support\Files\FilePurposes;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\Search\SearchSources;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The documents part (docs/design.md CNT-1 to CNT-6): documents for everyone or for a set of people, their
+ * numbered versions, and the files attached to them.
+ *
+ * It declares the purpose a document's files are kept for, so the files part keeps them for their document and
+ * refuses to delete a document that holds one; resolves the path parameters `documentId`, `documentFileId` and
+ * `documentVersionNumber`, which name its records, and `documentFileName`, the name a file is put at, declaring
+ * the two that are not ids; and registers its holder of references to people for a merge.
+ */
+final class DocumentsServiceProvider extends ServiceProvider
+{
+    /**
+     * Declare the file purpose, the path parameters and the holder.
+     */
+    public function boot(): void
+    {
+        $this->app->make(SearchSources::class)->add(SearchGroup::Documents, fn (): SearchSource => $this->app->make(DocumentSearchSource::class));
+
+        $this->app->make(FilePurposes::class)->declare(DocumentFiles::purpose());
+
+        $paths = $this->app->make(PathRecords::class);
+        $paths->register('documentId', fn (): PathRecordResolver => $this->app->make(DocumentPathResolver::class));
+        $paths->register('documentFileId', fn (): PathRecordResolver => $this->app->make(DocumentFilePathResolver::class));
+        $paths->register('documentVersionNumber', fn (): PathRecordResolver => $this->app->make(DocumentVersionPathResolver::class));
+        $paths->register('documentFileName', fn (): PathRecordResolver => $this->app->make(DocumentFileNamePathResolver::class));
+        $schemas = $this->app->make(PathParameterSchemas::class);
+        $schemas->declare('documentVersionNumber', 'The number of a version of the document, from 1.', pattern: DocumentVersionPathResolver::NUMBER_PATTERN);
+        $schemas->declare('documentFileName', 'The name the file is put at on the document: letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.', pattern: DocumentFileName::PATTERN, maxLength: DocumentFileName::MAX_LENGTH);
+
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(DocumentReferenceHolder::class));
+    }
+}

@@ -8,10 +8,10 @@
 @use('App\Http\Controllers\Admin\Pages\PageWords')
 @php
     $title = $version->title.', version '.$version->number;
-    $address = static fn (string $fileId): string => route('admin.pages.file', ['pageId' => $version->pageId, 'pageFileId' => $fileId]);
+    $address = static fn (string $fileId): string => route('admin.pages.file', ['pageId' => $version->documentId, 'pageFileId' => $fileId]);
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-page-header :title="$title" :back="route('admin.pages.versions', ['pageId' => $version->pageId])" back-label="Versions">
+    <x-page-header :title="$title" :back="route('admin.pages.versions', ['pageId' => $version->documentId])" back-label="Versions">
         Saved <x-moment :at="$version->createdAt" />
         @if ($version->madeByPersonId !== null)
             by <a href="{{ route('admin.people.show', ['personId' => $version->madeByPersonId]) }}">the person who made it</a>.
@@ -47,7 +47,7 @@
     </x-card>
     @if ($version->number > 1)
         <nav class="btn-list mt-3" aria-label="Other versions">
-            <a class="btn btn-outline-primary" href="{{ route('admin.pages.version', ['pageId' => $version->pageId, 'versionNumber' => $version->number - 1]) }}" data-testid="earlierVersion">Version {{ $version->number - 1 }}</a>
+            <a class="btn btn-outline-primary" href="{{ route('admin.pages.version', ['pageId' => $version->documentId, 'versionNumber' => $version->number - 1]) }}" data-testid="earlierVersion">Version {{ $version->number - 1 }}</a>
         </nav>
     @endif
 </x-layouts.admin>

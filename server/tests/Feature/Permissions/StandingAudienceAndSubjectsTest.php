@@ -100,20 +100,20 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $this->give($holder, $role);
         $forRole = new ForAudience(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));
 
-        $this->assertTrue($answers->forOperation($this->callerOf($lapsed), Permission::MessagesPageRead), 'Each page decides.');
-        $this->assertTrue($answers->forRecord($this->callerOf($good), Permission::MessagesPageRead, $forMembers));
-        $refused = $answers->forRecord($this->callerOf($lapsed), Permission::MessagesPageRead, $forMembers);
+        $this->assertTrue($answers->forOperation($this->callerOf($lapsed), Permission::MessagesDocumentRead), 'Each page decides.');
+        $this->assertTrue($answers->forRecord($this->callerOf($good), Permission::MessagesDocumentRead, $forMembers));
+        $refused = $answers->forRecord($this->callerOf($lapsed), Permission::MessagesDocumentRead, $forMembers);
         $this->assertRefused('audienceExcludes', $refused);
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertStringContainsString('members in good standing', $refused->message);
         $this->assertEquals(new PeopleSetChoice(PeopleSetKey::GoodStanding), $refused->audience, 'The refusal names the set in a field of its own.');
-        $toRole = $answers->forRecord($this->callerOf($good), Permission::MessagesPageRead, $forRole);
+        $toRole = $answers->forRecord($this->callerOf($good), Permission::MessagesDocumentRead, $forRole);
         $this->assertInstanceOf(Refusal::class, $toRole);
         $this->assertEquals(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id), $toRole->audience, 'A set that names a role carries the role\'s id.');
         $this->assertStringContainsString($role->name, $toRole->message, 'The message names the role by its name.');
-        $this->assertTrue($answers->forRecord($this->callerOf($holder), Permission::MessagesPageRead, $forRole));
-        $this->assertRefused('audienceExcludes', $answers->forRecord($this->callerOf($good), Permission::MessagesPageRead, $forRole));
-        $this->assertRefused('notFound', $answers->forRecord($this->callerOf($good), Permission::MessagesPageRead, new \stdClass), 'A record for no set is reached by nobody.');
+        $this->assertTrue($answers->forRecord($this->callerOf($holder), Permission::MessagesDocumentRead, $forRole));
+        $this->assertRefused('audienceExcludes', $answers->forRecord($this->callerOf($good), Permission::MessagesDocumentRead, $forRole));
+        $this->assertRefused('notFound', $answers->forRecord($this->callerOf($good), Permission::MessagesDocumentRead, new \stdClass), 'A record for no set is reached by nobody.');
     }
 
     public function test_a_record_for_every_person_signed_in_is_reached_by_each_of_them_and_by_no_link_and_no_key(): void

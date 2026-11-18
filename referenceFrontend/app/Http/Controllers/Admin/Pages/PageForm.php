@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Pages;
 
-use App\ApiClient\PageContent;
-use App\ApiClient\PageFile;
+use App\ApiClient\DocumentContent;
+use App\ApiClient\DocumentFile;
 use App\Support\Portal\PageMarks;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -35,23 +35,23 @@ final readonly class PageForm
     /**
      * The form.
      *
-     * @param  ?PageContent  $page  The page changed, as it stands; null for a new one.
+     * @param  ?DocumentContent  $page  The page changed, as it stands; null for a new one.
      * @param  PageInput  $input  What the form holds.
      * @param  bool  $preview  Whether to show the text as members see it.
      * @param  ?string  $idempotencyKey  The key a new page's form sends; null for a change.
      * @param  ?int  $fromVersion  The version a change's form was drawn from; null for a new page.
      */
-    public function draw(?PageContent $page, PageInput $input, bool $preview, ?string $idempotencyKey, ?int $fromVersion): Response
+    public function draw(?DocumentContent $page, PageInput $input, bool $preview, ?string $idempotencyKey, ?int $fromVersion): Response
     {
         $files = $page === null ? [] : $page->files;
-        $fileIds = array_map(static fn (PageFile $file): string => $file->id, $files);
+        $fileIds = array_map(static fn (DocumentFile $file): string => $file->id, $files);
 
         return new Response($this->views->make('admin.pages.form', [
             'page' => $page,
             'input' => $input,
             'choices' => $this->audiences->choices(),
             'preview' => $preview ? PageMarks::blocks($input->body, $fileIds) : null,
-            'files' => array_column(array_map(static fn (PageFile $file): array => ['id' => $file->id, 'file' => $file], $files), 'file', 'id'),
+            'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $files), 'file', 'id'),
             'idempotencyKey' => $idempotencyKey,
             'fromVersion' => $fromVersion,
         ])->render());

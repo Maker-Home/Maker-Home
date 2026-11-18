@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/pages/{pageId}/files/{pageFileId}`: one file of any page, as it stands (docs/design.md
- * CNT-3, SEC-19, readManagedPageFile), one call. Its bytes are given as the API gave them, as an
+ * CNT-3, SEC-19, readManagedDocumentFile), one call. Its bytes are given as the API gave them, as an
  * attachment that is not kept along the way and is never shown as a page: a picture keeps its type, so
  * the page's text can draw it, and any other file is given as bytes alone, which a browser only saves.
  */
@@ -38,9 +38,9 @@ final readonly class ShowPageFile
      */
     public function __invoke(string $pageId, string $pageFileId): Response
     {
-        $file = $this->api->readManagedPageFile($pageId, $pageFileId);
+        $file = $this->api->readManagedDocumentFile($pageId, $pageFileId);
         if ($file instanceof Refusal) {
-            return $this->pages->refusedPage($file, 'readManagedPageFile', 'File');
+            return $this->pages->refusedPage($file, 'readManagedDocumentFile', 'File');
         }
         $type = strtolower(trim(explode(';', $file->mediaType)[0]));
 

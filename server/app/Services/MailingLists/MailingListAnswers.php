@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\MailingLists;
 
+use App\Http\Resources\Documents\DocumentAudience;
 use App\Http\Resources\MailingLists\MailingListView;
-use App\Http\Resources\Pages\PageAudience;
 use App\Models\MailingLists\MailingList;
 
 /**
@@ -31,7 +31,7 @@ final readonly class MailingListAnswers
             $list->name,
             $list->description,
             $list->type,
-            PageAudience::of($list->peopleSet()),
+            DocumentAudience::of($list->peopleSet()),
             $list->open_to_public,
             $list->in_charge,
             $this->recipients->size($list),

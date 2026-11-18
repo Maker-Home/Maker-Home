@@ -6,7 +6,7 @@ namespace App\Http\Resources\MailingLists;
 
 use App\Enums\MailingLists\MailingListCharge;
 use App\Enums\MailingLists\MailingListType;
-use App\Http\Resources\Pages\PageAudience;
+use App\Http\Resources\Documents\DocumentAudience;
 use App\Support\PublicId;
 
 /**
@@ -20,7 +20,7 @@ final readonly class MailingListView
      * @param  string  $name  Its name.
      * @param  string  $description  What it is for; empty where nothing is said.
      * @param  MailingListType  $type  Its type.
-     * @param  ?PageAudience  $peopleSet  The set of people a computed list is; null for a subscribed list.
+     * @param  ?DocumentAudience  $peopleSet  The set of people a computed list is; null for a subscribed list.
      * @param  bool  $openToPublic  Whether the public may ask to join it.
      * @param  MailingListCharge  $inCharge  Which system is in charge of it; while it is the import source, the list is read-only here and nothing is sent to it.
      * @param  int  $size  How many addresses a message to it goes to now: unsubscribed addresses, and those on the do-not-send list, are not counted. Worked out when asked.
@@ -32,7 +32,7 @@ final readonly class MailingListView
         public string $name,
         public string $description,
         public MailingListType $type,
-        public ?PageAudience $peopleSet,
+        public ?DocumentAudience $peopleSet,
         public bool $openToPublic,
         public MailingListCharge $inCharge,
         public int $size,

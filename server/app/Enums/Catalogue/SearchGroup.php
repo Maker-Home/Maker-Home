@@ -29,8 +29,8 @@ enum SearchGroup: string implements CatalogueEntryInPath
     /** Payments, by their reference, the payment company's own id for them and the payer's name. */
     case Payments = 'payments';
 
-    /** Pages, by the title and the text of the version shown. */
-    case Pages = 'pages';
+    /** Documents, by the title and the text of the version shown. */
+    case Documents = 'documents';
 
     /** Plans, by name. */
     case Plans = 'plans';

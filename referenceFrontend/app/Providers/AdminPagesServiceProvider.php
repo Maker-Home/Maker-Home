@@ -31,7 +31,7 @@ final class AdminPagesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Pages', 'admin.pages.index', 70, PermissionKey::MessagesPageViewAll))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Pages', 'admin.pages.index', 70, PermissionKey::MessagesDocumentViewAll))->in(AdminMenuGroup::SetUp));
         });
     }
 

@@ -18,7 +18,7 @@ use Illuminate\Http\UploadedFile;
 
 /**
  * `POST /admin/pages/{pageId}/files`: put a file on a page from its form (docs/design.md CNT-3, CNT-4,
- * addPageFile), which makes the page's next version, and go back to the page. Its bytes go to the API as
+ * addDocumentFile), which makes the page's next version, and go back to the page. Its bytes go to the API as
  * they came, which decides their type from them and holds them to the size a page's file may have; the
  * frontend keeps nothing of them. The file is put at the name given, or, where none is, at its own name
  * with each run of characters a name may not hold made one hyphen, and none left before a dot
@@ -71,9 +71,9 @@ final readonly class AddPageFile
         if ($name === null) {
             return $this->refused($request, new ShownRefusal(RefusalCode::Malformed->value, 'Give the file a name of letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.', [self::NAME_FIELD => 'Give it a name such as rules.pdf.']), $backTo);
         }
-        $put = $this->api->addPageFile($pageId, $name, $bytes);
+        $put = $this->api->addDocumentFile($pageId, $name, $bytes);
         if ($put instanceof Refusal) {
-            return $this->refused($request, $this->refusals->forPerson($put, 'addPageFile'), $backTo);
+            return $this->refused($request, $this->refusals->forPerson($put, 'addDocumentFile'), $backTo);
         }
         $this->feedback->done($put->name.' was added to the page.');
 

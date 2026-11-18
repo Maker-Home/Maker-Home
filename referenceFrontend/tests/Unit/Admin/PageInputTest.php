@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Admin;
 
-use App\ApiClient\ChangePageRequest;
-use App\ApiClient\CreatePageRequest;
+use App\ApiClient\ChangeDocumentRequest;
+use App\ApiClient\CreateDocumentRequest;
+use App\ApiClient\DocumentAudience;
+use App\ApiClient\DocumentContent;
 use App\ApiClient\Omitted;
-use App\ApiClient\PageAudience;
-use App\ApiClient\PageContent;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\StoredFileType;
 use App\Http\Controllers\Admin\Pages\AddPageFile;
@@ -35,9 +35,9 @@ final class PageInputTest extends TestCase
      *
      * @param  ?array{set: string, recordId: ?string}  $audience  Its audience; null for everyone.
      */
-    private static function page(?array $audience): PageContent
+    private static function page(?array $audience): DocumentContent
     {
-        return PageContent::fromArray(['id' => 'PagePagePagePagePage01', 'title' => 'Rules', 'body' => "Line one.\nLine two.\n", 'audience' => $audience,
+        return DocumentContent::fromArray(['id' => 'PagePagePagePagePage01', 'title' => 'Rules', 'body' => "Line one.\nLine two.\n", 'audience' => $audience,
             'version' => 4, 'changedAt' => ContractAnswers::MOMENT, 'retiredAt' => null, 'files' => []]);
     }
 
@@ -55,17 +55,17 @@ final class PageInputTest extends TestCase
     {
         $page = self::sent(['title' => 'Rules', 'body' => "One\r\nTwo", 'audience' => 'onPlan', 'planId' => self::PLAN, 'roleId' => 'ignored'])->toCreate();
 
-        $this->assertInstanceOf(CreatePageRequest::class, $page);
+        $this->assertInstanceOf(CreateDocumentRequest::class, $page);
         $this->assertSame("One\nTwo", $page->body);
         $this->assertSame(PeopleSetKey::OnPlan, $page->audience?->set);
         $this->assertSame(self::PLAN, $page->audience->recordId);
 
         $open = self::sent(['title' => 'Hours', 'body' => '', 'audience' => 'everyone'])->toCreate();
-        $this->assertInstanceOf(CreatePageRequest::class, $open);
+        $this->assertInstanceOf(CreateDocumentRequest::class, $open);
         $this->assertNull($open->audience);
 
         $members = self::sent(['title' => 'Hours', 'body' => '', 'audience' => 'goodStanding', 'planId' => self::PLAN])->toCreate();
-        $this->assertInstanceOf(CreatePageRequest::class, $members);
+        $this->assertInstanceOf(CreateDocumentRequest::class, $members);
         $this->assertSame(Omitted::Field, $members->audience?->recordId, 'A set that names no record sends none.');
     }
 
@@ -92,12 +92,12 @@ final class PageInputTest extends TestCase
         $audience = self::sent(['title' => 'Rules', 'body' => "Line one.\nLine two.", 'audience' => 'everyone'])->toChange($page, 4);
 
         $this->assertNull($same, 'Nothing differs, so nothing is sent.');
-        $this->assertInstanceOf(ChangePageRequest::class, $title);
+        $this->assertInstanceOf(ChangeDocumentRequest::class, $title);
         $this->assertSame('New rules', $title->title);
         $this->assertSame(Omitted::Field, $title->body);
         $this->assertSame(Omitted::Field, $title->audience, 'An audience left as it was is not sent again.');
         $this->assertSame(3, $title->fromVersion);
-        $this->assertInstanceOf(ChangePageRequest::class, $audience);
+        $this->assertInstanceOf(ChangeDocumentRequest::class, $audience);
         $this->assertNull($audience->audience, 'Everyone is sent as no audience.');
     }
 
@@ -122,9 +122,9 @@ final class PageInputTest extends TestCase
     public function test_a_pages_facts_are_said_in_words(): void
     {
         $this->assertSame('Everyone', PageWords::audience(null));
-        $this->assertSame('Members on the plan Sample basic', PageWords::audience(new PageAudience(PeopleSetKey::OnPlan, self::PLAN), [self::PLAN => 'Sample basic']));
-        $this->assertSame('People who hold a role', PageWords::audience(new PageAudience(PeopleSetKey::RoleHolders, 'Unknown')));
-        $this->assertSame('Members nearby', PageWords::audience(new PageAudience('membersNearby', null)), 'A set a newer server sends reads as its own words.');
+        $this->assertSame('Members on the plan Sample basic', PageWords::audience(new DocumentAudience(PeopleSetKey::OnPlan, self::PLAN), [self::PLAN => 'Sample basic']));
+        $this->assertSame('People who hold a role', PageWords::audience(new DocumentAudience(PeopleSetKey::RoleHolders, 'Unknown')));
+        $this->assertSame('Members nearby', PageWords::audience(new DocumentAudience('membersNearby', null)), 'A set a newer server sends reads as its own words.');
         $this->assertSame(['999 bytes', '1 byte', '1.5 KB', '2.5 MB'], [PageWords::size(999), PageWords::size(1), PageWords::size(1500), PageWords::size(2500000)]);
         $this->assertSame('PDF document', PageWords::type(StoredFileType::Pdf));
         $this->assertSame('![map.png](file:FileFileFileFileFile01)', PageWords::mark('FileFileFileFileFile01', 'map.png', StoredFileType::Png));

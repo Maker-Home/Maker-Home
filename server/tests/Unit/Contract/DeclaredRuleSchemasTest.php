@@ -7,8 +7,8 @@ namespace Tests\Unit\Contract;
 use App\Services\Contract\SchemaValidator;
 use App\Support\Contract\DeclaresSchema;
 use App\Support\Contract\QueryBoolean;
+use App\Support\Documents\PlainDocumentText;
 use App\Support\Integrations\PlainSettingValue;
-use App\Support\Pages\PlainPageText;
 use App\Support\Scheduling\JobParameterValue;
 use App\Support\Settings\AnyObject;
 use App\Support\Settings\AnyValue;
@@ -38,7 +38,7 @@ final class DeclaredRuleSchemasTest extends TestCase
             PlainSettingValue::class => [new PlainSettingValue, ['"text"', '3', '2.5', 'false'], ['[1]', '{"a": 1}']],
             AnyValue::class => [new AnyValue, ['"text"', '3', 'false', '[1]', '{"a": 1}'], []],
             AnyObject::class => [new AnyObject, ['{"a": 1}', '{"a": {"b": [1]}}'], ['[1]', '"text"', '3']],
-            PlainPageText::class => [PlainPageText::title(), ['"Workshop rules"', '"Rules \\u200f(1)\\u200e"', '""'],
+            PlainDocumentText::class => [PlainDocumentText::title(), ['"Workshop rules"', '"Rules \\u200f(1)\\u200e"', '""'],
                 ['"Title\\n"', '"Tab\\there"', '"Pay \\u202efdp.exe"', '"Line \\u2028 split"', '"Next \\u0085 line"', '"Bell \\u0007"']],
         ];
     }

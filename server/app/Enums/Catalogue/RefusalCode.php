@@ -355,11 +355,11 @@ enum RefusalCode: string
     /** The file is of a type or a size that is not taken (CNT-3). */
     case FileRefused = 'fileRefused';
 
-    /** The page is retired, so it is changed no more and takes no file (CNT-4). */
-    case PageRetired = 'pageRetired';
+    /** The document is retired, so it is changed no more and takes no file (CNT-4). */
+    case DocumentRetired = 'documentRetired';
 
-    /** The page was changed since the version the change was made from: read it again and change that (CNT-4). */
-    case PageChangedSince = 'pageChangedSince';
+    /** The document was changed since the version the change was made from: read it again and change that (CNT-4). */
+    case DocumentChangedSince = 'documentChangedSince';
 
     // The notifications part.
 
@@ -952,8 +952,8 @@ enum RefusalCode: string
             // The pages part.
             self::AudienceExcludes => RefusalType::Forbidden,
             self::FileRefused => RefusalType::Rule,
-            self::PageRetired,
-            self::PageChangedSince => RefusalType::Conflict,
+            self::DocumentRetired,
+            self::DocumentChangedSince => RefusalType::Conflict,
             // The notifications part.
             self::ChannelNeeded,
             self::ConsentNeeded,

@@ -10,13 +10,13 @@ use App\Enums\Events\WaitlistMode;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Courses\WhoCanComeFields;
 use App\Services\Events\EventBook;
+use App\Support\Documents\DocumentText;
+use App\Support\Documents\PlainDocumentText;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\GuestRule;
 use App\Support\Events\MeetingInput;
 use App\Support\Memberships\Money;
-use App\Support\Pages\PageText;
-use App\Support\Pages\PlainPageText;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -77,13 +77,13 @@ final class EventFields
     public static function factRules(): array
     {
         $rules = [
-            'title' => ['sometimes', 'string', 'min:1', 'max:'.PageText::TITLE_MAX, PlainPageText::title()],
-            'description' => ['sometimes', 'string', 'max:'.self::DESCRIPTION_MAX, PlainPageText::body()],
+            'title' => ['sometimes', 'string', 'min:1', 'max:'.DocumentText::TITLE_MAX, PlainDocumentText::title()],
+            'description' => ['sometimes', 'string', 'max:'.self::DESCRIPTION_MAX, PlainDocumentText::body()],
             'categoryIds' => ['sometimes', 'list', 'min:1', 'max:'.EventBook::MOST_CATEGORIES],
             'categoryIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             'courseId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
             'private' => ['sometimes', 'boolean:strict'],
-            'note' => ['sometimes', 'nullable', 'string', 'max:'.self::NOTE_MAX, PlainPageText::body()],
+            'note' => ['sometimes', 'nullable', 'string', 'max:'.self::NOTE_MAX, PlainDocumentText::body()],
             'registration' => ['sometimes', Rule::enum(EventRegistration::class)],
             'seats' => ['sometimes', 'nullable', 'integer:strict', 'min:1', 'max:'.self::MOST_SEATS],
             'prices' => ['sometimes', 'array', 'min:1'],
@@ -117,7 +117,7 @@ final class EventFields
             'place.type' => [$required ? 'required' : 'required_with:place', Rule::enum(EventPlaceType::class)],
             'place.areaId' => ['sometimes', 'string', self::ID_PATTERN],
             'place.onlineLink' => ['sometimes', 'string', 'url', 'max:2000'],
-            'place.words' => ['sometimes', 'string', 'min:1', 'max:'.PageText::TITLE_MAX, PlainPageText::title()],
+            'place.words' => ['sometimes', 'string', 'min:1', 'max:'.DocumentText::TITLE_MAX, PlainDocumentText::title()],
         ];
     }
 
@@ -256,7 +256,7 @@ final class EventFields
         return new EventInput(
             sent: $sent,
             title: is_string($body['title'] ?? null) ? $body['title'] : null,
-            description: is_string($body['description'] ?? null) ? PageText::body($body['description']) : null,
+            description: is_string($body['description'] ?? null) ? DocumentText::body($body['description']) : null,
             categoryIds: $categoryIds,
             courseId: is_string($body['courseId'] ?? null) ? $body['courseId'] : null,
             audience: WhoCanComeFields::audience($request),
@@ -271,7 +271,7 @@ final class EventFields
             refundPercentAfter: is_int($body['refundPercentAfter'] ?? null) ? $body['refundPercentAfter'] : null,
             registrationClosesAt: is_string($body['registrationClosesAt'] ?? null) ? CarbonImmutable::parse($body['registrationClosesAt'])->utc()->toDateTimeImmutable() : null,
             private: is_bool($body['private'] ?? null) ? $body['private'] : null,
-            note: is_string($note) ? PageText::body($note) : null,
+            note: is_string($note) ? DocumentText::body($note) : null,
             guestLimit: is_int($body['guestLimit'] ?? null) ? $body['guestLimit'] : null,
             waitlistMode: is_string($body['waitlistMode'] ?? null) ? WaitlistMode::from($body['waitlistMode']) : null,
         );

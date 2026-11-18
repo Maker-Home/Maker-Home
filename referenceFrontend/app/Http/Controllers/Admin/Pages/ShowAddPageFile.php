@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/pages/{pageId}/files/new`: the form that adds a file to a page (docs/design.md CNT-3,
- * CNT-4, readManagedPage): the file, and the name it is put at, which is the file's own name where none
+ * CNT-4, readManagedDocument): the file, and the name it is put at, which is the file's own name where none
  * is given. The page's files are listed, since a file added at a name the page already has replaces
  * that file and keeps its place in the text. A form's own page, which the page opens in a modal.
  */
@@ -36,9 +36,9 @@ final readonly class ShowAddPageFile
      */
     public function __invoke(string $pageId): Response
     {
-        $page = $this->api->readManagedPage($pageId);
+        $page = $this->api->readManagedDocument($pageId);
         if ($page instanceof Refusal) {
-            return $this->pages->refusedPage($page, 'readManagedPage', 'Add a file');
+            return $this->pages->refusedPage($page, 'readManagedDocument', 'Add a file');
         }
 
         return new Response($this->views->make('admin.pages.addFile', ['page' => $page])->render());

@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/pages`: the pages the person may read (docs/design.md POR-15, `listPages`), the first made
+ * `GET /portal/pages`: the pages the person may read (docs/design.md POR-15, `listDocuments`), the first made
  * first, each a link to the page, a page of them at a time with a link to the next. One call. A page the
  * person is not among those it is for is not listed. With none it says so.
  */
@@ -47,12 +47,12 @@ final readonly class ShowPages
     public function __invoke(Request $request): Response
     {
         $cursor = FormInput::query($request, self::CURSOR_FIELD);
-        $pages = $this->api->listPages($cursor !== null && $cursor !== '' ? $cursor : null, self::PAGE_SIZE);
+        $pages = $this->api->listDocuments($cursor !== null && $cursor !== '' ? $cursor : null, self::PAGE_SIZE);
 
         return new Response($this->views->make('portal.pages.index', [
             'pages' => $pages instanceof Refusal ? [] : $pages->items,
             'nextCursor' => $pages instanceof Refusal ? null : $pages->nextCursor,
-            'refused' => $pages instanceof Refusal ? $this->refusals->forPerson($pages, 'listPages') : null,
+            'refused' => $pages instanceof Refusal ? $this->refusals->forPerson($pages, 'listDocuments') : null,
         ])->render());
     }
 }

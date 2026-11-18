@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Pages;
 
-use App\ApiClient\ChangePageRequest;
-use App\ApiClient\ChangePageRequestAudience;
-use App\ApiClient\CreatePageRequest;
-use App\ApiClient\CreatePageRequestAudience;
+use App\ApiClient\ChangeDocumentRequest;
+use App\ApiClient\ChangeDocumentRequestAudience;
+use App\ApiClient\CreateDocumentRequest;
+use App\ApiClient\CreateDocumentRequestAudience;
+use App\ApiClient\DocumentContent;
 use App\ApiClient\Omitted;
-use App\ApiClient\PageContent;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\RefusalCode;
 use App\Support\Admin\FormInput;
@@ -84,9 +84,9 @@ final readonly class PageInput
     /**
      * The form as a page stands: what the form starts from when it changes one.
      *
-     * @param  PageContent  $page  The page.
+     * @param  DocumentContent  $page  The page.
      */
-    public static function fromPage(PageContent $page): self
+    public static function fromPage(DocumentContent $page): self
     {
         $choice = PageWords::choiceOf($page->audience);
         $recordId = $page->audience === null ? '' : ($page->audience->recordId ?? '');
@@ -113,32 +113,32 @@ final readonly class PageInput
     }
 
     /**
-     * The new page, as createPage takes it.
+     * The new page, as createDocument takes it.
      *
-     * @return CreatePageRequest|ShownRefusal `malformed`, on the plan or the role, for one of them chosen
-     *                                        as the audience with none named.
+     * @return CreateDocumentRequest|ShownRefusal `malformed`, on the plan or the role, for one of them chosen
+     *                                            as the audience with none named.
      */
-    public function toCreate(): CreatePageRequest|ShownRefusal
+    public function toCreate(): CreateDocumentRequest|ShownRefusal
     {
         $audience = $this->audience();
         if ($audience instanceof ShownRefusal) {
             return $audience;
         }
 
-        return new CreatePageRequest($this->title, $this->body, $audience === null ? null : new CreatePageRequestAudience($audience[0], $audience[1] ?? Omitted::Field));
+        return new CreateDocumentRequest($this->title, $this->body, $audience === null ? null : new CreateDocumentRequestAudience($audience[0], $audience[1] ?? Omitted::Field));
     }
 
     /**
-     * The change to a page, as changePage takes it: each of the title, the text and the audience that
+     * The change to a page, as changeDocument takes it: each of the title, the text and the audience that
      * differs from the page as it stands, and the version the form was drawn from, so that a change made
      * meanwhile by someone else is refused and not overwritten.
      *
-     * @param  PageContent  $page  The page as it stands.
+     * @param  DocumentContent  $page  The page as it stands.
      * @param  int  $fromVersion  The version the form was drawn from.
-     * @return ChangePageRequest|ShownRefusal|null Null where nothing differs; `malformed`, on the plan or
-     *                                             the role, for one of them chosen with none named.
+     * @return ChangeDocumentRequest|ShownRefusal|null Null where nothing differs; `malformed`, on the plan or
+     *                                                 the role, for one of them chosen with none named.
      */
-    public function toChange(PageContent $page, int $fromVersion): ChangePageRequest|ShownRefusal|null
+    public function toChange(DocumentContent $page, int $fromVersion): ChangeDocumentRequest|ShownRefusal|null
     {
         $audience = $this->audience();
         if ($audience instanceof ShownRefusal) {
@@ -152,10 +152,10 @@ final readonly class PageInput
             return null;
         }
 
-        return new ChangePageRequest(
+        return new ChangeDocumentRequest(
             $title,
             $body,
-            $sameAudience ? Omitted::Field : ($audience === null ? null : new ChangePageRequestAudience($audience[0], $audience[1] ?? Omitted::Field)),
+            $sameAudience ? Omitted::Field : ($audience === null ? null : new ChangeDocumentRequestAudience($audience[0], $audience[1] ?? Omitted::Field)),
             $fromVersion,
         );
     }

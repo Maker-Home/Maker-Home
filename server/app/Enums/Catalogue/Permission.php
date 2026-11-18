@@ -969,25 +969,25 @@ enum Permission: string
     // The pages part.
 
     /**
-     * Read a page created for an audience one is in.
+     * Read a document created for an audience one is in.
      *
      * @see docs/design.md CNT-1, CNT-2
      */
-    case MessagesPageRead = 'messages.page.read';
+    case MessagesDocumentRead = 'messages.document.read';
 
     /**
-     * Read every page, whatever its audience.
+     * Read every document, whatever its audience.
      *
      * @see docs/design.md CNT-1
      */
-    case MessagesPageViewAll = 'messages.page.viewAll';
+    case MessagesDocumentViewAll = 'messages.document.viewAll';
 
     /**
-     * Write a page, give it its audience and its files, and retire it.
+     * Write a document, give it its audience and its files, and retire it.
      *
      * @see docs/design.md CNT-1, CNT-4
      */
-    case MessagesPageManage = 'messages.page.manage';
+    case MessagesDocumentManage = 'messages.document.manage';
 
     // The reports part.
 
@@ -1786,9 +1786,9 @@ enum Permission: string
             self::MessagesChannelView,
             self::MessagesChannelManage => Area::Messages,
             // The pages part.
-            self::MessagesPageRead,
-            self::MessagesPageViewAll,
-            self::MessagesPageManage => Area::Messages,
+            self::MessagesDocumentRead,
+            self::MessagesDocumentViewAll,
+            self::MessagesDocumentManage => Area::Messages,
             // The reports part.
             self::ReportsReportRun,
             self::ReportsSavedViewOwn,
@@ -2052,9 +2052,9 @@ enum Permission: string
             self::MessagesChannelView => Level::View,
             self::MessagesChannelManage => Level::Manage,
             // The pages part.
-            self::MessagesPageRead => Level::None,
-            self::MessagesPageViewAll => Level::View,
-            self::MessagesPageManage => Level::Manage,
+            self::MessagesDocumentRead => Level::None,
+            self::MessagesDocumentViewAll => Level::View,
+            self::MessagesDocumentManage => Level::Manage,
             // The reports part.
             self::ReportsReportRun => Level::View,
             self::ReportsSavedViewOwn => Level::None,
@@ -2223,7 +2223,7 @@ enum Permission: string
             // The mailing lists part.
             self::MessagesSubscriptionOwn => [Relationship::Own, Relationship::ScopeSubject],
             // The pages part.
-            self::MessagesPageRead => [Relationship::Audience],
+            self::MessagesDocumentRead => [Relationship::Audience],
             // The reports part.
             self::ReportsSavedViewOwn => [Relationship::Own],
             // The access part: no relationship gives the check.
@@ -2698,9 +2698,9 @@ enum Permission: string
             self::MessagesChannelView,
             self::MessagesChannelManage => false,
             // The pages part.
-            self::MessagesPageRead,
-            self::MessagesPageViewAll,
-            self::MessagesPageManage => false,
+            self::MessagesDocumentRead,
+            self::MessagesDocumentViewAll,
+            self::MessagesDocumentManage => false,
             // The reports part: a saved view is one person's own, so no key holds it, and none reaches
             // every person's views.
             self::ReportsSavedViewOwn => true,

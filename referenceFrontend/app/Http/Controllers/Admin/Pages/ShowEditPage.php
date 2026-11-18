@@ -10,7 +10,7 @@ use App\Services\Admin\AdminAnswers;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/pages/{pageId}/edit`: the form that changes a page (docs/design.md CNT-1, readManagedPage),
+ * `GET /admin/pages/{pageId}/edit`: the form that changes a page (docs/design.md CNT-1, readManagedDocument),
  * starting from the page as it stands, with its files listed, each with the mark that puts it in the
  * text ({@see PageForm}). It carries the version it was drawn from, so a change someone else saved
  * meanwhile is refused and not overwritten.
@@ -35,9 +35,9 @@ final readonly class ShowEditPage
      */
     public function __invoke(string $pageId): Response
     {
-        $page = $this->api->readManagedPage($pageId);
+        $page = $this->api->readManagedDocument($pageId);
         if ($page instanceof Refusal) {
-            return $this->pages->refusedPage($page, 'readManagedPage', 'Edit the page');
+            return $this->pages->refusedPage($page, 'readManagedDocument', 'Edit the page');
         }
 
         return $this->form->draw($page, PageInput::fromPage($page), false, null, $page->version);

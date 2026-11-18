@@ -13,16 +13,15 @@ use App\Enums\Memberships\Standing;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Items\Item;
-use App\Models\Pages\Page;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementBook;
+use App\Services\Documents\DocumentBook;
 use App\Services\Items\ItemPictures;
 use App\Services\Items\Items;
 use App\Services\Items\ItemUnits;
 use App\Services\Items\ItemWaitlistReader;
 use App\Services\Items\ItemWaitlists;
 use App\Services\Items\RecurringItems;
-use App\Services\Pages\PageBook;
 use App\Services\People\ProfileFields;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Reports\ReportDefinitions;
@@ -30,12 +29,12 @@ use App\Services\Reports\SavedViews;
 use App\Support\Agreements\NewAgreement;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
+use App\Support\Documents\DocumentChange;
+use App\Support\Documents\DocumentWriting;
 use App\Support\Items\ItemPriceInput;
 use App\Support\Items\ItemTake;
 use App\Support\Items\NewItem;
 use App\Support\Memberships\Money;
-use App\Support\Pages\PageChange;
-use App\Support\Pages\PageWriting;
 use App\Support\People\NewProfileField;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Pricing\NewDiscountCode;
@@ -78,7 +77,7 @@ final readonly class RestSamples implements SampleChapter
      * @param  ItemUnits  $units  Their units.
      * @param  AgreementBook  $agreements  The agreements.
      * @param  ProfileFields  $fields  The profile fields.
-     * @param  PageBook  $pages  The pages.
+     * @param  DocumentBook  $documents  The documents.
      * @param  DiscountCodes  $codes  The discount codes.
      * @param  SavedViews  $views  The saved views.
      * @param  ReportDefinitions  $reports  The reports a view is of.
@@ -95,7 +94,7 @@ final readonly class RestSamples implements SampleChapter
         private ItemUnits $units,
         private AgreementBook $agreements,
         private ProfileFields $fields,
-        private PageBook $pages,
+        private DocumentBook $documents,
         private DiscountCodes $codes,
         private SavedViews $views,
         private ReportDefinitions $reports,
@@ -149,11 +148,11 @@ final readonly class RestSamples implements SampleChapter
     {
         $actions = [];
         $titles = [];
-        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->pages->all($page)) as $page) {
-            $titles[$page->id] = $page;
+        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->documents->all($page)) as $document) {
+            $titles[$document->id] = $document;
         }
         $existing = [];
-        foreach ($this->pages->currentOf(array_values($titles)) as $version) {
+        foreach ($this->documents->currentOf(array_values($titles)) as $version) {
             $existing[$version->title] = true;
         }
         $made = [];
@@ -162,20 +161,20 @@ final readonly class RestSamples implements SampleChapter
                 continue;
             }
             $actions[] = new SampleAction($context->at(0.02), $this->key(), function () use ($context, $key, $title, $body, $audience, &$made): int {
-                $made[$key] = self::accepted($this->pages->create(new PageWriting($title, $body, $this->audience($context, $audience)), $context->admin()));
+                $made[$key] = self::accepted($this->documents->create(new DocumentWriting($title, $body, $this->audience($context, $audience)), $context->admin()));
 
                 return 1;
             });
             if ($retired) {
                 $actions[] = new SampleAction($context->at(0.4), $this->key(), function () use ($context, $key, &$made): int {
-                    $this->pages->retire($made[$key], $context->admin());
+                    $this->documents->retire($made[$key], $context->admin());
 
                     return 0;
                 });
             }
             if ($key === 'shopRules') {
                 $actions[] = new SampleAction($context->at(0.3), $this->key(), function () use ($context, &$made): int {
-                    self::accepted($this->pages->change($made['shopRules'], new PageChange(body: SampleSetWords::SHOP_RULES_SECOND), $context->admin()));
+                    self::accepted($this->documents->change($made['shopRules'], new DocumentChange(body: SampleSetWords::SHOP_RULES_SECOND), $context->admin()));
 
                     return 0;
                 });

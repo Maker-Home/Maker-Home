@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/pages/new`: the form that creates a page (docs/design.md CNT-1, createPage), empty, shown to
+ * `GET /admin/pages/new`: the form that creates a page (docs/design.md CNT-1, createDocument), empty, shown to
  * members in good standing until another audience is chosen ({@see PageForm}). It carries an idempotency
  * key ({@see IdempotencyKeys}), so a second press creates no second page. Its files are added once it is
  * created, from its own page.

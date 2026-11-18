@@ -6332,16 +6332,16 @@ final readonly class ApiClient
     }
 
     /**
-     * List every page, for the admins who look after them.
+     * List the documents for a set of people that the caller may see.
      *
-     * `GET /api/v1/managedPages`, permission messages.page.viewAll.
+     * `GET /api/v1/documents`, permission messages.document.read.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listManagedPages(?string $cursor = null, ?int $limit = null): ManagedPageHeadingList|Refusal
+    public function listDocuments(?string $cursor = null, ?int $limit = null): DocumentHeadingList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -6350,196 +6350,130 @@ final readonly class ApiClient
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
-        $response = $this->transport->send('GET', '/api/v1/managedPages', $query, null, []);
+        $response = $this->transport->send('GET', '/api/v1/documents', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return ManagedPageHeadingList::fromArray(Decode::asObject($response->object()));
+        return DocumentHeadingList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Read any page as it stands, for the admins who look after pages.
+     * Make a document.
      *
-     * `GET /api/v1/managedPages/{pageId}`, permission messages.page.viewAll.
+     * `POST /api/v1/documents`, permission messages.document.manage.
      *
-     * @param  string  $pageId  The page's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readManagedPage(string $pageId): PageContent|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/managedPages/{pageId}', ['{pageId}' => rawurlencode((string) $pageId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return PageContent::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Fetch a file of any page, for the admins who look after pages.
-     *
-     * `GET /api/v1/managedPages/{pageId}/files/{pageFileId}`, permission messages.page.viewAll.
-     *
-     * @param  string  $pageId  The page's id.
-     * @param  string  $pageFileId  The page file's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readManagedPageFile(string $pageId, string $pageFileId): FileAnswer|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/managedPages/{pageId}/files/{pageFileId}', ['{pageId}' => rawurlencode((string) $pageId), '{pageFileId}' => rawurlencode((string) $pageFileId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return FileAnswer::of($response);
-    }
-
-    /**
-     * List the pages for a set of people that the caller may see.
-     *
-     * `GET /api/v1/pages`, permission messages.page.read.
-     *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listPages(?string $cursor = null, ?int $limit = null): PageHeadingList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/pages', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return PageHeadingList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Make a page.
-     *
-     * `POST /api/v1/pages`, permission messages.page.manage.
-     *
-     * @param  CreatePageRequest  $body  What the operation takes.
+     * @param  CreateDocumentRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function createPage(CreatePageRequest $body, string $idempotencyKey): PageContent|Refusal
+    public function createDocument(CreateDocumentRequest $body, string $idempotencyKey): DocumentContent|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', '/api/v1/pages', [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', '/api/v1/documents', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return PageContent::fromArray(Decode::asObject($response->object()));
+        return DocumentContent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Read a page for a set of people.
+     * Read a document for a set of people.
      *
-     * `GET /api/v1/pages/{pageId}`, permission messages.page.read.
+     * `GET /api/v1/documents/{documentId}`, permission messages.document.read.
      *
-     * @param  string  $pageId  The page's id.
+     * @param  string  $documentId  The document's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPage(string $pageId): PageContent|Refusal
+    public function readDocument(string $documentId): DocumentContent|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/pages/{pageId}', ['{pageId}' => rawurlencode((string) $pageId)]), [], null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/documents/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return PageContent::fromArray(Decode::asObject($response->object()));
+        return DocumentContent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Change a page.
+     * Change a document.
      *
-     * `PATCH /api/v1/pages/{pageId}`, permission messages.page.manage.
+     * `PATCH /api/v1/documents/{documentId}`, permission messages.document.manage.
      *
-     * @param  string  $pageId  The page's id.
-     * @param  ChangePageRequest  $body  What the operation takes.
+     * @param  string  $documentId  The document's id.
+     * @param  ChangeDocumentRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changePage(string $pageId, ChangePageRequest $body): PageContent|Refusal
+    public function changeDocument(string $documentId, ChangeDocumentRequest $body): DocumentContent|Refusal
     {
-        $response = $this->transport->send('PATCH', strtr('/api/v1/pages/{pageId}', ['{pageId}' => rawurlencode((string) $pageId)]), [], $body->toArray(), []);
+        $response = $this->transport->send('PATCH', strtr('/api/v1/documents/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return PageContent::fromArray(Decode::asObject($response->object()));
+        return DocumentContent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Retire a page.
+     * Retire a document.
      *
-     * `DELETE /api/v1/pages/{pageId}`, permission messages.page.manage.
+     * `DELETE /api/v1/documents/{documentId}`, permission messages.document.manage.
      *
-     * @param  string  $pageId  The page's id.
+     * @param  string  $documentId  The document's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function retirePage(string $pageId): PageContent|Refusal
+    public function retireDocument(string $documentId): DocumentContent|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/pages/{pageId}', ['{pageId}' => rawurlencode((string) $pageId)]), [], null, []);
+        $response = $this->transport->send('DELETE', strtr('/api/v1/documents/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return PageContent::fromArray(Decode::asObject($response->object()));
+        return DocumentContent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Put a file on a page at a name.
+     * Put a file on a document at a name.
      *
-     * `PUT /api/v1/pages/{pageId}/fileNames/{pageFileName}`, permission messages.page.manage.
+     * `PUT /api/v1/documents/{documentId}/fileNames/{documentFileName}`, permission messages.document.manage.
      *
-     * @param  string  $pageId  The page's id.
-     * @param  string  $pageFileName  The name the file is put at on the page: letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.
+     * @param  string  $documentId  The document's id.
+     * @param  string  $documentFileName  The name the file is put at on the document: letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.
      * @param  string  $file  The file's bytes, sent as they are.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function addPageFile(string $pageId, string $pageFileName, string $file): PageFile|Refusal
+    public function addDocumentFile(string $documentId, string $documentFileName, string $file): DocumentFile|Refusal
     {
         $headers = [];
         $headers['Content-Type'] = 'application/octet-stream';
-        $response = $this->transport->send('PUT', strtr('/api/v1/pages/{pageId}/fileNames/{pageFileName}', ['{pageId}' => rawurlencode((string) $pageId), '{pageFileName}' => rawurlencode((string) $pageFileName)]), [], $file, $headers);
+        $response = $this->transport->send('PUT', strtr('/api/v1/documents/{documentId}/fileNames/{documentFileName}', ['{documentId}' => rawurlencode((string) $documentId), '{documentFileName}' => rawurlencode((string) $documentFileName)]), [], $file, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return PageFile::fromArray(Decode::asObject($response->object()));
+        return DocumentFile::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Fetch a file of a page for a set of people.
+     * Fetch a file of a document for a set of people.
      *
-     * `GET /api/v1/pages/{pageId}/files/{pageFileId}`, permission messages.page.read.
+     * `GET /api/v1/documents/{documentId}/files/{documentFileId}`, permission messages.document.read.
      *
-     * @param  string  $pageId  The page's id.
-     * @param  string  $pageFileId  The page file's id.
+     * @param  string  $documentId  The document's id.
+     * @param  string  $documentFileId  The document file's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPageFile(string $pageId, string $pageFileId): FileAnswer|Refusal
+    public function readDocumentFile(string $documentId, string $documentFileId): FileAnswer|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/pages/{pageId}/files/{pageFileId}', ['{pageId}' => rawurlencode((string) $pageId), '{pageFileId}' => rawurlencode((string) $pageFileId)]), [], null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/documents/{documentId}/files/{documentFileId}', ['{documentId}' => rawurlencode((string) $documentId), '{documentFileId}' => rawurlencode((string) $documentFileId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -6548,18 +6482,18 @@ final readonly class ApiClient
     }
 
     /**
-     * Remove a file from a page.
+     * Remove a file from a document.
      *
-     * `DELETE /api/v1/pages/{pageId}/files/{pageFileId}`, permission messages.page.manage.
+     * `DELETE /api/v1/documents/{documentId}/files/{documentFileId}`, permission messages.document.manage.
      *
-     * @param  string  $pageId  The page's id.
-     * @param  string  $pageFileId  The page file's id.
+     * @param  string  $documentId  The document's id.
+     * @param  string  $documentFileId  The document file's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function removePageFile(string $pageId, string $pageFileId): true|Refusal
+    public function removeDocumentFile(string $documentId, string $documentFileId): true|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/pages/{pageId}/files/{pageFileId}', ['{pageId}' => rawurlencode((string) $pageId), '{pageFileId}' => rawurlencode((string) $pageFileId)]), [], null, []);
+        $response = $this->transport->send('DELETE', strtr('/api/v1/documents/{documentId}/files/{documentFileId}', ['{documentId}' => rawurlencode((string) $documentId), '{documentFileId}' => rawurlencode((string) $documentFileId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -6568,17 +6502,17 @@ final readonly class ApiClient
     }
 
     /**
-     * List a page's versions.
+     * List a document's versions.
      *
-     * `GET /api/v1/pages/{pageId}/versions`, permission messages.page.viewAll.
+     * `GET /api/v1/documents/{documentId}/versions`, permission messages.document.viewAll.
      *
-     * @param  string  $pageId  The page's id.
+     * @param  string  $documentId  The document's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPageVersions(string $pageId, ?string $cursor = null, ?int $limit = null): PageVersionList|Refusal
+    public function listDocumentVersions(string $documentId, ?string $cursor = null, ?int $limit = null): DocumentVersionList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -6587,45 +6521,45 @@ final readonly class ApiClient
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
-        $response = $this->transport->send('GET', strtr('/api/v1/pages/{pageId}/versions', ['{pageId}' => rawurlencode((string) $pageId)]), $query, null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/documents/{documentId}/versions', ['{documentId}' => rawurlencode((string) $documentId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return PageVersionList::fromArray(Decode::asObject($response->object()));
+        return DocumentVersionList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Read one version of a page.
+     * Read one version of a document.
      *
-     * `GET /api/v1/pages/{pageId}/versions/{pageVersionNumber}`, permission messages.page.viewAll.
+     * `GET /api/v1/documents/{documentId}/versions/{documentVersionNumber}`, permission messages.document.viewAll.
      *
-     * @param  string  $pageId  The page's id.
-     * @param  string  $pageVersionNumber  The number of a version of the page, from 1.
+     * @param  string  $documentId  The document's id.
+     * @param  string  $documentVersionNumber  The number of a version of the document, from 1.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPageVersion(string $pageId, string $pageVersionNumber): PageVersion|Refusal
+    public function readDocumentVersion(string $documentId, string $documentVersionNumber): DocumentVersion|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/pages/{pageId}/versions/{pageVersionNumber}', ['{pageId}' => rawurlencode((string) $pageId), '{pageVersionNumber}' => rawurlencode((string) $pageVersionNumber)]), [], null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/documents/{documentId}/versions/{documentVersionNumber}', ['{documentId}' => rawurlencode((string) $documentId), '{documentVersionNumber}' => rawurlencode((string) $documentVersionNumber)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return PageVersion::fromArray(Decode::asObject($response->object()));
+        return DocumentVersion::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * List the pages for everyone.
+     * List every document, for the admins who look after them.
      *
-     * `GET /api/v1/publicPages`, public.
+     * `GET /api/v1/managedDocuments`, permission messages.document.viewAll.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPublicPages(?string $cursor = null, ?int $limit = null): PageHeadingList|Refusal
+    public function listManagedDocuments(?string $cursor = null, ?int $limit = null): ManagedDocumentHeadingList|Refusal
     {
         $query = [];
         if ($cursor !== null) {
@@ -6634,46 +6568,112 @@ final readonly class ApiClient
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
-        $response = $this->transport->send('GET', '/api/v1/publicPages', $query, null, []);
+        $response = $this->transport->send('GET', '/api/v1/managedDocuments', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return PageHeadingList::fromArray(Decode::asObject($response->object()));
+        return ManagedDocumentHeadingList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Read a page for everyone.
+     * Read any document as it stands, for the admins who look after documents.
      *
-     * `GET /api/v1/publicPages/{pageId}`, public.
+     * `GET /api/v1/managedDocuments/{documentId}`, permission messages.document.viewAll.
      *
-     * @param  string  $pageId  The page's id.
+     * @param  string  $documentId  The document's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPublicPage(string $pageId): PageContent|Refusal
+    public function readManagedDocument(string $documentId): DocumentContent|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/publicPages/{pageId}', ['{pageId}' => rawurlencode((string) $pageId)]), [], null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/managedDocuments/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return PageContent::fromArray(Decode::asObject($response->object()));
+        return DocumentContent::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Fetch a file of a page for everyone.
+     * Fetch a file of any document, for the admins who look after documents.
      *
-     * `GET /api/v1/publicPages/{pageId}/files/{pageFileId}`, public.
+     * `GET /api/v1/managedDocuments/{documentId}/files/{documentFileId}`, permission messages.document.viewAll.
      *
-     * @param  string  $pageId  The page's id.
-     * @param  string  $pageFileId  The page file's id.
+     * @param  string  $documentId  The document's id.
+     * @param  string  $documentFileId  The document file's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPublicPageFile(string $pageId, string $pageFileId): FileAnswer|Refusal
+    public function readManagedDocumentFile(string $documentId, string $documentFileId): FileAnswer|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/publicPages/{pageId}/files/{pageFileId}', ['{pageId}' => rawurlencode((string) $pageId), '{pageFileId}' => rawurlencode((string) $pageFileId)]), [], null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/managedDocuments/{documentId}/files/{documentFileId}', ['{documentId}' => rawurlencode((string) $documentId), '{documentFileId}' => rawurlencode((string) $documentFileId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * List the documents for everyone.
+     *
+     * `GET /api/v1/publicDocuments`, public.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPublicDocuments(?string $cursor = null, ?int $limit = null): DocumentHeadingList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/publicDocuments', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DocumentHeadingList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a document for everyone.
+     *
+     * `GET /api/v1/publicDocuments/{documentId}`, public.
+     *
+     * @param  string  $documentId  The document's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPublicDocument(string $documentId): DocumentContent|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/publicDocuments/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DocumentContent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Fetch a file of a document for everyone.
+     *
+     * `GET /api/v1/publicDocuments/{documentId}/files/{documentFileId}`, public.
+     *
+     * @param  string  $documentId  The document's id.
+     * @param  string  $documentFileId  The document file's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPublicDocumentFile(string $documentId, string $documentFileId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/publicDocuments/{documentId}/files/{documentFileId}', ['{documentId}' => rawurlencode((string) $documentId), '{documentFileId}' => rawurlencode((string) $documentFileId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

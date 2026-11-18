@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/pages`: create a page from its form (docs/design.md CNT-1, CNT-4, createPage), as its
+ * `POST /admin/pages`: create a page from its form (docs/design.md CNT-1, CNT-4, createDocument), as its
  * first version, and go to its page, where its files are added. The form carries the idempotency key its
  * page drew, so a second press creates no second page (API-4). Sent with Preview, nothing is created: the
  * form is drawn again with what was typed, the text shown as members will see it, and the same key. A
@@ -60,9 +60,9 @@ final readonly class CreatePage
 
             return new RedirectResponse($backTo, 303);
         }
-        $made = $this->api->createPage($page, $key);
+        $made = $this->api->createDocument($page, $key);
         if ($made instanceof Refusal) {
-            return $this->outcome->refused($request, $made, 'createPage', PageForm::FORM, $backTo);
+            return $this->outcome->refused($request, $made, 'createDocument', PageForm::FORM, $backTo);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.pages.show', ['pageId' => $made->id]), 'The page was created. Add its files here.');

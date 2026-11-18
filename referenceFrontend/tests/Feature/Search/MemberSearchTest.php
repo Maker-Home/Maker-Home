@@ -36,7 +36,7 @@ final class MemberSearchTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('GET', self::GROUPS, 200, AdminSearchTest::found([
             AdminSearchTest::group('events', [AdminSearchTest::line('open', 'Open night', [['start' => 0, 'length' => 4]], 'Main room')], 'more'),
-            AdminSearchTest::group('pages', [AdminSearchTest::line('rules', 'Shop rules')]),
+            AdminSearchTest::group('documents', [AdminSearchTest::line('rules', 'Shop rules')]),
         ]));
 
         $page = $this->get('/portal/search?search=open');
@@ -44,7 +44,7 @@ final class MemberSearchTest extends PortalTestCase
         $page->assertOk();
         $calls = $this->api->callsTo('GET', self::GROUPS);
         $this->assertCount(1, $calls);
-        $this->assertSame(['search' => 'open', 'groups' => 'events,pages', 'resultLimit' => '8'], $calls[0]['query']);
+        $this->assertSame(['search' => 'open', 'groups' => 'events,documents', 'resultLimit' => '8'], $calls[0]['query']);
         $page->assertSeeInOrder(['>Events<', '>Pages<'], false);
         $page->assertSee('href="http://localhost/events/'.A::id('open').'" data-mh-search-result data-testid="searchResult"', false);
         $page->assertSee('<mark>Open</mark> night', false);

@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Documents;
+
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentFile;
+use App\Services\Documents\DocumentAuthors;
+use App\Services\Documents\DocumentFiles;
+use App\Support\Api\StandardRefusals;
+use App\Support\Documents\DocumentFileForAudience;
+use App\Support\Documents\DocumentForAudience;
+use App\Support\Refusal;
+use Illuminate\Http\Request;
+
+/**
+ * Remove a file from a document (docs/design.md CNT-1, CNT-3): it can be fetched no more, and its stored file
+ * is removed. A body that named it then names nothing, which a client shows as a missing file. Removing a
+ * file is a change to the document, so the document stands at its next version, with who removed it; the versions
+ * that held the file still list it, and say that its bytes are not kept.
+ */
+final readonly class RemoveDocumentFile
+{
+    /**
+     * @param  DocumentFiles  $files  The documents' files.
+     * @param  DocumentAuthors  $authors  Who is removing it.
+     */
+    public function __construct(
+        private DocumentFiles $files,
+        private DocumentAuthors $authors,
+    ) {}
+
+    /**
+     * Remove it.
+     *
+     * @param  Request  $request  The request, which names the caller.
+     * @param  Document|DocumentForAudience  $documentId  The document the path names.
+     * @param  DocumentFile|DocumentFileForAudience  $documentFileId  The file of it the path names.
+     * @return ?Refusal A refusal with code `notFound` for an id that names no file of the document, or
+     *                  `documentRetired` for a retired document.
+     */
+    public function __invoke(Request $request, Document|DocumentForAudience $documentId, DocumentFile|DocumentFileForAudience $documentFileId): ?Refusal
+    {
+        $file = DocumentFileForAudience::fileOf($documentFileId);
+        if ($file === null) {
+            return StandardRefusals::notFound();
+        }
+        $removed = $this->files->remove(DocumentForAudience::documentOf($documentId), $file, $this->authors->of($request));
+
+        return $removed instanceof Refusal ? $removed : null;
+    }
+}

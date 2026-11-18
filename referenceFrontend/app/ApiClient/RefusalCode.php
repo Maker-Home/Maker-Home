@@ -109,8 +109,8 @@ enum RefusalCode: string
     case AlreadyAssigned = 'alreadyAssigned';
     case AudienceExcludes = 'audienceExcludes';
     case FileRefused = 'fileRefused';
-    case PageRetired = 'pageRetired';
-    case PageChangedSince = 'pageChangedSince';
+    case DocumentRetired = 'documentRetired';
+    case DocumentChangedSince = 'documentChangedSince';
     case ChannelNeeded = 'channelNeeded';
     case ConsentNeeded = 'consentNeeded';
     case PhoneNotConfirmed = 'phoneNotConfirmed';

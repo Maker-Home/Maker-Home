@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/pages/{pageId}`: delete a page, from the box on its page that asks first
- * (docs/design.md CNT-1, CNT-4, retirePage). It is shown to nobody from then on and its files are
+ * (docs/design.md CNT-1, CNT-4, retireDocument). It is shown to nobody from then on and its files are
  * removed; it and every version of it are kept, and the list still shows it, as deleted. A refusal is
  * shown on the page in the API's words.
  */
@@ -41,9 +41,9 @@ final readonly class RetirePage
      */
     public function __invoke(Request $request, string $pageId): RedirectResponse
     {
-        $retired = $this->api->retirePage($pageId);
+        $retired = $this->api->retireDocument($pageId);
         if ($retired instanceof Refusal) {
-            return $this->outcome->refused($request, $retired, 'retirePage', self::FORM, $this->urls->route('admin.pages.show', ['pageId' => $pageId]));
+            return $this->outcome->refused($request, $retired, 'retireDocument', self::FORM, $this->urls->route('admin.pages.show', ['pageId' => $pageId]));
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.pages.index'), $retired->title.' was deleted. Nobody is shown it now, and its versions are kept.');

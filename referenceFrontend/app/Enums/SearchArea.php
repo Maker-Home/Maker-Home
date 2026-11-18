@@ -19,7 +19,7 @@ enum SearchArea: string
     case Member = 'member';
 
     /** The groups the member's area asks for, in their fixed order. */
-    private const array MEMBER_GROUPS = [SearchGroup::Events, SearchGroup::Pages];
+    private const array MEMBER_GROUPS = [SearchGroup::Events, SearchGroup::Documents];
 
     /**
      * The groups to ask the server for, by their keys with a comma between, as `listSearchGroups` takes
@@ -110,7 +110,7 @@ enum SearchArea: string
             SearchGroup::Roles => ['admin.roles.show', ['roleId' => $id]],
             SearchGroup::Clients => ['admin.clients.show', ['clientId' => $id]],
             SearchGroup::Plugins => ['admin.plugins.show', ['pluginId' => $id]],
-            SearchGroup::Invoices, SearchGroup::Payments, SearchGroup::Pages => null,
+            SearchGroup::Invoices, SearchGroup::Payments, SearchGroup::Documents => null,
         };
     }
 }

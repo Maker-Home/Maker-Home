@@ -62,6 +62,9 @@ final readonly class AuditPath
     /** How long a removal of kept-apart values waits for one being encrypted again, in seconds. */
     public const int KEPT_APART_LOCK_WAIT_SECONDS = 30;
 
+    /** The type of record of a database migration's own entry, which names what it renamed. */
+    public const string DATABASE_MIGRATION = 'databaseMigration';
+
     /**
      * @param  ActorContext  $actors  Who is acting.
      * @param  ClockInterface  $clock  When.
@@ -530,6 +533,49 @@ final readonly class AuditPath
             $this->tableOf($model),
             $changes,
         ));
+    }
+
+    /**
+     * Record that a database migration gave things other names (OPS-11, AUD-1): one entry of the type
+     * `change` and the action `updated`, by whoever is acting (the system, with a cause that names the
+     * migration), on the record type `databaseMigration` with the migration's name as its id, holding
+     * each old name as the value before and its new name as the value after. Entries written before keep
+     * the names they were written with, so this one entry is what ties the two names. It is written at
+     * commit like any other entry, and only once: where the trail already holds the migration's entry,
+     * nothing is held.
+     *
+     * @param  string  $databaseMigration  The migration's name, its file name without `.php`.
+     * @param  array<string, array{0: string, 1: string}>  $renamed  Each rename, by a field naming what it is (`table.pages`), as its old name and its new.
+     * @return bool Whether an entry was held: false where the migration's entry was written before.
+     *
+     * @throws AuditPathViolation Outside a transaction, or with nobody acting.
+     */
+    public function recordRename(string $databaseMigration, array $renamed): bool
+    {
+        $connection = $this->connections->connection();
+        if (! $connection instanceof AuditedConnection) {
+            throw new AuditPathViolation('The audit trail is kept only on the guarded connection.');
+        }
+        $actor = $this->requireContext($connection);
+        if ($connection->table(WriteGuard::AUDIT_ENTRIES)->where('record_type', self::DATABASE_MIGRATION)->where('record_public_id', $databaseMigration)->exists()) {
+            return false;
+        }
+        $changes = [];
+        foreach ($renamed as $field => [$old, $new]) {
+            $changes[] = new PendingChange($field, AuditClass::Ordinary, true, $old, true, $new);
+        }
+        $connection->holdAuditEntry(new PendingEntry(
+            AuditEntryType::Change,
+            AuditAction::Updated,
+            $actor,
+            $this->now(),
+            self::DATABASE_MIGRATION,
+            $databaseMigration,
+            'migrations',
+            $changes,
+        ));
+
+        return true;
     }
 
     /**

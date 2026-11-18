@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * What a part keeps files for (docs/design.md SEC-17, CNT-3, decision 51 of the plan): a person's photo,
- * a page's file, an export. The part that owns the purpose declares it once, in its service provider,
+ * a document's file, an export. The part that owns the purpose declares it once, in its service provider,
  * through {@see FilePurposes}: the type of record each such file belongs to, the types it takes, the
  * largest file it takes and whether its files are kept encrypted. A file of a purpose is never reached
  * without its record, so the operation that serves it asks the permission function about that record.
@@ -21,7 +21,7 @@ final readonly class FilePurpose
 {
     /**
      * @param  string  $key  The purpose's name, lowerCamelCase and unique across the system:
-     *                       `personPhoto`, `pageFile`.
+     *                       `personPhoto`, `documentFile`.
      * @param  class-string<Model&AuditedRecord>  $owner  The record each of its files belongs to.
      * @param  list<StoredFileType>  $types  The types it takes, in the order a file is matched to them.
      * @param  int  $maxBytes  The largest file it takes, in bytes.

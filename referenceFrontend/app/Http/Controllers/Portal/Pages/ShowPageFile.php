@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /portal/pages/{pageId}/files/{pageFileId}`: one file of a page the person may read
- * (docs/design.md POR-15, SEC-19, `readPageFile`), one call. Its bytes are given as the API gave them, as
+ * (docs/design.md POR-15, SEC-19, `readDocumentFile`), one call. Its bytes are given as the API gave them, as
  * an attachment that is not kept along the way and is never shown as a page: a picture keeps its type, so
  * the page's text can draw it, and any other file is given as bytes alone, which a browser only saves.
  * A file the person may not have is refused in the API's words.
@@ -39,9 +39,9 @@ final readonly class ShowPageFile
      */
     public function __invoke(string $pageId, string $pageFileId): Response
     {
-        $file = $this->api->readPageFile($pageId, $pageFileId);
+        $file = $this->api->readDocumentFile($pageId, $pageFileId);
         if ($file instanceof Refusal) {
-            return $this->answers->refusedPage($file, 'readPageFile', ShowPages::TITLE);
+            return $this->answers->refusedPage($file, 'readDocumentFile', ShowPages::TITLE);
         }
         $type = strtolower(trim(explode(';', $file->mediaType)[0]));
 

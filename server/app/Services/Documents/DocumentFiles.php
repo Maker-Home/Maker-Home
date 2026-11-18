@@ -1,0 +1,240 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Documents;
+
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Files\StoredFileType;
+use App\Models\Documents\Document;
+use App\Models\Documents\DocumentFile;
+use App\Models\Files\StoredFile;
+use App\Models\People\Person;
+use App\Services\Files\StoredFiles;
+use App\Support\Api\StandardRefusals;
+use App\Support\Documents\DocumentFileName;
+use App\Support\Files\FilePurpose;
+use App\Support\Files\FileRefused;
+use App\Support\Files\StoredFileDownload;
+use App\Support\Refusal;
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * The files attached to documents (docs/design.md CNT-1, CNT-3; decision 51 of the plan): the one place a
+ * document's file is put, replaced, listed, given and removed. Each is kept by the files part for its document,
+ * under the purpose {@see PURPOSE}, so it is never reached but through the document, and its id is a random
+ * one. Who may reach the document is the permission function's, asked before any of this.
+ *
+ * A file is put at a name the admin chooses, under a lock on the document that changing and retiring it take
+ * too, so nothing is added to a document being retired. Putting a file at a name the document has already
+ * replaces the stored file and keeps the document file's id, so a body that names it still does; the stored
+ * file it replaced is removed in the same change. Putting, replacing and removing a file are each a change
+ * to the document, so each writes the document's next version, with who made it and the files it then holds
+ * ({@see DocumentVersions}); the bytes of a file replaced or removed are not kept, and the versions that held
+ * it say so. A retired document takes no file, and retiring a document removes every file it has, its document files
+ * first and then their stored files ({@see removeAllOf()}), since a record that holds a stored file is
+ * never deleted.
+ */
+final readonly class DocumentFiles
+{
+    /** The purpose a document's files are kept for. */
+    public const string PURPOSE = 'documentFile';
+
+    /** The largest file a document takes: twenty megabytes. */
+    public const int MAX_BYTES = 20_000_000;
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  StoredFiles  $files  Keeps, gives and removes the stored files.
+     * @param  DocumentVersions  $versions  Writes the version each change of a file makes.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private StoredFiles $files,
+        private DocumentVersions $versions,
+    ) {}
+
+    /**
+     * The purpose of a document's files, as the part declares it: pictures, documents and plain text, none of
+     * them encrypted, since what a document shows is no person's.
+     */
+    public static function purpose(): FilePurpose
+    {
+        return new FilePurpose(self::PURPOSE, Document::class, [
+            StoredFileType::Png, StoredFileType::Jpeg, StoredFileType::Gif, StoredFileType::Webp,
+            StoredFileType::Pdf, StoredFileType::Text, StoredFileType::Csv,
+        ], self::MAX_BYTES, false);
+    }
+
+    /**
+     * The largest file a document takes, in bytes: what an operation reads of a body, and no more.
+     */
+    public function largestBytes(): int
+    {
+        return $this->files->largestBytes(self::PURPOSE);
+    }
+
+    /**
+     * Put a file at a name on a document: a new document file, or the one of that name with its stored file
+     * replaced; either way the document's next version.
+     *
+     * @param  Document  $document  The document.
+     * @param  DocumentFileName  $name  The name.
+     * @param  \SplFileObject  $content  The file, read once from its start.
+     * @param  ?Person  $by  The person putting it; null for an integration key.
+     * @return array{0: DocumentFile, 1: StoredFile}|FileRefused|Refusal The document file and its stored file;
+     *                                                                   refused for its type, size or as empty;
+     *                                                                   a refusal with code `documentRetired` for
+     *                                                                   a retired document, or `unavailable` when
+     *                                                                   no storage plugin can take it now.
+     */
+    public function put(Document $document, DocumentFileName $name, \SplFileObject $content, ?Person $by): array|FileRefused|Refusal
+    {
+        return $this->database->transaction(function () use ($document, $name, $content, $by): array|FileRefused|Refusal {
+            $locked = self::lock($document);
+            if ($locked->retired_at !== null) {
+                return self::retired();
+            }
+            $kept = $this->files->keep(self::PURPOSE, $locked, $content);
+            if (! $kept instanceof StoredFile) {
+                return $kept;
+            }
+            $file = DocumentFile::query()->where('document_id', $locked->id)->where('name', $name->value)->lockForUpdate()->first();
+            if ($file === null) {
+                $file = new DocumentFile(['document_id' => $locked->id, 'name' => $name->value, 'stored_file_id' => $kept->id]);
+                $file->save();
+            } else {
+                $replaced = StoredFile::query()->whereKey($file->stored_file_id)->firstOrFail();
+                $file->stored_file_id = $kept->id;
+                $file->save();
+                $this->files->remove(self::PURPOSE, $locked, $replaced->public_id);
+            }
+            $this->versions->next($locked, $by, $this->of($locked));
+
+            return [$file, $kept];
+        });
+    }
+
+    /**
+     * Remove one file from a document: the document file, and then its stored file; and the document's next version.
+     *
+     * @param  Document  $document  The document.
+     * @param  DocumentFile  $file  One of its files.
+     * @param  ?Person  $by  The person removing it; null for an integration key.
+     * @return true|Refusal A refusal with code `documentRetired` for a retired document, whose files are gone.
+     */
+    public function remove(Document $document, DocumentFile $file, ?Person $by): true|Refusal
+    {
+        return $this->database->transaction(function () use ($document, $file, $by): true|Refusal {
+            $locked = self::lock($document);
+            if ($locked->retired_at !== null) {
+                return self::retired();
+            }
+            $stored = DocumentFile::query()->whereKey($file->id)->where('document_id', $locked->id)->lockForUpdate()->firstOrFail();
+            $storedFile = StoredFile::query()->whereKey($stored->stored_file_id)->firstOrFail();
+            $stored->delete();
+            $this->files->remove(self::PURPOSE, $locked, $storedFile->public_id);
+            $this->versions->next($locked, $by, $this->of($locked));
+
+            return true;
+        });
+    }
+
+    /**
+     * Remove every file of a document, its document files first and then their stored files, inside the change
+     * that retires it, which holds the document's lock.
+     *
+     * @param  Document  $document  The document, locked.
+     * @return int How many were removed.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    public function removeAllOf(Document $document): int
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('A document\'s files are removed inside the change that retires it.');
+        }
+        foreach (DocumentFile::query()->where('document_id', $document->id)->orderBy('id')->lockForUpdate()->get() as $file) {
+            $file->delete();
+        }
+
+        return $this->files->removeAllOf(self::PURPOSE, $document);
+    }
+
+    /**
+     * A document's files with their stored files, in the order they were first put. The document files are read
+     * first and then the stored files, so a file replaced or removed between the two reads, by a change
+     * that committed meanwhile, is left out rather than paired with bytes it no longer holds; a file put
+     * meanwhile is not yet listed.
+     *
+     * @param  Document  $document  The document.
+     * @return list<array{0: DocumentFile, 1: StoredFile}>
+     */
+    public function of(Document $document): array
+    {
+        $documentFiles = DocumentFile::query()->where('document_id', $document->id)->orderBy('id')->get()->all();
+        if ($documentFiles === []) {
+            return [];
+        }
+        $stored = [];
+        foreach ($this->files->of(self::PURPOSE, $document) as $file) {
+            $stored[$file->id] = $file;
+        }
+        $listed = [];
+        foreach ($documentFiles as $file) {
+            if (isset($stored[$file->stored_file_id])) {
+                $listed[] = [$file, $stored[$file->stored_file_id]];
+            }
+        }
+
+        return $listed;
+    }
+
+    /**
+     * One file of a document, by its id.
+     *
+     * @param  Document  $document  The document.
+     * @param  string  $fileId  The document file's public id, exactly as sent.
+     */
+    public function find(Document $document, string $fileId): ?DocumentFile
+    {
+        return DocumentFile::query()->where('document_id', $document->id)->where('public_id', $fileId)->first();
+    }
+
+    /**
+     * One file of a document as an answer: an attachment, saved under the name it was put at, that must not
+     * be stored along the way.
+     *
+     * @param  Document  $document  The document.
+     * @param  DocumentFile  $file  One of its files.
+     * @return StoredFileDownload|Refusal A refusal with code `notFound` for a file gone since it was named,
+     *                                    or `unavailable` when the plugin that keeps it cannot give it now.
+     */
+    public function download(Document $document, DocumentFile $file): StoredFileDownload|Refusal
+    {
+        $stored = StoredFile::query()->whereKey($file->stored_file_id)->first();
+        if ($stored === null) {
+            return StandardRefusals::notFound();
+        }
+
+        return $this->files->download(self::PURPOSE, $document, $stored->public_id, (new DocumentFileName($file->name))->stem());
+    }
+
+    /**
+     * Take the lock on a document that changing, retiring and its files take, until the transaction ends.
+     *
+     * @param  Document  $document  The document.
+     */
+    public static function lock(Document $document): Document
+    {
+        return Document::query()->whereKey($document->id)->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * The answer to a change of a retired document.
+     */
+    public static function retired(): Refusal
+    {
+        return new Refusal(RefusalCode::DocumentRetired, 'This document is deleted, so it is changed no more.', 'The document was retired; it takes no change and no file.');
+    }
+}

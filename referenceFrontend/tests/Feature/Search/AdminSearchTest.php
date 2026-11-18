@@ -350,7 +350,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         $this->signInHolding(['money.invoice.list']);
         $this->api->answer('GET', self::GROUPS, 200, self::found([
             self::group('invoices', [self::line('bill', 'Sample Payer', detail: '$25.00 owed')]),
-            self::group('pages', [self::line('page', 'Sample page')]),
+            self::group('documents', [self::line('page', 'Sample page')]),
         ]));
 
         $page = $this->get('/admin/search?search=sample');
