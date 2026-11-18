@@ -1,0 +1,84 @@
+{{--
+    A course's page (App\Http\Controllers\Portal\Classes\ShowCourse, EVT-17), one <x-event-panel> with one
+    side, which marks the modal's body itself, asks the modal to show this page's own address while it is
+    open (data-mh-modal-address) and to draw in itself what follows a press of its forms
+    (data-mh-modal-stays). Its close link leads to the page of classes ($back).
+
+    The top: the mark "Class", the name, the description as text ($text), the facts ($facts), and Next
+    class, a link to that class's own page ($nextClass), drawn with the classes of <x-facts.fact>. The side,
+    "Ask for this class", is one of four ($side): the form, with "Days that suit you", "Times that suit
+    you" (portal/classes/times.blade.php), Submit and one line under it ($action, $key); "You asked", the
+    days and times, and Withdraw behind the kit's "are you sure", which names the course so it comes back
+    here ($asked); "A class is scheduled", its day, and Details, to the class's page; or what stops the
+    person, in the server's words ($missing), and nothing to press. What the last press did, or the
+    refusal of its form, is drawn at the top of the side.
+--}}
+@use('App\Http\Controllers\Portal\Classes\RequestCourseClass')
+@use('App\Http\Controllers\Portal\Classes\ShowCourse')
+@use('App\Http\Controllers\Portal\Classes\WithdrawClassRequest')
+@use('App\Support\Admin\IdempotencyKeys')
+@php
+    $refusal = $faults->refusalFor(RequestCourseClass::FORM) ?? $faults->refusalFor(WithdrawClassRequest::FORM);
+@endphp
+<x-layouts.portal :title="$course->name">
+    <x-event-panel id="coursePanel" testid="coursePanel" :title="$course->name" :back="$back" mark="Class" data-mh-modal-address data-mh-modal-stays>
+        @foreach ($text as $paragraph)
+            <p>{{ $paragraph }}</p>
+        @endforeach
+        <x-slot:facts>
+            @if ($facts !== [] || $nextClass !== null)
+                <x-facts testid="courseFacts">
+                    @foreach ($facts as $fact)
+                        <x-facts.fact :label="$fact['label']" :value="$fact['value']" />
+                    @endforeach
+                    @if ($nextClass !== null)
+                        <div class="mh-fact">
+                            <dt class="mh-fact__label">Next class</dt>
+                            <dd class="mh-fact__value">
+                                <a class="mh-fact__line" href="{{ $nextClass['href'] }}" data-mh-modal data-testid="courseNextClass">{{ $nextClass['day'] }}</a>
+                            </dd>
+                        </div>
+                    @endif
+                </x-facts>
+            @endif
+        </x-slot:facts>
+        <x-slot:sides>
+            <x-register id="courseAsk" label="Ask for this class" testid="courseAsk" :signed-in="true">
+                <x-slot:member>
+                    <x-register.side id="courseAskTitle" title="Ask for this class" level="2">
+                        @if ($faults->done !== null)
+                            <div class="alert alert-success" role="status" data-testid="done">{{ $faults->done }}</div>
+                        @endif
+                        @if ($refusal !== null)
+                            <div data-testid="courseRefused"><x-refusal :refusal="$refusal" /></div>
+                        @endif
+                        @if ($side === ShowCourse::ASK)
+                            <form method="post" action="{{ $action }}" data-testid="courseAskForm">
+                                @csrf
+                                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
+                                @include('portal.classes.times', ['form' => RequestCourseClass::FORM, 'prefix' => 'courseAsk'])
+                                <button type="submit" class="btn btn-primary w-100">Submit</button>
+                                <p class="text-secondary small mt-2 mb-0">You will be told first when it is scheduled.</p>
+                            </form>
+                        @elseif ($side === ShowCourse::ASKED && $asked !== null)
+                            <p class="fw-bold mb-1" data-testid="courseAsked">You asked</p>
+                            <p class="text-secondary" data-testid="courseAskedWhen">{{ $asked['when'] }}</p>
+                            <x-confirm-action id="withdrawCourseRequest" testid="withdrawClassRequest" label="Withdraw" title="Withdraw this request?" confirm="Withdraw" method="delete"
+                                              :action="$asked['withdraw']" small>
+                                <x-slot:fields>
+                                    <input type="hidden" name="{{ WithdrawClassRequest::FROM_COURSE }}" value="{{ $course->id }}">
+                                </x-slot:fields>
+                            </x-confirm-action>
+                        @elseif ($side === ShowCourse::SCHEDULED && $nextClass !== null)
+                            <p class="fw-bold mb-1" data-testid="courseScheduled">A class is scheduled</p>
+                            <p class="text-secondary">{{ $nextClass['day'] }}</p>
+                            <a class="btn btn-primary" href="{{ $nextClass['href'] }}" data-mh-modal data-testid="courseScheduledDetails">Details</a>
+                        @elseif ($missing !== null)
+                            <p class="mb-0" data-testid="courseMissing">{{ $missing }}</p>
+                        @endif
+                    </x-register.side>
+                </x-slot:member>
+            </x-register>
+        </x-slot:sides>
+    </x-event-panel>
+</x-layouts.portal>
