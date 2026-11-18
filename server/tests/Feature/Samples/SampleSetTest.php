@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Samples;
 
 use App\Contracts\ActorContext;
+use App\Contracts\EventGround\TimedClasses;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRecords;
@@ -330,6 +331,23 @@ final class SampleSetTest extends ApiTestCase
         $this->assertNotNull($whole[0][0]->attendance_submitted_at, 'It is the class whose attendance is submitted.');
         $this->assertCount(1, $open, 'The other never had End class pressed.');
         $this->assertSame([], array_filter($entries, static fn (object $row): bool => $row->started_at === null), 'Start class was pressed at each.');
+    }
+
+    public function test_every_course_pays_a_flat_fee_and_the_course_of_the_submitted_class_pays_by_the_hours_taught(): void
+    {
+        $submitted = DB::table('events')->whereNotNull('attendance_submitted_at')
+            ->whereIn('id', DB::table('event_instructors')->where('person_id', $this->person('Ada')->id)->select('event_id'))->sole(['course_id']);
+        $courses = array_map(static fn (array $words): string => $words[0], SampleSetWords::COURSES);
+        $rows = DB::table('course_pay_arrangements')->join('courses', 'courses.id', '=', 'course_pay_arrangements.course_id')->whereIn('courses.name', $courses)
+            ->get(['course_pay_arrangements.course_id', 'course_pay_arrangements.type', 'course_pay_arrangements.per', 'course_pay_arrangements.hours'])->all();
+
+        $this->assertCount(count(array_unique($courses)), $rows, 'Every sample course says how it pays.');
+        foreach ($rows as $row) {
+            $this->assertSame((int) $row->course_id === (int) $submitted->course_id ? ['hourly', null, 'taught'] : ['flat', 'class', null], [$row->type, $row->per, $row->hours]);
+        }
+        $key = (int) DB::table('events')->whereNotNull('attendance_submitted_at')->where('course_id', $submitted->course_id)->whereIn('id', DB::table('event_instructors')->where('person_id', $this->person('Ada')->id)->select('event_id'))->value('id');
+        $event = $this->app->make(EventBook::class)->byKeys([$key])[0];
+        $this->assertTrue($this->app->make(TimedClasses::class)->isTimed($event), 'The class whose attendance is submitted is timed.');
     }
 
     #[Group('slow')]

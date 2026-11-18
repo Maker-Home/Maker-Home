@@ -51,6 +51,7 @@ use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\EventGround\WaitlistModes;
+use App\Services\InstructorPay\PayArrangementReader;
 use App\Support\Api\Caller;
 use App\Support\EventGround\AreaFacts;
 use App\Support\EventGround\EventAccess;
@@ -95,6 +96,7 @@ final readonly class EventAnswers
      * @param  RosterCounts  $counts  How each roster stands, for a caller who may read it.
      * @param  EventChangeRequestReader  $changeRequests  The request each class has waiting, for a caller who may read it.
      * @param  ClassSignUps  $signUps  Which classes anybody is signed up for, for an instructor who may ask to move or cancel them.
+     * @param  PayArrangementReader  $pay  How each event's instructors are paid, for a caller who sees money.
      */
     public function __construct(
         private EventBook $book,
@@ -117,6 +119,7 @@ final readonly class EventAnswers
         private RosterCounts $counts,
         private EventChangeRequestReader $changeRequests,
         private ClassSignUps $signUps,
+        private PayArrangementReader $pay,
     ) {}
 
     /**
@@ -319,6 +322,8 @@ final readonly class EventAnswers
         }
         $stored = $this->book->accessOf($events);
         $access = $this->places->answers(array_map(static fn (Event $event): EventAccess => $stored[$event->id], $events));
+        // Read for every caller, in a few statements for the page: the answer writer gives it only to one who sees money.
+        $pay = $this->pay->ofEvents($events);
 
         return array_map(static fn (Event $event, CalendarEvent $answer, EventAccessAnswer $access): ManagedEvent => new ManagedEvent(
             $answer,
@@ -334,6 +339,7 @@ final readonly class EventAnswers
             $access,
             $event->waitlist_mode !== null,
             in_array($event->id, $readers, true) ? in_array($event->id, $takers, true) : null,
+            $pay[$event->id] ?? null,
         ), $events, $calendar, $access);
     }
 

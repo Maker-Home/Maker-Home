@@ -204,6 +204,8 @@ enum PermissionKey: string
     case EventsTimeEntryView = 'events.timeEntry.view';
     case MoneyTimeEntryCorrect = 'money.timeEntry.correct';
     case EventsWalkInCodeMake = 'events.walkInCode.make';
+    case MoneyPayArrangementSet = 'money.payArrangement.set';
+    case MoneyInstructorPayView = 'money.instructorPay.view';
     case SystemSearchOwn = 'system.search.own';
     case SystemSearchView = 'system.search.view';
     case SystemSearchManage = 'system.search.manage';

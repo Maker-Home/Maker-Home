@@ -27,6 +27,7 @@ final readonly class ManagedEvent
      * @param  EventAccess  $access  What its registrations let their holders into, as an admin set it.
      * @param  bool  $waitlistModeOwn  Whether it states how its waiting list works itself; false where it follows the organization's default.
      * @param  bool|null  $mayTakeAttendance  Whether the caller may take its attendance now, as the calendar answers it to a person: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's; false for a key. Left out for a caller who may not read its roster.
+     * @param  EventPayArrangement|null  $payArrangement  How its instructors are paid, as in force, with each one's share; given only to a caller who holds the permission to read the pay of instructors.
      */
     public function __construct(
         public CalendarEvent $event,
@@ -42,6 +43,7 @@ final readonly class ManagedEvent
         public EventAccess $access,
         public bool $waitlistModeOwn,
         public ?bool $mayTakeAttendance,
+        public ?EventPayArrangement $payArrangement,
     ) {}
 
     /**
@@ -67,6 +69,7 @@ final readonly class ManagedEvent
             access: EventAccess::fromArray(Decode::asObject(Decode::field($data, 'access'))),
             waitlistModeOwn: Decode::asBool(Decode::field($data, 'waitlistModeOwn')),
             mayTakeAttendance: ($data['mayTakeAttendance'] ?? null) === null ? null : Decode::asBool($data['mayTakeAttendance'] ?? null),
+            payArrangement: ($data['payArrangement'] ?? null) === null ? null : EventPayArrangement::fromArray(Decode::asObject($data['payArrangement'] ?? null)),
         );
     }
 
@@ -91,6 +94,7 @@ final readonly class ManagedEvent
         $fields['access'] = $this->access->toArray();
         $fields['waitlistModeOwn'] = $this->waitlistModeOwn;
         $fields['mayTakeAttendance'] = $this->mayTakeAttendance;
+        $fields['payArrangement'] = $this->payArrangement === null ? null : $this->payArrangement->toArray();
 
         return $fields;
     }

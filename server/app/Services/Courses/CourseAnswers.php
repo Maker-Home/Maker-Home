@@ -21,6 +21,7 @@ use App\Services\ClassRequests\CourseAsks;
 use App\Services\ClassRequests\NextClasses;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
+use App\Services\InstructorPay\PayArrangementReader;
 use App\Support\Api\Caller;
 use App\Support\EventGround\EventAccess;
 use App\Support\Memberships\Money as MoneyValue;
@@ -36,7 +37,8 @@ use App\Support\Memberships\Money as MoneyValue;
  * its certifications and two more for such a reader, two for its next classes and a few for the caller's
  * requests, however many courses it holds. The demand for each is worked out in one statement more, and
  * only for the courses the caller may be given it of: every one, to a caller who reads the demand for
- * every course, and those they teach to anyone else, which are read in one statement (EVT-20).
+ * every course, and those they teach to anyone else, which are read in one statement (EVT-20). How the
+ * instructors of each are paid is read in one statement more (INS-3).
  */
 final readonly class CourseAnswers
 {
@@ -52,6 +54,7 @@ final readonly class CourseAnswers
      * @param  ClassDemand  $demand  The demand for each.
      * @param  CourseInstructorList  $instructors  The courses the caller teaches.
      * @param  PersonRecords  $people  The caller's person.
+     * @param  PayArrangementReader  $pay  How the instructors of each are paid.
      */
     public function __construct(
         private Courses $courses,
@@ -65,6 +68,7 @@ final readonly class CourseAnswers
         private ClassDemand $demand,
         private CourseInstructorList $instructors,
         private PersonRecords $people,
+        private PayArrangementReader $pay,
     ) {}
 
     /**
@@ -90,6 +94,8 @@ final readonly class CourseAnswers
         $yours = $this->asks->of($courses, $caller, $next);
         $taught = $this->demandShownFor($caller);
         $demand = $this->demand->of($taught === null ? $courses : array_values(array_filter($courses, static fn (Course $course): bool => in_array($course->id, $taught, true))));
+        $paysShown = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInstructorPayView) === true;
+        $pay = $paysShown ? $this->pay->ofCourses($courses) : [];
         $answers = [];
         foreach ($courses as $index => $course) {
             $everyBand = [];
@@ -122,10 +128,11 @@ final readonly class CourseAnswers
                 $next[$course->id] ?? null,
                 $yours[$course->id] ?? null,
                 $demand[$course->id] ?? null,
+                $pay[$course->id] ?? null,
                 $course->retired_at,
                 $course->created_at,
                 $course->updated_at,
-                $everyCourse || $taught === null || in_array($course->id, $taught, true) ? $course : null,
+                $everyCourse || $taught === null || $paysShown || in_array($course->id, $taught, true) ? $course : null,
             );
         }
 

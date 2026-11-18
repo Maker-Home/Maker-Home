@@ -11773,6 +11773,65 @@ final readonly class ApiClient
     }
 
     /**
+     * Set how the instructors of every class of a course are paid.
+     *
+     * `PUT /api/v1/courses/{courseId}/payArrangement`, permission money.payArrangement.set.
+     *
+     * @param  string  $courseId  The course's id.
+     * @param  SetCoursePayArrangementRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setCoursePayArrangement(string $courseId, SetCoursePayArrangementRequest $body): PayArrangement|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/courses/{courseId}/payArrangement', ['{courseId}' => rawurlencode((string) $courseId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PayArrangement::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set how the instructors of one class are paid, in place of what its course says.
+     *
+     * `PUT /api/v1/events/{eventId}/payArrangement`, permission money.payArrangement.set.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  SetEventPayArrangementRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setEventPayArrangement(string $eventId, SetEventPayArrangementRequest $body): EventPayArrangement|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/payArrangement', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventPayArrangement::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Clear a class's own pay arrangement and its shares, so it follows its course's again with equal parts.
+     *
+     * `DELETE /api/v1/events/{eventId}/payArrangement`, permission money.payArrangement.set.
+     *
+     * @param  string  $eventId  The event's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function clearEventPayArrangement(string $eventId): EventPayArrangement|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/events/{eventId}/payArrangement', ['{eventId}' => rawurlencode((string) $eventId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventPayArrangement::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Search every group at once.
      *
      * `GET /api/v1/searchGroups`, permission system.search.own.

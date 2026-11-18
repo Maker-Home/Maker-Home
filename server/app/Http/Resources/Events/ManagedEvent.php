@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Events;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventState;
 use App\Http\Resources\Calendar\CalendarEvent;
+use App\Http\Resources\InstructorPay\EventPayArrangement;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
@@ -14,7 +17,8 @@ use App\Support\PublicId;
  * the calendar answers for it, and where it stands, its online link, when it was made, the first event of
  * its run and the day that run ends, when a class recorded what it ran at, and what its registrations open. A private event and a draft are
  * read here alone. To a caller who may read its roster, its attendance is told as the calendar tells it,
- * and whether they may take it.
+ * and whether they may take it. To a caller who sees money, how its instructors are paid and each one's
+ * share (INS-3).
  */
 final readonly class ManagedEvent
 {
@@ -32,6 +36,7 @@ final readonly class ManagedEvent
      * @param  EventAccess  $access  What its registrations let their holders into, as an admin set it.
      * @param  bool  $waitlistModeOwn  Whether it states how its waiting list works itself; false where it follows the organization's default.
      * @param  ?bool  $mayTakeAttendance  Whether the caller may take its attendance now, as the calendar answers it to a person: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's; false for a key. Left out for a caller who may not read its roster.
+     * @param  ?EventPayArrangement  $payArrangement  How its instructors are paid, as in force, with each one's share; given only to a caller who holds the permission to read the pay of instructors.
      */
     public function __construct(
         public CalendarEvent $event,
@@ -47,5 +52,6 @@ final readonly class ManagedEvent
         public EventAccess $access,
         public bool $waitlistModeOwn,
         #[MayBeLeftOut] public ?bool $mayTakeAttendance = null,
+        #[ShownWith(Permission::MoneyInstructorPayView)] public ?EventPayArrangement $payArrangement = null,
     ) {}
 }

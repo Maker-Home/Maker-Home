@@ -1457,6 +1457,25 @@ enum Permission: string
      */
     case EventsWalkInCodeMake = 'events.walkInCode.make';
 
+    // The instructor pay part.
+
+    /**
+     * Set or clear how the instructors of a course's classes, or of one class, are paid, and each
+     * instructor's share of a class: apart from the levels, which the events role and the treasurer start
+     * with, and for a person only.
+     *
+     * @see docs/design.md INS-3, PRM-2
+     */
+    case MoneyPayArrangementSet = 'money.payArrangement.set';
+
+    /**
+     * Read how the instructors of a course's classes, or of one class, are paid, with each instructor's
+     * share of a class: a role that sees money.
+     *
+     * @see docs/design.md INS-3
+     */
+    case MoneyInstructorPayView = 'money.instructorPay.view';
+
     // The search part.
 
     /**
@@ -1796,6 +1815,9 @@ enum Permission: string
             self::MoneyTimeEntryCorrect => Area::Money,
             // The event walk-ins part.
             self::EventsWalkInCodeMake => Area::Events,
+            // The instructor pay part.
+            self::MoneyPayArrangementSet,
+            self::MoneyInstructorPayView => Area::Money,
             // The search part.
             self::SystemSearchOwn,
             self::SystemSearchView,
@@ -2060,6 +2082,10 @@ enum Permission: string
             self::MoneyTimeEntryCorrect => Level::Manage,
             // The event walk-ins part: an instructor makes a code through the relationship alone.
             self::EventsWalkInCodeMake => Level::None,
+            // The instructor pay part: setting stands apart, given to the events role and the treasurer; a
+            // role that sees money reads it.
+            self::MoneyPayArrangementSet => null,
+            self::MoneyInstructorPayView => Level::View,
             // The search part.
             self::SystemSearchOwn => Level::None,
             self::SystemSearchView => Level::View,
@@ -2210,6 +2236,9 @@ enum Permission: string
             self::MoneyTimeEntryCorrect => [],
             // The event walk-ins part: an instructor lets a person into an event they teach.
             self::EventsWalkInCodeMake => [Relationship::Instructor],
+            // The instructor pay part: no relationship gives it yet; an instructor's own page is later.
+            self::MoneyPayArrangementSet,
+            self::MoneyInstructorPayView => [],
 
             // The certifications part: a person sees their own holdings, and an adult of a household those
             // of its people (D142). A definition is the organization's, and nobody's own.
@@ -2335,6 +2364,9 @@ enum Permission: string
             self::MoneyTimeEntryCorrect => false,
             // The event walk-ins part: a code names nobody.
             self::EventsWalkInCodeMake => false,
+            // The instructor pay part: the shares name each instructor and what part of the pay is theirs.
+            self::MoneyInstructorPayView => true,
+            self::MoneyPayArrangementSet => false,
 
             // The certifications part: a holding names its person; a definition names nobody.
             self::CertificationsHoldingView => true,
@@ -2682,6 +2714,10 @@ enum Permission: string
             self::EventsTimeEntryView => false,
             // The event walk-ins part: letting a person in is the instructor's own call, so no key makes a code.
             self::EventsWalkInCodeMake => true,
+            // The instructor pay part: setting decides what a person is paid, which a key alone never does;
+            // a key may read it.
+            self::MoneyPayArrangementSet => true,
+            self::MoneyInstructorPayView => false,
             // The search part: a search is one person's own, so no key searches; a key may read and order the copy.
             self::SystemSearchOwn => true,
             self::SystemSearchView,
