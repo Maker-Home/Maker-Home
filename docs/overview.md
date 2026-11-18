@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 147 of 312. Partly built: 92. Not started: 73.
+In the whole section, built: 148 of 312. Partly built: 92. Not started: 72.
 
 ### Members and plans
 Built: 15 of 29.
@@ -144,7 +144,7 @@ Built: 8 of 12.
 | A second payment method tried when the first fails | Next | Useful | PAY-20 | |
 
 ### Certifications
-Built: 4 of 14.
+Built: 5 of 14.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -158,7 +158,7 @@ Built: 4 of 14.
 | Warning before expiry, feeding class demand | Launch | Asked | CERT-8 | Part: a holder is told when renewal opens, 14 days before the end and once expired, with the refresher course and its next class; expiring holders are not yet counted as class requests |
 | Revocation | Launch | Useful | CERT-9 | ✓ |
 | "What can I use, and what would it take" for each member, in the portal | Launch | Useful | CERT-10, POR-7 | |
-| Who may teach a course | Launch | Hand | CERT-11 | |
+| Who may teach a course | Launch | Hand | CERT-11 | ✓ |
 | Existing sign-offs brought in, from the member groups that record them in Wild Apricot today | Launch | Hand | CERT-12, MIG-21 | Part: the import brings the member groups and grants the certifications a map says each stands for; the grant to members in good standing at the move is not built |
 | Granted from an online course and quiz | Next | Hand | CERT-14 | |
 | Regular use counts as a refresher | Later | Useful | question 24 | |
