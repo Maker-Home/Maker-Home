@@ -386,3 +386,10 @@
     <p class="mh-kit-part__line">A certification's card in each state a person can stand in with one, drawn on a page of its own in the member's layout.</p>
     <a class="btn btn-outline-primary" href="{{ route('kit.certifications') }}">Certification parts</a>
 </section>
+
+<section class="mh-kit-part" aria-labelledby="tourLinkTitle" data-testid="tourPartsLink">
+    <h2 class="mh-kit-part__title" id="tourLinkTitle">The guided tour</h2>
+    <p class="mh-kit-part__line">A sample tour over the sample form, drawn on a page of its own in the member's layout, and the notice that offers it here.</p>
+    <x-tour.offer :tour="\App\Http\Controllers\Kit\ShowTourParts::tour()" :href="route('kit.tour')">First time here? Take the tour of the sample form.</x-tour.offer>
+    <a class="btn btn-outline-primary" href="{{ route('kit.tour') }}">Tour parts</a>
+</section>

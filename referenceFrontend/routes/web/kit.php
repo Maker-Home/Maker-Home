@@ -6,9 +6,11 @@
  * page that it opens in the modal (/components/modal), and the approved sketches drawn whole from the
  * kit's parts (/components/sketches/visitorHome, visitorPanel, memberPanel, memberHome, badge), and the
  * roster's parts with the addresses their sample forms and their live scan panel send to (/components/roster), and a certification's
- * card in each state (/components/certifications), served in the local and testing environments only: in
+ * card in each state (/components/certifications), and a sample guided tour over the sample form
+ * (/components/tour), served in the local and testing environments only: in
  * production none of these routes exists (App\Http\Controllers\Kit\ShowComponents, ShowComponentShell,
- * ShowSampleForm, SaveSampleForm, ShowSketch, ShowRosterParts, SendRosterSample, SendScanSample, ShowCertificationParts).
+ * ShowSampleForm, SaveSampleForm, ShowSketch, ShowRosterParts, SendRosterSample, SendScanSample, ShowCertificationParts,
+ * ShowTourParts).
  */
 
 declare(strict_types=1);
@@ -25,6 +27,7 @@ use App\Http\Controllers\Kit\ShowComponentShell;
 use App\Http\Controllers\Kit\ShowRosterParts;
 use App\Http\Controllers\Kit\ShowSampleForm;
 use App\Http\Controllers\Kit\ShowSketch;
+use App\Http\Controllers\Kit\ShowTourParts;
 use Illuminate\Support\Facades\Route;
 
 $environment = config('app.env');
@@ -41,5 +44,6 @@ if (EnvironmentName::fromVariable(is_string($environment) ? $environment : null)
     Route::match(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], '/components/roster/sample', SendRosterSample::class)->name('kit.roster.send');
     Route::post('/components/roster/scan', SendScanSample::class)->name('kit.roster.scan');
     Route::get('/components/certifications', ShowCertificationParts::class)->name('kit.certifications');
+    Route::get('/components/tour', ShowTourParts::class)->name('kit.tour');
     Route::get('/components/{face?}', ShowComponents::class)->whereIn('face', ShowComponents::FACES)->name('kit.components');
 }
