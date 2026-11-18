@@ -31,16 +31,23 @@ final class RolesOperationsTest extends PermissionsTestCase
     {
         $as = $this->signedIn($this->admin());
 
-        $response = $this->callOperation('GET', '/api/v1/permissions?limit=200', headers: $as);
+        // The catalogue is longer than the longest page, so it is read as a client reads it: page after page.
+        $items = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/permissions?limit=200'.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
+            $items = [...$items, ...(array) $page->json('items')];
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor) && count($items) <= count(Permission::cases()));
 
-        $response->assertStatus(200)->assertJsonPath('nextCursor', null);
-        $this->assertSame(array_map(static fn (Permission $permission): string => $permission->value, Permission::cases()), $response->json('items.*.key'));
+        $this->assertNull($cursor, 'The last page names no next.');
+        $this->assertSame(array_map(static fn (Permission $permission): string => $permission->value, Permission::cases()), array_column($items, 'key'));
         $this->assertSame(['key' => 'system.globalAdmin', 'area' => 'system', 'level' => 'apart', 'relationships' => [], 'relationshipsUnder18' => [], 'personOnly' => true, 'readsPersonalData' => false],
-            array_diff_key((array) $response->json('items.'.array_search(Permission::SystemGlobalAdmin, Permission::cases(), true)), ['meaning' => true]));
+            array_diff_key((array) $items[array_search(Permission::SystemGlobalAdmin, Permission::cases(), true)], ['meaning' => true]));
         $this->assertSame('The global admin permission. Give, change or end a person\'s role, and create, change or delete a role and what it may do.',
-            $response->json('items.'.array_search(Permission::SystemGlobalAdmin, Permission::cases(), true).'.meaning'), 'The meaning uses the word the button says.');
-        $this->assertSame(['own', 'payer', 'householdAdult', 'guardian'], $response->json('items.1.relationships'));
-        $this->assertSame(['guardian'], $response->json('items.1.relationshipsUnder18'), 'The catalogue says which relationships hold only under 18.');
+            $items[array_search(Permission::SystemGlobalAdmin, Permission::cases(), true)]['meaning'], 'The meaning uses the word the button says.');
+        $this->assertSame(['own', 'payer', 'householdAdult', 'guardian'], $items[1]['relationships']);
+        $this->assertSame(['guardian'], $items[1]['relationshipsUnder18'], 'The catalogue says which relationships hold only under 18.');
         $first = $this->callOperation('GET', '/api/v1/permissions?limit=20', headers: $as)->assertStatus(200);
         $this->assertCount(20, (array) $first->json('items'));
         $second = $this->callOperation('GET', '/api/v1/permissions?limit=20&cursor='.$first->json('nextCursor'), headers: $as)->assertStatus(200);
