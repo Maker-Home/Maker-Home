@@ -1289,7 +1289,7 @@ The treasurer pays instructors for some classes and not for others, depending on
   | None | Nothing is owed. The instructor teaches the class unpaid |
   | A set amount | For the class, or for each meeting of it |
   | By the hour | The hours scheduled, or the hours really taught (INS-2), as the class says |
-  | By the head | The number of people who showed up |
+  | By the head | The number of people who showed up, each counted once for the class: a person who was checked in at one meeting or more, with the guests who came with them |
   | A share of the fees | The class fees really collected, after refunds, with or without the materials fee |
 
   No-show fees are added to whichever applies (EVT-23). Where a class has several instructors, the class states a percent for each, equal to start with, and the percents divide what belongs to the class as a whole: a set amount, pay by the head, a share of the fees, and a no-show fee. Pay by the hour is not divided: each instructor is paid for their own hours.
