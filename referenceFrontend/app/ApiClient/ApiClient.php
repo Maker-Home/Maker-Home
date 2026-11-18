@@ -12081,16 +12081,14 @@ final readonly class ApiClient
      *
      * @param  string  $instructorEarningId  The instructor earning's id.
      * @param  CorrectInstructorEarningRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function correctInstructorEarning(string $instructorEarningId, CorrectInstructorEarningRequest $body, ?string $idempotencyKey = null): InstructorEarning|Refusal
+    public function correctInstructorEarning(string $instructorEarningId, CorrectInstructorEarningRequest $body, string $idempotencyKey): InstructorEarning|Refusal
     {
         $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
+        $headers['Idempotency-Key'] = $idempotencyKey;
         $response = $this->transport->send('POST', strtr('/api/v1/instructorEarnings/{instructorEarningId}/corrections', ['{instructorEarningId}' => rawurlencode((string) $instructorEarningId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);

@@ -181,7 +181,8 @@ final readonly class PayArrangements
      * @param  SubmittedPayArrangement  $kept  What it kept, none set.
      * @param  PayTerms  $terms  The arrangement.
      * @param  ?list<array{personId: string, percent: int}>  $shares  Each percent sent; null for those kept.
-     * @return true|Refusal A refusal: `malformed` naming `shares` where they do not name exactly the people kept.
+     * @return true|Refusal A refusal: `malformed` naming `shares` where they name a person not kept, or do
+     *                      not name each person kept once.
      */
     private function keepOnce(Event $event, SubmittedPayArrangement $kept, PayTerms $terms, ?array $shares): true|Refusal
     {
@@ -198,7 +199,10 @@ final readonly class PayArrangements
         $percents = [];
         foreach ($shares as $share) {
             $key = $people[$share['personId']] ?? null;
-            if ($key === null || isset($percents[$key])) {
+            if ($key === null) {
+                return StandardRefusals::malformed(['shares' => 'Shares can only name the instructors this class had when its attendance was submitted.']);
+            }
+            if (isset($percents[$key])) {
                 return self::notTheKept();
             }
             $percents[$key] = $share['percent'];

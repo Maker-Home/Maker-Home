@@ -240,6 +240,6 @@ final readonly class RequestChange
      */
     private static function malformed(array $faults): Refusal
     {
-        return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was sent is not right.', 'The frontend did not send the form: a field is empty or not a date or a time.', $faults, null, null, null, null, null, null, null, null, null));
+        return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was sent is not right.', 'The frontend did not send the form: a field is empty or not a date or a time.', $faults, null, null, null, null, null, null, null, null, null, null));
     }
 }

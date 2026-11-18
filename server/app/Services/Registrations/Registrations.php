@@ -36,6 +36,7 @@ use App\Services\Payments\Charger;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventGround\RegistrationTerms;
 use App\Support\Events\GuestRule;
+use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
 use App\Support\Ledger\PricedLine;
@@ -557,8 +558,8 @@ final readonly class Registrations
      * Hold a call with an event walk-in code to the amount its person was shown (EVT-40): a saved method is
      * charged only what a page showed. Where what the call would charge is not that amount to the minor
      * unit, or not in its currency, the call is refused, so nothing is written or charged and the code stays
-     * open. Nothing is asked of a call without a code. A seat that costs nothing is held to an amount of 0,
-     * in whatever currency it is sent.
+     * open, and the refusal says and carries what the call would charge. Nothing is asked of a call without a
+     * code. A seat that costs nothing is held to an amount of 0, in whatever currency it is sent.
      *
      * @param  RegistrationAsk  $ask  The call.
      * @param  int  $total  What the call would charge, tax included, in minor units.
@@ -575,7 +576,8 @@ final readonly class Registrations
         if ($shown->amount === $total && ($total === 0 || $shown->currency === $currency)) {
             return;
         }
-        throw new RegistrationRefused(new Refusal(RefusalCode::PriceChanged, 'The price has changed. Check the new amount and try again.', "What the call would charge, {$total} {$currency}, is not expectedTotal."));
+        $charged = new Money($total, $currency);
+        throw new RegistrationRefused(new Refusal(RefusalCode::PriceChanged, 'This costs '.LedgerAmounts::words($charged).'. Check the amount and try again.', "What the call would charge, {$total} {$currency}, is not expectedTotal.", total: $charged));
     }
 
     /**

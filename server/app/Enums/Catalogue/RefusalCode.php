@@ -631,8 +631,9 @@ enum RefusalCode: string
 
     /**
      * What registering with an event walk-in code would charge is not the amount the person was shown, as
-     * where the price changed after the code was read: nothing is charged, and the code stays open. Read the
-     * code again and show the new amount (EVT-40).
+     * where the price changed after the code was read, or a guardian registers a child whose price is not
+     * theirs: nothing is charged, and the code stays open. The refusal carries `total`, what the call would
+     * charge, so the new amount can be shown (EVT-40).
      */
     case PriceChanged = 'priceChanged';
 

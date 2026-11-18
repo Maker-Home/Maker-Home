@@ -31,6 +31,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
 
 Route::put('/courses/{courseId}/payArrangement', [SetCoursePayArrangement::class, '__invoke'])->middleware([
@@ -69,8 +70,9 @@ Route::get('/people/{personId}/instructorEarnings', [ListPersonInstructorEarning
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
-// Approving and changing an amount are of the weight of adjusting an invoice or settling by hand, which
-// ask a standing reauthentication (SEC-59). A repeat of an approval changes nothing.
+// Approving a line and stating the figure an instructor is to have for a class are of the weight of
+// adjusting an invoice or settling by hand, which ask a standing reauthentication (SEC-59). A repeat of an
+// approval changes nothing.
 Route::put('/instructorEarnings/{instructorEarningId}/approval', [ApproveInstructorEarning::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyInstructorPayManage),
     RateLimit::using(RateLimitClass::Admin),
@@ -82,7 +84,8 @@ Route::post('/instructorEarnings/{instructorEarningId}/corrections', [CorrectIns
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    // A repeat answers the correction the first call made, and makes no second one.
+    // A repeat answers the correction the first call made, and makes no second one (API-4).
     KeepIdempotency::class,
+    RequireIdempotencyKey::class,
     AnswerStatus::using(201),
 ]);

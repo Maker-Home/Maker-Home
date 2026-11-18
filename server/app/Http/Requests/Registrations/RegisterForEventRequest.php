@@ -40,7 +40,7 @@ final class RegisterForEventRequest extends ApiRequest
     public const string EXPECTED_TOTAL = 'expectedTotal';
 
     /** What the contract says of it. */
-    public const string EXPECTED_TOTAL_WORDS = 'The amount the person was shown for the seat, tax included, as the code\'s read gave it: sent with an event walk-in code, and only with one, or the call is refused with malformed. Where what this call would charge the person registered is not this amount to the minor unit, the call is refused with priceChanged, nothing is charged and the code stays open. A seat that costs nothing is sent as an amount of 0.';
+    public const string EXPECTED_TOTAL_WORDS = 'The amount the person was shown for the seat, tax included, as the code\'s read gave it: sent with an event walk-in code, and only with one, or the call is refused with malformed. Where what this call would charge the person registered is not this amount to the minor unit, the call is refused with priceChanged, which carries total, what the call would charge; nothing is charged and the code stays open. A seat that costs nothing is sent as an amount of 0.';
 
     /**
      * The fields.

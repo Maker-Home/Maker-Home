@@ -24,6 +24,7 @@ final readonly class RefusalError
      * @param  RefusalErrorChangeRequest|null  $changeRequest  For the code changeRequestPending alone: the request to move or cancel the class that is waiting already (EVT-11), so a screen can open it.
      * @param  bool|null  $seatFree  For the code notRegistered alone: whether a seat of the class is free for the person scanned to register themselves (POR-12). It names nobody.
      * @param  RefusalErrorReason|string|null  $reason  For the code credentialNotAccepted alone: why the scanned code is not taken (POR-12). credentialUnknown: no code was found in what was scanned, or the code belongs to nobody. badgeExpired: the badge's code was made too long before the scan. badgeReplayed: the badge's code was taken already. enrollmentRevoked: the badge is from a phone no longer enrolled. It never says whose the code is.
+     * @param  RefusalErrorTotal|null  $total  For the code priceChanged alone: what the call would charge, tax included (EVT-40), so a screen can show the amount and the person can register with it.
      * @param  list<RefusalErrorRegistrations>|null  $registrations  For the code identityCheckNeeded, where a class's attendance is not submitted: the registrations marked completed in a class whose course grants a certification that requires an ID check, whose person's ID check is not on record (CERT-15), each with its person as the roster names them to the caller, so a screen can say whose check to record. Given for no other code.
      */
     public function __construct(
@@ -39,6 +40,7 @@ final readonly class RefusalError
         public ?RefusalErrorChangeRequest $changeRequest,
         public ?bool $seatFree,
         public RefusalErrorReason|string|null $reason,
+        public ?RefusalErrorTotal $total,
         public ?array $registrations,
     ) {}
 
@@ -64,6 +66,7 @@ final readonly class RefusalError
             changeRequest: ($data['changeRequest'] ?? null) === null ? null : RefusalErrorChangeRequest::fromArray(Decode::asObject($data['changeRequest'] ?? null)),
             seatFree: ($data['seatFree'] ?? null) === null ? null : Decode::asBool($data['seatFree'] ?? null),
             reason: ($data['reason'] ?? null) === null ? null : Decode::caseOrValue(RefusalErrorReason::class, Decode::asString($data['reason'] ?? null)),
+            total: ($data['total'] ?? null) === null ? null : RefusalErrorTotal::fromArray(Decode::asObject($data['total'] ?? null)),
             registrations: ($data['registrations'] ?? null) === null ? null : array_map(static fn (mixed $item): RefusalErrorRegistrations => RefusalErrorRegistrations::fromArray(Decode::asObject($item)), Decode::asList($data['registrations'] ?? null)),
         );
     }
@@ -88,6 +91,7 @@ final readonly class RefusalError
         $fields['changeRequest'] = $this->changeRequest === null ? null : $this->changeRequest->toArray();
         $fields['seatFree'] = $this->seatFree;
         $fields['reason'] = $this->reason === null ? null : ($this->reason instanceof RefusalErrorReason ? $this->reason->value : $this->reason);
+        $fields['total'] = $this->total === null ? null : $this->total->toArray();
         $fields['registrations'] = $this->registrations === null ? null : array_map(static fn (RefusalErrorRegistrations $item): array => $item->toArray(), $this->registrations);
 
         return $fields;

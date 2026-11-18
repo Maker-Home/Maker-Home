@@ -107,6 +107,7 @@ final readonly class SignJoiningAgreement
                 null,
                 null,
                 null,
+                null,
             ));
         }
         if (! $token instanceof CurrentToken) {

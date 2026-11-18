@@ -134,6 +134,11 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
 
         $this->assertSame($made->json('id'), $again->json('id'));
         $this->assertSame(2, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count(), 'Made once.');
+        $this->freshKeyForEachWrite = false;
+        $this->callOperation('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/corrections', ['amount' => $this->amount(3500), 'reason' => 'The second hour was cut short.'], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $this->freshKeyForEachWrite = true;
+        $this->assertSame(2, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count(), 'Without a key, nothing is written.');
         $correction = $this->stored(InstructorEarning::class)->where('public_id', $made->json('id'))->sole();
         $this->assertSame($treasurer->id, $correction->made_by_person_id);
         $this->assertSame([$first->id => 3500], $this->totalsOf($event));

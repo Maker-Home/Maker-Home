@@ -14,8 +14,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A figure the treasurer sets for an instructor and a class, and how it stands (docs/design.md INS-5): a
- * figure equal to the total still kept as set, as an approved line of nothing; a set approving the
- * instructor's lines of nothing that wait; a line of nothing only for a fact that moves the figure the
+ * figure equal to the total still kept as set, as an approved line of nothing; a set approving every line
+ * of the instructor's for the class that waits, so the approved lines total the figure; a line of nothing only for a fact that moves the figure the
  * system works out, under each type of arrangement, and none for one that does not; a fact that came
  * before the set taken into the figure the difference is taken from, so no line says it came after; and
  * a class set to none, which has no line to set a figure on.
@@ -35,6 +35,19 @@ final class EarningsSetFigureTest extends EarningsTestCase
         $this->assertSame([$teacher->id => 2500], $this->totalsOf($event), 'The figure set stands.');
         $last = $this->earningsOf($event)[$teacher->id][2];
         $this->assertSame([0, 'waiting', 'A refund of $10.00 came after this was set.'], [$last->amount, $this->listedLine($event, $last)['status'], $last->reason]);
+    }
+
+    public function test_a_figure_set_equal_to_what_waits_approves_it_with_the_line_of_nothing_that_says_who_set_it(): void
+    {
+        [$event, $teacher] = $this->feeClass();
+        [$treasurer, $as] = $this->treasurer();
+        $this->assertSame([[$this->earningsOf($event)[$teacher->id][0]->public_id], 0], $this->waitingAndApproved($event), 'The pay line of 2500 waits.');
+
+        $this->setTo($this->earningsOf($event)[$teacher->id][0], 2500, $as)->assertStatus(201)->assertJsonPath('amount.amount', 0);
+
+        $lines = $this->earningsOf($event)[$teacher->id];
+        $this->assertSame([[2500, null], [0, $treasurer->id]], array_map(static fn (InstructorEarning $line): array => [$line->amount, $line->made_by_person_id], $lines), 'One line of nothing, which names who set the figure.');
+        $this->assertSame([[], 2500], $this->waitingAndApproved($event));
     }
 
     public function test_a_figure_set_approves_the_lines_of_nothing_that_wait(): void
@@ -143,6 +156,7 @@ final class EarningsSetFigureTest extends EarningsTestCase
         $this->workEarnings();
 
         $this->assertSame([$teacher->id => 1500], $this->totalsOf($event));
+        $this->assertSame([[], 1500], $this->waitingAndApproved($event), 'Nothing waits, and what is approved is the figure set.');
         $this->assertSame(-1000, $this->earningsOf($event)[$teacher->id][1]->amount, 'The refund was worked out before the set.');
         $nothing = array_values(array_filter($this->earningsOf($event)[$teacher->id], static fn (InstructorEarning $line): bool => $line->amount === 0 && $line->made_by_person_id === null));
         $this->assertSame([], array_values(array_filter($nothing, fn (InstructorEarning $line): bool => $this->listedLine($event, $line)['status'] === 'waiting')), 'No line of nothing waits: the refund came before.');
@@ -156,6 +170,27 @@ final class EarningsSetFigureTest extends EarningsTestCase
         $this->submitLast($event, $teacher);
 
         $this->assertSame([], $this->listed($event), 'Its instructors teach unpaid: no line and no figure.');
+    }
+
+    /**
+     * The lines of a class that wait, by id, and what its approved lines total, as the treasurer lists them.
+     *
+     * @param  Event  $event  The class.
+     * @return array{0: list<string>, 1: int}
+     */
+    private function waitingAndApproved(Event $event): array
+    {
+        $waiting = [];
+        $approved = 0;
+        foreach ($this->listed($event) as $line) {
+            if ($line['status'] === 'waiting') {
+                $waiting[] = (string) $line['id'];
+            } else {
+                $approved += (int) $line['amount']['amount'];
+            }
+        }
+
+        return [$waiting, $approved];
     }
 
     /**

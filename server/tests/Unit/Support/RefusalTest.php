@@ -7,6 +7,7 @@ namespace Tests\Unit\Support;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\RefusalType;
 use App\Enums\Registrations\CredentialNotAcceptedReason;
+use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
@@ -42,6 +43,13 @@ final class RefusalTest extends TestCase
         $this->assertSame(CredentialNotAcceptedReason::BadgeExpired, (new Refusal(RefusalCode::CredentialNotAccepted, 'm', 'd', reason: CredentialNotAcceptedReason::BadgeExpired))->reason);
         $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::CredentialNotAccepted, 'm', 'd'), \InvalidArgumentException::class);
         $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::NotRegistered, 'm', 'd', seatFree: true, reason: CredentialNotAcceptedReason::CredentialUnknown), \InvalidArgumentException::class);
+    }
+
+    public function test_a_refusal_that_the_price_is_not_the_one_shown_and_no_other_carries_the_total(): void
+    {
+        $this->assertSame(4000, (new Refusal(RefusalCode::PriceChanged, 'm', 'd', total: new Money(4000, 'USD')))->total?->amount);
+        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::PriceChanged, 'm', 'd'), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::Malformed, 'm', 'd', total: new Money(0, 'USD')), \InvalidArgumentException::class);
     }
 
     public function test_every_core_code_is_lower_camel_case(): void

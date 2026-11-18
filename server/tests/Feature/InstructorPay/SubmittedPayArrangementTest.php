@@ -35,7 +35,7 @@ use Tests\Support\InstructorPay\FailingClassEnding;
  * INS-3, INS-4, P7): the terms and the shares in force at that moment, answered from then on whatever its
  * course's arrangement or its instructors later say, and by whether it is timed too; none set kept as none
  * set with the equal parts of who taught it, until the one set such a class is given, which may state their
- * percents and is then kept; nothing kept by a submission that is
+ * percents and is then kept, each kept share's change audited with who made it; nothing kept by a submission that is
  * refused; what is kept never changed, and moved by a merge; a
  * class submitted before anything was kept answered as before; and nothing kept while the migration is
  * pending. The points left over of equal parts follow the people's row keys, whatever their names.
@@ -118,6 +118,8 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         foreach ([[$share($first, 50), $share($second, 30), $share($third, 20)], [$share($first, 100)], [$share($first, 50), $share($first, 50)]] as $refused) {
             $this->setEvent($event, [...$hourly, 'shares' => $refused], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['shares']]]);
         }
+        $this->setEvent($event, [...$hourly, 'shares' => [$share($first, 50), $share($third, 50)]], $as)->assertStatus(400)
+            ->assertJsonPath('error.fields.shares', 'Shares can only name the instructors this class had when its attendance was submitted.');
         $this->managed($event, $as)->assertJsonPath('payArrangement.type', null);
         $this->setEvent($event, [...$hourly, 'shares' => [$share($second, 40), $share($first, 60)]], $as)->assertStatus(200)
             ->assertJsonPath('type', 'hourly')->assertJsonPath('amount.amount', 3000)->assertJsonPath('fromCourse', false)->assertJsonPath('sharesEqual', false);
@@ -159,6 +161,26 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         $this->setEvent($event, ['type' => 'perAttendee', 'amount' => $this->amount(800)], $as)->assertStatus(200)->assertJsonPath('sharesEqual', true)
             ->assertJsonPath('shares', [['personId' => $first->public_id, 'name' => $first->name, 'percent' => 50], ['personId' => $second->public_id, 'name' => $second->name, 'percent' => 50]]);
         $this->assertSame([50, 50], array_map(intval(...), $this->stored(SubmittedPayShare::class)->where('event_id', $event->id)->orderBy('id')->pluck('percent')->all()));
+    }
+
+    public function test_the_one_set_of_a_submitted_class_audits_each_kept_share_with_who_set_it_and_the_percent_before_and_after(): void
+    {
+        [$event, [$first, $second]] = $this->taughtClass(2);
+        [$admin, $as] = $this->payAdmin();
+        $this->submitAttendance($event, $first);
+        $rows = [];
+        foreach ($this->stored(SubmittedPayShare::class)->where('event_id', $event->id)->get()->all() as $row) {
+            $rows[$row->person_id] = $row->public_id;
+        }
+
+        $this->setEvent($event, ['type' => 'flat', 'amount' => $this->amount(20000), 'per' => 'class', 'shares' => [['personId' => $first->public_id, 'percent' => 60], ['personId' => $second->public_id, 'percent' => 40]]], $as)->assertStatus(200);
+
+        foreach ([[$first, 60], [$second, 40]] as [$person, $percent]) {
+            $audit = DB::table('audit_entries')->where('record_public_id', $rows[$person->id])->where('action', 'updated')->sole();
+            $this->assertSame($admin->public_id, $audit->actor_person_id, 'The entry names who made the set.');
+            $changes = array_column(json_decode((string) $audit->changes, true, 8, JSON_THROW_ON_ERROR), null, 'field');
+            $this->assertSame([50, $percent], [$changes['percent']['before'], $changes['percent']['after']], 'The entry says the percent before and after.');
+        }
     }
 
     public function test_two_kept_instructors_of_a_class_submitted_with_nothing_set_merged_hold_100_and_the_one_set_gives_it_once(): void

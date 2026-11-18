@@ -51,7 +51,8 @@ use App\Support\Registrations\RegistrationAsk;
  * caller's address as a refused credential. The registration is confirmed as any is, once paid. A call
  * with a code carries the amount the person was shown, `expectedTotal`, and a saved method is charged
  * only that: where what the call would charge the person registered, the caller or a child, is not that
- * amount to the minor unit, it is refused `priceChanged`, nothing is charged and the code stays open.
+ * amount to the minor unit, it is refused `priceChanged` with that total, nothing is charged and the code
+ * stays open.
  * Without a code the amount is not sent.
  */
 final readonly class RegisterForEvent

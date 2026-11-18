@@ -18,7 +18,8 @@ use Tests\Support\Seams\FakePriceQuotes;
  * A saved method is charged only what the person was shown (docs/design.md EVT-40): a registration with an
  * event walk-in code carries the amount the code's read gave, and where what the call would charge the
  * person registered is not that amount to the minor unit, it is refused `priceChanged`, nothing is charged
- * and the code stays open. A guardian registering a child is held to the child's price, and a price
+ * and the code stays open, the refusal saying and carrying what the call would charge. A guardian
+ * registering a child is held to the child's price, and a price
  * changed between the read and the press is caught. The amount equal, and 0 for a free seat, register. The
  * amount is needed with a code and refused without one. Where the price quote is refused, the read gives
  * no price, which is apart from a seat that costs nothing.
@@ -37,7 +38,7 @@ final class EventWalkInPriceShownTest extends EventWalkInsTestCase
         $shown = $this->priceRead($code, $guardian);
         $this->assertSame(['amount' => 2500, 'currency' => self::CURRENCY], $shown, 'The read prices the guardian, a member.');
 
-        $this->assertPriceChanged(fn (): TestResponse => $this->registerFor($child, $guardian, $event, $code, $shown), $event, $code);
+        $this->assertPriceChanged(fn (): TestResponse => $this->registerFor($child, $guardian, $event, $code, $shown), $event, $code, 4000);
 
         $this->answered($this->registerFor($child, $guardian, $event, $code, ['amount' => 4000, 'currency' => self::CURRENCY]), 201, 'the child\'s price')->assertJsonPath('charge.amount.amount', 4000);
     }
@@ -50,7 +51,7 @@ final class EventWalkInPriceShownTest extends EventWalkInsTestCase
         $shown = $this->priceRead($code, $member);
         $this->byHand($event, ['member_price_amount' => 3100]);
 
-        $this->assertPriceChanged(fn (): TestResponse => $this->registerWith($member, $event, $code, ['expectedTotal' => $shown]), $event, $code);
+        $this->assertPriceChanged(fn (): TestResponse => $this->registerWith($member, $event, $code, ['expectedTotal' => $shown]), $event, $code, 3100);
 
         $this->assertSame(['amount' => 3100, 'currency' => self::CURRENCY], $this->priceRead($code, $member), 'Read again, the new amount.');
         $this->answered($this->registerWith($member, $event, $code, ['expectedTotal' => ['amount' => 3100, 'currency' => self::CURRENCY]]), 201, 'the amount equal')->assertJsonPath('charge.amount.amount', 3100);
@@ -61,7 +62,7 @@ final class EventWalkInPriceShownTest extends EventWalkInsTestCase
         $event = $this->openClass(seats: 5, nonmember: 0, member: 0);
         $code = $this->code($event);
         $member = $this->member();
-        $this->assertPriceChanged(fn (): TestResponse => $this->registerWith($member, $event, $code, ['expectedTotal' => ['amount' => 100, 'currency' => self::CURRENCY]]), $event, $code);
+        $this->assertPriceChanged(fn (): TestResponse => $this->registerWith($member, $event, $code, ['expectedTotal' => ['amount' => 100, 'currency' => self::CURRENCY]]), $event, $code, 0);
 
         $this->answered($this->registerWith($member, $event, $code, ['expectedTotal' => ['amount' => 0, 'currency' => self::CURRENCY]]), 201, 'a free seat sent as 0')->assertJsonPath('registrations.0.state', 'confirmed');
     }
@@ -135,20 +136,22 @@ final class EventWalkInPriceShownTest extends EventWalkInsTestCase
     }
 
     /**
-     * Make a press and hold its answer to the refusal of a price changed: its words, nothing registered or charged, the
-     * code still open.
+     * Make a press and hold its answer to the refusal of a price changed: its words and its total, what the
+     * call would charge, nothing registered or charged, the code still open.
      *
      * @param  \Closure(): TestResponse<Response>  $press  The press, made once the charges are counted.
      * @param  Event  $event  The event.
      * @param  array{id: string, secret: string}  $code  The code.
+     * @param  int  $total  What the call would charge, in minor units.
      */
-    private function assertPriceChanged(\Closure $press, Event $event, array $code): void
+    private function assertPriceChanged(\Closure $press, Event $event, array $code, int $total): void
     {
         $charges = $this->stored(Charge::class)->count();
         $response = $press();
         $this->answered($response, 409, 'the amount shown is not what would be charged');
         $this->assertSame('priceChanged', $response->json('error.code'));
-        $this->assertSame('The price has changed. Check the new amount and try again.', $response->json('error.message'));
+        $this->assertSame('This costs $'.number_format($total / 100, 2).'. Check the amount and try again.', $response->json('error.message'));
+        $this->assertSame(['amount' => $total, 'currency' => self::CURRENCY], $response->json('error.total'));
         $this->work();
         $this->assertSame($charges, $this->stored(Charge::class)->count(), 'Nothing is charged.');
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'Nobody is registered.');

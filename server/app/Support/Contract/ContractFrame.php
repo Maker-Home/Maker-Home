@@ -626,6 +626,16 @@ TEXT;
                             'enum' => ['credentialUnknown', 'badgeExpired', 'badgeReplayed', 'enrollmentRevoked'],
                             'description' => 'For the code credentialNotAccepted alone: why the scanned code is not taken (POR-12). credentialUnknown: no code was found in what was scanned, or the code belongs to nobody. badgeExpired: the badge\'s code was made too long before the scan. badgeReplayed: the badge\'s code was taken already. enrollmentRevoked: the badge is from a phone no longer enrolled. It never says whose the code is.',
                         ],
+                        'total' => [
+                            'type' => 'object',
+                            'additionalProperties' => false,
+                            'required' => ['amount', 'currency'],
+                            'description' => 'For the code priceChanged alone: what the call would charge, tax included (EVT-40), so a screen can show the amount and the person can register with it.',
+                            'properties' => [
+                                'amount' => ['type' => 'integer', 'description' => 'A count of minor units.'],
+                                'currency' => ['type' => 'string', 'description' => 'An ISO 4217 currency code.'],
+                            ],
+                        ],
                         'registrations' => [
                             'type' => 'array',
                             'description' => 'For the code identityCheckNeeded, where a class\'s attendance is not submitted: the registrations marked completed in a class whose course grants a certification that requires an ID check, whose person\'s ID check is not on record (CERT-15), each with its person as the roster names them to the caller, so a screen can say whose check to record. Given for no other code.',

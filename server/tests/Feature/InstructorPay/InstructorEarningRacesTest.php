@@ -17,13 +17,17 @@ use Tests\Support\InstructorPay\ConcurrentEarningChange;
  * write the approval and the other find it there, so it is approved once. Of two figures set at once, and
  * of two jobs at once after a refund, the class's lock lets one write its line and the other find the
  * total already right. Of a figure set and a job at once after a refund, the refund is in the figure
- * whichever runs first, and no line of nothing waits.
+ * whichever runs first, and no line of nothing waits. Of an approval of a waiting line of nothing and a
+ * figure set at once, both take the class's lock first, so neither fails and the line is approved once.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
 final class InstructorEarningRacesTest extends EarningsTestCase
 {
+    /** How many times an approval and a set are run together. */
+    private const int ROUNDS = 8;
+
     public function test_two_approvals_at_once_approve_a_line_once(): void
     {
         [$event, [$teacher]] = $this->taughtClass();
@@ -89,6 +93,31 @@ final class InstructorEarningRacesTest extends EarningsTestCase
         $this->assertSame([$teacher->id => 1500], $this->totalsOf($event));
         $nothing = array_values(array_map(static fn (InstructorEarning $line): int => $line->id, array_filter($this->earningsOf($event)[$teacher->id], static fn (InstructorEarning $line): bool => $line->amount === 0 && $line->made_by_person_id === null)));
         $this->assertSame(count($nothing), $this->stored(InstructorEarningApproval::class)->whereIn('instructor_earning_id', $nothing)->count(), 'No line of nothing waits to say the refund came after.');
+    }
+
+    public function test_an_approval_and_a_set_at_once_never_answer_a_failure_and_approve_nothing_twice(): void
+    {
+        [$event, $teacher, $seat] = $this->feeClass();
+        $this->workEarnings();
+        [$treasurer, $as] = $this->treasurer();
+        $this->setTo($this->earningsOf($event)[$teacher->id][0], 0, $as)->assertStatus(201);
+
+        foreach (range(1, self::ROUNDS) as $round) {
+            $this->refund($this->paymentOf($seat), 100);
+            $this->workEarnings();
+            $lines = $this->earningsOf($event)[$teacher->id];
+            $waiting = $lines[count($lines) - 1];
+            $this->assertSame([0, null], [$waiting->amount, $waiting->made_by_person_id], 'A line of nothing waits.');
+            $gate = 'test.gate:approve-and-set-'.bin2hex(random_bytes(4));
+
+            $answers = $this->runTogether($gate, [ConcurrentApproval::command($waiting->public_id, $treasurer->public_id, $gate), ConcurrentEarningChange::setting($waiting->public_id, $treasurer->public_id, $round * 10, $gate)]);
+
+            $this->assertSame(['approved', 'done'], $answers, "Neither fails, round {$round}.");
+            $this->assertSame(1, $this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $waiting->id)->count(), "Approved once, round {$round}.");
+            $this->assertSame([$teacher->id => $round * 10], $this->totalsOf($event), "The figure set stands, round {$round}.");
+        }
+        $ids = array_map(static fn (InstructorEarning $line): int => $line->id, $this->earningsOf($event)[$teacher->id]);
+        $this->assertSame(count($ids), $this->stored(InstructorEarningApproval::class)->whereIn('instructor_earning_id', $ids)->count(), 'Every line approved, and each once.');
     }
 
     /**

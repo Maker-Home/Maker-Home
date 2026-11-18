@@ -34,8 +34,9 @@ use Illuminate\Database\ConnectionInterface;
  * - The treasurer approves a line, once: a second approval changes nothing. The treasurer sets the figure
  *   an instructor is to have for a class, with a reason: the class is worked out first, then one
  *   correction line for the difference from what their lines total, of nothing where it is the total,
- *   approved as it is made, with their lines of nothing that wait. The treasurer approves and sets their
- *   own lines as anyone's.
+ *   approved as it is made, with every line of theirs for the class that waits, so the lines approved
+ *   come to the figure. An approval and a set both take the class's lock first, so they never write the
+ *   same approval. The treasurer approves and sets their own lines as anyone's.
  *
  * Each act is audited as every record is. While the migration that adds the tables is pending, nothing is
  * worked out.
@@ -92,8 +93,9 @@ final readonly class InstructorEarnings
     }
 
     /**
-     * Approve a line, once: a line approved already is left as it is. The line's row is locked, so two
-     * approvals at once approve it once.
+     * Approve a line, once: a line approved already is left as it is. The class's row is locked first, as a
+     * set locks it, and then the line's, so two approvals at once, or an approval beside a set, approve it
+     * once.
      *
      * @param  InstructorEarning  $earning  The line.
      * @param  Person  $by  Who approves it.
@@ -102,6 +104,7 @@ final readonly class InstructorEarnings
     public function approve(InstructorEarning $earning, Person $by): InstructorEarning
     {
         return $this->database->transaction(static function () use ($earning, $by): InstructorEarning {
+            Event::query()->whereKey($earning->event_id)->lockForUpdate()->firstOrFail();
             $locked = InstructorEarning::query()->whereKey($earning->id)->lockForUpdate()->firstOrFail();
             if (! InstructorEarningApproval::query()->where('instructor_earning_id', $locked->id)->exists()) {
                 new InstructorEarningApproval(['instructor_earning_id' => $locked->id, 'approved_by_person_id' => $by->id])->save();
@@ -116,9 +119,11 @@ final readonly class InstructorEarnings
      * is worked out again first, so a fact that came before the set is in the total the difference is
      * taken from. Then one correction line is written for the difference between the figure and what all
      * their lines of the class total, of nothing where the figure is the total, naming the line given, made
-     * by the treasurer, and approved as it is made; and their lines
-     * of nothing that wait are approved with it, since the treasurer has decided. From then on the system
-     * adjusts that instructor's amount for the class no more.
+     * by the treasurer, and approved as it is made; and every line of theirs for the class that waits, of
+     * any type, is approved with it, since the treasurer has decided, so the lines approved total the
+     * figure. The line of nothing where the figure is the total is still written: it names who set the
+     * figure, which is what stops the system adjusting it. From then on the system adjusts that
+     * instructor's amount for the class no more.
      *
      * @param  InstructorEarning  $earning  A line of the instructor and the class.
      * @param  Money  $figure  What the instructor is to have for the class, at least nothing, in the line's currency.
@@ -135,8 +140,7 @@ final readonly class InstructorEarnings
             }
             $theirs = InstructorEarning::query()->where('event_id', $event->id)->where('person_id', $earning->person_id);
             $total = (int) (clone $theirs)->sum('amount');
-            $waiting = array_values(array_map(intval(...), (clone $theirs)->where('type', InstructorEarningType::Correction->value)->where('amount', 0)->whereNull('made_by_person_id')
-                ->whereNotIn('id', InstructorEarningApproval::query()->select('instructor_earning_id'))->orderBy('id')->pluck('id')->all()));
+            $waiting = array_values(array_map(intval(...), (clone $theirs)->whereNotIn('id', InstructorEarningApproval::query()->select('instructor_earning_id'))->orderBy('id')->pluck('id')->all()));
             $correction = InstructorEarning::line($earning->person_id, $event, InstructorEarningType::Correction, new Money($figure->amount - $total, $figure->currency), null, $earning, $reason, $by);
             $correction->save();
             foreach ([...$waiting, $correction->id] as $key) {

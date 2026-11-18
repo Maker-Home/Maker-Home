@@ -624,7 +624,7 @@ final readonly class EventInput
      */
     private static function malformed(array $faults): Refusal
     {
-        return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send a field: a choice, a number, an amount or a time it cannot read.', $faults, null, null, null, null, null, null, null, null, null));
+        return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send a field: a choice, a number, an amount or a time it cannot read.', $faults, null, null, null, null, null, null, null, null, null, null));
     }
 
     /**
@@ -634,6 +634,6 @@ final readonly class EventInput
      */
     private static function refusal(ShownRefusal $shown): Refusal
     {
-        return new Refusal(new RefusalError($shown->code, $shown->message, 'The frontend did not send the form: '.$shown->message, $shown->fields, null, null, null, null, null, null, null, null, null));
+        return new Refusal(new RefusalError($shown->code, $shown->message, 'The frontend did not send the form: '.$shown->message, $shown->fields, null, null, null, null, null, null, null, null, null, null));
     }
 }

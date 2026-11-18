@@ -67,7 +67,7 @@ final readonly class SaveItem
         $currency = $this->organization->organization()?->currency;
         if ($currency === null) {
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Unavailable->value,
-                'Nothing was saved: the organization\'s currency could not be read. Try again in a minute.', 'readOrganization was refused or did not answer.', [], null, null, null, null, null, null, null, null, null)),
+                'Nothing was saved: the organization\'s currency could not be read. Try again in a minute.', 'readOrganization was refused or did not answer.', [], null, null, null, null, null, null, null, null, null, null)),
                 $operation, self::FORM, $backTo);
         }
         $input = new ItemInput($request, $currency);

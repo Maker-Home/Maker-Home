@@ -263,14 +263,14 @@ final class WalkInTest extends PortalTestCase
         $this->savedMethod();
         $this->scriptMembersEvent();
         $this->scriptCode('open', ['price' => C::money(3500), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
-        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 409, A::refusal('priceChanged', 'The price has changed. Check the new amount and try again.'));
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 409, A::refusal('priceChanged', 'This costs $41.00. Check the amount and try again.'));
 
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('m', 32), 'method' => 'saved', 'walkInAmount' => '3500 USD'])->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
         $this->scriptCode('open', ['price' => C::money(4100), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => null]]);
 
         $page = (string) $this->get($this->path())->assertOk()->getContent();
         $side = self::part($page, 'eventRegisterMember');
-        $this->assertStringContainsString('The price has changed. Check the new amount and try again.', self::part($side, 'eventRefused'), 'The server\'s words at the top of the side.');
+        $this->assertStringContainsString('This costs $41.00. Check the amount and try again.', self::part($side, 'eventRefused'), 'The server\'s words at the top of the side.');
         $this->assertStringContainsString('Register and pay $41.00', $side, 'The new amount, from a fresh read.');
         $this->assertStringContainsString('name="walkInAmount" value="4100 USD"', $side);
         $this->assertNotNull(session(WalkInCodes::SESSION)[$this->eventId] ?? null, 'The code is kept.');

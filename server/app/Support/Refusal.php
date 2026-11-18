@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\RefusalType;
 use App\Enums\Registrations\CredentialNotAcceptedReason;
+use App\Support\Memberships\Money;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
@@ -28,7 +29,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * checked in already carries the check-in as it stands (EVT-9), and one that a class has a request to move
  * or cancel it waiting already carries that request, by its id and type (EVT-11). One that a person whose
  * code was scanned is not registered says whether a seat is free, and one that a scanned code is not
- * taken says why (POR-12).
+ * taken says why (POR-12). One that what registering with an event walk-in code would charge is not the
+ * amount the person was shown carries that total (EVT-40).
  */
 final readonly class Refusal
 {
@@ -46,8 +48,9 @@ final readonly class Refusal
      * @param  ?bool  $seatFree  Whether a seat is free to register for, for the code `notRegistered` alone, which always carries it.
      * @param  ?CredentialNotAcceptedReason  $reason  Why a scanned code is not taken, for the code `credentialNotAccepted` alone, which always carries it.
      * @param  list<array{id: string, person: array{id: string, name: string}}>  $registrations  The registrations marked completed whose person's identity check is not on record, each by its id and with its person by id and name, that the caller is given, for the code `identityCheckNeeded` alone.
+     * @param  ?Money  $total  What the call would charge, tax included, for the code `priceChanged` alone, which always carries it.
      *
-     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a later registration, a request, a seat or a reason is named on a refusal of any other code, or a refusal of one of those two codes lacks its own.
+     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a later registration, a request, a seat, a reason or a total is named on a refusal of any other code, or a refusal of one of the three codes that always carry theirs lacks it.
      */
     public function __construct(
         public RefusalCode $code,
@@ -63,6 +66,7 @@ final readonly class Refusal
         public ?bool $seatFree = null,
         public ?CredentialNotAcceptedReason $reason = null,
         public array $registrations = [],
+        public ?Money $total = null,
     ) {
         if ($permission !== null && $code !== RefusalCode::PermissionMissing) {
             throw new \InvalidArgumentException('Only a refusal for a missing permission names a permission.');
@@ -90,6 +94,9 @@ final readonly class Refusal
         }
         if (($reason !== null) !== ($code === RefusalCode::CredentialNotAccepted)) {
             throw new \InvalidArgumentException('A refusal that a scanned code is not taken, and no other, says why.');
+        }
+        if (($total !== null) !== ($code === RefusalCode::PriceChanged)) {
+            throw new \InvalidArgumentException('A refusal that the price is not the one shown, and no other, carries the total.');
         }
     }
 
