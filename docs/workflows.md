@@ -73,6 +73,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-41 | A nonmember registers and pays | Nonmember |
 | W-42 | Refused for a missing requirement | Member, nonmember |
 | W-125 | Signing up for two classes in order | Member, nonmember |
+| W-126 | An instructor asks for a class to be moved or canceled | Instructor, admins |
 | W-43 | A full class and its waitlist | Member, nonmember |
 | W-44 | Canceling a registration | Member, nonmember |
 | W-92 | The instructor opens the room and the machine for a class | Instructor |
@@ -791,6 +792,21 @@ Steps 1 to 5 are built, as a purchase, on the server and on the reference fronte
 The check is built for who the event is for, for age and for the certifications a course requires. A certification on its way counts as held (W-125). An unpaid fee is not checked yet (EVT-12).
 
 **Needs:** EVT-12, CERT-5, PAY-19.
+
+### W-126 An instructor asks for a class to be moved or canceled
+**Who:** an instructor of the class, and an admin who manages events. **Starts when:** the instructor cannot teach the class as it is scheduled.
+1. On the class's roster the instructor chooses to ask for a move or for a cancel. For a move they give the new times, another area, or both. They say why.
+2. The request waits in the events role's queue, Requests from instructors. One request of a class waits at a time, and the instructor can withdraw it.
+3. An admin who manages events opens it and sees what stands beside what is asked.
+4. They approve. The move or the cancel is made at once, as an admin's own is: everyone registered is told, and a cancel gives back what its terms give (W-49). A move into an area that is taken is shown as a double booking, and the admin goes on or not (EVT-25).
+5. Or they decline, and say why.
+6. The instructor is told either way.
+
+**Goes wrong:** the class is moved or canceled by an admin while a request waits (the request is withdrawn, and nothing is sent for it); the move would take away or change the time of a meeting that already has attendance (refused, and nothing is changed); two admins decide at once (one change is made, and the second is told the request is decided); the instructor's right over the class has ended (they can no longer ask).
+
+Built on the server. Its pages are not built yet.
+
+**Needs:** EVT-11, EVT-8, EVT-25, EVT-9, QUE-2, QUE-3.
 
 ### W-125 Signing up for two classes in order
 **Who:** a person who wants a class whose course requires a certification they do not hold yet. **Starts when:** they hold a seat in a class that grants it.
