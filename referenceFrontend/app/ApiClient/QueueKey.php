@@ -25,4 +25,5 @@ enum QueueKey: string
     case CertificationNotEarned = 'certificationNotEarned';
     case AttendanceDue = 'attendanceDue';
     case InstructorRequests = 'instructorRequests';
+    case ClassDemand = 'classDemand';
 }

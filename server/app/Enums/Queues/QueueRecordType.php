@@ -77,4 +77,9 @@ enum QueueRecordType: string
 
     /** A request to move or cancel a class, read at `/eventChangeRequests` (EVT-11). */
     case EventChangeRequest = 'eventChangeRequest';
+
+    // The class demand part.
+
+    /** A course, read at `/courses/{id}`, that needs a teacher or is not meeting demand (EVT-20, REP-10). */
+    case Course = 'course';
 }

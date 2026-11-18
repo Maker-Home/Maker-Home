@@ -16,6 +16,7 @@ use App\Models\Courses\CourseAccessTool;
 use App\Models\Courses\CourseAgeLine;
 use App\Models\Courses\CourseCategoryLink;
 use App\Models\Events\Event;
+use App\Services\ClassDemand\ClassDemand;
 use App\Services\ClassRequests\ClassRequestReader;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\Events\ClassRecords;
@@ -75,6 +76,7 @@ final readonly class Courses implements CourseBook
      * @param  EventCategoryBook  $categories  The categories a course names.
      * @param  ClassRecords  $records  Records what each class of a course that is over ran at, before a change.
      * @param  ClassRequestReader  $classes  The coming classes, which a list is filtered by.
+     * @param  ClassDemand  $demand  Whether a course needs a teacher or is meeting demand, which a list is filtered by.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -85,6 +87,7 @@ final readonly class Courses implements CourseBook
         private EventCategoryBook $categories,
         private ClassRecords $records,
         private ClassRequestReader $classes,
+        private ClassDemand $demand,
     ) {}
 
     /**
@@ -289,9 +292,11 @@ final readonly class Courses implements CourseBook
      * @param  PageRequest  $page  The page asked for.
      * @param  ?list<EventAudience>  $audiences  Only the courses for these audiences; null for every one.
      * @param  ?bool  $scheduled  Only the courses with a class coming, or only those with none; null for both.
+     * @param  ?bool  $needsTeacher  Only the courses that need a teacher, or only those that do not; null for both (EVT-18).
+     * @param  ?bool  $notMeetingDemand  Only the courses not meeting demand, or only those that are; null for both (REP-10).
      * @return Page<Course>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null): Page|Refusal
+    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null): Page|Refusal
     {
         $query = Course::query()->whereNull('retired_at')->orderBy('name')->orderBy('id');
         if ($audiences !== null) {
@@ -301,6 +306,7 @@ final readonly class Courses implements CourseBook
             $coming = $this->classes->comingClasses()->whereColumn('events.course_id', 'courses.id');
             $scheduled ? $query->whereExists($coming->toBase()) : $query->whereNotExists($coming->toBase());
         }
+        $this->demand->narrow($query, $needsTeacher, $notMeetingDemand);
         /** @var Builder<Model> $query The pager takes any model's query. */
 
         /** @var Page<Course>|Refusal */

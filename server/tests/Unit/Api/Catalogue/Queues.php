@@ -29,5 +29,6 @@ final class Queues
         'certificationNotEarned' => ['startingRole' => 'Events', 'tells' => ['name']],
         'attendanceDue' => ['startingRole' => 'Events', 'tells' => []],
         'instructorRequests' => ['startingRole' => 'Events', 'tells' => ['name']],
+        'classDemand' => ['startingRole' => 'Events', 'tells' => []],
     ];
 }

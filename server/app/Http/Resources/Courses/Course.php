@@ -10,6 +10,8 @@ use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\ClassRequests\ClassSummary;
 use App\Http\Resources\Events\EventAccess;
 use App\Http\Resources\Memberships\Money;
+use App\Models\Courses\Course as CourseRecord;
+use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
@@ -27,9 +29,13 @@ use App\Support\PublicId;
  * it names for its teachers (CERT-11). A course is read by the admins who hold the permission for every
  * course, and by the people who can come to it (EVT-17), who are given its next class and what it is to
  * them, and not what a class's registrations open or the certification its instructors hold, which an
- * admin who manages every course is given too.
+ * admin who manages every course is given too. Its demand, in numbers, is given to an admin who reads
+ * the demand for every course and to a person who teaches it (EVT-20, REP-10). The permission of a field
+ * shown with one is asked of the course itself, which the answers name only to a caller who reads every
+ * course or the demand for every course, or who is on its list of instructors, so for anyone else such a
+ * field is left out without asking.
  */
-final readonly class Course
+final readonly class Course implements ShownForRecord
 {
     /**
      * @param  PublicId  $id  The course's id.
@@ -55,10 +61,12 @@ final readonly class Course
      * @param  ?CertificationSummary  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11); given only to a caller who holds the permission to read or to manage every course.
      * @param  ?ClassSummary  $nextClass  Its next class: a published class of it, not canceled and not private, whose first meeting has not started, the one that starts first; null where none is.
      * @param  ?CourseYours  $yours  What it is to the caller's own person; null for a caller with no person.
+     * @param  ?CourseDemand  $demand  The demand for it, in numbers; given only to a caller who holds the permission to read the demand for every course, or who teaches it.
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired, and so offered to no new class; null
      *                                          while it is offered.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
+     * @param  ?CourseRecord  $record  The course the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      */
     public function __construct(
         public PublicId $id,
@@ -79,8 +87,19 @@ final readonly class Course
         #[ShownWith(Permission::EventsCourseView, Permission::EventsCourseManage)] public ?CertificationSummary $instructorCertification,
         public ?ClassSummary $nextClass,
         public ?CourseYours $yours,
+        #[ShownWith(Permission::EventsDemandView)] public ?CourseDemand $demand,
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
+        private ?CourseRecord $record = null,
     ) {}
+
+    /**
+     * The course, which the permission of the fields shown with one is asked of.
+     */
+    #[\Override]
+    public function shownFor(): ?CourseRecord
+    {
+        return $this->record;
+    }
 }

@@ -36,7 +36,7 @@ final readonly class ClassesReader
         $cursor = null;
         $pages = 0;
         do {
-            $page = $this->api->listCourses(null, $cursor);
+            $page = $this->api->listCourses(cursor: $cursor);
             if ($page instanceof Refusal) {
                 return $page;
             }

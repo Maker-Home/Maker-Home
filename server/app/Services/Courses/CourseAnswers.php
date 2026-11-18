@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Courses;
 
+use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\EventGround\EventCategoryBook;
+use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Calendar\CalendarNamed;
@@ -14,6 +16,7 @@ use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\Memberships\Money;
 use App\Models\Courses\Course;
+use App\Services\ClassDemand\ClassDemand;
 use App\Services\ClassRequests\CourseAsks;
 use App\Services\ClassRequests\NextClasses;
 use App\Services\EventGround\AgeLineCheck;
@@ -31,7 +34,9 @@ use App\Support\Memberships\Money as MoneyValue;
  * given what it grants and requires as a class of it names them to anyone (CERT-3, CERT-5). A page is read
  * together, one query for its lines, one for its categories, four for the places its classes open, two for
  * its certifications and two more for such a reader, two for its next classes and a few for the caller's
- * requests, however many courses it holds.
+ * requests, however many courses it holds. The demand for each is worked out in one statement more, and
+ * only for the courses the caller may be given it of: every one, to a caller who reads the demand for
+ * every course, and those they teach to anyone else, which are read in one statement (EVT-20).
  */
 final readonly class CourseAnswers
 {
@@ -43,7 +48,10 @@ final readonly class CourseAnswers
      * @param  CourseCertifications  $certifications  What each grants, refreshes and requires, and the certification it names for its teachers.
      * @param  NextClasses  $next  Each one's next class.
      * @param  CourseAsks  $asks  What each is to the caller's own person.
-     * @param  PermissionAnswer  $permissions  Whether the caller reads or manages every course.
+     * @param  PermissionAnswer  $permissions  Whether the caller reads or manages every course, or reads the demand for every one.
+     * @param  ClassDemand  $demand  The demand for each.
+     * @param  CourseInstructorList  $instructors  The courses the caller teaches.
+     * @param  PersonRecords  $people  The caller's person.
      */
     public function __construct(
         private Courses $courses,
@@ -54,6 +62,9 @@ final readonly class CourseAnswers
         private NextClasses $next,
         private CourseAsks $asks,
         private PermissionAnswer $permissions,
+        private ClassDemand $demand,
+        private CourseInstructorList $instructors,
+        private PersonRecords $people,
     ) {}
 
     /**
@@ -68,7 +79,8 @@ final readonly class CourseAnswers
         $certifications = $this->certifications->listsOf($courses, $caller);
         // A reader by the relationship is told what each grants and requires as a class of it names them to anyone.
         $keys = array_map(static fn (Course $course): int => $course->id, $courses);
-        $toAnyone = $this->readsEveryCourse($caller) ? null : [$this->certifications->grantedOf($keys), $this->certifications->requiredOf($keys)];
+        $everyCourse = $this->readsEveryCourse($caller);
+        $toAnyone = $everyCourse ? null : [$this->certifications->grantedOf($keys), $this->certifications->requiredOf($keys)];
         $lines = $this->courses->linesOf($courses);
         $categoryKeys = $this->courses->categoryKeysOf($courses);
         $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values($categoryKeys)))));
@@ -76,6 +88,8 @@ final readonly class CourseAnswers
         $access = $this->places->answers(array_map(static fn (Course $course): EventAccess => $stored[$course->id], $courses));
         $next = $this->next->of($courses);
         $yours = $this->asks->of($courses, $caller, $next);
+        $taught = $this->demandShownFor($caller);
+        $demand = $this->demand->of($taught === null ? $courses : array_values(array_filter($courses, static fn (Course $course): bool => in_array($course->id, $taught, true))));
         $answers = [];
         foreach ($courses as $index => $course) {
             $everyBand = [];
@@ -107,9 +121,11 @@ final readonly class CourseAnswers
                 $certifications[$course->id]['teachers'] === null ? null : CertificationSummary::of($certifications[$course->id]['teachers']),
                 $next[$course->id] ?? null,
                 $yours[$course->id] ?? null,
+                $demand[$course->id] ?? null,
                 $course->retired_at,
                 $course->created_at,
                 $course->updated_at,
+                $everyCourse || $taught === null || in_array($course->id, $taught, true) ? $course : null,
             );
         }
 
@@ -137,6 +153,25 @@ final readonly class CourseAnswers
     {
         return $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseView) === true
             || $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseManage) === true;
+    }
+
+    /**
+     * The courses whose demand the caller may be given: null for every course, to a caller who reads the
+     * demand for every one; otherwise the courses on whose list of instructors their person is, read in
+     * one statement, so that the permission is asked of no other course.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @return ?list<int> The courses' row keys.
+     */
+    private function demandShownFor(Caller $caller): ?array
+    {
+        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsDemandView) === true) {
+            return null;
+        }
+        $person = $caller->personId === null ? null : $this->people->find($caller->personId->value);
+        $taught = $person === null ? [] : $this->instructors->taughtBy($person->id);
+
+        return $taught;
     }
 
     /**

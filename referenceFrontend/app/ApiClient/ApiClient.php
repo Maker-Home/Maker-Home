@@ -9799,16 +9799,24 @@ final readonly class ApiClient
      * `GET /api/v1/courses`, permission events.course.view.
      *
      * @param  bool|null  $scheduled  `true` for only the courses with a class coming, `false` for only those with none. Left out for both.
+     * @param  bool|null  $needsTeacher  `true` for only the courses that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every course.
+     * @param  bool|null  $notMeetingDemand  `true` for only the courses not meeting demand, `false` for only those that are. Left out for both. Taken only from a caller who reads the demand for every course.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCourses(?bool $scheduled = null, ?string $cursor = null, ?int $limit = null): CourseList|Refusal
+    public function listCourses(?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?string $cursor = null, ?int $limit = null): CourseList|Refusal
     {
         $query = [];
         if ($scheduled !== null) {
             $query['scheduled'] = $scheduled ? 'true' : 'false';
+        }
+        if ($needsTeacher !== null) {
+            $query['needsTeacher'] = $needsTeacher ? 'true' : 'false';
+        }
+        if ($notMeetingDemand !== null) {
+            $query['notMeetingDemand'] = $notMeetingDemand ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;

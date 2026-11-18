@@ -32,6 +32,7 @@ final readonly class Course
      * @param  CertificationSummary|null  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11); given only to a caller who holds the permission to read or to manage every course.
      * @param  ClassSummary|null  $nextClass  Its next class: a published class of it, not canceled and not private, whose first meeting has not started, the one that starts first; null where none is.
      * @param  CourseYours|null  $yours  What it is to the caller's own person; null for a caller with no person.
+     * @param  CourseDemand|null  $demand  The demand for it, in numbers; given only to a caller who holds the permission to read the demand for every course, or who teaches it.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, and so offered to no new class; null while it is offered.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
@@ -55,6 +56,7 @@ final readonly class Course
         public ?CertificationSummary $instructorCertification,
         public ?ClassSummary $nextClass,
         public ?CourseYours $yours,
+        public ?CourseDemand $demand,
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
@@ -88,6 +90,7 @@ final readonly class Course
             instructorCertification: ($data['instructorCertification'] ?? null) === null ? null : CertificationSummary::fromArray(Decode::asObject($data['instructorCertification'] ?? null)),
             nextClass: (Decode::field($data, 'nextClass')) === null ? null : ClassSummary::fromArray(Decode::asObject(Decode::field($data, 'nextClass'))),
             yours: (Decode::field($data, 'yours')) === null ? null : CourseYours::fromArray(Decode::asObject(Decode::field($data, 'yours'))),
+            demand: ($data['demand'] ?? null) === null ? null : CourseDemand::fromArray(Decode::asObject($data['demand'] ?? null)),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
@@ -120,6 +123,7 @@ final readonly class Course
         $fields['instructorCertification'] = $this->instructorCertification === null ? null : $this->instructorCertification->toArray();
         $fields['nextClass'] = $this->nextClass === null ? null : $this->nextClass->toArray();
         $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
+        $fields['demand'] = $this->demand === null ? null : $this->demand->toArray();
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);

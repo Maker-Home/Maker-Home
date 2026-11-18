@@ -73,6 +73,11 @@ enum QueueKey: string
     /** An instructor's request to move or cancel a class they teach, until an admin approves or declines it (EVT-11). */
     case InstructorRequests = 'instructorRequests';
 
+    // The class demand part.
+
+    /** A course that needs a teacher, or that is not meeting demand (EVT-20, REP-10). */
+    case ClassDemand = 'classDemand';
+
     /**
      * The visibility classes of a person's fields that an item of the queue tells of the person it is
      * about (SEC-10, R106): a caller who may not see all of them for that person is not given the item.
@@ -103,6 +108,8 @@ enum QueueKey: string
             self::AttendanceDue => [],
             // The class change requests part.
             self::InstructorRequests => [VisibilityClass::Name],
+            // The class demand part.
+            self::ClassDemand => [],
         };
     }
 
@@ -134,6 +141,8 @@ enum QueueKey: string
             self::AttendanceDue => 'Events',
             // The class change requests part.
             self::InstructorRequests => 'Events',
+            // The class demand part.
+            self::ClassDemand => 'Events',
         };
     }
 }

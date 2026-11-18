@@ -174,6 +174,7 @@ enum PermissionKey: string
     case EventsCourseView = 'events.course.view';
     case EventsCourseManage = 'events.course.manage';
     case EventsCourseInstructorView = 'events.courseInstructor.view';
+    case EventsDemandView = 'events.demand.view';
     case EventsEventViewAll = 'events.event.viewAll';
     case EventsEventManage = 'events.event.manage';
     case EventsEventRead = 'events.event.read';

@@ -1209,6 +1209,15 @@ enum Permission: string
     case EventsCourseInstructorView = 'events.courseInstructor.view';
 
     /**
+     * Read the demand for a course: how many people want it, the days and times they asked for, its
+     * waiting lists and its last classes, in numbers and never a name. A person on the course's list of
+     * instructors reads the numbers of that course.
+     *
+     * @see docs/design.md EVT-20, REP-10
+     */
+    case EventsDemandView = 'events.demand.view';
+
+    /**
      * Read every event as admins see it, drafts and private events included, with an online event's link.
      *
      * @see docs/design.md ADM-1, EVT-26
@@ -1740,6 +1749,7 @@ enum Permission: string
             self::EventsCourseView,
             self::EventsCourseManage,
             self::EventsCourseInstructorView,
+            self::EventsDemandView,
             self::EventsEventViewAll,
             self::EventsEventManage,
             self::EventsEventRead,
@@ -1995,6 +2005,7 @@ enum Permission: string
             // The events part.
             self::EventsCourseView,
             self::EventsCourseInstructorView,
+            self::EventsDemandView,
             self::EventsEventViewAll => Level::View,
             self::EventsCategoryManage,
             self::EventsCourseManage,
@@ -2146,6 +2157,8 @@ enum Permission: string
             self::EventsCourseView => [Relationship::Audience],
             // Who teaches a course is read through a role alone.
             self::EventsCourseInstructorView => [],
+            // A person who teaches a course reads the numbers of its demand.
+            self::EventsDemandView => [Relationship::CourseInstructor],
             // A person reads what they may schedule, and an instructor of a course schedules a class of it.
             self::EventsClassSchedule => [Relationship::Own, Relationship::CourseInstructor],
             // The registrations part.
@@ -2608,6 +2621,7 @@ enum Permission: string
             self::EventsCourseView,
             self::EventsCourseManage,
             self::EventsCourseInstructorView,
+            self::EventsDemandView,
             self::EventsEventViewAll,
             self::EventsEventManage,
             self::EventsEventRead => false,
