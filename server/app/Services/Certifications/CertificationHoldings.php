@@ -251,6 +251,33 @@ final readonly class CertificationHoldings
     }
 
     /**
+     * Which of some certifications a person holds today in a state that counts, current or due for renewal
+     * (CERT-6): asked of a course's requirements when a seat is given (CERT-5), in two statements.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<int>  $certificationKeys  The certifications' row keys.
+     * @return list<int> The row keys of those that count, each once.
+     */
+    public function countingOf(Person $person, array $certificationKeys): array
+    {
+        if ($certificationKeys === []) {
+            return [];
+        }
+        $holdings = CertificationHolding::query()->with('certification')->where('person_id', $person->id)->whereIn('certification_id', $certificationKeys)->whereNull('revoked_at')->get()->all();
+        $last = $this->lastGrants(array_values($holdings));
+        $today = $this->days->today();
+        $counting = [];
+        foreach ($holdings as $holding) {
+            $grant = $last[$holding->id] ?? null;
+            if ($grant !== null && $this->standingOf($holding, $holding->certification, $grant, $today)->state->counts()) {
+                $counting[] = $holding->certification_id;
+            }
+        }
+
+        return array_values(array_unique($counting));
+    }
+
+    /**
      * The last grant of each holding, by the holding's row key, in one statement.
      *
      * @param  list<CertificationHolding>  $holdings  The holdings.

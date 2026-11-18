@@ -14,6 +14,7 @@ use App\Services\Access\PlaceRequirements;
 use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
+use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\Courses;
 use App\Services\Tools\Tools;
 use App\Support\Api\Page;
@@ -111,6 +112,17 @@ final readonly class CertificationSamples implements SampleChapter
         ],
     ];
 
+    /**
+     * What a sample course requires before registering, by its key in {@see SampleSetWords::COURSES}: the
+     * jointer, planer and bandsaw class asks the wood shop safety that the woodshop safety class grants
+     * (CERT-5).
+     *
+     * @var array<string, list<string>>
+     */
+    public const array REQUIRED_BEFORE = [
+        'jointerPlanerBandsaw' => ['woodSafety'],
+    ];
+
     /** The note of a sample grant. */
     private const string NOTE = 'Checked one to one at the machine.';
 
@@ -125,6 +137,7 @@ final readonly class CertificationSamples implements SampleChapter
      * @param  CertificationHoldings  $holdings  Grants and revokes them.
      * @param  PlaceRequirements  $requirements  Puts them on the sample places.
      * @param  Tools  $tools  Finds each sample tool by its name.
+     * @param  CourseCertifications  $courseCertifications  Puts what a sample course requires on it.
      */
     public function __construct(
         private AccessBenchFixture $bench,
@@ -134,6 +147,7 @@ final readonly class CertificationSamples implements SampleChapter
         private CertificationHoldings $holdings,
         private PlaceRequirements $requirements,
         private Tools $tools,
+        private CourseCertifications $courseCertifications,
     ) {}
 
     /**
@@ -189,19 +203,20 @@ final readonly class CertificationSamples implements SampleChapter
             $made++;
             $byKey[$key] = $certification;
         }
-        $this->require($byKey);
+        $this->require($context, $byKey);
 
         return $made;
     }
 
     /**
-     * Put the sample requirements on the sample places.
+     * Put the sample requirements on the sample places, and on the sample course that requires one.
      *
+     * @param  SampleContext  $context  The load, whose courses a requirement names.
      * @param  array<string, Certification>  $byKey  The certifications made, by their key in {@see Certifications}.
      *
      * @throws \LogicException When a setting is refused, which the samples never ask.
      */
-    private function require(array $byKey): void
+    private function require(SampleContext $context, array $byKey): void
     {
         $of = static fn (string $key): string => ($byKey[$key] ?? throw new \LogicException("No sample certification {$key}."))->public_id;
         foreach (self::REQUIREMENTS['areas'] as $areaName => $lines) {
@@ -211,6 +226,12 @@ final readonly class CertificationSamples implements SampleChapter
         foreach (self::REQUIREMENTS['tools'] as $toolName => $lines) {
             $tool = $this->tools->named($toolName) ?? throw new \LogicException("No sample tool {$toolName}.");
             self::accepted($this->requirements->setForTool($tool, array_map($of, $lines)));
+        }
+        foreach (self::REQUIRED_BEFORE as $courseKey => $lines) {
+            $course = $this->course($context, $courseKey);
+            if ($course !== null) {
+                $this->courseCertifications->setRequired($course, array_map(static fn (string $key): Certification => $byKey[$key] ?? throw new \LogicException("No sample certification {$key}."), $lines));
+            }
         }
     }
 

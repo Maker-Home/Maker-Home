@@ -112,7 +112,7 @@ final class Registrations
             'namesPerson' => true,
             'pathPersonClasses' => ['name'],
             'idempotencyKey' => true,
-            'refusals' => ['ageLineExcludes', 'agreementNeeded', 'alreadyRegistered', 'audienceExcludes', 'currencyRefused', 'eventCanceled', 'eventEnded', 'eventFull', 'guardianNeeded', 'guestsNotAllowed', 'inChargeElsewhere', 'noSavedMethod', 'notFound', 'paymentUnderWay', 'pluginNotOffered', 'priceUnavailable', 'registrationClosed', 'registrationNotHere', 'unknownReference'],
+            'refusals' => ['ageLineExcludes', 'agreementNeeded', 'alreadyRegistered', 'audienceExcludes', 'certificationRequired', 'currencyRefused', 'eventCanceled', 'eventEnded', 'eventFull', 'guardianNeeded', 'guestsNotAllowed', 'inChargeElsewhere', 'noSavedMethod', 'notFound', 'paymentUnderWay', 'pluginNotOffered', 'priceUnavailable', 'registrationClosed', 'registrationNotHere', 'unknownReference'],
             'answerStatus' => 201,
             'idempotencyKeyRequired' => true,
         ],
@@ -136,7 +136,7 @@ final class Registrations
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['ageLineExcludes', 'agreementNeeded', 'alreadyRegistered', 'audienceExcludes', 'currencyRefused', 'eventCanceled', 'eventEnded', 'eventFull', 'guardianNeeded', 'guestsNotAllowed', 'notFound', 'overLimit', 'paymentUnderWay', 'priceUnavailable', 'registrationClosed', 'registrationNotHere', 'unknownReference'],
+            'refusals' => ['ageLineExcludes', 'agreementNeeded', 'alreadyRegistered', 'audienceExcludes', 'certificationRequired', 'currencyRefused', 'eventCanceled', 'eventEnded', 'eventFull', 'guardianNeeded', 'guestsNotAllowed', 'notFound', 'overLimit', 'paymentUnderWay', 'priceUnavailable', 'registrationClosed', 'registrationNotHere', 'unknownReference'],
             'answerStatus' => 201,
         ],
         'acceptWaitlistOffer' => [
@@ -147,7 +147,7 @@ final class Registrations
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['ageLineExcludes', 'agreementNeeded', 'alreadyRegistered', 'audienceExcludes', 'currencyRefused', 'eventCanceled', 'eventEnded', 'eventFull', 'guardianNeeded', 'guestsNotAllowed', 'offerRanOut', 'overLimit', 'paymentUnderWay', 'priceUnavailable', 'registrationClosed', 'registrationNotHere', 'unknownReference'],
+            'refusals' => ['ageLineExcludes', 'agreementNeeded', 'alreadyRegistered', 'audienceExcludes', 'certificationRequired', 'currencyRefused', 'eventCanceled', 'eventEnded', 'eventFull', 'guardianNeeded', 'guestsNotAllowed', 'offerRanOut', 'overLimit', 'paymentUnderWay', 'priceUnavailable', 'registrationClosed', 'registrationNotHere', 'unknownReference'],
             'answerStatus' => 201,
         ],
         'joinEventWaitlist' => [

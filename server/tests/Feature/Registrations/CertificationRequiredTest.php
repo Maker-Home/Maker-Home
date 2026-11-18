@@ -1,0 +1,215 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Registrations;
+
+use App\Enums\Catalogue\Permission;
+use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationHolding;
+use App\Models\Courses\Course;
+use App\Models\Events\Event;
+use App\Models\People\Person;
+use App\Models\Registrations\Registration;
+use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\Certifications;
+use App\Services\Courses\CourseCertifications;
+use App\Services\Courses\Courses;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Registrations\WaitlistLinks;
+use App\Services\Registrations\WaitlistNotices;
+use App\Support\Certifications\CertificationFacts;
+use App\Support\EventGround\CourseFacts;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * What a class's course requires before registering (docs/design.md CERT-5, CERT-6, EVT-4, EVT-6,
+ * EVT-31): every way a person comes to hold a seat by their own act is refused, `certificationRequired`
+ * naming what they lack, where the person who would hold it does not hold each certification current or
+ * due for renewal: a member registering, a nonmember's purchase, a seat bought for a child on record, a
+ * waitlist's offer taken, and a held seat when it is paid for. One expired or revoked does not count, and
+ * nor does another person's. An admin's registration is not refused.
+ */
+final class CertificationRequiredTest extends WaitlistTestCase
+{
+    public function test_a_member_is_refused_a_seat_without_the_certification_and_registers_once_they_hold_it(): void
+    {
+        $member = $this->member();
+        [, $as] = $this->signedIn(person: $member);
+        $safety = $this->certificationNamed('Laser cutter safety');
+        $event = $this->requiring($this->ground->membersCourse($this->money(2500)), [$safety], members: true);
+
+        $refused = $this->register($member, $event, $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
+            ->assertJsonPath('error.message', 'Laser cutter safety is required before registering for this class.')
+            ->assertJsonPath('error.certifications', [['id' => $safety->public_id, 'name' => 'Laser cutter safety']]);
+        $this->assertSame('Does not hold Laser cutter safety.', $refused->json('error.fields.personId'));
+        $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $member->id)->count(), 'Nothing is made.');
+
+        $this->hold($member, $safety);
+        $this->register($member, $event, $as)->assertStatus(201);
+    }
+
+    public function test_an_expired_or_revoked_certification_does_not_count_and_one_due_for_renewal_does(): void
+    {
+        $monthly = $this->certificationNamed('Resin handling', 30);
+        $event = $this->requiring($this->ground->membersCourse($this->money(0), seats: 6), [$monthly], members: true);
+        $expired = $this->member();
+        $revoked = $this->member();
+        $due = $this->member();
+        $this->hold($expired, $monthly, -40);
+        $this->app->make(CertificationHoldings::class)->revoke($this->hold($revoked, $monthly), null, 'Left the resin out.');
+        $this->hold($due, $monthly, -10);
+
+        $this->register($expired, $event, $this->signedIn(person: $expired)[1])->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
+        $this->register($revoked, $event, $this->signedIn(person: $revoked)[1])->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
+        $this->register($due, $event, $this->signedIn(person: $due)[1])->assertStatus(201);
+    }
+
+    public function test_a_seat_bought_for_a_child_asks_the_childs_own_certification_and_not_the_buyers(): void
+    {
+        ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
+        [, $as] = $this->signedIn(person: $guardian);
+        $safety = $this->certificationNamed('Wood shop safety');
+        $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$safety]);
+        $this->hold($guardian, $safety);
+
+        $this->buy($event, ['attends' => false, 'childIds' => [$child->public_id]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
+            ->assertJsonPath('error.message', "Wood shop safety is required before registering for this class, and {$child->name} does not hold it.")
+            ->assertJsonPath('error.fields', ['personId' => 'Does not hold Wood shop safety.']);
+
+        $this->hold($child, $safety);
+        $this->buy($event, ['attends' => false, 'childIds' => [$child->public_id]], $as)->assertStatus(201);
+    }
+
+    public function test_a_nonmembers_purchase_is_refused_at_a_class_that_requires_a_certification(): void
+    {
+        $required = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$this->certificationNamed('Laser cutter safety')]);
+        $free = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), []);
+
+        $this->buy($required, $this->nonmember())->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
+            ->assertJsonPath('error.message', 'Laser cutter safety is required before registering for this class.');
+        $this->buy($free, $this->nonmember())->assertStatus(201);
+    }
+
+    public function test_a_held_seat_is_refused_when_it_is_paid_for_once_the_certification_no_longer_counts(): void
+    {
+        $member = $this->member();
+        [, $as] = $this->signedIn(person: $member);
+        $safety = $this->certificationNamed('Wood shop safety');
+        $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$safety]);
+        $holding = $this->hold($member, $safety);
+        $started = $this->buy($event, [], $as)->assertStatus(201);
+        $this->app->make(CertificationHoldings::class)->revoke($holding, null, 'Ran the saw without the guard.');
+
+        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+            ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
+        $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $member->id)->count());
+    }
+
+    public function test_a_waitlist_offer_is_taken_only_by_a_person_who_holds_the_certification(): void
+    {
+        $safety = $this->certificationNamed('Laser cutter safety');
+        $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$safety], seats: 1);
+        $first = $this->member();
+        $this->hold($first, $safety);
+        $this->register($first, $event, $this->signedIn(person: $first)[1])->assertStatus(201);
+        $this->work();
+        $id = (string) $this->join($event, $this->visitor())->assertStatus(201)->json('id');
+        $registration = $this->stored(Registration::class)->where('person_id', $first->id)->sole();
+        $this->assertInstanceOf(Registration::class, $registration);
+        $this->cancelOne($registration);
+        $this->offerSeats();
+        $entry = $this->entry($id);
+        $this->sendNotices();
+        $token = $this->exchanged($this->secretIn(implode(' ', $this->notifier->to(WaitlistNotices::OFFERED, (string) $entry->address)[0]->values()), WaitlistLinks::PATH));
+
+        $this->callOperation('POST', '/api/v1/eventWaitlistEntries/'.$id.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
+            ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
+    }
+
+    public function test_an_admin_registers_a_person_who_lacks_the_certification(): void
+    {
+        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        $member = $this->member();
+        $event = $this->requiring($this->ground->membersCourse($this->money(2500)), [$this->certificationNamed('Laser cutter safety')], members: true);
+
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'Signed off at the machine already.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+            ->assertStatus(201);
+    }
+
+    public function test_the_calendar_names_what_a_class_requires(): void
+    {
+        $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$this->certificationNamed('Wood shop safety'), $this->certificationNamed('Dust collection')]);
+
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)
+            ->assertJsonPath('requiredCertifications.*.name', ['Dust collection', 'Wood shop safety']);
+    }
+
+    /**
+     * A certification of a name of the test's own making, granted by hand and not by a course.
+     *
+     * @param  string  $name  Its name, to which the test adds its own tail.
+     * @param  ?int  $validityDays  How long a period lasts; null where it never expires.
+     */
+    private function certificationNamed(string $name, ?int $validityDays = null): Certification
+    {
+        return $this->app->make(Certifications::class)->create(new CertificationFacts($name, '', null, $validityDays, 60, 90, [], null, null, true));
+    }
+
+    /**
+     * A published class of a course made to require some certifications, starting ten days from now.
+     *
+     * @param  CourseFacts  $facts  The course.
+     * @param  list<Certification>  $required  What it requires.
+     * @param  bool  $members  Whether it is for members.
+     * @param  ?int  $seats  Its seats, where the course's are changed.
+     */
+    private function requiring(CourseFacts $facts, array $required, bool $members = false, ?int $seats = null): Event
+    {
+        $course = $this->app->make(Courses::class)->record($facts->id);
+        $this->assertInstanceOf(Course::class, $course);
+        if ($seats !== null) {
+            DB::transaction(static function () use ($course, $seats): void {
+                $course->seats = $seats;
+                $course->save();
+            });
+        }
+        $this->app->make(CourseCertifications::class)->setRequired($course, $required);
+
+        return $members
+            ? $this->events->membersClass($this->ground->area(), $this->category, $facts, $this->at(10))
+            : $this->events->twoPriceClass($this->ground->area(), $this->category, $facts, $this->at(10));
+    }
+
+    /**
+     * Give a person a certification, its period starting some days from today.
+     *
+     * @param  Person  $person  Who holds it.
+     * @param  Certification  $certification  What.
+     * @param  int  $startsIn  The days from today its period starts; negative for before.
+     */
+    private function hold(Person $person, Certification $certification, int $startsIn = 0): CertificationHolding
+    {
+        $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($person, $certification, $this->app->make(MembershipDays::class)->dayOf(now()->addDays($startsIn))));
+
+        $holding = $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $certification->id)->sole();
+        $this->assertInstanceOf(CertificationHolding::class, $holding);
+
+        return $holding;
+    }
+
+    /**
+     * Register a person for an event as they do it themselves.
+     *
+     * @param  Person  $person  Who.
+     * @param  Event  $event  The event.
+     * @param  array<string, string>  $as  Their headers.
+     * @return TestResponse<Response>
+     */
+    private function register(Person $person, Event $event, array $as): TestResponse
+    {
+        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+    }
+}

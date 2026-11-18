@@ -8,6 +8,8 @@ use App\Http\Resources\Courses\Course;
 use App\Models\Courses\Course as CourseRecord;
 use App\Services\Courses\CourseAnswers;
 use App\Services\Courses\Courses;
+use App\Support\Api\Caller;
+use Illuminate\Http\Request;
 
 /**
  * Retire a course (docs/design.md EVT-1): it is listed no more and offered to no new class, and it is
@@ -27,10 +29,11 @@ final readonly class RetireCourse
     /**
      * Retire it.
      *
+     * @param  Request  $request  The request, which names the caller.
      * @param  CourseRecord  $courseId  The course the path names.
      */
-    public function __invoke(CourseRecord $courseId): Course
+    public function __invoke(Request $request, CourseRecord $courseId): Course
     {
-        return $this->answers->course($this->courses->retire($courseId));
+        return $this->answers->course($this->courses->retire($courseId), Caller::of($request));
     }
 }

@@ -26,6 +26,9 @@ final readonly class Course
      * @param  list<CalendarNamed>  $categories  The categories every class of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it.
      * @param  bool  $waiverAsked  Whether every class of it asks the liability waiver.
+     * @param  list<CertificationSummary>  $grantedCertifications  The certifications completing a class of it grants, by name.
+     * @param  list<CertificationSummary>  $refreshedCertifications  The certifications it refreshes, by name; set on each certification.
+     * @param  list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class of it, by name.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, and so offered to no new class; null while it is offered.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
@@ -43,6 +46,9 @@ final readonly class Course
         public array $categories,
         public WhoCanCome $whoCanCome,
         public bool $waiverAsked,
+        public array $grantedCertifications,
+        public array $refreshedCertifications,
+        public array $requiredCertifications,
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
@@ -70,6 +76,9 @@ final readonly class Course
             categories: array_map(static fn (mixed $item): CalendarNamed => CalendarNamed::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'categories'))),
             whoCanCome: WhoCanCome::fromArray(Decode::asObject(Decode::field($data, 'whoCanCome'))),
             waiverAsked: Decode::asBool(Decode::field($data, 'waiverAsked')),
+            grantedCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'grantedCertifications'))),
+            refreshedCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'refreshedCertifications'))),
+            requiredCertifications: array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'requiredCertifications'))),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
@@ -96,6 +105,9 @@ final readonly class Course
         $fields['categories'] = array_map(static fn (CalendarNamed $item): array => $item->toArray(), $this->categories);
         $fields['whoCanCome'] = $this->whoCanCome->toArray();
         $fields['waiverAsked'] = $this->waiverAsked;
+        $fields['grantedCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->grantedCertifications);
+        $fields['refreshedCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->refreshedCertifications);
+        $fields['requiredCertifications'] = array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->requiredCertifications);
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);

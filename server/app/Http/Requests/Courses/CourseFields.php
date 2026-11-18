@@ -7,6 +7,7 @@ namespace App\Http\Requests\Courses;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Requests\Memberships\PlanFields;
+use App\Services\Courses\CourseCertifications;
 use App\Support\Memberships\Money;
 use Illuminate\Validation\Validator;
 
@@ -14,7 +15,8 @@ use Illuminate\Validation\Validator;
  * What the input of making and changing a course shares (docs/design.md EVT-1, EVT-5, AGE-4, R570): its
  * name, its description, its categories, who can come, whether the waiver is asked, its three prices, its
  * length and seats, and what a class's registrations open, with the checks the rules cannot state. A
- * price, the length or the seats sent as null is none, and zero is free.
+ * price, the length or the seats sent as null is none, and zero is free. The certifications it grants and
+ * those it requires before registering are two lists, each sent whole (CERT-1, CERT-5).
  */
 final class CourseFields
 {
@@ -41,6 +43,12 @@ final class CourseFields
 
     /** The most categories a course names. */
     public const int MOST_CATEGORIES = 8;
+
+    /** What the list of certifications a course grants says: in the contract and on a refusal of the rules. */
+    public const string GRANTED_WORDS = 'The certifications completing a class of it grants, whole: each one named becomes this course\'s and leaves the course that granted it before, and one this course granted that is not named is granted by no course. Up to 25. Sending it needs the permission certifications.certification.manage too, or it is refused with permissionMissing and nothing is changed. A certification not on record, deleted, or not the caller\'s to manage, is refused with unknownReference. One the caller may not manage that the course grants is kept as it is.';
+
+    /** What the list of certifications a course requires says. */
+    public const string REQUIRED_WORDS = 'The certifications a person must hold, current or due for renewal, before registering for a class of it, whole, none to eight. A course does not require one it grants itself, which is refused with malformed. A certification not on record, deleted, or not the caller\'s to see, is refused with unknownReference. One the caller may not see that the course requires is kept as it is.';
 
     /** What a public id is. */
     public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
@@ -73,6 +81,10 @@ final class CourseFields
             'categoryIds' => ['sometimes', 'list', 'max:'.self::MOST_CATEGORIES],
             'categoryIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             'waiverAsked' => ['sometimes', 'boolean:strict'],
+            'grantedCertificationIds' => ['sometimes', 'list', 'max:'.CourseCertifications::MOST_GRANTED],
+            'grantedCertificationIds.*' => ['string', self::ID_PATTERN, 'distinct'],
+            'requiredCertificationIds' => ['sometimes', 'list', 'max:'.CourseCertifications::MOST_REQUIRED],
+            'requiredCertificationIds.*' => ['string', self::ID_PATTERN, 'distinct'],
             ...WhoCanComeFields::rules(false),
             ...EventAccessFields::rules(true),
         ];
@@ -109,6 +121,20 @@ final class CourseFields
     public static function categoryIds(ApiRequest $request): ?array
     {
         $ids = $request->validated('categoryIds');
+
+        return is_array($ids) ? array_values(array_map('strval', $ids)) : null;
+    }
+
+    /**
+     * A list of certifications' public ids as validated; null where it was not sent.
+     *
+     * @param  ApiRequest  $request  The request, validated.
+     * @param  string  $field  The field: what the course grants, or what it requires.
+     * @return ?list<string>
+     */
+    public static function certificationIds(ApiRequest $request, string $field): ?array
+    {
+        $ids = $request->validated($field);
 
         return is_array($ids) ? array_values(array_map('strval', $ids)) : null;
     }

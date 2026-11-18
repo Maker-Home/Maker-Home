@@ -384,7 +384,7 @@ final readonly class Registrations
             throw new RegistrationRefused(StandardRefusals::malformed(['guestCount' => 'One registration seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.'));
         }
         $offer = $this->waitlist->liveOfferOf($event, $ask->registrar);
-        $refusal = $this->purchases->letGoSeatsOf($event, $people) ?? $this->checks->firstRefusal($event, $people, $ask->registrar, $ask->guestCount);
+        $refusal = $this->purchases->letGoSeatsOf($event, $people) ?? $this->checks->firstRefusal($event, $people, $ask->registrar, $ask->guestCount, $ask->adminReason === null);
         if ($refusal !== null) {
             throw new RegistrationRefused($refusal);
         }

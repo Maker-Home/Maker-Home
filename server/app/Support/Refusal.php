@@ -19,7 +19,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * never carries a query, a path or a secret (API-3). `fields` names, for each input field at fault,
  * what is wrong with it. A refusal for a missing permission names that permission in a field of its own,
  * so a screen can say which one was missing (PRM-8, R238); no other refusal carries one. A refusal that a
- * record is for a set of people the caller is not in names that set the same way (CNT-2, R168).
+ * record is for a set of people the caller is not in names that set the same way (CNT-2, R168), and one
+ * that a class asks certifications the person does not hold names those (CERT-5).
  */
 final readonly class Refusal
 {
@@ -30,8 +31,9 @@ final readonly class Refusal
      * @param  array<string, string>  $fields  Input field name to what is wrong with it.
      * @param  ?Permission  $permission  The permission that was missing, for the code `permissionMissing` alone.
      * @param  ?PeopleSetChoice  $audience  The set of people the record is for, for the code `audienceExcludes` alone.
+     * @param  list<array{id: string, name: string}>  $certifications  The certifications the person does not hold, each by its id and name, for the code `certificationRequired` alone.
      *
-     * @throws \InvalidArgumentException When a permission or a set is named on a refusal of any other code.
+     * @throws \InvalidArgumentException When a permission, a set or a certification is named on a refusal of any other code.
      */
     public function __construct(
         public RefusalCode $code,
@@ -40,12 +42,16 @@ final readonly class Refusal
         public array $fields = [],
         public ?Permission $permission = null,
         public ?PeopleSetChoice $audience = null,
+        public array $certifications = [],
     ) {
         if ($permission !== null && $code !== RefusalCode::PermissionMissing) {
             throw new \InvalidArgumentException('Only a refusal for a missing permission names a permission.');
         }
         if ($audience !== null && $code !== RefusalCode::AudienceExcludes) {
             throw new \InvalidArgumentException('Only a refusal that a record is for a set of people names the set.');
+        }
+        if ($certifications !== [] && $code !== RefusalCode::CertificationRequired) {
+            throw new \InvalidArgumentException('Only a refusal that a certification is required names certifications.');
         }
     }
 

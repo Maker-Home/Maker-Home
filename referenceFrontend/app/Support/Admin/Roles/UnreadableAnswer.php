@@ -31,6 +31,7 @@ final class UnreadableAnswer
             [],
             null,
             null,
+            null,
         ));
     }
 }

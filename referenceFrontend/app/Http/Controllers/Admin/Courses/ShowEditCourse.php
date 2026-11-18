@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\View\Factory;
@@ -25,7 +27,8 @@ final readonly class ShowEditCourse
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  OrganizationTime  $organization  The organization's currency.
      * @param  Factory  $views  Blade.
-     * @param  EventChoices  $choices  The categories to tick.
+     * @param  EventChoices  $choices  The categories and the certifications to tick.
+     * @param  CurrentPerson  $access  Whether the person may manage certifications, and so choose what the course grants.
      */
     public function __construct(
         private ApiClient $api,
@@ -33,6 +36,7 @@ final readonly class ShowEditCourse
         private OrganizationTime $organization,
         private Factory $views,
         private EventChoices $choices,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -51,6 +55,8 @@ final readonly class ShowEditCourse
             'course' => $course,
             'currency' => $this->organization->organization()->currency ?? '',
             'categories' => $this->choices->categories(),
+            'certifications' => $this->access->holds(PermissionKey::CertificationsCertificationView) ? $this->choices->certifications() : null,
+            'mayGrant' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
         ])->render());
     }
 }

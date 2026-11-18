@@ -9,7 +9,7 @@ use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Resources\Courses\Course;
 use App\Models\Courses\Course as CourseRecord;
 use App\Services\Courses\CourseAnswers;
-use App\Services\Courses\Courses;
+use App\Services\Courses\CourseCertifications;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -20,17 +20,18 @@ use App\Support\Refusal;
  * the audit trail like any other. Its prices, materials fee, length and seats hold for every class of it at
  * once, as its rules do; what a person paid, and a purchase already open, keep their own. What a class's
  * registrations open, where sent, replaces the course's whole, each area and tool one the caller may see
- * (EVT-34), and changes no class already made.
+ * (EVT-34), and changes no class already made. What it grants and what it requires before registering,
+ * where sent, replace the course's whole (CERT-1, CERT-5).
  */
 final readonly class ChangeCourse
 {
     /**
-     * @param  Courses  $courses  The courses.
+     * @param  CourseCertifications  $courses  Makes or changes the course with its certifications.
      * @param  CourseAnswers  $answers  The answer.
      * @param  EventAccessPlaces  $places  The places a class's registrations open, each found and reached.
      */
     public function __construct(
-        private Courses $courses,
+        private CourseCertifications $courses,
         private CourseAnswers $answers,
         private EventAccessPlaces $places,
     ) {}
@@ -44,7 +45,11 @@ final readonly class ChangeCourse
      *                        organization's; `ageBandUnknown` naming `ageLines` for a line of an age that
      *                        starts no band; `unknownReference` naming the field of a category, an area
      *                        or a tool not on record, retired, or an area or a tool the caller may not see;
-     *                        `eventIncomplete` naming a price cleared that a published class of it needs.
+     *                        `eventIncomplete` naming a price cleared that a published class of it needs;
+     *                        `unknownReference` naming the field of a certification not on record, deleted or
+     *                        not the caller's to reach; `permissionMissing` naming `grantedCertificationIds`
+     *                        for a caller who may not manage certifications; `malformed` naming the field
+     *                        where it would require one it grants. Nothing is changed where it refuses.
      */
     public function __invoke(ChangeCourseRequest $request, CourseRecord $courseId): Course|Refusal
     {
@@ -53,8 +58,8 @@ final readonly class ChangeCourse
         if ($access instanceof Refusal) {
             return $access;
         }
-        $course = $this->courses->change($courseId, $request->change(), $access);
+        $course = $this->courses->change(Caller::of($request), $courseId, $request->change(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds());
 
-        return $course instanceof Refusal ? $course : $this->answers->course($course);
+        return $course instanceof Refusal ? $course : $this->answers->course($course, Caller::of($request));
     }
 }

@@ -57,6 +57,9 @@ final class CoursesScreensTest extends AdminScreenTestCase
             ]],
             'waiverAsked' => true,
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true],
+            'grantedCertifications' => [],
+            'refreshedCertifications' => [],
+            'requiredCertifications' => [],
             'retiredAt' => null,
             'createdAt' => A::MOMENT,
             'updatedAt' => A::MOMENT,
@@ -93,6 +96,23 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $drawn = ['name' => 'Make and take class', 'description' => "How to use the sample machine safely.\nBring closed shoes.\n", 'memberPrice' => '20.00', 'nonmemberPrice' => '35.00', 'materialsFee' => '15.00', 'lengthMinutes' => '90', 'seats' => '12'];
 
         return [...$drawn, 'currency' => 'USD', 'drawn' => $drawn, ...$typed];
+    }
+
+    /**
+     * A certification as the API answers it: granted by hand, managed from no area, never expiring.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $name  Its name.
+     * @param  array<string, mixed>  $fields  Fields that differ.
+     * @return array<string, mixed>
+     */
+    private static function certification(string $word, string $name, array $fields = []): array
+    {
+        return $fields + [
+            'id' => A::id($word), 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
+            'grantedByHand' => true, 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+        ];
     }
 
     /**
@@ -261,6 +281,59 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page->assertSee('<dd class="col-5" data-testid="materialsFee">None</dd>', false);
         $page->assertSee('<dd class="col-5" data-testid="length">2 hours</dd>', false);
         $page->assertSee('How to use the sample machine safely.<br>', false);
+    }
+
+    public function test_the_course_page_shows_what_it_grants_refreshes_and_requires_each_a_link_to_the_certification(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', [
+            'grantedCertifications' => [['id' => A::id('laser'), 'name' => 'Laser cutter'], ['id' => A::id('engraver'), 'name' => 'Engraver']],
+            'requiredCertifications' => [['id' => A::id('shop'), 'name' => 'Shop safety']],
+        ]));
+
+        $page = $this->get('/admin/courses/'.A::id('members'))->assertOk();
+
+        $page->assertSee('<a href="http://localhost/admin/certifications/'.A::id('laser').'">Laser cutter</a>, <a href="http://localhost/admin/certifications/'.A::id('engraver').'">Engraver</a>', false);
+        $page->assertSee('<a href="http://localhost/admin/certifications/'.A::id('shop').'">Shop safety</a>', false);
+        $page->assertSee('data-testid="refreshes">None</dd>', false);
+        $page->assertSeeInOrder(['Grants', 'Refreshes', 'Required before registering']);
+    }
+
+    public function test_the_edit_form_ticks_what_the_course_grants_and_requires_and_sends_a_group_only_where_its_ticks_changed(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE, 'certifications.certification.view', 'certifications.certification.manage']);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['grantedCertifications' => [['id' => A::id('laser'), 'name' => 'Laser cutter']]]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter'), self::certification('shop', 'Shop safety'), self::certification('gone', 'Old saw', ['retiredAt' => A::MOMENT])]));
+
+        $html = (string) $this->get('/admin/courses/'.A::id('members').'/edit')->assertOk()->getContent();
+
+        $this->assertStringContainsString('name="grantedCertificationIds[]" value="'.A::id('laser').'" checked', $html);
+        $this->assertStringContainsString('name="requiredCertificationIds[]" value="'.A::id('shop').'"', $html);
+        $this->assertStringNotContainsString('Old saw', $html, 'A deleted certification is not offered.');
+        $this->assertStringContainsString('Completing a class of it grants these.', $html);
+        $this->assertStringContainsString('A person must hold these to register.', $html);
+        $this->assertLessThan(strpos($html, 'data-testid="courseGrants"'), strpos($html, 'data-testid="courseWhoCanCome"'), 'They stand under who can attend.');
+
+        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $edited = self::edited([]);
+        $edited['drawn'] = [...$edited['drawn'], 'grantedCertificationIds' => A::id('laser'), 'requiredCertificationIds' => ''];
+        $this->patch('/admin/courses/'.A::id('two'), [...$edited, 'grantedCertificationIds' => [A::id('laser')], 'requiredCertificationIds' => [A::id('shop')]]);
+        $this->assertSame([['requiredCertificationIds' => [A::id('shop')]]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
+    }
+
+    public function test_an_admin_who_may_not_manage_certifications_is_not_offered_what_a_course_grants_and_a_refusal_is_shown_at_its_group(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE, 'certifications.certification.view']);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('shop', 'Shop safety')]));
+        $this->api->answer('PATCH', $this->coursePath('members'), 400, A::refusal('malformed', 'Some of what was sent is not right.', ['requiredCertificationIds' => 'A course does not require a certification it grants.']));
+
+        $this->from('/admin/courses/'.A::id('members').'/edit')->patch('/admin/courses/'.A::id('members'), [...self::edited([]), 'requiredCertificationIds' => [A::id('shop')], 'drawn' => [...self::edited([])['drawn'], 'requiredCertificationIds' => '']]);
+        $html = (string) $this->get('/admin/courses/'.A::id('members').'/edit')->getContent();
+
+        $this->assertStringNotContainsString('data-testid="courseGrants"', $html);
+        $start = (int) strpos($html, 'data-testid="courseRequires"');
+        $this->assertStringContainsString('A course does not require a certification it grants.', substr($html, $start, (int) strpos($html, '</fieldset>', $start) - $start));
     }
 
     public function test_the_edit_form_draws_who_can_come_as_one_section_of_rows_of_one_type_with_the_categories_and_the_waiver(): void

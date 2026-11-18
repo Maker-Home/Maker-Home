@@ -9,6 +9,8 @@ use App\Enums\Certifications\RenewalMethod;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
+use App\Models\Courses\Course;
+use App\Models\Courses\CourseRequiredCertification;
 use App\Models\Tools\Tool;
 use App\Models\Tools\ToolCertification;
 use App\Services\Memberships\MembershipDays;
@@ -85,7 +87,8 @@ final readonly class Certifications
      * @param  Certification  $certification  The certification the path named.
      * @param  CertificationChange  $change  What changes.
      * @return Certification|Refusal The certification as it now stands, or a refusal with code `notFound`
-     *                               for one deleted.
+     *                               for one deleted, or `malformed` naming `courseId` for a course that
+     *                               requires it before registering, which never also grants it (CERT-5).
      */
     public function change(Certification $certification, CertificationChange $change): Certification|Refusal
     {
@@ -103,6 +106,9 @@ final readonly class Certifications
             }
             if ($change->changesArea) {
                 $locked->area_id = $change->area?->id;
+            }
+            if ($change->changesCourse && $change->course !== null && CourseRequiredCertification::query()->where('course_id', $change->course->id)->where('certification_id', $locked->id)->exists()) {
+                return StandardRefusals::malformed(['courseId' => 'That course requires this certification, so it cannot also grant it.'], 'courseId names a course that requires this certification before registering.');
             }
             if ($change->changesCourse) {
                 $locked->course_id = $change->course?->id;
@@ -129,12 +135,14 @@ final readonly class Certifications
 
     /**
      * Delete a certification now: it is kept, and granted to nobody. One deleted already is left as it is.
-     * One a tool or an area that is not retired still requires is refused, as the decider counts it: setting what they require takes the certification
-     * for update too, so the two take turns (CERT-2). The caller has its actor set.
+     * One a tool or an area that is not retired still requires is refused, as the decider counts it, and so
+     * is one a course not retired requires before registering: setting what they require takes the
+     * certification for update too, so the two take turns (CERT-2, CERT-5). One a course only grants or
+     * refreshes is deleted and keeps its courses. The caller has its actor set.
      *
      * @param  Certification  $certification  The certification the path named.
      * @return Certification|Refusal The certification as it now stands, or a refusal with code
-     *                               `certificationInUse` while a tool or an area requires it.
+     *                               `certificationInUse` while a tool, an area or a course requires it.
      */
     public function delete(Certification $certification): Certification|Refusal
     {
@@ -147,6 +155,13 @@ final readonly class Certifications
                     'A tool or an area still requires the certification.',
                 );
             }
+            if ($locked->retired_at === null && CourseRequiredCertification::query()->where('certification_id', $locked->id)->whereIn('course_id', Course::query()->whereNull('retired_at')->select('id'))->exists()) {
+                return new Refusal(
+                    RefusalCode::CertificationInUse,
+                    'A course still requires this certification before registering. Remove it from what the course requires first.',
+                    'A course still requires the certification before registering.',
+                );
+            }
             if ($locked->retired_at === null) {
                 $locked->retired_at = CarbonImmutable::instance($this->days->now())->utc();
                 $locked->save();
@@ -154,6 +169,33 @@ final readonly class Certifications
 
             return $locked;
         });
+    }
+
+    /**
+     * Set which certifications a course grants (CERT-1, CERT-3), from the course's own form: each named
+     * becomes the course's, leaving the course that granted it before, and each that was the course's and
+     * is neither named nor kept grants by no course. Each is taken for update, in the order of its row key,
+     * and only one that changes is written. The caller has its actor set, and runs it in its transaction.
+     *
+     * @param  int  $courseKey  The course's row key.
+     * @param  list<int>  $namedKeys  The row keys of the certifications named, each not deleted.
+     * @param  list<int>  $keptKeys  The row keys of those the course grants that are kept as they are, since the caller may not manage them.
+     */
+    public function setGrantedByCourse(int $courseKey, array $namedKeys, array $keptKeys): void
+    {
+        $current = Certification::query()->where('course_id', $courseKey)->pluck('id')->map(static fn (mixed $key): int => (int) $key)->all();
+        $touched = array_values(array_unique([...$namedKeys, ...array_diff($current, $keptKeys)]));
+        sort($touched);
+        foreach ($touched as $key) {
+            $locked = $this->locked($key);
+            if ($locked === null) {
+                continue;
+            }
+            $locked->course_id = in_array($key, $namedKeys, true) ? $courseKey : ($locked->course_id === $courseKey ? null : $locked->course_id);
+            if ($locked->isDirty()) {
+                $locked->save();
+            }
+        }
     }
 
     /**

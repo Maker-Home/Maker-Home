@@ -697,6 +697,9 @@ enum RefusalCode: string
     /** A tool or an area still requires this certification, so it is not deleted. Remove it from what they require first (CERT-2). */
     case CertificationInUse = 'certificationInUse';
 
+    /** The class requires a certification the person does not hold, current or due for renewal, so no seat is given. The refusal names each one lacking; completing the course that grants it gets it (CERT-5). */
+    case CertificationRequired = 'certificationRequired';
+
     // The access cards part.
 
     /** That card is assigned to someone already, so it is not assigned again. Unassign it first, or use another card (ACC-18). */
@@ -932,7 +935,8 @@ enum RefusalCode: string
             self::CertificationHeld => RefusalType::Conflict,
             self::RenewalMethodNotAllowed,
             self::NotGrantedByHand,
-            self::CertificationInUse => RefusalType::Rule,
+            self::CertificationInUse,
+            self::CertificationRequired => RefusalType::Rule,
             // The access cards part.
             self::AccessCardTaken => RefusalType::Conflict,
             self::SignInNotSetUp => RefusalType::Rule,

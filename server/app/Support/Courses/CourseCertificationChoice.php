@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Courses;
+
+use App\Services\Courses\CourseCertifications;
+
+/**
+ * What a making or a change of a course sets of its certifications (docs/design.md CERT-1, CERT-5), each
+ * certification found, reached by the caller and taken for update: what it grants and what it requires
+ * before registering, each whole, and each null where it was not sent. Made by
+ * {@see CourseCertifications::choose()}.
+ */
+final readonly class CourseCertificationChoice
+{
+    /**
+     * @param  ?list<int>  $granted  The row keys of the certifications it grants from now, named or kept; null where not sent.
+     * @param  list<int>  $grantedKept  The row keys of those it grants that the caller may not manage, kept as they are.
+     * @param  ?list<int>  $required  The row keys of the certifications it requires from now, named or kept; null where not sent.
+     */
+    public function __construct(
+        public ?array $granted,
+        public array $grantedKept,
+        public ?array $required,
+    ) {}
+}

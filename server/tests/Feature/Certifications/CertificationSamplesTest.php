@@ -16,12 +16,14 @@ use App\Enums\CredentialType;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
+use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\PlaceRequirements;
 use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
+use App\Services\Courses\CourseCertifications;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Access\AccessAnswer;
@@ -35,6 +37,7 @@ use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\Samples\OrganizationSamples;
+use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\SettingFixture;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
@@ -43,8 +46,9 @@ use Tests\ApiTestCase;
  * The sample set's certifications (docs/design.md CERT-1, CERT-6, OPS-37), as `mh db load-samples` loads
  * the small set in a test run: every certification the set names, the deleted one deleted, the shops'
  * managed from the access bench's areas; and holdings of them that stand today in every state, worked out
- * by the server. A second load grants nothing more. The building marks the orientation as required and
- * the machines list their own, the bench people answer at the bench reader's place as their standing
+ * by the server. A second load grants nothing more. The building marks the orientation as required,
+ * the machines list their own, the jointer class requires the wood shop safety that the woodshop safety
+ * class grants, the bench people answer at the bench reader's place as their standing
  * says, and a member without the orientation is refused as not certified until it is granted.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
@@ -122,6 +126,9 @@ final class CertificationSamplesTest extends ApiTestCase
         $saw = (new Tool)->newQuery()->where('name', 'Table saw')->sole();
         $requirements = $this->app->make(PlaceRequirements::class)->ofTool($saw, $saw->area?->chain() ?? new AreaChain([]));
         $this->assertSame([['Table saw', true, null], ['Orientation', true, AccessBenchFixture::READER_AREA]], array_map(static fn (PlaceRequirement $requirement): array => [$requirement->certification->name, $requirement->required, $requirement->from?->name], $requirements));
+        $jointer = (new Course)->newQuery()->where('name', SampleSetWords::COURSES['jointerPlanerBandsaw'][0])->sole();
+        $required = $this->app->make(CourseCertifications::class)->requiredOf([$jointer->id])[$jointer->id] ?? [];
+        $this->assertSame([['Wood shop safety', SampleSetWords::COURSES['woodshopSafety'][0]]], array_map(static fn (Certification $certification): array => [$certification->name, $certification->course?->name], $required), 'A sample course requires what another sample course grants.');
 
         $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData');
         $actors = $this->app->make(ActorContext::class);

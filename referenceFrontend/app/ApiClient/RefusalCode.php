@@ -179,6 +179,7 @@ enum RefusalCode: string
     case RenewalMethodNotAllowed = 'renewalMethodNotAllowed';
     case NotGrantedByHand = 'notGrantedByHand';
     case CertificationInUse = 'certificationInUse';
+    case CertificationRequired = 'certificationRequired';
     case AccessCardTaken = 'accessCardTaken';
     case SignInNotSetUp = 'signInNotSetUp';
     case ImageNotKept = 'imageNotKept';

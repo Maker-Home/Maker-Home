@@ -3,7 +3,9 @@
     reason, and whether at no charge or with an invoice left for the person to pay. It is a form's own page
     (<x-modal-page>): the people found open it in a modal, and it is a page of its own with script off. A
     refusal comes back here, drawn in the server's words with what was typed. $name is the person's name
-    where the admin may read it; $key the form's idempotency key.
+    where the admin may read it; $key the form's idempotency key; $lacking the names of the certifications
+    the class requires that the person does not hold, said above the button, since the admin's
+    registration goes on without them.
 --}}
 @use('App\Http\Controllers\Admin\Events\ShowAddRegistration')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -28,5 +30,8 @@
         <x-choices name="charge" id="addRegistrationCharge" label="What they pay" stacked
                    :choices="['none' => 'Nothing: they attend at no charge', 'invoice' => 'Their price: an invoice is left for them to pay']" :value="old('charge', 'none')" />
         <p class="form-hint mb-0">Nobody's saved card is charged. Every check of registering runs, and the person must have signed the waiver where the event requires it.</p>
+        @if ($lacking !== [])
+            <p class="text-warning mt-2 mb-0" data-testid="addRegistrationLacking">Does not hold: {{ implode(', ', $lacking) }}.</p>
+        @endif
     </x-modal-page>
 </x-layouts.admin>

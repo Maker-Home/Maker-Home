@@ -6,6 +6,7 @@ namespace App\Services\Courses;
 
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Http\Resources\Calendar\CalendarNamed;
+use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Courses\Course as CourseAnswer;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
@@ -13,14 +14,16 @@ use App\Http\Resources\Memberships\Money;
 use App\Models\Courses\Course;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
+use App\Support\Api\Caller;
 use App\Support\EventGround\EventAccess;
 use App\Support\Memberships\Money as MoneyValue;
 
 /**
  * The answers of the courses operations: a course with its categories, and who can come with a line for
- * every age band as the bands are set now, a band with no line of its own reading alone, and what its
- * classes' registrations open. A page is read together, one query for its lines, one for its categories,
- * and four for the places its classes open.
+ * every age band as the bands are set now, a band with no line of its own reading alone, what its
+ * classes' registrations open, and its certifications that the caller may see. A page is read together,
+ * one query for its lines, one for its categories, four for the places its classes open and two for its
+ * certifications.
  */
 final readonly class CourseAnswers
 {
@@ -29,22 +32,26 @@ final readonly class CourseAnswers
      * @param  AgeLineCheck  $ageLines  A line for every band.
      * @param  EventCategoryBook  $categories  The categories' names.
      * @param  EventAccessPlaces  $places  What each course's classes' registrations open, each place by its summary.
+     * @param  CourseCertifications  $certifications  What each grants, refreshes and requires.
      */
     public function __construct(
         private Courses $courses,
         private AgeLineCheck $ageLines,
         private EventCategoryBook $categories,
         private EventAccessPlaces $places,
+        private CourseCertifications $certifications,
     ) {}
 
     /**
      * The answers for courses, in the order given.
      *
      * @param  list<Course>  $courses  The courses.
+     * @param  Caller  $caller  Who is calling, who is given the certifications they may see.
      * @return list<CourseAnswer>
      */
-    public function courses(array $courses): array
+    public function courses(array $courses, Caller $caller): array
     {
+        $certifications = $this->certifications->listsOf($courses, $caller);
         $lines = $this->courses->linesOf($courses);
         $categoryKeys = $this->courses->categoryKeysOf($courses);
         $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values($categoryKeys)))));
@@ -75,6 +82,9 @@ final readonly class CourseAnswers
                 $named,
                 new WhoCanCome($course->audience, $everyBand),
                 $course->waiver_asked,
+                array_map(CertificationSummary::of(...), $certifications[$course->id]['granted']),
+                array_map(CertificationSummary::of(...), $certifications[$course->id]['refreshed']),
+                array_map(CertificationSummary::of(...), $certifications[$course->id]['required']),
                 $course->retired_at,
                 $course->created_at,
                 $course->updated_at,
@@ -88,10 +98,11 @@ final readonly class CourseAnswers
      * The answer for one course.
      *
      * @param  Course  $course  The course.
+     * @param  Caller  $caller  Who is calling.
      */
-    public function course(Course $course): CourseAnswer
+    public function course(Course $course, Caller $caller): CourseAnswer
     {
-        return $this->courses([$course])[0];
+        return $this->courses([$course], $caller)[0];
     }
 
     /**

@@ -28,6 +28,7 @@ final class PortalRefusals
             [],
             null,
             null,
+            null,
         ));
     }
 
@@ -43,6 +44,7 @@ final class PortalRefusals
             [],
             null,
             null,
+            null,
         ));
     }
 
@@ -56,6 +58,7 @@ final class PortalRefusals
             'There is no such person on your family account.',
             'The person named is not among the people of the signed-in person\'s household.',
             [],
+            null,
             null,
             null,
         ));

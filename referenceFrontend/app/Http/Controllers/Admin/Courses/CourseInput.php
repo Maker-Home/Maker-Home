@@ -23,8 +23,9 @@ use Illuminate\Http\Request;
 
 /**
  * A course form's fields as the course operations take them (createCourse, changeCourse): its name, text,
- * categories, who can come ({@see WhoCanComeForm}), the waiver, and the prices, materials fee, length and
- * seats every class of it takes, saved together. A price is typed in whole units of the organization's
+ * categories, who can come ({@see WhoCanComeForm}), the waiver, the certifications it grants and those it
+ * requires before registering, and the prices, materials fee, length and seats every class of it takes,
+ * saved together. A group of certifications is sent whole, and on a change only where its ticks changed. A price is typed in whole units of the organization's
  * currency, which the form carries as the page drew it from readOrganization ({@see CURRENCY}), and is sent
  * as the minor units the API counts ({@see MoneyAmount}). A field left empty is not set: on a new
  * course it is left out, and on a change it is sent as null, which takes the value away. It is never
@@ -58,6 +59,12 @@ final readonly class CourseInput
 
     /** The field the categories are ticked in. */
     public const string CATEGORIES = 'categoryIds';
+
+    /** The field the certifications it grants are ticked in, drawn only for an admin who may manage certifications. */
+    public const string GRANTED = 'grantedCertificationIds';
+
+    /** The field the certifications it requires before registering are ticked in. */
+    public const string REQUIRED = 'requiredCertificationIds';
 
     /** The field the waiver is chosen in, `1` or `0`. */
     public const string WAIVER = 'waiverAsked';
@@ -102,7 +109,9 @@ final readonly class CourseInput
             $read['seats'] ?? Omitted::Field,
             FormInput::values($this->request, self::CATEGORIES) === [] ? Omitted::Field : FormInput::values($this->request, self::CATEGORIES),
             $waiver === '' ? Omitted::Field : $waiver === '1',
-            $whoCanCome ?? Omitted::Field,
+            grantedCertificationIds: FormInput::values($this->request, self::GRANTED) === [] ? Omitted::Field : FormInput::values($this->request, self::GRANTED),
+            requiredCertificationIds: FormInput::values($this->request, self::REQUIRED) === [] ? Omitted::Field : FormInput::values($this->request, self::REQUIRED),
+            whoCanCome: $whoCanCome ?? Omitted::Field,
         );
     }
 
@@ -143,7 +152,9 @@ final readonly class CourseInput
             $changed('seats') ? $read['seats'] : Omitted::Field,
             $this->categoriesChanged($categories) ? $categories : Omitted::Field,
             $waiver !== '' && $changed(self::WAIVER) ? $waiver === '1' : Omitted::Field,
-            $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
+            grantedCertificationIds: $this->ticksChanged(self::GRANTED) ? FormInput::values($this->request, self::GRANTED) : Omitted::Field,
+            requiredCertificationIds: $this->ticksChanged(self::REQUIRED) ? FormInput::values($this->request, self::REQUIRED) : Omitted::Field,
+            whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
         );
 
         return $change->toArray() === [] ? null : $change;
@@ -162,6 +173,26 @@ final readonly class CourseInput
             return $ticked !== [];
         }
         $was = array_values(array_filter(explode(' ', $drawn), static fn (string $id): bool => $id !== ''));
+        sort($was);
+        sort($ticked);
+
+        return $was !== $ticked;
+    }
+
+    /**
+     * Whether the certifications ticked in a group are other than the page drew. A group the page did not
+     * draw, as the grants for an admin who may not manage certifications, is never sent.
+     *
+     * @param  string  $field  The group's field.
+     */
+    private function ticksChanged(string $field): bool
+    {
+        $drawn = FormInput::group($this->request, self::DRAWN)[$field] ?? null;
+        if (! is_string($drawn)) {
+            return false;
+        }
+        $was = array_values(array_filter(explode(' ', $drawn), static fn (string $id): bool => $id !== ''));
+        $ticked = FormInput::values($this->request, $field);
         sort($was);
         sort($ticked);
 
@@ -266,6 +297,6 @@ final readonly class CourseInput
      */
     private static function malformed(array $faults): Refusal
     {
-        return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send a field: an amount or a number it cannot read, a price with no currency, an emptied description or a line with no choice.', $faults, null, null));
+        return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send a field: an amount or a number it cannot read, a price with no currency, an emptied description or a line with no choice.', $faults, null, null, null));
     }
 }

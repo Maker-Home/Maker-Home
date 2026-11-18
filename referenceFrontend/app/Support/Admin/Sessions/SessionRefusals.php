@@ -26,6 +26,7 @@ final class SessionRefusals
             [],
             null,
             null,
+            null,
         ));
     }
 }

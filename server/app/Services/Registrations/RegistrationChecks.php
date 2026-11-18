@@ -15,11 +15,13 @@ use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Models\Agreements\AgreementVersion;
+use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\Agreements\AgreementBook;
+use App\Services\Courses\CourseCertifications;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
@@ -36,8 +38,10 @@ use App\Support\Registrations\TypedAttendee;
  * of the plan), in their order, each refusing in plain words with what is missing and how to get it: that
  * people register for the event here and registration is open; the audience, for an event for members;
  * the age line of each person's band on the day of the first meeting, a person who comes with a guardian
- * coming with one registered in the same call; that the waiver an event asks is set up; that nobody is
- * registered twice; and the seats. Certifications and an unpaid fee are not checked yet.
+ * coming with one registered in the same call; the certifications a class's course requires before
+ * registering, each person judged by their own holdings (CERT-5), which an admin's registration is not
+ * asked; that the waiver an event asks is set up; that nobody is registered twice; and the seats. An
+ * unpaid fee is not checked yet.
  *
  * Whether a person has signed the waiver holds no registration back (EVT-12, AGR-5): a person who has not
  * signed registers, and the waiver is named as still to sign ({@see self::toSign()}), to be signed on a
@@ -64,6 +68,7 @@ final readonly class RegistrationChecks
      * @param  SettingsReader  $settings  Which agreement is the waiver.
      * @param  MembershipDays  $days  The moment now.
      * @param  WaitlistReader  $waitlist  The seats a place on the waitlist with an offer may take.
+     * @param  CourseCertifications  $certifications  What a class's course requires, and what a person lacks of it.
      */
     public function __construct(
         private EventBook $events,
@@ -78,6 +83,7 @@ final readonly class RegistrationChecks
         private SettingsReader $settings,
         private MembershipDays $days,
         private WaitlistReader $waitlist,
+        private CourseCertifications $certifications,
     ) {}
 
     /**
@@ -88,13 +94,14 @@ final readonly class RegistrationChecks
      * @param  list<Person>  $people  Who would be registered, the person the call names first.
      * @param  Person  $registrar  Who registers them.
      * @param  int  $guestCount  How many guests the first person brings.
+     * @param  bool  $certificationsAsked  Whether what a class's course requires is asked; false for an admin's registration alone.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded` or `registrationClosed` for
-     *                  the event; `audienceExcludes`, `ageLineExcludes` or `guardianNeeded` naming the
-     *                  person; `guestsNotAllowed` naming `guestCount` for more guests than it takes;
+     *                  the event; `audienceExcludes`, `ageLineExcludes`, `guardianNeeded` or
+     *                  `certificationRequired` naming the person; `guestsNotAllowed` naming `guestCount` for more guests than it takes;
      *                  `agreementNeeded` where the event asks a waiver that is not set up;
      *                  `alreadyRegistered`; `eventFull` for the people and the guests together.
      */
-    public function firstRefusal(Event $event, array $people, Person $registrar, int $guestCount = 0): ?Refusal
+    public function firstRefusal(Event $event, array $people, Person $registrar, int $guestCount = 0, bool $certificationsAsked = true): ?Refusal
     {
         $meetings = $this->events->meetingsOf([$event])[$event->id] ?? [];
         $refusal = $this->open($event, $meetings);
@@ -110,6 +117,12 @@ final readonly class RegistrationChecks
         $lines = $this->events->rulesOf($event)->whoCanCome->ageLines;
         foreach ($people as $place => $person) {
             $refusal = $this->ageLine($lines->lineFor($this->bandStart($person, $meetings) ?? -1), $person, $registrar, $people, $place, $meetings);
+            if ($refusal !== null) {
+                return $refusal;
+            }
+        }
+        if ($certificationsAsked) {
+            $refusal = $this->certificationsRefusal($event, $people, $registrar);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -137,7 +150,8 @@ final readonly class RegistrationChecks
      * @param  bool  $buyerAttends  Whether the buyer takes a seat, and so comes as each child's guardian.
      * @param  int  $guestCount  How many guests the buyer brings.
      * @param  ?EventWaitlistEntry  $offer  The place on the waitlist whose offer the seats take; null for none.
-     * @return ?Refusal As {@see firstRefusal()}, naming the field of the person typed; never `alreadyRegistered`.
+     * @return ?Refusal As {@see firstRefusal()}, naming the field of the person typed; never `alreadyRegistered`;
+     *                  `certificationRequired` wherever the class's course requires any, since nobody typed holds one.
      */
     public function firstRefusalOfTyped(Event $event, array $attendees, bool $buyerAttends, int $guestCount = 0, ?EventWaitlistEntry $offer = null): ?Refusal
     {
@@ -160,6 +174,11 @@ final readonly class RegistrationChecks
                 return $refusal;
             }
         }
+        $required = $event->course_id === null || $attendees === [] ? [] : ($this->certifications->requiredOf([$event->course_id])[$event->course_id] ?? []);
+        if ($required !== []) {
+            // Nobody typed is on record, so nobody typed holds a certification.
+            return self::certificationRequired($required, $attendees[0]->isBuyer ? null : $attendees[0]->name, [$attendees[0]->field => self::lacks($required)]);
+        }
         $refusal = $this->guests($event, $guestCount);
         if ($refusal !== null) {
             return $refusal;
@@ -170,6 +189,33 @@ final readonly class RegistrationChecks
         }
 
         return $this->full($event, count($attendees) + $guestCount, $offer);
+    }
+
+    /**
+     * Whether each of some people holds what a class's course requires before registering, current or due
+     * for renewal (CERT-5, CERT-6), each judged by their own holdings alone: asked among the checks of
+     * registering, and again of a purchase of seats before it is paid or completed.
+     *
+     * @param  Event  $event  The event; a general event requires nothing.
+     * @param  array<int, ?Person>  $people  Who would hold a seat, by their place; null for one typed, who holds none.
+     * @param  ?Person  $registrar  Who registers them; null for a buyer typed.
+     * @return ?Refusal `certificationRequired` naming the first person who lacks one, and what they lack.
+     */
+    public function certificationsRefusal(Event $event, array $people, ?Person $registrar): ?Refusal
+    {
+        if ($event->course_id === null) {
+            return null;
+        }
+        foreach ($people as $place => $person) {
+            $missing = $person === null
+                ? ($this->certifications->requiredOf([$event->course_id])[$event->course_id] ?? [])
+                : $this->certifications->missingFor($event->course_id, $person);
+            if ($missing !== []) {
+                return self::certificationRequired($missing, $person === null || $person->id === $registrar?->id ? null : $person->name, self::field($place, self::lacks($missing)));
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -399,6 +445,51 @@ final readonly class RegistrationChecks
         }
 
         return null;
+    }
+
+    /**
+     * The refusal of a seat to a person who lacks what a class's course requires.
+     *
+     * @param  non-empty-list<Certification>  $missing  What they lack, by name.
+     * @param  ?string  $name  The person's name where another registers them; null for the one who registers.
+     * @param  array<string, string>  $field  The field the refusal names.
+     */
+    private static function certificationRequired(array $missing, ?string $name, array $field): Refusal
+    {
+        $names = self::names($missing);
+        $required = count($missing) === 1 ? "{$names} is required before registering for this class" : "{$names} are required before registering for this class";
+        $message = $name === null ? "{$required}." : "{$required}, and {$name} does not hold ".(count($missing) === 1 ? 'it.' : 'them.');
+
+        return new Refusal(
+            RefusalCode::CertificationRequired,
+            $message,
+            'The class\'s course requires certifications the person does not hold, current or due for renewal; certifications names them.',
+            $field,
+            certifications: array_map(static fn (Certification $certification): array => ['id' => $certification->public_id, 'name' => $certification->name], $missing),
+        );
+    }
+
+    /**
+     * What a field the certifications refuse says.
+     *
+     * @param  non-empty-list<Certification>  $missing  What the person lacks.
+     */
+    private static function lacks(array $missing): string
+    {
+        return 'Does not hold '.self::names($missing).'.';
+    }
+
+    /**
+     * Certifications' names as a sentence lists them: one, two joined by "and", or more with commas.
+     *
+     * @param  non-empty-list<Certification>  $certifications  The certifications.
+     */
+    private static function names(array $certifications): string
+    {
+        $names = array_map(static fn (Certification $certification): string => $certification->name, $certifications);
+        $last = array_pop($names);
+
+        return $names === [] ? $last : implode(', ', $names).' and '.$last;
     }
 
     /**

@@ -6,7 +6,8 @@
     (data-mh-modal-stays). Its close link leads to the calendar.
 
     Across the top: the first mark and any further categories, the title, the description as plain
-    text, the note for this one event where it has one, the facts, the line that names each meeting's day for an event of several, what the event asks
+    text, the note for this one event where it has one, the facts, the certifications a class requires
+    before registering, "Requires:" and their names, the line that names each meeting's day for an event of several, what the event asks
     in the server's words, and a move or a canceling as one sentence. Under it, as $panel says
     (App\Http\Controllers\Public\Events\EventPanel): for a visitor where people register here, the
     nonmember's side, "Not a member? Register here", with the nonmember's price, its form and the steps
@@ -50,6 +51,9 @@
                     <x-facts.fact :label="$fact['label']" :value="$fact['value']" :attention="$fact['attention']" />
                 @endforeach
             </x-facts>
+        @endif
+        @if (($event->requiredCertifications ?? []) !== [])
+            <p class="mh-modal__notice" data-testid="eventRequires">Requires: {{ implode(', ', array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => $certification->name, $event->requiredCertifications)) }}.</p>
         @endif
         @if ($panel->meetingDays !== null)
             <p class="mh-modal__notice" data-testid="eventMeetings">{{ $panel->meetingDays }}</p>

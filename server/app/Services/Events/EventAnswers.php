@@ -27,6 +27,7 @@ use App\Http\Resources\Calendar\CalendarPrices;
 use App\Http\Resources\Calendar\CalendarTerms;
 use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Calendar\CalendarYours;
+use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\Events\EventAccess as EventAccessAnswer;
@@ -36,6 +37,7 @@ use App\Http\Resources\People\PostalAddress;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
+use App\Services\Courses\CourseCertifications;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Services\EventGround\EventTermsReader;
@@ -69,6 +71,7 @@ final readonly class EventAnswers
      * @param  RegistrationFacts  $registrations  What each event is to the caller, as the registrations part answers it.
      * @param  EventRules  $rules  What each event is and who can come, a class's from its course.
      * @param  EventAccessPlaces  $places  What each event's registrations open, each place by its summary.
+     * @param  CourseCertifications  $certifications  What each class's course requires before registering.
      */
     public function __construct(
         private EventBook $book,
@@ -83,6 +86,7 @@ final readonly class EventAnswers
         private RegistrationFacts $registrations,
         private EventRules $rules,
         private EventAccessPlaces $places,
+        private CourseCertifications $certifications,
     ) {}
 
     /**
@@ -147,8 +151,9 @@ final readonly class EventAnswers
         $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
         $categories = $this->categories->byKeys(array_values(array_unique(array_merge([], ...array_values(array_map(static fn (EventRuleSet $set): array => $set->categoryKeys, $rules))))));
         $yours = $caller === null ? [] : $this->registrations->forPerson($caller, $events);
+        $required = $this->certifications->requiredOf(array_values(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null)));
 
-        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours): CalendarEvent {
+        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $set = $rules[$event->id];
             $course = $event->course_id === null ? null : ($courses[$event->course_id] ?? null);
@@ -194,6 +199,7 @@ final readonly class EventAnswers
                 yours: isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id]) : null,
                 note: $event->note,
                 guestLimit: GuestRule::limitOf($event, $set),
+                requiredCertifications: array_map(CertificationSummary::of(...), $event->course_id === null ? [] : ($required[$event->course_id] ?? [])),
             );
         }, $events);
     }

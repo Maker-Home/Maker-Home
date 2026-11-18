@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Courses;
 
+use App\ApiClient\PermissionKey;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
@@ -25,13 +27,15 @@ final readonly class ShowCreateCourse
      * @param  Factory  $views  Blade.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  OrganizationTime  $organization  The organization's currency.
-     * @param  EventChoices  $choices  The categories to tick.
+     * @param  EventChoices  $choices  The categories and the certifications to tick.
+     * @param  CurrentPerson  $access  Whether the person may manage certifications, and so choose what the course grants.
      */
     public function __construct(
         private Factory $views,
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
         private EventChoices $choices,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -45,6 +49,8 @@ final readonly class ShowCreateCourse
             'idempotencyKey' => $this->keys->forForm($request, CreateCourse::FORM),
             'currency' => $this->organization->organization()->currency ?? '',
             'categories' => $this->choices->categories(),
+            'certifications' => $this->access->holds(PermissionKey::CertificationsCertificationView) ? $this->choices->certifications() : null,
+            'mayGrant' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
         ]);
     }
 }

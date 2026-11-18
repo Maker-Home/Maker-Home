@@ -104,6 +104,7 @@ final class CheckoutWords
             [],
             null,
             null,
+            null,
         ));
     }
 
@@ -120,6 +121,7 @@ final class CheckoutWords
             $paused ? self::PAUSED : self::CHALLENGED,
             $paused ? 'Public checkout is paused.' : 'Public checkout asks a challenge, and the frontend draws none.',
             [],
+            null,
             null,
             null,
         ));

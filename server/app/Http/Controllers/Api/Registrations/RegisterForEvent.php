@@ -68,7 +68,7 @@ final readonly class RegisterForEvent
      *                                   published, or `childIds` for a child the caller may not register;
      *                                   `registrationNotHere`, `eventCanceled`, `eventEnded`,
      *                                   `registrationClosed`, `audienceExcludes`, `ageLineExcludes`,
-     *                                   `guardianNeeded`, `agreementNeeded` for a waiver that is not set
+     *                                   `guardianNeeded`, `certificationRequired`, `agreementNeeded` for a waiver that is not set
      *                                   up, `alreadyRegistered` and `eventFull`, each in its own words; what
      *                                   the price quote, the ledger and the charger refuse, `noSavedMethod`
      *                                   among them.

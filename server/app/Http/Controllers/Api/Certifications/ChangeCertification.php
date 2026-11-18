@@ -45,7 +45,8 @@ final readonly class ChangeCertification
      * @param  CertificationRecord  $certificationId  The certification the path named.
      * @return Certification|Refusal A refusal with code `unknownReference` for an area or a course not
      *                               found, `permissionMissing` for no area from a caller who may change
-     *                               certifications only in some areas, or `notFound` for one deleted.
+     *                               certifications only in some areas, `notFound` for one deleted, or
+     *                               `malformed` naming `courseId` for a course that requires it.
      */
     public function __invoke(ChangeCertificationRequest $request, CertificationRecord $certificationId): Certification|Refusal
     {

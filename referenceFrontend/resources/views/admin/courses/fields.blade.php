@@ -6,7 +6,11 @@
     start from, or null for a new one; $currency is the organization's currency, which every price is typed
     in and which the form carries; $categories the categories the API lists, or a ShownRefusal. With a
     course, the form also carries what each field was drawn with, so that only what is chosen otherwise is
-    sent. A price left empty is not set: it is never sent as zero, which is free.
+    sent. A price left empty is not set: it is never sent as zero, which is free. Under who can come stand
+    its certifications, ticked as the categories are, over those the admin may see ($certifications, a
+    ShownRefusal, or null for an admin who may see none, who is given neither group): what completing a
+    class of it grants, only where $mayGrant, and what a person must hold to register. A refusal is shown
+    at its group.
 --}}
 @use('App\Http\Controllers\Admin\Courses\CourseInput')
 @use('App\Support\Admin\MoneyAmount')
@@ -24,6 +28,19 @@
         CourseInput::CATEGORIES => implode(' ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->id, $course->categories)),
         CourseInput::WAIVER => $course->waiverAsked ? '1' : '0',
     ];
+    $certificationIds = static fn (array $named): array => array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => $certification->id, $named);
+    $certificationGroups = [];
+    if ($certifications !== null) {
+        if ($mayGrant) {
+            $certificationGroups[CourseInput::GRANTED] = ['Grants', 'Completing a class of it grants these.', $course?->grantedCertifications ?? [], 'courseGrants'];
+        }
+        $certificationGroups[CourseInput::REQUIRED] = ['Required before registering', 'A person must hold these to register.', $course?->requiredCertifications ?? [], 'courseRequires'];
+    }
+    if ($drawn !== null) {
+        foreach ($certificationGroups as $field => [, , $named]) {
+            $drawn[$field] = implode(' ', $certificationIds($named));
+        }
+    }
     $refused = $faults->form === $form;
     $ticked = $refused ? array_values(array_filter((array) old(CourseInput::CATEGORIES, []), 'is_string')) : ($course === null ? [] : array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->id, $course->categories));
     $offered = [];
@@ -68,6 +85,37 @@
     @endif
 </fieldset>
 <x-who-can-come :form="$form" :faults="$faults" :group="$course?->whoCanCome" testid="courseWhoCanCome" />
+@foreach ($certificationGroups as $field => [$legend, $hint, $named, $testid])
+    @php
+        $offeredCertifications = [];
+        foreach ($certifications instanceof \App\Support\Api\ShownRefusal ? [] : $certifications as $certification) {
+            $offeredCertifications[$certification->id] = $certification->name;
+        }
+        foreach ($named as $certification) {
+            $offeredCertifications[$certification->id] ??= $certification->name;
+        }
+        $tickedCertifications = $refused ? array_values(array_filter((array) old($field, []), 'is_string')) : $certificationIds($named);
+        $certificationFault = $faults->fieldFor($form, $field);
+    @endphp
+    <fieldset class="mb-3" data-testid="{{ $testid }}">
+        <legend class="form-label">{{ $legend }}</legend>
+        @forelse ($offeredCertifications as $certificationId => $certificationName)
+            <label class="form-check">
+                <input @class(['form-check-input', 'is-invalid' => $certificationFault !== null]) type="checkbox" name="{{ $field }}[]" value="{{ $certificationId }}" @checked(in_array($certificationId, $tickedCertifications, true))>
+                <span class="form-check-label">{{ $certificationName }}</span>
+            </label>
+        @empty
+            <p class="text-secondary mb-1">No certification is set up yet.</p>
+        @endforelse
+        @if ($certificationFault !== null)
+            <div class="invalid-feedback d-block">{{ $certificationFault }}</div>
+        @endif
+        <div class="form-hint">{{ $hint }}</div>
+        @if ($certifications instanceof \App\Support\Api\ShownRefusal)
+            <x-refusal :refusal="$certifications" />
+        @endif
+    </fieldset>
+@endforeach
 <div class="mb-3">
     <x-choices :name="CourseInput::WAIVER" :id="$form.'-waiverAsked'" label="Waiver required" :value="$waiver" :choices="['1' => 'Yes', '0' => 'No']" />
     <div class="form-hint">For every class of it.</div>

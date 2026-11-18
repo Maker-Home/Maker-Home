@@ -1,0 +1,419 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Courses;
+
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
+use App\Models\Certifications\Certification;
+use App\Models\Courses\Course;
+use App\Models\Courses\CourseRequiredCertification;
+use App\Models\People\Person;
+use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\CertificationLimits;
+use App\Services\Certifications\CertificationReferences;
+use App\Services\Certifications\Certifications;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Courses\CourseCertificationChoice;
+use App\Support\Courses\CourseChange;
+use App\Support\Courses\NewCourse;
+use App\Support\EventGround\EventAccess;
+use App\Support\Refusal;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * A course's certifications (docs/design.md CERT-1, CERT-3, CERT-5, CERT-6, PRM-5): what it grants and
+ * what it refreshes, which stay on the certification, and what it requires before registering, kept here.
+ * It makes and changes a course together with what it grants and requires, in one transaction, answers
+ * the three lists a caller may see, and says which of those it requires a person does not hold.
+ *
+ * What it grants is set only by a caller who may also manage certifications, and what it requires by a
+ * caller who may manage the course; each list is sent whole, each certification one the caller may reach.
+ * One on the list the caller may not reach is kept as it is, since they never saw it. A course never
+ * requires one it grants, and requires eight at most. A certification deleted grants nothing, and is no
+ * longer required or answered. Whether a person holds what a course requires is worked out each time
+ * from their holdings (P6): a holding current or due for renewal counts, and one expired, lapsed or
+ * revoked does not (CERT-6).
+ */
+final readonly class CourseCertifications
+{
+    /** The field of the certifications a course grants. */
+    public const string GRANTED = 'grantedCertificationIds';
+
+    /** The field of the certifications a course requires before registering. */
+    public const string REQUIRED = 'requiredCertificationIds';
+
+    /** The most certifications a course requires. */
+    public const int MOST_REQUIRED = 8;
+
+    /** The most certifications one sending names as those a course grants. */
+    public const int MOST_GRANTED = 25;
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction a making or a change runs in.
+     * @param  Courses  $courses  Makes and changes the course.
+     * @param  Certifications  $certifications  Sets which course grants each.
+     * @param  CertificationReferences  $references  Each certification named, reached and taken for update.
+     * @param  PermissionAnswer  $permissions  Whether the caller may manage certifications, and reaches one.
+     * @param  CertificationLimits  $limits  Which certifications a caller sees.
+     * @param  CertificationHoldings  $holdings  Which a person holds that count.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private Courses $courses,
+        private Certifications $certifications,
+        private CertificationReferences $references,
+        private PermissionAnswer $permissions,
+        private CertificationLimits $limits,
+        private CertificationHoldings $holdings,
+    ) {}
+
+    /**
+     * Make a course with what it grants and requires. The caller has its actor set.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  NewCourse  $course  Its facts.
+     * @param  ?EventAccess  $access  What a class's registrations open, its places found; null for what a new arrangement starts with.
+     * @param  ?list<string>  $grantedIds  The certifications it grants, as sent; null where not sent.
+     * @param  ?list<string>  $requiredIds  The certifications it requires before registering, as sent; null where not sent.
+     * @return Course|Refusal What {@see choose()} refuses, or what {@see Courses::create()} refuses.
+     */
+    public function create(Caller $caller, NewCourse $course, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds): Course|Refusal
+    {
+        return $this->database->transaction(function () use ($caller, $course, $access, $grantedIds, $requiredIds): Course|Refusal {
+            $choice = $this->choose($caller, null, $grantedIds, $requiredIds);
+            if ($choice instanceof Refusal) {
+                return $choice;
+            }
+            $made = $this->courses->create($course, $access);
+            if ($made instanceof Refusal) {
+                return $made;
+            }
+            $this->set($made, $choice);
+
+            return $made;
+        });
+    }
+
+    /**
+     * Change a course with what it grants and requires. The caller has its actor set.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Course  $course  The course the path named; it is given the stored values after the change.
+     * @param  CourseChange  $change  What changes of its facts.
+     * @param  ?EventAccess  $access  What a class's registrations open from now, its places found; null where not sent.
+     * @param  ?list<string>  $grantedIds  The certifications it grants, as sent; null where not sent.
+     * @param  ?list<string>  $requiredIds  The certifications it requires before registering, as sent; null where not sent.
+     * @return Course|Refusal What {@see choose()} refuses, or what {@see Courses::change()} refuses; nothing
+     *                        of the change is made where either refuses.
+     */
+    public function change(Caller $caller, Course $course, CourseChange $change, ?EventAccess $access, ?array $grantedIds, ?array $requiredIds): Course|Refusal
+    {
+        return $this->database->transaction(function () use ($caller, $course, $change, $access, $grantedIds, $requiredIds): Course|Refusal {
+            $choice = $this->choose($caller, $course, $grantedIds, $requiredIds);
+            if ($choice instanceof Refusal) {
+                return $choice;
+            }
+            $changed = $this->courses->change($course, $change, $access);
+            if ($changed instanceof Refusal) {
+                return $changed;
+            }
+            $this->set($changed, $choice);
+
+            return $changed;
+        });
+    }
+
+    /**
+     * Set what a course requires before registering, by a part that asks no caller, such as the samples:
+     * the list whole, each certification not deleted. The caller has its actor set.
+     *
+     * @param  Course  $course  The course.
+     * @param  list<Certification>  $certifications  What it requires, at most eight, none it grants.
+     *
+     * @throws \LogicException For a certification deleted, one the course grants, or more than eight.
+     */
+    public function setRequired(Course $course, array $certifications): void
+    {
+        $keys = array_values(array_unique(array_map(static fn (Certification $certification): int => $certification->id, $certifications)));
+        $deleted = array_filter($certifications, static fn (Certification $certification): bool => $certification->retired_at !== null);
+        if ($deleted !== [] || count($keys) > self::MOST_REQUIRED || array_intersect($keys, $this->grantedKeys($course)) !== []) {
+            throw new \LogicException('A course requires at most '.self::MOST_REQUIRED.' certifications in use, none it grants.');
+        }
+        $this->database->transaction(fn (): null => $this->set($course, new CourseCertificationChoice(null, [], $keys)));
+    }
+
+    /**
+     * What a course will grant and require, each certification named found, reached and taken for update,
+     * inside the caller's transaction.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  ?Course  $course  The course as it stands; null for one being made.
+     * @param  ?list<string>  $grantedIds  The certifications it grants, as sent; null where not sent.
+     * @param  ?list<string>  $requiredIds  The certifications it requires, as sent; null where not sent.
+     * @return CourseCertificationChoice|Refusal A refusal: `permissionMissing` naming `grantedCertificationIds`
+     *                                           for a caller who may not manage certifications;
+     *                                           `unknownReference` naming the field for a certification not
+     *                                           found, deleted or not the caller's to reach; `malformed`
+     *                                           naming the field where the course would require one it
+     *                                           grants, or more than eight.
+     */
+    public function choose(Caller $caller, ?Course $course, ?array $grantedIds, ?array $requiredIds): CourseCertificationChoice|Refusal
+    {
+        $granted = null;
+        $kept = [];
+        if ($grantedIds !== null) {
+            $may = $this->permissions->forOperation($caller, Permission::CertificationsCertificationManage);
+            if ($may instanceof Refusal) {
+                return $may->code === RefusalCode::PermissionMissing ? new Refusal(
+                    RefusalCode::PermissionMissing,
+                    'You do not have permission to choose which certifications a course grants.',
+                    'Sending '.self::GRANTED.' requires the permission '.Permission::CertificationsCertificationManage->value.', which the caller does not hold.',
+                    [self::GRANTED => 'Needs the permission to manage certifications.'],
+                    permission: Permission::CertificationsCertificationManage,
+                ) : $may;
+            }
+            $named = $this->named($caller, Permission::CertificationsCertificationManage, $grantedIds, self::GRANTED);
+            if ($named instanceof Refusal) {
+                return $named;
+            }
+            $kept = $course === null ? [] : $this->unreached($caller, Permission::CertificationsCertificationManage, $this->grantedKeys($course), $named);
+            $granted = array_values(array_unique([...$named, ...$kept]));
+        }
+        $required = null;
+        if ($requiredIds !== null) {
+            $named = $this->named($caller, Permission::CertificationsCertificationView, $requiredIds, self::REQUIRED);
+            if ($named instanceof Refusal) {
+                return $named;
+            }
+            $required = array_values(array_unique([...$named, ...($course === null ? [] : $this->unreached($caller, Permission::CertificationsCertificationView, $this->requiredKeys($course), $named))]));
+            if (count($required) > self::MOST_REQUIRED) {
+                return StandardRefusals::malformed([self::REQUIRED => 'A course requires at most '.self::MOST_REQUIRED.' certifications.'], 'The course would require more than '.self::MOST_REQUIRED.' certifications.');
+            }
+        }
+        $grants = $granted ?? ($course === null ? [] : $this->grantedKeys($course));
+        $requires = $required ?? ($course === null ? [] : $this->requiredKeys($course));
+        if (array_intersect($grants, $requires) !== []) {
+            return StandardRefusals::malformed([$required !== null ? self::REQUIRED : self::GRANTED => 'A course does not require a certification it grants.'], 'A course may not require a certification it grants itself.');
+        }
+
+        return new CourseCertificationChoice($granted, $kept, $required);
+    }
+
+    /**
+     * The three lists of some courses, each of the certifications the caller may see and not deleted, by
+     * name, in a fixed number of statements.
+     *
+     * @param  list<Course>  $courses  The courses.
+     * @param  Caller  $caller  Who is calling.
+     * @return array<int, array{granted: list<Certification>, refreshed: list<Certification>, required: list<Certification>}> By the course's row key.
+     */
+    public function listsOf(array $courses, Caller $caller): array
+    {
+        $keys = array_map(static fn (Course $course): int => $course->id, $courses);
+        $granted = [];
+        $refreshed = [];
+        $requiredOf = [];
+        if ($keys !== []) {
+            $required = $this->requiredRows($keys);
+            $query = Certification::query()->whereNull('retired_at')->where(static function (Builder $named) use ($keys, $required): void {
+                $named->whereIn('course_id', $keys)->orWhereIn('refresher_course_id', $keys)->orWhereIn('id', array_values(array_unique(array_merge([], ...array_values($required)))));
+            });
+            $reach = $this->limits->reach($caller, Permission::CertificationsCertificationView);
+            if ($reach !== null) {
+                $reach->keep($query->getQuery(), 'certifications');
+            }
+            foreach ($query->orderBy('name')->orderBy('id')->get()->all() as $certification) {
+                if ($certification->course_id !== null) {
+                    $granted[$certification->course_id][] = $certification;
+                }
+                if ($certification->refresher_course_id !== null) {
+                    $refreshed[$certification->refresher_course_id][] = $certification;
+                }
+                foreach ($required as $courseKey => $certificationKeys) {
+                    if (in_array($certification->id, $certificationKeys, true)) {
+                        $requiredOf[$courseKey][] = $certification;
+                    }
+                }
+            }
+        }
+        $lists = [];
+        foreach ($keys as $key) {
+            $lists[$key] = ['granted' => $granted[$key] ?? [], 'refreshed' => $refreshed[$key] ?? [], 'required' => $requiredOf[$key] ?? []];
+        }
+
+        return $lists;
+    }
+
+    /**
+     * What some courses require before registering, each certification not deleted, by name, whoever asks:
+     * the calendar names them to anyone who may register (CERT-5).
+     *
+     * @param  list<int>  $courseKeys  The courses' row keys.
+     * @return array<int, list<Certification>> By the course's row key; a course that requires none is left out.
+     */
+    public function requiredOf(array $courseKeys): array
+    {
+        $rows = $this->requiredRows(array_values(array_unique($courseKeys)));
+        $wanted = array_values(array_unique(array_merge([], ...array_values($rows))));
+        if ($wanted === []) {
+            return [];
+        }
+        $certifications = Certification::query()->whereIn('id', $wanted)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all();
+        $required = [];
+        foreach ($rows as $courseKey => $keys) {
+            foreach ($certifications as $certification) {
+                if (in_array($certification->id, $keys, true)) {
+                    $required[$courseKey][] = $certification;
+                }
+            }
+        }
+
+        return $required;
+    }
+
+    /**
+     * What a course requires that a person does not hold, current or due for renewal, by name; empty where
+     * they hold all of it, or it requires none.
+     *
+     * @param  int  $courseKey  The course's row key.
+     * @param  Person  $person  The person, judged by their own holdings alone.
+     * @return list<Certification>
+     */
+    public function missingFor(int $courseKey, Person $person): array
+    {
+        $required = $this->requiredOf([$courseKey])[$courseKey] ?? [];
+        if ($required === []) {
+            return [];
+        }
+        $held = $this->holdings->countingOf($person, array_map(static fn (Certification $certification): int => $certification->id, $required));
+
+        return array_values(array_filter($required, static fn (Certification $certification): bool => ! in_array($certification->id, $held, true)));
+    }
+
+    /**
+     * Write what was chosen, inside the caller's transaction.
+     *
+     * @param  Course  $course  The course, saved.
+     * @param  CourseCertificationChoice  $choice  What it grants and requires.
+     */
+    private function set(Course $course, CourseCertificationChoice $choice): void
+    {
+        if ($choice->granted !== null) {
+            $this->certifications->setGrantedByCourse($course->id, $choice->granted, $choice->grantedKept);
+        }
+        if ($choice->required === null) {
+            return;
+        }
+        $kept = [];
+        foreach (CourseRequiredCertification::query()->where('course_id', $course->id)->orderBy('id')->lockForUpdate()->get()->all() as $row) {
+            if (! in_array($row->certification_id, $choice->required, true)) {
+                $row->delete();
+
+                continue;
+            }
+            $kept[$row->certification_id] = true;
+        }
+        foreach ($choice->required as $key) {
+            if (! isset($kept[$key])) {
+                (new CourseRequiredCertification(['course_id' => $course->id, 'certification_id' => $key]))->save();
+            }
+        }
+    }
+
+    /**
+     * Each certification named, not deleted, that the caller reaches by a permission, taken for update.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission the caller must hold for each.
+     * @param  list<string>  $ids  The public ids as sent.
+     * @param  string  $field  The field that named them.
+     * @return list<int>|Refusal The row keys, each once, in the order sent; a refusal with code
+     *                           `unknownReference` naming the field, or `secondFactorNeeded`.
+     */
+    private function named(Caller $caller, Permission $permission, array $ids, string $field): array|Refusal
+    {
+        $sorted = $ids;
+        sort($sorted);
+        $keys = [];
+        foreach (array_values(array_unique($sorted)) as $id) {
+            $certification = $this->references->certification($caller, $permission, $id, $field);
+            if ($certification instanceof Refusal) {
+                return $certification;
+            }
+            $keys[$id] = $certification->id;
+        }
+        $ordered = [];
+        foreach ($ids as $id) {
+            $ordered[] = $keys[$id];
+        }
+
+        return array_values(array_unique($ordered));
+    }
+
+    /**
+     * Those of a course's list, not named, that the caller does not reach by a permission: kept as they are.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @param  list<int>  $current  The row keys on the list now.
+     * @param  list<int>  $named  The row keys named.
+     * @return list<int>
+     */
+    private function unreached(Caller $caller, Permission $permission, array $current, array $named): array
+    {
+        $kept = [];
+        foreach ($this->certifications->byKeys(array_values(array_diff($current, $named))) as $key => $certification) {
+            if ($this->permissions->forRecord($caller, $permission, $certification) !== true) {
+                $kept[] = $key;
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
+     * The certifications a course grants now, by row key.
+     *
+     * @param  Course  $course  The course.
+     * @return list<int>
+     */
+    private function grantedKeys(Course $course): array
+    {
+        return array_values(Certification::query()->where('course_id', $course->id)->orderBy('id')->pluck('id')->map(static fn (mixed $key): int => (int) $key)->all());
+    }
+
+    /**
+     * The certifications a course requires now, by row key.
+     *
+     * @param  Course  $course  The course.
+     * @return list<int>
+     */
+    private function requiredKeys(Course $course): array
+    {
+        return $this->requiredRows([$course->id])[$course->id] ?? [];
+    }
+
+    /**
+     * The rows of what some courses require, by course.
+     *
+     * @param  list<int>  $courseKeys  The courses' row keys.
+     * @return array<int, list<int>> The certifications' row keys by the course's; a course that requires none is left out.
+     */
+    private function requiredRows(array $courseKeys): array
+    {
+        $rows = [];
+        if ($courseKeys === []) {
+            return $rows;
+        }
+        foreach (CourseRequiredCertification::query()->whereIn('course_id', $courseKeys)->orderBy('id')->get()->all() as $row) {
+            $rows[$row->course_id][] = $row->certification_id;
+        }
+
+        return $rows;
+    }
+}

@@ -39,6 +39,7 @@ final readonly class CalendarEvent
      * @param  CalendarYours|null  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer.
      * @param  string|null  $note  A word for this one event, as plain text; left out for none, and of the short answer.
      * @param  int|null  $guestLimit  How many guests one registration may bring now, 0 to 8: the number set, or 0 while the event takes none; left out of the short answer.
+     * @param  list<CertificationSummary>|null  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
      */
     public function __construct(
         public string $id,
@@ -66,6 +67,7 @@ final readonly class CalendarEvent
         public ?CalendarYours $yours,
         public ?string $note,
         public ?int $guestLimit,
+        public ?array $requiredCertifications,
     ) {}
 
     /**
@@ -103,6 +105,7 @@ final readonly class CalendarEvent
             yours: ($data['yours'] ?? null) === null ? null : CalendarYours::fromArray(Decode::asObject($data['yours'] ?? null)),
             note: ($data['note'] ?? null) === null ? null : Decode::asString($data['note'] ?? null),
             guestLimit: ($data['guestLimit'] ?? null) === null ? null : Decode::asInt($data['guestLimit'] ?? null),
+            requiredCertifications: ($data['requiredCertifications'] ?? null) === null ? null : array_map(static fn (mixed $item): CertificationSummary => CertificationSummary::fromArray(Decode::asObject($item)), Decode::asList($data['requiredCertifications'] ?? null)),
         );
     }
 
@@ -139,6 +142,7 @@ final readonly class CalendarEvent
         $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
         $fields['note'] = $this->note;
         $fields['guestLimit'] = $this->guestLimit;
+        $fields['requiredCertifications'] = $this->requiredCertifications === null ? null : array_map(static fn (CertificationSummary $item): array => $item->toArray(), $this->requiredCertifications);
 
         return $fields;
     }

@@ -23,7 +23,7 @@ use Illuminate\Validation\Validator;
  * only as JSON numbers.
  */
 #[Describes('What the course is called.', field: 'name')]
-#[Describes('What every class of the course shares, as plain text, shown as text and never as markup. What a class requires first is said here for now.', field: 'description')]
+#[Describes('What every class of the course shares, as plain text, shown as text and never as markup.', field: 'description')]
 #[Describes('The price for a member at every class of it, before tax and any discount. Left out or null, it is not set; zero is free.', field: 'memberPrice')]
 #[Describes('A count of minor units, nothing or more.', field: 'memberPrice.amount')]
 #[Describes('An ISO 4217 currency code: the organization\'s own, or the course is refused with currencyRefused.', field: 'memberPrice.currency')]
@@ -38,6 +38,8 @@ use Illuminate\Validation\Validator;
 #[InputDefault('waiverAsked', true)]
 #[Describes('The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
 #[Describes('Whether every class of the course asks the liability waiver.', field: 'waiverAsked')]
+#[Describes(CourseFields::GRANTED_WORDS, field: 'grantedCertificationIds')]
+#[Describes(CourseFields::REQUIRED_WORDS, field: 'requiredCertificationIds')]
 #[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
 #[Describes(WhoCanComeFields::AUDIENCE_WORDS, field: 'whoCanCome.audience')]
 #[Describes(WhoCanComeFields::LINES_WORDS, field: 'whoCanCome.ageLines', checkedBeyondRules: true)]
@@ -97,6 +99,26 @@ final class CreateCourseRequest extends ApiRequest
             waiverAsked: (bool) $this->validated('waiverAsked', InputDefault::of(self::class, 'waiverAsked')),
             categoryIds: CourseFields::categoryIds($this) ?? [],
         );
+    }
+
+    /**
+     * The certifications it grants, as sent; null where they were not sent.
+     *
+     * @return ?list<string>
+     */
+    public function grantedCertificationIds(): ?array
+    {
+        return CourseFields::certificationIds($this, 'grantedCertificationIds');
+    }
+
+    /**
+     * The certifications it requires before registering, as sent; null where they were not sent.
+     *
+     * @return ?list<string>
+     */
+    public function requiredCertificationIds(): ?array
+    {
+        return CourseFields::certificationIds($this, 'requiredCertificationIds');
     }
 
     /**

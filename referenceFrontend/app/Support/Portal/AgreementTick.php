@@ -52,6 +52,7 @@ final class AgreementTick
             [self::FIELD => 'Tick this box to sign.'],
             null,
             null,
+            null,
         ));
     }
 }

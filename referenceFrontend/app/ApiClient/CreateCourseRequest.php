@@ -13,7 +13,7 @@ final readonly class CreateCourseRequest
      * The fields, as the contract names them.
      *
      * @param  string  $name  What the course is called.
-     * @param  string|Omitted  $description  What every class of the course shares, as plain text, shown as text and never as markup. What a class requires first is said here for now.
+     * @param  string|Omitted  $description  What every class of the course shares, as plain text, shown as text and never as markup.
      * @param  CreateCourseRequestMemberPrice|null|Omitted  $memberPrice  The price for a member at every class of it, before tax and any discount. Left out or null, it is not set; zero is free.
      * @param  CreateCourseRequestNonmemberPrice|null|Omitted  $nonmemberPrice  The price for a nonmember at every class of it, before tax and any discount. Left out or null, it is not set; zero is free.
      * @param  CreateCourseRequestMaterialsFee|null|Omitted  $materialsFee  The materials fee of every class of it. Left out or null, there is none; zero is none charged.
@@ -21,6 +21,8 @@ final readonly class CreateCourseRequest
      * @param  int|null|Omitted  $seats  The seats of every class of it, counting the people who attend and never an instructor. Left out or null, there is no limit.
      * @param  list<string>|Omitted  $categoryIds  The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.
      * @param  bool|Omitted  $waiverAsked  Whether every class of the course asks the liability waiver.
+     * @param  list<string>|Omitted  $grantedCertificationIds  The certifications completing a class of it grants, whole: each one named becomes this course's and leaves the course that granted it before, and one this course granted that is not named is granted by no course. Up to 25. Sending it needs the permission certifications.certification.manage too, or it is refused with permissionMissing and nothing is changed. A certification not on record, deleted, or not the caller's to manage, is refused with unknownReference. One the caller may not manage that the course grants is kept as it is.
+     * @param  list<string>|Omitted  $requiredCertificationIds  The certifications a person must hold, current or due for renewal, before registering for a class of it, whole, none to eight. A course does not require one it grants itself, which is refused with malformed. A certification not on record, deleted, or not the caller's to see, is refused with unknownReference. One the caller may not see that the course requires is kept as it is.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
      * @param  EventAccessInput|Omitted  $access  What a registration lets its holder into, sent whole: the areas and tools it opens, the window around each meeting, and whether an outside door waits for an instructor. What it holds from then is what is sent. Left out, a class's registrations open no place, from a quarter of an hour before each meeting to a quarter of an hour after, and an outside door waits for an instructor.
      */
@@ -34,6 +36,8 @@ final readonly class CreateCourseRequest
         public int|null|Omitted $seats = Omitted::Field,
         public array|Omitted $categoryIds = Omitted::Field,
         public bool|Omitted $waiverAsked = Omitted::Field,
+        public array|Omitted $grantedCertificationIds = Omitted::Field,
+        public array|Omitted $requiredCertificationIds = Omitted::Field,
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
         public EventAccessInput|Omitted $access = Omitted::Field,
     ) {}
@@ -57,6 +61,8 @@ final readonly class CreateCourseRequest
             seats: array_key_exists('seats', $data) ? (($data['seats']) === null ? null : Decode::asInt($data['seats'])) : Omitted::Field,
             categoryIds: array_key_exists('categoryIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['categoryIds']))) : Omitted::Field,
             waiverAsked: array_key_exists('waiverAsked', $data) ? (Decode::asBool($data['waiverAsked'])) : Omitted::Field,
+            grantedCertificationIds: array_key_exists('grantedCertificationIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['grantedCertificationIds']))) : Omitted::Field,
+            requiredCertificationIds: array_key_exists('requiredCertificationIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['requiredCertificationIds']))) : Omitted::Field,
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
             access: array_key_exists('access', $data) ? (EventAccessInput::fromArray(Decode::asObject($data['access']))) : Omitted::Field,
         );
@@ -94,6 +100,12 @@ final readonly class CreateCourseRequest
         }
         if ($this->waiverAsked !== Omitted::Field) {
             $fields['waiverAsked'] = $this->waiverAsked;
+        }
+        if ($this->grantedCertificationIds !== Omitted::Field) {
+            $fields['grantedCertificationIds'] = $this->grantedCertificationIds;
+        }
+        if ($this->requiredCertificationIds !== Omitted::Field) {
+            $fields['requiredCertificationIds'] = $this->requiredCertificationIds;
         }
         if ($this->whoCanCome !== Omitted::Field) {
             $fields['whoCanCome'] = $this->whoCanCome->toArray();

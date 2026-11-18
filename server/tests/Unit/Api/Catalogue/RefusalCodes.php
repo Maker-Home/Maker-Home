@@ -201,6 +201,7 @@ final class RefusalCodes
         'renewalMethodNotAllowed' => 422,
         'notGrantedByHand' => 422,
         'certificationInUse' => 422,
+        'certificationRequired' => 422,
 
         // The access cards part.
         'accessCardTaken' => 409,

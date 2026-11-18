@@ -119,9 +119,10 @@ abstract class ApiTestCase extends TestCase
         $fields = match ($code) {
             RefusalCode::PermissionMissing => ['code', 'message', 'devMessage', 'fields', 'permission'],
             RefusalCode::AudienceExcludes => ['code', 'message', 'devMessage', 'fields', 'audience'],
+            RefusalCode::CertificationRequired => ['code', 'message', 'devMessage', 'fields', 'certifications'],
             default => ['code', 'message', 'devMessage', 'fields'],
         };
-        $this->assertSame($fields, array_keys((array) $error), 'The envelope has exactly its four fields, a missing permission names it in a fifth, and a set the caller is not in names it in a fifth.');
+        $this->assertSame($fields, array_keys((array) $error), 'The envelope has exactly its four fields, a missing permission names it in a fifth, a set the caller is not in names it in a fifth, and certifications a class requires name them in a fifth.');
         if ($code === RefusalCode::PermissionMissing) {
             $this->assertNotNull(Permission::tryFrom((string) $error->permission), 'The missing permission is a key of the catalogue.');
         }

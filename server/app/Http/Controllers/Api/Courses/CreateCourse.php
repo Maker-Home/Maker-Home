@@ -8,7 +8,7 @@ use App\Http\Requests\Courses\CreateCourseRequest;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Resources\Courses\Course;
 use App\Services\Courses\CourseAnswers;
-use App\Services\Courses\Courses;
+use App\Services\Courses\CourseCertifications;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -18,17 +18,18 @@ use App\Support\Refusal;
  * description, its prices, materials fee, length and seats and its lines for the age bands. A value left
  * out is none, and zero is free. A band given no line takes part alone. What a class's registrations open is a usual
  * arrangement too (EVT-34): each area and tool one the caller may see, and left out, no place, a quarter of
- * an hour either side of each meeting, and an outside door that waits for an instructor.
+ * an hour either side of each meeting, and an outside door that waits for an instructor. What it grants
+ * and what it requires before registering are set with it (CERT-1, CERT-5).
  */
 final readonly class CreateCourse
 {
     /**
-     * @param  Courses  $courses  The courses.
+     * @param  CourseCertifications  $courses  Makes or changes the course with its certifications.
      * @param  CourseAnswers  $answers  The answer.
      * @param  EventAccessPlaces  $places  The places a class's registrations open, each found and reached.
      */
     public function __construct(
-        private Courses $courses,
+        private CourseCertifications $courses,
         private CourseAnswers $answers,
         private EventAccessPlaces $places,
     ) {}
@@ -40,7 +41,11 @@ final readonly class CreateCourse
      * @return Course|Refusal A refusal: `currencyRefused` naming the price in another currency than the
      *                        organization's; `ageBandUnknown` naming `ageLines` for a line of an age that
      *                        starts no band; `unknownReference` naming the field of a category, an area
-     *                        or a tool not on record, retired, or an area or a tool the caller may not see.
+     *                        or a tool not on record, retired, or an area or a tool the caller may not see,
+     *                        or of a certification not on record, deleted or not the caller's to reach;
+     *                        `permissionMissing` naming `grantedCertificationIds` for a caller who may not
+     *                        manage certifications; `malformed` naming the field where it would require
+     *                        one it grants. Nothing is made where it refuses.
      */
     public function __invoke(CreateCourseRequest $request): Course|Refusal
     {
@@ -49,8 +54,8 @@ final readonly class CreateCourse
         if ($access instanceof Refusal) {
             return $access;
         }
-        $course = $this->courses->create($request->course(), $access);
+        $course = $this->courses->create(Caller::of($request), $request->course(), $access, $request->grantedCertificationIds(), $request->requiredCertificationIds());
 
-        return $course instanceof Refusal ? $course : $this->answers->course($course);
+        return $course instanceof Refusal ? $course : $this->answers->course($course, Caller::of($request));
     }
 }

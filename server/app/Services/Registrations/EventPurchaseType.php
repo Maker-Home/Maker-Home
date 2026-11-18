@@ -35,8 +35,9 @@ use Psr\Log\LoggerInterface;
  * A seat at an event as a type of purchase (docs/design.md EVT-4, EVT-6, EVT-12, AGE-6, AGR-8, R419,
  * R524): what the purchases part asks of the registrations part at each moment of a purchase of seats.
  *
- * Before it is paid or completed the event must still take registrations, and nobody on record it names
- * may have registered meanwhile. It asks the waiver, not required, of each attendee who would not be
+ * Before it is paid or completed the event must still take registrations, nobody on record it names
+ * may have registered meanwhile, and each attendee must still hold what a class's course requires
+ * (CERT-5). It asks the waiver, not required, of each attendee who would not be
  * current: the buyer signs for themselves, and for each child as their guardian. Placing it makes the buyer
  * where none is on record, a new person every time, with the name, the email as the address their messages
  * go to (not confirmed), the date of birth typed, and no sign-in; each child typed, with their name and
@@ -74,12 +75,13 @@ final readonly class EventPurchaseType implements PurchaseType
 
     /**
      * Whether its event still takes registrations, no other purchase of seats there for the same people
-     * or email is being paid, and nobody on record it names registered meanwhile. Asked under the event's
-     * lock, so of two purchases of one person only one orders a charge.
+     * or email is being paid, nobody on record it names registered meanwhile, and each attendee holds what
+     * a class's course requires, an attendee typed holding none. Asked under the event's lock, so of two
+     * purchases of one person only one orders a charge.
      *
      * @param  PurchaseFacts  $purchase  The purchase.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded`, `registrationClosed`,
-     *                  `paymentUnderWay` or `alreadyRegistered`.
+     *                  `paymentUnderWay`, `alreadyRegistered` or `certificationRequired`.
      */
     #[\Override]
     public function refusalNow(PurchaseFacts $purchase): ?Refusal
@@ -105,7 +107,7 @@ final readonly class EventPurchaseType implements PurchaseType
             }
         }
 
-        return null;
+        return $this->checks->certificationsRefusal($event, $this->onRecord($purchase, self::details($purchase)), $purchase->buyer);
     }
 
     /**

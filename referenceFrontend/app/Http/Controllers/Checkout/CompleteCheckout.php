@@ -134,6 +134,7 @@ final readonly class CompleteCheckout
             [],
             null,
             null,
+            null,
         ));
     }
 }

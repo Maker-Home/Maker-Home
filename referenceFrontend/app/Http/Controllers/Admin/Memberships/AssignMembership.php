@@ -61,7 +61,7 @@ final readonly class AssignMembership
         $backTo = $this->urls->route('admin.people.memberships.create', ['personId' => $personId]);
         $payment = FormInput::text($request, 'withoutCharge');
         if ($payment !== self::PAID && $payment !== self::SPONSORED) {
-            $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what you entered is not right.', 'The frontend could not send a payment choice that is not in the list.', ['withoutCharge' => 'Choose how it is paid.'], null, null));
+            $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what you entered is not right.', 'The frontend could not send a payment choice that is not in the list.', ['withoutCharge' => 'Choose how it is paid.'], null, null, null));
 
             return $this->outcome->refused($request, $refusal, 'assignMembership', self::FORM, $backTo);
         }

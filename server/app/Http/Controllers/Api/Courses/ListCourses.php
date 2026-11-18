@@ -8,6 +8,7 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Courses\CourseList;
 use App\Services\Courses\CourseAnswers;
 use App\Services\Courses\Courses;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
@@ -39,6 +40,6 @@ final readonly class ListCourses
             return $page;
         }
 
-        return new CourseList($this->answers->courses($page->items), $page->nextCursor);
+        return new CourseList($this->answers->courses($page->items, Caller::of($request)), $page->nextCursor);
     }
 }

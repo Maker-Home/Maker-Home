@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin\Events;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\AddRegistration;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers;
 
 /**
  * Who is registered, on the admins' page of an event (docs/design.md ADM-1, EVT-7): each person with how
@@ -73,6 +74,20 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $this->assertSame(str_repeat('ab', 16), $call['headers']['Idempotency-Key']);
     }
 
+    public function test_the_form_names_the_certifications_the_class_requires_that_the_person_does_not_hold(): void
+    {
+        $this->holding(PermissionKey::EventsRegistrationManage, PermissionKey::CertificationsHoldingView);
+        $this->api->answer('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Laser class', new \DateTimeImmutable('+10 days'), [
+            'requiredCertifications' => [['id' => A::id('laser'), 'name' => 'Laser cutter safety'], ['id' => A::id('shop'), 'name' => 'Shop safety']],
+        ])));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('found').'/certificationHoldings', 200, A::list([self::certificationHolding('shop', 'Shop safety', 'current'), self::certificationHolding('laser', 'Laser cutter safety', 'expired')]));
+
+        $form = $this->get('/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'))->assertOk();
+
+        $form->assertSee('<p class="text-warning mt-2 mb-0" data-testid="addRegistrationLacking">Does not hold: Laser cutter safety.</p>', false);
+    }
+
     public function test_a_refused_registering_goes_back_to_the_form_with_the_servers_words(): void
     {
         $this->holding(PermissionKey::EventsRegistrationManage);
@@ -116,5 +131,25 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
             ['id' => A::id('third'), 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'waiverCurrent' => null, 'createdAt' => A::MOMENT, 'guestCount' => 0],
         ]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
+    }
+
+    /**
+     * A holding of the person found as the API answers it, by the certification's word.
+     *
+     * @param  string  $word  The word of the certification's id.
+     * @param  string  $name  The certification's name.
+     * @param  string  $state  Where it stands.
+     * @return array<string, mixed>
+     */
+    private static function certificationHolding(string $word, string $name, string $state): array
+    {
+        $started = (new \DateTimeImmutable('-1 year'))->format('Y-m-d');
+
+        return [
+            'id' => A::id($word.'Holding'), 'person' => ['id' => A::id('found'), 'name' => 'Found Person'], 'certification' => ['id' => A::id($word), 'name' => $name],
+            'state' => $state, 'validFrom' => $started, 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
+            'lastGrant' => ['id' => A::id($word.'Grant'), 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => A::MOMENT, 'periodStartsOn' => $started],
+            'refresher' => null, 'revocation' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+        ];
     }
 }

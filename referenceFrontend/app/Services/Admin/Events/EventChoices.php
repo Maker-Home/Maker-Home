@@ -6,6 +6,7 @@ namespace App\Services\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\AreaSummary;
+use App\ApiClient\Certification;
 use App\ApiClient\Course;
 use App\ApiClient\EventCategoryHeading;
 use App\ApiClient\Refusal;
@@ -14,7 +15,8 @@ use App\Support\Api\ShownRefusal;
 
 /**
  * What the event forms offer to choose from, as the API answers it now (docs/design.md EVT-1, EVT-25,
- * EVT-29, D305): the areas an event can be held in, the categories and the courses in use, each the
+ * EVT-29, D305, CERT-5): the areas an event can be held in, the categories, the courses in use and the
+ * certifications a course can grant or require, each the
  * first page of its list, the largest the API gives. The areas come from the events part's own list, so
  * that whoever manages events chooses one without being able to see areas. Nothing is kept: a form asks again each time it is drawn, so an area retired a
  * minute ago is no longer offered. A list the API refuses is offered empty, beside the refusal.
@@ -67,5 +69,18 @@ final readonly class EventChoices
         $courses = $this->api->listCourses(limit: self::MOST);
 
         return $courses instanceof Refusal ? $this->refusals->forPerson($courses, 'listCourses') : $courses->items;
+    }
+
+    /**
+     * The certifications the person may see that are not deleted, by name, which a course can grant or
+     * require.
+     *
+     * @return list<Certification>|ShownRefusal
+     */
+    public function certifications(): array|ShownRefusal
+    {
+        $certifications = $this->api->listCertifications(limit: self::MOST);
+
+        return $certifications instanceof Refusal ? $this->refusals->forPerson($certifications, 'listCertifications') : array_values(array_filter($certifications->items, static fn (Certification $certification): bool => $certification->retiredAt === null));
     }
 }

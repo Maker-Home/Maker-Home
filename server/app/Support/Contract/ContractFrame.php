@@ -539,6 +539,25 @@ TEXT;
                                 ],
                             ],
                         ],
+                        'certifications' => [
+                            'type' => 'array',
+                            'description' => 'For the code certificationRequired alone: the certifications the person does not hold that the class requires, by name (CERT-5), so a screen can name them.',
+                            'items' => [
+                                'type' => 'object',
+                                'additionalProperties' => false,
+                                'required' => ['id', 'name'],
+                                'properties' => [
+                                    'id' => [
+                                        'type' => 'string',
+                                        'description' => 'The certification\'s id.',
+                                    ],
+                                    'name' => [
+                                        'type' => 'string',
+                                        'description' => 'Its name.',
+                                    ],
+                                ],
+                            ],
+                        ],
                     ],
                 ],
             ],

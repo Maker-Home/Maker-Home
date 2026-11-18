@@ -4,7 +4,9 @@
     Edit, whose form opens in a modal and holds every fact of it, and Delete, behind a box that asks first.
     Beside it, its prices and seats, which every class of it takes, a price not set told apart from zero.
     Under its description, its rules, which every class of it follows from the moment they change:
-    its categories, who can come (<x-who-can-come>, read only here) and the waiver. Then its coming classes
+    its categories, who can come (<x-who-can-come>, read only here) and the waiver. Then its certifications:
+    what completing a class of it grants, what it refreshes and what a person must hold to register, each
+    a link to the certification's page, of those the admin may see. Then its coming classes
     ($classes: the list, a ShownRefusal, or null for a person who may not see every event), each a link to
     its page, and, where $maySchedule, Schedule a class, which opens the event form with the course chosen.
 --}}
@@ -71,6 +73,14 @@
                 <dd class="col-6" data-testid="waiverAsked">{{ $course->waiverAsked ? 'Yes' : 'No' }}</dd>
             </dl>
             <x-who-can-come form="course" :faults="$faults" :group="$course->whoCanCome" :read-only="true" class="mb-0" testid="courseWhoCanCome" />
+        </x-card>
+        <x-card title="Certifications" id="certificationsTitle" testid="certifications" class="mt-3">
+            <dl class="row mb-0">
+                @foreach (['Grants' => [$course->grantedCertifications, 'grants'], 'Refreshes' => [$course->refreshedCertifications, 'refreshes'], 'Required before registering' => [$course->requiredCertifications, 'requires']] as $label => [$named, $testid])
+                    <dt class="col-6">{{ $label }}</dt>
+                    <dd @class(['col-6', 'mb-0' => $loop->last]) data-testid="{{ $testid }}">{!! $named === [] ? 'None' : implode(', ', array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => '<a href="'.e(route('admin.certifications.show', ['certificationId' => $certification->id])).'">'.e($certification->name).'</a>', $named)) !!}</dd>
+                @endforeach
+            </dl>
         </x-card>
         @if ($classes !== null)
             <x-card title="Upcoming classes" id="classesTitle" testid="classes" class="mt-3">

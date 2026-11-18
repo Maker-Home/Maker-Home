@@ -91,7 +91,7 @@ final readonly class StartEventPurchase
      *                                 `paymentUnderWay` while an earlier purchase's charge is not settled; `overLimit` past the count of the email typed, the free
      *                                 seats for one address or the open purchases; `registrationNotHere`,
      *                                 `eventCanceled`, `eventEnded`, `registrationClosed`,
-     *                                 `audienceExcludes`, `ageLineExcludes`, `guardianNeeded`,
+     *                                 `audienceExcludes`, `ageLineExcludes`, `guardianNeeded`, `certificationRequired`,
      *                                 `agreementNeeded` for a waiver that is not set up,
      *                                 `alreadyRegistered` for a signed-in caller's own people, `eventFull`,
      *                                 `priceUnavailable` and `currencyRefused`.
