@@ -34,8 +34,9 @@ use App\Support\Refusal;
  * no-show; each person checked in is marked completed, their ID check recorded first by the sample admin
  * where what the course grants requires one (CERT-15), and its attendance is submitted by the sample
  * admin, which grants what its course grants. The last class that ended is left with nothing taken, as
- * the instructors chapter leaves it. Only the set's own classes are taken. Once a class the teacher
- * teaches has its attendance submitted nothing more is taken, so a second load, or a load weeks on, adds
+ * the instructors chapter leaves it. Only the set's own classes are taken, and one that names nobody
+ * yet is passed over where its course is retired, since a retired course takes no new instructor. Once
+ * a class the teacher teaches has its attendance submitted nothing more is taken, so a second load, or a load weeks on, adds
  * nothing; a class of anyone else's with its attendance submitted stops nothing.
  */
 final readonly class AttendanceSamples implements SampleChapter
@@ -141,6 +142,9 @@ final readonly class AttendanceSamples implements SampleChapter
         $class = null;
         $confirmed = [];
         foreach (array_reverse(array_slice($ended, 0, -1)) as $candidate) {
+            if ($this->takesNoTeacher($candidate)) {
+                continue;
+            }
             $confirmed = array_values(array_filter(
                 (new Registration)->newQuery()->where('event_id', $candidate->id)->orderBy('id')->get()->all(),
                 static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed,
@@ -187,5 +191,20 @@ final readonly class AttendanceSamples implements SampleChapter
         }
 
         return $made + 1;
+    }
+
+    /**
+     * Whether a class names no instructor and its course is retired: a retired course takes no new
+     * instructor, so the teacher cannot be put on it, and the class is passed over for an earlier one.
+     *
+     * @param  Event  $class  The class.
+     */
+    private function takesNoTeacher(Event $class): bool
+    {
+        if ($class->course_id === null || ($this->instructors->of([$class])[$class->id] ?? []) !== []) {
+            return false;
+        }
+
+        return ($this->courses->byKeys([$class->course_id])[$class->course_id] ?? null)?->retired === true;
     }
 }

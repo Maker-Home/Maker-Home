@@ -106,7 +106,7 @@ final class AuditChainTest extends TestCase
         $writers = [];
         foreach (['left', 'right'] as $side) {
             $process = proc_open(
-                [PHP_BINARY, '-r', ConcurrentAuditWriter::command("{$label}-{$side}", $transactions, $gate)],
+                [PHP_BINARY, '-r', ConcurrentAuditWriter::command("{$label}-{$side}", $transactions, $gate, $label.'-'.($side === 'left' ? 'right' : 'left'))],
                 [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
                 $pipes,
                 dirname(__DIR__, 3),

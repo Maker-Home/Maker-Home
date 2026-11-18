@@ -49,7 +49,8 @@ final class WaitlistEveryoneTest extends WaitlistTestCase
             $this->assertSame(1, $this->told($id), 'Each is told once.');
         }
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('seats.left', 1)->assertJsonPath('waitlistMode', 'everyone');
-        $opened = array_values(array_filter($this->notifier->sent, static fn (array $sent): bool => $sent['key'] === WaitlistNotices::OPENED))[0]['target'];
+        // The job offers the seats of every event of the run, so the notice read is one of this class's own.
+        $opened = array_values(array_filter($this->notifier->sent, static fn (array $sent): bool => $sent['key'] === WaitlistNotices::OPENED && str_starts_with($sent['origin'], WaitlistNotices::OPENED.'.'.$ids[0].'.')))[0]['target'];
         $this->assertSame(self::FRONTEND.'/events/'.$event->public_id, $opened->parameters['eventLink'] ?? null, 'The notice links to the event.');
         $this->assertSame([], $opened->secrets);
 

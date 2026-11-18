@@ -21,8 +21,10 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\PrintedCodes\PrintedCodeText;
+use App\Support\Registrations\RegistrationSettings;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\SampleAdminFixture;
+use Database\Fixtures\Samples\OrganizationSamples;
 use Tests\Support\Hardware\BuildingNetwork;
 
 /**
@@ -46,6 +48,16 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
         AccessBenchFixture::NOT_JOINED_YET => Standing::Pending,
         AccessBenchFixture::LAPSED => Standing::Lapsed,
     ];
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The class reads its settings from its own, which name no waiver, and a load signs every registration
+        // under the waiver: with none, the set's past classes are left with nobody signed up, and a later load
+        // of the run, which makes only what is missing, cannot take their attendance.
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, OrganizationSamples::WAIVER);
+    }
 
     public function test_loading_the_samples_twice_makes_the_set_once_and_says_what_there_is_each_time(): void
     {

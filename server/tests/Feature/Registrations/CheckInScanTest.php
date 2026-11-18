@@ -28,6 +28,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Registrations\ClassPasses;
 use App\Support\Access\ScannedCredential;
 use App\Support\RateLimits\RateLimitSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -530,7 +531,11 @@ final class CheckInScanTest extends AttendanceTestCase
     }
 
     /**
-     * A phone enrolled for a person's badge, through the badges part's own service.
+     * A phone enrolled for a person's badge, through the badges part's own service. A phone is set up
+     * before the class it is shown at, so where the test has moved its clock ahead to the class's day it
+     * is enrolled at the real time, and the clock is then put back where the test had it: an enrollment made
+     * ahead of the real time would be met by a later test of the run that revokes every phone at the
+     * real time, and refused there as revoked before it was made.
      *
      * @param  Person  $person  Whose it is.
      * @return array{key: PhoneKey, enrollment: BadgeEnrollment}
@@ -538,7 +543,15 @@ final class CheckInScanTest extends AttendanceTestCase
     private function phoneOf(Person $person): array
     {
         $key = PhoneKey::make();
+        $moved = CarbonImmutable::now();
+        $ahead = $moved > new \DateTimeImmutable;
+        if ($ahead) {
+            $this->travelBack();
+        }
         $enrollment = $this->app->make(BadgeEnrollments::class)->enroll($person, $key->publicKey(), 'Sample phone');
+        if ($ahead) {
+            $this->travelTo($moved);
+        }
         $this->assertInstanceOf(BadgeEnrollment::class, $enrollment);
 
         return ['key' => $key, 'enrollment' => $enrollment];

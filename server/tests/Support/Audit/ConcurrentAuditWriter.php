@@ -18,39 +18,50 @@ use Tests\Support\FakeActorContext;
  *
  * Started as `php -r` with the run's environment, which names the run's database and master key. Once
  * booted it says `ready` on a line of its own and waits at the gate, a session lock the test holds, so
- * the test lets every writer go at the same moment.
+ * the test lets every writer go at the same moment. The two go in rounds: each holds a session lock of
+ * its own named for the round it is in, and after committing a round it waits for its partner's lock of
+ * that round to be let go, so neither starts the next round before the other has committed this one.
+ * Each round the two start together and meet at the chain's lock, whatever the machine's speed, and
+ * neither can commit all its rounds before the other begins.
  */
 final class ConcurrentAuditWriter
 {
     /**
      * The `php -r` code that starts one writer.
      *
-     * @param  string  $label  Names the writer's records.
-     * @param  int  $transactions  How many transactions it commits.
+     * @param  string  $label  Names the writer's records and its locks of each round.
+     * @param  int  $transactions  How many transactions it commits, one a round.
      * @param  string  $gate  The session lock the writer waits at before it starts.
+     * @param  string  $partner  The label of the other writer, whose round it waits for.
      */
-    public static function command(string $label, int $transactions, string $gate): string
+    public static function command(string $label, int $transactions, string $gate, string $partner): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\Tests\Support\Audit\ConcurrentAuditWriter::run('.var_export($label, true).', '.$transactions.', '.var_export($gate, true).');';
+            .'\Tests\Support\Audit\ConcurrentAuditWriter::run('.var_export($label, true).', '.$transactions.', '.var_export($gate, true).', '.var_export($partner, true).');';
     }
 
     /**
-     * Boot the application and commit, each transaction making two records and changing the first.
+     * Boot the application and commit, each transaction making two records and changing the first, one
+     * transaction a round, waiting after each for the partner to commit its own of the round.
      *
-     * @param  string  $label  Names the writer's records.
+     * @param  string  $label  Names the writer's records and its locks of each round.
      * @param  int  $transactions  How many transactions to commit.
      * @param  string  $gate  The session lock to wait at before starting.
+     * @param  string  $partner  The label of the other writer.
      *
-     * @throws \RuntimeException When the gate did not open within a minute.
+     * @throws \RuntimeException When the gate did not open, or the partner did not end a round, within a minute.
      */
-    public static function run(string $label, int $transactions, string $gate): void
+    public static function run(string $label, int $transactions, string $gate, string $partner): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
         $app->make(Kernel::class)->bootstrap();
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('concurrencyTest')));
         $locks = $app->make(NamedLock::class);
+        // The lock of the first round is held before the writer says it is ready, and so before the test opens the gate.
+        if (! $locks->takeForSession(self::round($label, 0), 60.0)) {
+            throw new \RuntimeException('The first round could not be held.');
+        }
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
         if (! $locks->takeForSession($gate, 60.0)) {
@@ -64,6 +75,28 @@ final class ConcurrentAuditWriter
                 $first->name = "{$label}-{$index}-a2";
                 $first->save();
             });
+            // The next round is held before this one is let go, so the partner never finds a round of this
+            // writer's free before the writer has committed it.
+            if (! $locks->takeForSession(self::round($label, $index + 1), 60.0)) {
+                throw new \RuntimeException('The next round could not be held.');
+            }
+            $locks->releaseSession(self::round($label, $index));
+            if (! $locks->takeForSession(self::round($partner, $index), 60.0)) {
+                throw new \RuntimeException('The partner did not end its round.');
+            }
+            $locks->releaseSession(self::round($partner, $index));
         }
+        $locks->releaseSession(self::round($label, $transactions));
+    }
+
+    /**
+     * The name of a writer's session lock for one round, held while it has not committed that round.
+     *
+     * @param  string  $label  The writer's label.
+     * @param  int  $round  The round.
+     */
+    private static function round(string $label, int $round): string
+    {
+        return "test.round:{$label}-{$round}";
     }
 }

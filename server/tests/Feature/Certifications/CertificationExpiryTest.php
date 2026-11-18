@@ -248,7 +248,10 @@ final class CertificationExpiryTest extends CertificationsTestCase
         $this->assertNotNull($holding->json('refresher.nextClass.startsAt'));
         $this->assertNull($plain->json('refresher'));
         $this->assertSame($class->public_id, $this->callOperation('GET', '/api/v1/certificationHoldings/'.$holding->json('id'), null, $admin['headers'])->assertStatus(200)->json('refresher.nextClass.id'));
-        $this->assertSame($class->public_id, $this->callOperation('GET', $this->holdingsOf($person), null, $admin['headers'])->assertStatus(200)->json('items.'.($holding->json('certification.name') < $plain->json('certification.name') ? 0 : 1).'.refresher.nextClass.id'));
+        // The list is in the order the database sorts names in, which is not the order PHP compares them in, so the holding is found by its id.
+        $listed = array_values(array_filter((array) $this->callOperation('GET', $this->holdingsOf($person), null, $admin['headers'])->assertStatus(200)->json('items'), static fn (mixed $item): bool => is_array($item) && ($item['id'] ?? null) === $holding->json('id')));
+        $this->assertCount(1, $listed);
+        $this->assertSame($class->public_id, $listed[0]['refresher']['nextClass']['id'] ?? null);
     }
 
     public function test_the_job_is_scheduled_daily_and_may_be_scheduled_by_a_person(): void

@@ -226,6 +226,8 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
 
     public function test_the_length_of_an_offer_is_a_setting(): void
     {
+        // The offer's end is read against the clock again after it is made, so the clock stands still.
+        $this->freezeTime();
         $this->settings->set(ItemWaitlistSettings::OFFER_SECONDS, 3600);
         $item = $this->fullItem();
         $entry = $this->joined($item, $this->member());
