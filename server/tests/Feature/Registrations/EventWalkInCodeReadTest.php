@@ -4,13 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\Pricing\PriceQuotes;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Events\EventAudience;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Events\EventBook;
+use App\Services\Pricing\PricingQuotes;
+use App\Services\Pricing\TaxTable;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Purchases\PurchasesSettings;
+use App\Support\RateLimits\RateLimitSettings;
+use App\Support\Refusal;
 use Database\Fixtures\EventFixture;
+use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
@@ -20,8 +29,8 @@ use Symfony\Component\HttpFoundation\Response;
  * What the read of an event walk-in code gives of its event (docs/design.md EVT-40, EVT-2, EVT-3): while
  * the code is the caller's to use, `open`, or being paid for or used by their own purchase or registration,
  * the event whole, an event for members included, and what its one seat costs them, the seat and the
- * materials fee together, which is what the purchase then totals and the saved method is then charged
- * before tax; neither for a code that has ended or is another person's, nor for a wrong secret. The
+ * materials fee together with any tax on them, which is what the purchase then totals and the saved
+ * method is then charged; neither for a code that has ended or is another person's, nor for a wrong secret. The
  * read costs the same statements however many people teach the event.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
@@ -29,6 +38,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class EventWalkInCodeReadTest extends EventWalkInsTestCase
 {
+    /** The tax rate set on the taxed lines: 7.5 percent, in millionths. */
+    private const int RATE = 75000;
+
     #[Group('slow')]
     public function test_an_open_code_gives_the_event_whole_and_the_price_of_its_seat_to_each_caller(): void
     {
@@ -52,35 +64,52 @@ final class EventWalkInCodeReadTest extends EventWalkInsTestCase
     }
 
     #[Group('slow')]
-    public function test_the_price_with_a_materials_fee_is_what_the_purchase_totals_and_the_saved_method_is_charged(): void
+    public function test_the_price_is_the_total_the_purchase_and_the_saved_method_charge_whatever_is_taxed(): void
     {
         $lapsedMembership = $this->fixture->lapsed();
         $lapsed = $this->stored(Person::class)->whereKey($lapsedMembership->person_id)->sole();
         $this->savedFake($lapsed, $this->plugin, 'succeeded');
         $this->signWaiver($lapsed);
-        $everyone = $this->pricedEvent(EventAudience::Everyone, 2500, 4000, 700);
-        $members = $this->pricedEvent(EventAudience::Members, 3000, null, 700);
-        $freeWithFee = $this->pricedEvent(EventAudience::Everyone, 0, 0, 900);
-        $free = $this->pricedEvent(EventAudience::Everyone, 0, 0, null);
-        $cases = [
-            'a visitor' => [$everyone, null, 4700],
-            'a member' => [$everyone, $this->member(), 3200],
-            'a lapsed member' => [$everyone, $lapsed, 4700],
-            'a visitor at an event for members with no nonmember\'s price' => [$members, null, 3700],
-            'a visitor at a free seat with a fee' => [$freeWithFee, null, 900],
-            'a member at a free seat with a fee' => [$freeWithFee, $this->member(), 900],
-            'a visitor at a free seat with none' => [$free, null, null],
-            'a member at a free seat with none' => [$free, $this->member(), null],
-        ];
+        // The price quote of the server, with its tax table, in place of the base's stand-in.
+        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
+        // Every visitor here calls from one address, and each makes a purchase.
+        $this->settings->set(RateLimitSettings::perSource(RateLimitClass::PublicWriting), 1000);
+        $this->settings->set(PurchasesSettings::OPEN_PER_ADDRESS, 1000);
+        $pricing = $this->app->make(PricingFixture::class);
+        $table = $this->app->make(TaxTable::class);
+        $taxings = ['neither' => [], 'the seat' => [InvoiceLineType::ClassSeat], 'the fee' => [InvoiceLineType::MaterialsFee], 'both' => [InvoiceLineType::ClassSeat, InvoiceLineType::MaterialsFee]];
 
-        foreach ($cases as $who => [$event, $person, $expected]) {
-            $as = $person === null ? [] : $this->signedIn(person: $person)[1];
-            $price = $this->readAs($this->code($event), $as)->json('price');
-            $this->assertSame($expected === null ? null : ['amount' => $expected, 'currency' => self::CURRENCY], $price, "{$who}: the read");
-            $opened = $this->answered($this->buyWith($event, $this->code($event), $person), 201, "{$who}: the purchase");
-            $this->assertSame($expected ?? 0, $opened->json('purchase.price.beforeTax.amount'), "{$who}: the purchase totals it");
-            if ($person !== null) {
-                $this->assertSame($expected, $this->answered($this->registerWith($person, $event, $this->code($event)), 201, "{$who}: the saved method")->json('charge.amount.amount'), "{$who}: the saved method is charged it, with no tax set");
+        foreach ($taxings as $taxed => $types) {
+            $pricing->taxClass(['Sample sales tax' => self::RATE], $types);
+            $everyone = $this->pricedEvent(EventAudience::Everyone, 2500, 4000, 700);
+            $members = $this->pricedEvent(EventAudience::Members, 3000, null, 700);
+            $freeWithFee = $this->pricedEvent(EventAudience::Everyone, 0, 0, 900);
+            $free = $this->pricedEvent(EventAudience::Everyone, 0, 0, null);
+            $cases = [
+                'a visitor' => [$everyone, null, 4000, 700],
+                'a member' => [$everyone, $this->member(), 2500, 700],
+                'a lapsed member' => [$everyone, $lapsed, 4000, 700],
+                'a visitor at an event for members with no nonmember\'s price' => [$members, null, 3000, 700],
+                'a visitor at a free seat with a fee' => [$freeWithFee, null, 0, 900],
+                'a member at a free seat with a fee' => [$freeWithFee, $this->member(), 0, 900],
+                'a visitor at a free seat with none' => [$free, null, 0, 0],
+                'a member at a free seat with none' => [$free, $this->member(), 0, 0],
+            ];
+            foreach ($cases as $who => [$event, $person, $seat, $fee]) {
+                $what = "{$who}, tax on {$taxed}";
+                $expected = $seat + $fee + self::taxOn($seat, in_array(InvoiceLineType::ClassSeat, $types, true)) + self::taxOn($fee, in_array(InvoiceLineType::MaterialsFee, $types, true));
+                $as = $person === null ? [] : $this->signedIn(person: $person)[1];
+                $price = $this->readAs($this->code($event), $as)->json('price');
+                $this->assertSame($expected === 0 ? null : ['amount' => $expected, 'currency' => self::CURRENCY], $price, "{$what}: the read");
+                $opened = $this->answered($this->buyWith($event, $this->code($event), $person), 201, "{$what}: the purchase");
+                $this->assertSame($expected, $opened->json('purchase.price.total.amount'), "{$what}: the purchase totals what was read");
+                if ($person !== null) {
+                    $charged = $this->answered($this->registerWith($person, $event, $this->code($event)), 201, "{$what}: the saved method")->json('charge.amount.amount');
+                    $this->assertSame($expected === 0 ? null : $expected, $charged, "{$what}: the saved method is charged what was read");
+                }
+            }
+            foreach ($types as $type) {
+                $this->assertNotInstanceOf(Refusal::class, $table->putTypeInClass($type, null, null));
             }
         }
     }
@@ -119,6 +148,8 @@ final class EventWalkInCodeReadTest extends EventWalkInsTestCase
 
     public function test_the_read_costs_the_same_statements_however_many_teach_the_event(): void
     {
+        // The price quote of the server, whose statements the read's own count.
+        $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         $member = $this->member();
         $as = $this->signedIn(person: $member)[1];
         $costs = [];
@@ -142,6 +173,18 @@ final class EventWalkInCodeReadTest extends EventWalkInsTestCase
             }
         }
         $this->assertSame($costs[1], $costs[3]);
+    }
+
+    /**
+     * The tax on one line at the rate, rounded on its own to the nearest minor unit, half up; nothing
+     * where the line is not taxed.
+     *
+     * @param  int  $amount  The line's amount, in minor units.
+     * @param  bool  $taxed  Whether its type is in the taxed class.
+     */
+    private static function taxOn(int $amount, bool $taxed): int
+    {
+        return $taxed ? intdiv($amount * self::RATE + 500000, 1000000) : 0;
     }
 
     /**

@@ -31,7 +31,7 @@ final readonly class EventWalkInCode
      * @param  ?EventWalkInCodeRegistration  $registration  The registration made with it, once it is used: in a list of an event's codes alone.
      * @param  ?EventWalkInCodeYours  $yours  What the code is to the caller: whether they may register with it now, what is missing, and what they have still to sign. Given by the read alone, to a caller who is signed in.
      * @param  ?CalendarEvent  $event  The event, as reading it by its id answers it whole, an event for members included, since the code lets the caller in: given by the read alone, while the code is `open`, or `paying` or `used` by the caller's own purchase or registration; left out for any other, and for an event that is a draft or private.
-     * @param  ?Money  $price  What the caller is charged for the code's one seat, before tax: the seat and the event's materials fee together, as both ways of registering bill them. The seat is the member's price to a member signed in, and otherwise the nonmember's, or the member's where the event states none. Left out where the two together cost the caller nothing, and wherever the event is.
+     * @param  ?Money  $price  The total the caller is charged for the code's one seat, tax included: what the price quote totals for the seat and the event's materials fee together, as both ways of registering bill them, for this caller. The seat is the member's price to a member signed in, and otherwise the nonmember's, or the member's where the event states none. Left out where that total is nothing, and wherever the event is.
      */
     public function __construct(
         public PublicId $id,

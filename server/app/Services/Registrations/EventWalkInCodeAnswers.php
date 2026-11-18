@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Contracts\Pricing\PriceQuotes;
+use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Registrations\EventWalkInCodeStatus;
 use App\Http\Resources\Calendar\CalendarMissing;
@@ -21,8 +23,13 @@ use App\Models\Registrations\Registration;
 use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventBook;
+use App\Services\Memberships\MembershipDays;
 use App\Support\Api\Caller;
+use App\Support\Ledger\PricedLine;
+use App\Support\Memberships\Money;
 use App\Support\PublicId;
+use App\Support\Refusal;
+use App\Support\Registrations\SeatCharge;
 
 /**
  * The answers of event walk-in codes (docs/design.md EVT-40): each with its event's id and where it stands,
@@ -32,6 +39,9 @@ use App\Support\PublicId;
  */
 final readonly class EventWalkInCodeAnswers
 {
+    /** How long the words of a line's event title are, as both ways of registering cut them. */
+    private const int TITLE_LENGTH = 150;
+
     /**
      * @param  EventWalkInCodes  $codes  Where each stands, and whether one would let a person in.
      * @param  RegistrationChecks  $checks  The checks of registering, with what a code lifts, and the waiver still to sign.
@@ -40,6 +50,8 @@ final readonly class EventWalkInCodeAnswers
      * @param  EventAnswers  $events  The event, as reading it by its id answers it.
      * @param  EventAudiences  $audiences  Which price the caller would pay, and whether they are a member.
      * @param  EventBook  $book  The event's prices as they stand.
+     * @param  PriceQuotes  $quotes  The price quote both ways of registering are billed by.
+     * @param  MembershipDays  $days  Today, the day a quote is asked for.
      */
     public function __construct(
         private EventWalkInCodes $codes,
@@ -49,6 +61,8 @@ final readonly class EventWalkInCodeAnswers
         private EventAnswers $events,
         private EventAudiences $audiences,
         private EventBook $book,
+        private PriceQuotes $quotes,
+        private MembershipDays $days,
     ) {}
 
     /**
@@ -82,7 +96,7 @@ final readonly class EventWalkInCodeAnswers
         $theirs = $standing->status === EventWalkInCodeStatus::Open || ($reader !== null && $standing->isOwnedBy($reader->id));
         $shown = $theirs && $event->published_at !== null && ! $event->private;
         $answer = $shown ? $this->events->calendar([$event], $this->audiences->viewerOf($caller), $reader, byId: true, asking: $caller, audienceLifted: true)[0] : null;
-        $price = $shown ? RegistrationChecks::seatCharge($this->book->rulesOf($event), $reader === null ? EventPriceFor::Nonmember : $this->checks->priceFor($reader))->total() : null;
+        $price = $shown ? $this->charged($event, $reader) : null;
 
         return new EventWalkInCodeAnswer(
             $code->publicId(),
@@ -92,8 +106,35 @@ final readonly class EventWalkInCodeAnswers
             $standing->status,
             yours: $reader === null ? null : $this->yours($code, $reader),
             event: $answer,
-            price: $price === null ? null : MoneyAnswer::of($price),
+            price: $price,
         );
+    }
+
+    /**
+     * What one seat with a code is charged to a reader, tax included: the price quote's total for the seat
+     * and the materials fee, the lines both ways of registering bill ({@see SeatCharge::items()}), for the
+     * reader as the payer, or for nobody named where nobody is signed in. Null where it is nothing, and
+     * where the quote is refused, so no amount is shown that would not be charged.
+     *
+     * @param  Event  $event  The event.
+     * @param  ?Person  $reader  The person signed in; null for none.
+     */
+    private function charged(Event $event, ?Person $reader): ?MoneyAnswer
+    {
+        $rules = $this->book->rulesOf($event);
+        $charge = RegistrationChecks::seatCharge($rules, $reader === null ? EventPriceFor::Nonmember : $this->checks->priceFor($reader));
+        $beforeTax = $charge->total();
+        if ($beforeTax === null) {
+            return null;
+        }
+        $currency = $beforeTax->currency;
+        $lines = $this->quotes->quote(new PriceRequest($charge->items($event->public_id, mb_substr($rules->title, 0, self::TITLE_LENGTH), new Money(0, $currency)), $this->days->today(), $reader?->public_id));
+        if ($lines instanceof Refusal) {
+            return null;
+        }
+        $total = array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $lines));
+
+        return $total <= 0 ? null : new MoneyAnswer($total, $currency);
     }
 
     /**

@@ -36,7 +36,6 @@ use App\Services\Payments\Charger;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventGround\RegistrationTerms;
 use App\Support\Events\GuestRule;
-use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
 use App\Support\Ledger\PricedLine;
@@ -48,6 +47,7 @@ use App\Support\Registrations\RegistrationAsk;
 use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationRefused;
 use App\Support\Registrations\RegistrationsMade;
+use App\Support\Registrations\SeatCharge;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
@@ -575,12 +575,10 @@ final readonly class Registrations
         $title = $this->title($event);
         $rules = $this->events->rulesOf($event);
         foreach ($registrations as [$registration]) {
-            $items[] = new DueItem(InvoiceLineType::ClassSeat, $registration->public_id, "Seat at {$title}", $registration->price());
-            // The fee is billed by the rule a code's read answers, so what it shows is what is billed.
-            $fee = RegistrationChecks::seatCharge($rules, $registration->price_for)->materialsFee;
-            if ($fee !== null) {
-                $items[] = new DueItem(InvoiceLineType::MaterialsFee, $registration->public_id, "Materials for {$title}", $fee);
-            }
+            // The seat at the price it was given, and the fee by the rule a code's read asks the quote of.
+            $price = $registration->price();
+            $charge = new SeatCharge($price, RegistrationChecks::seatCharge($rules, $registration->price_for)->materialsFee);
+            array_push($items, ...$charge->items($registration->public_id, $title, $price));
         }
         $lines = $this->quotes->quote(new PriceRequest($items, $this->days->today(), $payer->public_id));
         if ($lines instanceof Refusal) {
