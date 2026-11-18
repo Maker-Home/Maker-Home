@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 147 of 311. Partly built: 92. Not started: 72.
+In the whole section, built: 147 of 312. Partly built: 92. Not started: 73.
 
 ### Members and plans
 Built: 15 of 29.
@@ -152,7 +152,7 @@ Built: 4 of 14.
 | Granted by completing a class | Launch | Asked | CERT-3 | |
 | Granted by hand after a one-to-one check | Launch | Hand | CERT-4 | ✓ |
 | Order: this class before that one | Launch | Asked | CERT-5 | ✓ |
-| A person signed up for the class that grants a certification signs up for a later class that requires it, as though they held it. Canceling the first cancels both, after a warning, and the later one is canceled where the certification is not granted by the time it starts | Launch | Asked | CERT-5, EVT-7 | |
+| A person signed up for the class that grants a certification signs up for a later class that requires it, as though they held it. Canceling the first cancels both, after a warning. Where the certification is not earned in time, the later registration goes to Needs Attention for an admin to cancel or let stand | Launch | Asked | CERT-5, EVT-7, QUE-3 | |
 | Certifications that expire: current, due for renewal, expired, lapsed | Launch | Asked | CERT-6 | ✓ |
 | Renewal by a refresher, a retake or a new grant, with the new period running from the end of the old | Launch | Asked | CERT-7 | Part: renewal by a new grant, with the new period running from the end of the old; a refresher and a retake wait for completing a class |
 | Warning before expiry, feeding class demand | Launch | Asked | CERT-8 | Part: a holder is told when renewal opens, 14 days before the end and once expired, with the refresher course and its next class; expiring holders are not yet counted as class requests |
@@ -236,7 +236,7 @@ Built: 10 of 25.
 | Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 | |
 
 ### Check-in, completion and no-shows
-Built: 0 of 14.
+Built: 0 of 15.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -245,6 +245,7 @@ Built: 0 of 14.
 | A check-in tablet at the room: hardware that an instructor points at their own class and leaves at the door. It shows no roster | Launch | Asked | ADM-7, HW-11, EVT-9 | |
 | Web page roster check-in | Launch | Asked | EVT-9 | |
 | The instructor marks who completed the class | Launch | Asked | EVT-10 | |
+| The instructor marks a person on the roster as a no-show, as late or as having left early | Launch | Asked | EVT-9, POR-12 | |
 | Attendance chased until handed in | Launch | Hand | EVT-24 | |
 | The no-show policy carried out: warning, rising fees, blocks | Launch | Hand | EVT-21 | |
 | Appeals | Launch | Hand | EVT-22 | |

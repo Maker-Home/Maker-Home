@@ -799,11 +799,11 @@ The check is built for who the event is for, for age and for the certifications 
 3. They take the earlier class. The instructor marks who completed and submits attendance, at once or in the days after, and the certification is granted (W-46).
 4. The later class starts. They hold the certification, and nothing more is asked.
 
-**Goes wrong:** they cancel the earlier class (the page warns that the later registration is canceled with it, and on their confirming both are, W-44); attendance is submitted without their completion (they are told that the later registration needs the certification by the time its class starts); the later class starts and they do not hold the certification (the later registration is canceled and they are told; what is given back is question 100); the earlier class does not end before the later one starts (the seat does not count, and registering is refused as for any missing certification, W-42).
+**Goes wrong:** they cancel the earlier class (the page warns that the later registration is canceled with it, and on their confirming both are, W-44); attendance is submitted without their completion (they are told that the later registration needs the certification by the time its class starts, and the registration is an item under Needs Attention for the events role, where an admin cancels it, choosing what is given back, or lets it stand); the later class starts and they still do not hold the certification (the same item, where it is not there already; nothing is canceled by the system); the earlier class does not end before the later one starts (the seat does not count, and registering is refused as for any missing certification, W-42).
 
 Not built yet.
 
-**Needs:** CERT-5, CERT-3, EVT-7, EVT-10, EVT-12. **Open:** question 100.
+**Needs:** CERT-5, CERT-3, EVT-7, EVT-10, EVT-12, QUE-2, QUE-3.
 
 ### W-43 A full class and its waitlist
 The event says which way its waiting list works (EVT-31). Where everyone is told, steps 2 to 5 are one: a seat frees, each person waiting is told at once and asked to sign up, and whoever of them signs up first has it. For a set time the seat is for those waiting alone, and after it anyone may take it. The steps below are the offer in turn.
@@ -894,7 +894,7 @@ The marks, the Hand in button and what handing in grants are W-95.
 1. The card shows the class: its time and place, how many are registered, how many have arrived.
 2. They press **Start class**. The time they really started is recorded against them.
 3. The roster lists everyone registered, with two marks beside each name. As people arrive the instructor taps **showed up**, or scans the code the person shows, which is their ticket to the class: a member's badge, or a nonmember's pass, on their phone or printed on paper. The card answers each scan. For a person registered for this class it shows their name and their waiver state, and sets **showed up**. Anyone whose waiver is not signed is marked as waiting on it. The card offers a code that the person scans to sign on their own phone, or sends the link to their email address, which the instructor can replace for that message. The instructor goes on to the next person, and the person is marked the moment they sign.
-4. At the end they tap **passed** for each person who completed the class, and press **End class**. The time they stopped is recorded. Where the course gives more than one certification, they mark who earned which.
+4. During the class they mark a person who came late as **late**, one who leaves before the end as **left early**, and one who did not come as a **no-show**. At the end they tap **passed** for each person who completed the class, and press **End class**. The time they stopped is recorded. Where the course gives more than one certification, they mark who earned which.
 5. They press **Hand in**. Attendance is closed, and everyone marked as passed holds the certification from that moment. If the course names a Slack channel, they are added to it.
 
 The other ways to check in, and people not on the roster, are W-45. Attendance that is not handed in is W-46.
