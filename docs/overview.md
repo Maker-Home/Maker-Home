@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 165 of 323. Partly built: 94. Not started: 64.
+In the whole section, built: 165 of 323. Partly built: 96. Not started: 62.
 
 ### Members and plans
 Built: 15 of 29.
@@ -259,8 +259,8 @@ Built: 8 of 17.
 | No-show fees credited to the instructor | Launch | Hand | EVT-23 | |
 | Start and stop times recorded for each instructor of a class | Launch | Asked | INS-2 | ✓ |
 | A pay arrangement on each class: none, a set amount, by the hour, by the head, or a share of the fees | Launch | Asked | INS-3 | ✓ |
-| Earnings worked out when attendance is handed in, each showing the facts behind it | Launch | Asked | INS-4 | |
-| The treasurer approves, records payments, and reports what is owed, what was paid and each year's totals | Launch | Asked | INS-5, INS-6, INS-8 | |
+| Earnings worked out when attendance is handed in, each showing the facts behind it | Launch | Asked | INS-4 | Part: built on the server: each instructor's line worked out at the submitting from what the class kept, and a correcting line when a fact changes; no page shows them yet |
+| The treasurer approves, records payments, and reports what is owed, what was paid and each year's totals | Launch | Asked | INS-5, INS-6, INS-8 | Part: built on the server: the treasurer's queue, approving and changing an amount; recording a payment, the reports and the pages are not built |
 | Instructors see what they taught, earned and were paid | Launch | Asked | INS-7 | |
 | A survey sent after a class to each person who attended, with a line to tip the instructor, and the tip passed on to the instructor | Future | Asked | D274, `design.md` section 22.7 | |
 
