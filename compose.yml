@@ -256,6 +256,11 @@ services:
     # the server's own account, not a superuser, made at install.
     mh-db:
         image: postgres:17.12-trixie
+        # PostgreSQL shares working memory between its processes through /dev/shm, which a container is
+        # given 64 MB of unless told otherwise. That fills where many databases are in use at once, as in
+        # a run of the tests, and a statement then fails with "No space left on device" though the disk
+        # has room. The data is on the volume below and is not kept there.
+        shm_size: 1gb
         volumes:
             - databaseData:/var/lib/postgresql/data
         healthcheck:
