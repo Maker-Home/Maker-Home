@@ -109,7 +109,7 @@ final class TeachingTest extends PortalTestCase
 
         return [
             'id' => A::id($registrationWord.'C'), 'meetingId' => $meetingId, 'eventRegistrationId' => A::id($registrationWord), 'person' => ['id' => A::id($registrationWord.'P'), 'name' => $name],
-            'guestCount' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'late' => false, 'leftEarly' => false, ...$fields,
+            'guestCount' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
         ];
     }
 
@@ -241,7 +241,7 @@ final class TeachingTest extends PortalTestCase
         $registrant = self::registrant('amy', 'Amy Arrived');
         $checkIn = self::checkIn('amy', 'Amy Arrived', $meeting);
         $marks = [
-            ['POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], 'POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, $checkIn, ['eventRegistrationId' => A::id('amy'), 'meetingId' => $meeting]],
+            ['POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], 'POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, $checkIn, ['meetingId' => $meeting, 'eventRegistrationId' => A::id('amy')]],
             ['PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['late' => '1'], 'PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn, ['late' => true]],
             ['PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['leftEarly' => '0'], 'PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn, ['leftEarly' => false]],
             ['DELETE', self::person('amy').'/checkIns/'.A::id('amyC'), [], 'DELETE', '/api/v1/eventCheckIns/'.A::id('amyC'), 204, null, null],

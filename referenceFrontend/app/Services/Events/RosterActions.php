@@ -91,7 +91,7 @@ final readonly class RosterActions
      */
     public function checkIn(Request $request, string $eventId, string $meetingId, string $registrationId, string $backTo): RedirectResponse
     {
-        $answer = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest($registrationId, $meetingId), FormInput::filled($request, IdempotencyKeys::FIELD));
+        $answer = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, eventRegistrationId: $registrationId), FormInput::filled($request, IdempotencyKeys::FIELD));
 
         return $this->after($request, $answer, 'checkInRegistration', self::form('checkIn', $registrationId), $backTo);
     }

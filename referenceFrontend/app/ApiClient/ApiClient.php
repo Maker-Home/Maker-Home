@@ -10843,7 +10843,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Check a person in at a meeting of a class by hand, called by the teacher card and the roster's page when an instructor of the class, or an admin who takes attendance, taps a name.
+     * Check a person in at a meeting of a class, called by the teacher card and the roster's page when an instructor of the class, or an admin who takes attendance, taps a name or scans the code a person shows.
      *
      * `POST /api/v1/events/{eventId}/checkIns`, permission events.attendance.take.
      *
@@ -10853,7 +10853,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function checkInRegistration(string $eventId, CheckInRegistrationRequest $body, ?string $idempotencyKey = null): EventCheckIn|Refusal
+    public function checkInRegistration(string $eventId, #[\SensitiveParameter] CheckInRegistrationRequest $body, ?string $idempotencyKey = null): EventCheckIn|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {

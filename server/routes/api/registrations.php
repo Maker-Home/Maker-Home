@@ -208,12 +208,13 @@ Route::get('/people/{personId}/eventWaitlistEntries', [ListPersonEventWaitlistEn
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
 // Taking a class's attendance, by an instructor of the class or an admin who takes attendance (EVT-9, EVT-10).
+// A tap on a name or a scan of a code, counted in a class of its own (POR-12).
 Route::post('/events/{eventId}/checkIns', [CheckInRegistration::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsAttendanceTake),
-    RateLimit::using(RateLimitClass::SignedInMember),
+    RateLimit::using(RateLimitClass::CheckIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::AlreadyCheckedIn),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::AlreadyCheckedIn, RefusalCode::NotRegistered, RefusalCode::CredentialNotAccepted, RefusalCode::OverLimit),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);

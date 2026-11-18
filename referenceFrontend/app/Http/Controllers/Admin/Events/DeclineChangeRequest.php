@@ -51,7 +51,7 @@ final readonly class DeclineChangeRequest
         $form = $this->urls->route('admin.events.changeRequests.decline', $at);
         $reason = FormInput::text($request, 'reason');
         $declined = $reason === ''
-            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was sent is not right.', 'The frontend did not send the form: the reason is empty.', ['reason' => 'Give the reason.'], null, null, null, null, null, null))
+            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was sent is not right.', 'The frontend did not send the form: the reason is empty.', ['reason' => 'Give the reason.'], null, null, null, null, null, null, null, null))
             : $this->api->declineEventChangeRequest($eventChangeRequestId, new DeclineEventChangeRequestRequest($reason), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($declined instanceof Refusal) {
             return $this->outcome->refused($request, $declined, 'declineEventChangeRequest', self::FORM, $form);

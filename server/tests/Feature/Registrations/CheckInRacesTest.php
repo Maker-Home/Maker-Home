@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Models\Badges\BadgeEnrollment;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
+use App\Services\Badges\BadgeEnrollments;
 use App\Services\Registrations\CheckIns;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Badges\PhoneKey;
 use Tests\Support\Registrations\ConcurrentCheckIn;
 use Tests\Support\Registrations\ConcurrentCompletion;
+use Tests\Support\Registrations\ConcurrentScan;
 
 /**
  * Two check-ins of one registration at one meeting sent together (docs/design.md EVT-9), as two taps on
@@ -20,7 +24,9 @@ use Tests\Support\Registrations\ConcurrentCompletion;
  * registration's row makes one row, the other answered that the person is checked in already. A mark of
  * completion made while a submission of the class's attendance holds the event's row waits for it and
  * reads it (EVT-10), so no mark is left that the submission never gave effect to. A check-in that waited
- * for a change of the event's meetings reads its meeting again, and is refused where it is gone.
+ * for a change of the event's meetings reads its meeting again, and is refused where it is gone. One
+ * badge's code scanned twice at once checks in once: the second scan waits on the first's claim of the
+ * code and finds it taken (POR-12, ACC-5).
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -43,6 +49,30 @@ final class CheckInRacesTest extends AttendanceTestCase
         $sorted = $answers;
         sort($sorted);
         $this->assertSame(['alreadyCheckedIn', 'checkedIn'], $sorted);
+        $this->assertSame(1, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
+    }
+
+    public function test_one_badge_code_scanned_twice_at_once_checks_in_once(): void
+    {
+        $start = CarbonImmutable::now()->addMinutes(5)->toDateTimeImmutable();
+        $event = $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $start, ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id]);
+        $person = $this->member(null);
+        $registration = $this->registered($event, $person);
+        $meeting = $this->meetings($event)[0];
+        $teacher = $this->people->withSignIn();
+        $this->teach($event, [$teacher]);
+        [, $as] = $this->signedIn(person: $teacher);
+        $key = PhoneKey::make();
+        $enrollment = $this->app->make(BadgeEnrollments::class)->enroll($person, $key->publicKey(), 'Sample phone');
+        $this->assertInstanceOf(BadgeEnrollment::class, $enrollment);
+        $code = $key->code($person->public_id, $enrollment->public_id, CarbonImmutable::now()->getTimestamp() - 1);
+        $gate = 'test.gate:scan-'.bin2hex(random_bytes(4));
+        $call = ['eventId' => $event->public_id, 'meetingId' => $meeting->public_id, 'code' => $code, 'headers' => $as, 'waiverKey' => $this->waiver->key, 'gate' => $gate];
+
+        $answers = $this->runTogether($gate, [ConcurrentScan::command($call), ConcurrentScan::command($call)]);
+
+        sort($answers);
+        $this->assertSame(['201 checkedIn', '422 credentialNotAccepted'], $answers);
         $this->assertSame(1, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
     }
 

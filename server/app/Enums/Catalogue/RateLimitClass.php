@@ -75,6 +75,14 @@ enum RateLimitClass: string
     case ClassScheduling = 'classScheduling';
 
     /**
+     * Checking people in at a class (EVT-9, POR-12), by a tap on a name or a scan of the code a person
+     * shows: counted for the person who checks them in, enough for a class walking in at once. A scanned
+     * code that belongs to nobody is also counted against that person by the hour and by the day, the way
+     * ACC-25 caps a reader's against its key, so guessing at codes is capped ({@see capsUnknownCodes()}).
+     */
+    case CheckIn = 'checkIn';
+
+    /**
      * What the limits of the class are counted by.
      *
      * @return list<CountedBy>
@@ -94,6 +102,7 @@ enum RateLimitClass: string
             self::Integration => [CountedBy::Key],
             self::AccessCheck => [CountedBy::Key, CountedBy::Target],
             self::ClassScheduling => [CountedBy::Person],
+            self::CheckIn => [CountedBy::Person, CountedBy::Key],
         };
     }
 
@@ -106,6 +115,16 @@ enum RateLimitClass: string
     public function countsWhatIsMade(): bool
     {
         return $this === self::ClassScheduling;
+    }
+
+    /**
+     * Whether the class also caps the scanned codes that belong to nobody, counted against the caller by the
+     * hour and by the day apart from its calls (ACC-25): past either cap such a code is answered as over
+     * the limit, and a code that belongs to someone is always answered.
+     */
+    public function capsUnknownCodes(): bool
+    {
+        return $this === self::CheckIn;
     }
 
     /**

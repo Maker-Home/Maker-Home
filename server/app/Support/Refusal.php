@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\RefusalType;
+use App\Enums\Registrations\CredentialNotAcceptedReason;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
@@ -22,7 +23,9 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * record is for a set of people the caller is not in names that set the same way (CNT-2, R168), and one
  * that a class asks certifications the person does not hold names those (CERT-5). One that a person is
  * checked in already carries the check-in as it stands (EVT-9), and one that a class has a request to move
- * or cancel it waiting already carries that request, by its id and type (EVT-11).
+ * or cancel it waiting already carries that request, by its id and type (EVT-11). One that a person whose
+ * code was scanned is not registered says whether a seat is free, and one that a scanned code is not
+ * taken says why (POR-12).
  */
 final readonly class Refusal
 {
@@ -37,8 +40,10 @@ final readonly class Refusal
      * @param  array<string, mixed>  $checkIn  The check-in as its answer writes it, for the code `alreadyCheckedIn` alone; empty for none.
      * @param  list<array{id: string, eventId: string, eventTitle: string, startsOn: string}>  $heldUp  The later registrations that rest on the one asked of, for the code `registrationsRestOnThis` alone.
      * @param  array{}|array{id: string, type: string}  $changeRequest  The request waiting, for the code `changeRequestPending` alone; empty for none.
+     * @param  ?bool  $seatFree  Whether a seat is free to register for, for the code `notRegistered` alone, which always carries it.
+     * @param  ?CredentialNotAcceptedReason  $reason  Why a scanned code is not taken, for the code `credentialNotAccepted` alone, which always carries it.
      *
-     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a later registration or a request is named on a refusal of any other code.
+     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a later registration, a request, a seat or a reason is named on a refusal of any other code, or a refusal of one of those two codes lacks its own.
      */
     public function __construct(
         public RefusalCode $code,
@@ -51,6 +56,8 @@ final readonly class Refusal
         public array $checkIn = [],
         public array $heldUp = [],
         public array $changeRequest = [],
+        public ?bool $seatFree = null,
+        public ?CredentialNotAcceptedReason $reason = null,
     ) {
         if ($permission !== null && $code !== RefusalCode::PermissionMissing) {
             throw new \InvalidArgumentException('Only a refusal for a missing permission names a permission.');
@@ -69,6 +76,12 @@ final readonly class Refusal
         }
         if ($changeRequest !== [] && $code !== RefusalCode::ChangeRequestPending) {
             throw new \InvalidArgumentException('Only a refusal that a request is waiting already carries a request.');
+        }
+        if (($seatFree !== null) !== ($code === RefusalCode::NotRegistered)) {
+            throw new \InvalidArgumentException('A refusal that a person is not registered, and no other, says whether a seat is free.');
+        }
+        if (($reason !== null) !== ($code === RefusalCode::CredentialNotAccepted)) {
+            throw new \InvalidArgumentException('A refusal that a scanned code is not taken, and no other, says why.');
         }
     }
 

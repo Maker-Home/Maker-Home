@@ -160,6 +160,37 @@ final class RateLimitSettings
     }
 
     /**
+     * The name of a class's setting for the scanned codes that belong to nobody one caller may send in an
+     * hour, for a class that caps them (ACC-25).
+     *
+     * @param  RateLimitClass  $class  A class that caps codes that belong to nobody.
+     */
+    public static function unknownCodesPerHour(RateLimitClass $class): string
+    {
+        return 'rateLimit'.ucfirst($class->value).'UnknownCodesPerHour';
+    }
+
+    /**
+     * The name of a class's setting for the scanned codes that belong to nobody one caller may send in a
+     * day, for a class that caps them (ACC-25).
+     *
+     * @param  RateLimitClass  $class  A class that caps codes that belong to nobody.
+     */
+    public static function unknownCodesPerDay(RateLimitClass $class): string
+    {
+        return 'rateLimit'.ucfirst($class->value).'UnknownCodesPerDay';
+    }
+
+    /**
+     * The codes that belong to nobody one caller may scan in an hour until the setting is changed: more
+     * than a class's mistaken scans, and a few hundred guesses a day at most (ACC-25).
+     */
+    public const int DEFAULT_UNKNOWN_CODES_PER_HOUR = 30;
+
+    /** The codes that belong to nobody one caller may scan in a day until the setting is changed. */
+    public const int DEFAULT_UNKNOWN_CODES_PER_DAY = 100;
+
+    /**
      * The name of a class's setting for one target a minute.
      *
      * @param  RateLimitClass  $class  A class counted by target.
@@ -192,6 +223,10 @@ final class RateLimitSettings
             if (in_array(CountedBy::Target, $class->countedBy(), true)) {
                 $declarations[] = new SettingDeclaration(self::perTarget($class), SettingType::Integer, self::defaultPerTarget($class));
             }
+            if ($class->capsUnknownCodes()) {
+                $declarations[] = new SettingDeclaration(self::unknownCodesPerHour($class), SettingType::Integer, self::DEFAULT_UNKNOWN_CODES_PER_HOUR);
+                $declarations[] = new SettingDeclaration(self::unknownCodesPerDay($class), SettingType::Integer, self::DEFAULT_UNKNOWN_CODES_PER_DAY);
+            }
         }
 
         return $declarations;
@@ -220,6 +255,7 @@ final class RateLimitSettings
             RateLimitClass::IncomingNotification => 300,
             RateLimitClass::HardwareSetUp => 10,
             RateLimitClass::ClassScheduling => 10,
+            RateLimitClass::CheckIn => 120,
         };
     }
 

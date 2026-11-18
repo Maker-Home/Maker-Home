@@ -562,7 +562,7 @@ TEXT;
                         'checkIn' => [
                             'type' => 'object',
                             'additionalProperties' => false,
-                            'required' => ['id', 'meetingId', 'eventRegistrationId', 'person', 'guestCount', 'arrivedAt', 'checkedInAt', 'waiverCurrent', 'late', 'leftEarly'],
+                            'required' => ['id', 'meetingId', 'eventRegistrationId', 'person', 'guestCount', 'arrivedAt', 'checkedInAt', 'waiverCurrent', 'late', 'leftEarly', 'credentialType'],
                             'description' => 'For the code alreadyCheckedIn alone: the check-in as it stands, as checking in answers it (EVT-9), so a screen can say when the person was checked in.',
                             'properties' => [
                                 'id' => ['type' => 'string', 'description' => 'The check-in\'s id.'],
@@ -584,6 +584,7 @@ TEXT;
                                 'waiverCurrent' => ['type' => ['boolean', 'null'], 'description' => 'Whether they are current in the waiver now; null for a class that asks none.'],
                                 'late' => ['type' => 'boolean', 'description' => 'Whether they came late.'],
                                 'leftEarly' => ['type' => 'boolean', 'description' => 'Whether they left before the meeting ended.'],
+                                'credentialType' => ['type' => ['string', 'null'], 'enum' => ['printedCode', 'badge', 'classPass', 'accessCard', null], 'description' => 'The type of code scanned to check them in; null where they were checked in by a tap on their name.'],
                             ],
                         ],
                         'heldUp' => [
@@ -610,6 +611,15 @@ TEXT;
                                 'id' => ['type' => 'string', 'description' => 'The request\'s id.'],
                                 'type' => ['type' => 'string', 'enum' => ['move', 'cancel'], 'description' => 'What it asks: move or cancel.'],
                             ],
+                        ],
+                        'seatFree' => [
+                            'type' => 'boolean',
+                            'description' => 'For the code notRegistered alone: whether a seat of the class is free for the person scanned to register themselves (POR-12). It names nobody.',
+                        ],
+                        'reason' => [
+                            'type' => 'string',
+                            'enum' => ['credentialUnknown', 'badgeExpired', 'badgeReplayed', 'enrollmentRevoked'],
+                            'description' => 'For the code credentialNotAccepted alone: why the scanned code is not taken (POR-12). credentialUnknown: no code was found in what was scanned, or the code belongs to nobody. badgeExpired: the badge\'s code was made too long before the scan. badgeReplayed: the badge\'s code was taken already. enrollmentRevoked: the badge is from a phone no longer enrolled. It never says whose the code is.',
                         ],
                     ],
                 ],

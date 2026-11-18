@@ -24,6 +24,7 @@ final readonly class RefusalErrorCheckIn
      * @param  bool|null  $waiverCurrent  Whether they are current in the waiver now; null for a class that asks none.
      * @param  bool  $late  Whether they came late.
      * @param  bool  $leftEarly  Whether they left before the meeting ended.
+     * @param  AccessCredentialType|string|null  $credentialType  The type of code scanned to check them in; null where they were checked in by a tap on their name.
      */
     public function __construct(
         public string $id,
@@ -36,6 +37,7 @@ final readonly class RefusalErrorCheckIn
         public ?bool $waiverCurrent,
         public bool $late,
         public bool $leftEarly,
+        public AccessCredentialType|string|null $credentialType,
     ) {}
 
     /**
@@ -58,6 +60,7 @@ final readonly class RefusalErrorCheckIn
             waiverCurrent: (Decode::field($data, 'waiverCurrent')) === null ? null : Decode::asBool(Decode::field($data, 'waiverCurrent')),
             late: Decode::asBool(Decode::field($data, 'late')),
             leftEarly: Decode::asBool(Decode::field($data, 'leftEarly')),
+            credentialType: (Decode::field($data, 'credentialType')) === null ? null : Decode::caseOrValue(AccessCredentialType::class, Decode::asString(Decode::field($data, 'credentialType'))),
         );
     }
 
@@ -79,6 +82,7 @@ final readonly class RefusalErrorCheckIn
         $fields['waiverCurrent'] = $this->waiverCurrent;
         $fields['late'] = $this->late;
         $fields['leftEarly'] = $this->leftEarly;
+        $fields['credentialType'] = $this->credentialType === null ? null : ($this->credentialType instanceof AccessCredentialType ? $this->credentialType->value : $this->credentialType);
 
         return $fields;
     }

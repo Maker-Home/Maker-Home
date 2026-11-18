@@ -29,6 +29,8 @@ final class PortalRefusals
             null,
             null,
             null, null, null, null,
+            null,
+            null,
         ));
     }
 
@@ -45,6 +47,8 @@ final class PortalRefusals
             null,
             null,
             null, null, null, null,
+            null,
+            null,
         ));
     }
 
@@ -61,6 +65,8 @@ final class PortalRefusals
             null,
             null,
             null, null, null, null,
+            null,
+            null,
         ));
     }
 }

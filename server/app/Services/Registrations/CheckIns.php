@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\HookAnnouncer;
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\RegistrationState;
@@ -67,12 +68,13 @@ final readonly class CheckIns
      * @param  EventMeeting  $meeting  The meeting.
      * @param  bool  $late  Whether they came late.
      * @param  bool  $asManager  Whether the caller manages events, and so changes marks after submission.
+     * @param  ?AccessCredentialType  $scanned  The type of code scanned to check them in; null for a tap on their name.
      * @return EventCheckIn|Refusal A refusal: `eventCanceled`; `attendanceSubmitted`; `registrationNotValid`
      *                              saying which; `alreadyCheckedIn`, the check-in found by {@see at()}.
      */
-    public function checkIn(Event $event, Registration $registration, EventMeeting $meeting, bool $late, bool $asManager): EventCheckIn|Refusal
+    public function checkIn(Event $event, Registration $registration, EventMeeting $meeting, bool $late, bool $asManager, ?AccessCredentialType $scanned = null): EventCheckIn|Refusal
     {
-        return $this->database->transaction(function () use ($event, $registration, $meeting, $late, $asManager): EventCheckIn|Refusal {
+        return $this->database->transaction(function () use ($event, $registration, $meeting, $late, $asManager, $scanned): EventCheckIn|Refusal {
             $event = self::lockedEvent($event->id);
             $locked = $this->locked($registration);
             $meeting = self::meetingNow($meeting);
@@ -89,6 +91,7 @@ final readonly class CheckIns
                 'checked_in_at' => $this->waiverCurrent($event, $person) === false ? null : $now,
                 'late' => $late,
                 'left_early' => false,
+                'credential_type' => $scanned,
             ]);
             $checkIn->save();
             foreach (EventNoShow::query()->where('event_registration_id', $locked->id)->where('event_meeting_id', $meeting->id)->get()->all() as $noShow) {

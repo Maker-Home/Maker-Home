@@ -123,9 +123,11 @@ abstract class ApiTestCase extends TestCase
             RefusalCode::AlreadyCheckedIn => ['code', 'message', 'devMessage', 'fields', 'checkIn'],
             RefusalCode::RegistrationsRestOnThis => ['code', 'message', 'devMessage', 'fields', 'heldUp'],
             RefusalCode::ChangeRequestPending => ['code', 'message', 'devMessage', 'fields', 'changeRequest'],
+            RefusalCode::NotRegistered => ['code', 'message', 'devMessage', 'fields', 'seatFree'],
+            RefusalCode::CredentialNotAccepted => ['code', 'message', 'devMessage', 'fields', 'reason'],
             default => ['code', 'message', 'devMessage', 'fields'],
         };
-        $this->assertSame($fields, array_keys((array) $error), 'The envelope has exactly its four fields, a missing permission names it in a fifth, a set the caller is not in names it in a fifth, certifications a class requires name them in a fifth, a person checked in already carries the check-in in a fifth, a cancel that later registrations rest on names them in a fifth, and a class with a request waiting carries the request in a fifth.');
+        $this->assertSame($fields, array_keys((array) $error), 'The envelope has exactly its four fields, a missing permission names it in a fifth, a set the caller is not in names it in a fifth, certifications a class requires name them in a fifth, a person checked in already carries the check-in in a fifth, a cancel that later registrations rest on names them in a fifth, a class with a request waiting carries the request in a fifth, a person scanned who is not registered says whether a seat is free in a fifth, and a scanned code not taken says why in a fifth.');
         if ($code === RefusalCode::PermissionMissing) {
             $this->assertNotNull(Permission::tryFrom((string) $error->permission), 'The missing permission is a key of the catalogue.');
         }

@@ -275,6 +275,7 @@ final readonly class RegistrationAnswers
                 $version === null ? null : ($version instanceof AgreementVersion && ! in_array($person->id, $notCurrent, true)),
                 $checkIn->late,
                 $checkIn->left_early,
+                $checkIn->credential_type,
             );
         }, $checkIns);
     }

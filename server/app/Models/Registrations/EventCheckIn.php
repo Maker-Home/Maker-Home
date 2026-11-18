@@ -6,6 +6,7 @@ namespace App\Models\Registrations;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\InstructedRecord;
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -21,7 +22,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A registration checked in at one meeting of its event (docs/design.md EVT-9, AGR-6): when the person
- * arrived, and when they were checked in, and whether they came late or left early. A person the event's waiver is still to be signed by has
+ * arrived, and when they were checked in, whether they came late or left early, and the type of code
+ * scanned to check them in, where one was. A person the event's waiver is still to be signed by has
  * arrived and is not checked in until they sign; such a row is no check-in for attendance. One for a
  * registration at a meeting. Written only through {@see CheckIns}.
  *
@@ -35,12 +37,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?CarbonImmutable $checked_in_at When they were checked in; null while the waiver waits.
  * @property bool $late Whether they came late.
  * @property bool $left_early Whether they left before the meeting ended.
+ * @property ?AccessCredentialType $credential_type The type of code scanned to check them in; null for a tap on their name.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  * @property-read EventMeeting $meeting
  */
 #[Table('event_check_ins')]
-#[Fillable(['event_registration_id', 'event_meeting_id', 'arrived_at', 'checked_in_at', 'late', 'left_early'])]
+#[Fillable(['event_registration_id', 'event_meeting_id', 'arrived_at', 'checked_in_at', 'late', 'left_early', 'credential_type'])]
 final class EventCheckIn extends Model implements AuditedRecord, InstructedRecord
 {
     use Audited;
@@ -56,7 +59,7 @@ final class EventCheckIn extends Model implements AuditedRecord, InstructedRecor
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_registration_id', 'event_meeting_id', 'arrived_at', 'checked_in_at', 'late', 'left_early', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'event_registration_id', 'event_meeting_id', 'arrived_at', 'checked_in_at', 'late', 'left_early', 'credential_type', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -111,6 +114,7 @@ final class EventCheckIn extends Model implements AuditedRecord, InstructedRecor
             'checked_in_at' => 'immutable_datetime',
             'late' => 'boolean',
             'left_early' => 'boolean',
+            'credential_type' => AccessCredentialType::class,
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

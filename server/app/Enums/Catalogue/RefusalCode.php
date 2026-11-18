@@ -608,6 +608,20 @@ enum RefusalCode: string
     /** A meeting the change would remove has people checked in or marked no-shows at it, so it stays; the refusal names it (EVT-9). */
     case MeetingHasAttendance = 'meetingHasAttendance';
 
+    /**
+     * The person whose code was scanned at a class's check-in is not registered for the class, so nobody
+     * is checked in. The refusal names nobody, and carries `seatFree`, whether a seat is free for them to
+     * register themselves (EVT-9, POR-12).
+     */
+    case NotRegistered = 'notRegistered';
+
+    /**
+     * The code scanned at a class's check-in is not taken as anyone's: no code was found, it belongs to
+     * nobody, or it does not work now. The refusal carries `reason`, which of those, and never says whose
+     * the code is (EVT-9, POR-12).
+     */
+    case CredentialNotAccepted = 'credentialNotAccepted';
+
     // The class requests part.
 
     /** A class of the course is coming, so the person registers for it or joins its waitlist instead of asking (EVT-17). */
@@ -944,6 +958,8 @@ enum RefusalCode: string
             self::AttendanceSubmitted,
             self::MeetingHasAttendance => RefusalType::Conflict,
             self::RegistrationNotValid,
+            self::NotRegistered,
+            self::CredentialNotAccepted,
             self::NotCheckedIn,
             self::LastMeetingNotStarted,
             self::OwnRegistration,

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
+use App\Enums\Access\AccessCredentialType;
 use App\Support\PublicId;
 
 /**
  * A registration checked in at a meeting of its class, as the roster gives it (docs/design.md EVT-9,
  * AGR-6): who, how many guests they bring, when they arrived and when they were checked in, whether they
- * are current in the waiver the class asks, and whether they came late or left early. A person the waiver
+ * are current in the waiver the class asks, whether they came late or left early, and the type of code
+ * scanned to check them in, where one was (POR-12). A person the waiver
  * waits for has arrived and is not checked in until they sign.
  */
 final readonly class EventCheckIn
@@ -25,6 +27,7 @@ final readonly class EventCheckIn
      * @param  ?bool  $waiverCurrent  Whether they are current in the waiver now; null for a class that asks none.
      * @param  bool  $late  Whether they came late.
      * @param  bool  $leftEarly  Whether they left before the meeting ended.
+     * @param  ?AccessCredentialType  $credentialType  The type of code scanned to check them in; null where they were checked in by a tap on their name.
      */
     public function __construct(
         public PublicId $id,
@@ -37,5 +40,6 @@ final readonly class EventCheckIn
         public ?bool $waiverCurrent,
         public bool $late,
         public bool $leftEarly,
+        public ?AccessCredentialType $credentialType,
     ) {}
 }

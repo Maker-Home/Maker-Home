@@ -15,7 +15,8 @@ use Illuminate\Http\JsonResponse;
  * a class requires, `certifications`, each by its id and name (CERT-5); and for a person checked in already,
  * `checkIn`, the check-in as it stands (EVT-9); and for a cancel that later registrations rest on,
  * `heldUp`, those registrations (CERT-5); and for a class with a request to change it waiting,
- * `changeRequest`, that request by its id and type (EVT-11). It keeps the refusal, so a later step can read the
+ * `changeRequest`, that request by its id and type (EVT-11); and for a person scanned who is not registered,
+ * `seatFree`; and for a scanned code not taken, `reason` (POR-12). It keeps the refusal, so a later step can read the
  * code without parsing the body.
  */
 final class RefusalResponse extends JsonResponse
@@ -39,6 +40,8 @@ final class RefusalResponse extends JsonResponse
                     ...($refusal->checkIn === [] ? [] : ['checkIn' => $refusal->checkIn]),
                     ...($refusal->heldUp === [] ? [] : ['heldUp' => $refusal->heldUp]),
                     ...($refusal->changeRequest === [] ? [] : ['changeRequest' => $refusal->changeRequest]),
+                    ...($refusal->seatFree === null ? [] : ['seatFree' => $refusal->seatFree]),
+                    ...($refusal->reason === null ? [] : ['reason' => $refusal->reason->value]),
                 ],
             ], AnswerWriter::JSON_FLAGS),
             self::statusOf($refusal->type()),

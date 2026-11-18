@@ -154,7 +154,7 @@ final readonly class GiveDonation
      */
     private static function notSent(array $faults): Refusal
     {
-        return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send the gift: no item, no price, or an amount it cannot read.', $faults, null, null, null, null, null, null));
+        return new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOT_SENT, 'The frontend could not send the gift: no item, no price, or an amount it cannot read.', $faults, null, null, null, null, null, null, null, null));
     }
 
     /**

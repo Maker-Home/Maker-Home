@@ -164,6 +164,8 @@ final class RefusalCodes
         'notCheckedIn' => 422,
         'ownRegistration' => 422,
         'meetingHasAttendance' => 409,
+        'notRegistered' => 422,
+        'credentialNotAccepted' => 422,
         'lastMeetingNotStarted' => 422,
         'registrationNotHere' => 422,
         'passNotIssued' => 422,

@@ -12,13 +12,15 @@ final readonly class CheckInRegistrationRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $eventRegistrationId  The registration of the person checked in, one of this class's.
      * @param  string  $meetingId  The meeting of this class they are checked in at.
-     * @param  bool|Omitted  $late  Whether they came late.
+     * @param  string|Omitted  $eventRegistrationId  The registration of the person checked in, one of this class's. Sent for a tap on a name, and never beside credential: one of the two is sent.
+     * @param  string|Omitted  $credential  The code the person showed, a badge or a class pass, exactly as it was scanned with the line ending stripped. Sent for a scan, and never beside eventRegistrationId: one of the two is sent. Any text is taken but one of spaces alone: a scan that is no code is answered credentialNotAccepted, never refused.
+     * @param  bool|Omitted  $late  Whether they came late. Taken with eventRegistrationId alone.
      */
     public function __construct(
-        public string $eventRegistrationId,
         public string $meetingId,
+        public string|Omitted $eventRegistrationId = Omitted::Field,
+        #[\SensitiveParameter] public string|Omitted $credential = Omitted::Field,
         public bool|Omitted $late = Omitted::Field,
     ) {}
 
@@ -32,8 +34,9 @@ final readonly class CheckInRegistrationRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            eventRegistrationId: Decode::asString(Decode::field($data, 'eventRegistrationId')),
             meetingId: Decode::asString(Decode::field($data, 'meetingId')),
+            eventRegistrationId: array_key_exists('eventRegistrationId', $data) ? (Decode::asString($data['eventRegistrationId'])) : Omitted::Field,
+            credential: array_key_exists('credential', $data) ? (Decode::asString($data['credential'])) : Omitted::Field,
             late: array_key_exists('late', $data) ? (Decode::asBool($data['late'])) : Omitted::Field,
         );
     }
@@ -46,8 +49,13 @@ final readonly class CheckInRegistrationRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['eventRegistrationId'] = $this->eventRegistrationId;
         $fields['meetingId'] = $this->meetingId;
+        if ($this->eventRegistrationId !== Omitted::Field) {
+            $fields['eventRegistrationId'] = $this->eventRegistrationId;
+        }
+        if ($this->credential !== Omitted::Field) {
+            $fields['credential'] = $this->credential;
+        }
         if ($this->late !== Omitted::Field) {
             $fields['late'] = $this->late;
         }

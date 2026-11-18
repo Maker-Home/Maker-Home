@@ -14,6 +14,7 @@ use App\Contracts\Permissions\PathPersons;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\RateLimits\TargetLimit;
+use App\Contracts\RateLimits\UnknownCodeLimit;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\RequestTimeLimit;
 use App\Enums\Catalogue\RateLimitClass;
@@ -37,6 +38,7 @@ use App\Support\Api\NoReauthentications;
 use App\Support\Api\NoRefusedCredentialLimit;
 use App\Support\Api\NoRequestTimeLimit;
 use App\Support\Api\NoTargetLimit;
+use App\Support\Api\NoUnknownCodeLimit;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PathRecords;
 use App\Support\Api\PhpRequestTimeLimit;
@@ -94,6 +96,7 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singletonIf(RefusedCredentialLimit::class, NoRefusedCredentialLimit::class);
         $this->app->singletonIf(TargetLimit::class, NoTargetLimit::class);
         $this->app->singletonIf(MadeLimit::class, NoMadeLimit::class);
+        $this->app->singletonIf(UnknownCodeLimit::class, NoUnknownCodeLimit::class);
     }
 
     /**
