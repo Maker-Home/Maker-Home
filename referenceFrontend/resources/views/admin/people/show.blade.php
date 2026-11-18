@@ -1,7 +1,7 @@
 {{--
     One person's page (App\Http\Controllers\Admin\People\ShowPerson, ADM-2), at the full width, its Overview
     tab. It leads with the person's head and tabs (admin.people.head), whose actions are the acts on the whole
-    person. Under it, the Details card in the side column (<x-split>), and the person's other cards in the main
+    person. Under it, the Details card and the Orientation photo card in the side column (<x-split>), and the person's other cards in the main
     one: the memberships, the items and the agreements first, then the rest in a grid that uses the width.
 
     Each card is a partial of its own under admin.people, which reads only what the person's read and the
@@ -9,7 +9,7 @@
     holds its one button, which opens a form of its own, and a row's act is a confirm on the row. $may holds
     each permission the caller has; $cursors the memberships' cursor; $allMemberships whether the ended ones
     are shown, with $memberships every membership ever held, read only then; $recurringItems and
-    $agreements and $certifications their own cards' reads; $refreshRun the run a refresh from the import source started;
+    $agreements and $certifications their own cards' reads; $orientationPhoto the orientation photo's read; $refreshRun the run a refresh from the import source started;
     $emailLinkKey the idempotency key of the button that sends the confirming link again; $looksLike the
     people a person just made looks like.
 --}}
@@ -49,7 +49,10 @@
 
     <x-split>
         <x-slot:side>
-            @include('admin.people.detailsCard')
+            <div class="space-y">
+                @include('admin.people.detailsCard')
+                @include('admin.people.orientationPhotoCard', ['photo' => $orientationPhoto, 'maySet' => $may['members.orientationPhoto.set']])
+            </div>
         </x-slot:side>
 
         <div class="space-y">

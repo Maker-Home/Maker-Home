@@ -40,14 +40,16 @@ use Illuminate\Http\Response;
  * so in the server's words.
  *
  * Their photo, drawn into the page (`readPersonPhoto`, which answers not found where there is none), with
- * Change and Remove, or Add a photo; and their values of the fields the organization defines for itself,
- * as their record carries them (MEM-13), with Edit. Three calls, with the read of the record that carries
- * the agreements.
+ * Change and Remove, or Add a photo; under it their orientation photo, the one the organization took,
+ * where it has one (`readPersonOrientationPhoto`, which answers not found where there is none), drawn
+ * into the page alike with nothing to press (MEM-13, MEM-18); and their values of the fields the
+ * organization defines for itself, as their record carries them (MEM-13), with Edit. Four calls, with the
+ * read of the record that carries the agreements.
  */
 final readonly class ShowProfile
 {
     /**
-     * @param  ApiClient  $api  The API, for the photo.
+     * @param  ApiClient  $api  The API, for the two photos.
      * @param  PortalPerson  $person  Whose profile it is.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
@@ -81,6 +83,7 @@ final readonly class ShowProfile
 
         $agreements = $this->person->agreements();
         $photo = $this->api->readPersonPhoto($record->id);
+        $orientationPhoto = $this->api->readPersonOrientationPhoto($record->id);
 
         return new Response($this->views->make('portal.profile.show', [
             'person' => $record,
@@ -89,6 +92,7 @@ final readonly class ShowProfile
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'photo' => $photo instanceof FileAnswer ? PictureData::of($photo) : null,
             'photoRefused' => $photo instanceof Refusal && $photo->error->code !== RefusalCode::NotFound->value ? $this->refusals->forPerson($photo, 'readPersonPhoto') : null,
+            'orientationPhoto' => $orientationPhoto instanceof FileAnswer ? PictureData::of($orientationPhoto) : null,
             'fieldValues' => [...($record->nameFields ?? []), ...($record->profileFields ?? [])],
         ])->render());
     }

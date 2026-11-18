@@ -21,7 +21,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
     /**
      * Give what a page that lists a person's agreements reads of every member, which a test scripts
      * itself only to say something else: no agreement. The home and the profile read them with the
-     * record ({@see self::agreementsIncluded()}). The profile also reads the person's photo, which by
+     * record ({@see self::agreementsIncluded()}). The profile also reads the person's two photos, which by
      * default they have none of. The Billing page draws the card Recurring, which by default holds
      * nothing.
      */
@@ -31,6 +31,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/orientationPhoto', 404, A::refusal('notFound', 'There is no such photo.'));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/recurringItems', 200, A::list([]));
     }
 

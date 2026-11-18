@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\FileAnswer;
 use App\ApiClient\ImportRun;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -18,6 +20,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\IncludeStatus;
 use App\Support\Api\ShownRefusal;
+use App\Support\Portal\PictureData;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -32,8 +35,10 @@ use Illuminate\Http\Response;
  * (`memberships=all`), or at a later page of them. The extra items the person holds, ended ones among
  * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12), and the
  * certifications the person holds, revoked ones among them (listPersonCertificationHoldings), where the
- * caller may see who holds certifications (CERT-6, CERT-9). The page reads
- * nothing else when it opens (R582): the messages and the channels are the Messages tab's, the chat
+ * caller may see who holds certifications (CERT-6, CERT-9). The person's orientation photo
+ * (readPersonOrientationPhoto, MEM-13, MEM-18) is read where the caller may read people, and drawn into
+ * the page as the member's own photo is ({@see PictureData}); the API answers not found where there is
+ * none, and where the caller may not see it. The page reads nothing else when it opens (R582): the messages and the channels are the Messages tab's, the chat
  * services are read by the form that links a chat account, the roll is searched by the forms that add a
  * guardian and that merge, and the history is read on the audit trail's screen. A part the API refuses
  * shows its refusal in its place.
@@ -106,6 +111,7 @@ final readonly class ShowPerson
             'certifications' => $this->access->holds(PermissionKey::CertificationsHoldingView)
                 ? $this->part($this->api->listPersonCertificationHoldings($personId), 'listPersonCertificationHoldings') : null,
             'agreements' => self::included($person, PersonInclude::Agreements, $person->included?->agreements),
+            'orientationPhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->orientationPhoto($personId) : null,
             'refreshRun' => $this->refreshRun($request, $personId),
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
             'zone' => $this->time->zone(),
@@ -165,6 +171,22 @@ final readonly class ShowPerson
         }
 
         return $may;
+    }
+
+    /**
+     * The person's orientation photo as its card draws it: the picture as a `data:` address, false where
+     * the API answers that there is none, or its refusal fit to show.
+     *
+     * @param  string  $personId  The person's id.
+     */
+    private function orientationPhoto(string $personId): string|false|ShownRefusal
+    {
+        $photo = $this->api->readPersonOrientationPhoto($personId);
+        if ($photo instanceof FileAnswer) {
+            return PictureData::of($photo) ?? false;
+        }
+
+        return $photo->error->code === RefusalCode::NotFound->value ? false : $this->refusals->forPerson($photo, 'readPersonOrientationPhoto');
     }
 
     /**

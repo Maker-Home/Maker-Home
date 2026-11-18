@@ -6,7 +6,8 @@
     (data-mh-modal-stays). Its close link leads to the calendar.
 
     Across the top: the first mark and any further categories, the title, the description as plain
-    text, the note for this one event where it has one, the facts, the certifications a class requires
+    text, the note for this one event where it has one, the facts (who teaches it, each instructor on a
+    line with the photo they gave beside their name, public/events/instructorsFact.blade.php), the certifications a class requires
     before registering, "Requires:" and their names, the line that names each meeting's day for an event of several, what the event asks
     in the server's words, what its waiting list is to the caller (how a seat that opens is given out, to a
     person waiting, or until when a seat open is for the waiting list alone, to anyone else), and a move or
@@ -50,7 +51,11 @@
         @if ($panel->facts !== [])
             <x-facts testid="eventFacts">
                 @foreach ($panel->facts as $fact)
-                    <x-facts.fact :label="$fact['label']" :value="$fact['value']" :attention="$fact['attention']" />
+                    @if (isset($fact['instructors']))
+                        @include('public.events.instructorsFact', ['label' => $fact['label'], 'instructors' => $fact['instructors'], 'eventId' => $event->id])
+                    @else
+                        <x-facts.fact :label="$fact['label']" :value="$fact['value']" :attention="$fact['attention']" />
+                    @endif
                 @endforeach
             </x-facts>
         @endif

@@ -2,7 +2,9 @@
     Two cards of the person's own profile (App\Http\Controllers\Portal\Profile\ShowProfile): their photo
     ($photo, a data: address the page's policy allows), with Change the photo, which opens its form's own
     page in a modal, and Remove the photo, an "are you sure"; or, with none, Add a photo. A read of the
-    photo the API refused ($photoRefused) or a removal it refused is drawn in the card. Then their values
+    photo the API refused ($photoRefused) or a removal it refused is drawn in the card. Under it, where
+    the organization has one, their orientation photo ($orientationPhoto, a data: address alike), labeled,
+    with nothing to press; with none, nothing. Then their values
     of the fields the organization defines for itself ($fieldValues), with Edit, which opens its form's
     own page in a modal.
 --}}
@@ -27,6 +29,12 @@
             You have no photo.
             <x-slot:action><a class="btn btn-outline-primary btn-sm" href="{{ route('portal.profile.photo.edit') }}" data-mh-modal>Add a photo</a></x-slot:action>
         </x-empty>
+    @endif
+    @if ($orientationPhoto !== null)
+        <figure class="mt-3 mb-0" data-testid="orientationPhoto">
+            <figcaption class="form-label">Orientation photo</figcaption>
+            <img class="mh-orientation-photo" src="{{ $orientationPhoto }}" alt="Your orientation photo">
+        </figure>
     @endif
 </x-card>
 <x-card title="More about you" id="moreTitle" testid="profileFields">

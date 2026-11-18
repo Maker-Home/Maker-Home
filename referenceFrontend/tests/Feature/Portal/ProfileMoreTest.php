@@ -40,6 +40,34 @@ final class ProfileMoreTest extends PortalTestCase
         $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/photo'));
     }
 
+    public function test_under_their_own_photo_the_profile_draws_the_orientation_photo_with_nothing_to_press(): void
+    {
+        $this->signInAsMember();
+        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
+        $this->api->answerFile('GET', $this->person().'/orientationPhoto', self::PICTURE.'2', 'image/jpeg', 'orientationPhoto.jpg');
+
+        $html = (string) $this->get('/portal/profile')->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('#<figure class="mt-3 mb-0" data-testid="orientationPhoto">(.*?)</figure>#s', $html, $found), 'The orientation photo is drawn.');
+        $figure = $found[1] ?? '';
+        $this->assertStringContainsString('Orientation photo', $figure);
+        $this->assertStringContainsString('src="data:image/jpeg;base64,'.base64_encode(self::PICTURE.'2').'"', $figure);
+        $this->assertStringNotContainsString('<a ', $figure);
+        $this->assertStringNotContainsString('<button', $figure);
+        $this->assertLessThan(strpos($html, 'data-testid="orientationPhoto"'), strpos($html, 'data-testid="ownPhoto"'), 'It is under their own photo.');
+        $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/orientationPhoto'));
+    }
+
+    public function test_with_no_orientation_photo_the_profile_draws_none(): void
+    {
+        $this->signInAsMember();
+
+        $page = $this->get('/portal/profile')->assertOk();
+
+        $page->assertDontSee('data-testid="orientationPhoto"', false)->assertDontSee('Orientation photo');
+        $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/orientationPhoto'));
+    }
+
     public function test_with_no_photo_the_profile_offers_to_add_one(): void
     {
         $this->signInAsMember();

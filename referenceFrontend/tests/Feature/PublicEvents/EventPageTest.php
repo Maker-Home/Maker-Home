@@ -196,8 +196,9 @@ final class EventPageTest extends PortalTestCase
     {
         $this->scriptEvent(['instructors' => [['id' => A::id('avery'), 'name' => 'Avery Example', 'hasPhoto' => false]]]);
         $one = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventFacts');
-        $this->assertMatchesRegularExpression('#Location</dt>.*Instructor</dt>\s*<dd class="mh-fact__value">\s*<span class="mh-fact__line">Avery Example</span>#s', $one);
+        $this->assertMatchesRegularExpression('#Location</dt>.*Instructor</dt>\s*<dd class="mh-fact__value">\s*<span class="mh-fact__line mh-instructor" data-testid="eventInstructor">\s*<span>Avery Example</span>#s', $one);
         $this->assertStringNotContainsString('<a ', $one);
+        $this->assertStringNotContainsString('<img', $one, 'An instructor who gave no photo is named alone.');
     }
 
     public function test_a_class_with_no_instructor_has_no_such_fact(): void
@@ -207,7 +208,7 @@ final class EventPageTest extends PortalTestCase
         $this->assertStringNotContainsString('Instructor', $none);
     }
 
-    public function test_a_class_with_several_instructors_names_them_in_the_order_answered_to_a_member_signed_in(): void
+    public function test_a_class_with_several_instructors_names_each_in_the_order_answered_with_the_photo_each_gave_to_a_member_signed_in(): void
     {
         $this->signInAsMember();
         $this->scriptEvent(['priceFor' => 'member', 'instructors' => [['id' => A::id('blake'), 'name' => 'Blake Example', 'hasPhoto' => true], ['id' => A::id('avery'), 'name' => 'Avery Example', 'hasPhoto' => false]]]);
@@ -216,7 +217,12 @@ final class EventPageTest extends PortalTestCase
         self::assertPortalPage($response);
         $facts = self::part((string) $response->getContent(), 'eventFacts');
 
-        $this->assertMatchesRegularExpression('#Instructors</dt>\s*<dd class="mh-fact__value">\s*<span class="mh-fact__line">Blake Example, Avery Example</span>#', $facts);
+        $photo = '/events/'.$this->eventId.'/instructors/'.A::id('blake').'/photo';
+        $this->assertMatchesRegularExpression('#Instructors</dt>\s*<dd class="mh-fact__value">\s*'
+            .'<span class="mh-fact__line mh-instructor" data-testid="eventInstructor">\s*<img class="mh-instructor__photo" src="'.preg_quote($photo, '#').'" alt="" loading="lazy">\s*<span>Blake Example</span>\s*</span>\s*'
+            .'<span class="mh-fact__line mh-instructor" data-testid="eventInstructor">\s*<span>Avery Example</span>\s*</span>#', $facts);
+        $this->assertSame(1, substr_count($facts, '<img'), 'Only the instructor who gave a photo has one beside their name.');
+        $this->assertSame([], $this->api->callsTo('GET', $photo), 'The page reads no photo: the browser asks for each.');
     }
 
     public function test_a_seat_open_for_the_waiting_list_alone_says_until_when(): void

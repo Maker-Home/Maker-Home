@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Support\Portal;
 
 use App\ApiClient\FileAnswer;
+use App\Http\Controllers\Public\Events\ShowInstructorPhoto;
 
 /**
  * A person's photo as a page draws it (docs/design.md MEM-13, DIR-1, SEC-19): written into the page as a
- * `data:` address, which the page's policy allows for a picture, so the browser asks nothing more and the
- * photo is never served at an address of its own. Only the four types of picture the server takes are
- * drawn, named by the type the server read from the bytes; anything else is not drawn.
+ * `data:` address, which the page's policy allows for a picture, so the browser asks nothing more and a
+ * photo the page reads is never served at an address of its own. The one photo a page draws without
+ * reading it, an instructor's on a class's page, is passed on at its own address
+ * ({@see ShowInstructorPhoto}). Only the four types of picture the
+ * server takes are drawn, named by the type the server read from the bytes; anything else is not drawn.
  */
 final class PictureData
 {
@@ -28,11 +31,21 @@ final class PictureData
      */
     public static function of(FileAnswer $file): ?string
     {
-        $type = strtolower(trim(explode(';', $file->mediaType)[0]));
-        if (! in_array($type, self::PICTURES, true) || $file->bytes === '') {
-            return null;
-        }
+        $type = self::typeOf($file);
 
-        return 'data:'.$type.';base64,'.base64_encode($file->bytes);
+        return $type === null ? null : 'data:'.$type.';base64,'.base64_encode($file->bytes);
+    }
+
+    /**
+     * The type of picture the file is, as the server read it from its bytes; null where it is no picture
+     * of a type drawn, or holds nothing.
+     *
+     * @param  FileAnswer  $file  The file the API answered.
+     */
+    public static function typeOf(FileAnswer $file): ?string
+    {
+        $type = strtolower(trim(explode(';', $file->mediaType)[0]));
+
+        return in_array($type, self::PICTURES, true) && $file->bytes !== '' ? $type : null;
     }
 }

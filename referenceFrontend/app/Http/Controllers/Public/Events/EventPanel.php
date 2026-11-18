@@ -75,12 +75,7 @@ final readonly class EventPanel
      * @param  CalendarTone  $tone  The first mark's colour.
      * @param  list<string>  $marks  The categories drawn after it, as plain marks.
      * @param  list<string>  $text  The description, one paragraph a line, as plain text.
-     * @param  list<array{label: string, value: string|list<string>, attention: bool}>  $facts  When, where,
-     *                                                                                          the seats and
-     *                                                                                          the materials
-     *                                                                                          fee, each
-     *                                                                                          where the
-     *                                                                                          answer holds it.
+     * @param  list<array{label: string, value: string|list<string>, attention: bool, instructors?: list<CalendarInstructor>}>  $facts  The facts across the top ({@see self::facts()}).
      * @param  ?string  $meetingDays  For an event of several meetings, the line that names each one's day.
      * @param  ?string  $asks  What the event asks, in the server's words; null for nothing.
      * @param  ?string  $notice  A move or a canceling, as one sentence; that it is over; null for none.
@@ -275,12 +270,13 @@ final readonly class EventPanel
     }
 
     /**
-     * The facts across the top: when, where, who teaches it, by name in the order answered, the seats and
-     * the materials fee, each where the answer holds it.
+     * The facts across the top: when, where, who teaches it, by name in the order answered, with each
+     * instructor as answered so the page can draw the photo they gave, the seats and the materials fee,
+     * each where the answer holds it.
      *
      * @param  CalendarEvent  $event  The answer.
      * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings, in the organization's zone.
-     * @return list<array{label: string, value: string|list<string>, attention: bool}>
+     * @return list<array{label: string, value: string|list<string>, attention: bool, instructors?: list<CalendarInstructor>}>
      */
     private static function facts(CalendarEvent $event, array $meetings): array
     {
@@ -293,9 +289,14 @@ final readonly class EventPanel
         if ($where !== null) {
             $facts[] = ['label' => 'Location', 'value' => $where, 'attention' => false];
         }
-        $instructors = array_map(static fn (CalendarInstructor $instructor): string => $instructor->name, $event->instructors ?? []);
+        $instructors = $event->instructors ?? [];
         if ($instructors !== []) {
-            $facts[] = ['label' => count($instructors) === 1 ? 'Instructor' : 'Instructors', 'value' => implode(', ', $instructors), 'attention' => false];
+            $facts[] = [
+                'label' => count($instructors) === 1 ? 'Instructor' : 'Instructors',
+                'value' => implode(', ', array_map(static fn (CalendarInstructor $instructor): string => $instructor->name, $instructors)),
+                'attention' => false,
+                'instructors' => $instructors,
+            ];
         }
         $seats = $event->seats;
         if ($event->registration === EventRegistration::None) {

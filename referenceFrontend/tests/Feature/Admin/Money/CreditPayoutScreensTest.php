@@ -117,6 +117,7 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.person.view', 'money.account.view']);
         $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/orientationPhoto', 404, A::refusal('notFound', 'There is no such photo.'));
 
         $page = $this->get('/admin/people/'.A::id('payer'));
 

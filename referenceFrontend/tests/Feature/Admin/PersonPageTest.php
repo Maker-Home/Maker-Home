@@ -42,6 +42,7 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/tokens/current',
             'GET /api/v1/people/'.self::OTHER.'/recurringItems',
             'GET /api/v1/people/'.self::OTHER.'/certificationHoldings',
+            'GET /api/v1/people/'.self::OTHER.'/orientationPhoto',
             'GET /api/v1/organization',
         ], $asked, 'No messages, chat services, people or history are read for the Overview.');
         $this->assertSame(['include' => 'agreements'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
@@ -96,7 +97,7 @@ final class PersonPageTest extends AdminTestCase
             $page->assertDontSee($absent, false);
         }
         $page->assertSee('data-testid="details"', false)->assertSee('data-testid="signIn"', false)->assertSee('Not set up');
-        $this->assertSame([self::PERSON, '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'));
+        $this->assertSame([self::PERSON, '/api/v1/tokens/current', self::PERSON.'/orientationPhoto', '/api/v1/organization'], array_column($this->api->calls, 'path'));
     }
 
     public function test_a_person_with_no_sign_in_is_offered_add_sign_in_email(): void

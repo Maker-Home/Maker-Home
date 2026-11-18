@@ -19,6 +19,7 @@ use Tests\TestCase;
  * the API faked by answers shaped as the contract describes them, by method and path. What the
  * person may do is the API's answer to readCurrentToken and listPersonPermissions, scripted by
  * {@see holding()}, which also scripts the organization, whose time zone ({@see ZONE}) times are shown in.
+ * A person's page reads the orientation photo, which by default none of the three people has.
  */
 abstract class AdminTestCase extends TestCase
 {
@@ -43,6 +44,9 @@ abstract class AdminTestCase extends TestCase
         parent::setUp();
         $this->api = new ScriptedApi;
         $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
+        foreach ([self::ME, self::OTHER, self::THIRD] as $personId) {
+            $this->api->always('GET', '/api/v1/people/'.$personId.'/orientationPhoto', 404, self::refusal('notFound', 'There is no such photo.'));
+        }
         $this->app->instance(ApiTransport::class, $this->api);
     }
 
