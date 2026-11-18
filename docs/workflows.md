@@ -792,6 +792,7 @@ The first slice of events states what an event asks and checks none of it for a 
 **Needs:** EVT-12, CERT-5, PAY-19.
 
 ### W-43 A full class and its waitlist
+The event says which way its waiting list works (EVT-31). Where everyone is told, steps 2 to 5 are one: a seat frees, each person waiting is told at once and asked to sign up, and whoever signs up first has it, with nothing held for anyone. The steps below are the offer in turn.
 1. The person joins the waitlist and sees their place. No payment is taken.
 2. A seat frees. The first person waiting is told at once, on the channels they chose, how long they have to confirm. The seat is held for them.
 3. They confirm, paying if there is a fee, and the seat is theirs. Or they decline, and it passes on at once. Each is a press on the page the message opens: opening the link does neither. A link that works once is used up by the act and never by an opening, so a mail scanner that opens it first spends nothing (SEC-32).
@@ -799,7 +800,7 @@ The first slice of events states what an event asks and checks none of it for a 
 5. Close to the start, everyone still waiting is offered the seat together and the first to confirm has it.
 
 **Ends with:** every freed seat filled by someone who said yes, never by someone assumed to have seen a message.
-**Goes wrong:** the message cannot be delivered (the next channel is tried, and the clock still runs so the seat is not stuck); two people confirm in the same moment (one gets the seat, the other is told at once and stays first in line).
+**Goes wrong:** the message cannot be delivered (the next channel is tried, and the clock still runs so the seat is not stuck); two people confirm in the same moment (one gets the seat, the other is told at once and stays first in line); where everyone is told, two people sign up in the same moment (one gets the seat, and the other is told it is taken and keeps their place).
 **Needs:** EVT-6, EVT-31, NTF-1, NTF-6, REP-10, SEC-32. **Open:** question 47.
 
 ### W-44 Canceling a registration
