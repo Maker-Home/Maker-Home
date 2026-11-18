@@ -9,6 +9,7 @@ use App\Enums\Events\EventType;
 use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
+use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
@@ -126,38 +127,11 @@ final readonly class AttendanceSamples implements SampleChapter
         if ($teacher === null) {
             return 0;
         }
-        $from = $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days'));
-        $until = $context->dayOf($context->now->modify('+1 day'));
-        $found = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar(new CalendarFilter($from, $until, type: EventType::ClassOfCourse), true, $page));
-        // Only the set's own classes are taken, and only one the teacher teaches counts as taken already:
-        // another class on record, of a test or of an admin, is left as it is and stops nothing.
-        $titles = array_column(SampleSetWords::EVENTS, 'title');
-        $ended = array_values(array_filter($found, fn (Event $event): bool => $event->canceled_at === null
-            && in_array($this->book->rulesOf($event)->title, $titles, true)
-            && $this->book->isOver($this->book->meetingsOf([$event])[$event->id] ?? [])));
-        $teaches = (new EventInstructor)->newQuery()->where('person_id', $teacher->id)->select('event_id');
-        if ((new Event)->newQuery()->whereNotNull('attendance_submitted_at')->whereIn('id', $teaches)->exists()) {
+        $chosen = $this->chosen($context, $teacher);
+        if ($chosen === null) {
             return 0;
         }
-        $class = null;
-        $confirmed = [];
-        foreach (array_reverse(array_slice($ended, 0, -1)) as $candidate) {
-            if ($this->takesNoTeacher($candidate)) {
-                continue;
-            }
-            $confirmed = array_values(array_filter(
-                (new Registration)->newQuery()->where('event_id', $candidate->id)->orderBy('id')->get()->all(),
-                static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed,
-            ));
-            if (count($confirmed) >= self::FEWEST) {
-                $class = $candidate;
-                break;
-            }
-        }
-        $meeting = $class === null ? null : (($this->book->meetingsOf([$class])[$class->id] ?? [])[0] ?? null);
-        if ($class === null || $meeting === null) {
-            return 0;
-        }
+        [$class, $confirmed, $meeting] = $chosen;
         if (($this->instructors->of([$class])[$class->id] ?? []) === []) {
             $facts = $class->course_id === null ? null : ($this->courses->byKeys([$class->course_id])[$class->course_id] ?? null);
             $course = $facts === null ? null : $this->courses->record($facts->id);
@@ -206,5 +180,67 @@ final readonly class AttendanceSamples implements SampleChapter
         }
 
         return ($this->courses->byKeys([$class->course_id])[$class->course_id] ?? null)?->retired === true;
+    }
+
+    /**
+     * The class whose attendance this chapter takes, where it takes one now: of the set's own classes that
+     * ended in the past weeks, the latest before the last with two people confirmed or more; null where a
+     * class the teacher teaches has its attendance submitted already, or there is none. The pay
+     * arrangements chapter asks it before this chapter takes it, so the class keeps the arrangement of its
+     * course as its attendance is submitted ({@see PayArrangementSamples}).
+     *
+     * @param  SampleContext  $context  The load.
+     */
+    public function classToTake(SampleContext $context): ?Event
+    {
+        $teacher = $context->people[self::TEACHER] ?? null;
+        $chosen = $teacher === null ? null : $this->chosen($context, $teacher);
+
+        return $chosen === null ? null : $chosen[0];
+    }
+
+    /**
+     * The class to take, its people confirmed and its first meeting; null where none is taken now.
+     *
+     * @param  SampleContext  $context  The load.
+     * @param  Person  $teacher  The sample member who teaches it.
+     * @return ?array{0: Event, 1: list<Registration>, 2: EventMeeting}
+     */
+    private function chosen(SampleContext $context, Person $teacher): ?array
+    {
+        $from = $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days'));
+        $until = $context->dayOf($context->now->modify('+1 day'));
+        $found = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar(new CalendarFilter($from, $until, type: EventType::ClassOfCourse), true, $page));
+        // Only the set's own classes are taken, and only one the teacher teaches counts as taken already:
+        // another class on record, of a test or of an admin, is left as it is and stops nothing.
+        $titles = array_column(SampleSetWords::EVENTS, 'title');
+        $ended = array_values(array_filter($found, fn (Event $event): bool => $event->canceled_at === null
+            && in_array($this->book->rulesOf($event)->title, $titles, true)
+            && $this->book->isOver($this->book->meetingsOf([$event])[$event->id] ?? [])));
+        $teaches = (new EventInstructor)->newQuery()->where('person_id', $teacher->id)->select('event_id');
+        if ((new Event)->newQuery()->whereNotNull('attendance_submitted_at')->whereIn('id', $teaches)->exists()) {
+            return null;
+        }
+        $class = null;
+        $confirmed = [];
+        foreach (array_reverse(array_slice($ended, 0, -1)) as $candidate) {
+            if ($this->takesNoTeacher($candidate)) {
+                continue;
+            }
+            $confirmed = array_values(array_filter(
+                (new Registration)->newQuery()->where('event_id', $candidate->id)->orderBy('id')->get()->all(),
+                static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed,
+            ));
+            if (count($confirmed) >= self::FEWEST) {
+                $class = $candidate;
+                break;
+            }
+        }
+        $meeting = $class === null ? null : (($this->book->meetingsOf([$class])[$class->id] ?? [])[0] ?? null);
+        if ($class === null || $meeting === null) {
+            return null;
+        }
+
+        return [$class, $confirmed, $meeting];
     }
 }

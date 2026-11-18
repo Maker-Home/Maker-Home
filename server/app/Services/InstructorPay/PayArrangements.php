@@ -11,6 +11,8 @@ use App\Models\Events\Event;
 use App\Models\InstructorPay\CoursePayArrangement;
 use App\Models\InstructorPay\EventPayArrangement;
 use App\Models\InstructorPay\EventPayShare;
+use App\Models\InstructorPay\SubmittedPayArrangement;
+use App\Models\InstructorPay\SubmittedPayShare;
 use App\Models\People\Person;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
@@ -27,9 +29,14 @@ use Illuminate\Database\ConnectionInterface;
  * who teach it now, each a whole percent, totaling 100; shares left out are equal parts. Clearing a class's
  * arrangement takes its shares with it, so it follows its course again with equal parts.
  *
- * A class's arrangement is changed no more once its attendance is submitted, unless none was set until
- * then; nor once it is canceled. Each act on a class holds the class's lock, as submitting its attendance
- * does, so a change and a submission never cross. Nothing is rewritten when an instructor is added or
+ * A class's arrangement is changed no more once its attendance is submitted, since it keeps then what was
+ * in force ({@see PayAtSubmission}), and it is never cleared after. A class submitted with none set may be
+ * set once afterwards, so its instructors can still be paid: the one set writes its terms, and the shares
+ * sent or the equal parts in force then, into what it keeps, and a further set is refused. A class
+ * submitted before anything was kept may still be set, and cleared, where none was set until then. Nor is
+ * a class's arrangement changed once it is canceled. Each act on a class holds the class's lock, as
+ * submitting its attendance does, so a change and a submission never cross, and of two sets at once of a
+ * class kept with none set one is taken. Nothing is rewritten when an instructor is added or
  * taken off: the shares stored are then no longer in force, and equal parts are. Each change goes through
  * the audit path with what stood before.
  */
@@ -78,8 +85,9 @@ final readonly class PayArrangements
      * @param  Event  $event  The class.
      * @param  PayTerms  $terms  The arrangement.
      * @param  ?list<array{personId: string, percent: int}>  $shares  Each instructor's percent, as sent; null for equal parts.
-     * @return true|Refusal A refusal: `currencyRefused`; `eventCanceled`; `attendanceSubmitted` where an
-     *                      arrangement was set when it was submitted; `unknownReference` naming the share
+     * @return true|Refusal A refusal: `currencyRefused`; `eventCanceled`; `attendanceSubmitted` once it is
+     *                      submitted, but for the one set of a class submitted with none set, and for a
+     *                      class submitted before anything was kept with none set; `unknownReference` naming the share
      *                      of a person who does not teach the class; `malformed` naming `shares` where they
      *                      do not name everyone who teaches it.
      */
@@ -92,13 +100,19 @@ final readonly class PayArrangements
 
         return $this->database->transaction(function () use ($event, $terms, $shares): true|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
-            $refused = $this->changeRefusal($locked);
+            $refused = $this->changeRefusal($locked, true);
             if ($refused instanceof Refusal) {
                 return $refused;
             }
             $percents = $shares === null ? [] : $this->sharesOf($locked, $shares);
             if ($percents instanceof Refusal) {
                 return $percents;
+            }
+            $kept = $locked->attendance_submitted_at === null ? null : ($this->reader->keptOf([$locked])[$locked->id] ?? null);
+            if ($kept instanceof SubmittedPayArrangement) {
+                $this->keepOnce($locked, $kept, $terms, $percents);
+
+                return true;
             }
             $row = EventPayArrangement::query()->where('event_id', $locked->id)->first() ?? new EventPayArrangement(['event_id' => $locked->id]);
             $row->keep($terms);
@@ -114,13 +128,13 @@ final readonly class PayArrangements
      * A class with none of its own is left as it is.
      *
      * @param  Event  $event  The class.
-     * @return true|Refusal A refusal: `eventCanceled`; `attendanceSubmitted` where an arrangement was set when it was submitted.
+     * @return true|Refusal A refusal: `eventCanceled`; `attendanceSubmitted` as setting one is.
      */
     public function clearForEvent(Event $event): true|Refusal
     {
         return $this->database->transaction(function () use ($event): true|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
-            $refused = $this->changeRefusal($locked);
+            $refused = $this->changeRefusal($locked, false);
             if ($refused instanceof Refusal) {
                 return $refused;
             }
@@ -132,20 +146,46 @@ final readonly class PayArrangements
     }
 
     /**
-     * Why a class's arrangement is not changed now; null where it is.
+     * Why a class's arrangement is not set, or cleared, now; null where it is. Once its attendance is
+     * submitted, a class that kept none set may be set once and never cleared, one that kept terms is
+     * changed no more, and one submitted before anything was kept may be changed while none is in force.
      *
      * @param  Event  $event  The class, locked.
+     * @param  bool  $setting  Whether it is to be set; false for cleared.
      */
-    private function changeRefusal(Event $event): ?Refusal
+    private function changeRefusal(Event $event, bool $setting): ?Refusal
     {
         if ($event->canceled_at !== null) {
             return EventBook::canceled();
         }
-        if ($event->attendance_submitted_at !== null && $this->reader->termsInForce($event) !== null) {
-            return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance for this class is submitted, so how its instructors are paid is changed no more.', 'The event\'s attendance is submitted, and a pay arrangement was in force then.');
+        if ($event->attendance_submitted_at === null) {
+            return null;
+        }
+        $kept = $this->reader->keptOf([$event])[$event->id] ?? null;
+        $refused = $kept instanceof SubmittedPayArrangement ? ! $setting || $kept->keptTerms() !== null : $this->reader->termsInForce($event) !== null;
+        if ($refused) {
+            return new Refusal(RefusalCode::AttendanceSubmitted, 'You can\'t change how the instructors of this class are paid once its attendance is submitted.', 'The event\'s attendance is submitted, and it keeps what was in force then.');
         }
 
         return null;
+    }
+
+    /**
+     * The one set of a class submitted with none set: its terms, and the shares sent or else the equal parts
+     * in force now, written into what it keeps, through the audit path, and changed no more.
+     *
+     * @param  Event  $event  The class, locked.
+     * @param  SubmittedPayArrangement  $kept  What it kept, none set.
+     * @param  PayTerms  $terms  The arrangement.
+     * @param  array<int, int>  $percents  Each percent sent by the person's row key; empty for equal parts.
+     */
+    private function keepOnce(Event $event, SubmittedPayArrangement $kept, PayTerms $terms, array $percents): void
+    {
+        [$shares, $equal] = PayArrangementReader::sharesInForce($this->instructors->of([$event])[$event->id] ?? [], $percents);
+        $kept->fillOnce($terms, $equal);
+        foreach ($shares as [$person, $percent]) {
+            new SubmittedPayShare(['event_id' => $event->id, 'person_id' => $person->id, 'percent' => $percent])->save();
+        }
     }
 
     /**

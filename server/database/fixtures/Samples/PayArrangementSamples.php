@@ -22,10 +22,11 @@ use App\Support\System\SystemSettings;
 /**
  * How the sample courses pay their instructors (docs/design.md INS-2, INS-3): every course a flat fee for
  * the class, as the organization pays today, set through the part's own service as an admin sets it. The
- * course of the past class whose attendance the attendance chapter submitted ({@see AttendanceSamples}),
+ * course of the past class whose attendance the attendance chapter submits ({@see AttendanceSamples}),
  * which the time entries chapter gives its instructor's times ({@see TimeEntrySamples}), is paid by the
- * hour by the hours really taught instead, so a timed class is there to be seen. A course that has an
- * arrangement already is left as it is, so a second load adds nothing.
+ * hour by the hours really taught instead, so a timed class is there to be seen. It runs before the
+ * attendance chapter, so that class keeps its course's arrangement as its attendance is submitted. A course
+ * that has an arrangement already is left as it is, so a second load adds nothing.
  */
 final readonly class PayArrangementSamples implements SampleChapter
 {
@@ -41,10 +42,12 @@ final readonly class PayArrangementSamples implements SampleChapter
     /**
      * @param  PayArrangements  $arrangements  Sets each course's arrangement.
      * @param  SettingsReader  $settings  The organization's currency.
+     * @param  AttendanceSamples  $attendance  The class whose attendance is to be submitted.
      */
     public function __construct(
         private PayArrangements $arrangements,
         private SettingsReader $settings,
+        private AttendanceSamples $attendance,
     ) {}
 
     /**
@@ -126,7 +129,8 @@ final readonly class PayArrangementSamples implements SampleChapter
 
     /**
      * The course of the latest class of the set whose attendance is submitted and which the sample
-     * teacher teaches; null where there is none.
+     * teacher teaches, or else of the class whose attendance the attendance chapter is to submit; null
+     * where there is neither.
      *
      * @param  SampleContext  $context  The load.
      * @param  list<int>  $keys  The set's courses' row keys.
@@ -140,6 +144,8 @@ final readonly class PayArrangementSamples implements SampleChapter
         $taught = (new EventInstructor)->newQuery()->where('person_id', $teacher->id)->select('event_id');
         $class = (new Event)->newQuery()->whereIn('id', $taught)->whereIn('course_id', $keys)->whereNotNull('attendance_submitted_at')->orderByDesc('id')->first();
 
-        return $class?->course_id;
+        $course = $class instanceof Event ? $class->course_id : $this->attendance->classToTake($context)?->course_id;
+
+        return in_array($course, $keys, true) ? $course : null;
     }
 }

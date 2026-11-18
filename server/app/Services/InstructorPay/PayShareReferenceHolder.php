@@ -6,6 +6,7 @@ namespace App\Services\InstructorPay;
 
 use App\Contracts\People\PersonReferenceHolder;
 use App\Models\InstructorPay\EventPayShare;
+use App\Models\InstructorPay\SubmittedPayShare;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
@@ -13,10 +14,17 @@ use App\Support\Refusal;
  * The references of a class's shares of pay to people, for a merge (docs/design.md MEM-14, INS-3): a
  * share names its instructor, and moves to the person kept. Where the person kept has a share of the same
  * class already, the percent of the person merged is added to theirs and the share merged is removed, so
- * the class's shares still total 100.
+ * the class's shares still total 100. A share a class kept when its attendance was submitted is kept as
+ * written and moves alone: two shares of one person of a class are then read as one, added together. While
+ * the migration that adds what is kept is pending, there is none to move.
  */
 final readonly class PayShareReferenceHolder implements PersonReferenceHolder
 {
+    /**
+     * @param  PayArrangementTables  $tables  Whether the tables of what is kept are there yet.
+     */
+    public function __construct(private PayArrangementTables $tables) {}
+
     /**
      * A merge is never refused for a share.
      *
@@ -51,6 +59,12 @@ final readonly class PayShareReferenceHolder implements PersonReferenceHolder
             }
             $share->person_id = $merge->to->id;
             $share->save();
+        }
+        if (! $this->tables->keptAreThere()) {
+            return;
+        }
+        foreach (SubmittedPayShare::query()->where('person_id', $merge->from->id)->orderBy('id')->get()->all() as $kept) {
+            $kept->movePersonReference('person_id', $merge);
         }
     }
 }

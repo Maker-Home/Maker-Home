@@ -27,7 +27,7 @@ final readonly class ManagedEvent
      * @param  EventAccess  $access  What its registrations let their holders into, as an admin set it.
      * @param  bool  $waitlistModeOwn  Whether it states how its waiting list works itself; false where it follows the organization's default.
      * @param  bool|null  $mayTakeAttendance  Whether the caller may take its attendance now, as the calendar answers it to a person: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's; false for a key. Left out for a caller who may not read its roster.
-     * @param  EventPayArrangement|null  $payArrangement  How its instructors are paid, as in force, with each one's share; given only to a caller who holds the permission to read the pay of instructors.
+     * @param  EventPayArrangement|null  $payArrangement  How its instructors are paid, as in force, with each one's share, and once its attendance is submitted as it was then; given only to a caller who holds the permission to read the pay of instructors or to set it.
      */
     public function __construct(
         public CalendarEvent $event,

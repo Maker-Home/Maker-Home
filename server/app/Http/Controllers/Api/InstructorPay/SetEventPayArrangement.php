@@ -15,7 +15,8 @@ use App\Support\Refusal;
  * Set how the instructors of one class are paid, in place of what its course says (docs/design.md
  * INS-3): the events role or the treasurer sends the type and what it needs, and each instructor's percent
  * or none for equal parts, whole. Refused once the class is canceled, and once its attendance is submitted
- * unless no arrangement was set until then. The audit trail keeps what stood before.
+ * but for one set of a class submitted with none set, which writes what the class keeps. The audit trail
+ * keeps what stood before.
  */
 final readonly class SetEventPayArrangement
 {

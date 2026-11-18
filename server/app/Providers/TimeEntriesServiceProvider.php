@@ -11,6 +11,7 @@ use App\Services\TimeEntries\TimeEntriesTable;
 use App\Services\TimeEntries\TimeEntryClassEnding;
 use App\Services\TimeEntries\TimeEntryMeetingRemoval;
 use App\Services\TimeEntries\TimeEntryReferenceHolder;
+use App\Support\EventGround\ClassEndings;
 use App\Support\People\PersonReferenceHolders;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,22 +27,21 @@ use Illuminate\Support\ServiceProvider;
 final class TimeEntriesServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the events part's contract for a meeting that is removed, and the registrations part's for a
-     * class whose attendance is submitted.
+     * Fulfil the events part's contract for a meeting that is removed.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->singleton(MeetingRemoval::class, TimeEntryMeetingRemoval::class);
-        $this->app->singleton(ClassEnding::class, TimeEntryClassEnding::class);
         $this->app->singleton(TimeEntriesTable::class);
     }
 
     /**
-     * Register the part's holder of references to people.
+     * Register the part's holder of references to people, and what it records as a class ends.
      */
     public function boot(): void
     {
+        $this->app->make(ClassEndings::class)->register(fn (): ClassEnding => $this->app->make(TimeEntryClassEnding::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(TimeEntryReferenceHolder::class));
     }
 }

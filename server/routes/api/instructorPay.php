@@ -4,7 +4,7 @@
  * The operations of the instructor pay tag (docs/design.md INS-3): how the instructors of a course's
  * classes, and of one class, are paid, and each instructor's share of a class. Setting one is a permission
  * apart from the levels, which the events role and the treasurer start with; a key holds none of it. The
- * arrangements are read on a course and on a class, by a caller who sees money. Loaded under /api/v1 in
+ * arrangements are read on a course and on a class, by a caller who sees money or may set them. Loaded under /api/v1 in
  * the api group.
  */
 
@@ -32,8 +32,8 @@ Route::put('/courses/{courseId}/payArrangement', [SetCoursePayArrangement::class
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::CurrencyRefused),
 ]);
-// A class's arrangement changes no more once it is canceled, nor once its attendance is submitted unless
-// none was set until then.
+// A class's arrangement changes no more once it is canceled, nor once its attendance is submitted, but for
+// one set of a class submitted with none set.
 Route::put('/events/{eventId}/payArrangement', [SetEventPayArrangement::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPayArrangementSet),
     RateLimit::using(RateLimitClass::Admin),

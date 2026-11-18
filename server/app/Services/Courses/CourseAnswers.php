@@ -94,7 +94,8 @@ final readonly class CourseAnswers
         $yours = $this->asks->of($courses, $caller, $next);
         $taught = $this->demandShownFor($caller);
         $demand = $this->demand->of($taught === null ? $courses : array_values(array_filter($courses, static fn (Course $course): bool => in_array($course->id, $taught, true))));
-        $paysShown = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInstructorPayView) === true;
+        $paysShown = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInstructorPayView) === true
+            || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPayArrangementSet) === true;
         $pay = $paysShown ? $this->pay->ofCourses($courses) : [];
         $answers = [];
         foreach ($courses as $index => $course) {

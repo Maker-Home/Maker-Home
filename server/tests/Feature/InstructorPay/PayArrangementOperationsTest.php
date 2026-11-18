@@ -6,6 +6,7 @@ namespace Tests\Feature\InstructorPay;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventRegistration;
+use App\Http\Requests\InstructorPay\PayArrangementFields;
 use App\Models\InstructorPay\CoursePayArrangement;
 use App\Models\InstructorPay\EventPayArrangement;
 use App\Models\InstructorPay\EventPayShare;
@@ -19,7 +20,8 @@ use Illuminate\Support\Facades\DB;
  * what it needs and refused with what it does not, an amount in another currency, a class following its
  * course, with its own, cleared and with none set, `none` against none set, the shares stored, left out,
  * held to the people who teach and worked out again when they change, after attendance is submitted and
- * for a canceled class, and the audit trail of a change.
+ * for a canceled class, the bounds of an amount, a percent and the number of shares, and the audit trail
+ * of a change.
  */
 final class PayArrangementOperationsTest extends InstructorPayTestCase
 {
@@ -123,8 +125,9 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         $third = $this->people->withSignIn();
         $this->teach($event, [$first, $second, $third]);
         $order = $this->teachingOrder($event);
+        $lowest = min($first->id, $second->id, $third->id);
         $shares = $this->managed($event, $as)->assertJsonPath('payArrangement.sharesEqual', true)->json('payArrangement.shares');
-        $this->assertSame([[$order[0]->public_id, 34], [$order[1]->public_id, 33], [$order[2]->public_id, 33]], array_map(static fn (array $one): array => [$one['personId'], $one['percent']], $shares));
+        $this->assertSame(array_map(static fn (Person $person): array => [$person->public_id, $person->id === $lowest ? 34 : 33], $order), array_map(static fn (array $one): array => [$one['personId'], $one['percent']], $shares), 'In the class\'s order, the point left over to the lowest row key.');
         $this->assertSame(2, $this->stored(EventPayShare::class)->where('event_id', $event->id)->count(), 'Nothing is rewritten when an instructor is added.');
 
         // Back to the two: the stored shares name them exactly again.
@@ -156,10 +159,36 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         $this->clearEvent($set, $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->managed($set, $as)->assertJsonPath('payArrangement.type', 'perAttendee')->assertJsonPath('payArrangement.fromCourse', true);
 
+        $this->clearEvent($unset, $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->setEvent($unset, $body, $as)->assertStatus(200)->assertJsonPath('type', 'flat');
         $this->setEvent($unset, ['type' => 'none'], $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->clearEvent($unset, $as)->assertStatus(409);
         $this->managed($unset, $as)->assertJsonPath('payArrangement.type', 'flat');
+    }
+
+    public function test_an_amount_below_zero_or_above_the_most_a_percent_above_100_and_nine_shares_are_refused_as_malformed(): void
+    {
+        [$event] = $this->taughtClass();
+        $course = $this->courseOf($event);
+        [, $as] = $this->payAdmin();
+        $refused = [
+            ['amount.amount', ['type' => 'perAttendee', 'amount' => $this->amount(-1)]],
+            ['amount.amount', ['type' => 'perAttendee', 'amount' => $this->amount(PayArrangementFields::MOST_MINOR_UNITS + 1)]],
+            ['percent', ['type' => 'feePercent', 'percent' => 101, 'materialsFeeCounts' => true]],
+        ];
+
+        foreach ($refused as [$field, $body]) {
+            $this->setCourse($course, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->setEvent($event, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => [$field]]]);
+        }
+        $this->setCourse($course, ['type' => 'perAttendee', 'amount' => $this->amount(PayArrangementFields::MOST_MINOR_UNITS)], $as)->assertStatus(200);
+        $nine = [];
+        for ($index = 0; $index <= EventInstructors::MOST; $index++) {
+            $nine[] = ['personId' => $this->unknownId()->value, 'percent' => $index === 0 ? 12 : 11];
+        }
+        $this->setEvent($event, ['type' => 'none', 'shares' => $nine], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['shares']]]);
+        $this->assertSame(0, $this->stored(EventPayArrangement::class)->where('event_id', $event->id)->count());
+        $this->assertSame(PayArrangementFields::MOST_MINOR_UNITS, $this->stored(CoursePayArrangement::class)->where('course_id', $course->id)->sole()->amount);
     }
 
     public function test_a_canceled_class_is_changed_no_more(): void

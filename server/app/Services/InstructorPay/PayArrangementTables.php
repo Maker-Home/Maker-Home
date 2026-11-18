@@ -12,12 +12,17 @@ use Illuminate\Database\ConnectionInterface;
  * the answer once it is yes: a migration is never taken back, so the tables stay. The three are made by
  * one migration, so the last of them made answers for all. Until it has run, a course and a class are
  * read as before, with no arrangement set and equal shares, so a server whose code is newer than its
- * database still answers them.
+ * database still answers them. The two tables of what a class keeps when its attendance is submitted are
+ * asked about apart, as a later migration makes them: until it has run, a submission keeps nothing and a
+ * class submitted is read as one submitted before it.
  */
 final class PayArrangementTables
 {
     /** Whether the tables were found. */
     private bool $found = false;
+
+    /** Whether the tables of what a class keeps at its submission were found. */
+    private bool $keptFound = false;
 
     /**
      * @param  ConnectionInterface  $database  The database asked.
@@ -39,5 +44,23 @@ final class PayArrangementTables
         }
 
         return $this->found;
+    }
+
+    /**
+     * Whether the tables of what a class keeps when its attendance is submitted are there, asked until they
+     * are found. The two are made by one migration, so the last of them made answers for both.
+     *
+     * @throws \LogicException When the connection is not one of Laravel's.
+     */
+    public function keptAreThere(): bool
+    {
+        if (! $this->keptFound) {
+            if (! $this->database instanceof Connection) {
+                throw new \LogicException('The tables are asked about through one of Laravel\'s connections.');
+            }
+            $this->keptFound = $this->database->getSchemaBuilder()->hasTable('event_submitted_pay_shares');
+        }
+
+        return $this->keptFound;
     }
 }

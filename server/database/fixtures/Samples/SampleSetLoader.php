@@ -85,7 +85,7 @@ final readonly class SampleSetLoader
         ReportedPaymentSamples $reportedPayments,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $instructors, $payouts, $classRequests, $changeRequests, $shadowBilling, $recovery, $certifications, $attendance, $payArrangements, $timeEntries, $queues, $reportedPayments, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $instructors, $payouts, $classRequests, $changeRequests, $shadowBilling, $recovery, $certifications, $payArrangements, $attendance, $timeEntries, $queues, $reportedPayments, $search];
     }
 
     /**

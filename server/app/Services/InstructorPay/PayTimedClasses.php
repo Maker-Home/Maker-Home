@@ -11,8 +11,9 @@ use App\Models\Events\Event;
 
 /**
  * Whether a class is timed, from the pay arrangement in force for it (docs/design.md INS-2, INS-3): by
- * the hour, by the hours really taught. Read in two statements for any number of classes; while the
- * tables are not there, nothing is set and no class is timed.
+ * the hour, by the hours really taught, and for a class whose attendance is submitted the one it kept then.
+ * Read in a fixed number of statements for any number of classes; while the tables are not there, nothing
+ * is set and no class is timed.
  */
 final readonly class PayTimedClasses implements TimedClasses
 {

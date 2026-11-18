@@ -298,8 +298,10 @@ final class SampleSetTest extends ApiTestCase
         $classes = DB::table('event_instructors')->whereIn('person_id', $teachers)->where('created_at', '<', $today->addDay())->distinct()->count('event_id');
         $this->assertGreaterThanOrEqual(2, $classes);
         // A load at another hour of the run, by another test of the folder, names the classes that are next
-        // from its own moment, so the count has no upper bound across the run; no class names more than two.
-        $this->assertLessThanOrEqual(2, (int) DB::table('event_instructors')->selectRaw('count(*) as taught')->groupBy('event_id')->orderByDesc('taught')->value('taught'));
+        // from its own moment, so the count has no upper bound across the run; no class of the set's teachers
+        // names more than two, whatever other tests of the run name on classes of their own.
+        $ofTheSet = DB::table('event_instructors')->whereIn('person_id', $teachers)->select('event_id');
+        $this->assertLessThanOrEqual(2, (int) DB::table('event_instructors')->whereIn('event_id', $ofTheSet)->selectRaw('count(*) as taught')->groupBy('event_id')->orderByDesc('taught')->value('taught'));
     }
 
     public function test_a_past_class_has_its_attendance_taken_one_late_one_a_no_show_and_completions_submitted(): void

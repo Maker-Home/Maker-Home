@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\Access\CredentialResolver;
+use App\Contracts\EventGround\ClassEnding;
 use App\Contracts\EventGround\MeetingAttendance;
 use App\Contracts\EventGround\RegistrationFacts;
 use App\Contracts\EventGround\RosterCounts;
@@ -65,6 +66,7 @@ use App\Services\Registrations\WaitlistPathResolver;
 use App\Services\Registrations\WaitlistReader;
 use App\Services\Registrations\WaitlistReferenceHolder;
 use App\Support\Api\PathRecords;
+use App\Support\EventGround\ClassEndings;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\EventGround\WaitlistSettings;
 use App\Support\Events\SeatsTaken;
@@ -115,11 +117,14 @@ use Illuminate\Support\ServiceProvider;
 final class RegistrationsServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the seams of what events are to a person and of what access reads of registrations.
+     * Fulfil the seams of what events are to a person and of what access reads of registrations, and keep
+     * the one registry of what ends with a class, which submitting its attendance asks.
      */
     #[\Override]
     public function register(): void
     {
+        $this->app->singleton(ClassEndings::class);
+        $this->app->singleton(ClassEnding::class, ClassEndings::class);
         $this->app->singleton(RegistrationFacts::class, RegistrationFactsReader::class);
         $this->app->singleton(AccessRegistrations::class, RegistrationAccessReader::class);
         $this->app->singleton(RosterCounts::class, AttendanceReader::class);

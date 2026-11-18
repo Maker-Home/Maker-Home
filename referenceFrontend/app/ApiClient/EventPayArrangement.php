@@ -21,7 +21,7 @@ final readonly class EventPayArrangement
      * @param  int|null  $percent  The whole percent of the fees of `feePercent`; null for any other type.
      * @param  bool|null  $materialsFeeCounts  Whether `feePercent` counts the materials fee in the fees; null for any other type.
      * @param  bool  $fromCourse  Whether the arrangement is its course's, the class stating none of its own; false for one of its own and for none set.
-     * @param  list<PayShare>  $shares  Each instructor of the class with their percent as in force, in the class's order; empty where nobody teaches it.
+     * @param  list<PayShare>  $shares  Each instructor of the class with their percent as in force, in the class's order, or those who taught it when its attendance was submitted; empty where nobody teaches it.
      * @param  bool  $sharesEqual  Whether the shares are equal parts, none being stored or those stored no longer naming exactly the people who teach it.
      */
     public function __construct(

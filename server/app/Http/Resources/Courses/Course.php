@@ -64,7 +64,7 @@ final readonly class Course implements ShownForRecord
      * @param  ?ClassSummary  $nextClass  Its next class: a published class of it, not canceled and not private, whose first meeting has not started, the one that starts first; null where none is.
      * @param  ?CourseYours  $yours  What it is to the caller's own person; null for a caller with no person.
      * @param  ?CourseDemand  $demand  The demand for it, in numbers; given only to a caller who holds the permission to read the demand for every course, or who teaches it.
-     * @param  ?PayArrangement  $payArrangement  How the instructors of every class of it that states none of its own are paid; given only to a caller who holds the permission to read the pay of instructors.
+     * @param  ?PayArrangement  $payArrangement  How the instructors of every class of it that states none of its own are paid; given only to a caller who holds the permission to read the pay of instructors or to set it.
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired, and so offered to no new class; null
      *                                          while it is offered.
      * @param  \DateTimeInterface  $createdAt  When it was made.
@@ -91,7 +91,7 @@ final readonly class Course implements ShownForRecord
         public ?ClassSummary $nextClass,
         public ?CourseYours $yours,
         #[ShownWith(Permission::EventsDemandView)] public ?CourseDemand $demand,
-        #[ShownWith(Permission::MoneyInstructorPayView)] public ?PayArrangement $payArrangement,
+        #[ShownWith(Permission::MoneyInstructorPayView, Permission::MoneyPayArrangementSet)] public ?PayArrangement $payArrangement,
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,

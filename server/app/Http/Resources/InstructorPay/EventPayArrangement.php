@@ -19,7 +19,9 @@ use App\Http\Resources\Memberships\Money;
  * fees, among its instructors; pay by the hour is not divided. The shares stored are in force while they
  * name exactly the people who teach the class. Where none are stored, or the people who teach it have
  * changed since, each instructor has an equal part: 100 divided among them in whole percents, the points
- * left over going one each to the first of them in the class's order.
+ * left over going one each in an order that a change of a name does not move. Once its attendance is
+ * submitted, a class answers the arrangement and the shares in force at that moment, `fromCourse` and
+ * `sharesEqual` as they were then, whatever its course or its instructors say since.
  */
 final readonly class EventPayArrangement
 {
@@ -31,7 +33,7 @@ final readonly class EventPayArrangement
      * @param  ?int  $percent  The whole percent of the fees of `feePercent`; null for any other type.
      * @param  ?bool  $materialsFeeCounts  Whether `feePercent` counts the materials fee in the fees; null for any other type.
      * @param  bool  $fromCourse  Whether the arrangement is its course's, the class stating none of its own; false for one of its own and for none set.
-     * @param  list<PayShare>  $shares  Each instructor of the class with their percent as in force, in the class's order; empty where nobody teaches it.
+     * @param  list<PayShare>  $shares  Each instructor of the class with their percent as in force, in the class's order, or those who taught it when its attendance was submitted; empty where nobody teaches it.
      * @param  bool  $sharesEqual  Whether the shares are equal parts, none being stored or those stored no longer naming exactly the people who teach it.
      */
     public function __construct(
