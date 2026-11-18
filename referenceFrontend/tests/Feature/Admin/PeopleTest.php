@@ -25,7 +25,7 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER, ['name' => 'Ada Sample', 'suspended' => true])], 'peopleNext'));
         $this->api->answer('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
 
-        $response = $this->get('/admin/people?search=ada&standing=grace&planId=PlanPlanPlanPlanPlan01&suspended=yes&hasSignIn=no&sort=-name&standingTypo=1')->assertOk();
+        $response = $this->get('/admin/people?search=ada&standing=grace&planId=PlanPlanPlanPlanPlan01&suspended=yes&hasSignIn=no&sort=-name')->assertOk();
 
         $this->assertSame(['search' => 'ada', 'standing' => 'grace', 'planId' => 'PlanPlanPlanPlanPlan01', 'suspended' => 'true', 'hasSignIn' => 'false', 'sort' => '-name'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
         $response->assertSee('Ada Sample')->assertSee('Suspended')->assertSee('Sample plan')->assertSee('New person');
@@ -85,7 +85,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_an_empty_list_says_so_and_offers_the_one_thing_to_do(): void
     {
-        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonCreate);
+        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersMembershipView, PermissionKey::MembersPersonCreate);
         $this->api->always('GET', self::PEOPLE, 200, self::page([]));
 
         $matching = $this->get('/admin/people?standing=lapsed')->assertOk();
@@ -159,7 +159,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_a_later_page_of_people_is_asked_with_its_cursor_as_the_cursor(): void
     {
-        $this->holding(PermissionKey::MembersPersonList);
+        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
 
         $this->get('/admin/people?cursor=pageTwo&hasChatAccount=yes')->assertOk();
@@ -169,7 +169,7 @@ final class PeopleTest extends AdminTestCase
 
     public function test_a_search_the_api_refuses_is_shown_above_the_list_in_its_words(): void
     {
-        $this->holding(PermissionKey::MembersPersonList);
+        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::PEOPLE, 400, self::refusal('malformed', 'A search is at least two letters.', ['search' => 'Type at least two letters.']));
 
         $this->get('/admin/people?search=a')->assertStatus(400)->assertSee('A search is at least two letters.')->assertSee('data-testid="listBar"', false);

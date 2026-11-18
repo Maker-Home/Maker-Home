@@ -17,9 +17,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 /**
  * The bar over the list of people, drawn from what the list declares, and stepping from a person's page
  * through the list it was opened from (docs/design.md ADM-1, API-5, SEC-10, R559): the filters shown from
- * the start and under Add filter, each choice a link to the list's address, Clear filters, Sort, the
- * built-in views, a row's link carrying the list's address, the person's page asking the neighbors with
- * the same filters and order, and a carried address that fails a check drawing no way to step.
+ * the start and under Add filter, each a part of the bar's one form sent by its one Apply, Remove filter,
+ * Clear all, Sort, the built-in views, an address the reader mends answered with a redirect, a row's link
+ * carrying the list's address, the person's page asking the neighbors with the same filters and order, and a carried address that fails a check drawing no way to step.
  */
 final class PeopleListBarTest extends AdminTestCase
 {
@@ -38,7 +38,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertEquals(PeopleList::declaration(), app(ListRegistry::class)->named('admin.people.index'));
     }
 
-    public function test_the_list_opens_with_no_filter_set_four_filters_shown_and_the_rest_under_add_filter(): void
+    public function test_the_bar_is_one_form_sent_by_one_apply_with_no_find_and_no_apply_in_a_pill(): void
     {
         $this->holding(...self::SEES_ALL);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
@@ -47,62 +47,103 @@ final class PeopleListBarTest extends AdminTestCase
         $page = (string) $this->get('/admin/people')->assertOk()->getContent();
 
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE)[0]['query'], 'Nothing narrows the list that its address does not say.');
-        $pills = self::part($page, 'pills');
-        foreach (['standing' => 'Standing', 'planId' => 'Plan', 'suspended' => 'Suspended', 'hasSignIn' => 'Can sign in'] as $field => $label) {
-            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'">\s*<summary class="mh-pill" >'.$label.'<#', $pills, $label.' is shown, not set, reading its label alone.');
+        $bar = self::part($page, 'bar');
+        $this->assertSame(1, substr_count($bar, '<form method="get"'), 'The filters, the search and the sort are one form.');
+        $this->assertSame(1, substr_count($bar, '<button type="submit" class="btn btn-primary" data-testid="apply">Apply</button>'));
+        $this->assertSame(1, substr_count($bar, 'Apply'), 'No pill has an Apply of its own.');
+        $this->assertStringNotContainsString('Find', $bar);
+        $this->assertMatchesRegularExpression('#<input type="search" class="form-control" id="bar-search" name="search" value="" placeholder="Name or email"#', $bar, 'The search is a field of the form, with no button of its own.');
+        $this->assertStringContainsString('<label class="visually-hidden" for="bar-search">Name or email</label>', $bar);
+        $form = self::between($bar, '<form method="get"', '</form>');
+        foreach (['pill-standing', 'pill-planId', 'pill-suspended', 'pill-hasSignIn', 'sort', 'addFilter', 'listSearch'] as $part) {
+            $this->assertStringContainsString('data-testid="'.$part.'"', $form, $part.' is in the form.');
         }
-        $this->assertStringNotContainsString('mh-pill--set', $pills);
-        $more = self::menu($page, 'addFilter');
-        $this->assertStringContainsString('<summary class="mh-pill mh-pill--add">Add filter', $more);
-        $this->assertStringContainsString('<p class="mh-bar__heading">Has a chat account</p>', $more);
-        $this->assertStringContainsString('<p class="mh-bar__heading">Saved payment method</p>', $more);
-        $this->assertStringContainsString('href="'.self::LIST.'?hasChatAccount=yes" >Yes</a>', $more, 'A filter under Add filter applies at once.');
-        $this->assertStringContainsString('href="'.self::LIST.'?savedMethod=none" >None that can be charged</a>', $more);
-        $this->assertStringNotContainsString('>Any</a>', $more);
-        $this->assertStringNotContainsString('data-testid="clearFilters"', $page);
-        $this->assertMatchesRegularExpression('#<div class="mh-bar__filters" id="listBarFilters">#', $page, 'On a phone the filters fold under Filters while none is set.');
+        $this->assertStringNotContainsString('data-testid="views"', $form, 'Views stands outside the form, as its rows hold forms of their own.');
+        $this->assertLessThan(strpos($bar, 'data-testid="sort"'), strpos($bar, 'data-testid="pill-hasSignIn"'), 'The pills, then Sort, then Add filter, then Apply.');
+        $this->assertLessThan(strpos($bar, 'data-testid="addFilter"'), strpos($bar, 'data-testid="sort"'));
+        $this->assertLessThan(strpos($bar, 'data-testid="apply"'), strpos($bar, 'data-testid="addFilter"'));
+        $this->assertStringNotContainsString('data-testid="clearAll"', $page);
+        $this->assertStringContainsString('<script src="/assets/listBar.js?v=', $page);
     }
 
-    public function test_a_set_pill_is_filled_with_its_choice_and_each_choice_is_a_link_that_keeps_the_rest_and_starts_again_at_the_first_page(): void
+    public function test_each_pill_shown_from_the_start_is_a_menu_of_radios_any_first(): void
     {
         $this->holding(...self::SEES_ALL);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
 
-        $page = (string) $this->get('/admin/people?search=ada&standing=lapsed&planId=PlanPlanPlanPlanPlan01&sort=-name&cursor=pageTwo')->assertOk()->getContent();
+        $page = (string) $this->get('/admin/people?standing=lapsed&planId=PlanPlanPlanPlanPlan01')->assertOk()->getContent();
 
+        foreach (['suspended' => 'Suspended', 'hasSignIn' => 'Can sign in'] as $field => $label) {
+            $this->assertMatchesRegularExpression('#<summary class="mh-pill" >'.$label.'<#', self::menu($page, 'pill-'.$field), $label.' is shown, not set, reading its label alone.');
+        }
         $standing = self::menu($page, 'pill-standing');
         $this->assertStringContainsString('<summary class="mh-pill mh-pill--set"  aria-current="true" >Standing: Lapsed', $standing);
-        $this->assertStringContainsString('<a class="mh-bar__choice" href="'.self::LIST.'?search=ada&amp;planId=PlanPlanPlanPlanPlan01&amp;sort=-name" >Any</a>', $standing, 'Any clears the filter and keeps the rest.');
-        $this->assertStringContainsString('href="'.self::LIST.'?search=ada&amp;standing=good&amp;planId=PlanPlanPlanPlanPlan01&amp;sort=-name" >Good standing</a>', $standing);
-        $this->assertStringContainsString('href="'.self::LIST.'?search=ada&amp;standing=lapsed&amp;planId=PlanPlanPlanPlanPlan01&amp;sort=-name"  aria-current="true" >Lapsed</a>', $standing);
-        $plan = self::menu($page, 'pill-planId');
-        $this->assertStringContainsString('>Plan: Sample plan', $plan, 'A record reads by its name.');
-        $this->assertStringContainsString('href="'.self::LIST.'?search=ada&amp;standing=lapsed&amp;sort=-name" >Any</a>', $plan);
-        $suspended = self::menu($page, 'pill-suspended');
-        $this->assertStringContainsString('<summary class="mh-pill" >Suspended', $suspended);
-        $this->assertStringContainsString('href="'.self::LIST.'?search=ada&amp;standing=lapsed&amp;planId=PlanPlanPlanPlanPlan01&amp;sort=-name"  aria-current="true" >Any</a>', $suspended);
-        $this->assertStringContainsString('href="'.self::LIST.'?search=ada&amp;standing=lapsed&amp;planId=PlanPlanPlanPlanPlan01&amp;suspended=yes&amp;sort=-name" >Yes</a>', $suspended);
-        $this->assertStringContainsString('&amp;suspended=no&amp;sort=-name" >No</a>', $suspended);
-        $this->assertStringNotContainsString('cursor=pageTwo&amp;', self::part($page, 'pills'), 'A choice starts the list again at its first page.');
-        $this->assertStringNotContainsString('Apply', self::part($page, 'pills'), 'A choice applies at once.');
+        $this->assertMatchesRegularExpression('#name="standing" value=""\s*>\s*<span>Any</span>.*name="standing" value="good"\s*>\s*<span>Good standing</span>#s', $standing, 'Any first.');
+        $this->assertMatchesRegularExpression('#name="standing" value="lapsed"\s*checked>#', $standing);
+        $this->assertStringNotContainsString('href=', $standing, 'A choice is a radio of the form, not a link.');
+        $this->assertStringNotContainsString('Remove filter', $standing, 'A filter shown from the start is not removed.');
+        $this->assertStringContainsString('>Plan: Sample plan', self::menu($page, 'pill-planId'), 'A record reads by its name.');
+        $this->assertMatchesRegularExpression('#name="planId" value="PlanPlanPlanPlanPlan01"\s*checked>#', self::menu($page, 'pill-planId'));
     }
 
-    public function test_a_filter_under_add_filter_is_a_pill_while_it_is_set_and_clear_filters_keeps_the_search_and_the_order(): void
+    public function test_add_filter_holds_the_filters_not_shown_with_their_own_fields_and_a_set_one_is_a_pill_with_remove_filter(): void
     {
         $this->holding(...self::SEES_ALL);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
 
-        $page = (string) $this->get('/admin/people?search=ada&suspended=no&hasChatAccount=yes&sort=name')->assertOk()->getContent();
+        $plain = (string) $this->get('/admin/people')->assertOk()->getContent();
+        $set = (string) $this->get('/admin/people?search=ada&suspended=no&hasChatAccount=yes&sort=name')->assertOk()->getContent();
 
-        $this->assertSame(['search' => 'ada', 'suspended' => 'false', 'hasChatAccount' => 'true', 'sort' => 'name'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
-        $this->assertStringContainsString('<summary class="mh-pill mh-pill--set"  aria-current="true" >Has a chat account: Yes', self::menu($page, 'pill-hasChatAccount'));
-        $this->assertStringNotContainsString('more-hasChatAccount', $page);
-        $this->assertStringContainsString('more-savedMethod', self::menu($page, 'addFilter'));
-        $this->assertStringContainsString('<a class="btn btn-link mh-bar__clear" href="'.self::LIST.'?search=ada&amp;sort=name" data-testid="clearFilters">Clear filters</a>', $page);
-        $this->assertMatchesRegularExpression('#<div class="mh-bar__filters mh-bar__filters--open" id="listBarFilters">#', $page, 'Filters that are set are drawn open on a phone.');
-        $this->assertStringContainsString('2 on', $page);
+        $more = self::menu($plain, 'addFilter');
+        $this->assertStringContainsString('<summary class="mh-pill mh-pill--add">Add filter', $more);
+        foreach (['hasChatAccount' => 'Has a chat account', 'savedMethod' => 'Saved payment method'] as $field => $label) {
+            $group = self::between($more, 'data-testid="more-'.$field.'"', '</div>'."\n".'                                        </div>');
+            $this->assertStringContainsString('data-mh-add-pick hidden>'.$label.'</button>', $group, 'With script a pick shows the pill.');
+            $this->assertStringContainsString('<p class="mh-bar__heading" data-mh-add-heading>'.$label.'</p>', $group);
+            $this->assertMatchesRegularExpression('#name="'.$field.'" value=""\s*checked>#', $group, 'With script off the filter is set here and sent by Apply.');
+            $this->assertStringContainsString('data-mh-bar-remove hidden>Remove filter</button>', $group);
+        }
+        $this->assertSame(['search' => 'ada', 'suspended' => 'false', 'hasChatAccount' => 'true', 'sort' => 'name'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
+        $chat = self::menu($set, 'pill-hasChatAccount');
+        $this->assertStringContainsString('<summary class="mh-pill mh-pill--set"  aria-current="true" >Has a chat account: Yes', $chat);
+        $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="'.self::LIST.'?search=ada&amp;suspended=no&amp;sort=name" data-mh-bar-remove>Remove filter</a>', $chat, 'Without script, Remove filter is the address without it.');
+        $this->assertStringNotContainsString('more-hasChatAccount', $set);
+        $this->assertStringContainsString('more-savedMethod', self::menu($set, 'addFilter'));
+        $this->assertMatchesRegularExpression('#<div class="mh-bar__filters mh-bar__filters--open" id="listBarFilters">#', $set, 'Filters that are set are drawn open on a phone.');
+        $this->assertStringContainsString('2 on', $set);
+    }
+
+    public function test_clear_all_clears_every_filter_the_search_and_the_view_and_keeps_the_order(): void
+    {
+        $this->holding(...self::SEES_ALL);
+        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
+
+        $page = (string) $this->get('/admin/people?search=ada&standing=lapsed&sort=name&view=built-in-lapsed')->assertOk()->getContent();
+        $sortedOnly = (string) $this->get('/admin/people?sort=name')->assertOk()->getContent();
+        $searched = (string) $this->get('/admin/people?search=ada')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<a class="btn btn-link mh-bar__clear" href="'.self::LIST.'?sort=name" data-testid="clearAll">Clear all</a>', $page);
+        $this->assertStringContainsString('href="'.self::LIST.'" data-testid="clearAll"', $searched);
+        $this->assertStringNotContainsString('data-testid="clearAll"', $sortedOnly, 'An order alone is kept by Clear all, so there is nothing to clear.');
+        $this->assertStringNotContainsString('Clear filters', $page);
+    }
+
+    public function test_a_built_in_view_keeps_its_name_after_a_change_and_apply(): void
+    {
+        $this->holding(...self::SEES_ALL);
+        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
+
+        $page = (string) $this->get('/admin/people?standing=lapsed&sort=name&view=built-in-lapsed')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Lapsed<', self::views($page));
+        $this->assertSame(1, substr_count(self::views($page), 'aria-current="true"'));
+        $this->assertStringContainsString('<input type="hidden" name="view" value="built-in-lapsed">', self::between($page, '<form method="get"', '</form>'), 'The form carries the built-in view on.');
+        $this->assertSame(['standing' => 'lapsed', 'sort' => 'name'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+        $this->get('/admin/people?standing=lapsed&view=built-in-nothing')->assertStatus(303)->assertRedirect(self::LIST.'?standing=lapsed');
     }
 
     public function test_a_filter_an_order_and_a_view_on_a_field_the_caller_is_not_shown_are_left_out(): void
@@ -118,10 +159,27 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertStringNotContainsString('more-savedMethod', $page, 'The saved payment method asks to see payment methods.');
         $this->assertStringContainsString('data-testid="pill-hasSignIn"', $page);
         $this->assertStringContainsString('data-testid="listSearch"', $page);
-        $views = self::menu($page, 'views');
+        $views = self::views($page);
         $this->assertStringContainsString('>No sign-in</a>', $views);
         $this->assertStringNotContainsString('>Lapsed</a>', $views, 'A view on a field the caller is not shown is left out.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'));
+    }
+
+    public function test_an_address_the_reader_mends_is_answered_with_a_redirect_to_the_address_as_mended_before_anything_is_read(): void
+    {
+        $this->holding(...self::SEES_ALL, ...[PermissionKey::ReportsSavedViewOwn]);
+
+        $this->get('/admin/people?search=ada&standing=lapsed&hasSignIn=&sort=&typo=1')->assertStatus(303)->assertRedirect(self::LIST.'?search=ada&standing=lapsed');
+        $this->get('/admin/people?hasSignIn=no&view=')->assertStatus(303)->assertRedirect(self::LIST.'?hasSignIn=no');
+
+        $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE), 'The list is asked only at the address as mended.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/savedViews'), 'Nothing is read for the bar of an address to mend.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'));
+
+        $this->api->always('GET', '/api/v1/savedViews', 200, self::page([]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
+        $this->get('/admin/people?hasSignIn=no&view=UnknownUnknownUnknown01')->assertStatus(303)->assertRedirect(self::LIST.'?hasSignIn=no');
+        $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE), 'A view\'s id the person is not listed is dropped before the list is asked.');
     }
 
     public function test_a_caller_who_may_only_list_people_is_shown_no_field_to_filter_or_order_by(): void
@@ -131,12 +189,12 @@ final class PeopleListBarTest extends AdminTestCase
 
         $bare = (string) $this->get('/admin/people')->assertOk()->getContent();
 
-        foreach (['data-testid="listSearch"', 'data-testid="sort"', 'data-testid="views"', 'data-testid="pill-', 'data-testid="addFilter"'] as $part) {
+        foreach (['data-testid="listSearch"', 'data-testid="sort"', 'data-testid="pill-', 'data-testid="addFilter"', 'mh-bar__choice" href'] as $part) {
             $this->assertStringNotContainsString($part, $bare);
         }
     }
 
-    public function test_sort_is_a_menu_of_the_orders_each_a_link_and_the_button_says_the_order_chosen(): void
+    public function test_sort_is_a_standing_pill_of_radios_saying_the_order_chosen(): void
     {
         $this->holding(...self::SEES_ALL);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
@@ -145,12 +203,13 @@ final class PeopleListBarTest extends AdminTestCase
         $sorted = self::menu((string) $this->get('/admin/people?standing=good&sort=-createdAt')->assertOk()->getContent(), 'sort');
         $plain = self::menu((string) $this->get('/admin/people')->assertOk()->getContent(), 'sort');
 
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Sort: Newest record first', $sorted);
-        $this->assertStringContainsString('href="'.self::LIST.'?standing=good" >Default</a>', $sorted);
-        $this->assertStringContainsString('href="'.self::LIST.'?standing=good&amp;sort=name" >Name, A to Z</a>', $sorted);
-        $this->assertStringContainsString('href="'.self::LIST.'?standing=good&amp;sort=-createdAt"  aria-current="true" >Newest record first</a>', $sorted);
-        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Sort<', $plain);
-        $this->assertStringContainsString('href="'.self::LIST.'"  aria-current="true" >Default</a>', $plain);
+        $this->assertStringContainsString('<summary class="mh-pill mh-pill--set"  aria-current="true" >Sort: Newest record first', $sorted);
+        $this->assertMatchesRegularExpression('#name="sort" value=""\s*>\s*<span>Default</span>#', $sorted);
+        $this->assertMatchesRegularExpression('#name="sort" value="name"\s*>\s*<span>Name, A to Z</span>#', $sorted);
+        $this->assertMatchesRegularExpression('#name="sort" value="-createdAt"\s*checked>\s*<span>Newest record first</span>#', $sorted);
+        $this->assertStringNotContainsString('Remove filter', $sorted);
+        $this->assertStringContainsString('<summary class="mh-pill" >Sort<', $plain);
+        $this->assertMatchesRegularExpression('#name="sort" value=""\s*checked>#', $plain);
     }
 
     public function test_each_built_in_view_is_a_link_and_the_button_names_the_view_only_while_the_address_is_exactly_its_own(): void
@@ -159,12 +218,12 @@ final class PeopleListBarTest extends AdminTestCase
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
 
-        $lapsed = self::menu((string) $this->get('/admin/people?standing=lapsed&cursor=pageTwo')->assertOk()->getContent(), 'views');
-        $sorted = self::menu((string) $this->get('/admin/people?standing=lapsed&sort=name')->assertOk()->getContent(), 'views');
+        $lapsed = self::views((string) $this->get('/admin/people?standing=lapsed&cursor=pageTwo')->assertOk()->getContent());
+        $sorted = self::views((string) $this->get('/admin/people?standing=lapsed&sort=name')->assertOk()->getContent());
 
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Lapsed', $lapsed, 'The page is no part of a view.');
-        $this->assertStringContainsString('<p class="mh-bar__heading">Built-in</p>', $lapsed);
-        foreach (['?standing=good" >Good standing', '?standing=grace" >In grace', '?standing=lapsed"  aria-current="true" >Lapsed', '?suspended=yes" >Suspended', '?hasSignIn=no" >No sign-in'] as $view) {
+        $this->assertStringNotContainsString('Built-in', $lapsed, 'The built-in views have no heading.');
+        foreach (['?standing=good&amp;view=built-in-good-standing" >Good standing', '?standing=grace&amp;view=built-in-in-grace" >In grace', '?standing=lapsed&amp;view=built-in-lapsed"  aria-current="true" >Lapsed', '?suspended=yes&amp;view=built-in-suspended" >Suspended', '?hasSignIn=no&amp;view=built-in-no-sign-in" >No sign-in'] as $view) {
             $this->assertStringContainsString('<a class="mh-bar__choice" href="'.self::LIST.$view.'</a>', $lapsed);
         }
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $sorted, 'An order beside the view is another list.');
@@ -177,25 +236,12 @@ final class PeopleListBarTest extends AdminTestCase
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER, ['name' => 'Ada Sample'])]));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
 
-        $page = $this->get('/admin/people?standing=lapsed&sort=-name&cursor=pageTwo&typo=1')->assertOk();
+        $page = $this->get('/admin/people?standing=lapsed&sort=-name&cursor=pageTwo')->assertOk();
 
         $page->assertSee('<a href="http://localhost/admin/people/'.self::OTHER.'?from=%2Fadmin%2Fpeople%3Fstanding%3Dlapsed%26sort%3D-name%26cursor%3DpageTwo">Ada Sample</a>', false);
     }
 
-    public function test_export_and_saved_views_are_drawn_disabled_for_a_person_without_their_permission(): void
-    {
-        $this->holding(PermissionKey::MembersPersonList);
-        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
-
-        $page = $this->get('/admin/people')->assertOk();
-
-        $page->assertSee('<button type="button" class="btn btn-outline-secondary" disabled title="'.ListBars::NO_PERMISSION.'" data-testid="savedViews">Saved views<span class="visually-hidden">, '.ListBars::NO_PERMISSION.'</span></button>', false);
-        $page->assertSee('disabled title="'.ListBars::NO_PERMISSION.'" data-testid="saveView">Save view', false);
-        $page->assertSee('disabled title="'.ListBars::NO_PERMISSION.'" data-testid="exportForm">Export', false);
-        $page->assertDontSee('action="http://localhost/admin/reports/peopleList/export"', false);
-    }
-
-    public function test_with_script_off_every_menu_is_a_details_element_whose_choices_are_links_and_nothing_is_inline(): void
+    public function test_with_script_off_every_menu_is_a_details_element_every_field_is_in_the_form_and_nothing_is_inline(): void
     {
         $this->holding(...self::SEES_ALL);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
@@ -205,14 +251,14 @@ final class PeopleListBarTest extends AdminTestCase
         $bar = self::part((string) $response->getContent(), 'bar');
 
         $this->assertSame(substr_count($bar, '<details '), substr_count($bar, '<summary'), 'Each menu opens with its summary.');
-        $this->assertSame(7, substr_count($bar, '<details class="mh-bar__menu"'), 'Views, Sort, the four pills and Add filter.');
-        $this->assertDoesNotMatchRegularExpression('#<(button|input)[^>]*data-mh#', $bar);
-        $this->assertSame(1, substr_count($bar, '<form method="get"'), 'The one form is the search, a GET to the list.');
+        $this->assertSame(7, substr_count($bar, '<details class="mh-bar__menu"'), 'Views, the four pills, Sort and Add filter.');
+        $form = self::between($bar, '<form method="get"', '</form>');
+        $this->assertSame(substr_count($form, '<input type="radio"'), substr_count($bar, '<input type="radio"'), 'Every radio is the form\'s, so Apply sends it.');
         $this->assertStringContainsString('href="#listBarFilters" data-testid="filtersOpen"', $bar, 'Filters opens the row on a phone as the address\'s target.');
         self::assertNothingInline($response);
     }
 
-    public function test_a_range_of_days_and_text_are_a_small_form_with_apply_that_sends_the_rest_of_the_query(): void
+    public function test_a_range_of_days_and_text_are_fields_inside_their_pill_with_no_button_of_their_own(): void
     {
         $this->holding(PermissionKey::MembersPersonList);
         $list = new ListDeclaration('admin.people.index', 'listPeople', filters: [
@@ -227,12 +273,11 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertStringContainsString('>Created: from 3 Feb 2001', $days, 'A day that is not one is dropped.');
         $this->assertMatchesRegularExpression('#<input type="date" class="form-control" id="bar-createdFrom" name="createdFrom" value="2001-02-03">#', $days);
         $this->assertMatchesRegularExpression('#<input type="date" class="form-control" id="bar-createdBefore" name="createdBefore" value="">#', $days);
-        $this->assertStringContainsString('<input type="hidden" name="note" value="x">', $days);
-        $this->assertStringContainsString('Apply</button>', $days);
-        $this->assertStringContainsString('href="'.self::LIST.'?note=x">Any</a>', $days);
+        $this->assertStringNotContainsString('<button', $days);
         $text = self::menu($html, 'pill-note');
         $this->assertStringContainsString('>Note: x', $text, 'A set filter under Add filter is a pill.');
         $this->assertMatchesRegularExpression('#<input type="text" class="form-control" id="bar-note" name="note" value="x">#', $text);
+        $this->assertStringContainsString('href="'.self::LIST.'?createdFrom=2001-02-03" data-mh-bar-remove>Remove filter</a>', $text);
     }
 
     public function test_the_persons_page_steps_through_the_list_with_the_same_filters_and_order_and_shows_its_place_and_the_way_back(): void
@@ -338,7 +383,7 @@ final class PeopleListBarTest extends AdminTestCase
     private static function part(string $html, string $part): string
     {
         $pattern = match ($part) {
-            'bar' => '#<div class="mh-bar[^"]*" data-testid="listBar">.*?<div class="card">#s',
+            'bar' => '#<div class="mh-bar[^"]*" data-testid="listBar" data-mh-list-bar>.*?<div class="card">#s',
             'pills' => '#<div class="mh-bar__pills".*?(?=<div class="card">)#s',
             default => '#<nav class="mh-steps[^"]*"[^>]*data-testid="stepping">.*?</nav>#s',
         };
@@ -355,8 +400,35 @@ final class PeopleListBarTest extends AdminTestCase
      */
     private static function menu(string $html, string $testId): string
     {
-        self::assertSame(1, preg_match('#<details class="mh-bar__menu" data-testid="'.preg_quote($testId, '#').'">.*?</details>#s', $html, $found), 'The bar draws '.$testId.'.');
+        self::assertSame(1, preg_match('#<details class="mh-bar__menu" data-testid="'.preg_quote($testId, '#').'"[^>]*>.*?</details>#s', $html, $found), 'The bar draws '.$testId.'.');
 
         return $found[0] ?? '';
+    }
+
+    /**
+     * The Views menu of the bar, its forms and confirm boxes inside it.
+     *
+     * @param  string  $html  The page.
+     */
+    private static function views(string $html): string
+    {
+        return self::between($html, '<details class="mh-bar__menu" data-testid="views">', '<form method="get"');
+    }
+
+    /**
+     * The part of a page from one text to the next text after it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $from  Where the part begins.
+     * @param  string  $to  Where it ends.
+     */
+    private static function between(string $html, string $from, string $to): string
+    {
+        $start = strpos($html, $from);
+        self::assertNotFalse($start, 'The page draws '.$from.'.');
+        $end = strpos($html, $to, $start + strlen($from));
+        self::assertNotFalse($end, 'The page draws '.$to.' after '.$from.'.');
+
+        return substr($html, $start, $end - $start);
     }
 }

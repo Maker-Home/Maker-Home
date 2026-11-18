@@ -1,31 +1,23 @@
 {{--
-    What one filter of the list's bar opens (<x-list-bar>, docs/design.md ADM-1): for a choice, yes or no,
-    or a record, its choices as links, "Any" first, which clears it, the one the address holds marked
-    aria-current="true"; for a range of days or text, a small form with Apply, sent to the list's address
-    (`action`) with the rest of its query, and "Any" while it is set. `withoutAny` leaves out Any, for a
-    filter under Add filter, which is not set.
+    The fields of one filter of the list's bar (<x-list-bar>, docs/design.md ADM-1), which belong to the
+    bar's one form and are sent by its Apply: for a choice, yes or no, a record, or the order, a radio for
+    each choice, "Any" first, the one the address holds checked; for a range of days or text, its fields.
 --}}
-@props(['pill', 'action', 'withoutAny' => false])
+@props(['pill'])
 @if ($pill->fields === [])
-    @foreach ($pill->choices as $index => $choice)
-        @if (! ($withoutAny && $index === 0))
-            <a class="mh-bar__choice" href="{{ $choice->href }}" @if ($choice->current) aria-current="true" @endif>{{ $choice->label }}</a>
-        @endif
-    @endforeach
+    <div class="mh-bar__radios" role="radiogroup" aria-label="{{ $pill->label }}">
+        @foreach ($pill->choices as $choice)
+            <label class="mh-bar__choice mh-bar__radio">
+                <input type="radio" class="form-check-input" name="{{ $pill->field }}" value="{{ $choice->value }}" @checked($choice->checked)>
+                <span>{{ $choice->label }}</span>
+            </label>
+        @endforeach
+    </div>
 @else
-    <form method="get" action="{{ $action }}" class="mh-bar__form" data-testid="form-{{ $pill->field }}">
+    <div class="mh-bar__fieldset">
         @foreach ($pill->fields as $field)
             <label class="form-label" for="bar-{{ $field->name }}">{{ $field->label }}</label>
             <input type="{{ $field->type }}" class="form-control" id="bar-{{ $field->name }}" name="{{ $field->name }}" value="{{ $field->value }}">
         @endforeach
-        @foreach ($pill->kept as $name => $value)
-            <input type="hidden" name="{{ $name }}" value="{{ $value }}">
-        @endforeach
-        <div class="mh-bar__actions">
-            <button type="submit" class="btn btn-primary btn-sm">Apply</button>
-            @if ($pill->clear !== null)
-                <a class="btn btn-link btn-sm" href="{{ $pill->clear }}">Any</a>
-            @endif
-        </div>
-    </form>
+    </div>
 @endif

@@ -1,0 +1,267 @@
+// What the bar over an admin list does with script (docs/design.md ADM-1;
+// resources/views/components/list-bar.blade.php). The bar's filters, search and sort are one form, sent by
+// its one Apply, and nothing here sends anything of its own. A radio picked in a pill rewrites the pill's
+// words ("Standing: Lapsed") and its look, filled while it holds a choice and plain at "Any", and closes
+// it. A filter picked under Add filter becomes a pill of its own, opened, its fields moved into it from the
+// menu. Remove filter clears the filter's fields, takes its pill off the bar and offers it under Add filter
+// again, so Apply sends it cleared. At Apply the fields left empty are left out, so the address holds only
+// what is set. Save view and Save as new view save what the form holds now, applied or not. With script
+// off the same form works as it is drawn: every field is in the form, Remove filter is a link, and a view
+// is saved as the address last applied. It loads nothing and keeps nothing.
+'use strict';
+
+(() => {
+    /** The Add filter menu's text while every filter is on the bar. */
+    const EMPTY = '[data-mh-add-empty]';
+
+    /**
+     * Whether a field holds nothing to send: an empty text or day, or a radio of "Any" or the list's own order.
+     *
+     * @param {Element} field The field.
+     * @returns {boolean}
+     */
+    const blank = (field) => field instanceof HTMLInputElement && field.type !== 'hidden' && field.value === '';
+
+    /**
+     * What a pill says for its fields as they stand: its label, and what a field is set to.
+     *
+     * @param {HTMLElement} pill The pill's <details> element.
+     * @returns {{text: string, set: boolean}}
+     */
+    const words = (pill) => {
+        const label = pill.getAttribute('data-label') || '';
+        const checked = pill.querySelector('input[type="radio"]:checked');
+        if (checked instanceof HTMLInputElement) {
+            const text = checked.closest('label')?.textContent?.trim() || '';
+            return checked.value === '' ? { text: label, set: false } : { text: `${label}: ${text}`, set: true };
+        }
+        const typed = Array.from(pill.querySelectorAll('input:not([type="radio"])'))
+            .filter((field) => field instanceof HTMLInputElement && field.value !== '')
+            .map((field) => field.value);
+        return typed.length === 0 ? { text: label, set: false } : { text: `${label}: ${typed.join(', ')}`, set: true };
+    };
+
+    /**
+     * Write a pill's words into its summary, keeping the summary's icon, and give it the look they ask.
+     *
+     * @param {HTMLElement} pill The pill's <details> element.
+     */
+    const rewrite = (pill) => {
+        const summary = pill.querySelector('summary');
+        if (!summary) {
+            return;
+        }
+        const { text, set } = words(pill);
+        const node = Array.from(summary.childNodes).find((child) => child.nodeType === Node.TEXT_NODE);
+        if (node) {
+            node.textContent = text;
+        } else {
+            summary.prepend(document.createTextNode(text));
+        }
+        summary.classList.toggle('mh-pill--set', set);
+        if (set) {
+            summary.setAttribute('aria-current', 'true');
+        } else {
+            summary.removeAttribute('aria-current');
+        }
+    };
+
+    /**
+     * Show "All filters added" in the Add filter menu only while it offers no filter.
+     *
+     * @param {Element} menu The Add filter menu.
+     */
+    const syncMenu = (menu) => {
+        const empty = menu.querySelector(EMPTY);
+        if (empty instanceof HTMLElement) {
+            empty.hidden = Array.from(menu.querySelectorAll('[data-mh-add]')).some((group) => group instanceof HTMLElement && !group.hidden);
+        }
+    };
+
+    /**
+     * Make a filter under Add filter a pill of its own, opened, before Add filter.
+     *
+     * @param {HTMLElement} group The filter's group in the Add filter menu.
+     */
+    const add = (group) => {
+        const fields = group.querySelector('[data-mh-add-fields]');
+        const menu = group.closest('[data-mh-add-menu]');
+        if (!(fields instanceof HTMLElement) || !(menu instanceof HTMLDetailsElement)) {
+            return;
+        }
+        const pill = document.createElement('details');
+        pill.className = 'mh-bar__menu';
+        pill.setAttribute('data-mh-pill', '');
+        pill.setAttribute('data-field', group.getAttribute('data-mh-add') || '');
+        pill.setAttribute('data-label', group.getAttribute('data-label') || '');
+        const summary = document.createElement('summary');
+        summary.className = 'mh-pill';
+        const list = document.createElement('div');
+        list.className = 'mh-bar__list';
+        pill.append(summary, list);
+        fields.hidden = false;
+        list.append(fields);
+        fields.querySelector('[data-mh-bar-remove]')?.removeAttribute('hidden');
+        rewrite(pill);
+        menu.before(pill);
+        group.hidden = true;
+        syncMenu(menu);
+        menu.open = false;
+        pill.open = true;
+    };
+
+    /**
+     * Clear a filter's fields, take its pill off the bar, and offer the filter under Add filter again.
+     *
+     * @param {HTMLDetailsElement} pill The pill's <details> element.
+     */
+    const remove = (pill) => {
+        for (const field of pill.querySelectorAll('input')) {
+            if (field.type === 'radio') {
+                field.checked = field.value === '';
+            } else {
+                field.value = '';
+            }
+        }
+        const menu = pill.closest('[data-mh-list-bar]')?.querySelector('[data-mh-add-menu]');
+        const name = pill.getAttribute('data-field') || '';
+        if (!(menu instanceof HTMLDetailsElement)) {
+            pill.hidden = true;
+            return;
+        }
+        let group = Array.from(menu.querySelectorAll('[data-mh-add]')).find((one) => one.getAttribute('data-mh-add') === name);
+        if (!(group instanceof HTMLElement)) {
+            group = document.createElement('div');
+            group.className = 'mh-bar__group';
+            group.setAttribute('data-mh-add', name);
+            group.setAttribute('data-label', pill.getAttribute('data-label') || '');
+            const pick = document.createElement('button');
+            pick.type = 'button';
+            pick.className = 'mh-bar__choice btn btn-link';
+            pick.setAttribute('data-mh-add-pick', '');
+            pick.textContent = pill.getAttribute('data-label') || '';
+            group.append(pick);
+            menu.querySelector('.mh-bar__list')?.append(group);
+        }
+        let fields = pill.querySelector('[data-mh-add-fields]');
+        if (!(fields instanceof HTMLElement)) {
+            fields = document.createElement('div');
+            fields.className = 'mh-bar__fields';
+            fields.setAttribute('data-mh-add-fields', '');
+            for (const child of Array.from(pill.querySelector('.mh-bar__list')?.children || [])) {
+                fields.append(child);
+            }
+        }
+        fields.hidden = true;
+        group.append(fields);
+        group.hidden = false;
+        pill.remove();
+        syncMenu(menu);
+    };
+
+    /**
+     * The list's address as the bar's form holds it now, the empty fields left out: its path and query.
+     *
+     * @param {HTMLFormElement} form The bar's form.
+     * @returns {string}
+     */
+    const heldNow = (form) => {
+        const query = new URLSearchParams();
+        for (const field of Array.from(form.elements)) {
+            if (!(field instanceof HTMLInputElement) || field.disabled || !field.name || blank(field)) {
+                continue;
+            }
+            if ((field.type === 'radio' || field.type === 'checkbox') && !field.checked) {
+                continue;
+            }
+            query.append(field.name, field.value);
+        }
+        const path = new URL(form.action, window.location.href).pathname;
+        const text = query.toString();
+        return text === '' ? path : `${path}?${text}`;
+    };
+
+    /**
+     * The bar's own form, beside an element of the bar.
+     *
+     * @param {Element} element An element of the bar.
+     * @returns {HTMLFormElement|null}
+     */
+    const barForm = (element) => {
+        const form = element.closest('[data-mh-list-bar]')?.querySelector('form[data-testid="listForm"]');
+        return form instanceof HTMLFormElement ? form : null;
+    };
+
+    for (const group of document.querySelectorAll('[data-mh-list-bar] [data-mh-add]')) {
+        group.querySelector('[data-mh-add-pick]')?.removeAttribute('hidden');
+        const heading = group.querySelector('[data-mh-add-heading]');
+        const fields = group.querySelector('[data-mh-add-fields]');
+        if (heading instanceof HTMLElement && fields instanceof HTMLElement) {
+            heading.hidden = true;
+            fields.hidden = true;
+        }
+    }
+
+    document.addEventListener('change', (event) => {
+        const field = event.target;
+        const pill = field instanceof HTMLInputElement ? field.closest('[data-mh-list-bar] [data-mh-pill]') : null;
+        if (!(pill instanceof HTMLDetailsElement)) {
+            return;
+        }
+        rewrite(pill);
+        if (field instanceof HTMLInputElement && field.type === 'radio') {
+            pill.open = false;
+        }
+    });
+
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) {
+            return;
+        }
+        const own = barForm(form);
+        if (form === own) {
+            for (const field of Array.from(form.elements)) {
+                if (field instanceof HTMLInputElement && blank(field)) {
+                    field.disabled = true;
+                }
+            }
+            return;
+        }
+        const from = form.querySelector('input[name="from"]');
+        if (own && form.hasAttribute('data-mh-bar-save') && from instanceof HTMLInputElement) {
+            from.value = heldNow(own);
+        }
+    }, true);
+
+    // Taken before the modal's script reads the link, so the form it opens saves what the bar holds now.
+    document.addEventListener('click', (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const saveNew = target?.closest('a[data-mh-bar-save]');
+        const own = saveNew ? barForm(saveNew) : null;
+        if (saveNew instanceof HTMLAnchorElement && own) {
+            const link = new URL(saveNew.href);
+            link.searchParams.set('from', heldNow(own));
+            saveNew.href = link.toString();
+        }
+    }, true);
+
+    document.addEventListener('click', (event) => {
+        const target = event.target instanceof Element ? event.target : null;
+        const pick = target?.closest('[data-mh-list-bar] [data-mh-add-pick]');
+        if (pick) {
+            event.preventDefault();
+            const group = pick.closest('[data-mh-add]');
+            if (group instanceof HTMLElement) {
+                add(group);
+            }
+            return;
+        }
+        const removing = target?.closest('[data-mh-list-bar] [data-mh-bar-remove]');
+        const pill = removing?.closest('[data-mh-pill]');
+        if (removing && pill instanceof HTMLDetailsElement) {
+            event.preventDefault();
+            remove(pill);
+        }
+    });
+})();

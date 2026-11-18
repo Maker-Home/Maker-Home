@@ -10,8 +10,8 @@ use App\ApiClient\SavedView;
 use App\ApiClient\SavedViewList;
 
 /**
- * The caller's own saved views of a report (docs/design.md ADM-1, REP-3), as `listSavedViews` answers
- * them by the report's key, the oldest first, in pages of the largest size: a person keeps a few views of
+ * The caller's own saved views of a report (docs/design.md ADM-1, REP-3), or those and the views other
+ * people share of it, as `listSavedViews` answers them by the report's key, the oldest first, in pages of the largest size: a person keeps a few views of
  * one report, and the reading stops after {@see MOST_PAGES} pages.
  */
 final readonly class ReportViews
@@ -28,17 +28,18 @@ final readonly class ReportViews
     public function __construct(private ApiClient $api) {}
 
     /**
-     * The caller's saved views of one report.
+     * The caller's saved views of one report, and with `$mine` false the views other people share of it.
      *
      * @param  string  $reportKey  The report's key.
+     * @param  bool  $mine  Whether only the caller's own.
      * @return list<SavedView>|Refusal
      */
-    public function of(string $reportKey): array|Refusal
+    public function of(string $reportKey, bool $mine = true): array|Refusal
     {
         $views = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $this->api->listSavedViews($reportKey, mine: true, cursor: $cursor, limit: self::PAGE);
+            $list = $this->api->listSavedViews($reportKey, mine: $mine, cursor: $cursor, limit: self::PAGE);
             if (! $list instanceof SavedViewList) {
                 return $list;
             }

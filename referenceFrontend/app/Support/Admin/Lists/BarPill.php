@@ -6,9 +6,10 @@ namespace App\Support\Admin\Lists;
 
 /**
  * One filter on the list's bar, as its pill draws it (docs/design.md ADM-1): its label alone while it is
- * not set, and filled with what it is set to, as "Standing: Lapsed", while it is. A choice, yes or no, or a
- * record opens a menu of links, the first "Any", which clears it; a range of days or text opens a small
- * form with Apply, which sends the rest of the list's query beside its fields.
+ * not set, and filled with what it is set to, as "Standing: Lapsed", while it is. Its fields belong to the
+ * bar's one form, so nothing is sent until Apply: a choice, yes or no, or a record opens a menu of radios,
+ * "Any" first; a range of days or text opens its fields. A filter that is not shown from the start can be
+ * removed: while the address sets it, "Remove filter" is the list's address without it.
  */
 final readonly class BarPill
 {
@@ -17,19 +18,19 @@ final readonly class BarPill
      * @param  string  $label  The filter's label.
      * @param  string  $text  What the pill says: the label, or the label and what it is set to.
      * @param  bool  $set  Whether the address sets it.
-     * @param  list<BarLink>  $choices  The menu's choices, Any first; none for a form.
-     * @param  list<BarField>  $fields  The form's fields; none for a menu.
-     * @param  array<string, string>  $kept  The rest of the list's query, which the form sends beside its fields.
-     * @param  ?string  $clear  The list's address with the filter cleared, for a form's filter while it is set.
+     * @param  bool  $removable  Whether it is not shown from the start, so it is added and removed.
+     * @param  list<BarChoice>  $choices  The menu's radios, Any first; none for fields.
+     * @param  list<BarField>  $fields  Its fields; none for a menu.
+     * @param  ?string  $remove  The list's address without it, for a removable filter the address sets; null otherwise.
      */
     public function __construct(
         public string $field,
         public string $label,
         public string $text,
         public bool $set,
+        public bool $removable,
         public array $choices,
         public array $fields,
-        public array $kept,
-        public ?string $clear,
+        public ?string $remove,
     ) {}
 }

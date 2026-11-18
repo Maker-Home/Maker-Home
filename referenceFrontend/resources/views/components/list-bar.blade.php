@@ -1,94 +1,147 @@
 {{--
     The bar over an admin list (docs/design.md ADM-1), the same for every list, drawn from what the list
-    declares and its address (`bar`, an App\Support\Admin\Lists\ListBar). The first row: Views, with the
-    list's built-in views under "Built-in", the button reading "View: Lapsed" while the address is that
-    view's; the search box; Sort; and the slot `export`. The second row: a pill for each filter shown from
-    the start, its label alone while not set and filled, "Standing: Lapsed", while set; then Add filter, a
-    menu of the list's other filters; and Clear filters while any is set. On a phone the second row folds
-    under "Filters", a link to the row's own id, which the stylesheet shows as the address's target, so it
-    opens with script off; while a filter is set it is drawn open.
+    declares and its address (`bar`, an App\Support\Admin\Lists\ListBar). One row, which wraps: Views; then
+    the bar's one form, a GET to the list, which holds the search field, a pill for each filter shown from
+    the start and for each other filter that is set, the Sort pill, Add filter, and Apply; then Clear all,
+    a link to the list with no filter and no search, its order kept, while a filter, the search or a view
+    is set.
 
-    Every menu is a <details> element, and each choice in it is a link to the list's address with that
-    field set, at the first page, so a choice applies at once, with no Apply and with script off. The
-    first choice, "Any", clears the filter. A range of days and text have a small form with Apply, which
-    sends the rest of the address beside its fields. assets/menu.js closes an open menu on Escape or a
-    press elsewhere. `label` names the list, for the search box and the bar.
+    The one rule: nothing the person sets in the form is sent until Apply. Enter in a typed field is Apply.
+    With script, Apply leaves out the fields left empty, so the address holds only what is set; with script
+    off they are sent empty and the list mends the address by a redirect.
+    A choice's pill opens a menu of radios, "Any" first; a range of days or text opens its fields. Add
+    filter holds the filters not shown, each with its own fields, so with script off they are set there
+    and sent by Apply. A filter that was added carries "Remove filter", a link to the list's address
+    without it. With script, assets/listBar.js rewrites a pill's words as a radio is picked and closes it,
+    shows an added filter as a pill of its own, opened, and stages Remove filter, which offers the filter
+    under Add filter again, each sending nothing. The form carries on the open view (`view`: a saved view's
+    id, or a built-in view's key), which filters nothing.
+
+    Views sits outside the form, since its rows hold forms of their own. Its menu: the built-in views, then
+    a rule, then the person's own saved views and those others share in one list by name, the open one
+    ticked; "No saved views yet" where there is none. A row of the person's own carries Share or Unshare,
+    one press each, and "×", behind the kit's confirm box (<x-confirm-action>). Another person's reads
+    "Shared by" and their name, in the muted style, or "Shared" where the API does not name them. At the
+    foot: Save view, which saves the address's filters and order into the open view, while it is the
+    person's own; then Save as new view…, a form's own page that opens in a modal. With script each saves
+    what the bar's form holds now, applied or not; with script off, the address as last applied. Each is drawn disabled
+    for a person who may not keep views. Every menu is a <details> element, so it opens with script off;
+    assets/menu.js closes an open menu on Escape or a press elsewhere. On a phone the pills fold under
+    "Filters", a link to their own id, which the stylesheet shows as the address's target; while a filter
+    is set they are drawn open. `label` names the list, for the search field and the form.
 --}}
-@props(['bar', 'label', 'export' => null])
-<div {{ $attributes->class(['mh-bar']) }} data-testid="listBar">
+@props(['bar', 'label'])
+@php
+    $noPermission = \App\Support\Admin\Lists\ListBars::NO_PERMISSION;
+    $from = \App\Support\Admin\Lists\ListAddress::FIELD;
+    $form = 'listBarForm';
+@endphp
+<div {{ $attributes->class(['mh-bar']) }} data-testid="listBar" data-mh-list-bar>
     <div class="mh-bar__row">
-        @if ($bar->views !== [])
+        @if ($bar->views !== [] || $bar->saved !== [] || $bar->saveAsNew !== null)
             <details class="mh-bar__menu" data-testid="views">
                 <summary class="btn btn-outline-secondary">{{ $bar->viewButton }}<x-icon name="chevron-down" /></summary>
                 <div class="mh-bar__list">
-                    <p class="mh-bar__heading">Built-in</p>
                     @foreach ($bar->views as $view)
                         <a class="mh-bar__choice" href="{{ $view->href }}" @if ($view->current) aria-current="true" @endif>{{ $view->label }}</a>
                     @endforeach
+                    @if ($bar->saveAsNew !== null)
+                        @if ($bar->views !== [])
+                            <hr class="mh-bar__divider">
+                        @endif
+                        @forelse ($bar->saved as $view)
+                            <div class="mh-bar__view" data-testid="view-{{ $view->id }}">
+                                <a class="mh-bar__choice" href="{{ $view->href }}" @if ($view->current) aria-current="true" @endif>{{ $view->label }}</a>
+                                @if ($view->mine)
+                                    <div class="mh-bar__view-actions">
+                                        <form method="post" action="{{ $view->share }}" data-testid="shareView">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ShareListView::SHARED }}" value="{{ $view->shared ? '0' : '1' }}">
+                                            <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
+                                            <button type="submit" class="btn btn-link btn-sm">{{ $view->shared ? 'Unshare' : 'Share' }}</button>
+                                        </form>
+                                        <x-confirm-action :id="'deleteView-'.$view->id" testid="deleteView" small label="×" title="Delete this view?" confirm="Delete" :action="$view->delete" method="delete" :keep="$bar->address" :level="3">
+                                            <x-slot:fields><input type="hidden" name="{{ $from }}" value="{{ $bar->address }}"></x-slot:fields>
+                                            <p class="mb-0">{{ $view->label }}</p>
+                                        </x-confirm-action>
+                                    </div>
+                                @else
+                                    <span class="mh-bar__by text-secondary">{{ $view->by === null ? 'Shared' : 'Shared by '.$view->by }}</span>
+                                @endif
+                            </div>
+                        @empty
+                            <p class="mh-bar__empty text-secondary" data-testid="noSavedViews">No saved views yet</p>
+                        @endforelse
+                        <hr class="mh-bar__divider">
+                        @if ($bar->saveView !== null)
+                            <form method="post" action="{{ $bar->saveView }}" data-testid="saveView" data-mh-bar-save>
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
+                                <button type="submit" class="mh-bar__choice btn btn-link">Save view</button>
+                            </form>
+                        @endif
+                        @if ($bar->mayKeepViews)
+                            <a class="mh-bar__choice" href="{{ $bar->saveAsNew }}" data-mh-modal data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>
+                        @else
+                            <button type="button" class="mh-bar__choice btn btn-link" disabled title="{{ $noPermission }}" data-testid="saveAsNewView">Save as new view…<span class="visually-hidden">, {{ $noPermission }}</span></button>
+                        @endif
+                    @endif
                 </div>
             </details>
         @endif
-        @if ($bar->search !== null)
-            <form method="get" action="{{ $bar->action }}" class="mh-bar__search" role="search" aria-label="Find {{ strtolower($label) }}" data-testid="listSearch">
-                <label class="visually-hidden" for="bar-{{ $bar->search->name }}">{{ $bar->search->label }}</label>
-                <div class="input-group">
+        <form method="get" action="{{ $bar->action }}" class="mh-bar__main" id="{{ $form }}" role="search" aria-label="Filter the {{ strtolower($label) }}" data-testid="listForm">
+            @if ($bar->openView !== null)
+                <input type="hidden" name="{{ \App\Support\Admin\Lists\ListDeclaration::VIEW }}" value="{{ $bar->openView }}">
+            @endif
+            @if ($bar->search !== null)
+                <div class="mh-bar__search" data-testid="listSearch">
+                    <label class="visually-hidden" for="bar-{{ $bar->search->name }}">{{ $bar->search->label }}</label>
                     <input type="search" class="form-control" id="bar-{{ $bar->search->name }}" name="{{ $bar->search->name }}" value="{{ $bar->search->value }}" placeholder="{{ $bar->search->label }}" autocomplete="off">
-                    <button type="submit" class="btn btn-primary">Find</button>
                 </div>
-                @foreach ($bar->searchKept as $name => $value)
-                    <input type="hidden" name="{{ $name }}" value="{{ $value }}">
-                @endforeach
-            </form>
-        @endif
-        @if ($bar->orders !== [])
-            <details class="mh-bar__menu" data-testid="sort">
-                <summary class="btn btn-outline-secondary">{{ $bar->sortButton }}<x-icon name="chevron-down" /></summary>
-                <div class="mh-bar__list">
-                    @foreach ($bar->orders as $order)
-                        <a class="mh-bar__choice" href="{{ $order->href }}" @if ($order->current) aria-current="true" @endif>{{ $order->label }}</a>
-                    @endforeach
+            @endif
+            @if ($bar->pills !== [] || $bar->more !== [] || $bar->sort !== null)
+                <div @class(['mh-bar__filters', 'mh-bar__filters--open' => $bar->set > 0]) id="listBarFilters">
+                    <a class="mh-bar__open btn btn-outline-secondary" href="#listBarFilters" data-testid="filtersOpen">
+                        <x-icon name="filter" />
+                        Filters
+                        @if ($bar->set > 0)
+                            <span class="badge bg-primary text-primary-fg ms-1">{{ $bar->set }} on</span>
+                        @endif
+                    </a>
+                    <div class="mh-bar__pills" role="group" aria-label="Filter the {{ strtolower($label) }}" data-mh-pills>
+                        @foreach ($bar->pills as $pill)
+                            <x-list-bar.pill :pill="$pill" />
+                        @endforeach
+                        @if ($bar->sort !== null)
+                            <x-list-bar.pill :pill="$bar->sort" testid="sort" />
+                        @endif
+                        @if ($bar->more !== [] || array_filter($bar->pills, static fn ($pill): bool => $pill->removable) !== [])
+                            <details class="mh-bar__menu" data-testid="addFilter" data-mh-add-menu>
+                                <summary class="mh-pill mh-pill--add">Add filter<x-icon name="chevron-down" /></summary>
+                                <div class="mh-bar__list">
+                                    <p class="mh-bar__empty text-secondary" data-mh-add-empty @if ($bar->more !== []) hidden @endif>All filters added</p>
+                                    @foreach ($bar->more as $pill)
+                                        <div class="mh-bar__group" data-testid="more-{{ $pill->field }}" data-mh-add="{{ $pill->field }}" data-label="{{ $pill->label }}">
+                                            <button type="button" class="mh-bar__choice btn btn-link" data-mh-add-pick hidden>{{ $pill->label }}</button>
+                                            <p class="mh-bar__heading" data-mh-add-heading>{{ $pill->label }}</p>
+                                            <div class="mh-bar__fields" data-mh-add-fields>
+                                                <x-list-bar.choices :pill="$pill" />
+                                                <button type="button" class="btn btn-link btn-sm text-danger mh-bar__remove" data-mh-bar-remove hidden>Remove filter</button>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </details>
+                        @endif
+                    </div>
                 </div>
-            </details>
-        @endif
-        @if ($export !== null && trim((string) $export) !== '')
-            <div class="mh-bar__export">{{ $export }}</div>
+            @endif
+            <button type="submit" class="btn btn-primary" data-testid="apply">Apply</button>
+        </form>
+        @if ($bar->clear !== null)
+            <a class="btn btn-link mh-bar__clear" href="{{ $bar->clear }}" data-testid="clearAll">Clear all</a>
         @endif
     </div>
-    @if ($bar->pills !== [] || $bar->more !== [])
-        <div @class(['mh-bar__filters', 'mh-bar__filters--open' => $bar->set > 0]) id="listBarFilters">
-            <a class="mh-bar__open btn btn-outline-secondary" href="#listBarFilters" data-testid="filtersOpen">
-                <x-icon name="filter" />
-                Filters
-                @if ($bar->set > 0)
-                    <span class="badge bg-primary text-primary-fg ms-1">{{ $bar->set }} on</span>
-                @endif
-            </a>
-            <div class="mh-bar__pills" role="group" aria-label="Filter the {{ strtolower($label) }}">
-                @foreach ($bar->pills as $pill)
-                    <details class="mh-bar__menu" data-testid="pill-{{ $pill->field }}">
-                        <summary @class(['mh-pill', 'mh-pill--set' => $pill->set]) @if ($pill->set) aria-current="true" @endif>{{ $pill->text }}<x-icon name="chevron-down" /></summary>
-                        <div class="mh-bar__list">
-                            <x-list-bar.choices :pill="$pill" :action="$bar->action" />
-                        </div>
-                    </details>
-                @endforeach
-                @if ($bar->more !== [])
-                    <details class="mh-bar__menu" data-testid="addFilter">
-                        <summary class="mh-pill mh-pill--add">Add filter<x-icon name="chevron-down" /></summary>
-                        <div class="mh-bar__list">
-                            @foreach ($bar->more as $pill)
-                                <div class="mh-bar__group" data-testid="more-{{ $pill->field }}">
-                                    <p class="mh-bar__heading">{{ $pill->label }}</p>
-                                    <x-list-bar.choices :pill="$pill" :action="$bar->action" without-any />
-                                </div>
-                            @endforeach
-                        </div>
-                    </details>
-                @endif
-                @if ($bar->clear !== null)
-                    <a class="btn btn-link mh-bar__clear" href="{{ $bar->clear }}" data-testid="clearFilters">Clear filters</a>
-                @endif
-            </div>
-        </div>
-    @endif
 </div>

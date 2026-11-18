@@ -9,8 +9,9 @@ use App\Services\Admin\Reauthentications;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Saved views and Export on the admin's lists (docs/design.md ADM-1, REP-3, REP-7): People, Invoices,
- * Payments and the Audit trail, each drawn by the one part for every list with its filters as its report
+ * Saved views and Export in the header of the admin's lists not yet drawn with the list's bar
+ * (docs/design.md ADM-1, REP-3, REP-7): Invoices, Payments and the Audit trail, each drawn by the one
+ * part for such a list with its filters as its report
  * takes them; a view opened on a list, read by its report's key, goes to the list with the view's
  * filters; Save view from a list keeps its filters and comes back to it; and Export runs the list's
  * report with them and gives the file, a report that names people after the dialog that confirms it is you.
@@ -135,23 +136,16 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
         $this->assertStringContainsString('<input type="hidden" name="list" value="/admin/invoices">', $html);
     }
 
-    public function test_the_people_payments_and_audit_trail_headers_carry_their_reports_and_the_filters_each_takes(): void
+    public function test_the_payments_and_audit_trail_headers_carry_their_reports_and_the_filters_each_takes(): void
     {
-        $this->signInHolding(['members.person.list', 'money.payment.list', 'system.audit.view', self::RUN, self::VIEWS], self::ZONE);
-        $this->api->answer('GET', '/api/v1/people', 200, A::list([]));
+        $this->signInHolding(['money.payment.list', 'system.audit.view', self::RUN, self::VIEWS], self::ZONE);
         $this->api->answer('GET', '/api/v1/payments', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
         $typed = self::today().'T08:00';
 
-        $people = (string) $this->get('/admin/people?search=ada&standing=lapsed&suspended=yes')->assertOk()->getContent();
         $payments = (string) $this->get('/admin/payments?personId='.A::id('payer'))->assertOk()->getContent();
         $audit = (string) $this->get('/admin/audit?'.http_build_query(['from' => $typed, 'type' => 'sensitiveRead']))->assertOk()->getContent();
 
-        $this->assertStringContainsString('action="http://localhost/admin/reports/peopleList/export"', $people);
-        $this->assertStringContainsString('<input type="hidden" name="parameters[standing]" value="lapsed">', $people);
-        $this->assertStringNotContainsString('name="parameters[search]"', $people, 'The report takes the standing alone.');
-        $this->assertStringNotContainsString('name="parameters[suspended]"', $people);
-        $this->assertStringContainsString('<input type="hidden" name="list" value="/admin/people">', $people);
         $this->assertStringContainsString('action="http://localhost/admin/reports/paymentList/export"', $payments);
         $this->assertStringContainsString('<input type="hidden" name="parameters[personId]" value="'.A::id('payer').'">', $payments);
         $this->assertStringContainsString('href="http://localhost/admin/reports/paymentList/savedViews?list=%2Fadmin%2Fpayments"', $payments);
@@ -183,16 +177,6 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
         $opened->assertRedirect('/admin/invoices?state=open&overdue=yes&raisedFrom='.$day);
         $this->assertSame([['reportKey' => 'invoiceList', 'mine' => 'true', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices'));
-    }
-
-    public function test_a_view_chosen_on_the_people_list_opens_it_with_the_standing(): void
-    {
-        $this->signInHolding(['members.person.list', self::VIEWS]);
-        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine', 'peopleList', ['standing' => 'lapsed'])]));
-
-        $this->get('/admin/people?savedViewId='.A::id('mine'))->assertRedirect('http://localhost/admin/people?standing=lapsed');
-
-        $this->assertSame('peopleList', $this->api->callsTo('GET', '/api/v1/savedViews')[0]['query']['reportKey']);
     }
 
     public function test_a_view_that_is_not_one_of_the_callers_is_not_found_on_the_list(): void

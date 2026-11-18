@@ -19,4 +19,14 @@ final readonly class BuiltInView
         public string $name,
         public array $query,
     ) {}
+
+    /**
+     * The view's key in the address's field of the open view ({@see ListDeclaration::VIEW}), so a list
+     * opened from it keeps its name after a change: `built-in-` and its name in lower case, words joined by
+     * hyphens, which a saved view's id, of letters and digits alone, can never be.
+     */
+    public function key(): string
+    {
+        return 'built-in-'.trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($this->name)), '-');
+    }
 }

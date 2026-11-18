@@ -14,8 +14,8 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/reports/{reportKey}/export`: Export on an admin list (docs/design.md ADM-1, REP-3, REP-7).
- * It runs the list's report for today with the list's filters, sent as the report's parameters
- * (`runReport`), and sends the same form on to the run's export ({@see ExportReportRun}), which gives the
+ * It runs the list's report for today with the list's filters, sent as the report's parameters, and its
+ * order where the list sends one (`runReport`), and sends the same form on to the run's export ({@see ExportReportRun}), which gives the
  * file, a report that holds personal data after the dialog that confirms it is you. The form is sent on
  * as it is, by a redirect that keeps it (307), so the dialog's answer exports that run and runs nothing again.
  * A run not done straight away, or cut short, goes to the run's page, which says so. A refusal goes back to

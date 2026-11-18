@@ -1380,7 +1380,7 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     outline: none;
 }
 
-/* ---------- The bar over an admin list (<x-list-bar>): Views, the search, Sort; then the filters' pills ---------- */
+/* ---------- The bar over an admin list (<x-list-bar>): Views, then one form of the search, the pills, Sort, Add filter and Apply, then Clear all ---------- */
 
 .mh-bar {
     display: flex;
@@ -1401,10 +1401,13 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     min-width: 0;
 }
 
-.mh-bar__export {
-    display: flex;
-    gap: 0.5rem;
-    margin-left: auto;
+/* The bar's form and its filters stand in the bar's one row, each pill a part of it. */
+.mh-bar__main {
+    display: contents;
+}
+
+.mh-bar__filters {
+    flex: 1 1 100%;
 }
 
 /* On a phone a menu opens under its whole row, from the row's left edge, so it never runs past the screen. */
@@ -1484,17 +1487,64 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     flex-direction: column;
 }
 
-.mh-bar__form {
+/* A saved view of the person's own in Views: its link, then Edit, Update and Delete on the same line. */
+.mh-bar__view {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.mh-bar__view > .mh-bar__choice {
+    flex: 1 1 8rem;
+}
+
+.mh-bar__view-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.mh-bar__fieldset {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
     padding: 0.35rem 0.6rem;
 }
 
-.mh-bar__actions {
+.mh-bar__radio {
     display: flex;
+    align-items: center;
     gap: 0.5rem;
-    margin-top: 0.35rem;
+    margin: 0;
+    cursor: pointer;
+}
+
+.mh-bar__radio .form-check-input {
+    margin: 0;
+}
+
+.mh-bar__choice[aria-current="true"]::before {
+    content: "\2713";
+    margin-right: 0.4rem;
+}
+
+.mh-bar__divider {
+    margin: 0.35rem 0;
+    border-color: var(--mh-line);
+}
+
+.mh-bar__empty,
+.mh-bar__by {
+    margin: 0;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.85rem;
+}
+
+.mh-bar__remove {
+    align-self: flex-start;
+    margin: 0.35rem 0.6rem 0;
 }
 
 .mh-pill {
@@ -1555,14 +1605,11 @@ body:has(.mh-menu:target) .mh-menu-button--close {
         max-width: 24rem;
     }
 
+    .mh-bar__filters,
     .mh-bar__pills,
     .mh-bar__filters:target .mh-bar__pills,
     .mh-bar__filters--open .mh-bar__pills {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.5rem;
-        margin-top: 0;
+        display: contents;
     }
 }
 

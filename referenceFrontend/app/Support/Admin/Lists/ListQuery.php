@@ -91,4 +91,14 @@ final readonly class ListQuery
 
         return $mine === $query;
     }
+
+    /**
+     * The same query without some fields.
+     *
+     * @param  list<string>  $fields  The fields to drop.
+     */
+    public function without(array $fields): self
+    {
+        return new self(array_diff_key($this->values, array_flip($fields)), $this->order);
+    }
 }

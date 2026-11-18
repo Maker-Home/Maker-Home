@@ -1,9 +1,12 @@
 // The bar over the list of people and stepping from a person's page (docs/design.md ADM-1), at 360
 // pixels: the filters fold under Filters and open from it, showing the four shown from the start, not
-// set; a built-in view opens in two presses and names itself on the Views button; and a person opened
+// set; a built-in view opens in two presses and names itself on the Views button; a standing and an
+// order picked send nothing until the bar's one Apply, which sends both, with script in one request
+// with no redirect, a pick changing the pill's look with its words; a built-in view keeps its name after
+// a change and Apply; and a person opened
 // from a searched list steps forward and back with the place in the list, and returns to the list as it
 // stood. The page never scrolls sideways and passes the accessibility check. The same with script off,
-// since every choice and every step is a link the server drew.
+// since every field is in the bar's form and every view and step is a link the server drew.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
@@ -46,11 +49,71 @@ for (const javaScriptEnabled of [true, false]) {
 
             await bar.getByTestId('views').locator('summary').click();
             await bar.getByTestId('views').getByRole('link', { name: 'Lapsed' }).click();
-            await expect(page).toHaveURL(/\/admin\/people\?standing=lapsed$/);
+            await expect(page).toHaveURL(/\/admin\/people\?standing=lapsed&view=built-in-lapsed$/);
             await expect(page.getByTestId('views').locator('summary')).toHaveText('View: Lapsed');
             await expect(page.getByTestId('pill-standing').locator('summary')).toHaveText('Standing: Lapsed');
             await checkNoSidewaysScroll(page);
             await checkAccessibility(page);
+        });
+
+        test('a standing and an order picked are sent together by the one Apply', async ({ page, request }) => {
+            await signInAsAdmin(page, request, AS_ADMIN);
+            const mended = [];
+            page.on('response', (response) => {
+                if (response.status() === 303 && new URL(response.url()).pathname === '/admin/people') {
+                    mended.push(response.url());
+                }
+            });
+
+            await openPage(page, '/admin/people');
+            const bar = page.getByTestId('listBar');
+            await bar.getByRole('link', { name: 'Filters' }).click();
+            const standing = bar.getByTestId('pill-standing');
+            await standing.locator('summary').click();
+            await standing.getByLabel('Lapsed').check();
+            if (javaScriptEnabled) {
+                await expect(standing.locator('summary')).toHaveText('Standing: Lapsed');
+                await expect(standing.locator('summary')).toHaveClass(/mh-pill--set/);
+                await standing.locator('summary').click();
+                await standing.getByLabel('Any').check();
+                await expect(standing.locator('summary')).toHaveText('Standing');
+                await expect(standing.locator('summary')).not.toHaveClass(/mh-pill--set/);
+                await standing.locator('summary').click();
+                await standing.getByLabel('Lapsed').check();
+            } else {
+                await standing.locator('summary').click();
+            }
+            await expect(page).toHaveURL(/\/admin\/people$/);
+            const sort = bar.getByTestId('sort');
+            await sort.locator('summary').click();
+            await sort.getByLabel('Name, A to Z').check();
+            await expect(page).toHaveURL(/\/admin\/people$/);
+            await bar.getByTestId('apply').click();
+
+            await expect(page).toHaveURL(/\/admin\/people\?standing=lapsed&sort=name$/);
+            if (javaScriptEnabled) {
+                expect(mended, 'With script an Apply sends only what is set, so no redirect mends it.').toEqual([]);
+            }
+            await expect(page.getByTestId('pill-standing').locator('summary')).toHaveText('Standing: Lapsed');
+            await expect(page.getByTestId('sort').locator('summary')).toHaveText('Sort: Name, A to Z');
+            await checkNoSidewaysScroll(page);
+            await checkAccessibility(page);
+        });
+
+        test('a built-in view keeps its name after a change and Apply', async ({ page, request }) => {
+            await signInAsAdmin(page, request, AS_ADMIN);
+
+            await openPage(page, '/admin/people');
+            await page.getByTestId('views').locator('summary').click();
+            await page.getByTestId('views').getByRole('link', { name: 'Lapsed' }).click();
+            const bar = page.getByTestId('listBar');
+            await bar.getByRole('link', { name: 'Filters' }).click();
+            await bar.getByTestId('sort').locator('summary').click();
+            await bar.getByTestId('sort').getByLabel('Name, A to Z').check();
+            await bar.getByTestId('apply').click();
+
+            await expect(page).toHaveURL(/standing=lapsed&sort=name&view=built-in-lapsed$/);
+            await expect(page.getByTestId('views').locator('summary')).toHaveText('View: Lapsed');
         });
 
         test('a person opened from the list steps forward and back and returns to the list', async ({ page, request }) => {

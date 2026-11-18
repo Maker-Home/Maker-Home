@@ -10,9 +10,11 @@ use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
+use App\Support\Admin\FormFaults;
 use App\Support\Admin\Home\HomeNumbers;
 use App\Support\Admin\Home\HomeShortcuts;
 use App\Support\Admin\Lists\ListRegistry;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -54,10 +56,14 @@ final class AdminServiceProvider extends ServiceProvider
      * Give the admin layout the menu the person is offered, in its groups with the one that holds the page
      * open; whether to draw the switch, which is drawn only for a person the API says holds a permission
      * a role gives, beyond what their standing gives, so has something on both sides (POR-16); and the person's name and sign-in address for the account
-     * menu, as the read of who is calling answers them (R580), or none where it does not.
+     * menu, as the read of who is calling answers them (R580), or none where it does not. Give the forms of
+     * a list's saved views what their last sending left.
      */
     public function boot(): void
     {
+        View::composer('admin.lists.*', static function (BladeView $view): void {
+            $view->with('faults', FormFaults::fromSession(app(Session::class)));
+        });
         View::composer('components.layouts.admin', static function (BladeView $view): void {
             $person = app(CurrentPerson::class);
             $view->with([

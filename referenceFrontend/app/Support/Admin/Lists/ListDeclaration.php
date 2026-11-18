@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Lists;
 
+use App\Enums\ListFilterType;
+
 /**
  * What an admin list declares about itself, once, where its screen registers it
  * in its own service provider (docs/design.md ADM-1): its route, its operation, the read of a record's
@@ -19,6 +21,15 @@ final readonly class ListDeclaration
 
     /** The address's field of the page, the operation's cursor. */
     public const string CURSOR = 'cursor';
+
+    /**
+     * The address's field of the saved view the person opened, by its id: a hint of which view is open,
+     * which filters nothing and is never sent to the list's operation.
+     */
+    public const string VIEW = 'view';
+
+    /** A yes-or-no filter's value as the list's report takes it, by the value the address holds. */
+    private const array REPORT_YES_OR_NO = ['yes' => 'true', 'no' => 'false'];
 
     /**
      * @param  string  $routeName  The named route of the list's page, which takes no parameters.
@@ -108,5 +119,52 @@ final readonly class ListDeclaration
         }
 
         return null;
+    }
+
+    /**
+     * The list's filters and search as its report takes them, by the same names, for a saved view and an
+     * export (docs/design.md REP-3): each field of the query but the order and the page, a yes or no as
+     * the report writes it.
+     *
+     * @param  ListQuery  $query  The list's query, as its reader kept it.
+     * @return array<string, string>
+     */
+    public function reportParameters(ListQuery $query): array
+    {
+        $parameters = [];
+        foreach ($query->withoutPage() as $field => $value) {
+            $filter = $field === self::SORT ? null : $this->filterOf($field);
+            if ($filter !== null) {
+                $parameters[$field] = $filter->type === ListFilterType::YesOrNo ? (self::REPORT_YES_OR_NO[$value] ?? $value) : $value;
+            }
+        }
+
+        return $parameters;
+    }
+
+    /**
+     * The address's query of a saved view of the list's report: its parameters by the list's own fields,
+     * a yes or no as the address writes it, and its order. It is not read yet: the list's reader keeps of
+     * it only what the list allows.
+     *
+     * @param  array<string, string>  $parameters  The view's parameters, by name.
+     * @param  ?string  $sort  The view's order; null for the list's own.
+     * @return array<string, string>
+     */
+    public function viewQuery(array $parameters, ?string $sort): array
+    {
+        $query = [];
+        foreach ($parameters as $name => $value) {
+            $filter = $this->filterOf($name);
+            if ($filter !== null) {
+                $address = array_search($value, self::REPORT_YES_OR_NO, true);
+                $query[$name] = $filter->type === ListFilterType::YesOrNo && is_string($address) ? $address : $value;
+            }
+        }
+        if ($sort !== null) {
+            $query[self::SORT] = $sort;
+        }
+
+        return $query;
     }
 }

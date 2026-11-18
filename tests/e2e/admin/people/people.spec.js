@@ -19,7 +19,7 @@ test('a person is found on the roll and their details are changed', async ({ pag
 
     await openPage(page, '/admin/people');
     await page.getByLabel('Name or email').fill(name);
-    await page.getByRole('button', { name: 'Find' }).click();
+    await page.getByLabel('Name or email').press('Enter');
     await page.getByTestId('people').getByRole('link', { name }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await openPage(page, new URL(page.url()).pathname);
