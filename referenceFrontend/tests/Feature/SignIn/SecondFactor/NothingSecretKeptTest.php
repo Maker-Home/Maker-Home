@@ -36,22 +36,36 @@ final class NothingSecretKeptTest extends TestCase
     private MemoryLogger $log;
 
     /**
-     * Each way, with an answer typed or given for it.
+     * The answer typed or given for each way.
      *
-     * @return array<string, array{0: string, 1: string}>
+     * @var array<string, string>
+     */
+    private const array ANSWERS = [
+        'authenticatorCode' => '864209',
+        'recoveryCode' => 'qpzm-wxnc-rtbv',
+        'passkeyOrSecurityKey' => '{"id":"aCredentialNeverKept","response":{"signature":"aSignatureNeverKept"}}',
+    ];
+
+    /**
+     * Each way. A test reads the way's answer from {@see ANSWERS} itself: handed to the test by the
+     * runner, a short answer would stand in the runner's own call of the test, which a trace as text
+     * shows, and be found there though the application kept it nowhere.
+     *
+     * @return array<string, array{0: string}>
      */
     public static function answers(): array
     {
         return [
-            'a code from an app' => ['authenticatorCode', '864209'],
-            'a recovery code' => ['recoveryCode', 'qpzm-wxnc-rtbv'],
-            'a passkey' => ['passkeyOrSecurityKey', '{"id":"aCredentialNeverKept","response":{"signature":"aSignatureNeverKept"}}'],
+            'a code from an app' => ['authenticatorCode'],
+            'a recovery code' => ['recoveryCode'],
+            'a passkey' => ['passkeyOrSecurityKey'],
         ];
     }
 
     #[DataProvider('answers')]
-    public function test_a_right_answer_is_kept_nowhere(string $way, string $answer): void
+    public function test_a_right_answer_is_kept_nowhere(string $way): void
     {
+        $answer = self::ANSWERS[$way];
         $this->api->answer('POST', self::ANSWER, 200, ['state' => 'signedIn']);
 
         $page = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => $way, 'answer' => $answer]);
@@ -61,8 +75,9 @@ final class NothingSecretKeptTest extends TestCase
     }
 
     #[DataProvider('answers')]
-    public function test_a_refused_answer_is_kept_nowhere(string $way, string $answer): void
+    public function test_a_refused_answer_is_kept_nowhere(string $way): void
     {
+        $answer = self::ANSWERS[$way];
         $this->api->answer('POST', self::ANSWER, 400, A::refusal('malformed', 'Check the fields marked.', ['answer' => 'That is not right. Try again.']));
         $this->api->answer('POST', self::BEGIN, 200, ['state' => 'secondFactorNeeded', 'ways' => ['authenticatorCode', 'recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
 
@@ -73,8 +88,9 @@ final class NothingSecretKeptTest extends TestCase
     }
 
     #[DataProvider('answers')]
-    public function test_an_answer_the_server_meets_outside_its_contract_is_kept_nowhere_with_debug_on(string $way, string $answer): void
+    public function test_an_answer_the_server_meets_outside_its_contract_is_kept_nowhere_with_debug_on(string $way): void
     {
+        $answer = self::ANSWERS[$way];
         config(['app.debug' => true]);
         $this->api->answerOutsideTheContract('POST', self::ANSWER, 200, ['notAState' => true]);
 

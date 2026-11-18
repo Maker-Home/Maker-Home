@@ -23,7 +23,9 @@ final class ReportedFailures
     public const string HIDDEN = 'SensitiveParameterValue';
 
     /**
-     * Run a request with arguments kept in the traces of the failures it raises, and put the setting back.
+     * Run a request with arguments kept in the traces of the failures it raises, and put the settings back.
+     * A trace as text then shows the first characters of each argument that is text, whatever the machine's
+     * own PHP settings cut it to, so the test finds the same on every machine.
      *
      * @template TAnswer
      *
@@ -33,10 +35,12 @@ final class ReportedFailures
     public static function keepingArguments(callable $request): mixed
     {
         $ignored = ini_set('zend.exception_ignore_args', '0');
+        $length = ini_set('zend.exception_string_param_max_length', '15');
         try {
             return $request();
         } finally {
             ini_set('zend.exception_ignore_args', (string) $ignored);
+            ini_set('zend.exception_string_param_max_length', (string) $length);
         }
     }
 
