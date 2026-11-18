@@ -3,8 +3,8 @@
     CERT-6, CERT-9, CERT-13): $certification as readCertification gives it. Facts: the area it is managed
     from, how long a period lasts, when renewal opens and how long after its end it can be renewed, the ways
     it renews, the course that grants it and the one that refreshes it, whether it may be granted by hand,
-    its description as plain text and its status. Required by says where the tools and areas that require it
-    are seen. Holders, drawn where $holders is given (the caller may see holdings): a page of who holds it,
+    its description as plain text and its status. Required by names the tools and the areas that require it,
+    each a link to its page, or None. Holders, drawn where $holders is given (the caller may see holdings): a page of who holds it,
     by name, a refusal in the server's words, each row with its state, its last day, its last grant with
     who made it and its note, the reason where it was revoked, and Revoke where $mayRevoke says the caller
     may revoke; Grant in the card's head where $mayGrant says the caller may grant and it is granted by hand
@@ -61,7 +61,32 @@
         </dl>
     </x-card>
     <x-card title="Required by" id="certificationRequiredBy" testid="certificationRequiredBy">
-        <p class="mb-0">Each tool's and each area's page shows the certifications it requires. This list is not available yet.</p>
+        @php
+            $requiringTools = $certification->requiredBy === null ? [] : $certification->requiredBy->tools;
+            $requiringAreas = $certification->requiredBy === null ? [] : $certification->requiredBy->areas;
+        @endphp
+        @if ($requiringTools === [] && $requiringAreas === [])
+            <p class="mb-0" data-testid="certificationRequiredByNone">None</p>
+        @else
+            <dl class="row mb-0">
+                @if ($requiringTools !== [])
+                    <dt class="col-5">Tools</dt>
+                    <dd class="col-7" data-testid="certificationRequiredByTools">
+                        @foreach ($requiringTools as $tool)
+                            <a href="{{ route('admin.tools.show', ['placeId' => $tool->id]) }}">{{ $tool->name }}</a>@if (! $loop->last), @endif
+                        @endforeach
+                    </dd>
+                @endif
+                @if ($requiringAreas !== [])
+                    <dt class="col-5">Areas</dt>
+                    <dd class="col-7" data-testid="certificationRequiredByAreas">
+                        @foreach ($requiringAreas as $area)
+                            <a href="{{ route('admin.areas.show', ['placeId' => $area->id]) }}">{{ $area->name }}</a>@if (! $loop->last), @endif
+                        @endforeach
+                    </dd>
+                @endif
+            </dl>
+        @endif
     </x-card>
     @if ($holders !== null)
         <section class="card" aria-labelledby="certificationHoldersTitle" data-testid="certificationHolders">

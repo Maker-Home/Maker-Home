@@ -68,6 +68,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', [
             'validityDays' => 365, 'renewalMethods' => ['refresherCourse', 'grant'], 'description' => "Safe use of the laser.\nAir assist on.",
             'course' => ['id' => A::id('basics'), 'name' => 'Laser basics'], 'refresherCourse' => ['id' => A::id('refresh'), 'name' => 'Laser refresher'],
+            'requiredBy' => ['tools' => [['id' => A::id('laserTool'), 'name' => 'Laser cutter one']], 'areas' => [['id' => A::id('wood'), 'name' => 'Wood shop']]],
         ]));
         $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([
             self::holding('ada', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current', ['note' => 'Cut a test piece <b>safely</b>.']),
@@ -80,7 +81,9 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Laser cutter', 'Facts', 'Managed from', 'The whole organization', 'Valid for', '365 days', 'Renewal opens', '60 days before it expires',
             'Can be renewed', 'Up to 90 days after it expires', 'Renews by', 'Refresher course, New grant by hand', 'Course', 'Laser basics', 'Refresher course', 'Laser refresher',
             'Granted by hand', 'Yes', 'Description', 'Safe use of the laser.', 'Air assist on.', 'Status', 'Active']);
-        $page->assertSeeInOrder(['Required by', 'Each tool\'s and each area\'s page shows the certifications it requires.']);
+        $page->assertSeeInOrder(['Required by', 'Tools', 'Laser cutter one', 'Areas', 'Wood shop']);
+        $page->assertSee('href="http://localhost/admin/tools/'.A::id('laserTool').'"', false);
+        $page->assertSee('href="http://localhost/admin/areas/'.A::id('wood').'"', false);
         $page->assertSeeInOrder(['Holders', 'Grant', 'Name', 'Status', 'Valid until', 'Last granted', 'Note', 'Ada Member', 'Current', 'Granted by hand', 'Cut a test piece &lt;b&gt;safely&lt;/b&gt;.', 'Bo Member', 'Revoked', 'Reason: Left it running.'], false);
         $this->assertSame(['certificationId' => $id], $this->api->callsTo('GET', '/api/v1/certificationHoldings')[0]['query']);
         $page->assertSee('href="http://localhost/admin/certifications/'.$id.'/holders/new" data-testid="grantCertification"', false);
