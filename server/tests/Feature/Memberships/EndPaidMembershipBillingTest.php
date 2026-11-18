@@ -16,6 +16,7 @@ use App\Services\PaymentReports\RefundOrders;
 use App\Support\Billing\BillingDay;
 use App\Support\Memberships\Money;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 
@@ -24,6 +25,9 @@ use Tests\Feature\Billing\MembershipTermDays;
  * PAY-10, R197): ending moves no money and writes nothing on the ledger, nothing renews after the end,
  * and a hold on renewal for a term refunded whole ends with the membership, so it is not left waiting
  * for an admin to resume it.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class EndPaidMembershipBillingTest extends BillingTestCase
 {
@@ -33,6 +37,7 @@ final class EndPaidMembershipBillingTest extends BillingTestCase
     /** What an admin who ends memberships and reads why a renewal is held holds. */
     private const array ADMIN = [Permission::MembersMembershipAssign, Permission::MembersMembershipView, Permission::MembersPersonView, Permission::MoneyBillingRun];
 
+    #[Group('slow')]
     public function test_a_term_refunded_whole_then_the_membership_ended_writes_no_ledger_row_and_nothing_is_raised_that_hour_or_the_next_day(): void
     {
         [$payer, $membership, $due] = $this->renewed();

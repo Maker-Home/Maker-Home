@@ -12,6 +12,7 @@ use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\HoldingLimitRecords;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The admins' operations on mailing lists (docs/design.md MSG-3, MIG-25, SEC-10): a list is made once under
@@ -19,6 +20,9 @@ use Illuminate\Testing\TestResponse;
  * source's charge is read-only here until it is taken into this system's charge, once and for good, and
  * never handed back; a retired list is changed no more; its members show a person only to a caller who
  * may be given that person; and the sets a computed list may be are listed.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class MailingListOperationsTest extends MailingListsTestCase
 {
@@ -59,6 +63,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
             ->assertJsonPath('peopleSet', ['set' => 'onPlan', 'recordId' => $plan->public_id])->assertJsonPath('type', 'computed');
     }
 
+    #[Group('slow')]
     public function test_a_list_shows_its_size_now_and_lists_need_their_permission(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesListView]);
@@ -103,6 +108,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $this->assertNotContains($list->public_id, array_column((array) $this->callOperation('GET', '/api/v1/publicMailingLists?limit=200')->json('items'), 'id'));
     }
 
+    #[Group('slow')]
     public function test_a_list_s_members_show_a_person_only_to_a_caller_who_may_be_given_them(): void
     {
         [$member, $address] = $this->knownMember();

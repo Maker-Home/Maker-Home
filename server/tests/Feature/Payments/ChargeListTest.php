@@ -10,6 +10,7 @@ use App\Http\Requests\Payments\ListChargesRequest;
 use App\Models\Payments\Charge;
 use App\Support\Payments\PaymentsSettings;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -18,9 +19,13 @@ use Symfony\Component\HttpFoundation\Response;
  * charge is stuck only once it is sent or pending past the setting's age since it was first sent, and not
  * at that age to the second; the list is refused to a member and to a caller who may not see every payer's
  * name, and an undeclared field or a state that is none is refused; and no answer may be stored.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ChargeListTest extends PaymentsTestCase
 {
+    #[Group('slow')]
     public function test_an_admin_lists_charges_newest_first_by_state_and_a_charge_is_stuck_only_past_the_age(): void
     {
         $plugin = $this->fakePlugin();

@@ -21,6 +21,7 @@ use App\Services\PaymentReports\RefundOrders;
 use App\Support\Billing\BillingDay;
 use App\Support\Memberships\Money;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * A term given back is not billed again by itself (docs/design.md PAY-6, PAY-10, R567): a renewal paid and
@@ -28,9 +29,13 @@ use Illuminate\Support\Facades\DB;
  * the membership's renewal, with its reason written to the billing run, until an admin resumes it. After
  * the resumption the next run invoices the term once. Resuming is for an admin who may run billing and
  * has just confirmed it is them, and a membership not held is answered as it stands.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ReversedTermHoldTest extends BillingTestCase
 {
+    #[Group('slow')]
     public function test_a_renewal_refunded_whole_with_the_day_moved_back_is_not_charged_again_until_an_admin_resumes_it(): void
     {
         [$payer, $membership, $due] = $this->renewed();

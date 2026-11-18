@@ -12,13 +12,18 @@ use App\Support\Memberships\Money;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The one export path (docs/design.md REP-7, AUD-2, ADM-1): a run downloaded as a file, every export
  * recorded with who, what, how many rows and to whom.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ReportExportsTest extends ReportsTestCase
 {
+    #[Group('slow')]
     public function test_a_personal_export_without_the_permission_is_refused_and_one_with_it_is_recorded_with_its_row_count(): void
     {
         $this->storage();
@@ -54,6 +59,7 @@ final class ReportExportsTest extends ReportsTestCase
         unset($person);
     }
 
+    #[Group('slow')]
     public function test_another_callers_run_is_not_found_to_export(): void
     {
         $this->storage();

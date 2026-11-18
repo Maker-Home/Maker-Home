@@ -29,6 +29,7 @@ use App\Support\Payments\PaymentsSettings;
 use App\Support\Payments\SavedMethodFollowUps;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The saved methods (docs/design.md PAY-3, PAY-9, PAY-46 to PAY-48, INT-13, INT-15, MEM-14): one at a
@@ -37,6 +38,9 @@ use Illuminate\Support\Facades\DB;
  * still charges what it has; a plugin that keeps one is not switched off; methods handed over between
  * companies become the saved ones once the new company says it holds them; a merge leaves the person kept
  * one; and the development plugin's saved method is charged through the worker.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class PaymentMethodsTest extends PaymentsTestCase
 {
@@ -172,6 +176,7 @@ final class PaymentMethodsTest extends PaymentsTestCase
         $this->assertSame($waiting->id, $this->app->make(PaymentMethods::class)->savedFor($other)?->id, 'Read again on the next run, it is held and becomes the saved one.');
     }
 
+    #[Group('slow')]
     public function test_a_handed_over_method_never_held_at_its_new_company_is_given_up_only_past_the_setting_s_age(): void
     {
         $old = $this->fakePlugin();

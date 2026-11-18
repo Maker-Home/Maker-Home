@@ -21,6 +21,7 @@ use App\Support\IntegrationKeys\MadeKey;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Who a key's maker is, and what that gives the key (docs/design.md PRM-12, API-22, R71, R72): a key
@@ -32,12 +33,16 @@ use Illuminate\Support\Facades\DB;
  * a replacement is held to the rules of making the
  * key, makes the replacer its maker and is announced; the revoked hook names the maker; and revoking,
  * replacing and changing decide from the key read again under their lock, not from a copy read before.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class KeyMakersTest extends IntegrationKeysTestCase
 {
     /** @var ?array<string, string> The headers of the admin who reads the list of keys that outlived their maker. */
     private ?array $viewer = null;
 
+    #[Group('slow')]
     public function test_a_key_that_can_no_longer_be_used_has_outlived_nobody(): void
     {
         $maker = $this->admin();
@@ -62,6 +67,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->assertNotContains($working['id'], $notOutliving);
     }
 
+    #[Group('slow')]
     public function test_the_filter_reads_each_maker_once_and_only_the_keys_the_other_filters_leave(): void
     {
         $this->travelTo(now());
@@ -165,6 +171,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->assertSame([['integrationKeyId' => $made['id'], 'madeByPersonId' => $maker['personId']]], $this->announced(HookName::IntegrationKeyRevoked));
     }
 
+    #[Group('slow')]
     public function test_a_general_key_holds_only_what_its_makers_roles_still_give(): void
     {
         $maker = $this->admin();
@@ -197,6 +204,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
             ->assertStatus(200)->assertJsonPath('permissions', ['system.integrationKey.view']);
     }
 
+    #[Group('slow')]
     public function test_a_frontends_key_keeps_its_shape_whatever_its_maker_holds_and_is_listed_while_they_do_not_hold_it(): void
     {
         $maker = $this->admin(apart: [Permission::SystemCallerAddressState]);

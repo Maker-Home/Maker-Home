@@ -22,10 +22,14 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\BlastFixture;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Sending a blast (docs/design.md MSG-4, MSG-5, MSG-9, D102, D206): who it reaches and who it never reaches,
  * what each message carries, the pace, and that a send is handed over once whatever is repeated or cut off.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class BlastSendTest extends BlastsTestCase
 {
@@ -291,6 +295,7 @@ final class BlastSendTest extends BlastsTestCase
         $this->assertSame([], $this->carried());
     }
 
+    #[Group('slow')]
     public function test_a_run_reaches_three_hundred_emails_and_the_rest_wait_until_those_are_handed_over(): void
     {
         $list = $this->lists->subscribed();

@@ -14,12 +14,16 @@ use App\Support\Billing\BillingDay;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewPlan;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * A term is invoiced on the day it falls due, whatever the plan's grace (docs/design.md PAY-6, PAY-7): a
  * plan with no grace is renewed on its due day, though its membership lapsed that morning; and a term not
  * invoiced before its membership lapsed is written to the billing run as left out, once, under the day it
  * fell due, and is never invoiced by a later run.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class NoGraceRenewalTest extends BillingTestCase
 {
@@ -38,6 +42,7 @@ final class NoGraceRenewalTest extends BillingTestCase
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->where('person_id', $payer->id)->sole()->state);
     }
 
+    #[Group('slow')]
     public function test_a_term_not_invoiced_before_its_membership_lapsed_is_left_out_once(): void
     {
         $today = $this->billingToday();

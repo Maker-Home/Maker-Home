@@ -33,6 +33,7 @@ use App\Support\People\PersonFilter;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -43,9 +44,13 @@ use Tests\Support\FakeActorContext;
  * their saved method only with the permission to view it, at a cost that does not grow with the people;
  * and a payer with no saved method that can be charged is told once before a renewal that would be
  * charged, while one billed by invoice, one billed by the import source and one held are told nothing.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class BillingReadsTest extends BillingTestCase
 {
+    #[Group('slow')]
     public function test_a_held_renewal_is_listed_on_its_day_with_its_reasons_outside_the_total_and_its_run_writes_the_same_row(): void
     {
         $today = $this->billingToday();
@@ -134,6 +139,7 @@ final class BillingReadsTest extends BillingTestCase
         $this->assertSame($one, $all, 'The filter costs no statement for each person.');
     }
 
+    #[Group('slow')]
     public function test_a_payer_with_no_method_that_can_be_charged_is_told_once_and_one_billed_by_invoice_or_elsewhere_is_not(): void
     {
         $today = $this->billingToday();
@@ -173,6 +179,7 @@ final class BillingReadsTest extends BillingTestCase
         $this->assertFalse($reason->stillHolds($entry, $target), 'A payer who saved a method meanwhile is told nothing.');
     }
 
+    #[Group('slow')]
     public function test_a_payer_with_no_method_whose_renewal_is_held_is_told_nothing(): void
     {
         $today = $this->billingToday();

@@ -55,6 +55,7 @@ use Illuminate\Contracts\Queue\Factory as QueueFactory;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\JobQueue\WriteThingJob;
@@ -65,9 +66,13 @@ use Tests\Support\MemoryLogger;
  * from what its part already records: an item comes when its fact holds and goes when it stops, and a
  * logged error or a plugin fault, which has no fact that changes, leaves the system faults queue by
  * age. A take ends with its item: when the same record comes back, it comes back untaken.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class QueueFactsTest extends QueuesTestCase
 {
+    #[Group('slow')]
     public function test_a_logged_error_and_a_plugin_fault_leave_system_faults_by_age(): void
     {
         $manager = $this->manager();
@@ -107,6 +112,7 @@ final class QueueFactsTest extends QueuesTestCase
         $this->assertSame($message, $listed->json('items.0.message'));
     }
 
+    #[Group('slow')]
     public function test_a_plugin_fault_shows_once_as_the_fault_and_not_again_as_the_error_it_logged(): void
     {
         $manager = $this->manager();
@@ -159,6 +165,7 @@ final class QueueFactsTest extends QueuesTestCase
         $this->assertNull($seen['staleBackup']);
     }
 
+    #[Group('slow')]
     public function test_a_plugin_fault_names_its_plugin_and_a_logged_error_says_it_is_no_backup_watchs_only_to_a_worker_who_may_see_them(): void
     {
         $manager = $this->manager();
@@ -335,6 +342,7 @@ final class QueueFactsTest extends QueuesTestCase
         $this->assertGreaterThanOrEqual($placed->getTimestamp(), $fact->since->getTimestamp(), 'Covered since the place began, not since the household\'s membership was made.');
     }
 
+    #[Group('slow')]
     public function test_a_stale_backup_stays_in_system_faults_while_it_is_stale_and_its_line_shows_once(): void
     {
         $manager = $this->manager();
@@ -394,6 +402,7 @@ final class QueueFactsTest extends QueuesTestCase
         $this->assertNull($after, 'It leaves when its worker lets it go.');
     }
 
+    #[Group('slow')]
     public function test_a_built_in_job_that_throws_is_one_item_its_error_line_and_leads_to_it(): void
     {
         $manager = $this->manager();

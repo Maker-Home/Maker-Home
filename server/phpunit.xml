@@ -24,10 +24,14 @@
          executionOrder="default">
 
     <testsuites>
-        <!-- One class with its collaborators faked, and each plugin's own tests. No database. -->
+        <!--
+            One class with its collaborators faked, and each plugin's own tests. No database. The standards
+            test is left out: it reads every file of the repository, and mh lint runs it (mh lint standards).
+        -->
         <testsuite name="Unit">
             <directory>tests/Unit</directory>
             <directory suffix="Test.php">plugins</directory>
+            <exclude>tests/Unit/StandardsTest.php</exclude>
         </testsuite>
         <!-- Real classes together against the run's own database, outside systems faked. -->
         <testsuite name="Feature">
@@ -43,6 +47,8 @@
                    (mh test phpunit integration, naming the group races).
         longRun:   work at the size real data reaches, minutes long (mh test phpunit integration,
                    naming the group longRun).
+        slow:      tests that take more than two seconds each. A change's own run leaves them out; a
+                   landing runs them (mh test phpunit integration, naming the group slow).
         sampleSet: the whole sample set loaded into a database of its own and held to its bound
                    (mh test phpunit integration, naming the group sampleSet).
         engine:    the search engine's code against the development site's own search engine, inside
@@ -54,6 +60,7 @@
             <group>stage</group>
             <group>races</group>
             <group>longRun</group>
+            <group>slow</group>
             <group>sampleSet</group>
             <group>engine</group>
         </exclude>

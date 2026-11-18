@@ -17,6 +17,7 @@ use App\Support\IncomingWebhooks\IncomingWebhookSettings;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
@@ -24,6 +25,9 @@ use Tests\Support\Integrations\ScriptedPlugin;
  * job for its record is pushed; a refused call is given a record of its own and proven again, and stays
  * refused where its plugin cannot ask back; a call whose plugin is off is not played again, and a replay
  * holds the plugin's lock on storing calls; another person's call is not found.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
 {
@@ -135,6 +139,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertSame(0, $this->workCalls($plugin->id), 'No job is pushed.');
     }
 
+    #[Group('slow')]
     public function test_a_replay_waits_for_a_change_of_its_plugins_state_and_is_answered_unavailable_past_the_wait(): void
     {
         $plugin = $this->receiver();

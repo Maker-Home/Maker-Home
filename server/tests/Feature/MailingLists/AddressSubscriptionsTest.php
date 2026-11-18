@@ -11,6 +11,7 @@ use App\Services\MailingLists\ListSubscriptions;
 use App\Services\MailingLists\MailingListRecipients;
 use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Managing an address's subscriptions from the link sent to it (docs/design.md MSG-5, SEC-32, R56): the
@@ -18,6 +19,9 @@ use Illuminate\Support\Facades\DB;
  * changes nothing until a press; a press chooses lists, leaves the others shown, or leaves every list, a
  * computed list's included; a list the import source is in charge of is not changed here; and the
  * answers hold no field of any person.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class AddressSubscriptionsTest extends MailingListsTestCase
 {
@@ -76,6 +80,7 @@ final class AddressSubscriptionsTest extends MailingListsTestCase
         $this->assertSame($again, DB::table('audit_entries')->count(), 'A choice that changes nothing writes nothing.');
     }
 
+    #[Group('slow')]
     public function test_leaving_every_list_wins_over_a_computed_list_and_a_later_choice_brings_one_back(): void
     {
         [$member, $known] = $this->knownMember();

@@ -16,6 +16,7 @@ use App\Support\Backups\BackupSettings;
 use App\Support\Backups\EncryptedBackupFile;
 use App\Support\Backups\PostgresTools;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Plugins\FolderBackup\FolderBackupDestination;
 
 /**
@@ -24,9 +25,13 @@ use Plugins\FolderBackup\FolderBackupDestination;
  * backup was made with and an audit chain that verifies; a file changed at the destination fails its
  * digest; another key fails plainly; nothing is left behind; and a backup that fails is recorded and
  * reported.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class BackupAndRestoreTest extends BackupsTestCase
 {
+    #[Group('slow')]
     public function test_a_backup_is_encrypted_at_the_destination_and_restores_into_a_scratch_database_with_the_same_rows(): void
     {
         $forPerson = $this->ids->next();

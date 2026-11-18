@@ -12,12 +12,16 @@ use App\Models\Permissions\RoleGrant;
 use App\Support\Permissions\LevelPermissions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The operations on the roles given to people and what a person may do (docs/design.md PRM-4, PRM-6,
  * PRM-7, PRM-8, PRM-11, SEC-10, D141): listGivenRoles, the roles on a person's record, giveRole, changeGivenRole,
  * endGivenRole and listPersonPermissions, each through the whole API layer and the real permission
  * function, with another person's id answered as one that does not exist.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class GivenRolesOperationsTest extends PermissionsTestCase
 {
@@ -200,6 +204,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $this->assertNull($this->stored(RoleGrant::class)->findOrFail($grant->id)->ends_at);
     }
 
+    #[Group('slow')]
     public function test_an_admin_whose_own_role_ends_cannot_end_the_last_lasting_system_admin(): void
     {
         $admin = $this->admin();

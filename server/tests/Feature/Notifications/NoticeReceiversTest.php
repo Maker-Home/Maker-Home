@@ -50,6 +50,7 @@ use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use App\Support\System\AlertHandler;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Who each notice tells (docs/design.md MSG-2, NTF-1, NTF-5, NTF-9, MEM-14, SEC-14, SLK-9, D127): a
@@ -59,6 +60,9 @@ use Illuminate\Support\Facades\DB;
  * kept; the board's role is told of a new system admin, a key that reads personal data, a plugin's
  * settings changed and personal data sent to a new outside address; and a post
  * reaches the shared places an admin set, while a notice to people never reaches one.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class NoticeReceiversTest extends NotificationsTestCase
 {
@@ -334,6 +338,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertSame([], $this->boardMessages($impostor), 'A role an admin made under the board\'s name is not the board.');
     }
 
+    #[Group('slow')]
     public function test_the_boards_one_holder_who_changed_a_plugins_keys_is_not_told_and_the_system_admins_are(): void
     {
         $holder = $this->knownPerson();
@@ -348,6 +353,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertSame([], $this->errors());
     }
 
+    #[Group('slow')]
     public function test_a_second_holder_of_the_board_is_told_and_no_system_admin_is(): void
     {
         $doer = $this->knownPerson();
@@ -363,6 +369,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertSame([], $this->errors());
     }
 
+    #[Group('slow')]
     public function test_the_only_system_admin_of_a_new_install_is_told_they_were_made_one_and_nothing_is_logged(): void
     {
         $admin = $this->knownPerson();
@@ -404,6 +411,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertSame([[], false], RoleHoldersOfEntry::told([], static fn (): array => [], null, $everyone));
     }
 
+    #[Group('slow')]
     public function test_a_board_holder_whose_address_is_on_the_do_not_send_list_is_not_enough_and_the_system_admins_are_told_too(): void
     {
         $doer = $this->knownPerson();
@@ -461,6 +469,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertStringContainsString('given the role '.SecurityNotices::TYPED_RECORD.', which makes them', $text);
     }
 
+    #[Group('slow')]
     public function test_a_notice_to_a_role_that_reaches_nobody_at_all_names_the_act_and_each_act_is_its_own_alert(): void
     {
         $admin = $this->knownPerson();

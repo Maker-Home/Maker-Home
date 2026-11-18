@@ -24,6 +24,7 @@ use App\Services\Integrations\PluginStores;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Psr\Clock\ClockInterface;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\Greedy\GreedyTransport;
@@ -35,6 +36,9 @@ use Tests\Support\Integrations\Greedy\GreedyTransport;
  * its manifest names, or than any plugin may be given, is never made; a folder changed since an admin
  * accepted it is handed to nothing until an admin gives it its state again; and two first changes of one
  * plugin at once answer a refusal, not a failure.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class PluginHandOutTest extends IntegrationsTestCase
 {
@@ -150,6 +154,7 @@ final class PluginHandOutTest extends IntegrationsTestCase
         $this->assertSame(['2.0.0', hash_file('sha256', $manifest)], DB::table('plugins')->where('id', $plugin->recordId)->first(['manifest_version', 'manifest_hash']) === null ? [] : array_values((array) DB::table('plugins')->where('id', $plugin->recordId)->first(['manifest_version', 'manifest_hash'])));
     }
 
+    #[Group('slow')]
     public function test_two_first_changes_of_one_plugin_at_once_answer_a_refusal(): void
     {
         $plugin = $this->plugin($this->placePlugin());

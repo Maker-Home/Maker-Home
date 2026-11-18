@@ -15,6 +15,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Events\Dispatcher as Events;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
@@ -23,9 +24,13 @@ use Tests\TestCase;
  * ended by the process that finishes a background run, and purged after a week.
  *
  * Each test ticks at a moment of its own, a day a year ahead, so the rows it reads are its own.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class SchedulerRunsTest extends TestCase
 {
+    #[Group('slow')]
     public function test_a_tick_writes_a_row_for_each_built_in_daily_job_and_runs_the_purge_in_the_tick(): void
     {
         $midnight = now()->utc()->addYear()->addDays(1)->startOfDay();

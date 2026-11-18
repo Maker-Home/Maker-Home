@@ -16,6 +16,7 @@ use App\Services\SignInPages\SignInLinks;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationSettings;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * What the do-not-send list stops and how an address leaves it, and the limits on what one address is
@@ -24,9 +25,13 @@ use Illuminate\Support\Facades\DB;
  * the sign-in pages goes to a listed address, and using it takes the address off the list; an address
  * nobody confirmed is sent a set number of messages a day whatever the notice, and none of what a person
  * typed; and a message alike to one the same address had today is not sent again.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class DoNotSendAndCapsTest extends NotificationsTestCase
 {
+    #[Group('slow')]
     public function test_an_address_listed_for_a_complaint_still_gets_a_notice_that_goes_everywhere_and_no_other(): void
     {
         $this->transport();
@@ -71,6 +76,7 @@ final class DoNotSendAndCapsTest extends NotificationsTestCase
         $this->assertGreaterThan(0, DB::table('audit_entries')->where('record_type', 'doNotSendAddress')->where('action', 'deleted')->count(), 'The listing ended through the audit path.');
     }
 
+    #[Group('slow')]
     public function test_an_address_nobody_confirmed_is_sent_a_set_number_a_day_and_a_known_one_is_not_capped(): void
     {
         $this->transport();

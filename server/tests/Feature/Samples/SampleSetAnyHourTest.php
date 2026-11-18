@@ -25,6 +25,7 @@ use Database\Fixtures\Samples\SampleSize;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
@@ -33,6 +34,9 @@ use Tests\ApiTestCase;
  * requests above all, at either hour. The chapter of class requests takes its askers in the set's own
  * order, so a load that finds the people in another order than a first load made them in asks nobody
  * new.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class SampleSetAnyHourTest extends ApiTestCase
 {
@@ -63,6 +67,7 @@ final class SampleSetAnyHourTest extends ApiTestCase
     }
 
     #[DataProvider('hours')]
+    #[Group('slow')]
     public function test_a_second_load_on_the_same_day_adds_no_row_at_this_hour(int $hour, int $minute): void
     {
         $zone = new \DateTimeZone($this->app->make(StoredSettings::class)->text(SystemSettings::ORGANIZATION_TIME_ZONE));

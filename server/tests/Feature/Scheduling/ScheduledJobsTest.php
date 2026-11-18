@@ -34,6 +34,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Events\Dispatcher as Events;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
+use PHPUnit\Framework\Attributes\Group;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Audit\AuditTestTables;
@@ -51,6 +52,9 @@ use Tests\TestCase;
  * tick runs.
  *
  * A row a test leaves is on a schedule no other test's tick fires, or is removed by the test that made it.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ScheduledJobsTest extends TestCase
 {
@@ -327,6 +331,7 @@ final class ScheduledJobsTest extends TestCase
         $this->assertSame(['skipped'], DB::table('scheduler_runs')->where('scheduled_job_id', $row->public_id)->pluck('state')->all());
     }
 
+    #[Group('slow')]
     public function test_a_repeating_row_runs_in_a_process_of_its_own_when_the_tick_comes(): void
     {
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person($this->newId()));

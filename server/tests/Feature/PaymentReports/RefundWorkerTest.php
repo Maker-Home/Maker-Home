@@ -15,6 +15,7 @@ use App\Services\PaymentReports\RefundWorker;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The refund's worker and its settling (docs/design.md PAY-10, PAY-16, PAY-50; decision 20 of the plan): a
@@ -23,6 +24,9 @@ use Illuminate\Support\Facades\DB;
  * company refuses fails and frees what it held; one stuck past the age is reported at error on each run and
  * settled by hand by an admin, once for one key, audited under the admin; a settling rolled back leaves no
  * ledger row, no job and no hook; settling by hand asks a recent reauthentication; and a plugin with a refund under way is not switched off.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class RefundWorkerTest extends PaymentReportsTestCase
 {
@@ -128,6 +132,7 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         $this->callOperation('POST', $this->handPath($order), $body, [...$as, ...$this->key()])->assertStatus(409)->assertJsonPath('error.code', 'refundNotStuck');
     }
 
+    #[Group('slow')]
     public function test_a_refund_answered_pending_every_ten_minutes_for_a_day_is_stuck_from_its_first_send_and_settled_by_hand(): void
     {
         $paid = $this->paid([1800], refunds: 'pending');

@@ -22,6 +22,7 @@ use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\ScriptedPlugin;
@@ -36,6 +37,9 @@ use Tests\Support\MemoryLogger;
  * works a bounded share of a record within a time limit; a job that fails for good settles only the call
  * it began, and a busy record costs a job no try; a plugin that throws while processing fails its call
  * and is recorded; and a call refused at the door keeps nothing, so it is not replayed.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
 {
@@ -240,6 +244,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->assertSame(['waiting', 0], [$rows[3]->state, (int) $rows[3]->attempts], 'A job that failed settles nothing another run of a job began.');
     }
 
+    #[Group('slow')]
     public function test_a_job_that_finds_its_record_busy_pushes_a_fresh_job_and_spends_none_of_its_own_tries(): void
     {
         $plugin = $this->receiver();

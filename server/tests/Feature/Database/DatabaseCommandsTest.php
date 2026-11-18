@@ -13,11 +13,15 @@ use App\Support\Database\RuntimeEnvironment;
 use Database\Fixtures\FrontendFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 use Tests\TestRun;
 
 /**
  * The `mh db` commands' own answers, through artisan against the run's own database.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class DatabaseCommandsTest extends TestCase
 {
@@ -74,6 +78,7 @@ final class DatabaseCommandsTest extends TestCase
         $this->assertStringContainsString('mh db upgrade', $output);
     }
 
+    #[Group('slow')]
     public function test_create_makes_a_database_and_installs_into_it(): void
     {
         $name = TestRun::current()->name.'c';

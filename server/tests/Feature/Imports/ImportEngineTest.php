@@ -35,6 +35,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -43,6 +44,9 @@ use Tests\Support\FakeActorContext;
  * a second identical run changes nothing, nothing is announced, a dry run writes nothing, what it cannot
  * place is listed and nothing is guessed, a membership this system bills is left alone, and one run of a
  * source at a time.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ImportEngineTest extends ImportsTestCase
 {
@@ -354,6 +358,7 @@ final class ImportEngineTest extends ImportsTestCase
         }
     }
 
+    #[Group('slow')]
     public function test_a_start_that_cannot_have_the_start_lock_is_refused(): void
     {
         $source = $this->source();

@@ -17,14 +17,19 @@ use App\Support\Memberships\NewMembership;
 use App\Support\Metrics\MetricValue;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The memberships' metrics (docs/design.md REP-1, MEM-6, P6): the people in good standing now and those
  * in their grace period, counted in one pass as the list of people kept to each standing keeps them,
  * within the statements the source states and up to its ceiling.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class MembershipMetricsTest extends MetricsTestCase
 {
+    #[Group('slow')]
     public function test_of_one_person_in_each_standing_only_good_and_grace_count_each_in_its_metric(): void
     {
         $before = $this->counted();
@@ -41,6 +46,7 @@ final class MembershipMetricsTest extends MetricsTestCase
         $this->assertSame($before[MembershipMetrics::GRACE] + 1, $after[MembershipMetrics::GRACE]);
     }
 
+    #[Group('slow')]
     public function test_each_person_with_a_place_in_a_covered_household_counts_and_a_payer_outside_does_not(): void
     {
         $before = $this->counted();
@@ -54,6 +60,7 @@ final class MembershipMetricsTest extends MetricsTestCase
         $this->assertSame($before[MembershipMetrics::GOOD] + 4, $this->counted()[MembershipMetrics::GOOD], 'The three of the household and the holder, and not the holder\'s payer.');
     }
 
+    #[Group('slow')]
     public function test_a_merged_record_counts_for_nobody(): void
     {
         $holder = $this->people->person();
@@ -67,6 +74,7 @@ final class MembershipMetricsTest extends MetricsTestCase
         $this->assertSame($before[MembershipMetrics::GOOD], $this->counted()[MembershipMetrics::GOOD], 'The membership counts once, for the person kept.');
     }
 
+    #[Group('slow')]
     public function test_the_value_is_what_the_list_of_people_kept_to_the_standing_gives(): void
     {
         $this->fixture->inGoodStanding();

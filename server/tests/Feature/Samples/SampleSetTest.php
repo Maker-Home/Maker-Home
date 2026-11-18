@@ -48,6 +48,7 @@ use Database\Fixtures\SettingFixture;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
@@ -62,6 +63,9 @@ use Tests\ApiTestCase;
  * sees the members' classes at the member's price; an admin's list holds past, moved, canceled, draft and
  * private events. The standings are the ones the set says, worked out by the server. No two events meet in
  * one area, every address is under example.org, and every number is in the range kept for fiction.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class SampleSetTest extends ApiTestCase
 {
@@ -160,6 +164,7 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame(0, $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->json('freeUnits'));
     }
 
+    #[Group('slow')]
     public function test_a_load_a_week_on_adds_only_events_and_paid_days(): void
     {
         $before = $this->counts();
@@ -273,6 +278,7 @@ final class SampleSetTest extends ApiTestCase
         }
     }
 
+    #[Group('slow')]
     public function test_the_set_names_its_waiver_and_a_sample_member_registers_for_a_free_public_class(): void
     {
         $this->assertArrayHasKey(OrganizationSamples::WAIVER, SampleSetWords::AGREEMENTS);
@@ -319,6 +325,7 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame('full', $laser['seats']['standing']);
     }
 
+    #[Group('slow')]
     public function test_the_sample_members_own_list_holds_the_two_and_the_woodshop_one_is_confirmed(): void
     {
         $ada = $this->person('Ada');
@@ -334,6 +341,7 @@ final class SampleSetTest extends ApiTestCase
         $this->assertNotEmpty(array_filter($this->comingList([], ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['laserOrientation']['title']));
     }
 
+    #[Group('slow')]
     public function test_a_second_load_adds_no_registration_and_a_load_two_weeks_on_fills_the_new_next_classes(): void
     {
         $before = DB::table('event_registrations')->count();

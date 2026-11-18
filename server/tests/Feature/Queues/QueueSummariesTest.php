@@ -28,6 +28,7 @@ use Database\Fixtures\MembershipFixture;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
@@ -36,6 +37,9 @@ use Tests\Support\StaticSettings;
  * a daily summary to its admin channels, through the notifications part and the message transport the
  * plugin registry gives. It says the queue's name and its count and nothing about a person, posts once
  * a day however often it runs, and posts nothing for a queue set to post nothing.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class QueueSummariesTest extends QueuesTestCase
 {
@@ -231,6 +235,7 @@ final class QueueSummariesTest extends QueuesTestCase
         $this->postAs(QueueKey::GuardianMissing, QueuePosting::none());
     }
 
+    #[Group('slow')]
     public function test_a_new_items_post_a_place_cannot_take_for_forty_runs_of_the_minute_job_is_posted_once_when_it_can(): void
     {
         $transport = $this->transport();

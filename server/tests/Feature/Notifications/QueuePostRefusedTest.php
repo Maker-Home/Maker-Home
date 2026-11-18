@@ -17,6 +17,7 @@ use App\Support\Refusal;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\Feature\Queues\QueuesTestCase;
 use Tests\Support\FakeActorContext;
@@ -26,9 +27,13 @@ use Tests\Support\FakeActorContext;
  * QUE-4): with that queue posting each item to a place that refuses every post, the line that says a
  * post failed never becomes an item to post, so a refusing place is never sent the failure of its own
  * last refusal, run after run.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class QueuePostRefusedTest extends QueuesTestCase
 {
+    #[Group('slow')]
     public function test_a_refused_post_of_a_system_fault_is_no_new_item_of_the_same_queue(): void
     {
         $place = 'placeholderFaults'.$this->ids->next()->value;

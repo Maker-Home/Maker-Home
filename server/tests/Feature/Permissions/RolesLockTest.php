@@ -20,12 +20,16 @@ use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The roles' lock (docs/design.md PRM-7; the RoleService header): every change of a role or a holding
  * waits for it, and reads what it decides on again once it holds it, so a change that waited behind
  * another acts on what that one left. Another connection holding the lock stands for another process;
  * a crossing change run just before the lock is taken stands for one that committed while this waited.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class RolesLockTest extends PermissionsTestCase
 {
@@ -71,6 +75,7 @@ final class RolesLockTest extends PermissionsTestCase
         $this->assertNull($merged->fresh()?->merged_into_person_id);
     }
 
+    #[Group('slow')]
     public function test_the_second_of_two_crossing_ends_of_the_last_two_system_admins_is_refused(): void
     {
         $first = $this->admin();
@@ -94,6 +99,7 @@ final class RolesLockTest extends PermissionsTestCase
         });
     }
 
+    #[Group('slow')]
     public function test_an_end_crossing_a_change_of_end_or_of_the_role_leaves_a_system_admin(): void
     {
         $first = $this->admin();

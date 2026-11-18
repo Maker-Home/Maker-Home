@@ -11,11 +11,15 @@ use App\Models\Reports\Export;
 use App\Models\Reports\ReportSchedule;
 use App\Models\Reports\SavedView;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * The reports part's records pass the audit census (docs/design.md AUD-9, R51), the kept runs are a
  * working table, and a merge moves every reference the part holds to the person kept (MEM-14).
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ReportsCensusTest extends ReportsTestCase
 {
@@ -42,6 +46,7 @@ final class ReportsCensusTest extends ReportsTestCase
         $this->assertSame([], AuditedModelCensus::tableFindings(self::TABLES));
     }
 
+    #[Group('slow')]
     public function test_a_merge_moves_a_persons_views_and_runs_to_the_person_kept(): void
     {
         [$merged, $headers] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);

@@ -25,6 +25,7 @@ use App\Support\Events\SeatsTaken;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\TableText;
 
 /**
@@ -32,6 +33,9 @@ use Tests\Support\TableText;
  * holds the seat until its time and then lets it go with nothing run; a payment that fails makes nobody;
  * the payment makes the person, the registration and one invoice; a parent registers a child and signs the
  * waiver for both; a free event is completed with no checkout; and the confirmation carries nothing typed.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class NonmemberPurchaseTest extends EventPurchasesTestCase
 {
@@ -123,6 +127,7 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
         $this->assertSame($peopleBefore + 1, $this->stored(Person::class)->count());
     }
 
+    #[Group('slow')]
     public function test_a_charge_not_settled_keeps_the_seat_past_the_hold_and_the_registration_is_made_when_it_settles(): void
     {
         $event = $this->openClass(seats: 1);

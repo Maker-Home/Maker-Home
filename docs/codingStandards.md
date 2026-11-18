@@ -499,6 +499,7 @@ mh test e2e portal             One browser project
 mh test stage                  The test that brings a real browser stage up and takes it down. Left out of the default runs
 mh test phpunit integration --group races   The tests of two requests sent at once. Left out of the default runs
 mh test phpunit integration --group longRun The tests that take long. Left out of the default runs
+mh test phpunit integration --group slow    The tests that take more than two seconds each. Left out of the default runs, run before a landing
 mh test sandbox                The outside systems' sandboxes. Run on purpose, never as part of a gate
 mh lint                        The formatter, the code checker, the standards test and the check of the dependencies, on demand
 mh lint --fix                  The same, with the formatter rewriting the files
@@ -523,7 +524,7 @@ mh lint dependencies           The check of the dependencies alone
 - **Residue is by design.** There is no cleanup between test classes. A test makes what it needs under names of its own, and neither depends on nor disturbs what another class left.
 - **A test that prints fails.** Output during a test is treated as a failure.
 - **Names are sentences.** The class is `<ClassName>Test`, and a method says what it proves: `test_a_lapsed_member_is_refused_at_a_reader`.
-- **Long tests stay out of the default run.** A soak, a race or a proving run goes in a group the default run leaves out, with the command to run it in the class header. The tests of two requests sent at once are the group `races`: each request runs in a process of its own, and all are released from one gate. A test that takes long, such as one that writes more rows than a lock table holds, is in the group `longRun`.
+- **Long tests stay out of the default run.** A soak, a race or a proving run goes in a group the default run leaves out, with the command to run it in the class header. The tests of two requests sent at once are the group `races`: each request runs in a process of its own, and all are released from one gate. A test that takes long, such as one that writes more rows than a lock table holds, is in the group `longRun`. A test that takes more than two seconds is in the group `slow`: a change's own run leaves it out, and a landing runs it.
 
 ### Browser tests (Playwright)
 - **One command builds the stage and takes it down.** It creates a fresh database with every migration applied, seeds it through the same fixture classes PHPUnit uses, starts the API and the reference frontend on free ports against that database, runs Playwright, and stops everything. The development database and servers are never touched.
@@ -583,7 +584,7 @@ mh lint dependencies           The check of the dependencies alone
 - Three of those rules have no test and are a review point: that an operation is not shaped for one screen, that a field of the general change has not been given an operation without one of the five reasons, and that a thing was put through the test of whole, include or its own.
 - No finding is set aside. The code checker has no baseline, so a finding is fixed and never recorded as accepted. The one list of accepted findings is the dependency check's, for a vulnerability in a package the project cannot yet move off, and adding to it is a review point, as adding a package is (**Dependencies, plugins and hooks**).
 - The standards test holds the organization's words as hashes, so that the list itself names nothing (**Naming and words**).
-- The standards test runs with the unit tests as well as in `mh lint`, and prints file, function and rule for each finding.
+- The standards test runs in `mh lint` and not with the unit tests, since it reads every file of the repository and every check runs lint as well. It prints file, function and rule for each finding.
 - A standards review of a change runs `mh lint`, then reads the changed functions against every section above, and names each finding as file, function and rule.
 - Changing a rule in this document is the project lead's call.
 

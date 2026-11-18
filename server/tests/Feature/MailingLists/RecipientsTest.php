@@ -17,6 +17,7 @@ use App\Support\MailingLists\MailingListChange;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Who a message to mailing lists goes to (docs/design.md MSG-3, MSG-4, MSG-5, MSG-6; decisions 46 to 48 of
@@ -24,9 +25,13 @@ use Illuminate\Support\Facades\DB;
  * whatever lists it is on, until its owner's own later choice; several lists give each address once;
  * nothing goes to an address on the do-not-send list, to a person with no address known to be theirs, or
  * from a retired list.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class RecipientsTest extends MailingListsTestCase
 {
+    #[Group('slow')]
     public function test_a_computed_list_is_right_the_moment_standing_changes(): void
     {
         $plan = $this->fixture->plan();
@@ -47,6 +52,7 @@ final class RecipientsTest extends MailingListsTestCase
         $this->assertSame([], $recipients->of([$onPlan]));
     }
 
+    #[Group('slow')]
     public function test_an_unsubscribed_address_is_in_no_recipient_list_whatever_lists_it_is_on(): void
     {
         [, $address] = $this->knownMember();
@@ -72,6 +78,7 @@ final class RecipientsTest extends MailingListsTestCase
         $this->assertNotContains($address, $this->addressesOf($recipients->of([$newsletter, $other])));
     }
 
+    #[Group('slow')]
     public function test_an_unsubscribe_from_one_computed_list_leaves_the_others(): void
     {
         [, $address] = $this->knownMember();

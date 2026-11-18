@@ -23,6 +23,7 @@ use App\Support\Billing\BillingDay;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
@@ -34,6 +35,9 @@ use Tests\Support\FakeActorContext;
  * nothing more is charged, so the schedule raises no renewal and a renewal's charge not yet sent is dropped. The
  * cancellation is announced, and every adult on the plan is told, each time once. Until the last day has passed
  * it is taken back, and the membership renews again once.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class CancelMembershipTest extends BillingTestCase
 {
@@ -192,6 +196,7 @@ final class CancelMembershipTest extends BillingTestCase
         $this->assertSame(1, count(array_unique(array_column($told, 'origin'))), 'One cancellation is one cause.');
     }
 
+    #[Group('slow')]
     public function test_canceled_nothing_is_raised_on_the_due_day_or_the_next_and_kept_again_it_renews_once(): void
     {
         $today = $this->billingToday();
@@ -246,6 +251,7 @@ final class CancelMembershipTest extends BillingTestCase
             ->assertJsonPath('endsOn', MembershipTermDays::lastOf($billingDay, $due));
     }
 
+    #[Group('slow')]
     public function test_canceled_in_grace_its_unpaid_term_has_ended_and_the_job_voids_it_once_the_membership_has_ended(): void
     {
         $today = $this->billingToday();

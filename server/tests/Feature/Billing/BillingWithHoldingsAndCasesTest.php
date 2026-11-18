@@ -38,6 +38,7 @@ use App\Support\Recovery\RecoveryRetryKeys;
 use Database\Fixtures\ItemFixture;
 use Database\Fixtures\RecurringItemFixture;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -51,6 +52,9 @@ use Tests\Support\FakeActorContext;
  * The billing base binds the fake of the cases and sets the holdings' handler and follow-ups aside; this
  * one puts the real cases, the holdings' handler of a paid line, the follow-up of a take and the follow-up
  * of a retry back.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class BillingWithHoldingsAndCasesTest extends BillingTestCase
 {
@@ -76,6 +80,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
         $this->holdings = $this->app->make(RecurringItemFixture::class);
     }
 
+    #[Group('slow')]
     public function test_a_year_of_dues_and_a_monthly_tote_is_one_charge_each_month_and_the_holding_is_paid_through_with_it(): void
     {
         $today = $this->billingToday();

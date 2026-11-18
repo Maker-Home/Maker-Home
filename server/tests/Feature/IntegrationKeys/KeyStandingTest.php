@@ -16,6 +16,7 @@ use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -23,6 +24,9 @@ use Symfony\Component\HttpFoundation\Response;
  * now, what it holds now, whether it has outlived its maker and whether it reads personal data, each
  * worked out by the server when asked; and the list filtered by the last two, which gives the report of
  * who may do what its lists of keys.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class KeyStandingTest extends IntegrationKeysTestCase
 {
@@ -76,6 +80,7 @@ final class KeyStandingTest extends IntegrationKeysTestCase
             ->assertJsonPath('outlivesMaker', true)->assertJsonPath('readsPersonalData', false)->assertJsonPath('type', 'frontend');
     }
 
+    #[Group('slow')]
     public function test_the_list_is_filtered_by_reading_personal_data_and_by_having_outlived_the_maker(): void
     {
         $maker = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View], [Permission::ReportsPersonalDataExport]);

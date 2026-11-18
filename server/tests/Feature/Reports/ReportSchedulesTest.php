@@ -18,10 +18,14 @@ use App\Services\Reports\ReportNotices;
 use App\Support\Notifications\NotificationTarget;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Reports sent on a schedule (docs/design.md REP-5, REP-7, SLK-10): made with a reauthentication, to a role whose
  * holders are worked out when it is sent, or to a shared place, through the whole API layer.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ReportSchedulesTest extends ReportsTestCase
 {
@@ -38,6 +42,7 @@ final class ReportSchedulesTest extends ReportsTestCase
         $this->useRealActors();
     }
 
+    #[Group('slow')]
     public function test_a_personal_report_to_a_role_needs_the_export_permission_and_is_sent_to_each_holder_then(): void
     {
         $role = $this->role([Permission::ReportsReportRun, Permission::MembersPersonList]);
@@ -79,6 +84,7 @@ final class ReportSchedulesTest extends ReportsTestCase
         $this->callOperation('GET', '/api/v1/reportRuns/'.(string) $runs->firstWhere('person_id', $second->id)?->public_id, null, $holder)->assertStatus(404);
     }
 
+    #[Group('slow')]
     public function test_a_people_list_schedule_s_past_day_is_seen_by_every_admin_who_may_list_people_and_stops_when_its_maker_no_longer_may(): void
     {
         $role = $this->role([Permission::ReportsReportRun, Permission::MembersPersonList]);
@@ -115,6 +121,7 @@ final class ReportSchedulesTest extends ReportsTestCase
         $this->assertSame([true], array_column(array_filter((array) $this->callOperation('GET', '/api/v1/reportSchedules', null, $manager)->json('items'), static fn (array $item): bool => $item['id'] === $schedule->public_id), 'outlivedMaker'));
     }
 
+    #[Group('slow')]
     public function test_a_schedule_to_a_shared_place_posts_only_its_name_and_day(): void
     {
         $plugin = $this->transport();

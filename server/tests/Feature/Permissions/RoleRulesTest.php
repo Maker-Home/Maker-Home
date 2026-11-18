@@ -20,6 +20,7 @@ use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
@@ -28,6 +29,9 @@ use Tests\Support\MemoryLogger;
  * nobody changes their own roles, the last system admin is never left without the global admin
  * permission, a role still held is not retired, and a system admin is made from the server through the
  * part's own service.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class RoleRulesTest extends PermissionsTestCase
 {
@@ -58,6 +62,7 @@ final class RoleRulesTest extends PermissionsTestCase
         $this->assertNull($grant->fresh()?->ends_at);
     }
 
+    #[Group('slow')]
     public function test_the_last_system_admin_keeps_the_role_that_makes_them_one(): void
     {
         $admin = $this->admin();
@@ -79,6 +84,7 @@ final class RoleRulesTest extends PermissionsTestCase
         });
     }
 
+    #[Group('slow')]
     public function test_a_system_admin_can_be_removed_while_another_one_stays(): void
     {
         $admin = $this->admin();
@@ -180,6 +186,7 @@ final class RoleRulesTest extends PermissionsTestCase
         $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, $this->levels(['events' => 'manage']), null, null)), 'The command line names nobody.');
     }
 
+    #[Group('slow')]
     public function test_with_no_role_carrying_the_global_admin_permission_the_system_admin_role_is_made_again(): void
     {
         DB::beginTransaction();

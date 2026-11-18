@@ -21,6 +21,7 @@ use App\Support\Backups\EncryptedBackupWriter;
 use App\Support\Backups\RestoreKeys;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
@@ -31,6 +32,9 @@ use Tests\Support\FakeActorContext;
  * with it ends; every copy of the trail the destination keeps is compared with the trail; a value the
  * keyring encrypted opens with the master key; and keys given by hand, typed or from a file, are the ones
  * proven.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class RestoreChecksTest extends BackupsTestCase
 {
@@ -71,6 +75,7 @@ final class RestoreChecksTest extends BackupsTestCase
         $this->assertSame([], $this->temporaryBackupFiles());
     }
 
+    #[Group('slow')]
     public function test_keys_given_by_hand_are_the_ones_proven_and_a_master_key_that_does_not_open_a_value_fails(): void
     {
         $backup = $this->app->make(BackupMaker::class)->run();

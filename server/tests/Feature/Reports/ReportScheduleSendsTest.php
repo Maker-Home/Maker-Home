@@ -34,6 +34,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
@@ -47,6 +48,9 @@ use Tests\Support\MemoryLogger;
  * way is finished; a schedule that outlived its maker sends nothing; a schedule sends the copy of its
  * view; and a post of a report that holds personal data carries no count. Each test starts from no
  * schedule, so a run sends only what the test made.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ReportScheduleSendsTest extends ReportsTestCase
 {
@@ -63,6 +67,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $this->useRealActors();
     }
 
+    #[Group('slow')]
     public function test_the_hourly_job_sends_a_role_its_report_as_the_system_for_its_maker_with_nobody_acting(): void
     {
         $this->realNotifier();
@@ -112,6 +117,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $this->assertStringContainsString(': 1 rows.', $posts[0]->text, 'A report that holds no personal data is posted with how many rows it found.');
     }
 
+    #[Group('slow')]
     public function test_a_send_a_holder_could_not_be_told_in_is_finished_by_the_next_run_and_tells_nobody_twice(): void
     {
         $this->realNotifier();
@@ -132,6 +138,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $this->assertSame(2, DB::table('report_runs')->where('schedule_public_id', $schedule->public_id)->count());
     }
 
+    #[Group('slow')]
     public function test_two_runs_at_once_send_once(): void
     {
         $role = $this->role([Permission::ReportsReportRun, Permission::MembersPersonList]);
@@ -150,6 +157,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $this->assertSame(1, DB::table('report_runs')->where('schedule_public_id', $schedule->public_id)->count());
     }
 
+    #[Group('slow')]
     public function test_a_schedule_that_outlived_its_maker_sends_nothing_logs_each_day_due_and_shows_so(): void
     {
         $log = new MemoryLogger;
@@ -203,6 +211,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $this->assertSame([['colour' => 'red']], array_map(static fn (ReportQuery $query): array => $query->parameters, $sample->asked), 'The schedule sends what was confirmed when it was made.');
     }
 
+    #[Group('slow')]
     public function test_a_post_of_a_report_that_holds_personal_data_carries_no_count_and_a_place_no_transport_posts_to_is_refused(): void
     {
         $plugin = $this->realNotifier();
@@ -249,6 +258,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $this->assertSame(1, DB::table('audit_entries')->where('record_table', 'stored_files')->where('record_public_id', $file->public_id)->where('action', 'deleted')->where('cause', PurgeReportRuns::CAUSE)->where('actor_type', ActorType::System->value)->count());
     }
 
+    #[Group('slow')]
     public function test_a_monthly_schedules_run_stands_a_week_after_it_was_sent_and_not_once_its_schedule_is_removed(): void
     {
         $this->settings->set(ReportsSettings::RUN_KEEP_HOURS, 1);
@@ -272,6 +282,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $gone->assertStatus(404);
     }
 
+    #[Group('slow')]
     public function test_a_merge_of_two_holders_who_were_both_sent_a_schedules_day_keeps_the_person_kept_s_run(): void
     {
         $role = $this->role([Permission::ReportsReportRun, Permission::MembersPersonList]);

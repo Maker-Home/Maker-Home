@@ -24,6 +24,7 @@ use App\Support\Scheduling\SchedulableJobs;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -31,9 +32,13 @@ use Tests\Support\FakeActorContext;
  * saved card that runs out before a renewal, each once for that renewal however often the job runs, each
  * with its reason checked when it is sent; a monthly renewal is not told. And the billing part's two jobs
  * are schedulable, on their schedules.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ComingChargesTest extends BillingTestCase
 {
+    #[Group('slow')]
     public function test_a_yearly_renewal_coming_is_told_once_and_a_monthly_one_is_not(): void
     {
         $today = $this->billingToday();
@@ -68,6 +73,7 @@ final class ComingChargesTest extends BillingTestCase
         $this->assertFalse($reason->stillHolds($entry, $target));
     }
 
+    #[Group('slow')]
     public function test_a_saved_card_that_runs_out_before_a_renewal_is_announced_and_told_once(): void
     {
         $today = $this->billingToday();

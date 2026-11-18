@@ -22,10 +22,14 @@ use Illuminate\Queue\Jobs\DatabaseJob;
 use Illuminate\Queue\Jobs\DatabaseJobRecord;
 use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Running a report, reading its run, and the catalogue (docs/design.md REP-1, REP-2, REP-4, REP-6,
  * REP-7, REP-8, REP-9, AUD-2), through the whole API layer.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ReportRunsTest extends ReportsTestCase
 {
@@ -46,6 +50,7 @@ final class ReportRunsTest extends ReportsTestCase
         $this->callOperation('GET', '/api/v1/reports/noSuchReport', null, $admin)->assertStatus(404);
     }
 
+    #[Group('slow')]
     public function test_a_report_run_for_a_past_day_gives_what_was_true_then(): void
     {
         $before = $this->people->person(name: 'Early Person '.$this->ids->next()->value);
@@ -85,6 +90,7 @@ final class ReportRunsTest extends ReportsTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['parameters']]]);
     }
 
+    #[Group('slow')]
     public function test_a_run_is_read_only_by_its_caller_and_another_callers_run_is_not_found(): void
     {
         [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
@@ -229,6 +235,7 @@ final class ReportRunsTest extends ReportsTestCase
         $this->assertSame([], $killed->asked);
     }
 
+    #[Group('slow')]
     public function test_a_run_past_its_hours_is_not_found_to_read_or_export_before_the_purge_collects_it(): void
     {
         $this->settings->set(ReportsSettings::RUN_KEEP_HOURS, 1);
@@ -265,6 +272,7 @@ final class ReportRunsTest extends ReportsTestCase
         return $payloads;
     }
 
+    #[Group('slow')]
     public function test_a_key_without_the_export_permission_is_refused_a_personal_report_and_one_with_it_leaves_an_export(): void
     {
         $person = $this->people->person();

@@ -48,6 +48,7 @@ use Illuminate\Queue\Events\WorkerStopping;
 use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use PHPUnit\Framework\Attributes\Group;
 use PragmaRX\Google2FA\Google2FA;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -72,6 +73,9 @@ use Tests\TestCase;
  * can only count is listed as not covered and fails the run, dry or not. It says which master keys the
  * process holds, refuses a process that runs on another version than the one given, and says a retired
  * key can leave only when it holds one and nothing is under it.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ReencryptSecretsCommandTest extends TestCase
 {
@@ -454,6 +458,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->assertStringNotContainsString('Nothing the stores keep', $output);
     }
 
+    #[Group('slow')]
     public function test_a_write_run_commits_a_batch_at_a_time_and_says_a_key_can_leave_only_when_the_stores_read_again_hold_nothing_under_it(): void
     {
         $this->useKeyring(new Keyring(MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES))), [MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)))], $this->app->make(RandomSource::class)));
@@ -525,6 +530,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->assertSame('enc:7.1 damaged', DB::table(WorkingTable::IdempotencyKeys->value)->where('id', $damagedId)->value('body'));
     }
 
+    #[Group('slow')]
     public function test_a_write_run_that_fails_after_a_committed_batch_keeps_it_and_a_second_run_finishes_the_rest(): void
     {
         AuditTestTables::ensure();

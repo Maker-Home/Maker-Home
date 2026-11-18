@@ -9,6 +9,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Models\Billing\InvoiceRenewal;
 use App\Models\Payments\Charge;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The billing tag's operations through the whole API layer (docs/design.md PAY-6, PAY-32, PAY-33, MIG-27,
@@ -17,6 +18,9 @@ use Illuminate\Support\Facades\DB;
  * their own name, once for a key; a key that may run billing is still refused, since it cannot hold
  * the permission to charge a saved method; a membership is set to renew by invoice and back; an undeclared
  * field is refused; and no answer may be stored.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class BillingOperationsTest extends BillingTestCase
 {
@@ -45,6 +49,7 @@ final class BillingOperationsTest extends BillingTestCase
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account?full=1', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
 
+    #[Group('slow')]
     public function test_the_renewals_expected_name_a_payer_only_to_a_caller_who_may_be_given_them(): void
     {
         $today = $this->billingToday();

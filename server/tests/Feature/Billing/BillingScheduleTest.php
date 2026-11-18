@@ -46,6 +46,7 @@ use App\Support\Refusal;
 use App\Support\Seams\RenewalHolds;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -57,9 +58,13 @@ use Tests\Support\FakeActorContext;
  * bills, one assigned without charge and one whose last term is unpaid never invoiced; one held and one
  * renewing by invoice; credit spent before the payment company is asked; and a refused price leaving no
  * invoice, no job and no hook.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class BillingScheduleTest extends BillingTestCase
 {
+    #[Group('slow')]
     public function test_a_monthly_member_from_the_31st_is_charged_twelve_times_each_on_its_billing_day(): void
     {
         $first = self::next31st(CarbonImmutable::now()->addDay()->format('Y-m-d'));
@@ -116,6 +121,7 @@ final class BillingScheduleTest extends BillingTestCase
         $this->assertSame(2, $this->stored(Payment::class)->where('payer_person_id', $payer->id)->count(), 'The join\'s payment and one receipt for both.');
     }
 
+    #[Group('slow')]
     public function test_a_yearly_member_s_monthly_tote_is_charged_alone_in_the_eleven_months_the_membership_is_not_due(): void
     {
         $today = $this->billingToday();
@@ -364,6 +370,7 @@ final class BillingScheduleTest extends BillingTestCase
         $this->assertSame([RenewalHoldReason::LegacySubscription], $this->app->make(RenewalHolds::class)->heldFor($membership, MembershipTermDays::after($paidThrough, 1)));
     }
 
+    #[Group('slow')]
     public function test_a_line_owed_here_holds_a_renewal_back_and_a_line_an_import_brought_never_does(): void
     {
         $payer = $this->payer();

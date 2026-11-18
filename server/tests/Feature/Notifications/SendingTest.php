@@ -16,6 +16,7 @@ use App\Support\Notifications\NotificationSettings;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Notifications\ChosenPreferences;
 use Tests\Support\Notifications\ScriptedReason;
 
@@ -25,6 +26,9 @@ use Tests\Support\Notifications\ScriptedReason;
  * person's choice obeyed for what may be switched off and overruled for what may not, the do-not-send
  * list and a failed transport each handing the message to the next channel, a notice that goes
  * everywhere sent on every channel, the reason checked as it sends, and the day's cap.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class SendingTest extends NotificationsTestCase
 {
@@ -148,6 +152,7 @@ final class SendingTest extends NotificationsTestCase
         $this->assertCount(1, $this->outbox->to($account));
     }
 
+    #[Group('slow')]
     public function test_a_notice_that_goes_everywhere_is_sent_on_every_channel_whatever_was_chosen(): void
     {
         $this->transport();

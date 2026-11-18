@@ -22,6 +22,7 @@ use App\Services\Permissions\RoleHoldings;
 use App\Support\Permissions\LevelPermissions;
 use App\Support\Permissions\PermissionHolding;
 use App\Support\Refusal;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Permissions\SwitchedRolePowers;
 
 /**
@@ -32,6 +33,9 @@ use Tests\Support\Permissions\SwitchedRolePowers;
  * scope, a reauthentication, that nobody gives themselves a role, and that a key is never given a
  * permission for a person only. A permission no role gives, reached only through a relationship to the
  * record, is not given by this one either.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class GlobalAdminHasAllTest extends PermissionsTestCase
 {
@@ -62,6 +66,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $this->assertRefused('permissionMissing', $answers->holdsForEveryRecord($caller, Permission::ReportsSavedViewOwn), 'A permission no role gives is reached through its relationship alone.');
     }
 
+    #[Group('slow')]
     public function test_the_reads_of_who_may_do_what_name_the_global_admin_for_every_permission_and_the_role_that_gives_it(): void
     {
         $admin = $this->person();

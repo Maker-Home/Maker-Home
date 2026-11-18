@@ -28,6 +28,7 @@ use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -37,6 +38,9 @@ use Tests\Support\FakeActorContext;
  * admin's closing is not undone by it; the invoice paid by check recovers the case; left unpaid, the final
  * notice goes and the case has ended once the term is voided; at no step is anything charged or asked of
  * the payment company; and a renewal that is not by invoice, or a bill raised by hand, opens none.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class RecoveryUnpaidInvoiceTest extends RecoveryTestCase
 {
@@ -66,6 +70,7 @@ final class RecoveryUnpaidInvoiceTest extends RecoveryTestCase
         $this->assertSame([], $this->sentTo(RecoveryNotices::PAYMENT_FAILED, $payer), 'Nothing says a payment did not go through.');
     }
 
+    #[Group('slow')]
     public function test_nothing_is_charged_or_asked_of_the_payment_company_at_any_step(): void
     {
         ['payer' => $payer, 'membership' => $membership] = $this->renewedByInvoice();

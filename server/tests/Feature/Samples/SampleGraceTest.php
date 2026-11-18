@@ -21,6 +21,7 @@ use Database\Fixtures\Samples\SampleSetLoader;
 use Database\Fixtures\Samples\SampleSize;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
@@ -28,6 +29,9 @@ use Tests\ApiTestCase;
  * two weeks; where the size brings grace back, as the whole set on a developer's machine does, a load on
  * that later day brings them back into grace, their unpaid term voided and a new one begun as many days
  * before as on the first load, and a second load that day changes nothing more.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class SampleGraceTest extends ApiTestCase
 {
@@ -39,6 +43,7 @@ final class SampleGraceTest extends ApiTestCase
         $this->app->make(StoredSettings::class)->refresh();
     }
 
+    #[Group('slow')]
     public function test_a_load_three_weeks_on_brings_the_member_in_grace_back_into_grace(): void
     {
         // The tests of a run share one database, so what a load on a later day writes is rolled back.

@@ -30,6 +30,7 @@ use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
+use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
 
@@ -43,6 +44,9 @@ use Tests\ApiTestCase;
  * seat in a class, and a payment the plugin took for a subscription that matched nobody is held; a
  * second load charges and disputes nothing more. The test reads the development plugins' folder as a developer's
  * machine does.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class SampleCardsTest extends ApiTestCase
 {
@@ -67,6 +71,7 @@ final class SampleCardsTest extends ApiTestCase
         $this->assertSame(0, $exit, $output);
     }
 
+    #[Group('slow')]
     public function test_the_sample_member_has_a_card_ending_4242_and_registering_for_a_priced_class_charges_it_and_confirms(): void
     {
         $ada = $this->person('Ada');

@@ -12,11 +12,15 @@ use App\Services\Permissions\RoleService;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The operations on the catalogue and the roles (docs/design.md PRM-1, PRM-3, PRM-7, PRM-8):
  * listPermissions, listPermissionHolders, listRoles, createRole, readRole, changeRole and retireRole,
  * each through the whole API layer and the real permission function.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class RolesOperationsTest extends PermissionsTestCase
 {
@@ -52,6 +56,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         }
     }
 
+    #[Group('slow')]
     public function test_list_permission_holders_names_each_holder_with_the_roles_that_give_it(): void
     {
         $as = $this->signedIn($this->admin());
@@ -189,6 +194,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $this->callOperation('PATCH', '/api/v1/roles/'.$this->ids->next()->value, ['name' => 'X'], $as)->assertStatus(404);
     }
 
+    #[Group('slow')]
     public function test_change_role_refuses_to_take_the_global_admin_permission_from_the_last_system_admin(): void
     {
         $admin = $this->admin();

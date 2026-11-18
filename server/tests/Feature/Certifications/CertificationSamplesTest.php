@@ -36,6 +36,7 @@ use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\Samples\OrganizationSamples;
 use Database\Fixtures\SettingFixture;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
@@ -45,6 +46,9 @@ use Tests\ApiTestCase;
  * by the server. A second load grants nothing more. The building marks the orientation as required and
  * the machines list their own, the bench people answer at the bench reader's place as their standing
  * says, and a member without the orientation is refused as not certified until it is granted.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class CertificationSamplesTest extends ApiTestCase
 {
@@ -65,6 +69,7 @@ final class CertificationSamplesTest extends ApiTestCase
         $this->assertSame(0, $exit, $output);
     }
 
+    #[Group('slow')]
     public function test_the_set_holds_each_certification_and_holdings_in_every_state_and_a_second_load_grants_nothing(): void
     {
         $names = array_column(CertificationSamples::CERTIFICATIONS, 0);

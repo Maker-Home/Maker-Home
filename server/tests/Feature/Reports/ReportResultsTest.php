@@ -17,12 +17,16 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use App\Support\Reports\ReportsSettings;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * What a run gives (docs/design.md REP-1, REP-3, REP-7, REP-8): its rows held to the row limit and
  * marked cut, a cut run never exported, each group with how many rows it holds, money with its currency
  * and its totals the report's own, a report that says it holds no personal data held to naming nobody,
  * and the people list's standings derived a batch at a time.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ReportResultsTest extends ReportsTestCase
 {
@@ -72,6 +76,7 @@ final class ReportResultsTest extends ReportsTestCase
             ->assertStatus(422)->assertJsonPath('error.code', 'runTruncated');
     }
 
+    #[Group('slow')]
     public function test_the_people_list_grouped_by_standing_gives_how_many_rows_each_group_holds(): void
     {
         // The two runs read every person the run's database holds, and one an earlier test left with a
@@ -157,6 +162,7 @@ final class ReportResultsTest extends ReportsTestCase
         $this->assertSame([ReportRunState::Waiting, null], [$kept?->state, $kept?->result]);
     }
 
+    #[Group('slow')]
     public function test_the_people_list_derives_standings_a_batch_at_a_time_as_each_person_stands(): void
     {
         $definition = $this->app->make(ReportDefinitions::class)->find('peopleList');

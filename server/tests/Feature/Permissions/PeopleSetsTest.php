@@ -16,11 +16,15 @@ use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The one registry of sets of people and the four sets of this phase (docs/design.md MSG-3, CNT-1,
  * SLK-4, P6): members in good standing, members in good standing or grace, members on a plan and the
  * holders of a role, each asked whether a person is in it at a moment, now or past, and for its people now.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class PeopleSetsTest extends PermissionsTestCase
 {
@@ -41,6 +45,7 @@ final class PeopleSetsTest extends PermissionsTestCase
         $this->assertSame(PeopleSetKey::cases(), $this->sets->keys());
     }
 
+    #[Group('slow')]
     public function test_good_standing_and_good_standing_or_grace_hold_who_their_standing_says_now_and_at_a_moment_past(): void
     {
         $good = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding()));

@@ -15,12 +15,16 @@ use App\Services\Permissions\RoleUses;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\RecordingHookAnnouncer;
 
 /**
  * A merge moves the roles a person holds, and who gave them, to the person kept (docs/design.md MEM-14):
  * nothing is left naming the merged person, and a role both held now is held once. A holding the kept
  * person is given by the merge is announced as a role given; one folded into theirs is not.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class RolesMergeTest extends PermissionsTestCase
 {
@@ -47,6 +51,7 @@ final class RolesMergeTest extends PermissionsTestCase
         $this->assertSame(['created', 'deleted'], DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $duplicate->public_id)->orderBy('sequence')->pluck('action')->all());
     }
 
+    #[Group('slow')]
     public function test_a_merge_keeps_the_later_end_of_a_role_both_hold_and_never_loses_the_last_lasting_system_admin(): void
     {
         $merged = $this->admin();
@@ -95,6 +100,7 @@ final class RolesMergeTest extends PermissionsTestCase
         $this->assertArrayNotHasKey($endedHolding->public_id, $granted, 'A holding that had ended is not announced.');
     }
 
+    #[Group('slow')]
     public function test_a_merge_that_makes_the_person_kept_a_system_admin_announces_that_it_carries_the_global_admin_permission(): void
     {
         $merged = $this->admin();

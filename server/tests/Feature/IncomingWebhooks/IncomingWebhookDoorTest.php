@@ -25,6 +25,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\ScriptedPlugin;
 use Tests\Support\StaticSettings;
@@ -35,6 +36,9 @@ use Tests\Support\StaticSettings;
  * plugin cannot tell, the arrival lock that numbers a record's calls in the order they commit, a call
  * never stored for a plugin switched off around it, the plugin's lock on storing calls that a call and a
  * change of the plugin's state each take, the headers a plugin keeps, and the daily purge of the calls that are done with.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
 {
@@ -127,6 +131,7 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         $this->assertSame([], $this->rows($refuses));
     }
 
+    #[Group('slow')]
     public function test_a_call_waits_for_another_call_about_its_record_being_stored_and_is_refused_when_it_cannot(): void
     {
         $plugin = $this->receiver();
@@ -163,6 +168,7 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         $this->assertSame([], $this->rows($plugin), 'Nothing waits for a plugin that is off, where nothing would work it.');
     }
 
+    #[Group('slow')]
     public function test_while_another_holds_the_plugins_lock_on_storing_calls_a_proven_call_and_a_change_of_its_state_are_answered_unavailable(): void
     {
         $plugin = $this->receiver();

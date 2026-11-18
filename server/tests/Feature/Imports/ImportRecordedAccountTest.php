@@ -30,6 +30,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Plugins\WildApricot\AccountApi;
 use Plugins\WildApricot\Tests\RecordedAccount;
 use Plugins\WildApricot\Tests\RecordedPause;
@@ -48,6 +49,9 @@ use Tests\Support\Integrations\MemoryPluginStore;
  * whole, and nothing it gives is refused by the plugin or by the core; who is a member follows the switch
  * the account keeps on each membership; and a first bring larger than one run is carried over several,
  * each placing whole payers, after which a run with nothing new asks the account for its lists alone.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ImportRecordedAccountTest extends ImportsTestCase
 {
@@ -210,6 +214,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $this->assertSame([], $this->notPlacedOf($third));
     }
 
+    #[Group('slow')]
     public function test_an_account_larger_than_one_run_is_brought_over_several_whole_payer_by_whole_payer_and_a_run_with_nothing_new_asks_for_the_lists_alone(): void
     {
         $source = $this->accountSource(self::SLOW_SECONDS);

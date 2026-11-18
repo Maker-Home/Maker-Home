@@ -33,6 +33,7 @@ use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route as Routes;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Api\Operations\ReadSampleStatus;
 use Tests\Support\Permissions\SentToLists;
 use Tests\Support\Permissions\SwitchedRolePowers;
@@ -43,6 +44,9 @@ use Tests\Support\Permissions\SwitchedRolePowers;
  * is given, changed and listed through the operations, and that a merge never folds two limits into one.
  * The type of record is a mailing list, whose part is not built yet, so the lists are named by ids this
  * test says are there.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class HoldingLimitsTest extends PermissionsTestCase
 {
@@ -128,6 +132,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
         $this->assertTrue($this->answers()->holdsForEveryRecord($this->callerOf($other), Permission::MembersPersonList), 'The same role held with no limit gives all of it.');
     }
 
+    #[Group('slow')]
     public function test_a_system_admin_role_held_with_a_limit_is_no_system_admin(): void
     {
         $role = $this->role(['messages' => 'edit'], [Permission::SystemGlobalAdmin]);
@@ -145,6 +150,7 @@ final class HoldingLimitsTest extends PermissionsTestCase
         });
     }
 
+    #[Group('slow')]
     public function test_a_holding_of_a_dead_type_is_not_a_holder_of_its_role_nor_a_lasting_system_admin(): void
     {
         $role = $this->role(['messages' => 'edit'], [Permission::SystemGlobalAdmin]);

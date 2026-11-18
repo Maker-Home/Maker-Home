@@ -47,6 +47,7 @@ use App\Support\People\PersonMerge;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
@@ -61,6 +62,9 @@ use Tests\Support\FakeActorContext;
  * term with nothing given back, scheduled and removable until then, or now with what it gives back left as
  * credit; the member asking one is refused. The credit follows the present term's line as it stands and never
  * passes the old plan's price, and the preview equals the invoice to the minor unit.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ChangeMembershipPlanTest extends BillingTestCase
 {
@@ -77,6 +81,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         });
     }
 
+    #[Group('slow')]
     public function test_a_move_up_paid_is_one_invoice_of_two_lines_the_plan_is_new_at_once_and_the_next_renewal_is_at_the_new_price(): void
     {
         ['payer' => $payer, 'membership' => $membership, 'from' => $regular, 'to' => $family, 'start' => $start, 'last' => $last, 'today' => $today] = $this->upgrade();
@@ -216,6 +221,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->assertSame(0, $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->count());
     }
 
+    #[Group('slow')]
     public function test_an_admin_s_move_down_at_the_end_of_the_paid_term_moves_nothing_on_the_ledger_until_one_renewal_at_the_new_price(): void
     {
         $start = $this->billingToday();
@@ -265,6 +271,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->assertSame($regular->id, $this->app->make(MembershipPlans::class)->on($membership, $last)->id, 'The days before stay on the old plan.');
     }
 
+    #[Group('slow')]
     public function test_an_admin_s_move_down_scheduled_is_removed_by_the_admin_and_by_canceling_and_the_member_cannot_remove_it(): void
     {
         $start = $this->billingToday();
@@ -299,6 +306,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->assertSame(2500, $this->stored(InvoiceLine::class)->where('invoice_id', $renewal->id)->sole()->amount);
     }
 
+    #[Group('slow')]
     public function test_an_admin_s_move_down_now_is_applied_at_once_and_what_it_gives_back_is_left_as_credit_as_the_preview_said(): void
     {
         ['payer' => $payer, 'membership' => $membership, 'from' => $regular, 'start' => $start, 'last' => $last, 'today' => $today] = $this->upgrade();
@@ -343,6 +351,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->assertSame(PlanChangeState::Removed, $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole()->state);
     }
 
+    #[Group('slow')]
     public function test_monthly_to_yearly_is_a_move_up_charged_at_once_for_a_year_from_today_which_becomes_the_billing_day(): void
     {
         $start = $this->billingToday();

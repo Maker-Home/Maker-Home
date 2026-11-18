@@ -32,6 +32,7 @@ use Database\Fixtures\Samples\SampleRoster;
 use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
@@ -43,6 +44,9 @@ use Tests\ApiTestCase;
  * passwords in Security events. A second load on the same day leaves every queue as it was, and a person
  * the set did not make, with their membership, their invoice and their own queue items, is left as they
  * are by a load beside them. A load over an older load whose rooms are not there makes them and goes on.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class SampleQueuesTest extends ApiTestCase
 {
@@ -77,6 +81,7 @@ final class SampleQueuesTest extends ApiTestCase
         $this->assertGreaterThanOrEqual(2, count($this->items(QueueKey::SecurityEvents)), 'Two runs of wrong passwords are counted past the alert.');
     }
 
+    #[Group('slow')]
     public function test_a_second_load_on_the_same_day_leaves_every_queue_as_it_was(): void
     {
         $before = $this->everyQueue();
@@ -86,6 +91,7 @@ final class SampleQueuesTest extends ApiTestCase
         $this->assertSame($before, $this->everyQueue());
     }
 
+    #[Group('slow')]
     public function test_a_load_beside_a_person_the_set_did_not_make_leaves_them_as_they_are(): void
     {
         // The tests of a run share one database, so the person and what is made of them are rolled back.

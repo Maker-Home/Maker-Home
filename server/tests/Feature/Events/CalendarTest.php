@@ -20,6 +20,7 @@ use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\EventFixture;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The calendar as anyone reads it (docs/design.md EVT-2, EVT-6, EVT-12, EVT-26, EVT-28, EVT-29, SEC-62;
@@ -32,6 +33,9 @@ use Database\Fixtures\EventFixture;
  * visitors. The span is of the organization's days, an event is listed once in the order of its first
  * meeting in the span, and pages neither repeat nor skip one. Seats left are the limit less what the
  * registry of seats taken sums.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class CalendarTest extends EventsTestCase
 {
@@ -73,6 +77,7 @@ final class CalendarTest extends EventsTestCase
         }
     }
 
+    #[Group('slow')]
     public function test_an_event_for_members_is_answered_to_anyone_else_by_its_title_audience_and_meetings_alone_and_by_its_id_with_who_it_is_for(): void
     {
         $area = $this->ground->area();

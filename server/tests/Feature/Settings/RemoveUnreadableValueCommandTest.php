@@ -21,6 +21,7 @@ use Database\Fixtures\PersonFixture;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,9 +41,13 @@ use Tests\TestCase;
  * under a master key this process does not hold is refused, naming the version to put back, unless that
  * version is said to be lost; the confirm shows why the value does not read, its record and its field; a
  * value that decrypts, and an id that names nothing, are refused; a dry run removes nothing.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class RemoveUnreadableValueCommandTest extends TestCase
 {
+    #[Group('slow')]
     public function test_a_kept_apart_value_whose_key_is_lost_is_removed_with_an_entry_once_the_operator_says_so_and_one_that_decrypts_is_refused(): void
     {
         AuditTestTables::ensure();
@@ -93,6 +98,7 @@ final class RemoveUnreadableValueCommandTest extends TestCase
         $this->assertStringContainsString('No such value in keptApartValue', $none);
     }
 
+    #[Group('slow')]
     public function test_a_kept_answer_whose_key_is_lost_is_removed_its_key_freed_and_its_removal_logged_for_the_person_named(): void
     {
         $claim = new IdempotencyClaim($this->app->make(PublicIdGenerator::class)->next()->value, 'sampleOperation', 'key-'.bin2hex(random_bytes(6)), 'fingerprint');

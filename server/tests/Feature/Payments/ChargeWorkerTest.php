@@ -42,6 +42,7 @@ use App\Support\Payments\PaymentsSettings;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
@@ -59,9 +60,13 @@ use Tests\Support\Payments\ToldFollowUps;
  * would refuse is refused at the order; a removal refused for good is reported; a renewal and a recovery
  * case's retry are sent as recurring, and no other origin is. Each money case moves
  * money once, and time is moved with the clock.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ChargeWorkerTest extends PaymentsTestCase
 {
+    #[Group('slow')]
     public function test_a_read_that_answers_unavailable_leaves_a_sent_charge_sending_and_it_is_recorded_once_the_read_works(): void
     {
         $plugin = $this->fakePlugin();
@@ -403,6 +408,7 @@ final class ChargeWorkerTest extends PaymentsTestCase
         $this->assertSame([$charge->public_id => 1], $this->company->taken);
     }
 
+    #[Group('slow')]
     public function test_the_settling_job_reaches_a_sent_charge_behind_more_stuck_orders_than_one_chunk(): void
     {
         $plugin = $this->fakePlugin();

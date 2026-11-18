@@ -38,6 +38,7 @@ use Database\Fixtures\ItemFixture;
 use Database\Fixtures\RecurringItemFixture;
 use Database\Fixtures\ShadowBillingFixture;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
@@ -53,6 +54,9 @@ use Tests\Support\Imports\RecordingReadPause;
  * membership under a renewal hold and a service holding write no charge; and nothing is invoiced, charged,
  * queued or announced. Each test looks only at its own payers, since the run's tables keep what every
  * earlier test made.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ShadowBillingTest extends BillingTestCase
 {
@@ -68,6 +72,7 @@ final class ShadowBillingTest extends BillingTestCase
         $this->shadow = $this->app->make(ShadowBillingFixture::class);
     }
 
+    #[Group('slow')]
     public function test_a_month_of_days_writes_one_charge_a_term_on_the_day_it_fell_due_and_a_second_run_writes_nothing(): void
     {
         $today = $this->billingToday();
@@ -92,6 +97,7 @@ final class ShadowBillingTest extends BillingTestCase
         $this->assertSame([$membership->public_id, $payer->public_id, 2500], [$items[0]['membershipId'], $items[0]['payer']['id'], $items[0]['charged']['paid']['amount']]);
     }
 
+    #[Group('slow')]
     public function test_each_difference_is_found_and_a_charge_that_agrees_has_none(): void
     {
         $today = $this->billingToday();

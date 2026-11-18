@@ -14,15 +14,20 @@ use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\ReportEngine;
 use App\Services\Reports\ReportRuns;
 use App\Support\Reports\ReportQuery;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * What a run tells beside its cells (docs/design.md SEC-10, API-5, REP-7): a parameter that filters on a
  * person's field, a run for a day before today that tells the day each person came on file, and a row
  * that tells a fact by being there. Each is tested with a key that holds one permission less than the
  * answer needs, so that neither the rows, their count nor a total tells what the caller may not see.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ReportVisibilityTest extends ReportsTestCase
 {
+    #[Group('slow')]
     public function test_a_run_kept_to_one_standing_is_refused_to_a_key_that_does_not_see_standing_for_everyone(): void
     {
         $lapsed = $this->fixture->lapsed();
@@ -41,6 +46,7 @@ final class ReportVisibilityTest extends ReportsTestCase
         $this->assertSame([VisibilityClass::Account->value], [$this->callOperation('GET', '/api/v1/reports/peopleList', null, $with)->json('parameters.0.filters')]);
     }
 
+    #[Group('slow')]
     public function test_a_kept_run_with_such_a_parameter_is_refused_when_read_and_exported(): void
     {
         $this->storage();
@@ -67,6 +73,7 @@ final class ReportVisibilityTest extends ReportsTestCase
         $this->callOperation('GET', '/api/v1/reportRuns/'.$plain->publicId->value, null, $without)->assertStatus(200);
     }
 
+    #[Group('slow')]
     public function test_the_people_list_for_a_day_before_today_asks_the_admin_class_which_every_admin_who_may_list_people_sees(): void
     {
         $this->people->person();

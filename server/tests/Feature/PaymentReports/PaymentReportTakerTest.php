@@ -32,6 +32,7 @@ use App\Support\Payments\PaymentsSettings;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Queues\QueueDeclarations;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * What payment plugins report, as the incoming call's worker hands it over inside the call's transaction
@@ -42,6 +43,9 @@ use Illuminate\Support\Facades\DB;
  * recorded once, announced, queued while it is open, decided by its newest report, and does nothing to the
  * member; a refund made at the company is on the ledger once; and a method the company updated or removed
  * is brought up to date or ended.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class PaymentReportTakerTest extends PaymentReportsTestCase
 {
@@ -114,6 +118,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $this->assertSame(1, $this->stored(Dispute::class)->where('company_reference', 'fake-dp-early')->count());
     }
 
+    #[Group('slow')]
     public function test_a_report_kept_behind_five_hundred_that_never_match_is_still_matched(): void
     {
         $plugin = $this->fakePlugin();
@@ -132,6 +137,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $this->assertSame(1, $this->stored(Dispute::class)->where('company_reference', 'fake-dp-'.$charge->public_id)->count(), 'The 501st row is taken again and matches.');
     }
 
+    #[Group('slow')]
     public function test_a_report_kept_past_its_age_is_let_go(): void
     {
         $plugin = $this->fakePlugin();

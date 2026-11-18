@@ -14,6 +14,7 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\Feature\Notifications\NotificationsTestCase;
 
@@ -21,9 +22,13 @@ use Tests\Feature\Notifications\NotificationsTestCase;
  * The notices of a reset second factor (docs/design.md SEC-61, NTF-9): a reset made through the second
  * factor part's own service announces its hook, and the notifications part's own listener, given that
  * hook, tells the person on every channel they have and every system admin, and tells nobody else.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class ResetNoticesTest extends NotificationsTestCase
 {
+    #[Group('slow')]
     public function test_a_reset_tells_the_person_on_every_channel_and_each_system_admin(): void
     {
         $this->transport();

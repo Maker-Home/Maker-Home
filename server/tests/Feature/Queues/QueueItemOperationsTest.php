@@ -19,6 +19,7 @@ use App\Support\Queues\QueueSettingNames;
 use App\Support\System\LogLine;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The operations listQueueItems, takeQueueItem, releaseQueueItem and addQueueItemNote (docs/design.md
@@ -26,6 +27,9 @@ use Illuminate\Support\Facades\DB;
  * written by the queues part; a person takes an item so that nobody else works it, and the take falls
  * away when the item leaves; notes stay with the record the item is about. An item, like its queue, is
  * reached only through a role the queue is given to.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class QueueItemOperationsTest extends QueuesTestCase
 {
@@ -278,6 +282,7 @@ final class QueueItemOperationsTest extends QueuesTestCase
         }
     }
 
+    #[Group('slow')]
     public function test_a_note_s_writer_is_named_only_to_a_caller_who_may_see_their_name(): void
     {
         $manager = $this->manager();

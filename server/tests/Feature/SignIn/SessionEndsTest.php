@@ -20,6 +20,7 @@ use App\Support\Hooks\HookListeners;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * What ends sign-in sessions from elsewhere (docs/design.md SEC-21, SEC-29, MEM-10, MEM-14, D177): a
@@ -27,6 +28,9 @@ use Illuminate\Support\Facades\DB;
  * their browsers' sessions but the one it was made in, and no personal token; a merge ends the sessions
  * of the sign-in not kept and moves the rest; and signing everyone out ends every session and every
  * token of everyone.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class SessionEndsTest extends SignInTestCase
 {
@@ -205,6 +209,7 @@ final class SessionEndsTest extends SignInTestCase
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $merged['headers'])->assertStatus(401);
     }
 
+    #[Group('slow')]
     public function test_signing_everyone_out_ends_every_session_and_personal_token_and_revokes_every_token(): void
     {
         $this->settings->set('signInIdleSeconds', 3_600);

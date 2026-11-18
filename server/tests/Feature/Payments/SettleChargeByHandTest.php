@@ -16,6 +16,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\ChargeWorker;
 use App\Support\Payments\PaymentsSettings;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 
 /**
  * settleChargeByHand through the whole API layer (docs/design.md PAY-16, PRM-14, SEC-10, SEC-17, SEC-59,
@@ -23,6 +24,9 @@ use Illuminate\Support\Facades\DB;
  * the setting's age, taken, as the worker would have recorded it, once for one key, or not taken, which
  * frees its lines; a settling rolled back leaves no payment, job or hook; a charge not yet stuck is refused; a member, a key and an unknown charge are refused;
  * an undeclared field and a taken charge without its reference are refused; and no answer may be stored.
+ *
+ * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
+ * `mh test phpunit integration --group slow`.
  */
 final class SettleChargeByHandTest extends PaymentsTestCase
 {
@@ -64,6 +68,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $this->assertNotSame($charge->id, $again->id, 'Its lines are free.');
     }
 
+    #[Group('slow')]
     public function test_a_charge_whose_send_is_never_answered_and_never_found_is_stuck_from_its_first_send_and_settled_as_not_taken(): void
     {
         $plugin = $this->fakePlugin();
