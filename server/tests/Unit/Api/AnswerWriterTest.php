@@ -317,6 +317,21 @@ final class AnswerWriterTest extends TestCase
         $this->assertSame([[$this->subject->value, ['name', 'admin']]], $shown->told);
     }
 
+    public function test_one_writer_gives_a_second_caller_nothing_of_what_the_first_saw_of_a_person(): void
+    {
+        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Name, VisibilityClass::Admin);
+        $other = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\5", 16)), PublicId::fromBits(str_repeat("\6", 16)), [TokenScope::Everything]);
+        $answer = new SampleAnswer($this->subject, 'Sample Person', 'a day', 'A note');
+        $writer = new AnswerWriter($this->permissions);
+        $request = Request::create('/');
+        $other->keepOn($request);
+
+        $this->assertSame(['id' => $this->subject->value, 'name' => 'Sample Person', 'note' => 'A note'], $writer->fields($answer, $this->caller));
+        $this->assertSame([], $writer->fields($answer, $other));
+        $this->assertSame(['id' => $this->subject->value, 'name' => 'Sample Person', 'note' => 'A note'], $writer->fields($answer, $this->caller));
+        $this->assertSame('{}', $writer->write($answer, $request)->getContent());
+    }
+
     /**
      * A holding that names its person whole, as the contract requires.
      *

@@ -555,6 +555,35 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page->assertStatus(404)->assertSee('There is no such course.')->assertDontSee('A developer\'s message the page never shows.');
     }
 
+    public function test_the_courses_pages_open_only_for_a_person_whose_role_reads_courses_though_the_api_gives_them_courses(): void
+    {
+        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course('members')]));
+        $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members'));
+
+        foreach (['', '/'.A::id('members'), '/'.A::id('members').'/edit', '/'.A::id('members').'/instructors/new'] as $page) {
+            $this->signInHolding(['members.directory.search']);
+            $refused = $this->get('/admin/courses'.$page);
+
+            self::assertAdminPage($refused, 403);
+            $refused->assertSee('data-code="permissionMissing"', false)->assertSee('<code>'.self::VIEW.'</code>', false)->assertDontSee('Safety class one');
+        }
+        $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/courses'), ...$this->api->callsTo('GET', $this->coursePath('members'))], 'No page asks for what it would not draw.');
+    }
+
+    public function test_an_admin_whose_roles_powers_have_lapsed_is_led_to_the_second_factor_and_never_shown_the_shorter_list(): void
+    {
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
+        $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, [self::VIEW]));
+        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course('members')]));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+
+        $refused = $this->get('/admin/courses');
+
+        self::assertAdminPage($refused, 403);
+        $refused->assertSee('data-code="secondFactorNeeded"', false)->assertSee('data-testid="secondFactorAgain"', false)->assertSee('data-testid="confirmDialog"', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses'));
+    }
+
     public function test_a_refusal_of_retiring_is_shown_at_the_top_of_the_course_page(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE]);

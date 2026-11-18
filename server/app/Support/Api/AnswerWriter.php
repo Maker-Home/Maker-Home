@@ -323,8 +323,8 @@ final readonly class AnswerWriter
 
     /**
      * Whether a field is given to the caller by its permission: one with no {@see ShownWith} always is, and
-     * one with it only where the caller holds that permission for the record the resource names, or for
-     * every record where the resource names none.
+     * one with it only where the caller holds one of its permissions for the record the resource names, or
+     * for every record where the resource names none.
      *
      * @param  object  $resource  The resource.
      * @param  \ReflectionProperty  $property  The field.
@@ -336,13 +336,17 @@ final readonly class AnswerWriter
         if ($shownWith === []) {
             return true;
         }
-        $permission = $shownWith[0]->newInstance()->permission;
-        if (! $resource instanceof ShownForRecord) {
-            return $this->permissions->holdsForEveryRecord($caller, $permission) === true;
+        $record = $resource instanceof ShownForRecord ? $resource->shownFor() : null;
+        foreach ($shownWith[0]->newInstance()->permissions as $permission) {
+            $holds = ! $resource instanceof ShownForRecord
+                ? $this->permissions->holdsForEveryRecord($caller, $permission) === true
+                : $record !== null && ! $caller->isNobody() && $this->permissions->forRecord($caller, $permission, $record) === true;
+            if ($holds) {
+                return true;
+            }
         }
-        $record = $resource->shownFor();
 
-        return $record !== null && ! $caller->isNobody() && $this->permissions->forRecord($caller, $permission, $record) === true;
+        return false;
     }
 
     /**

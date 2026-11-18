@@ -1200,6 +1200,15 @@ enum Permission: string
     case EventsCourseManage = 'events.course.manage';
 
     /**
+     * Read the list of a course's instructors, the people who hold the certification it names for its
+     * teachers. No relationship gives it: a person who reads a course as one who can come to it does not
+     * read who teaches it here.
+     *
+     * @see docs/design.md CERT-11, EVT-17
+     */
+    case EventsCourseInstructorView = 'events.courseInstructor.view';
+
+    /**
      * Read every event as admins see it, drafts and private events included, with an online event's link.
      *
      * @see docs/design.md ADM-1, EVT-26
@@ -1730,6 +1739,7 @@ enum Permission: string
             self::EventsCategoryManage,
             self::EventsCourseView,
             self::EventsCourseManage,
+            self::EventsCourseInstructorView,
             self::EventsEventViewAll,
             self::EventsEventManage,
             self::EventsEventRead,
@@ -1984,6 +1994,7 @@ enum Permission: string
             self::AccessAreaManage => Level::Manage,
             // The events part.
             self::EventsCourseView,
+            self::EventsCourseInstructorView,
             self::EventsEventViewAll => Level::View,
             self::EventsCategoryManage,
             self::EventsCourseManage,
@@ -2133,6 +2144,8 @@ enum Permission: string
             self::EventsEventRead => [Relationship::Audience],
             // A person reads the courses they can come to.
             self::EventsCourseView => [Relationship::Audience],
+            // Who teaches a course is read through a role alone.
+            self::EventsCourseInstructorView => [],
             // A person reads what they may schedule, and an instructor of a course schedules a class of it.
             self::EventsClassSchedule => [Relationship::Own, Relationship::CourseInstructor],
             // The registrations part.
@@ -2594,6 +2607,7 @@ enum Permission: string
             self::EventsCategoryManage,
             self::EventsCourseView,
             self::EventsCourseManage,
+            self::EventsCourseInstructorView,
             self::EventsEventViewAll,
             self::EventsEventManage,
             self::EventsEventRead => false,

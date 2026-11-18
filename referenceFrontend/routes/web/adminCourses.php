@@ -5,7 +5,8 @@
  * read, changed and retired; its lines for the age bands saved together; and its instructors added, found
  * and taken off. The new course's form and
  * the form that changes one are pages of their own, which the list and the course's page open in a
- * modal. App\Providers\CoursesAdminServiceProvider adds the menu entry.
+ * modal. App\Providers\CoursesAdminServiceProvider adds the menu entry. Each page opens only for a person
+ * whose role reads every course, since the API also answers a course to the people who can come to it.
  */
 
 declare(strict_types=1);

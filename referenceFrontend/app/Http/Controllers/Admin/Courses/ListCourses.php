@@ -18,6 +18,7 @@ use Illuminate\Http\Response;
  * `GET /admin/courses`: the courses not retired, by name (docs/design.md EVT-1, ADM-1, listCourses),
  * paged by the API's cursor, each with the defaults it gives its classes, and the way to make one for a
  * person who may manage courses.
+ * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
  */
 final readonly class ListCourses
 {
@@ -41,6 +42,10 @@ final readonly class ListCourses
      */
     public function __invoke(Request $request): Response
     {
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, 'Courses');
+        if ($unopened !== null) {
+            return $unopened;
+        }
         $cursor = FormInput::query($request, 'cursor');
         $courses = $this->api->listCourses(cursor: $cursor);
         if ($courses instanceof Refusal) {

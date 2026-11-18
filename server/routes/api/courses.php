@@ -72,9 +72,11 @@ Route::delete('/courses/{courseId}', [RetireCourse::class, '__invoke'])->middlew
     CheckScope::using(TokenScope::Everything),
 ]);
 // A course's instructors are the holders of its certification for teachers: adding one grants it, and
-// taking one off revokes it, each asking in its own code what granting and revoking ask (CERT-11).
+// taking one off revokes it, each asking in its own code what granting and revoking ask (CERT-11). The
+// list is read through a role alone, so a person who reads the course as one who can come to it is
+// refused it as any permission is refused, and counted so.
 Route::get('/courses/{courseId}/instructors', [ListCourseInstructors::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsCourseView),
+    CheckPermission::using(Permission::EventsCourseInstructorView),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -19,6 +19,7 @@ use Illuminate\Http\Response;
  * (docs/design.md EVT-1, EVT-5), its own page, which the course's page opens in a modal. It is drawn from
  * readCourse, with each field's text kept beside it so that only what is typed otherwise is sent
  * ({@see CourseInput::toChange()}). Its prices are typed in the organization's currency.
+ * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
  */
 final readonly class ShowEditCourse
 {
@@ -46,6 +47,10 @@ final readonly class ShowEditCourse
      */
     public function __invoke(string $courseId): Response
     {
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, 'Edit the course');
+        if ($unopened !== null) {
+            return $unopened;
+        }
         $course = $this->api->readCourse($courseId);
         if ($course instanceof Refusal) {
             return $this->pages->refusedPage($course, 'readCourse', 'Edit the course');

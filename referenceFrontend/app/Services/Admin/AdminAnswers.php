@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Admin;
 
+use App\ApiClient\CurrentToken;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Api\RefusalsForPeople;
@@ -24,6 +26,11 @@ use Illuminate\Routing\Redirector;
  * ({@see Reauthentications::roundTrip()}). An action that was done goes on to the page it names, with a
  * sentence that says so. What is shown once, a secret the API made, is never handed through here: a
  * screen draws it in the answer to the action itself.
+ *
+ * A page of the admin's whose read the API also answers to people who hold no role, such as the
+ * courses, which a person reads where they can come to them, is opened only by a person whose role gives
+ * its permission ({@see unlessRoleGives()}), as the API's answer to who is calling says: anyone else is
+ * shown the refused page, and a person whose role's powers do not count now is led to the second factor.
  */
 final readonly class AdminAnswers
 {
@@ -33,6 +40,7 @@ final readonly class AdminAnswers
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  AdminFeedback  $feedback  Where the sentence or the refusal is kept for the next page.
+     * @param  CurrentPerson  $person  The permissions the person's roles give, and whether they count now.
      */
     public function __construct(
         private Factory $views,
@@ -40,6 +48,7 @@ final readonly class AdminAnswers
         private Reauthentications $reauthentications,
         private Redirector $redirect,
         private AdminFeedback $feedback,
+        private CurrentPerson $person,
     ) {}
 
     /**
@@ -52,6 +61,30 @@ final readonly class AdminAnswers
     public function refusedPage(Refusal $refusal, string $operationId, string $title): Response
     {
         return $this->shownRefusedPage($this->refusals->forPerson($refusal, $operationId), $title);
+    }
+
+    /**
+     * The refused page of an admin's page that only a role opens, where the API's read of it is also open
+     * to people who hold no role (docs/design.md PRM-11, SEC-21): null where the person holds the
+     * permission through a role whose powers count now. One who does not hold it is refused as the API
+     * refuses a missing permission; one whose roles' powers do not count now is refused as needing the
+     * second factor, which draws the dialog that asks for it, so neither is shown what the API gives a
+     * person with no role.
+     *
+     * @param  PermissionKey  $permission  The permission the page needs.
+     * @param  string  $title  The page's title.
+     */
+    public function unlessRoleGives(PermissionKey $permission, string $title): ?Response
+    {
+        $token = $this->person->token();
+        if (! $this->person->holds($permission) || ! $token instanceof CurrentToken) {
+            return $this->shownRefusedPage(new ShownRefusal(RefusalCode::PermissionMissing->value, 'You do not have permission to do that.', [], $permission->value), $title);
+        }
+        if (! $token->rolePowersLive) {
+            return $this->shownRefusedPage(new ShownRefusal(RefusalCode::SecondFactorNeeded->value, 'Verify with your second factor to use this role, or set one up on the security page if you have none.'), $title);
+        }
+
+        return null;
     }
 
     /**

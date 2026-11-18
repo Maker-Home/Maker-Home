@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
@@ -19,6 +20,7 @@ use Illuminate\Http\Response;
  * (listPeople), ten at a time by its own cursor, only once something is typed. Each person found has Add,
  * a form that adds them to the course's instructors ({@see AddCourseInstructor}). Each search is a page of
  * its own: its box is a GET form, which works with script off.
+ * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
  */
 final readonly class FindCourseInstructor
 {
@@ -55,6 +57,10 @@ final readonly class FindCourseInstructor
      */
     public function __invoke(Request $request, string $courseId): Response
     {
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, self::TITLE);
+        if ($unopened !== null) {
+            return $unopened;
+        }
         $course = $this->api->readCourse($courseId);
         if ($course instanceof Refusal) {
             return $this->pages->refusedPage($course, 'readCourse', self::TITLE);

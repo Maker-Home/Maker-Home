@@ -5,21 +5,32 @@ declare(strict_types=1);
 namespace App\Services\ClassRequests;
 
 use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Middleware\CheckScope;
 use App\Http\Resources\Courses\CourseMissing;
 use App\Http\Resources\Courses\CourseYours;
 use App\Models\ClassRequests\ClassRequest;
 use App\Models\Courses\Course;
 use App\Services\Events\EventAudiences;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 
 /**
  * What each of some courses is to the caller's own person (docs/design.md EVT-17, POR-8): their open
  * request for it, and whether asking for it would be taken now, decided by the one function asking is
  * decided by ({@see ClassRequests::courseAskRefusal()}), with whether the caller is a member asked once,
- * as asking asks it. A whole page is read in a fixed number of statements.
+ * as asking asks it. A token whose scope asking does not take, a personal token, is told it may not ask,
+ * with the refusal asking would give it. A whole page is read in a fixed number of statements.
  */
 final readonly class CourseAsks
 {
+    /**
+     * The scopes asking for a class takes, which its operation declares (`requestClass`).
+     *
+     * @var list<TokenScope>
+     */
+    public const array ASKING_SCOPES = [TokenScope::Everything];
+
     /**
      * @param  ClassRequests  $requests  The one decision of asking.
      * @param  ClassRequestReader  $reader  The person's open requests.
@@ -50,11 +61,12 @@ final readonly class CourseAsks
             return [];
         }
         $notMember = $this->audiences->viewerOf($caller)->excluded;
+        $outOfScope = CheckScope::admits($caller, self::ASKING_SCOPES) ? null : StandardRefusals::scopeExcludes();
         $open = $this->reader->openForCourses($person->id, array_values(array_unique(array_map(static fn (Course $course): int => $course->id, $courses))));
         $answered = array_combine(array_keys($open), $this->answers->of(array_values($open)));
         $yours = [];
         foreach ($courses as $course) {
-            $refusal = $this->requests->courseAskRefusal($notMember, $course, isset($coming[$course->id]), ($open[$course->id] ?? null) instanceof ClassRequest);
+            $refusal = $outOfScope ?? $this->requests->courseAskRefusal($notMember, $course, isset($coming[$course->id]), ($open[$course->id] ?? null) instanceof ClassRequest);
             $yours[$course->id] = new CourseYours(
                 $answered[$course->id] ?? null,
                 $refusal === null,

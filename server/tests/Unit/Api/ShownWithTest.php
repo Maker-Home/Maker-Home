@@ -13,6 +13,7 @@ use App\Support\Api\Caller;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\SchemaRegistry;
+use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 use Tests\Support\Api\ScriptedPermissionAnswer;
 use Tests\TestCase;
@@ -39,6 +40,24 @@ final class ShownWithTest extends TestCase
         $permissions->hold($caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::MoneyDisputeView);
         $this->assertSame(['title' => 'A sketch', 'review' => null], (new AnswerWriter($permissions))->fields($none, $caller), 'Null where it has no value, never left out.');
         $this->assertSame(['title' => 'A sketch', 'review' => 'The reviewer\'s note.'], (new AnswerWriter($permissions))->fields($some, $caller));
+    }
+
+    public function test_a_field_shown_with_several_permissions_is_given_to_a_holder_of_any_one_of_them(): void
+    {
+        $caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
+        $answer = new readonly class('A sketch')
+        {
+            /**
+             * @param  string  $review  Shown to a holder of either permission.
+             */
+            public function __construct(#[ShownWith(Permission::EventsCourseView, Permission::EventsCourseManage)] public string $review) {}
+        };
+        $permissions = new ScriptedPermissionAnswer;
+
+        $this->assertSame([], (new AnswerWriter($permissions))->fields($answer, $caller));
+
+        $permissions->hold($caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::EventsCourseManage);
+        $this->assertSame(['review' => 'A sketch'], (new AnswerWriter($permissions))->fields($answer, $caller));
     }
 
     public function test_the_contract_names_the_permission_and_never_requires_the_field(): void

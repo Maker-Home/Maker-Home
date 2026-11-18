@@ -116,6 +116,23 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $this->assertRefused('notFound', $answers->forRecord($this->callerOf($good), Permission::MessagesPageRead, new \stdClass), 'A record for no set is reached by nobody.');
     }
 
+    public function test_a_record_for_every_person_signed_in_is_reached_by_each_of_them_and_by_no_link_and_no_key(): void
+    {
+        $answers = $this->answers();
+        $forEveryone = new ForAudience(null);
+        $lapsed = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->lapsed()));
+        $nobody = $this->person();
+        $keyId = $this->ids->next();
+        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => []]));
+
+        $this->assertTrue($answers->forRecord($this->callerOf($lapsed), Permission::EventsCourseView, $forEveryone));
+        $this->assertTrue($answers->forRecord($this->callerOf($nobody), Permission::EventsCourseView, $forEveryone), 'A person with no membership is signed in all the same.');
+        $this->assertTrue($answers->forRecord($this->callerOf($nobody, TokenScope::PersonalToken), Permission::EventsCourseView, $forEveryone), 'A personal token reads it as the calendar answers such a token.');
+        $this->assertNotTrue($answers->forRecord($this->callerOf($nobody, TokenScope::PayLink), Permission::EventsCourseView, $forEveryone), 'A link\'s token is for its one record.');
+        $this->assertNotTrue($this->answers()->forRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), Permission::EventsCourseView, $forEveryone), 'A key has nobody to be.');
+        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($nobody), Permission::EventsCourseInstructorView), 'Who teaches a course is no relationship\'s.');
+    }
+
     public function test_the_list_of_a_person_s_permissions_names_what_they_hold_by_standing(): void
     {
         $grace = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGrace()));

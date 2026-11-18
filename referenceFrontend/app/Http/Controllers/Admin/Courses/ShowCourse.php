@@ -26,6 +26,7 @@ use Psr\Clock\ClockInterface;
  * page (listManagedEvents for the course, from today), for a person who may see every event, and, for one
  * who may manage events, Schedule a class, which opens the event form with the course chosen. Under its
  * certifications stand its instructors ({@see CourseInstructorCard}).
+ * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
  */
 final readonly class ShowCourse
 {
@@ -61,6 +62,10 @@ final readonly class ShowCourse
      */
     public function __invoke(Request $request, string $courseId): Response
     {
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, 'Course');
+        if ($unopened !== null) {
+            return $unopened;
+        }
         $course = $this->api->readCourse($courseId);
         if ($course instanceof Refusal) {
             return $this->pages->refusedPage($course, 'readCourse', 'Course');

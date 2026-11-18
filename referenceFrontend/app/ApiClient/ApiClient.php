@@ -9907,7 +9907,7 @@ final readonly class ApiClient
     /**
      * List a course's instructors.
      *
-     * `GET /api/v1/courses/{courseId}/instructors`, permission events.course.view.
+     * `GET /api/v1/courses/{courseId}/instructors`, permission events.courseInstructor.view.
      *
      * @param  string  $courseId  The course's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).

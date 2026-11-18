@@ -31,7 +31,9 @@ use Illuminate\Support\Facades\DB;
  * is not found by the relationship. A visitor, a key alone and a token issued for one record never reach
  * one through it. Each course carries its next class and what it is to the caller's person, worked out by
  * the decision asking itself takes, and the list is filtered in the query, a page in a fixed number of
- * statements.
+ * statements. A reader by the relationship is told what a course requires and grants, is refused its
+ * instructors as any permission is refused, and a personal token is told it may not ask. A key that
+ * manages courses is given back what it sets.
  */
 final class CourseReadersTest extends ClassRequestsTestCase
 {
@@ -223,6 +225,95 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $this->assertSame($three, $ten);
     }
 
+    public function test_the_instructors_list_is_refused_to_every_reader_by_the_relationship_as_its_contract_declares_and_each_refusal_is_counted(): void
+    {
+        $everyone = $this->course();
+        $members = $this->ground->membersCourse($this->money(0));
+        [$nonmemberPerson, $nonmember] = $this->signedIn();
+        [$memberPerson, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+
+        foreach ([[$nonmemberPerson, $nonmember], [$memberPerson, $member]] as [$person, $as]) {
+            foreach ([$everyone, $members] as $course) {
+                $before = $this->refusalsCountedFor($person);
+                $refused = $this->callOperation('GET', '/api/v1/courses/'.$course->id.'/instructors', headers: $as)->assertStatus(403)
+                    ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsCourseInstructorView->value);
+                $this->assertAnswersAsDeclared($refused);
+                $this->assertSame($before + 1, $this->refusalsCountedFor($person), 'A refusal of the list is counted as any permission\'s.');
+            }
+        }
+        [, $viewer] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseInstructorView]);
+        $this->callOperation('GET', '/api/v1/courses/'.$members->id.'/instructors', headers: $viewer)->assertStatus(200);
+    }
+
+    public function test_a_personal_token_is_told_it_may_not_ask_with_the_refusal_asking_gives_it(): void
+    {
+        $open = $this->course();
+        [$person] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $person);
+
+        $yours = $this->yoursOf($open, $personal);
+        $refusal = $this->ask($person, ['courseId' => $open->id], $personal)->assertStatus(403)->json('error');
+
+        $this->assertSame([false, 'scopeExcludes', $refusal['code'], $refusal['message']], [$yours['mayRequest'], $yours['missing']['code'] ?? null, $yours['missing']['code'] ?? null, $yours['missing']['words'] ?? null]);
+    }
+
+    public function test_another_persons_open_request_is_nothing_to_the_caller(): void
+    {
+        $course = $this->course();
+        [$asker, $askerAs] = $this->signedIn();
+        $this->ask($asker, ['courseId' => $course->id], $askerAs)->assertStatus(201);
+        [, $other] = $this->signedIn();
+        [, $admin] = $this->eventsAdmin();
+
+        foreach ([$other, $admin] as $as) {
+            $this->assertSame(['classRequest' => null, 'mayRequest' => true, 'missing' => null], $this->yoursOf($course, $as));
+        }
+        $this->assertNotNull($this->yoursOf($course, $askerAs)['classRequest']);
+    }
+
+    public function test_a_reader_by_the_relationship_is_told_what_a_course_requires_and_grants_as_a_class_of_it_names_them(): void
+    {
+        $course = $this->course();
+        [, $keeper] = $this->signedIn([Permission::CertificationsCertificationManage, Permission::CertificationsCertificationView, Permission::EventsCourseManage, Permission::EventsCourseView]);
+        $shop = (string) $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Shop safety '.$this->unknownId()->value], $keeper)->assertStatus(201)->json('id');
+        $saw = (string) $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Saw '.$this->unknownId()->value, 'courseId' => $course->id], $keeper)->assertStatus(201)->json('id');
+        $gone = (string) $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Gone '.$this->unknownId()->value, 'courseId' => $course->id], $keeper)->assertStatus(201)->json('id');
+        $this->callOperation('PATCH', '/api/v1/courses/'.$course->id, ['requiredCertificationIds' => [$shop]], $keeper)->assertStatus(200);
+        $this->callOperation('DELETE', '/api/v1/certifications/'.$gone, headers: $keeper)->assertStatus(200);
+        [, $nonmember] = $this->signedIn();
+        [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+
+        foreach ([$nonmember, $member] as $as) {
+            $read = (array) $this->callOperation('GET', '/api/v1/courses/'.$course->id, headers: $as)->assertStatus(200)->json();
+            $listed = $this->itemOf($as, $course->id);
+            foreach ([$read, $listed] as $answer) {
+                $this->assertSame([$shop], array_column((array) $answer['requiredCertifications'], 'id'));
+                $this->assertSame([$saw], array_column((array) $answer['grantedCertifications'], 'id'), 'One deleted is left out.');
+                $this->assertStringStartsWith('Saw ', (string) (((array) $answer['grantedCertifications'])[0]['name'] ?? ''));
+            }
+        }
+    }
+
+    public function test_a_key_that_manages_courses_alone_is_given_back_what_it_sets(): void
+    {
+        $course = $this->course();
+
+        $changed = $this->callOperation('PATCH', '/api/v1/courses/'.$course->id, ['name' => 'Renamed '.$this->unknownId()->value], $this->key([Permission::EventsCourseManage]))->assertStatus(200);
+
+        $this->assertArrayHasKey('access', (array) $changed->json());
+        $this->assertArrayHasKey('instructorCertification', (array) $changed->json());
+    }
+
+    /**
+     * The refusals for a missing permission counted against a person (SEC-28).
+     *
+     * @param  Person  $person  The person.
+     */
+    private function refusalsCountedFor(Person $person): int
+    {
+        return (int) DB::table('security_events')->where('type', 'permissionRefused')->where('subject', 'person:'.$person->public_id)->sum('count');
+    }
+
     /**
      * The ids among some that the list gives a caller, in the list's order, every page read.
      *
@@ -307,7 +398,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsCourseView, Permission::EventsEventViewAll]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::EventsCourseView, Permission::EventsCourseManage, Permission::EventsEventViewAll]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),

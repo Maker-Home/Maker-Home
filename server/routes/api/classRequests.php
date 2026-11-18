@@ -25,6 +25,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Services\ClassRequests\CourseAsks;
 use Illuminate\Support\Facades\Route;
 
 // A person the caller may not be given is answered not found, as an id that names nobody (R129).
@@ -32,7 +33,8 @@ Route::post('/people/{personId}/classRequests', [RequestClass::class, '__invoke'
     CheckPermission::namingPerson(Permission::EventsClassRequestRequest),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
+    // A course's answer tells a caller these scopes shut out that asking would refuse them.
+    CheckScope::using(...CourseAsks::ASKING_SCOPES),
     DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::UnknownReference, RefusalCode::ClassScheduled, RefusalCode::AlreadyRequested, RefusalCode::OverLimit),
     // A repeat answers the request the first call made, and makes no second one.
     KeepIdempotency::class,
