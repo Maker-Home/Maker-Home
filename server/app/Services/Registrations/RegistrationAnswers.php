@@ -179,7 +179,7 @@ final readonly class RegistrationAnswers
     /**
      * The roster of an event, in the order given: who is registered, with whether they are current in its
      * waiver, whether the roster's photo of them is given (only for a registration confirmed, of a person
-     * with an orientation photo or one they gave), whether they attended, their no-show marks, and their
+     * with an orientation photo or one they gave), whether they attended and when they were last checked in, their no-show marks, and their
      * mark of completion.
      *
      * @param  Event  $event  The event.
@@ -218,6 +218,7 @@ final readonly class RegistrationAnswers
                 $registration->guest_count,
                 $registration->state() === RegistrationState::Confirmed && isset($withPhoto[$registration->person_id]),
                 $standing->attendance,
+                $standing->checkedInAt,
                 $registration->completed_at,
                 array_values(array_map(static fn (ClassCertification $certification): CertificationSummary => new CertificationSummary($certification->id, $certification->name), array_filter(array_map(static fn (int $key): ?ClassCertification => $names[$key] ?? null, $earned[$registration->id] ?? [])))),
                 array_values(array_filter(array_map(static fn (int $key): ?PublicId => $meetings[$key] ?? null, $standing->noShowMeetingKeys))),

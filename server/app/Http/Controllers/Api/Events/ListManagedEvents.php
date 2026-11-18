@@ -42,6 +42,8 @@ final readonly class ListManagedEvents
             return $page;
         }
 
-        return new ManagedEventList($this->answers->managed($page->items, $this->audiences->viewerOf(Caller::of($request))), $page->nextCursor);
+        $caller = Caller::of($request);
+
+        return new ManagedEventList($this->answers->managed($page->items, $this->audiences->viewerOf($caller), $caller), $page->nextCursor);
     }
 }

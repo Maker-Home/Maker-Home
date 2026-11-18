@@ -26,6 +26,7 @@ final readonly class ManagedEvent
      * @param  string|null  $runEndsOn  For an event of a run, the day its last event that is not canceled starts, `Y-m-d` where the organization is; null for an event of no run.
      * @param  EventAccess  $access  What its registrations let their holders into, as an admin set it.
      * @param  bool  $waitlistModeOwn  Whether it states how its waiting list works itself; false where it follows the organization's default.
+     * @param  bool|null  $mayTakeAttendance  Whether the caller may take its attendance now, as the calendar answers it to a person: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's; false for a key. Left out for a caller who may not read its roster.
      */
     public function __construct(
         public CalendarEvent $event,
@@ -40,6 +41,7 @@ final readonly class ManagedEvent
         public ?string $runEndsOn,
         public EventAccess $access,
         public bool $waitlistModeOwn,
+        public ?bool $mayTakeAttendance,
     ) {}
 
     /**
@@ -64,6 +66,7 @@ final readonly class ManagedEvent
             runEndsOn: (Decode::field($data, 'runEndsOn')) === null ? null : Decode::asString(Decode::field($data, 'runEndsOn')),
             access: EventAccess::fromArray(Decode::asObject(Decode::field($data, 'access'))),
             waitlistModeOwn: Decode::asBool(Decode::field($data, 'waitlistModeOwn')),
+            mayTakeAttendance: ($data['mayTakeAttendance'] ?? null) === null ? null : Decode::asBool($data['mayTakeAttendance'] ?? null),
         );
     }
 
@@ -87,6 +90,7 @@ final readonly class ManagedEvent
         $fields['runEndsOn'] = $this->runEndsOn;
         $fields['access'] = $this->access->toArray();
         $fields['waitlistModeOwn'] = $this->waitlistModeOwn;
+        $fields['mayTakeAttendance'] = $this->mayTakeAttendance;
 
         return $fields;
     }

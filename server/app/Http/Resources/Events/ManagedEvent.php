@@ -6,13 +6,15 @@ namespace App\Http\Resources\Events;
 
 use App\Enums\Events\EventState;
 use App\Http\Resources\Calendar\CalendarEvent;
+use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 
 /**
  * An event as the admins who run events read it (docs/design.md EVT-1, EVT-15, EVT-26, EVT-29, ADM-1): what
  * the calendar answers for it, and where it stands, its online link, when it was made, the first event of
  * its run and the day that run ends, when a class recorded what it ran at, and what its registrations open. A private event and a draft are
- * read here alone.
+ * read here alone. To a caller who may read its roster, its attendance is told as the calendar tells it,
+ * and whether they may take it.
  */
 final readonly class ManagedEvent
 {
@@ -29,6 +31,7 @@ final readonly class ManagedEvent
      * @param  ?string  $runEndsOn  For an event of a run, the day its last event that is not canceled starts, `Y-m-d` where the organization is; null for an event of no run.
      * @param  EventAccess  $access  What its registrations let their holders into, as an admin set it.
      * @param  bool  $waitlistModeOwn  Whether it states how its waiting list works itself; false where it follows the organization's default.
+     * @param  ?bool  $mayTakeAttendance  Whether the caller may take its attendance now, as the calendar answers it to a person: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's; false for a key. Left out for a caller who may not read its roster.
      */
     public function __construct(
         public CalendarEvent $event,
@@ -43,5 +46,6 @@ final readonly class ManagedEvent
         public ?string $runEndsOn,
         public EventAccess $access,
         public bool $waitlistModeOwn,
+        #[MayBeLeftOut] public ?bool $mayTakeAttendance = null,
     ) {}
 }

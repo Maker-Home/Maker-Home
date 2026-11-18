@@ -303,6 +303,28 @@ final readonly class CourseCertifications
     }
 
     /**
+     * What some courses grant on completing a class of them, each certification not deleted, by name,
+     * whoever asks: the calendar names them beside what a class requires (CERT-3), in one statement.
+     *
+     * @param  list<int>  $courseKeys  The courses' row keys.
+     * @return array<int, list<Certification>> By the course's row key; a course that grants none is left out.
+     */
+    public function grantedOf(array $courseKeys): array
+    {
+        if ($courseKeys === []) {
+            return [];
+        }
+        $granted = [];
+        foreach (Certification::query()->whereIn('course_id', array_values(array_unique($courseKeys)))->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all() as $certification) {
+            if ($certification->course_id !== null) {
+                $granted[$certification->course_id][] = $certification;
+            }
+        }
+
+        return $granted;
+    }
+
+    /**
      * What a course requires that a person does not hold, current or due for renewal, by name; empty where
      * they hold all of it, or it requires none.
      *

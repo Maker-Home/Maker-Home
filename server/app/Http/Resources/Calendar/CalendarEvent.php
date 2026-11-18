@@ -61,6 +61,7 @@ final readonly class CalendarEvent
      * @param  ?int  $registeredCount  How many registrations it has that are not canceled; left out for a caller who may not read its roster.
      * @param  ?\DateTimeInterface  $attendanceSubmittedAt  When its attendance was submitted, to a caller who may read its roster; left out before that, and for any other caller.
      * @param  ?list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
+     * @param  ?list<CertificationSummary>  $grantedCertifications  The certifications completing a class grants: its course's, by name; empty for a general event or a course that grants none, and left out of the short answer.
      */
     public function __construct(
         public PublicId $id,
@@ -89,6 +90,7 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?string $note = null,
         #[MayBeLeftOut] public ?int $guestLimit = null,
         #[MayBeLeftOut] public ?array $requiredCertifications = null,
+        #[MayBeLeftOut] public ?array $grantedCertifications = null,
         #[MayBeLeftOut] public ?WaitlistMode $waitlistMode = null,
         #[MayBeLeftOut] public ?array $instructors = null,
         #[MayBeLeftOut] public ?int $registeredCount = null,
