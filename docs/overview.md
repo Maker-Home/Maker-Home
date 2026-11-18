@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 160 of 313. Partly built: 93. Not started: 60.
+In the whole section, built: 161 of 313. Partly built: 92. Not started: 60.
 
 ### Members and plans
 Built: 15 of 29.
@@ -251,7 +251,7 @@ Built: 5 of 16.
 | The no-show policy carried out: warning, rising fees, blocks | Launch | Hand | EVT-21 | |
 | Appeals | Launch | Hand | EVT-22 | |
 | No-show fees credited to the instructor | Launch | Hand | EVT-23 | |
-| Start and stop times recorded for each instructor of a class | Launch | Asked | INS-2 | Part: the server records each instructor's start and stop and an admin's correction; the card's two buttons and the admin's card are not built |
+| Start and stop times recorded for each instructor of a class | Launch | Asked | INS-2 | Part: the server records each instructor's start and stop and an admin's correction, and the instructor's card has Start class and End class; the admin's card is not built |
 | A pay arrangement on each class: none, a set amount, by the hour, by the head, or a share of the fees | Launch | Asked | INS-3 | |
 | Earnings worked out when attendance is handed in, each showing the facts behind it | Launch | Asked | INS-4 | |
 | The treasurer approves, records payments, and reports what is owed, what was paid and each year's totals | Launch | Asked | INS-5, INS-6, INS-8 | |
@@ -259,11 +259,11 @@ Built: 5 of 16.
 | A survey sent after a class to each person who attended, with a line to tip the instructor, and the tip passed on to the instructor | Future | Asked | D274, `design.md` section 22.7 | |
 
 ### Class requests and teachers
-Built: 1 of 7.
+Built: 2 of 7.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Ask for a class; suggest a new one | Launch | Asked | EVT-17 | Part: the server, and a signed-in person reads the courses they can come to; no page asks yet |
+| Ask for a class; suggest a new one | Launch | Asked | EVT-17 | ✓ |
 | Requesters told first when it is scheduled | Launch | Asked | EVT-17 | ✓ |
 | Needs-a-teacher board; instructors told | Launch | Asked | EVT-18 | |
 | Offer to teach from the portal or from Slack | Launch | Asked | EVT-18, SLK-8 | |
