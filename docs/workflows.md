@@ -1205,15 +1205,15 @@ This is also how a person brought over whose address is dead or shared is given 
 
 ### W-111 A member makes a personal token for a script
 **Who:** a member who writes their own scripts. **Starts when:** they want a script to act for them.
-1. Signed in, they open the sign-in and security page of the portal and make a personal token. They reauthenticate (W-108).
+1. Signed in, they open the sign-in and security page of the portal and make a personal token. They give it a name and tick what it may do, and nothing more than the script needs. They reauthenticate (W-108).
 2. The token is shown once, with the date it ends. They keep it wherever their script runs.
-3. The script calls the published API with it. It reads the member's own records and the public calendar, and acts for the member: registering for an event, canceling a registration, updating their own details.
+3. The script calls the published API with it. It does what was ticked and nothing else: at the most it reads the member's own records and the public calendar, and acts for the member, registering for an event, canceling a registration, updating their own details.
 4. Everything it does is recorded as done with that token, and it is rate-limited as a source of its own.
-5. The token is listed with the member's sign-in sessions. It lasts until its end date or until the member revokes it, which they can do at any time. A change of password does not end it, and neither does signing out everywhere. When it has ended they make a new one.
+5. The token is listed with the member's sign-in sessions, with its name, what it may do and when it was last used. A system admin sees it too, among every personal token, on the page that lists the apps and their keys. It lasts until its end date or until the member revokes it, which they can do at any time. A change of password does not end it, and neither does signing out everywhere. When it has ended they make a new one.
 
 An app that other people use is W-100.
 
-**Ends with:** a script that acts for its author inside a fixed, narrow scope.
+**Ends with:** a script that acts for its author and holds only what its author chose for it.
 **Goes wrong:** the member cannot reauthenticate (no token is made); the script tries something that asks for a reauthentication, such as changing the payment method, changing the sign-in address or making another token (refused: a token cannot give one, W-108); it tries to use one of the member's roles, to enroll a badge or to make the access check (refused: the token carries none of these); the member is suspended (the token does not work meanwhile); the token leaks (the member revokes it); the token has reached its end date (the script is refused, and the member makes a new one); a system admin signed everyone out after a breach, or the server's signing keys were replaced (every personal token stops, and the member makes a new one).
 **Needs:** API-9, API-15, API-18, API-24, APP-6, POR-16, PRM-14, SEC-7, SEC-21, SEC-29, SEC-59, AUD-1.
 

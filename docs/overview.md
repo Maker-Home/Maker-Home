@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 163 of 313. Partly built: 94. Not started: 56.
+In the whole section, built: 164 of 315. Partly built: 93. Not started: 58.
 
 ### Members and plans
 Built: 15 of 29.
@@ -236,7 +236,7 @@ Built: 12 of 25.
 | Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 | ✓ |
 
 ### Check-in, completion and no-shows
-Built: 5 of 16.
+Built: 6 of 16.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -246,12 +246,12 @@ Built: 5 of 16.
 | Web page roster check-in | Launch | Asked | EVT-9 | ✓ |
 | The instructor marks who completed the class | Launch | Asked | EVT-10 | ✓ |
 | The instructor marks a person on the roster as a no-show, as late or as having left early | Launch | Asked | EVT-9, POR-12 | ✓ |
-| An event walk-in: the instructor lets a person in at the door, at any time, whatever would stop them registering themselves. The card shows a code for one seat. The person scans it, registers and pays on their own phone, and is on the roster once the seat is paid, so nobody is checked in unpaid and nothing is owed | Launch | Asked | EVT-40, EVT-11, POR-12 | Part: built on the server: the code, registering and paying with it, and what it lifts; the instructor's card and the person's pages are not built |
+| An event walk-in: the instructor lets a person in at the door, at any time, whatever would stop them registering themselves. The card shows a code for one seat. The person scans it, registers and pays on their own phone, and is on the roster once the seat is paid, so nobody is checked in unpaid and nothing is owed | Launch | Asked | EVT-40, EVT-11, POR-12 | Part: built on the server, and the pages on the person's phone that register and pay with a code; the instructor's card does not show a code yet |
 | Attendance chased until handed in | Launch | Hand | EVT-24 | ✓ |
 | The no-show policy carried out: warning, rising fees, blocks | Launch | Hand | EVT-21 | |
 | Appeals | Launch | Hand | EVT-22 | |
 | No-show fees credited to the instructor | Launch | Hand | EVT-23 | |
-| Start and stop times recorded for each instructor of a class | Launch | Asked | INS-2 | Part: built for every class, with Start class and End class on the card; to change: timed only where a course's instructors are paid by the hour, no End class button, and Submit attendance ends the class |
+| Start and stop times recorded for each instructor of a class | Launch | Asked | INS-2 | ✓ |
 | A pay arrangement on each class: none, a set amount, by the hour, by the head, or a share of the fees | Launch | Asked | INS-3 | Part: built on the server, with the shares between several instructors; no page sets it |
 | Earnings worked out when attendance is handed in, each showing the facts behind it | Launch | Asked | INS-4 | |
 | The treasurer approves, records payments, and reports what is owed, what was paid and each year's totals | Launch | Asked | INS-5, INS-6, INS-8 | |
@@ -382,7 +382,7 @@ Built: 1 of 1.
 | Prepared at launch: one stable id for each person, one part that signs people in, one place that checks a token, and a sign-in that already follows the standard protocol | Launch | Asked | SSO-12 to SSO-20, API-15 | ✓ |
 
 ### Security
-Built: 18 of 31.
+Built: 18 of 33.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -396,6 +396,8 @@ Built: 18 of 31.
 | A website or an app receives a person's sign-in by OAuth 2, the standard protocol for it, from an established library and not home-made | Launch | Asked | API-14, API-15 | ✓ |
 | The API safe on the internet: it protects itself, with limits on size and cost | Launch | Asked | APP-1 to APP-3, SEC-47, SEC-48 | ✓ |
 | A personal token a member makes for their own scripts: it reads their own records and the public calendar, acts for them, and can be revoked at any time. Making one asks the member to prove again who they are | Launch | Asked | APP-6, API-18 | ✓ |
+| A member names each personal token and chooses what it may do, from nothing but the public calendar up to everything a personal token may do, so a simple script holds only what it needs and a leaked token gives away no more | Launch | Asked | API-18, API-24, APP-6 | |
+| The admin's page of apps and keys also lists every personal token: whose it is, its name, what it may do, when it was made, when it ends and when it last called, with Revoke | Launch | Asked | API-18, API-22 | |
 | Members' apps for other people: consent, scopes, registering an app, a sandbox, limits for each app | Later | Asked | APP-4, APP-5, APP-7 to APP-10 | |
 | Limits by source and by target | Launch | Asked | SEC-7 | ✓ |
 | Members reach only their own records, and another person's only through a relationship on record, tested per operation | Launch | Safe | SEC-10 | ✓ |
