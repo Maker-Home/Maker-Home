@@ -12,7 +12,7 @@ use App\Support\Contract\MinimumFields;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-12): any of its
+ * The input of changing a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-12, CERT-15): any of its
  * fields.
  */
 #[MinimumFields(1)]
@@ -27,6 +27,7 @@ use Illuminate\Validation\Validator;
 #[Describes(CertificationFields::COURSE_WORDS, field: 'courseId')]
 #[Describes(CertificationFields::REFRESHER_WORDS, field: 'refresherCourseId')]
 #[Describes(CertificationFields::BY_HAND_WORDS, field: 'grantedByHand')]
+#[Describes(CertificationFields::ID_CHECK_WORDS, field: 'requiresIdCheck')]
 #[Example(['validityDays' => 730, 'renewalMethods' => ['grant']])]
 final class ChangeCertificationRequest extends ApiRequest
 {
@@ -101,6 +102,16 @@ final class ChangeCertificationRequest extends ApiRequest
     public function grantedByHand(): ?bool
     {
         $sent = $this->validated('grantedByHand');
+
+        return is_bool($sent) ? $sent : null;
+    }
+
+    /**
+     * Whether it now requires an identity check; null where it is not sent.
+     */
+    public function requiresIdCheck(): ?bool
+    {
+        $sent = $this->validated('requiresIdCheck');
 
         return is_bool($sent) ? $sent : null;
     }

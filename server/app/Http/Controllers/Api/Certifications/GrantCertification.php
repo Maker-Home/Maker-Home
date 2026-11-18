@@ -21,7 +21,8 @@ use App\Support\Refusal;
  * grant, which starts a holding whose period starts today; a renewal of a holding due for renewal or
  * expired, whose period starts the day after the old one ends, where the certification is renewed by a
  * new grant; or a grant after a lapse, whose period starts today. It is refused for a holder still current
- * before renewal opens, and for a certification not granted by hand. An area's steward grants the
+ * before renewal opens, for a certification not granted by hand, and for one that requires an ID check
+ * the person does not have on record (CERT-15). An area's steward grants the
  * certifications managed from their area alone, and an instructor for their own classes those their
  * course grants or refreshes: any other is answered as one that does not exist. It asks a recent
  * reauthentication. A repeat with the same idempotency key is answered with the first answer and grants
@@ -47,7 +48,7 @@ final readonly class GrantCertification
      * @param  Person  $personId  The person the path named.
      * @return CertificationHolding|Refusal The holding as it now stands, or a refusal with code
      *                                      `unknownReference` for a certification not found,
-     *                                      `notGrantedByHand`, `certificationHeld` or
+     *                                      `notGrantedByHand`, `identityCheckNeeded`, `certificationHeld` or
      *                                      `renewalMethodNotAllowed`.
      */
     public function __invoke(GrantCertificationRequest $request, Person $personId): CertificationHolding|Refusal

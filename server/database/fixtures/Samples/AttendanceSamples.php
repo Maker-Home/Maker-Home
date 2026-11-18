@@ -6,8 +6,10 @@ namespace Database\Fixtures\Samples;
 
 use App\Enums\EventGround\RegistrationState;
 use App\Enums\Events\EventType;
+use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
+use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Courses\CourseInstructors;
@@ -29,7 +31,8 @@ use App\Support\Refusal;
  * weeks, the latest before the last with two people confirmed or more, taught by the first sample
  * member who signs in, put on its course's list of instructors first, has each person
  * confirmed checked in at its first meeting, the first of them late, but the last, who is marked a
- * no-show; each person checked in is marked completed, and its attendance is submitted by the sample
+ * no-show; each person checked in is marked completed, their ID check recorded first by the sample admin
+ * where what the course grants requires one (CERT-15), and its attendance is submitted by the sample
  * admin, which grants what its course grants. The last class that ended is left with nothing taken, as
  * the instructors chapter leaves it. Only the set's own classes are taken. Once a class the teacher
  * teaches has its attendance submitted nothing more is taken, so a second load, or a load weeks on, adds
@@ -55,6 +58,7 @@ final readonly class AttendanceSamples implements SampleChapter
      * @param  CheckIns  $checkIns  Checks each person in, or marks them a no-show.
      * @param  Completions  $completions  Marks each completed.
      * @param  AttendanceSubmissions  $submissions  Submits its attendance.
+     * @param  SampleIdentityChecks  $identityChecks  Records a person's ID check before a mark that needs one.
      */
     public function __construct(
         private EventLists $lists,
@@ -65,6 +69,7 @@ final readonly class AttendanceSamples implements SampleChapter
         private CheckIns $checkIns,
         private Completions $completions,
         private AttendanceSubmissions $submissions,
+        private SampleIdentityChecks $identityChecks,
     ) {}
 
     /**
@@ -159,6 +164,7 @@ final readonly class AttendanceSamples implements SampleChapter
             }
         }
         $made = 0;
+        $granted = $class->course_id === null ? [] : array_values((new Certification)->newQuery()->where('course_id', $class->course_id)->whereNull('retired_at')->get()->all());
         foreach ($confirmed as $place => $registration) {
             $last = $place === count($confirmed) - 1 && $place > 0;
             $done = $last
@@ -168,6 +174,9 @@ final readonly class AttendanceSamples implements SampleChapter
                 throw new \LogicException('A sample check-in was refused: '.$done->devMessage);
             }
             $made++;
+            if ($done instanceof EventCheckIn && $done->checked_in_at !== null) {
+                $made += $this->identityChecks->before((new Person)->newQuery()->whereKey($registration->person_id)->firstOrFail(), $granted, $context->admin());
+            }
             if ($done instanceof EventCheckIn && $done->checked_in_at !== null && ! $this->completions->set($registration, null, $context->admin(), true) instanceof Refusal) {
                 $made++;
             }

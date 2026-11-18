@@ -61,6 +61,7 @@ final readonly class CalendarEvent
      * @param  ?list<CalendarInstructor>  $instructors  The people who teach it, by name, eight at most; empty for none, and left out of the short answer.
      * @param  ?int  $registeredCount  How many registrations it has that are not canceled, people registered by name; left out for a caller who may not read its roster.
      * @param  ?int  $registeredGuestCount  How many guests those registrations bring; left out for a caller who may not read its roster.
+     * @param  ?bool  $asksIdentityCheck  Whether its roster has an ID check step, as a class whose course grants a certification that requires an ID check has (CERT-15); left out for a caller who may not read its roster.
      * @param  ?\DateTimeInterface  $attendanceSubmittedAt  When its attendance was submitted, to a caller who may read its roster; left out before that, and for any other caller.
      * @param  ?PendingChangeRequest  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the class and an admin who runs events; left out where none waits, and for any other caller.
      * @param  ?list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
@@ -98,6 +99,7 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?array $instructors = null,
         #[MayBeLeftOut] public ?int $registeredCount = null,
         #[MayBeLeftOut] public ?int $registeredGuestCount = null,
+        #[MayBeLeftOut] public ?bool $asksIdentityCheck = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $attendanceSubmittedAt = null,
         #[MayBeLeftOut] public ?PendingChangeRequest $pendingChangeRequest = null,
     ) {}

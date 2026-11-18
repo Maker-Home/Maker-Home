@@ -10645,6 +10645,31 @@ final readonly class ApiClient
     }
 
     /**
+     * Record at a class's roster that a person's ID was checked.
+     *
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/identityCheck`, permission events.attendance.take.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  RecordRegistrationIdentityCheckRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function recordRegistrationIdentityCheck(string $eventRegistrationId, RecordRegistrationIdentityCheckRequest $body, ?string $idempotencyKey = null): RegistrantIdentityCheck|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/identityCheck', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RegistrantIdentityCheck::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Mark a person a no-show at a meeting of a class, there and then, from the roster of the teacher card or the roster's page.
      *
      * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}`, permission events.attendance.take.
@@ -10682,6 +10707,28 @@ final readonly class ApiClient
         }
 
         return Registrant::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Keep at a class's roster the orientation photo of a person registered, in place of the one they had.
+     *
+     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/orientationPhoto`, permission events.attendance.take.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  string  $file  The file's bytes, sent as they are.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setRegistrationOrientationPhoto(string $eventRegistrationId, string $file): true|Refusal
+    {
+        $headers = [];
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/orientationPhoto', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
     }
 
     /**

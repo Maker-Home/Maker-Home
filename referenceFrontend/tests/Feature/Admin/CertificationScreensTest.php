@@ -418,7 +418,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         return $fields + [
             'id' => A::id($word), 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'grantedByHand' => true, 'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
+            'grantedByHand' => true, 'requiresIdCheck' => false, 'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
         ];
     }
 

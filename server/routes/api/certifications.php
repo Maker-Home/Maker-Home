@@ -72,6 +72,6 @@ Route::post('/people/{personId}/certificationHoldings', [GrantCertification::cla
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NotGrantedByHand, RefusalCode::CertificationHeld, RefusalCode::RenewalMethodNotAllowed),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NotGrantedByHand, RefusalCode::IdentityCheckNeeded, RefusalCode::CertificationHeld, RefusalCode::RenewalMethodNotAllowed),
     KeepIdempotency::class,
 ]);

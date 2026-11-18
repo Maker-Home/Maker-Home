@@ -12,22 +12,30 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
+use App\Services\IdentityChecks\IdentityChecks;
 use App\Support\Api\StandardRefusals;
 use App\Support\Certifications\ClassCertification;
+use App\Support\Certifications\IdentityCheckStep;
 use App\Support\Refusal;
 
 /**
  * The certifications part's answer to a class's attendance ({@see ClassCertifications}; docs/design.md
  * CERT-3, CERT-7): what a course grants and refreshes, and the grant of each, made through
  * {@see CertificationHoldings} as every grant is, by the method of completing a class and with the class
- * as its source. The certification's row is taken for update first, as a grant by hand takes it.
+ * as its source. The certification's row is taken for update first, as a grant by hand takes it. Whom a
+ * certification that requires an identity check is not granted to is answered by the grant's own question
+ * ({@see CertificationHoldings::lackingIdentityCheck()}; CERT-15).
  */
 final readonly class ClassGrants implements ClassCertifications
 {
     /**
-     * @param  CertificationHoldings  $holdings  Grants each.
+     * @param  CertificationHoldings  $holdings  Grants each, and says whose identity check a grant lacks.
+     * @param  IdentityChecks  $identityChecks  When each person's latest identity check was made.
      */
-    public function __construct(private CertificationHoldings $holdings) {}
+    public function __construct(
+        private CertificationHoldings $holdings,
+        private IdentityChecks $identityChecks,
+    ) {}
 
     /**
      * The certifications a course grants.
@@ -117,6 +125,47 @@ final readonly class ClassGrants implements ClassCertifications
         }
 
         return ! $this->holdings->grant($person, $certification, GrantMethod::ClassCompleted, $by, null, $eventKey) instanceof Refusal;
+    }
+
+    /**
+     * The refusal of a mark that would say a person earned certifications that require an identity check
+     * they do not have on record.
+     *
+     * @param  Person  $person  Who would be marked.
+     * @param  list<int>  $certificationKeys  The certifications' row keys.
+     * @return ?Refusal A refusal with code `identityCheckNeeded`.
+     */
+    #[\Override]
+    public function identityCheckRefusal(Person $person, array $certificationKeys): ?Refusal
+    {
+        $certifications = $certificationKeys === [] ? [] : array_values(Certification::query()->whereKey(array_values(array_unique($certificationKeys)))->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all());
+        $lacking = $this->holdings->lackingIdentityCheck([$person->id], $certifications)[$person->id] ?? [];
+
+        return $lacking === [] ? null : CertificationHoldings::identityCheckNeeded(array_map(static fn (Certification $certification): array => ['id' => $certification->public_id, 'name' => $certification->name], $lacking));
+    }
+
+    /**
+     * The identity check step of each of some people on the roster of a class of a course.
+     *
+     * @param  int  $courseKey  The course's row key.
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return ?array<int, IdentityCheckStep>
+     */
+    #[\Override]
+    public function identityCheckSteps(int $courseKey, array $personKeys): ?array
+    {
+        $requiring = array_values(array_filter(Certification::query()->where('course_id', $courseKey)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all(), static fn (Certification $certification): bool => $certification->requires_id_check === true));
+        if ($requiring === []) {
+            return null;
+        }
+        $checkedAt = $this->identityChecks->latestOf($personKeys);
+        $lacking = $this->holdings->lackingIdentityCheck($personKeys, $requiring, $checkedAt);
+        $steps = [];
+        foreach ($personKeys as $key) {
+            $steps[$key] = new IdentityCheckStep(isset($lacking[$key]), $checkedAt[$key] ?? null);
+        }
+
+        return $steps;
     }
 
     /**

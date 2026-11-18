@@ -24,6 +24,7 @@ final readonly class ChangeCertificationRequest
      * @param  string|null|Omitted  $courseId  The course whose completion grants it, by its id. Null for none.
      * @param  string|null|Omitted  $refresherCourseId  The course that refreshes it, by its id. Null for none.
      * @param  bool|Omitted  $grantedByHand  Whether a person allowed to grant it may grant it by hand, after a one-to-one check.
+     * @param  bool|Omitted  $requiresIdCheck  Whether it is granted only to a person whose ID check is on record, however it is granted: by hand, or by completing a class, whose roster then has an ID check step. Certifications brought in by an import are granted without it, and nobody who holds it already loses it.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
@@ -36,6 +37,7 @@ final readonly class ChangeCertificationRequest
         public string|null|Omitted $courseId = Omitted::Field,
         public string|null|Omitted $refresherCourseId = Omitted::Field,
         public bool|Omitted $grantedByHand = Omitted::Field,
+        public bool|Omitted $requiresIdCheck = Omitted::Field,
     ) {}
 
     /**
@@ -58,6 +60,7 @@ final readonly class ChangeCertificationRequest
             courseId: array_key_exists('courseId', $data) ? (($data['courseId']) === null ? null : Decode::asString($data['courseId'])) : Omitted::Field,
             refresherCourseId: array_key_exists('refresherCourseId', $data) ? (($data['refresherCourseId']) === null ? null : Decode::asString($data['refresherCourseId'])) : Omitted::Field,
             grantedByHand: array_key_exists('grantedByHand', $data) ? (Decode::asBool($data['grantedByHand'])) : Omitted::Field,
+            requiresIdCheck: array_key_exists('requiresIdCheck', $data) ? (Decode::asBool($data['requiresIdCheck'])) : Omitted::Field,
         );
     }
 
@@ -98,6 +101,9 @@ final readonly class ChangeCertificationRequest
         }
         if ($this->grantedByHand !== Omitted::Field) {
             $fields['grantedByHand'] = $this->grantedByHand;
+        }
+        if ($this->requiresIdCheck !== Omitted::Field) {
+            $fields['requiresIdCheck'] = $this->requiresIdCheck;
         }
 
         return $fields;

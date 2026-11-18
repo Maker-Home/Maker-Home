@@ -36,6 +36,7 @@ use App\Support\People\PostalAddress;
 use App\Support\PrintedCodes\PrintedCodeText;
 use App\Support\Refusal;
 use Database\Fixtures\Samples\CertificationSamples;
+use Database\Fixtures\Samples\SampleIdentityChecks;
 use Database\Fixtures\Samples\SampleSetWords;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
@@ -68,7 +69,8 @@ use Psr\Clock\ClockInterface;
  * frontend's key is, and the services that take a given text refuse in production.
  *
  * Where the sample set's orientation is there, each sample person who does not hold it is granted it, at
- * each load, since the sample building marks it as required ({@see CertificationSamples}).
+ * each load, since the sample building marks it as required ({@see CertificationSamples}), their ID check
+ * recorded first by the sample admin where the orientation requires one ({@see SampleIdentityChecks}).
  *
  * Everything is made through the services, in one transaction, and a sample whose code or key is already
  * there is left as it is, so loading the samples twice makes the set once. The caller sets who is acting.
@@ -204,6 +206,7 @@ final readonly class AccessBenchFixture
      * @param  RuntimeEnvironment  $environment  Where this runs, since production assigns no sample card.
      * @param  Certifications  $certifications  Finds the sample orientation.
      * @param  CertificationHoldings  $holdings  Grants it.
+     * @param  SampleIdentityChecks  $identityChecks  Records a person's ID check before it is granted.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -226,6 +229,7 @@ final readonly class AccessBenchFixture
         private RuntimeEnvironment $environment,
         private Certifications $certifications,
         private CertificationHoldings $holdings,
+        private SampleIdentityChecks $identityChecks,
     ) {}
 
     /**
@@ -331,6 +335,9 @@ final readonly class AccessBenchFixture
         $name = CertificationSamples::CERTIFICATIONS['orientation'][0];
         $found = $this->certifications->named($name);
         $orientation = $found === null ? null : $this->certifications->inUseForUpdate($found->public_id);
+        if ($orientation !== null && $this->holdings->countingOf($person, [$orientation->id]) === []) {
+            $this->identityChecks->before($person, [$orientation], $admin);
+        }
         $holding = $orientation === null ? null : $this->holdings->grant($person, $orientation, GrantMethod::Hand, $admin, self::ORIENTED);
         if ($holding instanceof Refusal && $holding->code !== RefusalCode::CertificationHeld) {
             self::accepted($holding);

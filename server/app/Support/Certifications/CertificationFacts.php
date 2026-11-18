@@ -9,7 +9,7 @@ use App\Models\Areas\Area;
 use App\Models\Courses\Course;
 
 /**
- * Everything an admin gives a certification when they define it (docs/design.md CERT-1, CERT-6, CERT-7),
+ * Everything an admin gives a certification when they define it (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15),
  * as typed values, the area and the courses found already.
  */
 final readonly class CertificationFacts
@@ -25,6 +25,7 @@ final readonly class CertificationFacts
      * @param  ?Course  $course  The course whose completion grants it; null for none.
      * @param  ?Course  $refresherCourse  The course that refreshes it; null for none.
      * @param  bool  $grantedByHand  Whether it may be granted by hand.
+     * @param  bool  $requiresIdCheck  Whether it is granted only to a person whose identity check is on record.
      */
     public function __construct(
         public string $name,
@@ -37,5 +38,6 @@ final readonly class CertificationFacts
         public ?Course $course,
         public ?Course $refresherCourse,
         public bool $grantedByHand,
+        public bool $requiresIdCheck = false,
     ) {}
 }

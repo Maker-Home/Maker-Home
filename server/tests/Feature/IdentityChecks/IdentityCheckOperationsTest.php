@@ -39,6 +39,15 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         $this->assertSame([$admin->public_id, 'recordIdentityCheck', 'created'], [$entry->actor_person_id, $entry->operation_id, $entry->action]);
     }
 
+    public function test_nobody_records_a_check_of_their_own(): void
+    {
+        $admin = $this->staff(Level::Edit);
+
+        $this->callOperation('POST', $this->checksOf($admin), ['documentType' => 'passport'], $this->signedIn($admin))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
+
+        $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $admin->id)->count());
+    }
+
     public function test_a_repeat_with_the_same_idempotency_key_answers_the_first_and_records_once(): void
     {
         $person = $this->person();

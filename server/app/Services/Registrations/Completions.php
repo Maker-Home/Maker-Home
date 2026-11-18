@@ -26,7 +26,9 @@ use Psr\Log\LoggerInterface;
  * Who completed a class, and what they earned (docs/design.md EVT-10, CERT-3, CERT-7): the one writer of a
  * registration's mark of completion and of its {@see EarnedCertification} rows. The mark is set on a
  * registration confirmed and checked in at a meeting, with the certifications its course grants that the
- * person earned, all of them where none is named, and it takes effect when attendance is submitted. Nobody
+ * person earned, all of them where none is named, and it takes effect when attendance is submitted. A mark
+ * that would say the person earned a certification that requires an identity check is refused until their
+ * check is on record, as the grant itself asks it (CERT-15). Nobody
  * marks their own registration but an admin who manages events. A mark stands only while a check-in does:
  * removing the last one clears it ({@see unmark()}). Once attendance is submitted only an admin who manages
  * events changes a mark, and one they set takes effect at once with everything the registration earned;
@@ -66,7 +68,9 @@ final readonly class Completions
      * @param  bool  $asManager  Whether the caller manages events.
      * @return Registration|Refusal A refusal: `ownRegistration`; `attendanceSubmitted`;
      *                              `registrationNotValid` for one not confirmed; `notCheckedIn`;
-     *                              `unknownReference` naming the certification.
+     *                              `unknownReference` naming the certification; `identityCheckNeeded`
+     *                              naming each certification earned that requires an identity check the
+     *                              person does not have on record (CERT-15).
      */
     public function set(Registration $registration, ?array $certificationIds, Person $by, bool $asManager): Registration|Refusal
     {
@@ -95,6 +99,10 @@ final readonly class Completions
                     }
                     $earned[] = $found[0]->key;
                 }
+            }
+            $needed = $this->certifications->identityCheckRefusal(Person::query()->whereKey($locked->person_id)->firstOrFail(), $earned);
+            if ($needed !== null) {
+                return $needed;
             }
             $had = [];
             foreach (EarnedCertification::query()->where('event_registration_id', $locked->id)->orderBy('id')->get()->all() as $row) {

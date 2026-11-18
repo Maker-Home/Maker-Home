@@ -12,7 +12,7 @@ use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of defining a certification (docs/design.md CERT-1, CERT-6, CERT-7): its name, and whatever
+ * The input of defining a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15): its name, and whatever
  * else is wanted, each with the default it takes when left out.
  */
 #[Describes(CertificationFields::NAME_WORDS, field: 'name')]
@@ -29,6 +29,8 @@ use App\Support\Contract\InputDefault;
 #[Describes(CertificationFields::REFRESHER_WORDS.' Left out for none.', field: 'refresherCourseId')]
 #[Describes(CertificationFields::BY_HAND_WORDS, field: 'grantedByHand')]
 #[InputDefault('grantedByHand', true)]
+#[Describes(CertificationFields::ID_CHECK_WORDS, field: 'requiresIdCheck')]
+#[InputDefault('requiresIdCheck', false)]
 #[Example(['name' => 'Table saw', 'description' => 'Safe use of the table saw: the guard, the riving knife and the push sticks.', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'validityDays' => 365, 'renewalMethods' => ['refresherCourse', 'grant']])]
 final class CreateCertificationRequest extends ApiRequest
 {
@@ -123,5 +125,13 @@ final class CreateCertificationRequest extends ApiRequest
     public function grantedByHand(): bool
     {
         return $this->validated('grantedByHand', InputDefault::of(self::class, 'grantedByHand')) === true;
+    }
+
+    /**
+     * Whether it requires an identity check.
+     */
+    public function requiresIdCheck(): bool
+    {
+        return $this->validated('requiresIdCheck', InputDefault::of(self::class, 'requiresIdCheck')) === true;
     }
 }

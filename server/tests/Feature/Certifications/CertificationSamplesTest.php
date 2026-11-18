@@ -13,10 +13,12 @@ use App\Enums\ActorType;
 use App\Enums\Certifications\CertificationState;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\CredentialType;
+use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
+use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
@@ -24,6 +26,7 @@ use App\Services\Access\PlaceRequirements;
 use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Courses\CourseCertifications;
+use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Access\AccessAnswer;
@@ -35,10 +38,12 @@ use App\Support\Audit\Actor;
 use App\Support\Registrations\RegistrationSettings;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\AccessCheckFixture;
+use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\Samples\OrganizationSamples;
 use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\SettingFixture;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
@@ -49,7 +54,9 @@ use Tests\ApiTestCase;
  * by the server. A second load grants nothing more. The building marks the orientation as required,
  * the machines list their own, the jointer class requires the wood shop safety that the woodshop safety
  * class grants, the bench people answer at the bench reader's place as their standing
- * says, and a member without the orientation is refused as not certified until it is granted.
+ * says, and a member without the orientation is refused as not certified until it is granted. The
+ * orientation requires an ID check, each of its holders has one on record, and a member not yet oriented
+ * has none (CERT-15).
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -71,6 +78,26 @@ final class CertificationSamplesTest extends ApiTestCase
         $this->app->make(StoredSettings::class)->refresh();
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);
+    }
+
+    public function test_the_orientation_requires_an_id_check_each_holder_has_one_and_a_member_not_yet_oriented_has_none(): void
+    {
+        $orientation = (new Certification)->newQuery()->where('name', CertificationSamples::CERTIFICATIONS['orientation'][0])->sole();
+        $this->assertTrue($orientation->requires_id_check);
+        $holders = (new CertificationHolding)->newQuery()->where('certification_id', $orientation->id)->pluck('person_id')->all();
+        $this->assertNotSame([], $holders);
+        $checked = DB::table('identity_checks')->whereIn('person_id', $holders)->distinct()->pluck('person_id')->all();
+        sort($holders);
+        sort($checked);
+        $this->assertSame(array_values(array_unique($holders)), $checked, 'Every holder of the orientation has an ID check on record.');
+        $member = (new Membership)->newQuery()->whereNotIn('person_id', $holders)->whereNotIn('person_id', DB::table('identity_checks')->select('person_id'))->exists();
+        $this->assertTrue($member, 'A member who has joined and not yet done orientation has no ID check.');
+        $checks = DB::table('identity_checks')->count();
+
+        [$exit, $output] = $this->runCommand('mh:db:load-samples');
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($checks, DB::table('identity_checks')->count(), 'A second load records no check.');
     }
 
     #[Group('slow')]
@@ -137,6 +164,8 @@ final class CertificationSamplesTest extends ApiTestCase
         $lines = AccessWords::of($refused, $member->name);
         $this->assertSame([[AccessReason::CertificationMissing], 'Not certified', 'Orientation'], [$refused->reasons, $lines->line1, $lines->line2]);
         $orientation = (new Certification)->newQuery()->where('name', 'Orientation')->sole();
+        // The sample orientation requires an ID check, so it is recorded first (CERT-15).
+        $actors->actingAs($system, fn (): mixed => $this->app->make(IdentityChecks::class)->record($member, IdentityDocumentType::DrivingLicense, $this->app->make(SampleAdminFixture::class)->sampleAdmin()));
         $actors->actingAs($system, fn (): mixed => $this->app->make(CertificationHoldings::class)->grant($member, $orientation, GrantMethod::Hand, null, 'Walked through the building.'));
         $this->assertTrue($ask($member, $building)->allowed, 'Granted, the member is let in.');
     }

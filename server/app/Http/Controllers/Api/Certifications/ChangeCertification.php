@@ -77,6 +77,7 @@ final readonly class ChangeCertification
             changesRefresherCourse: $request->sends('refresherCourseId'),
             refresherCourse: $refresher,
             grantedByHand: $request->grantedByHand(),
+            requiresIdCheck: $request->requiresIdCheck(),
         ));
 
         return $changed instanceof Refusal ? $changed : $this->answers->certification($changed, Caller::of($request));

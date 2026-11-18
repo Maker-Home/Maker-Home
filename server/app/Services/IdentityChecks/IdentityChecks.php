@@ -85,6 +85,26 @@ final readonly class IdentityChecks
     }
 
     /**
+     * When each of some people's latest check was made, in one read: a check on record holds for good, so
+     * a person with any is checked (CERT-15).
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return array<int, CarbonImmutable> By person's row key; a person with no check is left out.
+     */
+    public function latestOf(array $personKeys): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+        $latest = [];
+        foreach (IdentityCheck::query()->whereIn('person_id', array_values(array_unique($personKeys)))->orderBy('person_id')->orderBy('checked_at')->orderBy('id')->get() as $check) {
+            $latest[$check->person_id] = $check->checked_at;
+        }
+
+        return $latest;
+    }
+
+    /**
      * The people who made some checks, in one read.
      *
      * @param  list<IdentityCheck>  $checks  The checks.

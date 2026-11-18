@@ -14,7 +14,7 @@ use App\Support\Contract\ReadAlone;
 use App\Support\PublicId;
 
 /**
- * A certification, as the API gives it (docs/design.md CERT-1, CERT-6, CERT-7): the record that a person
+ * A certification, as the API gives it (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15): the record that a person
  * has completed something, as an admin defines it. One shape for its read, a row of its list and every
  * write to it; a row leaves out what requires it.
  */
@@ -33,6 +33,7 @@ final readonly class Certification
      * @param  ?CourseSummary  $course  The course whose completion grants it; null for none.
      * @param  ?CourseSummary  $refresherCourse  The course that refreshes it; null for none.
      * @param  bool  $grantedByHand  Whether a person allowed to grant it may grant it by hand, after a one-to-one check.
+     * @param  bool  $requiresIdCheck  Whether it is granted only to a person whose ID check is on record, however it is granted, but by an import.
      * @param  ?\DateTimeInterface  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
      * @param  \DateTimeInterface  $createdAt  When it was defined.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
@@ -52,6 +53,7 @@ final readonly class Certification
         public ?CourseSummary $course,
         public ?CourseSummary $refresherCourse,
         public bool $grantedByHand,
+        public bool $requiresIdCheck,
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
@@ -80,6 +82,7 @@ final readonly class Certification
             CourseSummary::of($certification->course_id === null ? null : $certification->course),
             CourseSummary::of($certification->refresher_course_id === null ? null : $certification->refresherCourse),
             $certification->granted_by_hand,
+            $certification->requires_id_check === true,
             $certification->retired_at,
             $certification->created_at,
             $certification->updated_at,

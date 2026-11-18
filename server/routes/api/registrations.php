@@ -5,7 +5,8 @@
  * R524): registering for an event and canceling, sending a new class pass, buying seats as a purchase, the
  * holds of seats an admin sees and lets go, a person's own registrations, the press that proves a
  * registration's address, who is registered for an event, and taking a class's attendance: checking
- * people in, marking no-shows and who completed, and submitting it (EVT-9, EVT-10). Loaded under /api/v1
+ * people in, marking no-shows and who completed, the ID check step with the orientation photo (CERT-15),
+ * and submitting it (EVT-9, EVT-10). Loaded under /api/v1
  * in the api group.
  */
 
@@ -36,11 +37,13 @@ use App\Http\Controllers\Api\Registrations\MarkRegistrationNoShow;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistration;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistrationPhoto;
 use App\Http\Controllers\Api\Registrations\ReadEventWaitlistEntry;
+use App\Http\Controllers\Api\Registrations\RecordRegistrationIdentityCheck;
 use App\Http\Controllers\Api\Registrations\RegisterForEvent;
 use App\Http\Controllers\Api\Registrations\RegisterPersonForEvent;
 use App\Http\Controllers\Api\Registrations\ReissueRegistrationPass;
 use App\Http\Controllers\Api\Registrations\RemoveEventCheckIn;
 use App\Http\Controllers\Api\Registrations\SetRegistrationCompletion;
+use App\Http\Controllers\Api\Registrations\SetRegistrationOrientationPhoto;
 use App\Http\Controllers\Api\Registrations\StartEventPurchase;
 use App\Http\Controllers\Api\Registrations\SubmitEventAttendance;
 use App\Http\Middleware\AnswerStatus;
@@ -257,7 +260,7 @@ Route::put('/eventRegistrations/{eventRegistrationId}/completion', [SetRegistrat
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::NotCheckedIn),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::NotCheckedIn, RefusalCode::IdentityCheckNeeded),
 ]);
 Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegistrationCompletion::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsAttendanceTake),
@@ -265,6 +268,27 @@ Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegi
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted),
+]);
+// The ID check step of a class whose course grants a certification that requires an ID check (CERT-15):
+// for an instructor of the class through the relationship alone, never a key or a personal token, and an
+// admin who takes attendance, for a registration confirmed, and never for the caller's own. A repeat with
+// the same key answers the first check.
+Route::post('/eventRegistrations/{eventRegistrationId}/identityCheck', [RecordRegistrationIdentityCheck::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsAttendanceTake),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::OwnRecord),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+Route::put('/eventRegistrations/{eventRegistrationId}/orientationPhoto', [SetRegistrationOrientationPhoto::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsAttendanceTake),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::OwnRecord, RefusalCode::FileRefused, RefusalCode::Unavailable),
+    AnswerStatus::using(204),
 ]);
 // A repeat is answered as it stands and changes nothing.
 Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::class, '__invoke'])->middleware([

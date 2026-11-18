@@ -14,7 +14,7 @@ use App\Support\PublicId;
  * One person on the roster of an event (docs/design.md ADM-1, EVT-9, EVT-10, EVT-12): the registration, the
  * person, where it stands and whether they are current in the waiver the event asks, how many guests they
  * bring, whether the roster's photo of them is given, whether they attended and when they were last checked in, where they are marked no-shows, and their mark of completion with what they
- * earned, and what it rests on and what rests on it (CERT-5). An admin is given only the people whose names they may see (R129). An instructor of the class is
+ * earned, its ID check step where the class has one (CERT-15), and what it rests on and what rests on it (CERT-5). An admin is given only the people whose names they may see (R129). An instructor of the class is
  * given every person, and only what taking attendance needs: when the registration was made, and what it
  * rests on and what rests on it, are left out.
  */
@@ -34,6 +34,7 @@ final readonly class Registrant
      * @param  ?\DateTimeInterface  $completedAt  When they were marked completed; null for not marked.
      * @param  list<CertificationSummary>  $earnedCertifications  The certifications they earned by completing it, by name; empty for none.
      * @param  list<PublicId>  $noShowMeetingIds  The meetings they are marked no-shows at; empty for none.
+     * @param  ?RegistrantIdentityCheck  $identityCheck  Their ID check step; null where the class's course grants no certification that requires an ID check.
      * @param  ?list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration of theirs that gives it (CERT-5); empty where it rests on nothing; left out for an instructor.
      * @param  ?list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, down the chain (CERT-5); empty where none does; left out for an instructor.
      */
@@ -50,6 +51,7 @@ final readonly class Registrant
         public ?\DateTimeInterface $completedAt,
         public array $earnedCertifications,
         public array $noShowMeetingIds,
+        public ?RegistrantIdentityCheck $identityCheck,
         #[MayBeLeftOut] public ?array $restsOn = null,
         #[MayBeLeftOut] public ?array $heldUp = null,
     ) {}

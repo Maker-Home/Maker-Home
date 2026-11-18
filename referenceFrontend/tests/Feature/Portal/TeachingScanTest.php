@@ -241,7 +241,7 @@ final class TeachingScanTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events/'.$id, 200, $this->tonight($mayTake));
         $this->api->answer('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'waiverCurrent' => true, 'guestCount' => 0,
-            'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], 'identityCheck' => null,
         ]]));
         $this->api->answer('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
     }

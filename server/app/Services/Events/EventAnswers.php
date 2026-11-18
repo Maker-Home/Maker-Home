@@ -40,6 +40,7 @@ use App\Http\Resources\Events\EventAccess as EventAccessAnswer;
 use App\Http\Resources\Events\ManagedEvent;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\People\PostalAddress;
+use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
@@ -250,6 +251,7 @@ final readonly class EventAnswers
                 instructors: array_map(static fn (Person $person): CalendarInstructor => CalendarInstructor::of($person, isset($withPhoto[$person->id])), $taught[$event->id] ?? []),
                 registeredCount: isset($counts[$event->id]) ? $counts[$event->id]->registered : null,
                 registeredGuestCount: isset($counts[$event->id]) ? $counts[$event->id]->registeredGuests : null,
+                asksIdentityCheck: isset($counts[$event->id]) ? self::asksIdentityCheck($event->course_id === null ? [] : ($granted[$event->course_id] ?? [])) : null,
                 attendanceSubmittedAt: isset($counts[$event->id]) || in_array($event->id, $submitted, true) ? $event->attendance_submitted_at : null,
                 pendingChangeRequest: $pending[$event->id] ?? null,
             );
@@ -450,6 +452,24 @@ final readonly class EventAnswers
             $keys($offered[Permission::EventsChangeRequestView->value]),
             $takers ? $keys($offered[Permission::EventsChangeRequestMake->value]) : [],
         ];
+    }
+
+    /**
+     * Whether a class's roster has an identity check step: whether a certification its course grants
+     * requires one (CERT-15). None does while the migration that adds the column is pending, since its
+     * value is not read then.
+     *
+     * @param  list<Certification>  $granted  The certifications its course grants, not deleted.
+     */
+    private static function asksIdentityCheck(array $granted): bool
+    {
+        foreach ($granted as $certification) {
+            if ($certification->requires_id_check === true) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

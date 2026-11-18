@@ -30,7 +30,8 @@ use Illuminate\Support\Facades\DB;
  * it by the method `import`, from the group's day or the run's, and nothing is announced. A group the map
  * does not name brings nothing, a holding on record, revoked or not, is left as it is, a second run changes
  * nothing, a dry run grants nothing and counts the same, and the import revokes nothing from a person who
- * left a group. Each group is a line of the comparison, in counts alone.
+ * left a group, and brings one that requires an ID check without it (CERT-15). Each group is a line of the
+ * comparison, in counts alone.
  */
 final class ImportCertificationsTest extends ImportsTestCase
 {
@@ -75,6 +76,22 @@ final class ImportCertificationsTest extends ImportsTestCase
         $this->assertSame($grants, $this->rows('certification_grants'), 'A second run makes no second grant.');
         $this->assertSame($audited, DB::table('audit_entries')->count(), 'Nothing is written again.');
         $this->assertContains(['people in the group Laser cutter sign-off, against those of them holding its certifications here', 1, 1], $this->comparison($again));
+    }
+
+    public function test_a_certification_that_requires_an_id_check_is_brought_in_for_a_person_whose_check_is_not_on_record(): void
+    {
+        $source = $this->source(['readsGroups']);
+        $orientation = $this->app->make(Certifications::class)->create(new CertificationFacts('Orientation '.$this->tail(), '', null, null, 30, 30, [], null, null, true, true));
+        $this->mapGroups($source, ['g-orient' => [$orientation]]);
+        $this->held->hold($source->name(), self::group('g-orient', 'Oriented'), self::personRecord('a1', 'Aster Sample', [ImportFields::groupField(0) => 'g-orient']));
+
+        $run = $this->importFrom($source);
+
+        $this->assertNull($run->failure);
+        $person = $this->person($source, 'a1');
+        $this->assertSame(0, DB::table('identity_checks')->where('person_id', $person->id)->count());
+        $holding = $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $orientation->id)->sole();
+        $this->assertSame(GrantMethod::Import, $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole()->method, 'An import grants it without the check (CERT-12, MIG-24).');
     }
 
     public function test_a_group_the_source_gives_no_day_for_grants_from_the_runs_day(): void

@@ -35,7 +35,9 @@ use Illuminate\Database\Eloquent\Model;
  * days from before that day, so nobody's certification runs out the moment its period is shortened. A
  * deleted certification is kept, since its holdings name it: it is still read and listed, takes no change
  * and is granted to nobody. Each change takes the certification's row for update, so two changes of one
- * take turns, and writes nothing where nothing changes.
+ * take turns, and writes nothing where nothing changes. Whether it requires an identity check is written
+ * only once the migration that adds it has run ({@see IdentityCheckColumn}); setting it takes nothing from
+ * anyone who holds it already (CERT-15).
  */
 final readonly class Certifications
 {
@@ -43,11 +45,13 @@ final readonly class Certifications
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  The organization's today, the day a change of the validity period takes effect.
+     * @param  IdentityCheckColumn  $identityCheckColumn  Whether a certification says it requires an identity check yet.
      */
     public function __construct(
         private ConnectionInterface $database,
         private CursorPager $pager,
         private MembershipDays $days,
+        private IdentityCheckColumn $identityCheckColumn,
     ) {}
 
     /**
@@ -57,7 +61,9 @@ final readonly class Certifications
      */
     public function create(CertificationFacts $facts): Certification
     {
-        return $this->database->transaction(static function () use ($facts): Certification {
+        $withColumn = $this->identityCheckColumn->isThere();
+
+        return $this->database->transaction(static function () use ($facts, $withColumn): Certification {
             $certification = new Certification([
                 'name' => $facts->name,
                 'description' => $facts->description,
@@ -74,6 +80,9 @@ final readonly class Certifications
                 'granted_by_hand' => $facts->grantedByHand,
                 'retired_at' => null,
             ]);
+            if ($withColumn) {
+                $certification->requires_id_check = $facts->requiresIdCheck;
+            }
             $certification->save();
 
             return $certification;
@@ -95,8 +104,9 @@ final readonly class Certifications
     public function change(Certification $certification, CertificationChange $change): Certification|Refusal
     {
         $today = $this->days->today();
+        $withColumn = $this->identityCheckColumn->isThere();
 
-        return $this->database->transaction(function () use ($certification, $change, $today): Certification|Refusal {
+        return $this->database->transaction(function () use ($certification, $change, $today, $withColumn): Certification|Refusal {
             $locked = $this->locked($certification->id);
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();
@@ -128,6 +138,9 @@ final readonly class Certifications
                 $locked->renews_by_refresher_course = in_array(RenewalMethod::RefresherCourse, $change->renewalMethods, true);
                 $locked->renews_by_course = in_array(RenewalMethod::Course, $change->renewalMethods, true);
                 $locked->renews_by_grant = in_array(RenewalMethod::Grant, $change->renewalMethods, true);
+            }
+            if ($withColumn && $change->requiresIdCheck !== null) {
+                $locked->requires_id_check = $change->requiresIdCheck;
             }
             if ($change->changesValidity && $change->validityDays !== $locked->validity_days) {
                 $locked->validity_days = $change->validityDays;

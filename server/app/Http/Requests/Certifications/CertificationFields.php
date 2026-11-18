@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * The fields of a certification as making it and changing it take them (docs/design.md CERT-1, CERT-6,
- * CERT-7), and the words that say what each is for, one set for both.
+ * CERT-7, CERT-15), and the words that say what each is for, one set for both.
  */
 final class CertificationFields
 {
@@ -55,6 +55,9 @@ final class CertificationFields
     /** What granting by hand is for. */
     public const string BY_HAND_WORDS = 'Whether a person allowed to grant it may grant it by hand, after a one-to-one check.';
 
+    /** What requiring an identity check is for. */
+    public const string ID_CHECK_WORDS = 'Whether it is granted only to a person whose ID check is on record, however it is granted: by hand, or by completing a class, whose roster then has an ID check step. Certifications brought in by an import are granted without it, and nobody who holds it already loses it.';
+
     /**
      * The rules of every field, each preceded by `required` or `sometimes` as the operation asks.
      *
@@ -75,6 +78,7 @@ final class CertificationFields
             'courseId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
             'refresherCourseId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
             'grantedByHand' => ['sometimes', 'boolean:strict'],
+            'requiresIdCheck' => ['sometimes', 'boolean:strict'],
         ];
     }
 

@@ -194,6 +194,7 @@ enum RefusalCode: string
     case NotGrantedByHand = 'notGrantedByHand';
     case CertificationInUse = 'certificationInUse';
     case CertificationRequired = 'certificationRequired';
+    case IdentityCheckNeeded = 'identityCheckNeeded';
     case AccessCardTaken = 'accessCardTaken';
     case SignInNotSetUp = 'signInNotSetUp';
     case PaidAfterEnd = 'paidAfterEnd';

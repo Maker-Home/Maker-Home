@@ -6,12 +6,15 @@ namespace App\Contracts\Certifications;
 
 use App\Models\People\Person;
 use App\Support\Certifications\ClassCertification;
+use App\Support\Certifications\IdentityCheckStep;
 use App\Support\Refusal;
 
 /**
  * What a class's attendance asks of certifications (docs/design.md CERT-3, CERT-7, EVT-10), as the
  * certifications part answers it: which certifications a course grants and which it refreshes, their names,
- * and the grant to a person who completed a class, recorded with the class as its source. The events and
+ * and the grant to a person who completed a class, recorded with the class as its source; and, where a
+ * certification the class grants requires an identity check (CERT-15), whom the mark is refused and what
+ * the roster's step says of each person. The events and
  * registrations parts reach certifications through it alone.
  */
 interface ClassCertifications
@@ -69,4 +72,26 @@ interface ClassCertifications
      *              current before renewal opens, lapsed, revoked, deleted, or not renewed by its refresher.
      */
     public function renewForClass(Person $person, int $certificationKey, int $eventKey, Person $by): bool;
+
+    /**
+     * The refusal of a mark that would say a person earned certifications that require an identity check
+     * the person does not have on record (CERT-15), naming each, as the grant itself asks it; null where
+     * none does.
+     *
+     * @param  Person  $person  Who would be marked.
+     * @param  list<int>  $certificationKeys  The row keys of the certifications the mark would say were earned.
+     * @return ?Refusal A refusal with code `identityCheckNeeded`.
+     */
+    public function identityCheckRefusal(Person $person, array $certificationKeys): ?Refusal;
+
+    /**
+     * The identity check step of each of some people on the roster of a class of a course (CERT-15): null
+     * where the course grants no certification that requires a check; otherwise each person's, in a fixed
+     * number of statements however many are asked about.
+     *
+     * @param  int  $courseKey  The course's row key.
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return ?array<int, IdentityCheckStep> By the person's row key, every one asked about.
+     */
+    public function identityCheckSteps(int $courseKey, array $personKeys): ?array;
 }

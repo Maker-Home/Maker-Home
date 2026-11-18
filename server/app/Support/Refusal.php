@@ -21,7 +21,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * what is wrong with it. A refusal for a missing permission names that permission in a field of its own,
  * so a screen can say which one was missing (PRM-8, R238); no other refusal carries one. A refusal that a
  * record is for a set of people the caller is not in names that set the same way (CNT-2, R168), and one
- * that a class asks certifications the person does not hold names those (CERT-5). One that a person is
+ * that a class asks certifications the person does not hold names those (CERT-5), and so does one that
+ * certifications require an identity check the person does not have on record (CERT-15). One that a person is
  * checked in already carries the check-in as it stands (EVT-9), and one that a class has a request to move
  * or cancel it waiting already carries that request, by its id and type (EVT-11). One that a person whose
  * code was scanned is not registered says whether a seat is free, and one that a scanned code is not
@@ -36,7 +37,7 @@ final readonly class Refusal
      * @param  array<string, string>  $fields  Input field name to what is wrong with it.
      * @param  ?Permission  $permission  The permission that was missing, for the code `permissionMissing` alone.
      * @param  ?PeopleSetChoice  $audience  The set of people the record is for, for the code `audienceExcludes` alone.
-     * @param  list<array{id: string, name: string}>  $certifications  The certifications the person does not hold, each by its id and name, for the code `certificationRequired` alone.
+     * @param  list<array{id: string, name: string}>  $certifications  The certifications the person does not hold, or that require the identity check they lack, each by its id and name, for the codes `certificationRequired` and `identityCheckNeeded` alone.
      * @param  array<string, mixed>  $checkIn  The check-in as its answer writes it, for the code `alreadyCheckedIn` alone; empty for none.
      * @param  list<array{id: string, eventId: string, eventTitle: string, startsOn: string}>  $heldUp  The later registrations that rest on the one asked of, for the code `registrationsRestOnThis` alone.
      * @param  array{}|array{id: string, type: string}  $changeRequest  The request waiting, for the code `changeRequestPending` alone; empty for none.
@@ -65,7 +66,7 @@ final readonly class Refusal
         if ($audience !== null && $code !== RefusalCode::AudienceExcludes) {
             throw new \InvalidArgumentException('Only a refusal that a record is for a set of people names the set.');
         }
-        if ($certifications !== [] && $code !== RefusalCode::CertificationRequired) {
+        if ($certifications !== [] && ! in_array($code, [RefusalCode::CertificationRequired, RefusalCode::IdentityCheckNeeded], true)) {
             throw new \InvalidArgumentException('Only a refusal that a certification is required names certifications.');
         }
         if ($checkIn !== [] && $code !== RefusalCode::AlreadyCheckedIn) {

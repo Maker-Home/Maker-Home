@@ -15,6 +15,7 @@ use App\Models\Concerns\HasPublicId;
 use App\Models\Courses\Course;
 use App\Models\People\WritesMoments;
 use App\Services\Certifications\Certifications;
+use App\Services\Certifications\IdentityCheckColumn;
 use App\Support\Audit\AuditReference;
 use App\Support\Permissions\HoldingLimit;
 use Carbon\CarbonImmutable;
@@ -28,7 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * has completed something, such as the table saw or the orientation, by the name an admin typed. It says
  * how long a period lasts, or that it never expires; how long before a period ends renewal opens, and how
  * long after it ends it can still be renewed; which ways renew it; the course that grants it and the one
- * that refreshes it; and whether it may be granted by hand.
+ * that refreshes it; whether it may be granted by hand; and whether it requires an identity check (CERT-15).
  *
  * It is managed from one area or from none: a holding limited to that area, or to an area above it,
  * reaches it, and one limited to a course reaches it where that course grants or refreshes it (PRM-5).
@@ -50,6 +51,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?int $course_id The course whose completion grants it; null for none.
  * @property ?int $refresher_course_id The course that refreshes it; null for none.
  * @property bool $granted_by_hand Whether a person allowed to may grant it by hand.
+ * @property ?bool $requires_id_check Whether it is granted only to a person whose identity check is on record; null while the migration that adds it is pending ({@see IdentityCheckColumn}).
  * @property ?CarbonImmutable $retired_at When it was deleted; null while it is offered.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
@@ -58,7 +60,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Course $refresherCourse
  */
 #[Table('certifications')]
-#[Fillable(['name', 'description', 'area_id', 'validity_days', 'validity_applies_from', 'renewal_opens_days', 'renewable_days_after_expiry', 'renews_by_refresher_course', 'renews_by_course', 'renews_by_grant', 'course_id', 'refresher_course_id', 'granted_by_hand', 'retired_at'])]
+#[Fillable(['name', 'description', 'area_id', 'validity_days', 'validity_applies_from', 'renewal_opens_days', 'renewable_days_after_expiry', 'renews_by_refresher_course', 'renews_by_course', 'renews_by_grant', 'course_id', 'refresher_course_id', 'granted_by_hand', 'requires_id_check', 'retired_at'])]
 final class Certification extends Model implements AuditedRecord, HiddenOutsideLimits
 {
     use Audited;
@@ -94,6 +96,7 @@ final class Certification extends Model implements AuditedRecord, HiddenOutsideL
             'course_id' => AuditClass::Ordinary,
             'refresher_course_id' => AuditClass::Ordinary,
             'granted_by_hand' => AuditClass::Ordinary,
+            'requires_id_check' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -213,6 +216,7 @@ final class Certification extends Model implements AuditedRecord, HiddenOutsideL
             'course_id' => 'integer',
             'refresher_course_id' => 'integer',
             'granted_by_hand' => 'boolean',
+            'requires_id_check' => 'boolean',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

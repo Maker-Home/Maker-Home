@@ -26,6 +26,7 @@ final readonly class Certification
      * @param  CourseSummary|null  $course  The course whose completion grants it; null for none.
      * @param  CourseSummary|null  $refresherCourse  The course that refreshes it; null for none.
      * @param  bool  $grantedByHand  Whether a person allowed to grant it may grant it by hand, after a one-to-one check.
+     * @param  bool  $requiresIdCheck  Whether it is granted only to a person whose ID check is on record, however it is granted, but by an import.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
      * @param  \DateTimeImmutable  $createdAt  When it was defined.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
@@ -44,6 +45,7 @@ final readonly class Certification
         public ?CourseSummary $course,
         public ?CourseSummary $refresherCourse,
         public bool $grantedByHand,
+        public bool $requiresIdCheck,
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
@@ -72,6 +74,7 @@ final readonly class Certification
             course: (Decode::field($data, 'course')) === null ? null : CourseSummary::fromArray(Decode::asObject(Decode::field($data, 'course'))),
             refresherCourse: (Decode::field($data, 'refresherCourse')) === null ? null : CourseSummary::fromArray(Decode::asObject(Decode::field($data, 'refresherCourse'))),
             grantedByHand: Decode::asBool(Decode::field($data, 'grantedByHand')),
+            requiresIdCheck: Decode::asBool(Decode::field($data, 'requiresIdCheck')),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
@@ -99,6 +102,7 @@ final readonly class Certification
         $fields['course'] = $this->course === null ? null : $this->course->toArray();
         $fields['refresherCourse'] = $this->refresherCourse === null ? null : $this->refresherCourse->toArray();
         $fields['grantedByHand'] = $this->grantedByHand;
+        $fields['requiresIdCheck'] = $this->requiresIdCheck;
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);

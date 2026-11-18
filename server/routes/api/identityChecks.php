@@ -11,6 +11,7 @@ declare(strict_types=1);
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\IdentityChecks\ListIdentityChecks;
 use App\Http\Controllers\Api\IdentityChecks\RecordIdentityCheck;
@@ -18,6 +19,7 @@ use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
@@ -31,12 +33,13 @@ Route::get('/people/{personId}/identityChecks', [ListIdentityChecks::class, '__i
     CheckScope::using(TokenScope::Everything),
 ]);
 // For a person only, by a role. Its answer is the person's record, given only to a caller who may see
-// their name. A repeat with the same key answers the first check.
+// their name. Nobody records their own. A repeat with the same key answers the first check.
 Route::post('/people/{personId}/identityChecks', [RecordIdentityCheck::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersIdentityCheckRecord),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::OwnRecord),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);

@@ -9,7 +9,7 @@ use App\Models\Areas\Area;
 use App\Models\Courses\Course;
 
 /**
- * What a change of a certification changes (docs/design.md CERT-1, CERT-6, CERT-7, CERT-12): each field
+ * What a change of a certification changes (docs/design.md CERT-1, CERT-6, CERT-7, CERT-12, CERT-15): each field
  * null where it is not sent, and a flag for each that may be set to none, which says whether it is sent.
  */
 final readonly class CertificationChange
@@ -29,6 +29,7 @@ final readonly class CertificationChange
      * @param  bool  $changesRefresherCourse  Whether the course that refreshes it is sent.
      * @param  ?Course  $refresherCourse  The new course that refreshes it; null for none, or where it is not sent.
      * @param  ?bool  $grantedByHand  Whether it may now be granted by hand; null where it is not sent.
+     * @param  ?bool  $requiresIdCheck  Whether it now requires an identity check; null where it is not sent.
      */
     public function __construct(
         public ?string $name = null,
@@ -45,5 +46,6 @@ final readonly class CertificationChange
         public bool $changesRefresherCourse = false,
         public ?Course $refresherCourse = null,
         public ?bool $grantedByHand = null,
+        public ?bool $requiresIdCheck = null,
     ) {}
 }

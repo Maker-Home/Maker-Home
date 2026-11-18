@@ -72,6 +72,7 @@ final readonly class CreateCertification
             $course,
             $refresher,
             $request->grantedByHand(),
+            $request->requiresIdCheck(),
         )), Caller::of($request));
     }
 }
