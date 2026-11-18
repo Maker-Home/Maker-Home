@@ -210,7 +210,8 @@ final readonly class EventPurchases
         if ($opened instanceof Refusal) {
             return $undo($opened);
         }
-        (new EventPurchase(['purchase_id' => $opened->view->purchase->id, 'event_id' => $event->id, 'event_walk_in_code_id' => $code?->id]))->save();
+        // The code is written only where one is given, since none exists while its column is pending.
+        (new EventPurchase(['purchase_id' => $opened->view->purchase->id, 'event_id' => $event->id, ...($code === null ? [] : ['event_walk_in_code_id' => $code->id])]))->save();
         if ($offer !== null) {
             $this->waitlists->accepted($offer, $ask->buyer, $opened->view->purchase->id);
         }
@@ -555,7 +556,7 @@ final readonly class EventPurchases
         $currency = $rules->memberPrice->currency ?? $this->ledger->currency();
         foreach ($people as $attendee => $person) {
             $for = $person === null ? EventPriceFor::Nonmember : $this->checks->priceFor($person);
-            $price = $for === EventPriceFor::Member ? $rules->memberPrice : ($rules->nonmemberPrice ?? $rules->memberPrice);
+            $price = RegistrationChecks::seatPrice($rules, $for);
             $priceFor[$attendee] = $for;
             $prices[$attendee] = $price ?? new Money(0, $currency);
         }

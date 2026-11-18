@@ -9,6 +9,7 @@ use App\Http\Resources\Registrations\EventWalkInCodeList;
 use App\Models\Events\Event;
 use App\Services\Registrations\EventWalkInCodeAnswers;
 use App\Services\Registrations\EventWalkInCodes;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
@@ -41,6 +42,6 @@ final readonly class ListEventWalkInCodes
             return $page;
         }
 
-        return new EventWalkInCodeList($this->answers->listed($page->items), $page->nextCursor);
+        return new EventWalkInCodeList($this->answers->listed($page->items, Caller::of($request), $eventId), $page->nextCursor);
     }
 }

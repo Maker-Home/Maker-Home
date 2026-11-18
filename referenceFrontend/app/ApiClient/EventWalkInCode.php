@@ -23,6 +23,8 @@ final readonly class EventWalkInCode
      * @param  PersonSummary|null  $createdBy  The instructor who made it: in a list of an event's codes alone, and left out to a caller who may not see their name.
      * @param  EventWalkInCodeRegistration|null  $registration  The registration made with it, once it is used: in a list of an event's codes alone.
      * @param  EventWalkInCodeYours|null  $yours  What the code is to the caller: whether they may register with it now, what is missing, and what they have still to sign. Given by the read alone, to a caller who is signed in.
+     * @param  CalendarEvent|null  $event  The event, as reading it by its id answers it whole, an event for members included, since the code lets the caller in: given by the read alone, while the code is `open`, or `paying` or `used` by the caller's own purchase or registration; left out for any other, and for an event that is a draft or private.
+     * @param  Money|null  $price  What the caller is charged for the code's one seat, before tax and any discount: the member's price to a member signed in, and otherwise the nonmember's, or the member's where the event states none. Left out where the seat costs them nothing, and wherever the event is.
      */
     public function __construct(
         public string $id,
@@ -34,6 +36,8 @@ final readonly class EventWalkInCode
         public ?PersonSummary $createdBy,
         public ?EventWalkInCodeRegistration $registration,
         public ?EventWalkInCodeYours $yours,
+        public ?CalendarEvent $event,
+        public ?Money $price,
     ) {}
 
     /**
@@ -55,6 +59,8 @@ final readonly class EventWalkInCode
             createdBy: ($data['createdBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['createdBy'] ?? null)),
             registration: ($data['registration'] ?? null) === null ? null : EventWalkInCodeRegistration::fromArray(Decode::asObject($data['registration'] ?? null)),
             yours: ($data['yours'] ?? null) === null ? null : EventWalkInCodeYours::fromArray(Decode::asObject($data['yours'] ?? null)),
+            event: ($data['event'] ?? null) === null ? null : CalendarEvent::fromArray(Decode::asObject($data['event'] ?? null)),
+            price: ($data['price'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['price'] ?? null)),
         );
     }
 
@@ -75,6 +81,8 @@ final readonly class EventWalkInCode
         $fields['createdBy'] = $this->createdBy === null ? null : $this->createdBy->toArray();
         $fields['registration'] = $this->registration === null ? null : $this->registration->toArray();
         $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
+        $fields['event'] = $this->event === null ? null : $this->event->toArray();
+        $fields['price'] = $this->price === null ? null : $this->price->toArray();
 
         return $fields;
     }

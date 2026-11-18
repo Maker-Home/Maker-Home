@@ -43,6 +43,7 @@ use App\Services\Registrations\ClassPassResolver;
 use App\Services\Registrations\EventPurchaseNotices;
 use App\Services\Registrations\EventPurchases;
 use App\Services\Registrations\EventPurchaseType;
+use App\Services\Registrations\EventWalkInCodeColumns;
 use App\Services\Registrations\EventWalkInCodePathResolver;
 use App\Services\Registrations\EventWalkInCodeReferenceHolder;
 use App\Services\Registrations\LeavingRegistrations;
@@ -125,6 +126,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(MeetingAttendance::class, MeetingAttendanceReader::class);
         $this->app->singleton(CheckInCredentialTypeColumn::class);
         $this->app->singleton(CheckInGuestsPresentColumn::class);
+        $this->app->singleton(EventWalkInCodeColumns::class);
     }
 
     /**

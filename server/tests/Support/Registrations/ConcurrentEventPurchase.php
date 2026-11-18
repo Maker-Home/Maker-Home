@@ -7,6 +7,7 @@ namespace Tests\Support\Registrations;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
+use App\Models\Registrations\EventWalkInCode;
 use App\Services\Events\EventBook;
 use App\Services\Registrations\EventPurchases;
 use App\Support\Refusal;
@@ -36,11 +37,12 @@ final class ConcurrentEventPurchase
      * @param  string  $address  The caller's address it comes from.
      * @param  string  $currency  The organization's currency, as the test sets it.
      * @param  string  $gate  The session lock to wait at.
+     * @param  ?string  $walkInCodeId  The public id of the event walk-in code the seat is bought with, its secret taken as proven; null for none.
      */
-    public static function command(string $eventId, string $email, string $address, string $currency, string $gate): string
+    public static function command(string $eventId, string $email, string $address, string $currency, string $gate, ?string $walkInCodeId = null): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$eventId, $email, $address, $currency, $gate])).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$eventId, $email, $address, $currency, $gate])).', '.var_export($walkInCodeId, true).');';
     }
 
     /**
@@ -51,10 +53,11 @@ final class ConcurrentEventPurchase
      * @param  string  $address  The caller's address.
      * @param  string  $currency  The organization's currency.
      * @param  string  $gate  The session lock to wait at.
+     * @param  ?string  $walkInCodeId  The public id of the event walk-in code the seat is bought with; null for none.
      *
-     * @throws \RuntimeException When the gate did not open within a minute, or the id names nothing.
+     * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $eventId, string $email, string $address, string $currency, string $gate): void
+    public static function run(string $eventId, string $email, string $address, string $currency, string $gate, ?string $walkInCodeId = null): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -67,6 +70,7 @@ final class ConcurrentEventPurchase
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $event = $app->make(EventBook::class)->find($eventId) ?? throw new \RuntimeException('No such event.');
+        $code = $walkInCodeId === null ? null : ((new EventWalkInCode)->newQuery()->where('public_id', $walkInCodeId)->first() ?? throw new \RuntimeException('No such code.'));
         $purchases = $app->make(EventPurchases::class);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
@@ -75,7 +79,7 @@ final class ConcurrentEventPurchase
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Buyer', $email, null, [], $address));
+        $answer = $purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Buyer', $email, null, [], $address, walkInCode: $code));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'held');
     }
 }

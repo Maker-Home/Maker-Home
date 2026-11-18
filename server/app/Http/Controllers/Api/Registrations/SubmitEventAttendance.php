@@ -22,7 +22,8 @@ use Illuminate\Http\Request;
  * announced, and each certification they earned is granted with the class as its source, and what the
  * class's course refreshes is renewed for those who hold it, due or expired. What a grant refuses for one
  * person stops nothing else. It is refused while a person marked completed in a class whose course grants
- * a certification that requires an ID check has no check on record (CERT-15). From then only an admin who manages events changes a mark. A repeat is
+ * a certification that requires an ID check has no check on record (CERT-15), and while a person is paying
+ * for a seat with an event walk-in code (EVT-40). From then only an admin who manages events changes a mark. A repeat is
  * answered as it stands and changes nothing. The answer is the event, as its page reads it, with when its
  * attendance was submitted, even where the caller's right over the class ended with the submission.
  */
@@ -47,7 +48,8 @@ final readonly class SubmitEventAttendance
      * @param  Request  $request  The request, which names the caller.
      * @param  Event  $eventId  The class the path names.
      * @return CalendarEvent|Refusal A refusal: `eventCanceled`; `lastMeetingNotStarted`;
-     *                               `identityCheckNeeded` naming each registration marked completed whose
+     *                               `paymentUnderWay` while a person is paying for a seat with a walk-in
+     *                               code; `identityCheckNeeded` naming each registration marked completed whose
      *                               person's ID check is not on record.
      */
     public function __invoke(Request $request, Event $eventId): CalendarEvent|Refusal

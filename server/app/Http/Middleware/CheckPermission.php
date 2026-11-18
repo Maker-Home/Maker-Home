@@ -49,6 +49,12 @@ use Symfony\Component\HttpFoundation\Response;
  * `CheckPermission::namingPerson(Permission::SystemRoleView)`. Either way the step for records answers a
  * person the caller may not see exactly as one that does not exist, before the input or a reauthentication is
  * looked at (R129, SEC-10).
+ *
+ * An operation where only a role gives a permission that a relationship gives elsewhere, such as recording
+ * an ID check on a person's own page where an instructor records one only at a roster, says so:
+ * `CheckPermission::byRoleAlone(Permission::MembersIdentityCheckRecord)`. Its caller is asked here whether
+ * they hold the permission for every record, so a caller whose role does not give it is refused for the
+ * missing permission, named (PRM-8), ahead of the path, and nothing tells which records exist.
  */
 final readonly class CheckPermission
 {
@@ -66,6 +72,9 @@ final readonly class CheckPermission
 
     /** The declaration's second value for an operation whose own code asks each record its body names. */
     public const string EACH_RECORD = 'eachRecord';
+
+    /** The declaration's second value for an operation where only a role gives the permission. */
+    public const string BY_ROLE_ALONE = 'byRoleAlone';
 
     /**
      * @param  PermissionAnswer  $permissions  The permission function.
@@ -122,6 +131,17 @@ final readonly class CheckPermission
     }
 
     /**
+     * The declaration of the permission a route requires, for an operation where only a role, or a key's
+     * grant, gives it, though a relationship gives it on other operations.
+     *
+     * @param  Permission  $permission  The permission, one a relationship gives elsewhere.
+     */
+    public static function byRoleAlone(Permission $permission): string
+    {
+        return self::class.':'.$permission->value.','.self::BY_ROLE_ALONE;
+    }
+
+    /**
      * The declaration of a public operation.
      */
     public static function public(): string
@@ -137,7 +157,8 @@ final readonly class CheckPermission
      * @param  string  $permission  The permission's key, or `public`.
      * @param  string  $reach  `ownRecords` for an operation on the caller's own records alone,
      *                         `namesPerson` for one about the person its path names, or `eachRecord` for
-     *                         one whose own code asks each record; read by the step for records, not here.
+     *                         one whose own code asks each record, each read by the step for records;
+     *                         `byRoleAlone` for one where only a role gives the permission, read here.
      */
     public function handle(Request $request, Closure $next, string $permission, string $reach = ''): Response
     {
@@ -148,7 +169,9 @@ final readonly class CheckPermission
         if ($caller->isNobody()) {
             return new RefusalResponse(StandardRefusals::noCredential());
         }
-        $answer = $this->permissions->forOperation($caller, Permission::from($permission));
+        $answer = $reach === self::BY_ROLE_ALONE
+            ? $this->permissions->holdsForEveryRecord($caller, Permission::from($permission))
+            : $this->permissions->forOperation($caller, Permission::from($permission));
         if ($answer instanceof Refusal) {
             $this->refusals->refusedPermission($caller->logName());
 

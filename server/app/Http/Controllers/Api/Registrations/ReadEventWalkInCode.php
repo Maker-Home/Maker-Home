@@ -20,8 +20,11 @@ use App\Support\Refusal;
  *
  * Anyone may read it with the code's secret, in the query: its id alone is answered as a code that does not
  * exist, and a wrong secret is counted against the caller's address as a refused credential. It names
- * nobody. A caller who is signed in is told what the code is to them (`yours`), worked out with what it
- * lifts, so their page says what is so before they press.
+ * nobody. While the code is the caller's to use, `open`, or being paid for or used by their own purchase
+ * or registration, it gives the event whole, an event for members included, as the code lets them in, and
+ * what its seat costs them (`price`), so their page shows what they pay before they pay it. A caller who is
+ * signed in is told what the code is to them (`yours`), worked out with what it lifts, so their page says
+ * what is so before they press.
  */
 final readonly class ReadEventWalkInCode
 {
@@ -50,8 +53,9 @@ final readonly class ReadEventWalkInCode
         if ($proven instanceof Refusal) {
             return $proven;
         }
-        $signedIn = Caller::of($request)->signedInPersonId();
+        $caller = Caller::of($request);
+        $signedIn = $caller->signedInPersonId();
 
-        return $this->answers->one($eventWalkInCodeId, reader: $signedIn === null ? null : $this->people->find($signedIn->value));
+        return $this->answers->read($eventWalkInCodeId, $caller, $signedIn === null ? null : $this->people->find($signedIn->value));
     }
 }

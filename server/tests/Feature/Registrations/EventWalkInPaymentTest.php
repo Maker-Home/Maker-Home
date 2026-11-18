@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
 use App\Models\Checkouts\Checkout;
 use App\Models\Events\Event;
@@ -27,7 +28,7 @@ use Tests\Support\TableText;
  * no roster and is not checked in. A purchase that runs out or a charge that fails leaves nothing owed, no
  * registration, and the code open again for what is left of its time. A payment that arrives after the
  * code's time for a purchase opened within it confirms the seat. Nothing is charged for a purchase that
- * holds a code once attendance is submitted or its maker no longer teaches the class. A person let in past
+ * holds a code once its maker no longer teaches the class or is suspended. A person let in past
  * a required certification is no item of the queue of certifications not earned. Who let a person in is
  * read on the roster by who sees every registration, and the code's read tells a signed-in person what it
  * is to them. The secret is in no table, log line, audit entry or hook.
@@ -96,22 +97,8 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
         $this->travelBack();
     }
 
-    public function test_nothing_is_charged_once_attendance_is_submitted_or_the_maker_no_longer_teaches_the_class(): void
+    public function test_nothing_is_charged_once_the_maker_no_longer_teaches_the_class_or_is_suspended(): void
     {
-        $event = $this->openClass(seats: 5);
-        $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
-        $first = $this->stored(EventMeeting::class)->where('event_id', $event->id)->firstOrFail();
-        $this->assertInstanceOf(EventMeeting::class, $first);
-        $this->travelTo(CarbonImmutable::instance($first->starts_at)->addMinutes(5));
-        $opened = $this->buyWith($event, $this->code($event, $teacher));
-        $this->answered($opened, 201, 'a visitor after the class started');
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $this->signedIn(person: $teacher)[1])->assertStatus(200);
-
-        $this->assertRefusedCode($this->beginCheckout($opened), 'paying once attendance is submitted');
-        $this->assertSame(0, $this->stored(Checkout::class)->where('purchase_id', $this->purchaseOf($opened)->id)->count(), 'No checkout is begun, so nothing is charged.');
-        $this->travelBack();
-
         $other = $this->openClass(seats: 5);
         $maker = $this->people->withSignIn();
         $this->teach($other, [$maker]);
@@ -120,6 +107,15 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
         $this->assertTrue($this->app->make(EventInstructors::class)->set($other, [$this->people->withSignIn()]));
         $this->assertRefusedCode($this->beginCheckout($held), 'paying once its maker no longer teaches the class');
         $this->assertSame(0, $this->stored(Checkout::class)->where('purchase_id', $this->purchaseOf($held)->id)->count());
+
+        $third = $this->openClass(seats: 5);
+        $suspended = $this->people->withSignIn();
+        $this->teach($third, [$suspended]);
+        $opened = $this->buyWith($third, $this->code($third, $suspended));
+        $this->answered($opened, 201, 'a visitor');
+        $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', $this->people->withSignIn());
+        $this->assertRefusedCode($this->beginCheckout($opened), 'paying once its maker is suspended');
+        $this->assertSame(0, $this->stored(Checkout::class)->where('purchase_id', $this->purchaseOf($opened)->id)->count());
     }
 
     public function test_a_seat_awaiting_its_payment_is_not_confirmed_and_is_not_checked_in(): void

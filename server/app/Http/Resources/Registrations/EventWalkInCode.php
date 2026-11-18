@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Enums\Registrations\EventWalkInCodeStatus;
+use App\Http\Resources\Calendar\CalendarEvent;
+use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
@@ -13,7 +15,8 @@ use App\Support\PublicId;
  * An event walk-in code, as the API gives it (docs/design.md EVT-40): the event it lets a person into, when
  * it was made and when it runs out, and where it stands now. Its secret is given once, by the press that
  * makes it, and never again. Who made it, and the registration made with it, are given to who lists an
- * event's codes. What the code is to the caller is given by the read, to a caller who is signed in.
+ * event's codes. What the code is to the caller is given by the read, to a caller who is signed in; the
+ * event itself, and what the caller is charged for its seat, by the read while the code is theirs to use.
  */
 final readonly class EventWalkInCode
 {
@@ -27,6 +30,8 @@ final readonly class EventWalkInCode
      * @param  ?PersonSummary  $createdBy  The instructor who made it: in a list of an event's codes alone, and left out to a caller who may not see their name.
      * @param  ?EventWalkInCodeRegistration  $registration  The registration made with it, once it is used: in a list of an event's codes alone.
      * @param  ?EventWalkInCodeYours  $yours  What the code is to the caller: whether they may register with it now, what is missing, and what they have still to sign. Given by the read alone, to a caller who is signed in.
+     * @param  ?CalendarEvent  $event  The event, as reading it by its id answers it whole, an event for members included, since the code lets the caller in: given by the read alone, while the code is `open`, or `paying` or `used` by the caller's own purchase or registration; left out for any other, and for an event that is a draft or private.
+     * @param  ?Money  $price  What the caller is charged for the code's one seat, before tax and any discount: the member's price to a member signed in, and otherwise the nonmember's, or the member's where the event states none. Left out where the seat costs them nothing, and wherever the event is.
      */
     public function __construct(
         public PublicId $id,
@@ -38,5 +43,7 @@ final readonly class EventWalkInCode
         #[MayBeLeftOut] public ?PersonSummary $createdBy = null,
         #[MayBeLeftOut] public ?EventWalkInCodeRegistration $registration = null,
         #[MayBeLeftOut] public ?EventWalkInCodeYours $yours = null,
+        #[MayBeLeftOut] public ?CalendarEvent $event = null,
+        #[MayBeLeftOut] public ?Money $price = null,
     ) {}
 }

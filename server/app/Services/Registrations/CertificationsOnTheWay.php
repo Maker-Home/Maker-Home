@@ -40,11 +40,13 @@ final readonly class CertificationsOnTheWay
      * @param  CourseCertifications  $certifications  What a course requires, and what a person lacks of it.
      * @param  CertificationHoldings  $holdings  Which a person holds that count.
      * @param  EventDays  $days  The moment now.
+     * @param  EventWalkInCodeColumns  $walkInColumns  Whether a registration and a purchase name their event walk-in code yet.
      */
     public function __construct(
         private CourseCertifications $certifications,
         private CertificationHoldings $holdings,
         private EventDays $days,
+        private EventWalkInCodeColumns $walkInColumns,
     ) {}
 
     /**
@@ -100,7 +102,7 @@ final readonly class CertificationsOnTheWay
         if ($event === null || $event->course_id === null || $person === null || $this->certifications->missingFor($event->course_id, $person) === []) {
             return false;
         }
-        if ($registration->reason === null && ! self::walkedIn($registration)) {
+        if ($registration->reason === null && ! $this->walkedIn($registration)) {
             return true;
         }
         $standing = $this->standingOf($registration->person_id);
@@ -118,12 +120,17 @@ final readonly class CertificationsOnTheWay
     }
 
     /**
-     * Whether a registration was made with an event walk-in code, itself or through the purchase that made it.
+     * Whether a registration was made with an event walk-in code, itself or through the purchase that made
+     * it; false while the columns that name a code are pending, since no code exists then.
      *
      * @param  Registration  $registration  The registration.
      */
-    private static function walkedIn(Registration $registration): bool
+    private function walkedIn(Registration $registration): bool
     {
+        if (! $this->walkInColumns->areThere()) {
+            return false;
+        }
+
         return $registration->event_walk_in_code_id !== null
             || ($registration->purchase_id !== null && EventPurchase::query()->where('purchase_id', $registration->purchase_id)->whereNotNull('event_walk_in_code_id')->exists());
     }

@@ -114,9 +114,10 @@ Route::get('/events/{eventId}/registrations', [ListEventRegistrations::class, '_
     CheckScope::using(TokenScope::Everything),
 ]);
 // The roster's photo of a person confirmed: for an admin who reads the roster, and an instructor of the
-// event through the relationship alone.
+// event through the relationship alone. A person the roster does not give the caller is answered not found
+// before the query is read.
 Route::get('/eventRegistrations/{eventRegistrationId}/photo', [ReadEventRegistrationPhoto::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsRosterView),
+    CheckPermission::namingPerson(Permission::EventsRosterView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -230,29 +231,31 @@ Route::get('/events/{eventId}/checkIns', [ListEventCheckIns::class, '__invoke'])
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
+// A change of a check-in or a mark: a person the roster does not give the caller is answered not found
+// before the body is read.
 Route::patch('/eventCheckIns/{eventCheckInId}', [ChangeEventCheckIn::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsAttendanceTake),
+    CheckPermission::namingPerson(Permission::EventsAttendanceTake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted),
 ]);
 Route::delete('/eventCheckIns/{eventCheckInId}', [RemoveEventCheckIn::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsAttendanceTake),
+    CheckPermission::namingPerson(Permission::EventsAttendanceTake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted),
 ]);
 Route::put('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [MarkRegistrationNoShow::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsAttendanceTake),
+    CheckPermission::namingPerson(Permission::EventsAttendanceTake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::AlreadyCheckedIn),
 ]);
 Route::delete('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [ClearRegistrationNoShow::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsAttendanceTake),
+    CheckPermission::namingPerson(Permission::EventsAttendanceTake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -266,7 +269,7 @@ Route::put('/eventRegistrations/{eventRegistrationId}/completion', [SetRegistrat
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::NotCheckedIn, RefusalCode::IdentityCheckNeeded),
 ]);
 Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegistrationCompletion::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsAttendanceTake),
+    CheckPermission::namingPerson(Permission::EventsAttendanceTake),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -301,7 +304,7 @@ Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::cl
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::LastMeetingNotStarted, RefusalCode::IdentityCheckNeeded),
+    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::LastMeetingNotStarted, RefusalCode::PaymentUnderWay, RefusalCode::IdentityCheckNeeded),
     KeepIdempotency::class,
 ]);
 // An event walk-in code: an instructor of the event makes one, through the relationship alone while their

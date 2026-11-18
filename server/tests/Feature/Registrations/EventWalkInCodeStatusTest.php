@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\Suspensions;
+use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventPurchase;
@@ -91,6 +92,21 @@ final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
 
         $this->byHand(Registration::class, $registration->id, ['canceled_at' => CarbonImmutable::now()]);
         $this->assertSame('open', $this->statusOf($made), 'Canceled, the code is open again for what is left of its time.');
+    }
+
+    public function test_the_list_names_the_person_who_used_a_code_only_to_a_caller_the_roster_names_them_to(): void
+    {
+        [$event, $teacher] = $this->taughtClass();
+        $made = $this->press($event, $this->signedIn(person: $teacher)[1])->assertStatus(201);
+        $code = $this->stored(EventWalkInCode::class)->where('public_id', (string) $made->json('id'))->sole();
+        $registration = $this->registered($event);
+        $this->byHand(Registration::class, $registration->id, ['event_walk_in_code_id' => $code->id]);
+        [, $blind] = $this->signedIn([Permission::EventsRosterView]);
+        [, $seeing] = $this->signedIn([Permission::EventsRosterView, Permission::MembersPersonView]);
+
+        $this->assertSame([], $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->json('items'), 'The roster gives this admin nobody.');
+        $this->listed($event, $blind)->assertStatus(200)->assertJsonPath('items.0.status', 'used')->assertJsonMissingPath('items.0.registration');
+        $this->listed($event, $seeing)->assertStatus(200)->assertJsonPath('items.0.status', 'used')->assertJsonPath('items.0.registration.id', $registration->public_id);
     }
 
     public function test_an_open_purchase_naming_a_code_makes_it_paying_and_its_registration_used(): void

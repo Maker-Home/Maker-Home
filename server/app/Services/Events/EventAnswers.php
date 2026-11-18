@@ -133,11 +133,12 @@ final readonly class EventAnswers
      * @param  bool  $byId  Whether the event was read by its id, so a short answer also says who it is for.
      * @param  ?Caller  $asking  The call, which says whether the person may take each event's attendance; null to answer that they may not.
      * @param  bool  $submitted  Whether the caller has just submitted the events' attendance, and so is told when, even where their right over the class ended with it.
+     * @param  bool  $audienceLifted  Whether an event walk-in code lifts the audience for this read (EVT-40), so an event for members is answered whole to a caller outside it, at the price they would pay.
      * @return list<CalendarEvent> In the order given.
      */
-    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false, ?Caller $asking = null, bool $submitted = false): array
+    public function calendar(array $events, CalendarViewer $viewer, ?Person $caller = null, bool $byId = false, ?Caller $asking = null, bool $submitted = false, bool $audienceLifted = false): array
     {
-        $outside = $viewer->excluded;
+        $outside = $audienceLifted ? null : $viewer->excluded;
         $audiences = [];
         foreach ($this->rules->of($events) as $key => $set) {
             $audiences[$key] = $set->whoCanCome->audience;

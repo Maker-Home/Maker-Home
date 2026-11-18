@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Registrations;
+
+use App\Contracts\Permissions\PathPersons;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Models\People\Person;
+use Database\Fixtures\CallerFixture;
+
+/**
+ * Whether a caller teaches the class a record a path names is of (docs/design.md EVT-11, PRM-15, R129),
+ * the question by which a class's roster names each person on it to its instructors: true for a
+ * registration of a class the caller teaches, by a permission the relationship `instructor` gives, and
+ * false for a person's own record, for a class they do not teach, for a personal token, and for a
+ * permission the relationship does not give.
+ */
+final class TeachesClassOfTest extends AttendanceTestCase
+{
+    public function test_only_a_registration_of_a_class_taught_by_a_permission_the_relationship_gives_with_a_token_that_lets_it_count(): void
+    {
+        $event = $this->aClass();
+        $other = $this->aClass();
+        $teacher = $this->member(null);
+        $this->teach($event, [$teacher]);
+        $registration = $this->registered($event);
+        $elsewhere = $this->registered($other);
+        $persons = $this->app->make(PathPersons::class);
+        $callers = $this->app->make(CallerFixture::class);
+        $caller = $callers->caller($teacher);
+
+        $this->assertTrue($persons->teachesClassOf($caller, Permission::MembersIdentityCheckRecord, $registration));
+        $this->assertFalse($persons->teachesClassOf($caller, Permission::MembersIdentityCheckRecord, $this->stored(Person::class)->whereKey($registration->person_id)->sole()), 'A person\'s record is no class\'s.');
+        $this->assertFalse($persons->teachesClassOf($caller, Permission::MembersIdentityCheckRecord, $elsewhere), 'A class not taught.');
+        $this->assertFalse($persons->teachesClassOf($callers->caller($teacher, TokenScope::PersonalToken), Permission::MembersIdentityCheckRecord, $registration), 'A personal token.');
+        $this->assertFalse($persons->teachesClassOf($caller, Permission::MembersPersonView, $registration), 'A permission the relationship does not give.');
+    }
+}

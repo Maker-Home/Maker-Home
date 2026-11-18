@@ -331,6 +331,28 @@ final class RosterIdentityCheckTest extends AttendanceTestCase
         }
     }
 
+    public function test_on_a_persons_own_page_a_caller_whose_role_does_not_give_it_is_told_the_permission_is_missing(): void
+    {
+        [$event] = $this->orientation();
+        $teacher = $this->member(null);
+        $this->teach($event, [$teacher]);
+        $registration = $this->registered($event);
+        $personId = $this->stored(Person::class)->whereKey($registration->person_id)->sole()->public_id;
+        [, $events] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsRosterView, Permission::MembersPersonView]);
+        $callers = ['a role that gives neither' => $events, 'an instructor of the class' => $this->live($teacher)];
+        $calls = [
+            Permission::MembersIdentityCheckRecord->value => fn (string $id, array $as): TestResponse => $this->callOperation('POST', '/api/v1/people/'.$id.'/identityChecks', ['documentType' => IdentityDocumentType::Passport->value], [...$as, 'Idempotency-Key' => 'id-'.$this->unknownId()->value]),
+            Permission::MembersOrientationPhotoSet->value => fn (string $id, array $as): TestResponse => $this->callOperationWithBody('PUT', '/api/v1/people/'.$id.'/orientationPhoto', self::png(2, 2), 'image/png', $as),
+        ];
+
+        foreach ($callers as $who => $as) {
+            foreach ($calls as $permission => $call) {
+                $real = $call($personId, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $permission);
+                $this->assertSame($real->getContent(), $call($this->unknownId()->value, $as)->assertStatus(403)->getContent(), "{$who}, {$permission}: refused ahead of the path.");
+            }
+        }
+    }
+
     public function test_the_step_says_whether_the_person_has_an_orientation_photo(): void
     {
         [$event] = $this->orientation();

@@ -31,7 +31,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * nothing. Attendance is not submitted while a person marked completed in a class whose course grants a
  * certification that requires an identity check has no check on record, as when the certification came to
  * require one after the mark: the refusal names each such registration the caller is given, as the roster
- * gives them, and nothing is submitted, so nobody is completed without what they earned (CERT-15).
+ * gives them, and nothing is submitted, so nobody is completed without what they earned (CERT-15). Nor is
+ * it submitted while a person is paying for a seat with an event walk-in code (EVT-40), so a charge
+ * ordered before the submission settles into a seat the instructor can still check in.
  * Submitting ends the class: what is recorded of that is the class times' own, asked in the same
  * transaction ({@see ClassEnding}), and a submission that is refused records none of it. The
  * event's row is taken for update, so two at once submit once, and a mark, which takes it
@@ -48,6 +50,7 @@ final readonly class AttendanceSubmissions
      * @param  ClassCertifications  $certifications  The identity check step of each person completed.
      * @param  RosterReach  $reach  Which registrations the caller is given, as the roster gives them.
      * @param  ClassEnding  $ending  Records what ends with the class.
+     * @param  EventWalkInCodes  $walkInCodes  Whether a person is paying for a seat with one of the event's walk-in codes.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -58,6 +61,7 @@ final readonly class AttendanceSubmissions
         private ClassCertifications $certifications,
         private RosterReach $reach,
         private ClassEnding $ending,
+        private EventWalkInCodes $walkInCodes,
     ) {}
 
     /**
@@ -68,6 +72,7 @@ final readonly class AttendanceSubmissions
      * @param  ?Caller  $caller  Who is calling, given the registrations a refusal names as the roster gives
      *                           them; null where nobody calls through the API, and each is named.
      * @return Event|Refusal The event as it now stands, or a refusal: `eventCanceled`; `lastMeetingNotStarted`;
+     *                       `paymentUnderWay` while a person is paying for a seat with a walk-in code;
      *                       `identityCheckNeeded` naming each registration marked completed whose person's
      *                       identity check is not on record.
      */
@@ -85,6 +90,10 @@ final readonly class AttendanceSubmissions
             $lastStart = EventMeeting::query()->where('event_id', $locked->id)->max('starts_at');
             if (! is_string($lastStart) || new \DateTimeImmutable($lastStart) > $now) {
                 return new Refusal(RefusalCode::LastMeetingNotStarted, 'The last meeting of this class has not started, so its attendance is not submitted yet.', 'The event\'s last meeting has not started.');
+            }
+            // Asked under the event's lock, which registering with a code takes too.
+            if ($this->walkInCodes->payingAt($locked)) {
+                return new Refusal(RefusalCode::PaymentUnderWay, 'You can\'t submit attendance while a person is paying for a walk-in. Try again in a few minutes.', 'A seat at the event is being paid for with an event walk-in code.');
             }
             // Only a registration checked in at a meeting completes, whatever its mark says.
             $completed = Registration::query()->where('event_id', $locked->id)->whereNotNull('completed_at')

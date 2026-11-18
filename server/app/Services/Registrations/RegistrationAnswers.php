@@ -60,6 +60,7 @@ final readonly class RegistrationAnswers
      * @param  Completions  $completions  What each earned.
      * @param  ClassCertifications  $certifications  The names of what was earned, and each person's identity check step.
      * @param  OnItsWayAnswers  $onItsWay  What each registration rests on, and what rests on it, as the API gives them.
+     * @param  EventWalkInCodeColumns  $walkInColumns  Whether a registration and a purchase name their event walk-in code yet.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -74,6 +75,7 @@ final readonly class RegistrationAnswers
         private Completions $completions,
         private ClassCertifications $certifications,
         private OnItsWayAnswers $onItsWay,
+        private EventWalkInCodeColumns $walkInColumns,
     ) {}
 
     /**
@@ -213,7 +215,7 @@ final readonly class RegistrationAnswers
             $meetings[$meeting->id] = $meeting->publicId();
         }
         $onItsWay = $whole ? $this->onItsWay->ofEach($registrations) : [];
-        $walkInBy = $whole ? self::walkInBy($registrations) : [];
+        $walkInBy = $whole && $this->walkInColumns->areThere() ? self::walkInBy($registrations) : [];
         $steps = $event->course_id === null || $registrations === [] ? null : $this->certifications->identityCheckSteps($event->course_id, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
         $withOrientationPhoto = $steps === null ? [] : $this->photos->orientationHolders(array_keys($steps));
 
@@ -245,7 +247,7 @@ final readonly class RegistrationAnswers
     /**
      * Who let each of some registrations' people in with an event walk-in code: the code's maker, read
      * through the code the registration names, itself or through its purchase, in a fixed number of
-     * statements.
+     * statements. Asked only once the columns that name a code are there.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @return array<int, PersonSummary> By the registration's row key; one made without a code is left out.

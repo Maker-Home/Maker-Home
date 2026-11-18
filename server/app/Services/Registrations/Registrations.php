@@ -441,7 +441,7 @@ final readonly class Registrations
         $rules = $this->events->rulesOf($event);
         foreach ($people as $place => $person) {
             $for = $this->checks->priceFor($person);
-            $price = $ask->withoutCharge ? null : ($for === EventPriceFor::Member ? $rules->memberPrice : ($rules->nonmemberPrice ?? $rules->memberPrice));
+            $price = $ask->withoutCharge ? null : RegistrationChecks::seatPrice($rules, $for);
             $currency = $price === null ? ($rules->memberPrice->currency ?? $this->ledgerReader->currency()) : $price->currency;
             $registration = new Registration([
                 'event_id' => $event->id,
@@ -454,7 +454,8 @@ final readonly class Registrations
                 'without_charge' => $ask->withoutCharge,
                 'reason' => $ask->adminReason,
                 'guest_count' => $place === 0 ? $ask->guestCount : 0,
-                'event_walk_in_code_id' => $code?->id,
+                // Written only where a code is given, since none exists while its column is pending.
+                ...($code === null ? [] : ['event_walk_in_code_id' => $code->id]),
             ]);
             $registration->save();
             $registrations[] = [$registration, $person];

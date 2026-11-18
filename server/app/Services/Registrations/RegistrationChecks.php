@@ -25,9 +25,11 @@ use App\Services\Courses\CourseCertifications;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
+use App\Support\Events\EventRuleSet;
 use App\Support\Events\EventsForMembers;
 use App\Support\Events\GuestRule;
 use App\Support\Events\SeatsTaken;
+use App\Support\Memberships\Money;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
@@ -359,6 +361,19 @@ final readonly class RegistrationChecks
     public function priceFor(Person $person): EventPriceFor
     {
         return $this->sets->contains((new EventsForMembers)->audience(), $person, $this->days->now()) ? EventPriceFor::Member : EventPriceFor::Nonmember;
+    }
+
+    /**
+     * The price of one seat, the one rule of both ways of registering (EVT-3): the member's price for a
+     * person priced as a member, and otherwise the nonmember's, or the member's where the event has none.
+     * Null where the event has neither.
+     *
+     * @param  EventRuleSet  $rules  The event's rules as they stand.
+     * @param  EventPriceFor  $for  Which price the person pays.
+     */
+    public static function seatPrice(EventRuleSet $rules, EventPriceFor $for): ?Money
+    {
+        return $for === EventPriceFor::Member ? $rules->memberPrice : ($rules->nonmemberPrice ?? $rules->memberPrice);
     }
 
     /**

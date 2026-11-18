@@ -6,6 +6,7 @@ namespace App\Models\Registrations;
 
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\InstructedRecord;
+use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
@@ -28,7 +29,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * until they sign; such a row is no check-in for attendance. One for a registration at a meeting.
  * Written only through {@see CheckIns}.
  *
- * The people who teach its event reach it as they reach the event (PRM-15).
+ * The people who teach its event reach it as they reach the event (PRM-15). It belongs to the person
+ * registered, so a caller who may not see that person is answered as for a check-in that does not exist
+ * (SEC-10).
  *
  * @property int $id
  * @property string $public_id
@@ -43,10 +46,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  * @property-read EventMeeting $meeting
+ * @property-read Registration $registration
  */
 #[Table('event_check_ins')]
 #[Fillable(['event_registration_id', 'event_meeting_id', 'arrived_at', 'checked_in_at', 'late', 'left_early', 'credential_type', 'guests_present'])]
-final class EventCheckIn extends Model implements AuditedRecord, InstructedRecord
+final class EventCheckIn extends Model implements AuditedRecord, InstructedRecord, RecordOfPerson
 {
     use Audited;
     use HasPublicId;
@@ -83,6 +87,15 @@ final class EventCheckIn extends Model implements AuditedRecord, InstructedRecor
     }
 
     /**
+     * The person it belongs to: the person its registration is for.
+     */
+    #[\Override]
+    public function personKey(): int
+    {
+        return $this->loadMissing('registration')->registration->person_id;
+    }
+
+    /**
      * The event its meeting is of, whose instructors reach it.
      */
     #[\Override]
@@ -99,6 +112,16 @@ final class EventCheckIn extends Model implements AuditedRecord, InstructedRecor
     public function meeting(): BelongsTo
     {
         return $this->belongsTo(EventMeeting::class, 'event_meeting_id');
+    }
+
+    /**
+     * The registration it checks in.
+     *
+     * @return BelongsTo<Registration, $this>
+     */
+    public function registration(): BelongsTo
+    {
+        return $this->belongsTo(Registration::class, 'event_registration_id');
     }
 
     /**

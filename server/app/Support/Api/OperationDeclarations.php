@@ -605,8 +605,9 @@ final readonly class OperationDeclarations
      * The permission declaration: one key, or `public`, and for an operation on the caller's own records
      * alone, or on the records given to the caller's roles, the audiences they are in or the subject of
      * their token alone, `ownRecords` after the key, for one about the person its path names,
-     * `namesPerson`, or for one whose own code asks of each record its body names a permission that a
-     * holding may be limited for, `eachRecord`.
+     * `namesPerson`, for one whose own code asks of each record its body names a permission that a
+     * holding may be limited for, `eachRecord`, or for one where only a role gives a permission a
+     * relationship gives elsewhere, `byRoleAlone`, which the step for the operation alone reads.
      *
      * @param  list<string>  $values  The middleware's parameters.
      * @param  list<string>  $problems  The problems met so far.
@@ -626,7 +627,11 @@ final readonly class OperationDeclarations
         $ownRecords = count($values) === 2 && $values[1] === CheckPermission::OWN_RECORDS;
         $namesPerson = count($values) === 2 && $values[1] === CheckPermission::NAMES_PERSON;
         $eachRecord = count($values) === 2 && $values[1] === CheckPermission::EACH_RECORD;
-        $permission = $this->one(Permission::class, $ownRecords || $namesPerson || $eachRecord ? [$values[0]] : $values, 'permission', $problems);
+        $byRoleAlone = count($values) === 2 && $values[1] === CheckPermission::BY_ROLE_ALONE;
+        $permission = $this->one(Permission::class, $ownRecords || $namesPerson || $eachRecord || $byRoleAlone ? [$values[0]] : $values, 'permission', $problems);
+        if ($byRoleAlone && $permission !== null && $permission->relationships() === []) {
+            $problems[] = "declares that only a role gives {$permission->value}, which no relationship gives";
+        }
         if ($eachRecord && $permission !== null && $permission->mayBeLimitedTo() === []) {
             $problems[] = "declares that its own code asks each record of {$permission->value}, which no holding may be limited for";
         }

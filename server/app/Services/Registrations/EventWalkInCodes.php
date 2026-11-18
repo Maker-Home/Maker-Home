@@ -73,6 +73,7 @@ final readonly class EventWalkInCodes
      * @param  EventDays  $days  The moment now.
      * @param  CursorPager  $pager  Pages a list.
      * @param  LoggerInterface  $log  The log.
+     * @param  EventWalkInCodeColumns  $columns  Whether a purchase and a registration name their code yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -86,6 +87,7 @@ final readonly class EventWalkInCodes
         private EventDays $days,
         private CursorPager $pager,
         private LoggerInterface $log,
+        private EventWalkInCodeColumns $columns,
     ) {}
 
     /**
@@ -204,15 +206,42 @@ final readonly class EventWalkInCodes
 
     /**
      * Whether a code that a purchase holds still lifts what it lifts, as the check before the purchase is
-     * paid asks it: its maker still teaches the event and its attendance is not submitted. Whether the code
-     * has run out is not asked: the purchase holds its seat for its own time.
+     * paid asks it: its attendance is not submitted, and its maker still teaches the event and is not
+     * suspended, by the same rule as where the code stands ({@see makersWhoLetIn()}). Whether the code has
+     * run out is not asked: the purchase holds its seat for its own time.
      *
      * @param  EventWalkInCode  $code  The code.
      * @param  Event  $event  The event of the purchase.
      */
     public function lifts(EventWalkInCode $code, Event $event): bool
     {
-        return $code->event_id === $event->id && $event->attendance_submitted_at === null && $this->teaching->teachesEvent($code->made_by_person_id, $event->id);
+        return $code->event_id === $event->id
+            && $event->attendance_submitted_at === null
+            && isset($this->makersWhoLetIn([$code], CarbonImmutable::instance($this->days->now()))[$code->event_id.':'.$code->made_by_person_id]);
+    }
+
+    /**
+     * Whether a person is paying for a seat at an event with one of its codes now: a code of the event is
+     * `paying`, by the rule of where a code stands. Attendance is not submitted while one is, so a charge
+     * ordered before the submission settles into a seat the instructor can still check in. Asked under the
+     * event's row lock, which both ways of registering with a code take too; false while the codes'
+     * migration is pending, since no code exists then.
+     *
+     * @param  Event  $event  The event, locked.
+     */
+    public function payingAt(Event $event): bool
+    {
+        if (! $this->columns->areThere()) {
+            return false;
+        }
+        $codes = array_values(EventWalkInCode::query()->where('event_id', $event->id)->orderBy('id')->get()->all());
+        foreach ($this->statusesOf($codes) as $standing) {
+            if ($standing->status === EventWalkInCodeStatus::Paying) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -228,12 +257,16 @@ final readonly class EventWalkInCodes
     }
 
     /**
-     * The code a purchase of seats was opened with; null for none.
+     * The code a purchase of seats was opened with; null for none, and for every purchase while the
+     * column that names it is pending.
      *
      * @param  int  $purchaseKey  The purchase's row key.
      */
     public function ofPurchase(int $purchaseKey): ?EventWalkInCode
     {
+        if (! $this->columns->areThere()) {
+            return null;
+        }
         $key = EventPurchase::query()->where('purchase_id', $purchaseKey)->value('event_walk_in_code_id');
 
         return $key === null ? null : EventWalkInCode::query()->whereKey((int) $key)->first();
@@ -294,7 +327,7 @@ final readonly class EventWalkInCodes
         $paying = [];
         foreach (Purchase::query()->whereKey(array_keys($purchaseCodes))->get() as $purchase) {
             if ($this->purchases->stateOf($purchase) === PurchaseState::Open && ($lettingGo === null || $purchase->buyer_person_id !== $lettingGo)) {
-                $paying[$purchaseCodes[$purchase->id]] = true;
+                $paying[$purchaseCodes[$purchase->id]][] = $purchase->buyer_person_id;
             }
         }
         // The registrations that name a code, themselves or through their purchase.
@@ -310,7 +343,7 @@ final readonly class EventWalkInCodes
             if ($registration->confirmed_at !== null) {
                 $used[$codeKey] ??= $registration;
             } else {
-                $paying[$codeKey] = true;
+                $paying[$codeKey][] = $registration->person_id;
             }
         }
         // Each maker's newest code of each event.
@@ -318,13 +351,7 @@ final readonly class EventWalkInCodes
         foreach (EventWalkInCode::query()->whereIn('event_id', $eventKeys)->whereIn('made_by_person_id', $makerKeys)->selectRaw('event_id, made_by_person_id, max(id) as newest')->groupBy('event_id', 'made_by_person_id')->toBase()->get() as $row) {
             $newest[(int) $row->event_id.':'.(int) $row->made_by_person_id] = (int) $row->newest;
         }
-        $teaches = [];
-        foreach ($makerKeys as $makerKey) {
-            foreach ($this->teaching->taughtOf($makerKey, $eventKeys) as $eventKey) {
-                $teaches[$eventKey.':'.$makerKey] = true;
-            }
-        }
-        $suspended = array_fill_keys($this->suspensions->suspendedAt($makerKeys, $now), true);
+        $lettingIn = $this->makersWhoLetIn($codes, $now);
         $submitted = [];
         foreach (Event::query()->whereKey($eventKeys)->whereNotNull('attendance_submitted_at')->pluck('id') as $eventKey) {
             $submitted[(int) $eventKey] = true;
@@ -338,15 +365,41 @@ final readonly class EventWalkInCodes
                 isset($paying[$code->id]) => EventWalkInCodeStatus::Paying,
                 $code->expires_at > $now
                     && ($newest[$pair] ?? null) === $code->id
-                    && isset($teaches[$pair])
-                    && ! isset($suspended[$code->made_by_person_id])
+                    && isset($lettingIn[$pair])
                     && ! isset($submitted[$code->event_id]) => EventWalkInCodeStatus::Open,
                 default => EventWalkInCodeStatus::Ended,
             };
-            $standings[$code->id] = new EventWalkInCodeStanding($status, $status === EventWalkInCodeStatus::Used ? $used[$code->id] : null);
+            $standings[$code->id] = new EventWalkInCodeStanding($status, $status === EventWalkInCodeStatus::Used ? $used[$code->id] : null, $status === EventWalkInCodeStatus::Paying ? $paying[$code->id] : []);
         }
 
         return $standings;
+    }
+
+    /**
+     * The makers of some codes who still let a person in with them, the one rule both where a code stands
+     * and whether it still lifts what it lifts ask: a maker who still teaches the code's event and is not
+     * suspended, in a fixed number of statements for each maker.
+     *
+     * @param  list<EventWalkInCode>  $codes  The codes.
+     * @param  CarbonImmutable  $now  The moment asked about.
+     * @return array<string, true> By `eventKey:makerKey`.
+     */
+    private function makersWhoLetIn(array $codes, CarbonImmutable $now): array
+    {
+        $eventKeys = array_values(array_unique(array_map(static fn (EventWalkInCode $code): int => $code->event_id, $codes)));
+        $makerKeys = array_values(array_unique(array_map(static fn (EventWalkInCode $code): int => $code->made_by_person_id, $codes)));
+        $suspended = array_fill_keys($this->suspensions->suspendedAt($makerKeys, $now), true);
+        $lettingIn = [];
+        foreach ($makerKeys as $makerKey) {
+            if (isset($suspended[$makerKey])) {
+                continue;
+            }
+            foreach ($this->teaching->taughtOf($makerKey, $eventKeys) as $eventKey) {
+                $lettingIn[$eventKey.':'.$makerKey] = true;
+            }
+        }
+
+        return $lettingIn;
     }
 
     /**
