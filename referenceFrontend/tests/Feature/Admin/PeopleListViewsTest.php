@@ -270,7 +270,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->assertStringNotContainsString('data-testid="savedViews"', $page, 'The header offers no Saved views.');
         $this->assertStringNotContainsString('>Save view</a>', $page);
 
-        $this->api->answer('POST', '/api/v1/reports/peopleList/runs', 202, ['id' => 'RunRunRunRunRunRunRun01', 'reportKey' => 'peopleList', 'state' => 'waiting', 'from' => '2030-01-15', 'to' => '2030-01-15', 'comparePrevious' => false, 'groupBy' => null, 'parameters' => ['search' => 'ada'], 'createdAt' => self::at('now'), 'finishedAt' => null, 'result' => null]);
+        $this->api->answer('POST', '/api/v1/reports/peopleList/runs', 202, ['id' => 'RunRunRunRunRunRunRun01', 'reportKey' => 'peopleList', 'state' => 'waiting', 'from' => '2030-01-15', 'to' => '2030-01-15', 'comparePrevious' => false, 'groupBy' => null, 'parameters' => ['search' => 'ada'], 'sort' => '-createdAt', 'createdAt' => self::at('now'), 'finishedAt' => null, 'result' => null]);
         $this->post('/admin/reports/peopleList/export', ['parameters' => ['search' => 'ada', 'suspended' => 'true'], 'sort' => '-createdAt', 'list' => '/admin/people'])->assertStatus(303);
 
         $this->assertSame(['sort' => '-createdAt', 'parameters' => ['search' => 'ada', 'suspended' => 'true']], $this->api->callsTo('POST', '/api/v1/reports/peopleList/runs')[0]['body']);

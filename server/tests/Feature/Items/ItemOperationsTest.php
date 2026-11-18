@@ -86,13 +86,15 @@ final class ItemOperationsTest extends ItemsTestCase
         [, $member] = $this->signedIn();
         [, $personal] = $this->signedIn([Permission::MoneyItemManage], TokenScope::PersonalToken);
         $body = ['name' => 'Locker', 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0];
+        // Counted before and after, since a test of another folder that shares the run's database may have left an item of that name.
+        $lockers = DB::table('items')->where('name', 'Locker')->count();
 
         $this->callOperation('POST', '/api/v1/items', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', '/api/v1/items', $body, $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/items', $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('PATCH', '/api/v1/items/'.$item->public_id, ['name' => 'Taken over'], $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
-        $this->assertSame(0, DB::table('items')->where('name', 'Locker')->count());
+        $this->assertSame($lockers, DB::table('items')->where('name', 'Locker')->count());
         $this->assertSame($item->name, $this->stored(Item::class)->whereKey($item->id)->value('name'));
     }
 
