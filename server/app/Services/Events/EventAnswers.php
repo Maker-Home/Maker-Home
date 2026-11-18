@@ -198,7 +198,7 @@ final readonly class EventAnswers
                 terms: $this->termsAnswer($event, $own),
                 yours: isset($yours[$event->id]) ? self::yoursAnswer($yours[$event->id]) : null,
                 note: $event->note,
-                guestLimit: GuestRule::limitOf($event, $set),
+                guestLimit: GuestRule::limitOf($event, $set, $event->course_id !== null && isset($required[$event->course_id])),
                 requiredCertifications: array_map(CertificationSummary::of(...), $event->course_id === null ? [] : ($required[$event->course_id] ?? [])),
             );
         }, $events);

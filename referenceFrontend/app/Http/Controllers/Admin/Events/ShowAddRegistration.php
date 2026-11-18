@@ -24,9 +24,12 @@ use Illuminate\Http\Response;
  * charge or with an invoice left for the person to pay. No saved method of anyone's is charged. It is a
  * form's own page, which the list of people found opens in a modal, and a page of its own with script
  * off. The person's name is read where the admin may read it; a person the API does not find is not
- * found here either. Where the class requires certifications (readEvent) and the admin may see the
- * person's holdings (listPersonCertificationHoldings), it names those the person does not hold, current
- * or due for renewal: an admin's registration is not refused for them (CERT-5), so the admin goes on.
+ * found here either. Where the class requires certifications (readEvent) it names them, and where the
+ * admin may see every holding of the person's (listPersonCertificationHoldings, given them with no limit
+ * by their own permissions, listPersonPermissions) it names those the person does not hold, current or
+ * due for renewal. Where the admin's view is limited to a course or an area, what they lack is not said,
+ * since a holding outside the limit is not seen. An admin's registration is not refused for them (CERT-5),
+ * so the admin goes on.
  */
 final readonly class ShowAddRegistration
 {
@@ -36,6 +39,12 @@ final readonly class ShowAddRegistration
     /** The most of a person's holdings read. */
     private const int HOLDINGS_READ = 200;
 
+    /** The most pages of the admin's own permissions read. */
+    private const int PERMISSION_PAGES = 5;
+
+    /** The permissions read on one page. */
+    private const int PERMISSION_PAGE = 200;
+
     /** The form's name, as its refusal names it. */
     public const string FORM = 'addRegistration';
 
@@ -44,7 +53,7 @@ final readonly class ShowAddRegistration
      * @param  AdminAnswers  $answers  The page when the API does not find the person.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Factory  $views  Blade.
-     * @param  CurrentPerson  $access  Whether the admin may see a person's certifications.
+     * @param  CurrentPerson  $access  Who the admin is, and whether they may see a person's certifications.
      */
     public function __construct(
         private ApiClient $api,
@@ -68,36 +77,39 @@ final readonly class ShowAddRegistration
             return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
         }
 
+        $event = $this->api->readEvent($eventId);
+        $required = $event instanceof Refusal ? [] : ($event->requiredCertifications ?? []);
+
         return new Response($this->views->make('admin.events.addRegistration', [
             'eventId' => $eventId,
             'personId' => $personId,
             'name' => $person instanceof Refusal ? null : $person->name,
             'key' => $this->keys->forForm($request, self::FORM),
-            'lacking' => $this->lacking($eventId, $personId),
+            'required' => array_map(static fn (CertificationSummary $certification): string => $certification->name, $required),
+            'lacking' => $this->lacking($required, $personId),
         ])->render());
     }
 
     /**
      * The names of the certifications the class requires that the person does not hold, current or due
-     * for renewal, by name; empty where it requires none, or the admin may not see the person's holdings.
+     * for renewal; null where the admin's view of the person's holdings is not whole, so that what they
+     * lack cannot be said.
      *
-     * @param  string  $eventId  The event's id.
+     * @param  list<CertificationSummary>  $required  What the class requires.
      * @param  string  $personId  The person's id.
-     * @return list<string>
+     * @return ?list<string> Empty where it requires none, or the person holds all of it.
      */
-    private function lacking(string $eventId, string $personId): array
+    private function lacking(array $required, string $personId): ?array
     {
-        if (! $this->access->holds(PermissionKey::CertificationsHoldingView)) {
-            return [];
-        }
-        $event = $this->api->readEvent($eventId);
-        $required = $event instanceof Refusal ? [] : ($event->requiredCertifications ?? []);
         if ($required === []) {
             return [];
         }
+        if (! $this->access->holds(PermissionKey::CertificationsHoldingView) || ! $this->seesEveryHolding()) {
+            return null;
+        }
         $holdings = $this->api->listPersonCertificationHoldings($personId, limit: self::HOLDINGS_READ);
-        if ($holdings instanceof Refusal) {
-            return [];
+        if ($holdings instanceof Refusal || $holdings->nextCursor !== null) {
+            return null;
         }
         $held = array_map(
             static fn (CertificationHolding $holding): string => $holding->certification->id,
@@ -108,5 +120,35 @@ final readonly class ShowAddRegistration
             static fn (CertificationSummary $certification): string => $certification->name,
             array_filter($required, static fn (CertificationSummary $certification): bool => ! in_array($certification->id, $held, true)),
         ));
+    }
+
+    /**
+     * Whether the admin may see a person's holdings with no limit to a course or an area, as their own
+     * permissions answer it; false where the answer cannot be read.
+     */
+    private function seesEveryHolding(): bool
+    {
+        $me = $this->access->id();
+        if ($me === null) {
+            return false;
+        }
+        $cursor = null;
+        for ($page = 0; $page < self::PERMISSION_PAGES; $page++) {
+            $read = $this->api->listPersonPermissions($me, $cursor, self::PERMISSION_PAGE);
+            if ($read instanceof Refusal) {
+                return false;
+            }
+            foreach ($read->items as $held) {
+                if ($held->permission === PermissionKey::CertificationsHoldingView->value) {
+                    return $held->limitedTo === [];
+                }
+            }
+            $cursor = $read->nextCursor;
+            if ($cursor === null) {
+                return false;
+            }
+        }
+
+        return false;
     }
 }

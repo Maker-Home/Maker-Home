@@ -61,6 +61,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $found->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found').'" data-mh-modal', false);
 
         $this->api->answer('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Open night', new \DateTimeImmutable('+10 days'))));
         $form = (string) $this->get('/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'))->assertOk()->getContent();
         $this->assertStringContainsString('data-mh-modal-body', $form);
         $this->assertStringContainsString('Register Found Person for this event.', $form);
@@ -76,16 +77,23 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
     public function test_the_form_names_the_certifications_the_class_requires_that_the_person_does_not_hold(): void
     {
-        $this->holding(PermissionKey::EventsRegistrationManage, PermissionKey::CertificationsHoldingView);
-        $this->api->answer('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Laser class', new \DateTimeImmutable('+10 days'), [
-            'requiredCertifications' => [['id' => A::id('laser'), 'name' => 'Laser cutter safety'], ['id' => A::id('shop'), 'name' => 'Shop safety']],
-        ])));
-        $this->api->answer('GET', '/api/v1/people/'.A::id('found').'/certificationHoldings', 200, A::list([self::certificationHolding('shop', 'Shop safety', 'current'), self::certificationHolding('laser', 'Laser cutter safety', 'expired')]));
+        $this->formRequiring([]);
 
         $form = $this->get('/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'))->assertOk();
 
+        $form->assertSee('<p class="form-hint mt-2 mb-0" data-testid="addRegistrationRequired">Requires: Laser cutter safety, Shop safety.</p>', false);
         $form->assertSee('<p class="text-warning mt-2 mb-0" data-testid="addRegistrationLacking">Does not hold: Laser cutter safety.</p>', false);
+    }
+
+    public function test_an_admin_whose_view_of_holdings_is_limited_is_told_what_the_class_requires_and_not_what_the_person_lacks(): void
+    {
+        $this->formRequiring([['type' => 'area', 'recordId' => A::id('shop')]]);
+
+        $form = $this->get('/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'))->assertOk();
+
+        $form->assertSee('data-testid="addRegistrationRequired">Requires: Laser cutter safety, Shop safety.</p>', false);
+        $form->assertDontSee('addRegistrationLacking');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.A::id('found').'/certificationHoldings'), 'A limited view is not read as whole.');
     }
 
     public function test_a_refused_registering_goes_back_to_the_form_with_the_servers_words(): void
@@ -99,6 +107,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $body = $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/registrations')[0]['body'];
         $this->assertTrue(is_array($body) && $body['withoutCharge'] === true, 'At no charge where nothing else is chosen.');
         $this->api->answer('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Open night', new \DateTimeImmutable('+10 days'))));
         $this->get('/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'))->assertOk()->assertSee('Found Person has not signed it.')->assertSee('Why not.');
     }
 
@@ -131,6 +140,26 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
             ['id' => A::id('third'), 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'waiverCurrent' => null, 'createdAt' => A::MOMENT, 'guestCount' => 0],
         ]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
+    }
+
+    /**
+     * The form of a class that requires two certifications, a person found who holds one current and one
+     * expired, and an admin who may see holdings within some limits.
+     *
+     * @param  list<array{type: string, recordId: string}>  $limitedTo  What the admin's view of holdings is limited to; empty for none.
+     */
+    private function formRequiring(array $limitedTo): void
+    {
+        $this->holding(PermissionKey::EventsRegistrationManage, PermissionKey::CertificationsHoldingView);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list([
+            A::personPermission(PermissionKey::EventsRegistrationManage->value),
+            [...A::personPermission(PermissionKey::CertificationsHoldingView->value), 'limitedTo' => $limitedTo],
+        ]));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Laser class', new \DateTimeImmutable('+10 days'), [
+            'requiredCertifications' => [['id' => A::id('laser'), 'name' => 'Laser cutter safety'], ['id' => A::id('shop'), 'name' => 'Shop safety']],
+        ])));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('found').'/certificationHoldings', 200, A::list([self::certificationHolding('shop', 'Shop safety', 'current'), self::certificationHolding('laser', 'Laser cutter safety', 'expired')]));
     }
 
     /**

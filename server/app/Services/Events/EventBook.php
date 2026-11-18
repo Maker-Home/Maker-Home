@@ -21,6 +21,7 @@ use App\Models\Events\EventAccessTool;
 use App\Models\Events\EventAgeLine;
 use App\Models\Events\EventCategoryLink;
 use App\Models\Events\EventMeeting;
+use App\Services\Courses\CourseCertifications;
 use App\Services\EventGround\AgeLineCheck;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventGround\AgeLines;
@@ -97,6 +98,7 @@ final readonly class EventBook
      * @param  EventDays  $days  The time now, and a moment's day and time where the organization is.
      * @param  EventRules  $rules  What an event is and who can come, a class's from its course.
      * @param  ClassRecords  $records  Records what a class ran at when it is canceled.
+     * @param  CourseCertifications  $certifications  Whether a class's course requires a certification, which takes away its guests.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -109,6 +111,7 @@ final readonly class EventBook
         private EventDays $days,
         private EventRules $rules,
         private ClassRecords $records,
+        private CourseCertifications $certifications,
     ) {}
 
     /**
@@ -865,9 +868,10 @@ final readonly class EventBook
                 ['prices.member' => $member, 'prices.nonmember' => $nonmember, 'prices.materialsFee' => $materials],
                 $course === null ? ($settled->waiverAsked ?? true) : $course->waiverAsked,
                 ($course === null ? $whoCanCome : $course->whoCanCome)->ageLines,
+                $course !== null && $this->certifications->requiredOf([$course->key]) !== [],
             );
             if ($inTheWay !== []) {
-                return new Refusal(RefusalCode::GuestsNotAllowed, 'Guests come only to an event registered for here, with nothing to pay, no waiver, and open to every age alone.', 'The event as it would stand takes no guests: '.implode(', ', array_keys($inTheWay)).'.', ['guestLimit' => 'Set it to 0, or change what stands in the way.', ...$inTheWay]);
+                return new Refusal(RefusalCode::GuestsNotAllowed, 'Guests come only to an event registered for here, with nothing to pay, no waiver, no certification required, and open to every age alone.', 'The event as it would stand takes no guests: '.implode(', ', array_keys($inTheWay)).'.', ['guestLimit' => 'Set it to 0, or change what stands in the way.', ...$inTheWay]);
             }
         }
 

@@ -232,14 +232,15 @@ final readonly class RegistrationChecks
 
     /**
      * The checks of joining an event's waitlist, as registering asks them (EVT-31): the event, the
-     * audience, and a person registered already; then `eventNotFull` where the event has no limit or the
+     * audience, what a class's course requires of the one who would hold the seat, and a person registered
+     * already; then `eventNotFull` where the event has no limit or the
      * seats asked are still free.
      *
      * @param  Event  $event  The event, locked.
      * @param  ?Person  $person  Who joins; null for a caller nobody signed in.
      * @param  int  $quantity  The seats wanted.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded`, `registrationClosed`,
-     *                  `audienceExcludes`, `alreadyRegistered` or `eventNotFull`.
+     *                  `audienceExcludes`, `certificationRequired`, `alreadyRegistered` or `eventNotFull`.
      */
     public function joinRefusal(Event $event, ?Person $person, int $quantity): ?Refusal
     {
@@ -257,6 +258,17 @@ final readonly class RegistrationChecks
             if ($refusal !== null) {
                 return $refusal;
             }
+        }
+        // Who could not register may not wait for a seat either (CERT-5); a caller nobody signed in holds none.
+        if ($event->course_id !== null) {
+            $missing = $person === null
+                ? ($this->certifications->requiredOf([$event->course_id])[$event->course_id] ?? [])
+                : $this->certifications->missingFor($event->course_id, $person);
+            if ($missing !== []) {
+                return self::certificationRequired($missing, null, []);
+            }
+        }
+        if ($person !== null) {
             if ($this->registrations->liveOfPeople($event->id, [$person->id]) !== []) {
                 return new Refusal(RefusalCode::AlreadyRegistered, 'You are registered for this event already.', 'The person holds a registration for the event that was not canceled.');
             }
@@ -526,6 +538,17 @@ final readonly class RegistrationChecks
     }
 
     /**
+     * How many guests one registration may bring at an event now (R569): none at a class whose course
+     * requires a certification before registering (CERT-5).
+     *
+     * @param  Event  $event  The event.
+     */
+    public function guestLimitOf(Event $event): int
+    {
+        return GuestRule::limitOf($event, $this->events->rulesOf($event), $event->course_id !== null && $this->certifications->requiredOf([$event->course_id]) !== []);
+    }
+
+    /**
      * Whether the event takes this many guests now (R569).
      *
      * @param  Event  $event  The event.
@@ -537,7 +560,7 @@ final readonly class RegistrationChecks
         if ($guestCount === 0) {
             return null;
         }
-        $limit = GuestRule::limitOf($event, $this->events->rulesOf($event));
+        $limit = $this->guestLimitOf($event);
         if ($guestCount <= $limit) {
             return null;
         }

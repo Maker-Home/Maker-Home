@@ -149,7 +149,7 @@ Route::post('/events/{eventId}/waitlistEntries', [JoinEventWaitlist::class, '__i
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AudienceExcludes, RefusalCode::AlreadyRegistered, RefusalCode::EventNotFull),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AudienceExcludes, RefusalCode::CertificationRequired, RefusalCode::AlreadyRegistered, RefusalCode::EventNotFull),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);

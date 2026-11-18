@@ -593,7 +593,7 @@ final readonly class EventPurchases
             ->where(static function (Builder $given) use ($now): void {
                 $given->whereNotNull('purchases.completed_at')->orWhere('purchases.expires_at', '>', $now->format(self::MOMENT_FORMAT));
             })->sum('purchases.quantity');
-        $bound = max($this->settings->integer(RegistrationSettings::FREE_SEATS_PER_ADDRESS), 1 + GuestRule::limitOf($event, $this->events->rulesOf($event)));
+        $bound = max($this->settings->integer(RegistrationSettings::FREE_SEATS_PER_ADDRESS), 1 + $this->checks->guestLimitOf($event));
         if ($given + $ask->seats() <= $bound) {
             return null;
         }

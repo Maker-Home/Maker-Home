@@ -158,7 +158,7 @@ final class Registrations
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => true,
-            'refusals' => ['alreadyRegistered', 'audienceExcludes', 'eventCanceled', 'eventEnded', 'eventNotFull', 'notFound', 'overLimit', 'registrationClosed', 'registrationNotHere'],
+            'refusals' => ['alreadyRegistered', 'audienceExcludes', 'certificationRequired', 'eventCanceled', 'eventEnded', 'eventNotFull', 'notFound', 'overLimit', 'registrationClosed', 'registrationNotHere'],
             'answerStatus' => 201,
         ],
         'leaveEventWaitlist' => [

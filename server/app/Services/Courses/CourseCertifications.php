@@ -33,7 +33,9 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * What it grants is set only by a caller who may also manage certifications, and what it requires by a
  * caller who may manage the course; each list is sent whole, each certification one the caller may reach.
- * One on the list the caller may not reach is kept as it is, since they never saw it. A course never
+ * One the course grants already is kept when sent again and asks nothing more: only one newly named, or
+ * one dropped, asks the permission to manage it. One on the list the caller may not reach is kept as it
+ * is, since they never saw it. A course never
  * requires one it grants, and requires eight at most. A certification deleted grants nothing, and is no
  * longer required or answered. Whether a person holds what a course requires is worked out each time
  * from their holdings (P6): a holding current or due for renewal counts, and one expired, lapsed or
@@ -165,7 +167,7 @@ final readonly class CourseCertifications
     public function choose(Caller $caller, ?Course $course, ?array $grantedIds, ?array $requiredIds): CourseCertificationChoice|Refusal
     {
         $granted = null;
-        $kept = [];
+        $cleared = [];
         if ($grantedIds !== null) {
             $may = $this->permissions->forOperation($caller, Permission::CertificationsCertificationManage);
             if ($may instanceof Refusal) {
@@ -177,12 +179,15 @@ final readonly class CourseCertifications
                     permission: Permission::CertificationsCertificationManage,
                 ) : $may;
             }
-            $named = $this->named($caller, Permission::CertificationsCertificationManage, $grantedIds, self::GRANTED);
+            $grantsNow = $course === null ? [] : $this->grantedKeys($course);
+            // One the course grants today is kept as sent, asking nothing more: only a change asks to manage it.
+            $named = $this->named($caller, Permission::CertificationsCertificationManage, $grantedIds, self::GRANTED, $course === null ? [] : $this->grantedInUse($course));
             if ($named instanceof Refusal) {
                 return $named;
             }
-            $kept = $course === null ? [] : $this->unreached($caller, Permission::CertificationsCertificationManage, $this->grantedKeys($course), $named);
+            $kept = $this->unreached($caller, Permission::CertificationsCertificationManage, $grantsNow, $named);
             $granted = array_values(array_unique([...$named, ...$kept]));
+            $cleared = array_values(array_diff($grantsNow, $granted));
         }
         $required = null;
         if ($requiredIds !== null) {
@@ -201,7 +206,7 @@ final readonly class CourseCertifications
             return StandardRefusals::malformed([$required !== null ? self::REQUIRED : self::GRANTED => 'A course does not require a certification it grants.'], 'A course may not require a certification it grants itself.');
         }
 
-        return new CourseCertificationChoice($granted, $kept, $required);
+        return new CourseCertificationChoice($granted, $cleared, $required);
     }
 
     /**
@@ -304,7 +309,7 @@ final readonly class CourseCertifications
     private function set(Course $course, CourseCertificationChoice $choice): void
     {
         if ($choice->granted !== null) {
-            $this->certifications->setGrantedByCourse($course->id, $choice->granted, $choice->grantedKept);
+            $this->certifications->setGrantedByCourse($course->id, $choice->granted, $choice->grantedCleared);
         }
         if ($choice->required === null) {
             return;
@@ -332,15 +337,22 @@ final readonly class CourseCertifications
      * @param  Permission  $permission  The permission the caller must hold for each.
      * @param  list<string>  $ids  The public ids as sent.
      * @param  string  $field  The field that named them.
+     * @param  array<string, int>  $onListNow  Those on the course's list today, not deleted, by public id: each is
+     *                                         taken as it is, asking no permission, since naming it changes nothing.
      * @return list<int>|Refusal The row keys, each once, in the order sent; a refusal with code
      *                           `unknownReference` naming the field, or `secondFactorNeeded`.
      */
-    private function named(Caller $caller, Permission $permission, array $ids, string $field): array|Refusal
+    private function named(Caller $caller, Permission $permission, array $ids, string $field, array $onListNow = []): array|Refusal
     {
         $sorted = $ids;
         sort($sorted);
         $keys = [];
         foreach (array_values(array_unique($sorted)) as $id) {
+            if (isset($onListNow[$id])) {
+                $keys[$id] = $onListNow[$id];
+
+                continue;
+            }
             $certification = $this->references->certification($caller, $permission, $id, $field);
             if ($certification instanceof Refusal) {
                 return $certification;
@@ -385,6 +397,22 @@ final readonly class CourseCertifications
     private function grantedKeys(Course $course): array
     {
         return array_values(Certification::query()->where('course_id', $course->id)->orderBy('id')->pluck('id')->map(static fn (mixed $key): int => (int) $key)->all());
+    }
+
+    /**
+     * The certifications a course grants now that are not deleted, by public id.
+     *
+     * @param  Course  $course  The course.
+     * @return array<string, int> The row key by the public id.
+     */
+    private function grantedInUse(Course $course): array
+    {
+        $keys = [];
+        foreach (Certification::query()->where('course_id', $course->id)->whereNull('retired_at')->get(['id', 'public_id'])->all() as $certification) {
+            $keys[$certification->public_id] = $certification->id;
+        }
+
+        return $keys;
     }
 
     /**

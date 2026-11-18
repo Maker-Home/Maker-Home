@@ -16,12 +16,13 @@ final readonly class CourseCertificationChoice
 {
     /**
      * @param  ?list<int>  $granted  The row keys of the certifications it grants from now, named or kept; null where not sent.
-     * @param  list<int>  $grantedKept  The row keys of those it grants that the caller may not manage, kept as they are.
+     * @param  list<int>  $grantedCleared  The row keys of those it grants now that it grants no longer: each one
+     *                                     dropped that the caller may manage, and nothing else.
      * @param  ?list<int>  $required  The row keys of the certifications it requires from now, named or kept; null where not sent.
      */
     public function __construct(
         public ?array $granted,
-        public array $grantedKept,
+        public array $grantedCleared,
         public ?array $required,
     ) {}
 }
