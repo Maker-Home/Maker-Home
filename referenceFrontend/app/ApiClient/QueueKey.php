@@ -23,5 +23,6 @@ enum QueueKey: string
     case Disputes = 'disputes';
     case PaymentsWithNoMember = 'paymentsWithNoMember';
     case CertificationNotEarned = 'certificationNotEarned';
+    case AttendanceDue = 'attendanceDue';
     case InstructorRequests = 'instructorRequests';
 }

@@ -34,6 +34,7 @@
             'payment' => 'A payment waiting for a decision',
             'registration' => 'A registration for a class',
             'eventChangeRequest' => 'A request to move or cancel a class',
+            'event' => 'A class whose attendance is due',
         ],
         'per' => [
             'address' => 'IP address',

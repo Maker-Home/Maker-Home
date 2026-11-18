@@ -13,7 +13,8 @@ use App\Support\SettingDeclaration;
  * takes no registration, since nobody could be shown to have signed it. How long a seat is held while
  * its purchase is paid, how many free seats at one event one caller's address is given in a day, and, for
  * buyers not signed in, how many seats one address holds at one event at a time and how many of its holds
- * there may lapse in a day with no checkout begun.
+ * there may lapse in a day with no checkout begun. How many days after an event's last meeting ends its
+ * attendance is due (EVT-24).
  */
 final readonly class RegistrationSettings
 {
@@ -44,6 +45,12 @@ final readonly class RegistrationSettings
     /** How many places not ended one caller's address holds on one event's waitlist (SEC-13). */
     public const string WAITLIST_ENTRIES_PER_ADDRESS = 'eventWaitlistEntriesPerAddress';
 
+    /** How many days after an event's last meeting ends its attendance is due, 1 at least (EVT-24). */
+    public const string ATTENDANCE_DUE_DAYS = 'eventAttendanceDueDays';
+
+    /** The default days after the last meeting by which attendance is due. */
+    public const int DEFAULT_ATTENDANCE_DUE_DAYS = 2;
+
     /** The default seats one address holds at one event at a time. */
     public const int DEFAULT_SEATS_HELD_PER_ADDRESS = 9;
 
@@ -73,6 +80,7 @@ final readonly class RegistrationSettings
             new SettingDeclaration(self::WAITLIST_TOGETHER_SECONDS, SettingType::Integer, 86_400),
             new SettingDeclaration(self::WAITLIST_REMINDER_SECONDS, SettingType::Integer, 7_200),
             new SettingDeclaration(self::WAITLIST_ENTRIES_PER_ADDRESS, SettingType::Integer, 2),
+            new SettingDeclaration(self::ATTENDANCE_DUE_DAYS, SettingType::Integer, self::DEFAULT_ATTENDANCE_DUE_DAYS),
         ];
     }
 }

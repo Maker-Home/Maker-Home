@@ -194,6 +194,13 @@ enum HookName: string
      */
     case EventCanceled = 'event.canceled';
 
+    /**
+     * An event's attendance came due and was not submitted: the organization's number of days passed since
+     * its last meeting ended, and it had a confirmed registration. Announced once for an event. It carries
+     * the event's id (EVT-24).
+     */
+    case EventAttendanceDue = 'event.attendanceDue';
+
     // The registrations part.
 
     /**
@@ -352,7 +359,8 @@ enum HookName: string
             // The events part.
             self::EventPublished,
             self::EventChanged,
-            self::EventCanceled => HookArea::Events,
+            self::EventCanceled,
+            self::EventAttendanceDue => HookArea::Events,
             // The registrations part.
             self::RegistrationConfirmed,
             self::RegistrationCanceled,

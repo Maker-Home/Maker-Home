@@ -65,6 +65,9 @@ enum QueueKey: string
     /** A registration taken with a certification on its way whose person did not earn it in time (CERT-5). */
     case CertificationNotEarned = 'certificationNotEarned';
 
+    /** An event that ended and whose attendance was not submitted by the day it was due (EVT-24). */
+    case AttendanceDue = 'attendanceDue';
+
     // The class change requests part.
 
     /** An instructor's request to move or cancel a class they teach, until an admin approves or declines it (EVT-11). */
@@ -97,6 +100,7 @@ enum QueueKey: string
             self::PaymentsWithNoMember => [VisibilityClass::Name, VisibilityClass::Money],
             // The registrations part.
             self::CertificationNotEarned => [VisibilityClass::Name],
+            self::AttendanceDue => [],
             // The class change requests part.
             self::InstructorRequests => [VisibilityClass::Name],
         };
@@ -127,6 +131,7 @@ enum QueueKey: string
             self::PaymentsWithNoMember => 'Treasurer',
             // The registrations part.
             self::CertificationNotEarned => 'Events',
+            self::AttendanceDue => 'Events',
             // The class change requests part.
             self::InstructorRequests => 'Events',
         };

@@ -274,6 +274,24 @@ final class QueuesTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventChangeRequests'), 'The request is read by itself, and no list is paged for it.');
     }
 
+    public function test_an_item_of_attendance_due_names_the_class_its_first_day_and_who_teaches_it_and_opens_its_attendance(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll);
+        $eventId = 'EventEventEventEventEv01';
+        $starts = CarbonImmutable::now('UTC')->startOfDay()->subDays(4)->setTime(14, 0);
+        $this->api->answer('GET', '/api/v1/queues/attendanceDue/items', 200, self::page([
+            self::item(['queueKey' => 'attendanceDue', 'record' => ['type' => 'event', 'id' => $eventId], 'person' => null]),
+        ]));
+        $this->api->answer('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId,
+            'instructors' => [['id' => self::OTHER, 'name' => 'Sample Teacher', 'hasPhoto' => false]]]);
+
+        $page = $this->get('/admin/queues/attendanceDue')->assertOk();
+
+        $page->assertSeeInOrder(['Attendance due', 'A class whose attendance is due',
+            'href="http://localhost/admin/events/'.$eventId.'/attendance" data-testid="itemLeadsTo">The attendance</a>',
+            'data-testid="itemRegistration">Router Table, '.$starts->format('l, F j').'. Taught by Sample Teacher.</p>'], false);
+    }
+
     public function test_a_plugins_fault_leads_to_its_plugin_and_the_backup_watchs_line_to_backups(): void
     {
         $this->holding(PermissionKey::SystemLogView, PermissionKey::SystemPluginView, PermissionKey::SystemBackupView);

@@ -22,6 +22,7 @@ use App\Enums\Purchases\PurchaseType;
 use App\Enums\Queues\HeldType;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Jobs\Registrations\AnnounceAttendanceDue;
 use App\Jobs\Registrations\OfferWaitlistSeats;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Listeners\Registrations\CheckInOnceWaiverSigned;
@@ -30,6 +31,8 @@ use App\Models\Payments\Charge;
 use App\Services\Access\CredentialResolvers;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Queues\Facts\LeavingSources;
+use App\Services\Registrations\AttendanceDueNotices;
+use App\Services\Registrations\AttendanceDueQueue;
 use App\Services\Registrations\AttendanceReader;
 use App\Services\Registrations\CertificationNotEarnedQueue;
 use App\Services\Registrations\CheckInPathResolver;
@@ -100,7 +103,9 @@ use Illuminate\Support\ServiceProvider;
  * `event.canceled`, to cancel every registration of the event with a full refund, and to `event.changed`,
  * to tell each registration of a move, and to `agreement.signed`, to check in a person who arrived waiting on
  * the waiver. It answers the events part how a class's roster stands in numbers ({@see RosterCounts}), and
- * which meetings hold attendance ({@see MeetingAttendance}).
+ * which meetings hold attendance ({@see MeetingAttendance}). It schedules the hourly job that tells the
+ * instructors of a class whose attendance is due ({@see AnnounceAttendanceDue}), declares the setting of
+ * how many days after a class that is, and the events role's queue of attendance due (EVT-24).
  */
 final class RegistrationsServiceProvider extends ServiceProvider
 {
@@ -150,8 +155,10 @@ final class RegistrationsServiceProvider extends ServiceProvider
         }
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(WaitlistReferenceHolder::class));
         $this->app->make(SchedulableJobs::class)->register(OfferWaitlistSeats::class);
+        $this->app->make(SchedulableJobs::class)->register(AnnounceAttendanceDue::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(OfferWaitlistSeats::class)->name(OfferWaitlistSeats::key())->everyMinute();
+            $schedule->job(AnnounceAttendanceDue::class)->name(AnnounceAttendanceDue::key())->hourly();
         });
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RegistrationsReferenceHolder::class));
 
@@ -170,6 +177,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $checks->add(RegistrationSettings::WAITLIST_TOGETHER_SECONDS, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::WAITLIST_REMINDER_SECONDS, SettingChecks::atLeast(1));
         $checks->add(RegistrationSettings::WAITLIST_ENTRIES_PER_ADDRESS, SettingChecks::atLeast(1));
+        $checks->add(RegistrationSettings::ATTENDANCE_DUE_DAYS, SettingChecks::atLeast(1));
         $checks->add(WaitlistSettings::MODE, WaitlistSettings::modeProblem(...));
         $checks->add(WaitlistSettings::WINDOW_MINUTES, SettingChecks::atLeast(0));
         $listeners = $this->app->make(HookListeners::class);
@@ -178,8 +186,9 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $listeners->listen(CheckInOnceWaiverSigned::HOOK, CheckInOnceWaiverSigned::class);
         $this->app->make(LeavingSources::class)->add(HeldType::Registration, fn (): LeavingSource => $this->app->make(LeavingRegistrations::class));
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::CertificationNotEarned, 'Certification not earned', [QueueKey::CertificationNotEarned->startingRole()], fn (): QueueReader => $this->app->make(CertificationNotEarnedQueue::class)));
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::AttendanceDue, 'Attendance due', [QueueKey::AttendanceDue->startingRole()], fn (): QueueReader => $this->app->make(AttendanceDueQueue::class)));
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach ([...RegistrationNotices::entries(), ...EventPurchaseNotices::entries(), ...WaitlistNotices::entries(), ...ClassPassNotices::entries()] as $entry) {
+        foreach ([...RegistrationNotices::entries(), ...EventPurchaseNotices::entries(), ...WaitlistNotices::entries(), ...ClassPassNotices::entries(), ...AttendanceDueNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
     }

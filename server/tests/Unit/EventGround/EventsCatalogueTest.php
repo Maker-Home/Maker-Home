@@ -89,13 +89,13 @@ final class EventsCatalogueTest extends TestCase
         }
     }
 
-    public function test_the_three_events_hooks_are_in_the_area_events_and_each_says_what_it_marks(): void
+    public function test_the_four_events_hooks_are_in_the_area_events_and_each_says_what_it_marks(): void
     {
         $this->assertSame(
-            [HookName::EventPublished, HookName::EventChanged, HookName::EventCanceled],
+            [HookName::EventPublished, HookName::EventChanged, HookName::EventCanceled, HookName::EventAttendanceDue],
             array_values(array_filter(HookName::cases(), static fn (HookName $hook): bool => $hook->area() === HookArea::Events && str_starts_with($hook->value, 'event.'))),
         );
-        $this->assertSame(['event.published', 'event.changed', 'event.canceled'], [HookName::EventPublished->value, HookName::EventChanged->value, HookName::EventCanceled->value]);
+        $this->assertSame(['event.published', 'event.changed', 'event.canceled', 'event.attendanceDue'], [HookName::EventPublished->value, HookName::EventChanged->value, HookName::EventCanceled->value, HookName::EventAttendanceDue->value]);
         $this->assertNotFalse((new \ReflectionEnumBackedCase(HookArea::class, HookArea::Events->name))->getDocComment());
     }
 

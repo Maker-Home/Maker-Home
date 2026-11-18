@@ -24,7 +24,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * leaves when its fact changes, so there is nothing here to tick off. A holder of the queue's settings
  * is led to them. An item about a registration says its class, its first day and what it needs, and
  * leads to the registration ({@see NotEarnedItems}). An item about an instructor's request says what was
- * asked and the class with its first day, and leads to the request ({@see ChangeRequestItems}).
+ * asked and the class with its first day, and leads to the request ({@see ChangeRequestItems}). An item
+ * about an event whose attendance is due says the class, its first day and who teaches it, and leads to
+ * its attendance page ({@see AttendanceDueItems}).
  */
 final readonly class ShowQueue
 {
@@ -39,6 +41,7 @@ final readonly class ShowQueue
      * @param  NotEarnedItems  $notEarned  What an item about a registration says, and where it leads.
      * @param  Factory  $views  Blade.
      * @param  ChangeRequestItems  $changeRequests  What an item about an instructor's request says, and where it leads.
+     * @param  AttendanceDueItems  $attendanceDue  What an item about an event whose attendance is due says, and where it leads.
      */
     public function __construct(
         private ApiClient $api,
@@ -48,6 +51,7 @@ final readonly class ShowQueue
         private NotEarnedItems $notEarned,
         private Factory $views,
         private ChangeRequestItems $changeRequests,
+        private AttendanceDueItems $attendanceDue,
     ) {}
 
     /**
@@ -75,7 +79,7 @@ final readonly class ShowQueue
             $type = $item->record->type instanceof QueueRecordType ? $item->record->type->value : $item->record->type;
             $links[$item->id] = $item->person === null || in_array($type, RecordLinks::OWN_PAGE, true) ? $this->links->for($item) : null;
         }
-        $notEarned = [...$this->notEarned->of($items->items), ...$this->changeRequests->of($items->items)];
+        $notEarned = [...$this->notEarned->of($items->items), ...$this->changeRequests->of($items->items), ...$this->attendanceDue->of($items->items)];
         foreach ($notEarned as $itemId => $shown) {
             $links[$itemId] = $shown['link'];
         }

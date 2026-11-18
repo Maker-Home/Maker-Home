@@ -115,6 +115,9 @@ enum WorkingTable: string
     // The certifications part.
     case CertificationAnnouncements = 'certification_announcements';
 
+    // The registrations part.
+    case AttendanceDueAnnouncements = 'attendance_due_announcements';
+
     /**
      * Why the table holds working state and not a record: one line, for the review.
      */
@@ -195,6 +198,8 @@ enum WorkingTable: string
             self::AccessCardDigestKeys => 'The secret access cards\' numbers are digested under, kept encrypted so it outlives a master key (ACC-6, SEC-64).',
             // The certifications part.
             self::CertificationAnnouncements => 'Which moment of which period of a certification was announced to its holder, so each is announced once (CERT-8).',
+            // The registrations part.
+            self::AttendanceDueAnnouncements => 'Which events were announced as having their attendance due, so each is announced once (EVT-24).',
         };
     }
 

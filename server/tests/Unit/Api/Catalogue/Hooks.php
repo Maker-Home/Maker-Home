@@ -66,6 +66,7 @@ final class Hooks
         'event.published' => 'events',
         'event.changed' => 'events',
         'event.canceled' => 'events',
+        'event.attendanceDue' => 'events',
         // The registrations part.
         'registration.confirmed' => 'events',
         'registration.canceled' => 'events',
