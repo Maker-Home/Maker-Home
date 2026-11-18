@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 165 of 320. Partly built: 94. Not started: 61.
+In the whole section, built: 165 of 322. Partly built: 94. Not started: 63.
 
 ### Members and plans
 Built: 15 of 29.
@@ -205,7 +205,7 @@ Built: 10 of 32.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 12 of 28.
+Built: 12 of 30.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -234,9 +234,11 @@ Built: 12 of 28.
 | Calendar feeds anyone can subscribe to | Launch | Asked | EVT-14 | Part: the public feed and a person's own feed on the server, and a person gets their own feed's address from My registrations; no page links the public feed |
 | Calendar embedded in the hackerspace's website | Launch | WA | EVT-16 | Part: the public operations; no embed |
 | Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 | ✓ |
-| A course can be taken online, in a person's own time, with no class and no instructor. Its lessons are made elsewhere, and MakerHome plays them and records the result. It is not a learning management system: nothing is written, quizzed or graded in it | Next | Asked | ONL-1, ONL-5, ONL-6 | |
+| A course can be taken online, in a person's own time, with no class and no instructor. MakerHome plays its lessons and records what came of each, and the course is completed when every lesson is done | Next | Asked | ONL-1, ONL-5, ONL-6 | |
 | A video lesson: a YouTube video that the system knows the person watched, by the parts of it that played, so skipping to the end does not count | Next | Asked | ONL-2 | |
-| A package lesson: a SCORM package, uploaded as its file, which reports that the person completed it and, where it has a quiz, whether they passed and the score. A person who leaves comes back to where they were. Lessons are played on a web address of their own, apart from the member page and the sign-in | Next | Asked | ONL-3, ONL-4 | |
+| A package lesson: a SCORM package, uploaded as its file, which reports that the person completed it and, where it has a quiz, whether they passed and the score. A person who leaves comes back to where they were | Next | Asked | ONL-3 | |
+| Lessons are played on a web address of their own, such as `class.` beside the website's, so that a package's code runs apart from the member page and the sign-in | Next | Asked | ONL-4 | |
+| A quiz lesson: a basic quiz written in MakerHome, with questions, choices and a pass mark. The server checks the answers, so the result cannot be made up in the browser | Later | Asked | ONL-7 | |
 
 ### Check-in, completion and no-shows
 Built: 8 of 17.
@@ -479,7 +481,6 @@ Built: 11 of 26.
 | Not planned | Instead |
 |---|---|
 | A website builder | The public website stays as it is and can show the calendar |
-| A learning management system | An online course is a YouTube video or a SCORM package that MakerHome plays, and it records the result. Lessons and quizzes are made elsewhere |
 | Signing in with a Google account | Not wanted. People sign in to MakerHome itself |
 | Selling goods | The store stays in Square |
 | Running board elections | A future feature. Until then the system produces the voting roll and the vote is run another way |
