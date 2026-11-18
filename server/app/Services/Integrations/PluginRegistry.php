@@ -23,8 +23,10 @@ use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginOwnAbility;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\PluginWork;
+use App\Models\Integrations\PluginRecord;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\Integrations\FoundPlugin;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\MissingPlugin;
 use App\Support\Refusal;
@@ -110,7 +112,7 @@ final readonly class PluginRegistry
         $records = $this->records->byName();
         $development = $this->environment->name === EnvironmentName::Local;
         $installed = [];
-        foreach ($this->folders->found() as $found) {
+        foreach ($this->foundFor($records) as $found) {
             $readsOnly = $development && $found->unfit === null && $found->manifest->devModeReadsOnly;
             // D292: a plugin whose company marks no test account is used by the credentials its manifest says to give it; nothing checks them.
             $credentials = $development && $found->unfit === null ? $found->manifest->devModeCredentials : null;
@@ -134,6 +136,42 @@ final readonly class PluginRegistry
         }
 
         return $installed;
+    }
+
+    /**
+     * The plugin folders as this process read them, read again first where the records say what they
+     * do not: a plugin an admin gave a state it is handed in whose folder was not read, or whose folder
+     * was read with another manifest than the one approved. So a long-running process, a worker above
+     * all, that read the folders before an admin placed a plugin, put it in use or approved its update
+     * in another process goes by the records as they are now, at its next question, with no restart
+     * (INT-2). The folders are read again once for each change of the records
+     * ({@see PluginFolders::readAgainFor()}): where they still disagree, the plugin is missing or waits
+     * for approval, as {@see missing()} and {@see installed()} say, and they are not read again for it
+     * until a record changes.
+     *
+     * @param  array<string, PluginRecord>  $records  Every record, by plugin name, as read now.
+     * @return list<FoundPlugin>
+     */
+    private function foundFor(array $records): array
+    {
+        $found = $this->folders->found();
+        $read = [];
+        foreach ($found as $folder) {
+            $read[$folder->manifest->name] = $folder->manifestHash;
+        }
+        $disagree = false;
+        $said = [];
+        foreach ($records as $name => $record) {
+            $said[] = $name.':'.$record->state->value.':'.($record->manifest_hash ?? '');
+            $disagree = $disagree || ($record->state->isHanded() && (! isset($read[$name]) || ($record->manifest_hash !== null && $record->manifest_hash !== $read[$name])));
+        }
+        if (! $disagree) {
+            return $found;
+        }
+        sort($said, SORT_STRING);
+        $this->folders->readAgainFor(implode("\n", $said));
+
+        return $this->folders->found();
     }
 
     /**
@@ -162,11 +200,11 @@ final readonly class PluginRegistry
      */
     public function missing(): array
     {
+        $records = $this->records->byName();
         $found = [];
-        foreach ($this->folders->found() as $folder) {
+        foreach ($this->foundFor($records) as $folder) {
             $found[$folder->manifest->name] = true;
         }
-        $records = $this->records->byName();
         ksort($records, SORT_STRING);
         $missing = [];
         foreach ($records as $name => $record) {

@@ -68,6 +68,12 @@ use Psr\Log\LoggerInterface;
  * killed between the put and the commit leaves one, under a name nothing records, which
  * {@see unrecorded()} names for an admin.
  *
+ * Which storage plugin keeps a new file, and whether the one that keeps a file can be used, is asked of
+ * the registry and the settings at each call and kept nowhere here, so a worker made before an admin put
+ * a plugin in use, or named another in the setting, goes by what is on record at its next file: the
+ * registry reads the plugins' records each time ({@see PluginRegistry::installed()}), and the settings
+ * are read as each request and each job begins.
+ *
  * What a plugin or the registry refuses is answered as this class's own `unavailable`, whose words name
  * nothing of where or how the plugin keeps files; the plugin's own words go to the log with its name.
  *

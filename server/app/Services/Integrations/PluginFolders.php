@@ -72,6 +72,9 @@ final class PluginFolders
     /** @var ?list<FoundPlugin> The folders, once read. */
     private ?array $found = null;
 
+    /** What the records said when the folders were last read again for them; null before any was. */
+    private ?string $readFor = null;
+
     /**
      * @param  list<string>  $roots  The folders that hold plugin folders: `server/plugins`, on a
      *                               developer's machine the development plugins' folder after it, and
@@ -155,6 +158,22 @@ final class PluginFolders
      */
     public function readAgain(): void
     {
+        $this->found = null;
+    }
+
+    /**
+     * Read the folders again for what the records say now, unless they were already read again for
+     * the same: a record that disagrees with the folders sends them to be read once, and not at every
+     * question after while it still disagrees, as a plugin that is missing does until an admin acts.
+     *
+     * @param  string  $records  What the records say, as one text that changes whenever any of them does.
+     */
+    public function readAgainFor(string $records): void
+    {
+        if ($this->readFor === $records) {
+            return;
+        }
+        $this->readFor = $records;
         $this->found = null;
     }
 

@@ -38,6 +38,5 @@ trait OnlyTheSamplePaymentPlugin
             $changed = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $administration->changeState($plugin, PluginState::Closing)));
             Assert::assertNotInstanceOf(Refusal::class, $changed, 'Another payment plugin could not be wound down: '.$plugin->manifest->name.' '.($changed instanceof Refusal ? $changed->message : ''));
         }
-        $this->app->forgetInstance(PluginRegistry::class);
     }
 }

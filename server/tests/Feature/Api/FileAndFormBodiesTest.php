@@ -267,8 +267,8 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $this->assertIsArray($manifest);
         file_put_contents($root.'/'.$name.'/manifest.json', json_encode([...$manifest, 'name' => $name], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
         $this->app->instance(PluginFolders::class, new PluginFolders([$root], $this->app->make(LoggerInterface::class)));
+        // The base's setUp may have made the registry already, with the application's own plugin folders.
         $this->app->forgetInstance(PluginRegistry::class);
-        $this->app->forgetInstance(StoredFiles::class);
         $installed = null;
         foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
             $installed = $plugin->name() === $name ? $plugin : $installed;

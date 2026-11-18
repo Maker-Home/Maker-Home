@@ -22,6 +22,13 @@ final class PhotoStoreInUseLaterTest extends MembershipsTestCase
 {
     use LocalStorageInTest;
 
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->useLocalStorageRoot();
+    }
+
     public function test_a_storage_plugin_put_in_use_after_the_photo_services_were_made_is_used_by_them(): void
     {
         $orientation = $this->app->make(PersonOrientationPhotos::class);

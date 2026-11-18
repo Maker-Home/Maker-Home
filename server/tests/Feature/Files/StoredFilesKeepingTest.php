@@ -141,7 +141,6 @@ final class StoredFilesKeepingTest extends FilesTestCase
 
             return $watching;
         });
-        $this->app->forgetInstance(StoredFiles::class);
         $this->kept(self::PICTURES, $this->people->person(), $this->picture());
         $this->assertInstanceOf(WatchingStoragePlugin::class, $watching);
         $watching->named = [];

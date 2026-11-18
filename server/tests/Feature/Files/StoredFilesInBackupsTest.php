@@ -103,9 +103,6 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
     {
         parent::bindWorld();
         $this->declarePurposes();
-        foreach ([PluginRegistry::class, StoredFiles::class] as $made) {
-            $this->app->forgetInstance($made);
-        }
     }
 
     public function test_a_backup_carries_every_stored_file_sealed_and_its_restore_test_proves_them_whole(): void
@@ -459,10 +456,8 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         $manifest = json_decode((string) file_get_contents(base_path('plugins/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
         $this->assertIsArray($manifest);
         file_put_contents($this->pluginRoot.'/'.$name.'/manifest.json', json_encode([...$manifest, 'name' => $name], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
-        foreach ([PluginRegistry::class, StoredFiles::class, BackupMaker::class, RestoreTester::class, BackupRestorer::class] as $made) {
-            $this->app->forgetInstance($made);
-        }
+        // The admin's next request reads the folders afresh and finds the one just placed.
+        $this->app->make(PluginFolders::class)->readAgain();
         $administration = $this->app->make(PluginAdministration::class);
 
         return $this->acting(fn (): InstalledPlugin => DB::transaction(function () use ($administration, $name, $folder): InstalledPlugin {

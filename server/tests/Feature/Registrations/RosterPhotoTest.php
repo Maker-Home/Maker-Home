@@ -48,6 +48,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->useLocalStorageRoot();
         $this->placeLocalStorage();
     }
 

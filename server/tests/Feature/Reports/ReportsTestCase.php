@@ -26,7 +26,6 @@ use App\Models\Permissions\Role;
 use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\AuditPath;
 use App\Services\Audit\CurrentActorContext;
-use App\Services\Files\StoredFiles;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
@@ -295,7 +294,6 @@ abstract class ReportsTestCase extends MembershipsTestCase
         $this->assertIsArray($manifest);
         file_put_contents($root.'/'.$name.'/manifest.json', json_encode([...$manifest, 'name' => $name], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
         $this->readPlugins();
-        $this->app->forgetInstance(StoredFiles::class);
         $folder = $this->folder('files');
         $administration = $this->app->make(PluginAdministration::class);
         $plugin = DB::transaction(function () use ($administration, $name, $folder): InstalledPlugin {
@@ -314,16 +312,24 @@ abstract class ReportsTestCase extends MembershipsTestCase
      */
     private function plugins(): TestPluginFolders
     {
-        return $this->folders ??= new TestPluginFolders;
+        if ($this->folders === null) {
+            $this->folders = new TestPluginFolders;
+            $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+            // The registry may have been made already, with the application's own plugin folders.
+            $this->app->forgetInstance(PluginRegistry::class);
+        }
+
+        return $this->folders;
     }
 
     /**
-     * Read the test's own plugin folders again.
+     * Read the test's own plugin folders again, as the admin's next request would, so the one just placed
+     * is found.
      */
     private function readPlugins(): void
     {
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->plugins()->root], $this->app->make(LoggerInterface::class)));
-        $this->app->forgetInstance(PluginRegistry::class);
+        $this->plugins();
+        $this->app->make(PluginFolders::class)->readAgain();
     }
 
     /**

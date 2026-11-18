@@ -107,6 +107,7 @@ final class StoredFileRecordsTest extends FilesTestCase
     private function useKeyring(Keyring $keyring): void
     {
         $this->app->instance(Keyring::class, $keyring);
+        // The store holds the keyring it was made with, so it is made again on this one.
         $this->app->forgetInstance(StoredFiles::class);
         $this->app->forgetInstance(StoredFileKeys::class);
     }

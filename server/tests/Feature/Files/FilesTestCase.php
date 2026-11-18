@@ -70,7 +70,7 @@ abstract class FilesTestCase extends TestCase
     /** The folder the test's store writes to. */
     protected string $folder;
 
-    /** The test's store, as installed. */
+    /** The test's store, as installed; not set where {@see placesStorageFirst()} says none is placed. */
     protected InstalledPlugin $storage;
 
     /** The test's own queue for the part's jobs. */
@@ -104,9 +104,21 @@ abstract class FilesTestCase extends TestCase
         $purposes->declare(new FilePurpose(self::PAPERS, Person::class, [StoredFileType::Pdf, StoredFileType::Text], 10_000_000, true));
 
         $this->pluginRoot = $this->newFolder('plugins');
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
         $this->folder = $this->newFolder('files');
-        $this->storage = $this->placeStorage($this->folder);
-        $this->settings->set(FilesSettings::PLUGIN, $this->storage->id->value);
+        if ($this->placesStorageFirst()) {
+            $this->storage = $this->placeStorage($this->folder);
+            $this->settings->set(FilesSettings::PLUGIN, $this->storage->id->value);
+        }
+    }
+
+    /**
+     * Whether the test's store is placed, turned on and named before the test begins; a test that starts
+     * with no storage plugin in use says not.
+     */
+    protected function placesStorageFirst(): bool
+    {
+        return true;
     }
 
     /**
@@ -123,9 +135,8 @@ abstract class FilesTestCase extends TestCase
         $manifest = json_decode((string) file_get_contents(base_path('plugins/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
         $this->assertIsArray($manifest);
         file_put_contents($this->pluginRoot.'/'.$name.'/manifest.json', json_encode([...$manifest, 'name' => $name, ...$changes], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
-        $this->app->instance(PluginFolders::class, new PluginFolders([$this->pluginRoot], $this->log));
-        $this->app->forgetInstance(PluginRegistry::class);
-        $this->app->forgetInstance(StoredFiles::class);
+        // The admin's next request reads the folders afresh and finds the one just placed.
+        $this->app->make(PluginFolders::class)->readAgain();
 
         $administration = $this->app->make(PluginAdministration::class);
 
@@ -133,6 +144,41 @@ abstract class FilesTestCase extends TestCase
             $changed = $administration->changeSettings($this->installed($name), [LocalDiskStorage::FOLDER_SETTING => $folder]);
             $this->assertInstanceOf(InstalledPlugin::class, $changed);
             $changed = $administration->changeState($this->installed($name), PluginState::InUse);
+            $this->assertInstanceOf(InstalledPlugin::class, $changed);
+
+            return $changed;
+        });
+    }
+
+    /**
+     * Install another copy of the local disk plugin and put it in use as an admin would in another
+     * process: through a registry that reads the plugin folders on its own, so the folders this process
+     * read are not read again by it, as a worker's are not when an admin acts on the server.
+     *
+     * @param  string  $folder  Its folder setting.
+     */
+    protected function placeStorageElsewhere(string $folder): InstalledPlugin
+    {
+        $name = 'Disk'.$this->ids->next()->value;
+        mkdir($this->pluginRoot.'/'.$name);
+        $manifest = json_decode((string) file_get_contents(base_path('plugins/LocalDisk/manifest.json')), true, 16, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($manifest);
+        file_put_contents($this->pluginRoot.'/'.$name.'/manifest.json', json_encode([...$manifest, 'name' => $name], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        $registry = $this->app->make(PluginRegistry::class, ['folders' => new PluginFolders([$this->pluginRoot], $this->log)]);
+        $administration = $this->app->make(PluginAdministration::class, ['registry' => $registry]);
+        $installed = function () use ($registry, $name): InstalledPlugin {
+            foreach ($registry->installed() as $plugin) {
+                if ($plugin->name() === $name) {
+                    return $plugin;
+                }
+            }
+            $this->fail("No plugin {$name} is installed.");
+        };
+
+        return DB::transaction(function () use ($administration, $installed, $folder): InstalledPlugin {
+            $changed = $administration->changeSettings($installed(), [LocalDiskStorage::FOLDER_SETTING => $folder]);
+            $this->assertInstanceOf(InstalledPlugin::class, $changed);
+            $changed = $administration->changeState($installed(), PluginState::InUse);
             $this->assertInstanceOf(InstalledPlugin::class, $changed);
 
             return $changed;
