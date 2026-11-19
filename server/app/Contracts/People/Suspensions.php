@@ -70,6 +70,15 @@ interface Suspensions
     public function lastBegan(Person $person): ?CarbonImmutable;
 
     /**
+     * Every suspension of one person, whether it holds now, was lifted or ended, as a query a list
+     * bounds and orders itself, such as the person's activity (ADM-2).
+     *
+     * @param  Person  $person  The person.
+     * @return Builder<Suspension>
+     */
+    public function ofPerson(Person $person): Builder;
+
+    /**
      * Which of some people were suspended at a moment, past, present or to come, by the one rule that
      * says whether a suspension holds: from its start until its end or its lifting.
      *

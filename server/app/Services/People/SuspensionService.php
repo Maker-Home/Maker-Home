@@ -147,6 +147,18 @@ final readonly class SuspensionService implements Suspensions
     }
 
     /**
+     * Every suspension of one person, as a query.
+     *
+     * @param  Person  $person  The person.
+     * @return Builder<Suspension>
+     */
+    #[\Override]
+    public function ofPerson(Person $person): Builder
+    {
+        return Suspension::query()->where('person_id', $person->id);
+    }
+
+    /**
      * Which of some people were suspended at a moment.
      *
      * @param  list<int>  $personKeys  The people's row keys.

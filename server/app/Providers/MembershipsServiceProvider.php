@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\Memberships\Memberships;
@@ -14,6 +15,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
 use App\Contracts\Search\SearchSource;
+use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Ledger\InvoiceLineType;
@@ -24,7 +26,9 @@ use App\Jobs\Memberships\AnnounceStandingChanges;
 use App\Jobs\Memberships\ApplyScheduledPlanChanges;
 use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
+use App\Services\Activity\ActivitySources;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Services\Memberships\MembershipActivitySource;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipInvitationLinks;
@@ -80,9 +84,10 @@ use Illuminate\Support\ServiceProvider;
  * ({@see TermPlans}) to the plan on the day the term begins, as the changes of plan make it. It resolves the
  * path parameters `planId`, `membershipId` and `planChangeId`, registers its holder of references to people
  * for a merge and the notices of a membership canceled and kept and of a change of plan that failed, adds
- * its metrics of standing, registers the handler of a change's charge line paid in full and what follows a
- * charge of the origin `membershipChange`, and registers and schedules its two daily jobs: the one that
- * announces changes of standing and the one that applies scheduled changes of plan.
+ * its metrics of standing and its lines of a person's activity, registers the handler of a change's charge
+ * line paid in full and what follows a charge of the origin `membershipChange`, and registers and schedules
+ * its two daily jobs: the one that announces changes of standing and the one that applies scheduled
+ * changes of plan.
  */
 final class MembershipsServiceProvider extends ServiceProvider
 {
@@ -113,6 +118,7 @@ final class MembershipsServiceProvider extends ServiceProvider
     {
         $this->app->make(SearchSources::class)->add(SearchGroup::Plans, fn (): SearchSource => $this->app->make(PlanSearchSource::class));
         $this->app->make(MetricSources::class)->add(fn (): MetricSource => $this->app->make(MembershipMetrics::class));
+        $this->app->make(ActivitySources::class)->add(ActivityType::Membership, fn (): ActivitySource => $this->app->make(MembershipActivitySource::class));
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('planId', fn (): PathRecordResolver => $this->app->make(PlanPathResolver::class));
