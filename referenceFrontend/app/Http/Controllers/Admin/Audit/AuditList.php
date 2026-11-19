@@ -19,7 +19,7 @@ use App\Support\Admin\Lists\ListQuery;
  * The audit trail as it declares itself (docs/design.md ADM-1, AUD-7, listAuditEntries): the type of
  * entry and the days it was made in, shown from the start, each day sent as the moment it begins in the
  * organization's time zone, from the first and before the second; and, under Add filter, who did it (a
- * person or an API key), the person an entry is about, the record's type and id, a system setting's key,
+ * person, an API key or a personal access token), the person an entry is about, the record's type and id, a system setting's key,
  * the action and the request. A link from another page or from an entry sets one of these. It has no
  * search and no orders, since the operation takes neither, and no stepping, since the API has no read of
  * an entry's neighbors and an entry has no page of its own. The contract names no permission on any of
@@ -58,6 +58,7 @@ final readonly class AuditList
                 ListFilter::days('from', 'to', 'When')->asMoments()->withPreset('datePreset')->shownFromStart(),
                 ListFilter::text('actorPersonId', 'Done by'),
                 ListFilter::text('integrationKeyId', 'Done with the API key'),
+                ListFilter::text('personalTokenId', 'Done with the personal access token'),
                 ListFilter::text('aboutPersonId', 'About'),
                 ListFilter::text('recordType', 'Record type'),
                 ListFilter::text('recordId', 'Record id'),
@@ -88,6 +89,7 @@ final readonly class AuditList
             datePreset: $query->preset('datePreset'),
             actorPersonId: $query->get('actorPersonId'),
             integrationKeyId: $query->get('integrationKeyId'),
+            personalTokenId: $query->get('personalTokenId'),
             recordType: $query->get('recordType'),
             recordId: $query->get('recordId'),
             type: AuditEntryType::tryFrom($query->get('type') ?? ''),

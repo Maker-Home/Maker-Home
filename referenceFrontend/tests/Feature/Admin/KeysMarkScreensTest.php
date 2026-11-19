@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\Support\Kit\NoPermission;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -29,6 +30,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
     {
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list(array_map(static fn (PermissionKey $permission): array => A::personPermission($permission->value), PermissionKey::cases())));
     }
 
     public function test_the_list_says_which_keys_sign_people_in_and_names_the_client_each_serves(): void

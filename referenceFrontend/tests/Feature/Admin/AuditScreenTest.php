@@ -92,7 +92,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         }
         $this->assertStringContainsString('<label class="form-label" for="bar-to">Before</label>', $form);
         $more = self::between($form, 'data-testid="addFilter"', '</details>');
-        $fields = ['actorPersonId' => 'Done by', 'integrationKeyId' => 'Done with the API key', 'aboutPersonId' => 'About', 'recordType' => 'Record type', 'recordId' => 'Record id', 'settingKey' => 'Setting', 'operationId' => 'Action', 'requestId' => 'Request id'];
+        $fields = ['actorPersonId' => 'Done by', 'integrationKeyId' => 'Done with the API key', 'personalTokenId' => 'Done with the personal access token', 'aboutPersonId' => 'About', 'recordType' => 'Record type', 'recordId' => 'Record id', 'settingKey' => 'Setting', 'operationId' => 'Action', 'requestId' => 'Request id'];
         $at = 0;
         foreach ($fields as $field => $label) {
             $here = strpos($more, 'data-testid="more-'.$field.'" data-mh-add="'.$field.'" data-label="'.$label.'"');
@@ -302,6 +302,26 @@ final class AuditScreenTest extends AdminScreenTestCase
         $response->assertSee('With an emailed link, limited to a link to pay what is overdue')->assertDontSee('payLink');
         $response->assertSee('Role given to a person')->assertDontSee('>roleGrant<', false);
         $this->assertSame(['Active Yes → No'], self::changeItems((string) $response->getContent()));
+    }
+
+    public function test_an_entry_made_with_a_personal_token_names_the_token_which_lists_its_entries_as_a_filter(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $entry = self::entry();
+        $entry['credential'] = ['type' => 'personalToken', 'scope' => 'everything', 'personalToken' => ['id' => A::id('token'), 'name' => 'Calendar script']];
+        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
+
+        $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<span data-testid="auditPersonalToken">with the token <a href="http://localhost/admin/audit?personalTokenId='.A::id('token').'">Calendar script</a></span>', $html);
+        $this->assertStringNotContainsString('With a personal access token', $html, 'The token\'s name says it once.');
+
+        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
+        $filtered = (string) $this->get('/admin/audit?personalTokenId='.A::id('token'))->assertOk()->getContent();
+
+        $this->assertSame(['personalTokenId' => A::id('token')], $this->api->callsTo('GET', '/api/v1/auditEntries')[1]['query']);
+        $this->assertMatchesRegularExpression('#data-testid="pill-personalTokenId".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Done with the personal access token: '.A::id('token').'<#s', $filtered);
+        $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="http://localhost/admin/audit" data-mh-bar-remove>Remove filter</a>', $filtered);
     }
 
     /**

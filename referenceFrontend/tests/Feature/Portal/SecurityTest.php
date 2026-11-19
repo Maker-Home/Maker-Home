@@ -48,11 +48,32 @@ final class SecurityTest extends PortalTestCase
         $response->assertSeeInOrder(['data-testid="signInSessions"', 'This browser', 'Phone, Sample browser', 'Sign out here', 'Firefox on Linux', '>Sign out<'], false);
         $response->assertDontSee(self::FIREFOX)->assertSee('<span class="visually-hidden"> on Firefox on Linux</span>', false);
         $response->assertSeeInOrder(['data-testid="signInSessions"', 'data-testid="personalTokens"', 'Personal access tokens, for your own scripts', 'Calendar script', 'data-testid="makeTokenForm"'], false);
-        $response->assertSee('A personal access token lets your own scripts act as you.')->assertSee('You may be asked to confirm it is you. The token is shown once, on the next page.');
+        $response->assertSee('You may be asked to confirm it is you. The token is shown once, on the next page.');
         $response->assertSee('data-label="Last used"', false)->assertSee('data-actions', false);
         $response->assertDontSee('returnTo=%2Fportal%2Fsecurity', false)->assertDontSee('Change how you sign in');
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/sessions/'.$this->sessionId.'" data-mh-page(="")?\s+data-mh-sign-out(="")?\s*>#', $html);
         $this->assertDoesNotMatchRegularExpression('#<form method="post" action="http://localhost/portal/security/sessions/'.A::id('otherDevice').'"\s+data-mh-sign-out#', $html, 'Ending another browser\'s sign-in does not sign this one out.');
+    }
+
+    public function test_the_tokens_hint_says_what_a_token_can_do_and_a_member_without_a_role_reads_nothing_of_admin_work(): void
+    {
+        $this->signInAsMember();
+        $this->scriptLists();
+
+        $member = $this->get('/portal/security');
+
+        $member->assertSeeInOrder(['for="tokenName">Name</label>', '<div class="form-hint" id="tokenNameHint">'.e('A personal access token lets your own scripts do anything you can do here, including paying and, if you hold a role, your admin work. It cannot change your password, sign-in email address or second factor, or make tokens or keys. Anyone who has it can do the same until it expires or you revoke it.').'</div>'], false);
+        $member->assertDontSee('You hold an admin role. A token of yours can do your admin work.');
+    }
+
+    public function test_a_person_who_holds_a_role_reads_above_the_tokens_that_a_token_does_their_admin_work(): void
+    {
+        $this->signInAsMember(permissions: ['system.role.view']);
+        $this->scriptLists();
+
+        $holder = $this->get('/portal/security');
+
+        $holder->assertSeeInOrder(['data-testid="personalTokens"', 'data-testid="tokenRoleLine">You hold an admin role. A token of yours can do your admin work.</p>', 'Calendar script', 'data-testid="makeTokenForm"'], false);
     }
 
     public function test_signing_out_everywhere_is_an_are_you_sure_box_that_signs_this_browser_out(): void

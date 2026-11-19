@@ -7,6 +7,12 @@
     itself and the key is shown on the whole page that answers it, or that answers the dialog that confirms
     it is you where the API asks for a recent one.
 
+    The permissions are every one a role can give. One the maker's roles do not give them for every
+    record (not in $given, the keys they do; null where their permissions could not be read, when none is
+    held back) is drawn disabled, with words that say so. The words over the permissions say what a key can
+    do, and those under the end that a key that can see personal data needs one. A refusal of the API is
+    drawn beside the field it names.
+
     The mark of a first-party frontend ($mark, null where the catalogue does not hold it) stands apart,
     under the words that say such a key can sign people in, and is offered only beside the apps it may
     serve ($clients). Where the caller may not list them ($clientsRefused), the box and the app's field are
@@ -35,14 +41,22 @@
         </div>
         <fieldset class="mb-3" aria-describedby="keyPermissionsHint keyPermissionsError">
             <legend class="form-label required">Permissions</legend>
-            <div class="form-hint mb-2" id="keyPermissionsHint">You can only give a key permissions you have yourself. A key that can see personal data needs an expiration date.</div>
+            <div class="form-hint mb-2" id="keyPermissionsHint">A key can do whatever its permissions allow, payments included, except make tokens or keys. You can give it only permissions you have.</div>
             @foreach ($byArea as $area => $inArea)
                 <div class="mb-2" role="group" aria-label="{{ $area }}">
                     <div class="fw-bold mb-1">{{ $area }}</div>
                     @foreach ($inArea as $permission)
+                        @php($notGiven = $given !== null && ! in_array($permission->key, $given, true))
                         <label class="form-check">
-                            <input class="form-check-input" type="checkbox" name="permissions[]" value="{{ $permission->key }}" @checked(in_array($permission->key, $chosen, true))>
+                            @if ($notGiven)
+                                <input class="form-check-input" type="checkbox" value="{{ $permission->key }}" disabled aria-describedby="keyNotGiven-{{ $loop->parent->index }}-{{ $loop->index }}" data-testid="permissionNotGiven">
+                            @else
+                                <input class="form-check-input" type="checkbox" name="permissions[]" value="{{ $permission->key }}" @checked(in_array($permission->key, $chosen, true))>
+                            @endif
                             <span class="form-check-label">{{ $permission->meaning }}@if ($permission->readsPersonalData) <span class="badge bg-warning-lt">Can see personal data</span>@endif</span>
+                            @if ($notGiven)
+                                <span class="form-hint d-block" id="keyNotGiven-{{ $loop->parent->index }}-{{ $loop->index }}">Your roles don't give you this.</span>
+                            @endif
                         </label>
                     @endforeach
                 </div>
@@ -88,7 +102,7 @@
         <div class="mb-3">
             <label class="form-label" for="keyExpiresAt">Expiration</label>
             <input type="datetime-local" @class(['form-control', 'is-invalid' => $refused?->concerns('expiresAt')]) id="keyExpiresAt" name="expiresAt" value="{{ old('expiresAt', '') }}" aria-describedby="keyEndsAtHint keyExpiresAtError">
-            <div class="form-hint" id="keyEndsAtHint">Leave empty for no expiration. The time is local time.</div>
+            <div class="form-hint" id="keyEndsAtHint">Leave empty for no expiration. A key that can see personal data needs an expiration date. The time is local time.</div>
             <x-admin.field-error field="expiresAt" id="keyExpiresAtError" />
         </div>
         @include('admin.keys.every', ['every' => old('heartbeatIntervalSeconds', ''), 'refused' => $refused])

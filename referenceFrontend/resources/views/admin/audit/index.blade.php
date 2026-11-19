@@ -3,7 +3,7 @@
     of the API's list, the newest first, and $cursor the page's cursor. Over it stands the list's bar
     (<x-list-bar>, $bar), drawn from what the list declares (App\Http\Controllers\Admin\Audit\AuditList):
     Views, with its built-in views and the saved views of the list's report; then one form with Entry type
-    and When, and under Add filter who did it, the API key, the person it is about, the record's type and
+    and When, and under Add filter who did it, the API key, the personal access token, the person it is about, the record's type and
     id, the setting, the action and the request, sent by its one Apply; then Clear all. Export of the list's
     report, with every filter of the address, stands in the header, drawn disabled for a person who may
     not run reports. A refusal of Export, or of a saved view's Save view, Share, Unshare or Delete, is shown
@@ -13,7 +13,9 @@
     and each field's change as its audit class allows. What made a row tall is folded under it: its
     changes, with the link to everything done in the same request. A fold is a <details> element, so it
     opens on a press with script off. A person, a key, a record, an action and a request in an entry each
-    link to the list with that filter set, which the bar draws as a pill.
+    link to the list with that filter set, which the bar draws as a pill. An entry made with a personal
+    access token says so beside who acted, "with the token" and the token's name, which links to the list
+    of that token's entries.
 
     Every value of the contract's lists is put in words here, the type of entry by
     App\Support\Admin\AuditWords as the bar's choices are, and with App\Support\Admin\Words for a value
@@ -203,7 +205,8 @@
                     @foreach ($items as $entry)
                         @php
                             $actor = $actorWords($entry->actor->type);
-                            $credential = $credentialWords($entry->credential->type);
+                            $token = $entry->credential->personalToken;
+                            $credential = $token === null ? $credentialWords($entry->credential->type) : '';
                             $scope = $scopeWords($entry->credential->scope);
                             $how = trim($credential.($scope === '' ? '' : ($credential === '' ? 'Limited to ' : ', limited to ').$scope));
                         @endphp
@@ -217,6 +220,9 @@
                                     @endif
                                     @if ($entry->actor->integrationKeyId !== null)
                                         <a href="{{ route('admin.audit', ['integrationKeyId' => $entry->actor->integrationKeyId]) }}"><code>{{ $entry->actor->integrationKeyId }}</code></a>
+                                    @endif
+                                    @if ($token !== null)
+                                        <span data-testid="auditPersonalToken">with the token <a href="{{ route('admin.audit', ['personalTokenId' => $token->id]) }}">{{ $token->name }}</a></span>
                                     @endif
                                 </div>
                                 @if ($entry->actor->forPersonId !== null)

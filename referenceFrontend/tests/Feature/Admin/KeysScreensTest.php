@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Keys\ShowIntegrationKey;
 use App\Services\Admin\AdminFeedback;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\MemoryLogger;
@@ -26,6 +27,7 @@ final class KeysScreensTest extends AdminScreenTestCase
     {
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list(array_map(static fn (PermissionKey $permission): array => A::personPermission($permission->value), PermissionKey::cases())));
     }
 
     public function test_the_keys_are_listed_with_their_state_and_filtered_as_the_api_filters(): void
@@ -188,17 +190,75 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->get('/admin/keys/'.A::id('other'))->assertSee('There is no such key.')->assertDontSee('data-testid="refusalPermission"', false);
     }
 
-    public function test_the_new_key_form_offers_every_permission(): void
+    public function test_the_new_key_form_offers_every_permission_a_role_gives_and_says_what_a_key_can_do(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list([...A::catalogue(), A::permission('members.directory.search', 'members', 'none', 'Search the directory.')]));
 
         $page = $this->get('/admin/keys/new');
 
         self::assertAdminPage($page);
-        $page->assertSee('value="system.role.view"', false)->assertSee('value="members.person.list"', false);
+        $page->assertSee('name="permissions[]" value="system.role.view"', false)->assertSee('name="permissions[]" value="members.person.list"', false);
         $page->assertSee('value="members.signIn.own"', false);
+        $page->assertDontSee('members.directory.search')->assertDontSee('Search the directory.');
+        $page->assertDontSee('data-testid="permissionNotGiven"', false);
+        $page->assertSee('<div class="form-hint mb-2" id="keyPermissionsHint">'.e('A key can do whatever its permissions allow, payments included, except make tokens or keys. You can give it only permissions you have.').'</div>', false);
+        $page->assertSee('<div class="form-hint" id="keyEndsAtHint">Leave empty for no expiration. A key that can see personal data needs an expiration date. The time is local time.</div>', false);
         $page->assertSee('min="60" max="31536000"', false)->assertSee('maxlength="100"', false)->assertDontSee('min="1"', false);
+    }
+
+    public function test_a_permission_the_makers_roles_do_not_give_for_every_record_is_drawn_disabled_with_its_words(): void
+    {
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $limited = [...A::personPermission('members.person.list'), 'limitedTo' => [['type' => 'area', 'recordId' => A::id('woodshop')]]];
+        $byStanding = [...A::personPermission('members.secondFactor.reset'), 'roles' => [], 'heldInGoodStanding' => true];
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list([A::personPermission('system.role.view'), $limited, $byStanding]));
+
+        $html = (string) $this->get('/admin/keys/new')->assertOk()->getContent();
+
+        $this->assertStringContainsString('name="permissions[]" value="system.role.view"', $html);
+        foreach (['members.person.list', 'members.secondFactor.reset', 'members.signIn.own'] as $notGiven) {
+            $this->assertMatchesRegularExpression('#<input class="form-check-input" type="checkbox" value="'.preg_quote($notGiven, '#').'" disabled aria-describedby="(keyNotGiven-[0-9-]+)" data-testid="permissionNotGiven">.*?<span class="form-hint d-block" id="\\1">Your roles don\'t give you this.</span>#s', $html, $notGiven.' is drawn disabled.');
+            $this->assertStringNotContainsString('name="permissions[]" value="'.$notGiven.'"', $html, 'A disabled permission is never sent.');
+        }
+    }
+
+    /**
+     * The API's refusals of what a key is given: each code, its words, the field it names with that
+     * field's words, and the id of the place under the field they are drawn in.
+     *
+     * @return array<string, array{0: string, 1: string, 2: string, 3: string, 4: string}>
+     */
+    public static function keyGrantRefusals(): array
+    {
+        return [
+            'a permission not held' => ['permissionNotHeld', 'An API key cannot be given a permission you do not have.', 'permissions', 'You do not have members.person.list.', 'keyPermissionsError'],
+            'the export permission needed' => ['exportPermissionNeeded', 'An API key that reads personal data needs the permission to export personal data.', 'permissions', 'This needs the permission to export personal data.', 'keyPermissionsError'],
+            'an end needed' => ['endDateNeeded', 'An API key that reads personal data needs an expiration date.', 'expiresAt', 'Give the key an end.', 'keyExpiresAtError'],
+        ];
+    }
+
+    #[DataProvider('keyGrantRefusals')]
+    public function test_each_refusal_of_what_a_key_is_given_is_drawn_beside_the_field_it_names(string $code, string $message, string $field, string $words, string $id): void
+    {
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->api->answer('POST', '/api/v1/integrationKeys', 422, A::refusal($code, $message, [$field => $words]));
+
+        $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Export', 'permissions' => ['members.person.list'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''])->assertRedirect('/admin/keys/new');
+        $page = (string) $this->get('/admin/keys/new')->assertOk()->getContent();
+
+        $this->assertStringContainsString($message, $page);
+        $this->assertStringContainsString('<div class="invalid-feedback d-block" id="'.$id.'">'.e($words).'</div>', $page, 'The refusal is drawn beside its field.');
+    }
+
+    public function test_replacing_a_key_says_what_a_key_can_do(): void
+    {
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+
+        $page = $this->get('/admin/keys/'.A::id('door'))->assertOk();
+
+        $page->assertSeeInOrder(['data-testid="replaceKey"', 'The old value stops working immediately.', 'data-testid="replaceKeyWords">'.e('A key can do whatever its permissions allow, payments included, except make tokens or keys. You can give it only permissions you have.').'</p>'], false);
     }
 
     public function test_making_a_key_asks_for_a_reauthentication_and_shows_its_value_once_and_keeps_it_nowhere(): void

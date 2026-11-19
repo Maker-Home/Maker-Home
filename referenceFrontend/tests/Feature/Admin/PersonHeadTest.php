@@ -87,7 +87,7 @@ final class PersonHeadTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
 
         $page->assertSee('They lose access now and are signed out everywhere.')->assertSee('Reset second factor');
-        $page->assertSee('They are signed out everywhere and set up a new one at their next sign-in.');
+        $page->assertSeeInOrder(['They are signed out everywhere and set up a new one at their next sign-in.', 'data-testid="tokensKeepWorking">Their personal access tokens keep working.</p>'], false);
         $page->assertDontSee('data-testid="suspensionLine"', false)->assertDontSee('You may be asked to confirm it is you');
     }
 

@@ -4,7 +4,8 @@
     it and the two differ (MEM-13), marked "ID checked" where an ID check accepted it, and a line with the standing, "Suspended" while they are, and the plan with
     the day it is paid through; while they are suspended, when and why under it. Its actions are the acts on
     the whole person, each an "are you sure" box: Suspend or Reinstate where the read answered whether they
-    are suspended, and Reset second factor where it answered that one is set up. Merge leads to Merge
+    are suspended, and Reset second factor where it answered that one is set up, whose box says that the
+    person's personal access tokens keep working. Merge leads to Merge
     records, the search for the record to merge into this one. Each is drawn disabled for a caller without
     its permission: $maySuspend, $mayReset and $mayMerge. Under it, the tabs ($tabs, an App\Support\Admin\PersonTabs), drawn where there is
     more than one; a tab switches in place (<x-tabs>), and each tab's page marks what is under the strip
@@ -72,7 +73,8 @@
                                   :title="'Reset '.$person->displayName.'\'s second factor?'"
                                   :action="route('admin.sessions.reset', ['personId' => $person->id])"
                                   :target="\App\Http\Controllers\Admin\People\ShowPerson::SECOND_FACTOR">
-                    <p class="mb-0">They are signed out everywhere and set up a new one at their next sign-in.</p>
+                    <p>They are signed out everywhere and set up a new one at their next sign-in.</p>
+                    <p class="mb-0" data-testid="tokensKeepWorking">Their personal access tokens keep working.</p>
                 </x-confirm-action>
             </x-permitted-action>
         @endif

@@ -47,6 +47,49 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $this->assertSame('secondPage', $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/personalTokens')[0]['query']['cursor']);
     }
 
+    public function test_the_tokens_hint_says_what_a_token_can_do_and_a_member_without_a_role_reads_nothing_of_admin_work(): void
+    {
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/signInSessions', 200, A::list([A::signInSession('thisBrowser', 'A browser on a laptop', current: true)]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, A::list([A::personalToken('script', 'Calendar script')]));
+        $this->signInHolding([]);
+
+        $member = $this->get('/admin/sessions');
+
+        $member->assertSeeInOrder(['for="tokenName">Name</label>', '<div class="form-hint" id="tokenNameHint">'.e('A personal access token lets your own scripts do anything you can do here, including paying and, if you hold a role, your admin work. It cannot change your password, sign-in email address or second factor, or make tokens or keys. Anyone who has it can do the same until it expires or you revoke it.').' Up to 100 characters.</div>'], false);
+        $member->assertDontSee('You hold an admin role. A token of yours can do your admin work.');
+    }
+
+    public function test_a_person_who_holds_a_role_reads_above_the_tokens_that_a_token_does_their_admin_work(): void
+    {
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/signInSessions', 200, A::list([A::signInSession('thisBrowser', 'A browser on a laptop', current: true)]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, A::list([A::personalToken('script', 'Calendar script')]));
+        $this->signInHolding(['system.role.view']);
+
+        $holder = $this->get('/admin/sessions');
+
+        $holder->assertSeeInOrder(['data-testid="tokenRoleLine">You hold an admin role. A token of yours can do your admin work.</p>', 'data-testid="personalTokens"', 'data-testid="makeTokenForm"'], false);
+    }
+
+    public function test_no_view_says_a_token_or_a_key_is_kept_from_roles_money_or_others_records(): void
+    {
+        $old = ['act as you', 'only your own records', 'own records, never', 'cannot use your admin roles', 'cannot pay for anything', 'never what your roles', 'People only', 'for a person only', 'only to people', 'You can only give a key permissions you have yourself'];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'), \FilesystemIterator::SKIP_DOTS));
+        $found = [];
+        foreach ($files as $file) {
+            if (! $file instanceof \SplFileInfo || ! str_ends_with($file->getFilename(), '.blade.php')) {
+                continue;
+            }
+            $text = (string) file_get_contents($file->getPathname());
+            foreach ($old as $phrase) {
+                if (stripos($text, $phrase) !== false) {
+                    $found[] = $file->getFilename().': '.$phrase;
+                }
+            }
+        }
+
+        $this->assertSame([], $found);
+    }
+
     public function test_ending_another_session_keeps_this_browser_signed_in(): void
     {
         $this->signInHolding([]);

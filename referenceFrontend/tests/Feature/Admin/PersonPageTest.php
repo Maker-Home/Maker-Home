@@ -196,6 +196,7 @@ final class PersonPageTest extends AdminTestCase
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 202);
 
         $form = $this->get(self::PAGE.'/signInAddress/edit')->assertOk();
+        $form->assertSeeInOrder(['Photo ID type', 'data-testid="tokensKeepWorking">Their personal access tokens keep working.</p>', 'Save'], false);
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $found), 'The form carries an idempotency key it drew.');
         $key = $found[1] ?? '';
         $this->from(self::PAGE)->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Driver license', 'idempotencyKey' => $key])

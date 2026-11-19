@@ -37,7 +37,8 @@
                         <x-permitted-action :when="$mayManage" label="Replace the key" testid="replaceKey">
                             <x-confirm-action id="replaceKey" testid="replaceKey" label="Replace the key" :title="'Replace '.$key->name.'?'" confirm="Replace" tone="primary" page
                                               :action="route('admin.keys.replace', ['integrationKeyId' => $key->id])">
-                                <p @class(['mb-0' => ! $ownKey])>The key gets a new value, shown once on the next page. The old value stops working immediately. You may be asked to confirm it is you.</p>
+                                <p>The key gets a new value, shown once on the next page. The old value stops working immediately. You may be asked to confirm it is you.</p>
+                                <p @class(['mb-0' => ! $ownKey]) data-testid="replaceKeyWords">A key can do whatever its permissions allow, payments included, except make tokens or keys. You can give it only permissions you have.</p>
                                 @if ($ownKey)
                                     <p class="text-danger mb-0" data-testid="ownKeyReplaceWarning">This is the key this site itself uses. The old value stops working immediately, so every page of this site fails until a system admin gives the site the new value and restarts it. Copy the new value from the next page before you leave it. The install guide says how.</p>
                                 @endif

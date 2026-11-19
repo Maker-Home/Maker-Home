@@ -8,6 +8,7 @@ use App\ApiClient\Permission;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\PermissionCatalogue;
 use App\Services\Admin\RegisteredClients;
 use Illuminate\Contracts\View\Factory;
@@ -15,8 +16,10 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/keys/new`: the form that makes an integration key (docs/design.md API-22, PRM-12): its
- * name, the permissions it is given from the catalogue, any of them, its end
- * and how often it is expected to call. Which of them the maker may give is the API's to say.
+ * name, the permissions it is given from the catalogue, every one a role can give, its end and how often
+ * it is expected to call. A permission the maker's own roles do not give them for every record
+ * (`listPersonPermissions`) is drawn disabled, since the API refuses it; where their permissions cannot be
+ * read, none is, and the API's refusal says which. A permission no role gives is not offered at all.
  *
  * The mark of a first-party frontend, `system.signIn.pass` (API-13), is not among the other permissions:
  * it is offered on its own, beside the registered client such a key serves, under words that say the key
@@ -30,12 +33,14 @@ final readonly class ShowNewIntegrationKey
      * @param  PermissionCatalogue  $catalogue  The permissions a key may be given.
      * @param  RegisteredClients  $clients  The clients a key that passes on sign-ins may serve.
      * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  CurrentPerson  $access  Who is making the key.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private PermissionCatalogue $catalogue,
         private RegisteredClients $clients,
         private AdminAnswers $answers,
+        private CurrentPerson $access,
         private Factory $views,
     ) {}
 
@@ -52,12 +57,15 @@ final readonly class ShowNewIntegrationKey
         $forKeys = PermissionCatalogue::forKeys($permissions);
         $mark = self::mark($forKeys);
         $clients = $mark === null ? [] : $this->clients->all();
+        $me = $this->access->id();
+        $given = $me === null ? [] : $this->catalogue->givenByRoles($me);
 
         return new Response($this->views->make('admin.keys.new', [
             'permissions' => array_values(array_filter($forKeys, static fn (Permission $permission): bool => $permission !== $mark)),
             'mark' => $mark,
             'clients' => $clients instanceof Refusal ? [] : $clients,
             'clientsRefused' => $clients instanceof Refusal,
+            'given' => $given instanceof Refusal ? null : $given,
         ])->render());
     }
 

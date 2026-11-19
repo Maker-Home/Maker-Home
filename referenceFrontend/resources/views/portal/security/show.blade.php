@@ -5,7 +5,9 @@
     was last used, with Sign out on each; Sign out everywhere, an "are you sure" box (<x-confirm-action>);
     then the phones with their badge (POR-5), each by its name, when it was added and when it was last
     used, with Revoke on each one not revoked; and under them their personal tokens, for their own
-    scripts, with Revoke on each and the form that makes one. The tab Personal tokens leads to that part.
+    scripts, with Revoke on each and the form that makes one, and above them, for a person who holds a
+    role ($holdsRole, from the read of who is calling), that a token does their admin work too. The form's
+    hint says what a token can and cannot do (API-18, PRM-14). The tab Personal tokens leads to that part.
     Each list is a table that stacks on a phone, a page at a time. A form that signs this browser out is
     marked for the portal's script, which forgets what it kept on the phone as the form is sent. Each
     phone's row and Revoke carry its id for the badge's script, which marks the phone in hand "This phone"
@@ -21,6 +23,7 @@
     $phonesForm = \App\Http\Controllers\Portal\Badge\RevokeEnrollment::FORM;
     $makeForm = \App\Http\Controllers\Portal\Security\MakePersonalToken::FORM;
     $nameFault = $faults->fieldFor($makeForm, 'name');
+    $holdsRole = app(\App\Services\Admin\CurrentPerson::class)->holdsRolePermission();
 @endphp
 <x-layouts.portal :title="\App\Http\Controllers\Portal\Security\ShowSecurity::TITLE">
     <x-page-header :title="\App\Http\Controllers\Portal\Security\ShowSecurity::TITLE">
@@ -102,6 +105,9 @@
 
     <section class="card" aria-labelledby="tokensTitle" data-testid="personalTokens">
         <div class="card-header"><h2 class="card-title" id="tokensTitle">Personal access tokens, for your own scripts</h2></div>
+        @if ($holdsRole)
+            <div class="card-body pb-0"><p class="mb-0" data-testid="tokenRoleLine">You hold an admin role. A token of yours can do your admin work.</p></div>
+        @endif
         @if ($faults->refusalFor($tokensForm) !== null)
             <div class="card-body pb-0"><x-refusal :refusal="$faults->refusalFor($tokensForm)" /></div>
         @endif
@@ -142,7 +148,7 @@
                            value="{{ $faults->form === $makeForm ? old('name', '') : '' }}" maxlength="80" autocomplete="off"
                            @if ($nameFault !== null) aria-invalid="true" @endif
                            aria-describedby="tokenNameHint{{ $nameFault !== null ? ' tokenNameError' : '' }}">
-                    <div class="form-hint" id="tokenNameHint">A personal access token lets your own scripts act as you. It can read and change your own records. It cannot use your admin roles and cannot pay for anything.</div>
+                    <div class="form-hint" id="tokenNameHint">A personal access token lets your own scripts do anything you can do here, including paying and, if you hold a role, your admin work. It cannot change your password, sign-in email address or second factor, or make tokens or keys. Anyone who has it can do the same until it expires or you revoke it.</div>
                     @if ($nameFault !== null)
                         <div class="invalid-feedback" id="tokenNameError">{{ $nameFault }}</div>
                     @endif

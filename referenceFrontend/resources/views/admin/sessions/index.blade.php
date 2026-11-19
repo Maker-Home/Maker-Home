@@ -7,7 +7,9 @@
     token the tokens (public/assets/parts.js), each with its box where it has one and the dialog that
     confirms it is you. Sign out everywhere and Sign out here sign this browser out, so each is marked a
     sign-out (data-mh-sign-out), which forgets what this device keeps and names its badge to revoke, and
-    is a page of its own; making a token shows its secret once, so it is a page of its own too.
+    is a page of its own; making a token shows its secret once, so it is a page of its own too. Above the
+    tokens and the form, a person who holds a role reads that a token does their admin work too, and the
+    form's hint says what a token can and cannot do (API-18, PRM-14).
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -51,6 +53,9 @@
         </x-table>
         <x-admin.pager target="sessionsList tokensList" :cursor="$sessions->nextCursor" label="Pages of your sign-ins" footer />
     </section>
+    @if (app(\App\Services\Admin\CurrentPerson::class)->holdsRolePermission())
+        <p class="mb-3" data-testid="tokenRoleLine">You hold an admin role. A token of yours can do your admin work.</p>
+    @endif
     <x-grid>
         <x-card title="Personal access tokens" id="tokensTitle" part="tokensList" flush data-testid="personalTokens">
             @if ($tokens->items === [])
@@ -80,7 +85,7 @@
                 <div class="mb-3">
                     <label class="form-label required" for="tokenName">Name</label>
                     <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="tokenName" name="name" value="{{ old('name', '') }}" required maxlength="100" aria-describedby="tokenNameHint tokenNameError">
-                    <div class="form-hint" id="tokenNameHint">A personal access token lets your own scripts act as you. It reaches only your own records, never what your roles let you do. Up to 100 characters.</div>
+                    <div class="form-hint" id="tokenNameHint">A personal access token lets your own scripts do anything you can do here, including paying and, if you hold a role, your admin work. It cannot change your password, sign-in email address or second factor, or make tokens or keys. Anyone who has it can do the same until it expires or you revoke it. Up to 100 characters.</div>
                     <x-admin.field-error field="name" id="tokenNameError" />
                 </div>
                 <p class="form-hint">You may be asked to confirm it is you. The token is shown once, on the next page.</p>
