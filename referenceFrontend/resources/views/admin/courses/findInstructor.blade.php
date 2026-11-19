@@ -2,7 +2,8 @@
     Add an instructor, from a course's page (App\Http\Controllers\Admin\Courses\FindCourseInstructor,
     CERT-11): a search of the roll for the person to add to $course's instructors. The box is Name or email
     with Search, sent to this page; each person found ($found, a page of listPeople, null before a search)
-    is named, with their email address where the API answers it, and Add, a form that adds them. A refused
+    is named, with their email address where the API answers it, and Add, a form that adds them and goes
+    back to the course's page, so it is a page of its own. A refused
     search is shown under the box, and a refused addition at the top, each in the server's words.
 --}}
 @use('App\Http\Controllers\Admin\Courses\FindCourseInstructor')
@@ -35,7 +36,7 @@
                                     <span class="text-secondary d-block">{{ $person->email }}</span>
                                 @endif
                             </span>
-                            <form method="post" action="{{ route('admin.courses.instructors.add', ['courseId' => $course->id, 'personId' => $person->id]) }}" class="m-0">
+                            <form method="post" action="{{ route('admin.courses.instructors.add', ['courseId' => $course->id, 'personId' => $person->id]) }}" class="m-0" data-mh-page>
                                 @csrf
                                 @method('put')
                                 <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="addThisInstructor">Add<span class="visually-hidden"> {{ $person->displayName }}</span></button>

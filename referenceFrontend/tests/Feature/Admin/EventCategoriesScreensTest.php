@@ -10,6 +10,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Support\Admin\IdempotencyKeys;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The admin screens for the categories of event (docs/design.md EVT-29): the list, a table that
@@ -75,8 +76,8 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $page->assertSee('A category groups events on the calendar, and a person can pick one to see only those. An event can be in several.');
         $page->assertSeeInOrder(['Sample category one', 'Sample category two']);
         $page->assertSee('<td data-label="Name">Sample category one</td>', false);
-        $page->assertSee('href="http://localhost/admin/eventCategories/new" data-mh-modal data-testid="newCategory">New category</a>', false);
-        $page->assertSee('href="http://localhost/admin/eventCategories/'.A::id('first').'/rename" data-mh-modal="" data-testid="renameCategory">Rename</a>', false);
+        $page->assertSee('href="http://localhost/admin/eventCategories/new" data-mh-modal data-mh-target="categoriesList" data-testid="newCategory">New category</a>', false);
+        $page->assertSee('href="http://localhost/admin/eventCategories/'.A::id('first').'/rename" data-mh-modal="" data-mh-target="categoriesList" data-testid="renameCategory">Rename</a>', false);
         $page->assertSee('<summary class="btn btn-outline-danger btn-sm">Delete</summary>', false);
         $page->assertSee('Delete Sample category two?')->assertSee('It is kept in the history and can no longer be used. Events in it keep it, and the calendar no longer offers it as a choice.');
         $page->assertSee('action="http://localhost/admin/eventCategories/'.A::id('second').'"', false)->assertSee('name="_method" value="DELETE"', false);
@@ -119,7 +120,7 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="noCategories"', false)->assertSee('No category yet. Add the first one, and events can be put in it.');
-        $page->assertSee('href="http://localhost/admin/eventCategories/new" data-mh-modal data-testid="newCategoryEmpty">New category</a>', false);
+        $page->assertSee('href="http://localhost/admin/eventCategories/new" data-mh-modal data-mh-target="categoriesList" data-testid="newCategoryEmpty">New category</a>', false);
         $page->assertDontSee('<table', false);
     }
 
@@ -288,5 +289,23 @@ final class EventCategoriesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/eventCategories');
 
         $page->assertSee('data-testid="refusal"', false)->assertSee('That category was not found.')->assertDontSee('A developer\'s message the page never shows.');
+        $this->assertStringContainsString('data-testid="retireRefused"', InPlace::part((string) $page->getContent(), 'categoriesList'), 'The refusal is drawn inside the list Delete redraws.');
+    }
+
+    public function test_delete_and_the_saves_of_new_and_rename_redraw_the_list_in_place(): void
+    {
+        $this->signInKeepingCategories();
+        $list = 'http://localhost/admin/eventCategories';
+        $this->api->answer('DELETE', self::CATEGORIES.'/'.A::id('first'), 200, ['retiredAt' => CarbonImmutable::now('UTC')->format('Y-m-d\TH:i:s\Z')] + self::category('first', 'Sample category one'));
+        $this->api->answer('PATCH', self::CATEGORIES.'/'.A::id('second'), 200, self::category('second', 'Sample category renamed'));
+        $this->api->fallback('GET', self::CATEGORIES, 200, A::list([self::heading('second', 'Sample category renamed')]));
+
+        $this->call('DELETE', $list.'/'.A::id('first'), [], [], [], InPlace::pressed('categoriesList', $list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $html = (string) $this->get($list, InPlace::read('categoriesList'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('Sample category one', InPlace::part($html, 'categoriesList'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The category was deleted. Events in it keep it.</div>', $html);
+
+        $this->call('PATCH', $list.'/'.A::id('second'), ['name' => 'Sample category renamed'], [], [], InPlace::fromModal($list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $this->assertStringContainsString('Sample category renamed', InPlace::part((string) $this->get($list, InPlace::read('categoriesList'))->getContent(), 'categoriesList'));
     }
 }

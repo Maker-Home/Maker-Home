@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Closures;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\IdempotencyKeys;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The admin's pages of closures (docs/design.md EVT-27): the menu's entry, the list, the three pages that
@@ -439,6 +441,24 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->assertCount(1, $sent);
         $this->assertSame(['announcement' => 'Open again.'], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
+    }
+
+    public function test_lifting_acts_in_place_redrawing_the_closure_as_lifted(): void
+    {
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);
+        $page = 'http://localhost/admin/closures/'.A::id('closure');
+        $this->api->answer('POST', self::CLOSURES.'/'.A::id('closure').'/reopening', 200, self::closure('lifted', ['liftedAt' => self::at('+0 minutes'), 'reopeningAnnouncement' => 'Open again.']));
+        $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('lifted', ['liftedAt' => self::at('+0 minutes'), 'liftedBy' => A::personSummary('chair', 'Sample Chair'), 'reopeningAnnouncement' => 'Open again.']));
+        $this->api->answer('GET', self::EVENTS, 200, A::list([]));
+
+        $this->call('POST', $page.'/reopening', ['announcement' => 'Open again.', IdempotencyKeys::FIELD => self::KEY], [], [], InPlace::pressed('closureBody', $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read('closureBody'))->assertOk()->getContent();
+
+        $body = InPlace::part($html, 'closureBody');
+        $this->assertStringContainsString('Sample Chair', $body);
+        $this->assertStringNotContainsString('data-testid="liftForm"', $body, 'A lifted closure offers nothing more.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Closure lifted</div>', $html);
     }
 
     public function test_lifting_leads_to_the_reauthentication_for_that_closure(): void

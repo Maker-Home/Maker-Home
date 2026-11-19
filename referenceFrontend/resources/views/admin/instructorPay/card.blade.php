@@ -5,7 +5,8 @@
     with their percent, and "Equal parts" where they are. Edit opens the form in a modal, and Use the
     course's is a box that asks first; each is drawn only where $pay gives its address, and disabled where
     the person may not set the arrangement ($pay['mayChange']). A refusal of Use the
-    course's is drawn at the card in the server's words. Every part works with script off.
+    course's is drawn at the card in the server's words. Every part works with script off. Each page that
+    draws the card draws it inside its part #instructorPay, which Edit's save and Use the course's redraw.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\InstructorPayCard')
 @php
@@ -18,12 +19,12 @@
             <div class="card-actions btn-list">
                 @if ($pay['edit'] !== null)
                     <x-permitted-action :when="$pay['mayChange']" label="Edit" testid="editInstructorPay" small>
-                        <a class="btn btn-outline-primary btn-sm" href="{{ $pay['edit'] }}" data-mh-modal data-testid="editInstructorPay">Edit</a>
+                        <a class="btn btn-outline-primary btn-sm" href="{{ $pay['edit'] }}" data-mh-modal data-mh-target="instructorPay" data-testid="editInstructorPay">Edit</a>
                     </x-permitted-action>
                 @endif
                 @if ($pay['clear'] !== null)
                     <x-permitted-action :when="$pay['mayChange']" label="Use the course's" testid="useCoursePay" small>
-                        <x-confirm-action id="useCoursePay" testid="useCoursePay" label="Use the course's" small title="Use the course's instructor pay?" confirm="Use the course's" method="delete" :action="$pay['clear']">
+                        <x-confirm-action id="useCoursePay" testid="useCoursePay" label="Use the course's" small title="Use the course's instructor pay?" confirm="Use the course's" method="delete" :action="$pay['clear']" target="instructorPay">
                             <p class="mb-0">This class's own instructor pay is removed.</p>
                         </x-confirm-action>
                     </x-permitted-action>

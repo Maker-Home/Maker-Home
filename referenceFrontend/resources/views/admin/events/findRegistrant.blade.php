@@ -28,7 +28,7 @@
             @else
                 <div class="list-group list-group-flush">
                     @foreach ($people->items as $person)
-                        <a class="list-group-item list-group-item-action" href="{{ route('admin.events.registrations.new', ['eventId' => $eventId, 'personId' => $person->id]) }}" data-mh-modal data-testid="personFound">
+                        <a class="list-group-item list-group-item-action" href="{{ route('admin.events.registrations.new', ['eventId' => $eventId, 'personId' => $person->id]) }}" data-mh-modal data-mh-page data-testid="personFound">
                             {{ $person->displayName }}
                             @if ($person->email !== null)
                                 <span class="text-secondary d-block">{{ $person->email }}</span>

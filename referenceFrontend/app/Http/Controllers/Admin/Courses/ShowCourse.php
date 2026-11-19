@@ -38,6 +38,12 @@ final readonly class ShowCourse
     /** The most coming classes the page lists. */
     public const int MOST_CLASSES = 20;
 
+    /** The parts Edit's save and Delete redraw (public/assets/parts.js): the head, with its line and its actions, and everything under it. */
+    public const string WHOLE = 'courseHead courseBody';
+
+    /** The parts a row's Mark active, Mark not active and Remove redraw: the instructors, and the head, which says where the course needs more of them. */
+    public const string INSTRUCTORS = 'instructorsList courseHead';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.

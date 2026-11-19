@@ -7,12 +7,15 @@
     $classLinks has its address (ClassDemandLinks), and is plain words where not. Accept: for a class's offer behind the confirm box, for a course's
     a link to its form (admin.classDemand.offers.accept), opened in a modal. Decline asks the reason
     behind the confirm box. Each form sends its row's key ($keys). Both are drawn disabled for a person
-    who may not decide offers ($mayDecide).
+    who may not decide offers ($mayDecide). The list is the part #offersList: Decline, and the save of a
+    course's Accept, redraw it in place, with a refusal at its top; a class's Accept leads to the class's
+    page, so it is a page of its own.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin title="Class demand">
     @include('admin.classDemand.head')
     <x-card title="Offers" id="offersTitle" part="offersList" flush testid="offers">
+        @include('admin.classDemand.rowRefusal')
         @if ($courseId !== null)
             <div class="card-body pb-0"><a href="{{ route('admin.classDemand.offers') }}" data-testid="everyCourse">Show every course</a></div>
         @endif
@@ -50,17 +53,17 @@
                                 <x-permitted-action :when="$mayDecide" label="Accept" testid="accept" small>
                                     @if ($forClass)
                                         <x-confirm-action :id="'accept-'.$offer->id" testid="accept" label="Accept" small tone="primary" title="Accept this offer?" confirm="Accept"
-                                                          :action="route('admin.classDemand.offers.acceptance', ['teachingOfferId' => $offer->id])">
+                                                          :action="route('admin.classDemand.offers.acceptance', ['teachingOfferId' => $offer->id])" page>
                                             <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$offer->id]['accept'] }}"></x-slot:fields>
                                             <p class="mb-0">{{ $offer->person?->name ?? 'The instructor' }} is added as an instructor of {{ $offer->event->title }}.</p>
                                         </x-confirm-action>
                                     @else
-                                        <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.classDemand.offers.accept', ['teachingOfferId' => $offer->id]) }}" data-mh-modal data-testid="accept">Accept</a>
+                                        <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.classDemand.offers.accept', ['teachingOfferId' => $offer->id]) }}" data-mh-modal data-mh-target="offersList" data-testid="accept">Accept</a>
                                     @endif
                                 </x-permitted-action>
                                 <x-permitted-action :when="$mayDecide" label="Decline" testid="decline" small>
                                     <x-confirm-action :id="'decline-'.$offer->id" testid="decline" label="Decline" small title="Decline this offer?" confirm="Decline"
-                                                      :action="route('admin.classDemand.offers.decline', ['teachingOfferId' => $offer->id])">
+                                                      :action="route('admin.classDemand.offers.decline', ['teachingOfferId' => $offer->id])" target="offersList">
                                         <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$offer->id]['decline'] }}"></x-slot:fields>
                                         <div class="mb-0">
                                             <label class="form-label required" for="decline-{{ $offer->id }}-reason">Reason</label>

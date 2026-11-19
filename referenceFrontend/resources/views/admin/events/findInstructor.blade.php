@@ -2,7 +2,8 @@
     Add an instructor to an event with no course (App\Http\Controllers\Admin\Events\FindEventInstructor):
     the search, then each person found by name, with the email address under it where the API answers
     it, so two people of one name are told apart, and Add, a form that names them as an instructor and
-    goes back to the event's page. Each search is a page of its own, and every part works with script off.
+    goes back to the event's page, so Add is a page of its own. Each search is a page of its own, and every
+    part works with script off.
 --}}
 @use('App\Http\Controllers\Admin\Events\AddEventInstructor')
 @use('App\Http\Controllers\Admin\Events\FindEventInstructor')
@@ -34,7 +35,7 @@
                                     <span class="text-secondary d-block">{{ $person->email }}</span>
                                 @endif
                             </span>
-                            <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $eventId]) }}" class="m-0">
+                            <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $eventId]) }}" class="m-0" data-mh-page>
                                 @csrf
                                 <input type="hidden" name="{{ AddEventInstructor::PERSON }}" value="{{ $person->id }}">
                                 <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="addThisInstructor">Add<span class="visually-hidden"> {{ $person->displayName }}</span></button>

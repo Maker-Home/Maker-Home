@@ -98,7 +98,7 @@ final class EventPagesTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('data-testid="publishBox"', false)->assertSee('data-testid="cancelBox"', false);
         $page->assertSee('>Times and location</a>', false)->assertSee('>Edit</a>', false)->assertSee('>Repeat</a>', false);
-        $page->assertSee('href="http://localhost/admin/events/new?from='.self::EVENT.'" data-mh-modal data-testid="duplicateEvent">Duplicate', false);
+        $page->assertSee('href="http://localhost/admin/events/new?from='.self::EVENT.'" data-mh-modal data-mh-page data-testid="duplicateEvent">Duplicate', false);
         $page->assertSee('$20.00')->assertSee('$35.00')->assertSee('6 left of 6')->assertSee('You sign the liability waiver.');
         $page->assertSee('From 0 to 17: attends with a guardian')->assertSee('A first line.<br>', false);
         $page->assertSee(self::shown(self::at('+2 days')))->assertSee(self::shown(self::at('+2 days +2 hours')));

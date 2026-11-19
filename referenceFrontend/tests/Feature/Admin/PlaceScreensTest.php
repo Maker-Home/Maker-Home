@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Places\ShowPlace;
+use App\Http\Middleware\AnswerModal;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The pages of tools and areas, giving a role limited to an area, and moving hardware (docs/design.md
@@ -280,6 +283,62 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
         $this->from('/admin/tools')->delete('/admin/tools/'.$id)->assertRedirect('/admin/tools');
         $this->get('/admin/tools')->assertSee('Hardware is still located at this tool. Move it or delete it first.');
+    }
+
+    public function test_a_press_on_the_list_comes_back_to_the_list_in_place_with_a_refusal_inside_it(): void
+    {
+        $this->signInHolding(['access.tool.view', 'access.tool.manage', 'access.outOfService.mark']);
+        $list = 'http://localhost/admin/tools';
+        $id = A::id('saw');
+        $this->api->answer('DELETE', '/api/v1/tools/'.$id.'/outOfServiceMark', 200, self::tool('saw', 'Table saw'));
+        $this->api->answer('DELETE', '/api/v1/tools/'.$id, 422, A::refusal('stillInUse', 'Hardware is still located at this tool. Move it or delete it first.'));
+        $this->api->fallback('GET', '/api/v1/tools', 200, A::list([self::tool('saw', 'Table saw')]));
+
+        $this->call('DELETE', $list.'/'.$id.'/outOfService', [], [], [], InPlace::pressed('placesList', $list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $html = (string) $this->get($list, InPlace::read('placesList'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-mh-target="placesList" data-testid="takeOutOfService"', InPlace::part($html, 'placesList'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Back in service. Scans there are checked as usual.</div>', $html);
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/tools/'.$id.'/outOfServiceMark'), 'Return to service makes one call.');
+
+        $this->call('DELETE', $list.'/'.$id, [], [], [], InPlace::pressed('placesList', $list))->assertRedirect($list);
+        $refused = InPlace::part((string) $this->get($list, InPlace::read('placesList'))->getContent(), 'placesList');
+        $this->assertStringContainsString('data-testid="placeActRefused"', $refused);
+        $this->assertStringContainsString('Hardware is still located at this tool. Move it or delete it first.', $refused);
+    }
+
+    public function test_the_saves_of_edit_and_take_out_of_service_come_back_to_the_page_they_were_opened_on(): void
+    {
+        $this->signInHolding(['access.tool.view', 'access.tool.manage', 'access.outOfService.mark']);
+        $id = A::id('saw');
+        $page = 'http://localhost/admin/tools/'.$id;
+        $this->api->answer('PUT', '/api/v1/tools/'.$id.'/outOfServiceMark', 200, ['inService' => false, 'outOfServiceReason' => 'Blade', 'outOfServiceSince' => self::moment()] + self::tool('saw', 'Table saw'));
+        $this->api->answer('PUT', '/api/v1/tools/'.$id.'/outOfServiceMark', 200, ['inService' => false, 'outOfServiceReason' => 'Blade', 'outOfServiceSince' => self::moment()] + self::tool('saw', 'Table saw'));
+        $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, ['hardware' => [], 'inService' => false, 'outOfServiceReason' => 'Blade', 'outOfServiceSince' => self::moment()] + self::tool('saw', 'Table saw'));
+
+        $this->call('PUT', $page.'/outOfService', ['reason' => 'Blade'], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ShowPlace::WHOLE))->assertOk()->getContent();
+        $parts = InPlace::parts($html, ShowPlace::WHOLE);
+        $this->assertStringContainsString('data-testid="returnToService"', $parts['placeHead']);
+        $this->assertStringContainsString('Blade', $parts['placeBody']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Out of service.', $html);
+
+        $this->call('PUT', $page.'/outOfService', ['reason' => 'Blade'], [], [], InPlace::fromModal('http://localhost/admin/tools?cursor=next'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/tools?cursor=next');
+    }
+
+    public function test_a_press_keeps_the_lists_page_and_a_referer_of_another_host_or_none_changes_nothing(): void
+    {
+        $this->signInHolding(['access.tool.view', 'access.tool.manage', 'access.outOfService.mark']);
+        $id = A::id('saw');
+        for ($i = 0; $i < 3; $i++) {
+            $this->api->answer('DELETE', '/api/v1/tools/'.$id, 200, ['retiredAt' => self::moment()] + self::tool('saw', 'Table saw'));
+        }
+
+        $this->call('DELETE', 'http://localhost/admin/tools/'.$id, [], [], [], InPlace::pressed('placesList', 'http://localhost/admin/tools?cursor=next'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/tools?cursor=next');
+        $this->call('DELETE', 'http://localhost/admin/tools/'.$id, [], [], [], InPlace::pressed('placesList', 'http://elsewhere.example/admin/tools?cursor=next'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/tools');
+        $this->delete('http://localhost/admin/tools/'.$id)->assertRedirect('http://localhost/admin/tools');
     }
 
     public function test_giving_a_role_offers_limited_to_everything_or_one_area_and_sends_the_limit(): void

@@ -1,7 +1,8 @@
 // The admin screens for tools and areas (docs/design.md ACC-29, ACC-12, HW-5, D284, D285), driven as an
 // admin does, on a desktop and at 360 pixels: a building, an area inside it and a tool in that area each
 // added through the modal over its list, the area drawn under the building; the tool taken out of service
-// with a reason, which its row and its page show, and returned to service behind the "are you sure" box
+// with a reason from its row, which redraws the list in place (a mark set on the window survives it), so
+// its row shows the reason, and its page shows it too; returned to service behind the "are you sure" box
 // once the admin has confirmed it is them; the tool's page with its Hardware card and Add hardware here;
 // and a person who only views them offered nothing that changes one.
 //
@@ -66,10 +67,17 @@ for (const width of [null, NARROWEST]) {
         await checkNoSidewaysScroll(page);
 
         const modal = page.getByTestId('modalDialog');
+        await page.evaluate(() => {
+            window.mhNotLoaded = true;
+        });
         await row.getByRole('link', { name: 'Take out of service' }).click();
         await expect(modal).toBeVisible();
         await modal.getByLabel('Reason').fill('Blade being replaced');
         await modal.getByRole('button', { name: 'Take it out of service' }).click();
+        await expect(modal).toBeHidden();
+        await expect(row.getByTestId('placeStatus')).toContainText('Blade being replaced');
+        expect(await page.evaluate(() => window.mhNotLoaded === true), 'the save comes back to the list, redrawn in place').toBe(true);
+        await row.getByRole('link', { name: `${word} saw` }).click();
         await expect(page.getByTestId('placeStatus')).toContainText('Blade being replaced');
         await expect(page.getByTestId('placeHardware')).toContainText('No hardware is located here yet.');
         await expect(page.getByRole('link', { name: 'Add hardware here' })).toBeVisible();

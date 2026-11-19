@@ -5,12 +5,14 @@
     page where $courseLinks has its address (ClassDemandLinks), plain words where not; the person, to their page, as the server names
     them, or nothing; what they know; and when they applied. Accept asks first behind the confirm box;
     Decline asks the reason behind it. Each form sends its row's key ($keys). Both are drawn disabled for a
-    person who may not decide applications ($mayDecide).
+    person who may not decide applications ($mayDecide). The list is the part #applicationsList, which
+    Accept and Decline redraw in place, with a refusal at its top.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin title="Class demand">
     @include('admin.classDemand.head')
     <x-card title="Applications" id="applicationsTitle" part="applicationsList" flush testid="applications">
+        @include('admin.classDemand.rowRefusal')
         @if ($courseId !== null)
             <div class="card-body pb-0"><a href="{{ route('admin.classDemand.applications') }}" data-testid="everyCourse">Show every course</a></div>
         @endif
@@ -38,14 +40,14 @@
                             <div class="btn-list flex-nowrap">
                                 <x-permitted-action :when="$mayDecide" label="Accept" testid="accept" small>
                                     <x-confirm-action :id="'accept-'.$application->id" testid="accept" label="Accept" small tone="primary" title="Accept this application?" confirm="Accept"
-                                                      :action="route('admin.classDemand.applications.acceptance', ['instructorApplicationId' => $application->id])">
+                                                      :action="route('admin.classDemand.applications.acceptance', ['instructorApplicationId' => $application->id])" target="applicationsList">
                                         <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$application->id]['accept'] }}"></x-slot:fields>
                                         <p class="mb-0">{{ $application->person?->name ?? 'This person' }} becomes an instructor of {{ $application->course->name }}.</p>
                                     </x-confirm-action>
                                 </x-permitted-action>
                                 <x-permitted-action :when="$mayDecide" label="Decline" testid="decline" small>
                                     <x-confirm-action :id="'decline-'.$application->id" testid="decline" label="Decline" small title="Decline this application?" confirm="Decline"
-                                                      :action="route('admin.classDemand.applications.decline', ['instructorApplicationId' => $application->id])">
+                                                      :action="route('admin.classDemand.applications.decline', ['instructorApplicationId' => $application->id])" target="applicationsList">
                                         <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$application->id]['decline'] }}"></x-slot:fields>
                                         <div class="mb-0">
                                             <label class="form-label required" for="decline-{{ $application->id }}-reason">Reason</label>

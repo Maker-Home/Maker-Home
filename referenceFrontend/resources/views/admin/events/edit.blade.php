@@ -7,7 +7,8 @@
     null for a general event. A class's form asks only what is its own, and draws its course's facts, its
     prices and its seats read only. A published event is not offered private, and keeps its course. Its
     times and location are the times form's: the form shows the location at its top, with Change the
-    location, which opens that form (a move, for a published event), while the event is not over. It is a
+    location, which opens that form (a move, for a published event) as a page of its own, since a modal
+    opens no second one from inside it, while the event is not over. It is a
     form's own page (<x-modal-page>), opened in a modal from the event's page.
 --}}
 @use('App\Http\Controllers\Admin\Events\ChangeEvent')
@@ -55,7 +56,7 @@
         <x-slot:line>{{ $event->title }}</x-slot:line>
         <div class="mb-3" data-testid="eventLocation">
             <span class="form-label d-block">Location</span>
-            <p class="mb-0"><span data-testid="eventLocationWords">{{ EventWords::place($event->place) }}</span>@if ($placeOpen) · <a href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-testid="changeLocation">Change the location</a>@endif</p>
+            <p class="mb-0"><span data-testid="eventLocationWords">{{ EventWords::place($event->place) }}</span>@if ($placeOpen) · <a href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-mh-page data-testid="changeLocation">Change the location</a>@endif</p>
         </div>
         @foreach ($values as $field => $value)
             <input type="hidden" name="{{ EventInput::DRAWN }}{{ collect(explode('.', $field))->map(fn (string $part): string => '['.$part.']')->implode('') }}" value="{{ $value }}">

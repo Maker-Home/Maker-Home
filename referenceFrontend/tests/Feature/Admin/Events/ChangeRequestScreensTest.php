@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Events\ShowChangeRequest;
+use App\Http\Middleware\AnswerModal;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * An instructor's request to move or cancel a class, on the admin's side (docs/design.md EVT-11, QUE-3),
@@ -73,7 +76,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         $page->assertSeeTextInOrder(['Asked by', 'Sample Teacher', 'Asked', self::shown(self::at('-1 day')), 'Status', 'Pending', 'Reason', 'The wood shop is closed that day.']);
         $page->assertSeeTextInOrder(['Now', 'Asked', 'Meeting 1', self::shown(self::at('+2 days')), self::shown(self::at('+3 days')),
             'New meeting', self::shown(self::at(self::NEW_START)), 'Area', 'Area one', 'Laser lab']);
-        $page->assertSee('data-testid="approve">Approve</button>', false)->assertSee('href="'.self::page('/decline').'" data-mh-modal data-testid="decline">Decline</a>', false);
+        $page->assertSee('data-testid="approve">Approve</button>', false)->assertSee('href="'.self::page('/decline').'" data-mh-modal data-mh-target="requestHead requestBody" data-testid="decline">Decline</a>', false);
         $page->assertDontSee('data-testid="approveAnyway"', false)->assertDontSee('data-testid="requestDecided"', false);
     }
 
@@ -127,6 +130,29 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         $this->assertSame(str_repeat('a', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->scriptPage(self::request(['state' => 'approved', 'decidedBy' => A::personSummary('admin', 'Sample Admin'), 'decidedAt' => self::at('-1 minute')]));
         $this->get(self::page())->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Request approved')->assertSeeTextInOrder(['Approved', 'By Sample Admin']);
+    }
+
+    public function test_approve_and_declines_save_act_in_place_redrawing_the_head_and_the_body_as_decided(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::EventsChangeRequestDecide);
+        $decided = self::request(['state' => 'approved', 'decidedBy' => A::personSummary('admin', 'Sample Admin'), 'decidedAt' => self::at('-1 minute')]);
+        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval', 200, $decided);
+        $this->api->answer('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/decline', 200, self::request(['state' => 'declined', 'declineReason' => 'Booked.']));
+
+        $this->call('POST', self::page('/approval'), ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowChangeRequest::WHOLE, self::page()))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::page());
+        $this->scriptPage($decided);
+        $html = (string) $this->get(self::page(), InPlace::read(ShowChangeRequest::WHOLE))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowChangeRequest::WHOLE);
+        $this->assertStringNotContainsString('data-testid="approveForm"', $parts['requestHead'], 'A decided request offers nothing.');
+        $this->assertStringContainsString('data-testid="requestDecided"', $parts['requestBody']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Request approved</div>', $html);
+
+        $this->call('POST', self::page('/decline'), ['idempotencyKey' => str_repeat('c', 32), 'reason' => 'Booked.'], [], [], InPlace::fromModal(self::page()))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::page());
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/approval'), 'Approve makes one call.');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/eventChangeRequests/'.self::REQUEST.'/decline'), 'Decline makes one call.');
     }
 
     public function test_an_approval_that_double_books_warns_and_approve_anyway_allows_it(): void

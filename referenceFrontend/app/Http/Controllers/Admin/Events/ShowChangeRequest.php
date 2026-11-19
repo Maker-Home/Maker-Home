@@ -37,6 +37,9 @@ final readonly class ShowChangeRequest
     /** The page's title. */
     public const string TITLE = 'Request from an instructor';
 
+    /** The parts Approve and Decline's save redraw (public/assets/parts.js): the head with its actions, and everything under it, since a decided request offers nothing more. */
+    public const string WHOLE = 'requestHead requestBody';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.

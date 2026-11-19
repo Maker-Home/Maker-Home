@@ -51,7 +51,7 @@ final readonly class CloseRequest
      */
     public function __invoke(Request $request, string $classRequestId): RedirectResponse
     {
-        $backTo = $this->urls->route(FormInput::text($request, 'from') === 'suggestions' ? ShowClassRequests::SUGGESTIONS : 'admin.classDemand.requests');
+        $backTo = ClassDemandTabs::asPressedOn($request, $this->urls->route(FormInput::text($request, 'from') === 'suggestions' ? ShowClassRequests::SUGGESTIONS : 'admin.classDemand.requests'));
         $reason = FormInput::text($request, 'reason');
         $closed = $reason === ''
             ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Give the reason.', 'The frontend did not send the form: the reason is empty.', ['reason' => 'Give the reason.'], null, null, null, null, null, null, null, null, null, null, null))

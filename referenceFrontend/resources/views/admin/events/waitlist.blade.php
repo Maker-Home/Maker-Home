@@ -4,10 +4,12 @@
     App\Http\Controllers\Admin\Events\EventWaitlist): which way it gives out a seat that frees, then each
     person waiting in the order they joined, by name where the server gives it, or by the email address of
     a place made without signing in, with since when, and whether a seat is offered to them and until
-    when. With nobody: "Nobody is waiting." A refusal of the list is drawn in the server's words.
+    when. With nobody: "Nobody is waiting." A refusal of the list is drawn in the server's words. It is
+    drawn in the part #eventWaitlist, always, so a registration's Cancel can redraw it.
 --}}
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Api\ShownRefusal')
+<div id="eventWaitlist" data-mh-part>
 @if ($waitlist !== null)
     <section class="card mt-3" aria-labelledby="waitlistTitle" data-testid="waitlist">
         <div class="card-header">
@@ -46,3 +48,4 @@
         @endif
     </section>
 @endif
+</div>

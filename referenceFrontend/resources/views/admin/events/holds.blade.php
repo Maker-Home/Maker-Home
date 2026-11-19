@@ -5,9 +5,11 @@
     it brings among them, since and
     until when, and whether it is being paid, the newest first. It names nobody. "Let go" on each, an
     "are you sure" box, drawn disabled for an admin who may not manage registrations. A refusal of the list or of letting one
-    go is drawn in the server's words.
+    go is drawn in the server's words. It is drawn in the part #eventHolds, always, so a press can redraw
+    it, and Release redraws it with the summary's seats (ShowEvent::HOLDS).
 --}}
 @use('App\Http\Controllers\Admin\Events\LetHoldGo')
+<div id="eventHolds" data-mh-part>
 @if ($holds['shown'])
     @php
         $letGoRefused = $faults->refusalFor(LetHoldGo::FORM);
@@ -35,7 +37,7 @@
                             <x-permitted-action :when="$holds['mayManage']" label="Release" testid="letHoldGo" small>
                                 <x-confirm-action :id="'letHoldGo'.$hold->id" testid="letHoldGo" label="Release" title="Release these seats?"
                                                   confirm="Release the seats" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
-                                                  :action="route('admin.events.holds.cancel', ['eventId' => $event->id, 'purchaseId' => $hold->id])">
+                                                  :action="route('admin.events.holds.cancel', ['eventId' => $event->id, 'purchaseId' => $hold->id])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::HOLDS">
                                     <p>The seats are free immediately for someone else. Whoever held them is not told.</p>
                                 </x-confirm-action>
                             </x-permitted-action>
@@ -46,3 +48,4 @@
         @endif
     </section>
 @endif
+</div>

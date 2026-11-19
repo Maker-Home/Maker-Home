@@ -4,7 +4,9 @@
     $asked events asked, and every member told, with the announcement as it will be sent; then the period,
     $startsAt and $endsAt, and the reason. Its form carries what the pages took and $idempotencyKey, and
     Declare the closure sends it, which may ask to confirm it is you. Back draws the events' page again with
-    the choices made. $faults holds a refusal that names neither the period nor an event.
+    the choices made. $faults holds a refusal that names neither the period nor an event. It is the last
+    step of a flow, whose Declare leads to the closure's page, so its form is a page of its own, sent once
+    by its press.
 --}}
 @use('App\Services\Admin\Closures\ClosurePages')
 @use('App\Support\Admin\Closures\ClosureWords')
@@ -39,7 +41,7 @@
             </dl>
         </div>
     </section>
-    <form method="post" action="{{ route('admin.closures.declare') }}" data-testid="closureDeclare">
+    <form method="post" action="{{ route('admin.closures.declare') }}" data-testid="closureDeclare" data-mh-page>
         @csrf
         @include('admin.closures.carried', ['draft' => $draft])
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

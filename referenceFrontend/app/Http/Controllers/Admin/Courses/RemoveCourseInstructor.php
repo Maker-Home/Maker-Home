@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Courses;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\FormOutcome;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ use Illuminate\Http\Request;
  * `DELETE /admin/courses/{courseId}/instructors/{personId}`: take a person off a course's instructors
  * (docs/design.md CERT-11, removeCourseInstructor), from the "are you sure" of Remove on their row of the
  * Instructors card. The API revokes their certification for the course's teachers; they stay on the classes
- * they are named on. A refusal is shown in the server's words. Back to the course's page.
+ * they are named on. A refusal is shown in the server's words, inside the card. Back to the course's page.
  */
 final readonly class RemoveCourseInstructor
 {
@@ -23,11 +24,13 @@ final readonly class RemoveCourseInstructor
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The course's page.
      * @param  AdminAnswers  $answers  Where the browser goes next.
+     * @param  FormOutcome  $outcome  Back to the page with a refusal, named for the card.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private AdminAnswers $answers,
+        private FormOutcome $outcome,
     ) {}
 
     /**
@@ -41,7 +44,7 @@ final readonly class RemoveCourseInstructor
     {
         $removed = $this->api->removeCourseInstructor($courseId, $personId);
         if ($removed instanceof Refusal) {
-            return $this->answers->actionRefused($removed, 'removeCourseInstructor', ['courseId' => $courseId, 'personId' => $personId], $request);
+            return $this->outcome->refused($request, $removed, 'removeCourseInstructor', CourseInstructorCard::FORM, CourseInstructorCard::backTo($request, $this->urls->route('admin.courses.show', ['courseId' => $courseId])), ['courseId' => $courseId, 'personId' => $personId]);
         }
 
         return $this->answers->done($this->urls->route('admin.courses.show', ['courseId' => $courseId]), 'Instructor removed.');

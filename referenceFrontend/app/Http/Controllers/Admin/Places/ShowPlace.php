@@ -27,6 +27,9 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class ShowPlace
 {
+    /** The parts Edit's save, Take out of service's save and Return to service redraw (public/assets/parts.js): the head, with its name and its actions, and everything under it, whose statuses follow from its own. */
+    public const string WHOLE = 'placeHead placeBody';
+
     /**
      * @param  Places  $places  The tools and areas.
      * @param  CurrentPerson  $access  What the person may do.

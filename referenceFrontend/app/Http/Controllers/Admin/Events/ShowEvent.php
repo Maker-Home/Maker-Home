@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\ApiClient\Registrant;
 use App\Http\Controllers\Admin\InstructorPay\InstructorPayCard;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
@@ -47,6 +48,22 @@ final readonly class ShowEvent
 
     /** The name of the cancel box's form, as its refusal names it. */
     public const string CANCEL_FORM = 'cancel';
+
+    /**
+     * The parts a change of the event itself redraws (public/assets/parts.js): its head, with its actions
+     * and the boxes of Publish and Cancel, and everything under it. Publish, Cancel and the saves of Edit,
+     * Times and location, Give it a time and Repeat name them.
+     */
+    public const string WHOLE = 'eventHead eventBody';
+
+    /** The parts a registration's Cancel redraws: who is registered, the summary with its seats, who is waiting, and the seats held. */
+    public const string REGISTRATIONS = 'registrantsList eventSummaryCard eventWaitlist eventHolds';
+
+    /** The parts Release of seats held redraws: the seats held, and the summary with its seats. */
+    public const string HOLDS = 'eventHolds eventSummaryCard';
+
+    /** The parts the instructors' Add and Remove redraw: who teaches it, and how they are paid, which shares their pay among them. */
+    public const string INSTRUCTORS = 'eventInstructors instructorPay';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -105,11 +122,29 @@ final readonly class ShowEvent
             'cancelKey' => $this->keys->forForm($request, self::CANCEL_FORM),
             'registrants' => $registrants,
             'attendance' => $this->attendance->of($event),
-            'registrantKey' => $this->keys->forForm($request, CancelRegistrant::FORM),
+            'registrantKeys' => $this->registrantKeys($request, $registrants['list'] === null ? [] : $registrants['list']->items),
             'holds' => $this->holds->of($eventId),
             'instructors' => $this->instructors->of($event->event),
             'waitlist' => $this->waitlist->of($event->event),
             'pay' => $this->pay->ofEvent($event),
         ])->render());
+    }
+
+    /**
+     * The idempotency key of each row's Cancel, by the registration's id: each row its own, kept for that
+     * row alone after an unsure refusal of it.
+     *
+     * @param  Request  $request  The page's request, which holds a refusal kept for one row.
+     * @param  list<Registrant>  $registrations  The rows of the page.
+     * @return array<string, string>
+     */
+    private function registrantKeys(Request $request, array $registrations): array
+    {
+        $keys = [];
+        foreach ($registrations as $registration) {
+            $keys[$registration->id] = $this->keys->forForm($request, CancelRegistrant::form($registration->id));
+        }
+
+        return $keys;
     }
 }

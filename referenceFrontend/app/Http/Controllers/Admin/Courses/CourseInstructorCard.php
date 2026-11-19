@@ -12,6 +12,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\Request;
 
 /**
  * What the Instructors card of a course's page draws (docs/design.md CERT-11, listCourseInstructors): a
@@ -28,6 +29,29 @@ final readonly class CourseInstructorCard
 {
     /** The query's name of the list's cursor. */
     public const string CURSOR = 'instructors';
+
+    /** The name a refusal of a row's Mark active, Mark not active or Remove carries, which the card draws inside itself. */
+    public const string FORM = 'courseInstructor';
+
+    /**
+     * Where a refused row's press goes back to: the course's page as the press was made on it, with the
+     * Referer's query, so a later page of the instructors stays that page; the bare page where the press
+     * came from anywhere else.
+     *
+     * @param  Request  $request  The press.
+     * @param  string  $page  The course's page.
+     */
+    public static function backTo(Request $request, string $page): string
+    {
+        $referer = (string) $request->headers->get('referer', '');
+        $path = parse_url($page, PHP_URL_PATH);
+        $query = parse_url($referer, PHP_URL_QUERY);
+        if (! str_starts_with($referer, $request->getSchemeAndHttpHost().'/') || ! is_string($path) || parse_url($referer, PHP_URL_PATH) !== $path || ! is_string($query) || $query === '') {
+            return $page;
+        }
+
+        return $page.'?'.$query;
+    }
 
     /** How many instructors a page of the card shows. */
     private const int PAGE = 50;

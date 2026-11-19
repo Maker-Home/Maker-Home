@@ -100,7 +100,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Instructors', 'Instructor pay', 'Flat fee: $50.00 for the class']);
-        $page->assertSee('href="http://localhost/admin/courses/'.self::COURSE.'/payArrangement" data-mh-modal data-testid="editInstructorPay">Edit</a>', false);
+        $page->assertSee('href="http://localhost/admin/courses/'.self::COURSE.'/payArrangement" data-mh-modal data-mh-target="instructorPay" data-testid="editInstructorPay">Edit</a>', false);
         $page->assertDontSee('From the course.')->assertDontSee('data-testid="useCoursePay"', false);
 
         $this->get('/admin/courses/'.self::COURSE)->assertOk()->assertSee('Sample course')->assertDontSee('data-testid="instructorPay"', false);
@@ -165,7 +165,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->scriptEvent(self::eventArrangement([...self::flat(), 'fromCourse' => true]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
-        $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/payArrangement" data-mh-modal data-testid="editInstructorPay">Edit</a>', false);
+        $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/payArrangement" data-mh-modal data-mh-target="instructorPay" data-testid="editInstructorPay">Edit</a>', false);
         $page->assertSee('data-testid="useCoursePay"', false)->assertSee('action="http://localhost/admin/events/'.self::EVENT.'/payArrangement"', false);
 
         $following = $this->get('/admin/events/'.self::EVENT)->assertOk();

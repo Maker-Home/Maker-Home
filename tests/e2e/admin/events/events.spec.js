@@ -7,6 +7,9 @@
 // a private use is on the admins' list, one press from Views, steps from its page and is on no public
 // page. At 360 pixels, an instructor of an open night is found by their address, named on its page and
 // taken off. The forms each pass the checks every page owes, by their own address, with script on.
+// The presses of an event's page act in place (public/assets/parts.js): a mark set on the window before
+// Publish, Move, Cancel, Repeat and Remove survives each, so the page was not loaded again, and each says
+// what it did in the notice.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { checkNoSidewaysScroll, NARROWEST, openPage } from '../../helpers/pages.js';
@@ -53,11 +56,13 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     await edit.getByRole('link', { name: 'Change the location' }).click();
     await expect(page.getByTestId('eventMeetingsForm').first()).toBeVisible();
     await openAdminPage(page, eventPath);
+    await markTheWindow(page);
 
     await page.getByTestId('publishBox').locator('summary').click();
     await page.getByTestId('modalDialog').getByRole('button', { name: 'Publish it' }).click();
-    await expect(page.getByTestId('done')).toHaveText('The event was published. It is on the calendar now.');
+    await expect(page.getByTestId('notice').filter({ hasText: 'The event was published. It is on the calendar now.' })).toBeVisible();
     await expect(page.getByTestId('state')).toHaveText('Published');
+    expect(await notLoaded(page), 'Publish redraws the page in place').toBe(true);
 
     const visitor = await (await newContext()).newPage();
     await visitor.goto('/');
@@ -69,16 +74,18 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     await move.getByLabel('Ends').first().fill(typedTime(4, '20:00'));
     await move.getByLabel('Reason').fill('The room was needed that evening.');
     await move.getByRole('button', { name: 'Move it' }).click();
-    await expect(page.getByTestId('done')).toHaveText('The times and the location were saved.');
+    await expect(page.getByTestId('notice').filter({ hasText: 'The times and the location were saved.' })).toBeVisible();
     await expect(page.getByTestId('moved')).toContainText('The room was needed that evening.');
+    expect(await notLoaded(page), 'the save of Move closes the modal into the page redrawn in place').toBe(true);
 
     await page.getByTestId('cancelBox').locator('summary').click();
     const cancel = page.getByTestId('modalDialog');
     await cancel.getByLabel('Reason').fill('The instructor is ill.');
     await cancel.getByRole('button', { name: 'Cancel it' }).click();
-    await expect(page.getByTestId('done')).toHaveText('The event was canceled.');
+    await expect(page.getByTestId('notice').filter({ hasText: 'The event was canceled.' })).toBeVisible();
     await expect(page.getByTestId('canceled')).toContainText('The instructor is ill.');
     await expect(page.getByTestId('cancelBox')).toHaveCount(0);
+    expect(await notLoaded(page), 'Cancel redraws the page in place').toBe(true);
 
     await visitor.goto('/');
     await expect(visitor.locator(`a[href$="/events/${eventId}"]`).first()).toBeAttached();
@@ -97,7 +104,7 @@ test('an open night repeated weekly is on the public calendar each week and its 
     await dialog.getByRole('button', { name: 'Continue' }).click();
     await expect(dialog.getByTestId('repeatCount')).toHaveText('This creates 2 more events, every week, after this one.');
     await dialog.getByRole('button', { name: 'Create 2 events' }).click();
-    await expect(page.getByTestId('done')).toHaveText('2 more events were created.');
+    await expect(page.getByTestId('notice').filter({ hasText: '2 more events were created.' })).toBeVisible();
     await expect(page.getByTestId('runEnds')).toContainText('The run ends on');
 
     await openAdminPage(page, '/admin/events?state=published');
@@ -176,11 +183,34 @@ test('at 360 pixels an admin names an instructor of an open night, found by thei
     await expect(card.getByTestId('instructor')).toHaveCount(1);
     await checkNoSidewaysScroll(page);
 
+    await markTheWindow(page);
     await card.getByTestId('removeInstructor').locator('summary').click();
     await page.getByTestId('modalDialog').getByRole('button', { name: 'Remove' }).click();
-    await expect(page.getByTestId('done')).toHaveText('Instructor removed.');
+    await expect(page.getByTestId('notice').filter({ hasText: 'Instructor removed.' })).toBeVisible();
     await expect(card).toContainText('No instructors yet');
+    expect(await notLoaded(page), 'Remove redraws the instructors in place').toBe(true);
 });
+
+/**
+ * Set the mark on the window that a load of the page would clear.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ */
+async function markTheWindow(page) {
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
+}
+
+/**
+ * Whether the page was loaded again since the mark was set.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @returns {Promise<boolean>}
+ */
+async function notLoaded(page) {
+    return page.evaluate(() => window.mhNotLoaded === true);
+}
 
 /**
  * A day and a time of day as a date-and-time field takes them: some days from today, at a time of day

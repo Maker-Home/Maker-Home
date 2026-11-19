@@ -69,7 +69,7 @@ final readonly class AcceptOffer
         $forCourse = FormInput::sent($request, 'start') !== null;
         $backTo = $forCourse
             ? $this->urls->route('admin.classDemand.offers.accept', ['teachingOfferId' => $teachingOfferId])
-            : $this->urls->route('admin.classDemand.offers');
+            : ClassDemandTabs::asPressedOn($request, $this->urls->route('admin.classDemand.offers'));
         $body = $forCourse ? $this->courseBody($request) : new AcceptTeachingOfferRequest;
         $accepted = $body instanceof Refusal ? $body : $this->api->acceptTeachingOffer($teachingOfferId, $body, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($accepted instanceof Refusal) {
@@ -79,7 +79,7 @@ final readonly class AcceptOffer
             return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $accepted->event->id]), 'Offer accepted');
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.classDemand.offers'), 'Offer accepted');
+        return $this->outcome->done($request, ClassDemandTabs::asPressedOn($request, $this->urls->route('admin.classDemand.offers')), 'Offer accepted');
     }
 
     /**

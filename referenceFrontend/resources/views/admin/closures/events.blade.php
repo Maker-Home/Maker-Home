@@ -5,7 +5,7 @@
     Ask the instructor, the last offered only for an event with an instructor on record. Each starts at
     Keep, or as $draft carries it. Keep all, Cancel all and Ask all instructors draw the page again with
     every row set. $faults holds a refusal that names an event, which names it by its title. Continue
-    goes on to the check.
+    goes on to the check. It is a step of a flow, so its form is a page of its own.
 --}}
 @use('App\ApiClient\ClosureEventAction')
 @use('App\Services\Admin\Closures\ClosurePages')
@@ -17,7 +17,7 @@
     @if ($refusal !== null)
         <x-refusal :refusal="$refusal" />
     @endif
-    <form method="post" action="{{ route('admin.closures.review') }}" data-testid="closureEvents">
+    <form method="post" action="{{ route('admin.closures.review') }}" data-testid="closureEvents" data-mh-page>
         @csrf
         @include('admin.closures.carried', ['draft' => $draft, 'withChoices' => false])
         @if ($events === [])

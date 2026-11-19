@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Middleware\AnswerModal;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The Class time card of a class's attendance page and the form that corrects a time (docs/design.md
@@ -166,8 +168,8 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
         $this->scriptPage([self::corrected(), self::entry('nell', 'Nell Never')]);
 
         $this->get(self::roster())->assertOk()
-            ->assertSee('href="'.self::form('cara').'" data-mh-modal="" data-testid="editClassTime">Edit</a>', false)
-            ->assertSee('href="'.self::form('nell').'" data-mh-modal="" data-testid="editClassTime">Edit</a>', false);
+            ->assertSee('href="'.self::form('cara').'" data-mh-modal="" data-mh-target="classTime" data-testid="editClassTime">Edit</a>', false)
+            ->assertSee('href="'.self::form('nell').'" data-mh-modal="" data-mh-target="classTime" data-testid="editClassTime">Edit</a>', false);
 
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([self::corrected(), self::entry('nell', 'Nell Never')]));
         $form = $this->get(self::form('cara'));
@@ -207,6 +209,22 @@ final class ClassTimeScreensTest extends EventsScreenTestCase
         $this->get(self::roster())->assertOk()->assertSeeText('Class time corrected.');
         $this->scriptPage([self::corrected()]);
         $this->get(self::roster())->assertOk()->assertDontSeeText('Class time corrected.');
+    }
+
+    public function test_a_save_from_the_modal_redraws_the_card_in_place_and_says_so(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsTimeEntryView, PermissionKey::MoneyTimeEntryCorrect);
+        $stopped = self::after('+2 hours +10 minutes +15 seconds');
+        $path = '/api/v1/eventMeetings/'.self::MEETING.'/timeEntries/'.A::id('cara').'/correction';
+        $this->api->answer('PUT', $path, 200, self::entry('cara', 'Cara Corrected', ['stoppedAt' => $stopped]));
+
+        $this->call('PUT', self::form('cara'), ['stoppedAt' => self::typed($stopped), 'reason' => 'Pressed late.'], [], [], InPlace::fromModal(self::roster()))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::roster());
+        $this->scriptPage([self::corrected()]);
+        $html = (string) $this->get(self::roster(), InPlace::read('classTime'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="classTimeCorrected"', InPlace::part($html, 'classTime'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Class time corrected.</div>', $html);
     }
 
     public function test_a_refusal_is_shown_on_the_form_by_its_field(): void

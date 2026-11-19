@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\ClassDemand;
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Kit\NoPermission;
+use Illuminate\Http\Request;
 
 /**
  * The five tabs of Class demand (docs/design.md EVT-17, EVT-18, EVT-20, EVT-41, REP-10): Demand,
@@ -32,6 +33,27 @@ final readonly class ClassDemandTabs
      * @param  CurrentPerson  $access  What the person may do.
      */
     public function __construct(private CurrentPerson $access) {}
+
+    /**
+     * A tab's address as a row's press was made on it: where the request's Referer from this frontend is
+     * that tab, with the course it was narrowed to and the page it showed (`courseId`, `cursor`), so the
+     * list redrawn in place shows the rows its address says; the bare tab otherwise.
+     *
+     * @param  Request  $request  The press.
+     * @param  string  $tab  The tab's address.
+     */
+    public static function asPressedOn(Request $request, string $tab): string
+    {
+        $referer = (string) $request->headers->get('referer', '');
+        $path = parse_url($tab, PHP_URL_PATH);
+        if (! str_starts_with($referer, $request->getSchemeAndHttpHost().'/') || ! is_string($path) || parse_url($referer, PHP_URL_PATH) !== $path) {
+            return $tab;
+        }
+        parse_str((string) parse_url($referer, PHP_URL_QUERY), $query);
+        $kept = array_filter(['courseId' => $query['courseId'] ?? null, 'cursor' => $query['cursor'] ?? null], static fn (mixed $value): bool => is_string($value) && $value !== '');
+
+        return $kept === [] ? $tab : $tab.'?'.http_build_query($kept);
+    }
 
     /**
      * The permission a tab's list asks for.

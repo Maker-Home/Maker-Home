@@ -4,11 +4,14 @@
     name and description as the person typed them, the person as the server names them or nothing, the
     days and the times that suit, since when, Set course, which opens its form in a modal, and
     Close (admin.classDemand.close). Both are drawn disabled for a person who may not manage the requests.
+    The list is the part #classRequests, which Set course's save and Close redraw in place, with a refusal
+    at its top.
 --}}
 @use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
 <x-layouts.admin title="Class demand">
     @include('admin.classDemand.head')
-    <x-card title="Suggestions" id="suggestionsTitle" part="suggestionsList" flush testid="suggestions">
+    <x-card title="Suggestions" id="suggestionsTitle" part="classRequests" flush testid="suggestions">
+        @include('admin.classDemand.rowRefusal')
         @if ($listed->items === [])
             <x-empty icon="inbox" testid="noSuggestions">No open suggestions.</x-empty>
         @else
@@ -24,7 +27,7 @@
                         <td>
                             <div class="btn-list flex-nowrap">
                                 <x-permitted-action :when="$mayManage" label="Set course" testid="setCourse" small>
-                                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.classDemand.suggestions.course', ['classRequestId' => $asked->id]) }}" data-mh-modal data-testid="setCourse">Set course</a>
+                                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.classDemand.suggestions.course', ['classRequestId' => $asked->id]) }}" data-mh-modal data-mh-target="classRequests" data-testid="setCourse">Set course</a>
                                 </x-permitted-action>
                                 @include('admin.classDemand.close', ['asked' => $asked, 'from' => 'suggestions'])
                             </div>
@@ -33,6 +36,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager target="suggestionsList" :cursor="$listed->nextCursor" :filters="[]" label="Pages of the suggestions" footer />
+        <x-admin.pager target="classRequests" :cursor="$listed->nextCursor" :filters="[]" label="Pages of the suggestions" footer />
     </x-card>
 </x-layouts.admin>

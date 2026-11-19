@@ -19,6 +19,13 @@
     ($classes: the list, a ShownRefusal, or null for a person who may not see every event), each a link to
     its page, and, on a course not retired, Schedule a class, which opens the event form with the course
     chosen, drawn disabled where the person may not manage events ($maySchedule).
+
+    Every press acts in place (public/assets/parts.js). The page's parts: its head (#courseHead) and
+    everything under it (#courseBody), which holds the instructors (#instructorsList) and how they are
+    paid (#instructorPay). Edit's save and Delete redraw the head and the body (ShowCourse::WHOLE), Delete's
+    refusal drawn at the top of the body; a row's Mark active, Mark not active and Remove redraw the
+    instructors and the head (ShowCourse::INSTRUCTORS), their refusal drawn in the card. Add an
+    instructor leads to the page that finds a person.
 --}}
 @use('App\Http\Controllers\Admin\Courses\ChangeCourseInstructor')
 @use('App\Http\Controllers\Admin\Courses\CourseInstructorCard')
@@ -29,7 +36,7 @@
     $description = rtrim($course->description, "\n");
 @endphp
 <x-layouts.admin :title="$course->name">
-    <x-page-header :title="$course->name" :back="route('admin.courses.index')" back-label="Courses">
+    <x-page-header :title="$course->name" :back="route('admin.courses.index')" back-label="Courses" id="courseHead" data-mh-part>
         @if ($course->retiredAt !== null)
             <span class="badge bg-secondary-lt" data-testid="retired">Deleted</span> It is offered to no new class. The classes created from it keep its name.
         @else
@@ -40,12 +47,12 @@
         @endif
         <x-slot:actions>
             <x-permitted-action :when="$mayManage" label="Edit" testid="editCourse">
-                <a class="btn btn-primary" href="{{ route('admin.courses.edit', ['courseId' => $course->id]) }}" data-mh-modal data-testid="editCourse">Edit</a>
+                <a class="btn btn-primary" href="{{ route('admin.courses.edit', ['courseId' => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE }}" data-testid="editCourse">Edit</a>
             </x-permitted-action>
             @if ($course->retiredAt === null)
                 <x-permitted-action :when="$mayManage" label="Delete" testid="retireCourse">
                     <x-confirm-action id="retireCourse" testid="retireCourse" label="Delete" title="Delete this course?" confirm="Delete it" method="delete"
-                                      :action="route('admin.courses.retire', ['courseId' => $course->id])">
+                                      :action="route('admin.courses.retire', ['courseId' => $course->id])" :target="\App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE">
                         <p class="mb-0">It is kept in the history and can no longer be used. It leaves the list of courses. The classes already created from it keep its name and everything they took from it.</p>
                     </x-confirm-action>
                 </x-permitted-action>
@@ -53,134 +60,141 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    @include('admin.shared.formRefusal', ['form' => 'retire'])
-    <x-split>
-        <x-slot:side>
-            <x-card title="Prices and seats, for every class of it" id="defaultsTitle" testid="defaults">
-                <dl class="row mb-0">
-                    <dt class="col-7">A member's price</dt><dd class="col-5" data-testid="memberPrice">{{ CourseWords::price($course->memberPrice) }}</dd>
-                    <dt class="col-7">A nonmember's price</dt><dd class="col-5" data-testid="nonmemberPrice">{{ CourseWords::price($course->nonmemberPrice) }}</dd>
-                    <dt class="col-7">Materials fee</dt><dd class="col-5" data-testid="materialsFee">{{ CourseWords::fee($course->materialsFee) }}</dd>
-                    <dt class="col-7">Duration of a meeting</dt><dd class="col-5" data-testid="length">{{ CourseWords::length($course->lengthSeconds) }}</dd>
-                    <dt class="col-7">Seats</dt><dd class="col-5" data-testid="seats">{{ CourseWords::seats($course->seats) }}</dd>
-                    <dt class="col-7">Created</dt><dd class="col-5"><x-moment :at="$course->createdAt" /></dd>
-                    <dt class="col-7">Last updated</dt><dd class="col-5"><x-moment :at="$course->updatedAt" /></dd>
-                    @if ($course->retiredAt !== null)
-                        <dt class="col-7">Deleted</dt><dd class="col-5"><x-moment :at="$course->retiredAt" /></dd>
-                    @endif
-                </dl>
-            </x-card>
-        </x-slot:side>
-        <x-card title="About it" id="aboutTitle" testid="description">
-            @if ($description === '')
-                <p class="text-secondary mb-0">No description yet.</p>
-            @else
-                <p class="mb-0">
-                    @foreach (explode("\n", $description) as $line)
-                        {{ $line }}@if (! $loop->last)<br>@endif
-                    @endforeach
-                </p>
-            @endif
-        </x-card>
-        @if ($course->demand !== null)
-            @include('admin.courses.demand', ['demand' => $course->demand])
-        @endif
-        <x-card title="Its rules, for every class of it" id="rulesTitle" testid="rules" class="mt-3">
-            <dl class="row">
-                <dt class="col-6">Categories</dt>
-                <dd class="col-6" data-testid="categories">{{ $course->categories === [] ? 'None' : implode(', ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->name, $course->categories)) }}</dd>
-                <dt class="col-6">Waiver required</dt>
-                <dd class="col-6" data-testid="waiverAsked">{{ $course->waiverAsked ? 'Yes' : 'No' }}</dd>
-            </dl>
-            <x-who-can-come form="course" :faults="$faults" :group="$course->whoCanCome" :read-only="true" class="mb-0" testid="courseWhoCanCome" />
-        </x-card>
-        <x-card title="Certifications" id="certificationsTitle" testid="certifications" class="mt-3">
-            <dl class="row mb-0">
-                @foreach (['Grants' => [$course->grantedCertifications, 'grants'], 'Refreshes' => [$course->refreshedCertifications, 'refreshes'], 'Required before registering' => [$course->requiredCertifications, 'requires']] as $label => [$named, $testid])
-                    <dt class="col-6">{{ $label }}</dt>
-                    <dd @class(['col-6', 'mb-0' => $loop->last]) data-testid="{{ $testid }}">{!! $named === [] ? 'None' : implode(', ', array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => '<a href="'.e(route('admin.certifications.show', ['certificationId' => $certification->id])).'">'.e($certification->name).'</a>', $named)) !!}</dd>
-                @endforeach
-            </dl>
-        </x-card>
-        <section id="instructorsList" data-mh-part class="card mt-3" aria-labelledby="instructorsTitle" data-testid="instructors">
-            <div class="card-header">
-                <h2 class="card-title" id="instructorsTitle">Instructors</h2>
-                @if ($course->retiredAt === null)
-                    <div class="card-actions">
-                        <x-permitted-action :when="$instructors['mayAdd'] && ($course->instructorCertification !== null || $instructors['mayDefineCertification'])" label="Add an instructor" testid="addInstructor">
-                            <a class="btn btn-outline-primary" href="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" data-testid="addInstructor">Add an instructor</a>
-                        </x-permitted-action>
-                    </div>
-                @endif
-            </div>
-            @if ($instructors['list'] instanceof ShownRefusal)
-                <div class="card-body"><x-refusal :refusal="$instructors['list']" /></div>
-            @elseif ($instructors['list']->items === [])
-                <x-empty icon="user" testid="noInstructors">No instructors yet</x-empty>
-            @else
-                <x-table label="Instructors" :headings="['Name', 'Status', 'Actions']" :actions="true">
-                    @foreach ($instructors['list']->items as $row)
-                        @php($instructor = $row->person)
-                        <tr data-testid="instructor">
-                            <td>
-                                @if (isset($instructors['links'][$instructor->id]))
-                                    <a href="{{ $instructors['links'][$instructor->id] }}">{{ $instructor->name }}</a>
-                                @else
-                                    {{ $instructor->name }}
-                                @endif
-                            </td>
-                            <td>
-                                @if ($row->active)
-                                    <span class="badge bg-success-lt" data-testid="instructorActive">Active</span>
-                                @else
-                                    <span class="badge bg-secondary-lt" data-testid="instructorNotActive">Not active</span>
-                                @endif
-                            </td>
-                            <td>
-                                <div class="d-flex flex-wrap gap-2">
-                                    @php($mark = $row->active ? ['Mark not active', 'markNotActive', '0'] : ['Mark active', 'markActive', '1'])
-                                    <x-permitted-action :when="$instructors['mayMark']" :label="$mark[0]" :testid="$mark[1]" small>
-                                        <form method="post" action="{{ route('admin.courses.instructors.change', ['courseId' => $course->id, 'personId' => $instructor->id]) }}" class="m-0">
-                                            @csrf
-                                            @method('patch')
-                                            <input type="hidden" name="{{ ChangeCourseInstructor::ACTIVE }}" value="{{ $mark[2] }}">
-                                            <button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="{{ $mark[1] }}">{{ $mark[0] }}<span class="visually-hidden"> {{ $instructor->name }}</span></button>
-                                        </form>
-                                    </x-permitted-action>
-                                    <x-permitted-action :when="$instructors['mayRemove']" label="Remove" testid="removeInstructor" small>
-                                        <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
-                                                          :action="route('admin.courses.instructors.remove', ['courseId' => $course->id, 'personId' => $instructor->id])" />
-                                    </x-permitted-action>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </x-table>
-                <x-admin.pager target="instructorsList" :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
-            @endif
-        </section>
-        @if ($pay !== null)
-            @include('admin.instructorPay.card')
-        @endif
-        @if ($classes !== null)
-            <x-card title="Upcoming classes" id="classesTitle" testid="classes" class="mt-3">
-                @if ($classes instanceof ShownRefusal)
-                    <x-refusal :refusal="$classes" />
-                @elseif ($classes === [])
-                    <p class="text-secondary mb-0">No upcoming class of it.</p>
+    <div id="courseBody" data-mh-part>
+        @include('admin.shared.formRefusal', ['form' => 'retire'])
+        <x-split>
+            <x-slot:side>
+                <x-card title="Prices and seats, for every class of it" id="defaultsTitle" testid="defaults">
+                    <dl class="row mb-0">
+                        <dt class="col-7">A member's price</dt><dd class="col-5" data-testid="memberPrice">{{ CourseWords::price($course->memberPrice) }}</dd>
+                        <dt class="col-7">A nonmember's price</dt><dd class="col-5" data-testid="nonmemberPrice">{{ CourseWords::price($course->nonmemberPrice) }}</dd>
+                        <dt class="col-7">Materials fee</dt><dd class="col-5" data-testid="materialsFee">{{ CourseWords::fee($course->materialsFee) }}</dd>
+                        <dt class="col-7">Duration of a meeting</dt><dd class="col-5" data-testid="length">{{ CourseWords::length($course->lengthSeconds) }}</dd>
+                        <dt class="col-7">Seats</dt><dd class="col-5" data-testid="seats">{{ CourseWords::seats($course->seats) }}</dd>
+                        <dt class="col-7">Created</dt><dd class="col-5"><x-moment :at="$course->createdAt" /></dd>
+                        <dt class="col-7">Last updated</dt><dd class="col-5"><x-moment :at="$course->updatedAt" /></dd>
+                        @if ($course->retiredAt !== null)
+                            <dt class="col-7">Deleted</dt><dd class="col-5"><x-moment :at="$course->retiredAt" /></dd>
+                        @endif
+                    </dl>
+                </x-card>
+            </x-slot:side>
+            <x-card title="About it" id="aboutTitle" testid="description">
+                @if ($description === '')
+                    <p class="text-secondary mb-0">No description yet.</p>
                 @else
-                    <ul class="mb-0" data-testid="classList">
-                        @foreach ($classes as $class)
-                            <li><a href="{{ route('admin.events.show', ['eventId' => $class->event->id]) }}">{{ $class->event->meetings === [] ? 'No meeting yet' : EventWords::day($class->event->meetings[0]->day) }}</a> · {{ EventWords::state($class->state) }}</li>
+                    <p class="mb-0">
+                        @foreach (explode("\n", $description) as $line)
+                            {{ $line }}@if (! $loop->last)<br>@endif
                         @endforeach
-                    </ul>
-                @endif
-                @if ($course->retiredAt === null)
-                    <p class="mb-0 mt-3">
-                        <x-permitted-action :when="$maySchedule" label="Schedule a class" testid="scheduleClass"><a class="btn btn-primary" href="{{ route('admin.events.new', ['course' => $course->id]) }}" data-testid="scheduleClass">Schedule a class</a></x-permitted-action>
                     </p>
                 @endif
             </x-card>
-        @endif
-    </x-split>
+            @if ($course->demand !== null)
+                @include('admin.courses.demand', ['demand' => $course->demand])
+            @endif
+            <x-card title="Its rules, for every class of it" id="rulesTitle" testid="rules" class="mt-3">
+                <dl class="row">
+                    <dt class="col-6">Categories</dt>
+                    <dd class="col-6" data-testid="categories">{{ $course->categories === [] ? 'None' : implode(', ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->name, $course->categories)) }}</dd>
+                    <dt class="col-6">Waiver required</dt>
+                    <dd class="col-6" data-testid="waiverAsked">{{ $course->waiverAsked ? 'Yes' : 'No' }}</dd>
+                </dl>
+                <x-who-can-come form="course" :faults="$faults" :group="$course->whoCanCome" :read-only="true" class="mb-0" testid="courseWhoCanCome" />
+            </x-card>
+            <x-card title="Certifications" id="certificationsTitle" testid="certifications" class="mt-3">
+                <dl class="row mb-0">
+                    @foreach (['Grants' => [$course->grantedCertifications, 'grants'], 'Refreshes' => [$course->refreshedCertifications, 'refreshes'], 'Required before registering' => [$course->requiredCertifications, 'requires']] as $label => [$named, $testid])
+                        <dt class="col-6">{{ $label }}</dt>
+                        <dd @class(['col-6', 'mb-0' => $loop->last]) data-testid="{{ $testid }}">{!! $named === [] ? 'None' : implode(', ', array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => '<a href="'.e(route('admin.certifications.show', ['certificationId' => $certification->id])).'">'.e($certification->name).'</a>', $named)) !!}</dd>
+                    @endforeach
+                </dl>
+            </x-card>
+            <section id="instructorsList" data-mh-part class="card mt-3" aria-labelledby="instructorsTitle" data-testid="instructors">
+                <div class="card-header">
+                    <h2 class="card-title" id="instructorsTitle">Instructors</h2>
+                    @if ($course->retiredAt === null)
+                        <div class="card-actions">
+                            <x-permitted-action :when="$instructors['mayAdd'] && ($course->instructorCertification !== null || $instructors['mayDefineCertification'])" label="Add an instructor" testid="addInstructor">
+                                <a class="btn btn-outline-primary" href="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" data-testid="addInstructor">Add an instructor</a>
+                            </x-permitted-action>
+                        </div>
+                    @endif
+                </div>
+                @if ($faults->refusalFor(CourseInstructorCard::FORM) !== null)
+                    <div class="card-body pb-0" data-testid="instructorsRefused"><x-refusal :refusal="$faults->refusalFor(CourseInstructorCard::FORM)" /></div>
+                @endif
+                @if ($instructors['list'] instanceof ShownRefusal)
+                    <div class="card-body"><x-refusal :refusal="$instructors['list']" /></div>
+                @elseif ($instructors['list']->items === [])
+                    <x-empty icon="user" testid="noInstructors">No instructors yet</x-empty>
+                @else
+                    <x-table label="Instructors" :headings="['Name', 'Status', 'Actions']" :actions="true">
+                        @foreach ($instructors['list']->items as $row)
+                            @php($instructor = $row->person)
+                            <tr data-testid="instructor">
+                                <td>
+                                    @if (isset($instructors['links'][$instructor->id]))
+                                        <a href="{{ $instructors['links'][$instructor->id] }}">{{ $instructor->name }}</a>
+                                    @else
+                                        {{ $instructor->name }}
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($row->active)
+                                        <span class="badge bg-success-lt" data-testid="instructorActive">Active</span>
+                                    @else
+                                        <span class="badge bg-secondary-lt" data-testid="instructorNotActive">Not active</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        @php($mark = $row->active ? ['Mark not active', 'markNotActive', '0'] : ['Mark active', 'markActive', '1'])
+                                        <x-permitted-action :when="$instructors['mayMark']" :label="$mark[0]" :testid="$mark[1]" small>
+                                            <form method="post" action="{{ route('admin.courses.instructors.change', ['courseId' => $course->id, 'personId' => $instructor->id]) }}" class="m-0" data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS }}">
+                                                @csrf
+                                                @method('patch')
+                                                <input type="hidden" name="{{ ChangeCourseInstructor::ACTIVE }}" value="{{ $mark[2] }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="{{ $mark[1] }}">{{ $mark[0] }}<span class="visually-hidden"> {{ $instructor->name }}</span></button>
+                                            </form>
+                                        </x-permitted-action>
+                                        <x-permitted-action :when="$instructors['mayRemove']" label="Remove" testid="removeInstructor" small>
+                                            <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
+                                                              :action="route('admin.courses.instructors.remove', ['courseId' => $course->id, 'personId' => $instructor->id])" :target="\App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS" />
+                                        </x-permitted-action>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                    <x-admin.pager target="instructorsList" :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
+                @endif
+            </section>
+            <div id="instructorPay" data-mh-part>
+                @if ($pay !== null)
+                    @include('admin.instructorPay.card')
+                @endif
+            </div>
+            @if ($classes !== null)
+                <x-card title="Upcoming classes" id="classesTitle" testid="classes" class="mt-3">
+                    @if ($classes instanceof ShownRefusal)
+                        <x-refusal :refusal="$classes" />
+                    @elseif ($classes === [])
+                        <p class="text-secondary mb-0">No upcoming class of it.</p>
+                    @else
+                        <ul class="mb-0" data-testid="classList">
+                            @foreach ($classes as $class)
+                                <li><a href="{{ route('admin.events.show', ['eventId' => $class->event->id]) }}">{{ $class->event->meetings === [] ? 'No meeting yet' : EventWords::day($class->event->meetings[0]->day) }}</a> · {{ EventWords::state($class->state) }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    @if ($course->retiredAt === null)
+                        <p class="mb-0 mt-3">
+                            <x-permitted-action :when="$maySchedule" label="Schedule a class" testid="scheduleClass"><a class="btn btn-primary" href="{{ route('admin.events.new', ['course' => $course->id]) }}" data-testid="scheduleClass">Schedule a class</a></x-permitted-action>
+                        </p>
+                    @endif
+                </x-card>
+            @endif
+        </x-split>
+    </div>
 </x-layouts.admin>

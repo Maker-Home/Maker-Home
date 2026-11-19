@@ -9,6 +9,7 @@ use App\ApiClient\ChangeCourseInstructorRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -19,8 +20,8 @@ use Illuminate\Http\Request;
  * `PATCH /admin/courses/{courseId}/instructors/{personId}`: mark an instructor of a course active for it
  * or not (docs/design.md CERT-11, changeCourseInstructor), from Mark active or Mark not active on their row
  * of the Instructors card. One press: it asks no reason and tells nobody. The form's `active` is `1` or `0`,
- * and anything else is refused with no call. A refusal is shown in the server's words. Back to the
- * course's page.
+ * and anything else is refused with no call. A refusal is shown in the server's words, inside the card.
+ * Back to the course's page.
  */
 final readonly class ChangeCourseInstructor
 {
@@ -31,11 +32,13 @@ final readonly class ChangeCourseInstructor
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The course's page.
      * @param  AdminAnswers  $answers  Where the browser goes next.
+     * @param  FormOutcome  $outcome  Back to the page with a refusal, named for the card.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private AdminAnswers $answers,
+        private FormOutcome $outcome,
     ) {}
 
     /**
@@ -57,7 +60,7 @@ final readonly class ChangeCourseInstructor
         }
         $changed = $this->api->changeCourseInstructor($courseId, $personId, new ChangeCourseInstructorRequest($active));
         if ($changed instanceof Refusal) {
-            return $this->answers->actionRefused($changed, 'changeCourseInstructor', ['courseId' => $courseId, 'personId' => $personId], $request);
+            return $this->outcome->refused($request, $changed, 'changeCourseInstructor', CourseInstructorCard::FORM, CourseInstructorCard::backTo($request, $this->urls->route('admin.courses.show', ['courseId' => $courseId])), ['courseId' => $courseId, 'personId' => $personId]);
         }
 
         return $this->answers->done($this->urls->route('admin.courses.show', ['courseId' => $courseId]), $active ? 'Marked active.' : 'Marked not active.');

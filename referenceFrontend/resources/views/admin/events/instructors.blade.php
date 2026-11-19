@@ -7,14 +7,15 @@
     offer, a link to the course's page; for an event with no course, a link to the page that finds a
     person. The controls are never drawn on a canceled event, and are drawn disabled, with the kit's
     sentence, for an admin who may not manage the event. A refusal of a change is drawn at the card in the
-    server's words. Every form works with script off.
+    server's words. Every form works with script off. The card is the part #eventInstructors, and Add
+    and Remove redraw it with how the instructors are paid (ShowEvent::INSTRUCTORS).
 --}}
 @use('App\Http\Controllers\Admin\Events\AddEventInstructor')
 @use('App\Http\Controllers\Admin\Events\EventInstructorCard')
 @php
     $instructorsRefused = $faults->refusalFor(EventInstructorCard::FORM);
 @endphp
-<section class="card mt-3" aria-labelledby="eventInstructorsTitle" data-testid="instructors">
+<section id="eventInstructors" data-mh-part class="card mt-3" aria-labelledby="eventInstructorsTitle" data-testid="instructors">
     <div class="card-header">
         <h2 class="card-title" id="eventInstructorsTitle">Instructors</h2>
         @if ($instructors['room'] && $event->course === null)
@@ -45,7 +46,7 @@
                         <td>
                             <x-permitted-action :when="$instructors['mayManage']" label="Remove" testid="removeInstructor" small>
                                 <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
-                                                  :action="route('admin.events.instructors.remove', ['eventId' => $event->id, 'personId' => $instructor->id])" />
+                                                  :action="route('admin.events.instructors.remove', ['eventId' => $event->id, 'personId' => $instructor->id])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS" />
                             </x-permitted-action>
                         </td>
                     @endif
@@ -59,7 +60,7 @@
                 @if ($instructors['offered'] === [])
                     <a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}" data-testid="courseInstructors">Course instructors</a>
                 @else
-                    <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $event->id]) }}" class="m-0">
+                    <form method="post" action="{{ route('admin.events.instructors.add', ['eventId' => $event->id]) }}" class="m-0" data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS }}">
                         @csrf
                         <label class="form-label" for="addInstructorChoice">Add an instructor</label>
                         <div class="input-group">

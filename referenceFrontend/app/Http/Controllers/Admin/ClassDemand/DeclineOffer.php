@@ -53,7 +53,7 @@ final readonly class DeclineOffer
      */
     public function __invoke(Request $request, string $teachingOfferId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.classDemand.offers');
+        $backTo = ClassDemandTabs::asPressedOn($request, $this->urls->route('admin.classDemand.offers'));
         $reason = FormInput::text($request, 'reason');
         $declined = $reason === ''
             ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Give the reason.', 'The frontend did not send the form: the reason is empty.', ['reason' => 'Give the reason.'], null, null, null, null, null, null, null, null, null, null, null))

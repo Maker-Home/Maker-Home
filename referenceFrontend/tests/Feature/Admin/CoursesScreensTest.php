@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Courses\ShowCourse;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\SignIn\SessionSignInStore;
@@ -15,6 +16,7 @@ use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The admin screens for courses (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13): the list, a new course and
@@ -301,6 +303,48 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('PATCH', $path));
     }
 
+    public function test_a_rows_mark_acts_in_place_redrawing_the_instructors_and_the_head_with_a_refusal_in_the_card(): void
+    {
+        $this->signInHolding([self::VIEW, self::MARK]);
+        $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->fallback('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+        $path = $this->coursePath('members').'/instructors/'.A::id('avery');
+        $address = '/admin/courses/'.A::id('members').'/instructors/'.A::id('avery');
+        $page = 'http://localhost/admin/courses/'.A::id('members');
+        $this->api->answer('PATCH', $path, 200, ['person' => ['id' => A::id('avery'), 'name' => 'Avery Example'], 'active' => false]);
+        $this->api->answer('PATCH', $path, 404, A::refusal('notFound', 'There is no such instructor of this course.'));
+
+        $this->call('PATCH', $address, ['active' => '0'], [], [], InPlace::pressed(ShowCourse::INSTRUCTORS, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ShowCourse::INSTRUCTORS))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowCourse::INSTRUCTORS);
+        $this->assertStringContainsString('data-mh-target="'.ShowCourse::INSTRUCTORS.'"', $parts['instructorsList']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Marked not active.</div>', $html);
+
+        $this->call('PATCH', $address, ['active' => '0'], [], [], InPlace::pressed(ShowCourse::INSTRUCTORS, $page.'?instructors=next'))->assertRedirect($page.'?instructors=next');
+        $refused = InPlace::part((string) $this->get($page, InPlace::read(ShowCourse::INSTRUCTORS))->getContent(), 'instructorsList');
+        $this->assertStringContainsString('data-testid="instructorsRefused"', $refused);
+        $this->assertStringContainsString('There is no such instructor of this course.', $refused);
+    }
+
+    public function test_delete_and_edits_save_redraw_the_head_and_the_body_in_place(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $page = 'http://localhost/admin/courses/'.A::id('members');
+        $this->api->answer('DELETE', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
+        $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members', ['retiredAt' => A::MOMENT]));
+
+        $this->call('DELETE', $page, [], [], [], InPlace::pressed(ShowCourse::WHOLE, $page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ShowCourse::WHOLE))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowCourse::WHOLE);
+        $this->assertStringContainsString('data-testid="retired"', $parts['courseHead']);
+        $this->assertStringNotContainsString('data-testid="retireCourse"', $parts['courseHead']);
+        $this->assertStringContainsString('data-mh-target="'.ShowCourse::WHOLE.'" data-testid="editCourse"', $parts['courseHead']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The course was deleted.</div>', $html);
+    }
+
     public function test_a_course_with_no_instructors_says_so(): void
     {
         $this->signInHolding([self::VIEW]);
@@ -357,7 +401,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page->assertSee('<td data-label="A member\'s price">Free</td>', false)->assertSee('<td data-label="A nonmember\'s price">Not set</td>', false);
         $page->assertSee('$20.00')->assertSee('$35.00')->assertSee('$15.00')->assertSee('2 hours')->assertSee('1 hour 30 minutes');
         $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'"', false);
-        $page->assertSee('href="http://localhost/admin/courses/new" data-mh-modal data-testid="newCourse">New course</a>', false);
+        $page->assertSee('href="http://localhost/admin/courses/new" data-mh-modal data-mh-page data-testid="newCourse">New course</a>', false);
         $page->assertSee('href="http://localhost/admin/courses?cursor=coursesNext"', false);
         $page->assertDontSee('minor units')->assertDontSee('notAtAll');
     }
@@ -480,7 +524,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
         $this->assertLessThan(strpos($html, 'data-testid="defaults"'), strpos($html, 'data-testid="editCourse"'), 'The actions lead.');
-        $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'/edit" data-mh-modal data-testid="editCourse">Edit</a>', false);
+        $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'/edit" data-mh-modal data-mh-target="courseHead courseBody" data-testid="editCourse">Edit</a>', false);
         $page->assertSee('data-testid="retireCourse"', false)->assertSee('The classes already created from it keep its name and everything they took from it.');
         $page->assertSee('What it is, who can attend, its prices, its duration and its seats apply to every class of it, those on the calendar included. A person already registered keeps their seat and what they paid.');
         $page->assertSee('Prices and seats, for every class of it')->assertDontSee('What its classes start from')->assertDontSee('No default');

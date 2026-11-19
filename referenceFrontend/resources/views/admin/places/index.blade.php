@@ -8,7 +8,10 @@
     disabled, with the kit's sentence, where $mayManage says the person lacks the permission to manage
     them, and Take out of service and Return to service, which is offered for a mark of the row's own, where
     $mayMark says they lack the permission to mark them. Deleted ones are listed as deleted and offer
-    nothing. On a phone the table is a stack of blocks.
+    nothing. On a phone the table is a stack of blocks. The list is the part #placesList: Add's and Edit's
+    saves, Take out of service's save, Return to service and Delete redraw it in place, a refusal of
+    Return to service or Delete drawn at its top (App\Http\Middleware\BackToPlaces brings each back
+    here).
 --}}
 @use('App\ApiClient\HardwareLocationType')
 @use('App\Support\Admin\PlaceWords')
@@ -28,12 +31,15 @@
         @endif
         <x-slot:actions>
             <x-permitted-action :when="$mayManage" :label="'Add '.strtolower(PlaceWords::noun($type))" testid="addPlace">
-                <a class="btn btn-primary" href="{{ route($routes.'new') }}" data-mh-modal data-testid="addPlace">Add {{ strtolower(PlaceWords::noun($type)) }}</a>
+                <a class="btn btn-primary" href="{{ route($routes.'new') }}" data-mh-modal data-mh-target="placesList" data-testid="addPlace">Add {{ strtolower(PlaceWords::noun($type)) }}</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     <x-card :title="$plural" id="placesTitle" part="placesList" flush testid="places">
+        @if ($faults->refusalFor(\App\Http\Controllers\Admin\Places\PlaceAct::FORM) !== null)
+            <div class="card-body pb-0" data-testid="placeActRefused"><x-refusal :refusal="$faults->refusalFor(\App\Http\Controllers\Admin\Places\PlaceAct::FORM)" /></div>
+        @endif
         @if ($rows === [])
             <x-empty testid="noPlaces">No {{ strtolower($plural) }} yet. Add the first one, then locate a reader there.</x-empty>
         @else
@@ -58,23 +64,23 @@
                             @if (! $place->retired)
                                 <div class="btn-list">
                                     <x-permitted-action :when="$mayManage" label="Edit" testid="editPlace" small>
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route($routes.'edit', ['placeId' => $place->id]) }}" data-mh-modal data-testid="editPlace">Edit</a>
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route($routes.'edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="editPlace">Edit</a>
                                     </x-permitted-action>
                                     @if ($place->markedHere())
                                         <x-permitted-action :when="$mayMark" label="Return to service" testid="returnToService" small>
                                             <x-confirm-action :id="'return'.$loop->index" testid="returnToService" label="Return to service" :title="'Return '.$place->name.' to service?'" confirm="Return it" method="delete" tone="primary" small
-                                                              :action="route($routes.'returnToService', ['placeId' => $place->id])">
+                                                              :action="route($routes.'returnToService', ['placeId' => $place->id])" target="placesList">
                                                 <p class="mb-0">Scans there are checked as usual again, unless an area it is inside is out of service.</p>
                                             </x-confirm-action>
                                         </x-permitted-action>
                                     @else
                                         <x-permitted-action :when="$mayMark" label="Take out of service" testid="takeOutOfService" small>
-                                            <a class="btn btn-sm btn-outline-danger" href="{{ route($routes.'outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-testid="takeOutOfService">Take out of service</a>
+                                            <a class="btn btn-sm btn-outline-danger" href="{{ route($routes.'outOfService', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="placesList" data-testid="takeOutOfService">Take out of service</a>
                                         </x-permitted-action>
                                     @endif
                                     <x-permitted-action :when="$mayManage" label="Delete" testid="retirePlace" small>
                                         <x-confirm-action :id="'retire'.$loop->index" testid="retirePlace" label="Delete" :title="'Delete '.$place->name.'?'" confirm="Delete it" method="delete" small
-                                                          :action="route($routes.'retire', ['placeId' => $place->id])">
+                                                          :action="route($routes.'retire', ['placeId' => $place->id])" target="placesList">
                                             <p class="mb-0">It is kept in the history and can no longer be used. Move or delete {{ $tools ? 'its hardware' : 'the areas, tools and hardware in it' }} first.</p>
                                         </x-confirm-action>
                                     </x-permitted-action>

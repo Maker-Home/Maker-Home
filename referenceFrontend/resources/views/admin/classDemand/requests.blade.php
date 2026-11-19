@@ -3,12 +3,14 @@
     each open request for a course ($listed, paged by the API's cursor), narrowed to one course where
     $courseId names it, with the course, leading to its page where $courseLinks has its address
     (ClassDemandLinks) and plain words where not, the person as the server names them or nothing where it names
-    nobody, the days and the times that suit, since when, and Close (admin.classDemand.close).
+    nobody, the days and the times that suit, since when, and Close (admin.classDemand.close). The list is
+    the part #classRequests, which Close redraws in place, with a refusal at its top.
 --}}
 @use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
 <x-layouts.admin title="Class demand">
     @include('admin.classDemand.head')
-    <x-card title="People interested" id="requestsTitle" part="requestsList" flush testid="requests">
+    <x-card title="People interested" id="requestsTitle" part="classRequests" flush testid="requests">
+        @include('admin.classDemand.rowRefusal')
         @if ($courseId !== null)
             <div class="card-body pb-0"><a href="{{ route('admin.classDemand.requests') }}" data-testid="everyCourse">Show every course</a></div>
         @endif
@@ -36,6 +38,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager target="requestsList" :cursor="$listed->nextCursor" :filters="['courseId']" label="Pages of the requests" footer />
+        <x-admin.pager target="classRequests" :cursor="$listed->nextCursor" :filters="['courseId']" label="Pages of the requests" footer />
     </x-card>
 </x-layouts.admin>

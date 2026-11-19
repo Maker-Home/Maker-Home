@@ -54,6 +54,6 @@ final readonly class SetCourse
             return $this->outcome->refused($request, $changed, 'changeClassRequest', self::FORM, $form);
         }
 
-        return $this->outcome->done($request, $this->urls->route(ShowClassRequests::SUGGESTIONS), 'Course set');
+        return $this->outcome->done($request, ClassDemandTabs::asPressedOn($request, $this->urls->route(ShowClassRequests::SUGGESTIONS)), 'Course set');
     }
 }

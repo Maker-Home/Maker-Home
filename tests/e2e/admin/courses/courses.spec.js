@@ -3,6 +3,8 @@
 // price of zero read back as free; edited in the modal, who can come among the rest of its form, one row
 // for who it is for and one for each band the server answers, saved together with the rest; and retired
 // from behind the box that asks first. A person whose role only views events sees the courses and no way to change one.
+// Edit's save and Delete redraw the course's page in place (public/assets/parts.js): a mark set on the
+// window survives both, and each says what it did in the notice.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -43,6 +45,9 @@ test('a course is made in the modal, it is edited with who can come, and it is r
     await openPage(page, coursePath);
 
     await expect(page.getByTestId('courseWhoCanCome-audience')).toHaveText('Members and nonmembers');
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
 
     await page.getByTestId('editCourse').click();
     await expect(modal).toBeVisible();
@@ -54,7 +59,7 @@ test('a course is made in the modal, it is edited with who can come, and it is r
     await modal.getByLabel('Seats').fill('8');
     await modal.getByRole('button', { name: 'Save the course' }).click();
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('done')).toHaveText('The course was changed.');
+    await expect(page.getByTestId('notice').filter({ hasText: 'The course was changed.' })).toBeVisible();
     await expect(page.getByTestId('materialsFee')).toHaveText('None');
     await expect(page.getByTestId('seats')).toHaveText('8');
     await expect(page.getByTestId('courseWhoCanCome-audience')).toHaveText('Members only');
@@ -62,9 +67,10 @@ test('a course is made in the modal, it is edited with who can come, and it is r
 
     await page.getByTestId('retireCourse').getByText('Delete', { exact: true }).click();
     await page.getByRole('button', { name: 'Delete it' }).click();
-    await expect(page.getByTestId('done')).toHaveText('The course was deleted.');
+    await expect(page.getByTestId('notice').filter({ hasText: 'The course was deleted.' })).toBeVisible();
     await expect(page.getByTestId('retired')).toBeVisible();
     await expect(page.getByTestId('retireCourse')).toHaveCount(0);
+    expect(await page.evaluate(() => window.mhNotLoaded === true), 'neither loaded the page again').toBe(true);
 
     await openPage(page, '/admin/courses');
     await expect(page.getByRole('link', { name })).toHaveCount(0);

@@ -5,8 +5,8 @@
     stands, how many guests they bring, whether they have signed the waiver, and when they registered, the first registered first, a
     page at a time. "Add a person", which leads to finding them and then to the form in a modal, and on
     each registration not canceled "Cancel", an "are you sure" box with a reason, each drawn disabled for an
-    admin who may not manage registrations. A refusal of the list or of a cancel is drawn in the server's words. $registrantKey is
-    the cancel box's idempotency key. Under each registration's state, where the server answers them,
+    admin who may not manage registrations. A refusal of the list or of a cancel is drawn in the server's words. $registrantKeys holds
+    each row's cancel box's idempotency key, by the registration's id ($registrantKeys), each row its own. Under each registration's state, where the server answers them,
     "Checked in 6:02 PM", "Completed" and "No-show" (App\Support\Portal\AttendanceWords). Where the server says
     the admin may take the event's attendance, "Take attendance" leads to its roster ($attendance['take'],
     App\Http\Controllers\Admin\Events\EventAttendance), drawn disabled where the server says they may not
@@ -15,7 +15,10 @@
     item of Needs Attention leads to. Under the name, where the server answers them, a line for each
     certification the registration rests on and one naming the later registrations that depend on it,
     in the third person (CERT-5, App\Support\Portal\OnItsWayWords); before them, for one made with an
-    event walk-in code, who let the person in (EVT-40), where the server names them.
+    event walk-in code, who let the person in (EVT-40), where the server names them. The card is the part
+    #registrantsList, and a Cancel redraws it with the summary's seats, the waiting list and the seats
+    held (ShowEvent::REGISTRATIONS), its refusal drawn in its row, or at the top of the card where its
+    row is no longer drawn.
 --}}
 @use('App\Http\Controllers\Admin\Events\CancelRegistrant')
 @use('App\Http\Controllers\Admin\Events\EventRegistrants')
@@ -25,7 +28,9 @@
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @if ($registrants['shown'])
     @php
-        $cancelRefused = $faults->refusalFor(CancelRegistrant::FORM);
+        $shownIds = $registrants['list'] === null ? [] : array_map(static fn ($registrant): string => $registrant->id, $registrants['list']->items);
+        $cancelRefused = $faults->form !== null && str_starts_with($faults->form, CancelRegistrant::FORM.'-') && ! in_array(substr($faults->form, strlen(CancelRegistrant::FORM) + 1), $shownIds, true)
+            ? $faults->refusal : null;
     @endphp
     <section id="registrantsList" data-mh-part class="card mt-3" aria-labelledby="registrantsTitle" data-testid="registrants">
         <div class="card-header">
@@ -76,15 +81,18 @@
                                 <x-permitted-action :when="$registrants['mayManage']" label="Cancel" testid="cancelRegistrant" small>
                                     <x-confirm-action :id="'cancelRegistrant'.$registrant->id" testid="cancelRegistrant" label="Cancel" :title="'Cancel the registration of '.$registrant->person->name.'?'"
                                                       confirm="Cancel it" small :keep="route('admin.events.show', ['eventId' => $event->id], false)"
-                                                      :action="route('admin.events.registrations.cancel', ['eventId' => $event->id, 'eventRegistrationId' => $registrant->id])">
+                                                      :action="route('admin.events.registrations.cancel', ['eventId' => $event->id, 'eventRegistrationId' => $registrant->id])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS">
                                         <x-slot:fields>
-                                            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $registrantKey }}">
+                                            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $registrantKeys[$registrant->id] }}">
                                         </x-slot:fields>
                                         <p>Their seat is released, and what they paid is refunded as this registration's terms allow now.</p>
                                         <label class="form-label" for="cancelRegistrantReason{{ $registrant->id }}">Reason (optional)</label>
                                         <textarea class="form-control" id="cancelRegistrantReason{{ $registrant->id }}" name="reason" rows="2" maxlength="500"></textarea>
                                     </x-confirm-action>
                                 </x-permitted-action>
+                            @endif
+                            @if ($faults->refusalFor(CancelRegistrant::form($registrant->id)) !== null)
+                                <div class="mt-2" data-testid="cancelRegistrantRefused"><x-refusal :refusal="$faults->refusalFor(CancelRegistrant::form($registrant->id))" /></div>
                             @endif
                         </td>
                     </tr>

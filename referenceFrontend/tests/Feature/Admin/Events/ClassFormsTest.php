@@ -206,7 +206,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $html = (string) $page->getContent();
         $this->assertLessThan(strpos($html, 'name="courseId"'), strpos($html, 'data-testid="eventLocation"'), 'The location is at the top, above the fields.');
         $page->assertSee('<span class="form-label d-block">Location</span>', false)->assertSee('<span data-testid="eventLocationWords">Area one</span>', false);
-        $page->assertSee('<a href="http://localhost/admin/events/'.self::EVENT.'/meetings" data-mh-modal data-testid="changeLocation">Change the location</a>', false);
+        $page->assertSee('<a href="http://localhost/admin/events/'.self::EVENT.'/meetings" data-mh-modal data-mh-page data-testid="changeLocation">Change the location</a>', false);
         $page->assertDontSee('Its times and its location are changed with Times and location.');
     }
 

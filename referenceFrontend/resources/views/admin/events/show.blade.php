@@ -14,6 +14,19 @@
     what the event lacks, is drawn at the top in the server's words. $publishKey and $cancelKey are the
     boxes' idempotency keys. Under the rest, who is registered (admin/events/registrations.blade.php), then
     who is waiting (admin/events/waitlist.blade.php), then the seats being held (admin/events/holds.blade.php).
+
+    Every press acts in place (public/assets/parts.js). The page's parts: its head, with its actions and
+    the boxes of Publish and Cancel (#eventHead), and everything under it (#eventBody), which holds the
+    summary (#eventSummaryCard), who teaches it (#eventInstructors), how they are paid (#instructorPay),
+    who is registered (#registrantsList), who is waiting (#eventWaitlist) and the seats held
+    (#eventHolds). Each press names its parts by a set of ShowEvent: Publish, Cancel and the saves of
+    Edit, Times and location (or Move), Give it a time and Repeat the whole page (WHOLE); a registration's
+    Cancel the list, the summary's seats, the waiting list and the seats held (REGISTRATIONS); Release
+    the seats held and the summary (HOLDS); the instructors' Add and Remove the instructors with their pay
+    (INSTRUCTORS). Duplicate's save leads to the new event's page, so it is a page of its own. A refusal
+    of publishing is drawn under the head, inside the body; a refusal of canceling is drawn in the box,
+    which opens again over the page with it, or, where Cancel is no longer offered, under the head as
+    Publish's is.
 --}}
 @use('App\ApiClient\EventPlaceType')
 @use('App\ApiClient\EventRegistration')
@@ -34,12 +47,12 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-stepping :steps="$steps" class="mb-2" />
-    <x-page-header :title="$event->title">
+    <x-page-header :title="$event->title" id="eventHead" data-mh-part>
         {{ EventWords::type($event) }}
         <x-slot:actions>
             @if ($actions->publish)
                 <x-permitted-action :when="$mayManage" label="Publish" testid="publishBox">
-                    <x-confirm-action id="publishEvent" testid="publishBox" label="Publish" title="Publish this event?" tone="primary" confirm="Publish it" :action="route('admin.events.publish', ['eventId' => $event->id])" :keep="$here">
+                    <x-confirm-action id="publishEvent" testid="publishBox" label="Publish" title="Publish this event?" tone="primary" confirm="Publish it" :action="route('admin.events.publish', ['eventId' => $event->id])" :keep="$here" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE">
                         <x-slot:fields>
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $publishKey }}">
                         </x-slot:fields>
@@ -50,30 +63,33 @@
             @endif
             @if ($actions->meetings)
                 <x-permitted-action :when="$mayManage" :label="$actions->isMove ? 'Move' : 'Times and location'" testid="setMeetings">
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-testid="setMeetings">{{ $actions->isMove ? 'Move' : 'Times and location' }}</a>
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="setMeetings">{{ $actions->isMove ? 'Move' : 'Times and location' }}</a>
                 </x-permitted-action>
             @endif
             @if ($actions->edit)
                 <x-permitted-action :when="$mayManage" label="Edit" testid="editEvent">
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.edit', ['eventId' => $event->id]) }}" data-mh-modal data-testid="editEvent">Edit</a>
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.edit', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="editEvent">Edit</a>
                 </x-permitted-action>
             @endif
             @if ($actions->repeat)
                 <x-permitted-action :when="$mayManage" label="Repeat" testid="repeatEvent">
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.repeat', ['eventId' => $event->id]) }}" data-mh-modal data-testid="repeatEvent">Repeat</a>
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.repeat', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="repeatEvent">Repeat</a>
                 </x-permitted-action>
             @endif
             @if ($actions->startFrom)
                 <x-permitted-action :when="$mayManage" label="Duplicate" testid="duplicateEvent">
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['from' => $event->id]) }}" data-mh-modal data-testid="duplicateEvent">Duplicate</a>
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.new', ['from' => $event->id]) }}" data-mh-modal data-mh-page data-testid="duplicateEvent">Duplicate</a>
                 </x-permitted-action>
             @endif
             @if ($actions->cancel)
                 <x-permitted-action :when="$mayManage" label="Cancel the event" testid="cancelBox">
-                    <x-confirm-action id="cancelEvent" testid="cancelBox" label="Cancel the event" title="Cancel this event?" confirm="Cancel it" :action="route('admin.events.cancel', ['eventId' => $event->id])" :keep="$here" :open="$cancelRefusal !== null">
+                    <x-confirm-action id="cancelEvent" testid="cancelBox" label="Cancel the event" title="Cancel this event?" confirm="Cancel it" :action="route('admin.events.cancel', ['eventId' => $event->id])" :keep="$here" :opens="$cancelRefusal !== null" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE">
                         <x-slot:fields>
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKey }}">
                         </x-slot:fields>
+                        @if ($cancelRefusal !== null)
+                            <div data-testid="cancelRefused"><x-refusal :refusal="$cancelRefusal" /></div>
+                        @endif
                         <p>It frees its area. A published event stays on the calendar, marked canceled with your reason, until it is over. This cannot be undone.</p>
                         @include('admin.shared.field', ['form' => ShowEvent::CANCEL_FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'hint' => 'People read it on the calendar.'])
                     </x-confirm-action>
@@ -83,149 +99,153 @@
     </x-page-header>
 
     @include('admin.shared.done')
-    @if ($publishRefusal !== null)
-        <div data-testid="publishRefused"><x-refusal :refusal="$publishRefusal" /></div>
-    @endif
-    @if ($cancelRefusal !== null)
-        <x-refusal :refusal="$cancelRefusal" />
-    @endif
-    @if ($event->cancellation !== null)
-        <div class="alert alert-danger" role="status" data-testid="canceled">
-            <h2 class="alert-title h4">Canceled</h2>
-            <p class="mb-1">{{ $event->cancellation->reason }}</p>
-            <p class="mb-0 text-secondary">Canceled <x-moment :at="$event->cancellation->canceledAt" />.</p>
-        </div>
-    @endif
-    @if ($event->move !== null)
-        <div class="alert alert-warning" role="status" data-testid="moved">
-            <h2 class="alert-title h4">Moved after it was published</h2>
-            <p class="mb-1">{{ $event->move->reason }}</p>
-            <p class="mb-0 text-secondary">Moved <x-moment :at="$event->move->movedAt" />.</p>
-        </div>
-    @endif
-    @if ($event->pendingChangeRequest !== null && ChangeRequestWords::anInstructors($event->pendingChangeRequest->type) !== null)
-        <div class="alert alert-info" role="status" data-testid="changeRequestPending">
-            <a href="{{ route('admin.events.changeRequests.show', ['eventId' => $event->id, 'eventChangeRequestId' => $event->pendingChangeRequest->id]) }}">{{ ChangeRequestWords::anInstructors($event->pendingChangeRequest->type) }}</a>
-        </div>
-    @endif
-    @if ($event->over && $event->cancellation === null)
-        <div class="alert alert-info" role="status" data-testid="over">Its last meeting has ended.</div>
-    @endif
-
-    <x-split>
-        <x-slot:side>
-            <x-card title="Summary" id="eventSummary" testid="summary">
-                <dl class="mb-0">
-                    <dt>Status</dt>
-                    <dd><span class="badge {{ EventWords::stateBadge($managed->state) }}" data-testid="state">{{ EventWords::state($managed->state) }}</span></dd>
-                    <dt>Who it is for</dt>
-                    <dd data-testid="audience">{{ $managed->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</dd>
-                    @if ($event->course !== null)
-                        <dt>Course</dt>
-                        <dd data-testid="course"><a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}">{{ $event->course->name }}</a>: what it is, who can attend, its prices and its seats are set there.</dd>
-                    @endif
-                    <dt>Registration</dt>
-                    <dd data-testid="registration">{{ EventWords::registration($event->registration) }}</dd>
-                    <dt>Seats</dt>
-                    <dd data-testid="seats">{{ EventWords::seats($event) }}</dd>
-                    @if ($event->registration === EventRegistration::Here)
-                        <dt>When a seat frees</dt>
-                        <dd data-testid="waitlistMode">{{ EventWords::waitlistMode($event->waitlistMode) }}</dd>
-                    @endif
-                    <dt>A member's price</dt>
-                    <dd data-testid="memberPrice">{{ $money($event->prices->member) }}</dd>
-                    <dt>A nonmember's price</dt>
-                    <dd data-testid="nonmemberPrice">{{ $money($event->prices->nonmember) }}</dd>
-                    <dt>Materials fee</dt>
-                    <dd data-testid="materialsFee">{{ $event->prices->materialsFee === null ? 'None' : $money($event->prices->materialsFee) }}</dd>
-                    <dt>Categories</dt>
-                    <dd data-testid="categories">{{ implode(', ', array_map(static fn ($category): string => $category->name, $event->categories ?? [])) ?: 'None' }}</dd>
-                    @if ($managed->runEndsOn !== null)
-                        <dt>Its run</dt>
-                        <dd data-testid="runEnds">
-                            The run ends on {{ EventWords::day($managed->runEndsOn) }}.
-                            @if ($managed->firstOfRunId !== null && $managed->firstOfRunId !== $event->id)
-                                <a href="{{ route('admin.events.show', ['eventId' => $managed->firstOfRunId]) }}">The first of the run</a>
-                            @endif
-                        </dd>
-                    @endif
-                    <dt>Created</dt>
-                    <dd><x-moment :at="$managed->createdAt" /></dd>
-                    <dt>Published</dt>
-                    <dd class="mb-0">@if ($managed->publishedAt !== null)<x-moment :at="$managed->publishedAt" />@else Not published @endif</dd>
-                </dl>
-            </x-card>
-        </x-slot:side>
-
-        <x-card title="Meetings" id="eventMeetingsTitle" testid="meetings" flush>
-            @if ($event->meetings === [])
-                <x-empty icon="calendar-event" testid="noMeetings">
-                    It has no meeting yet.
-                    @if ($actions->meetings)
-                        <x-slot:action>
-                            <x-permitted-action :when="$mayManage" label="Give it a time" testid="giveTime">
-                                <a class="btn btn-outline-secondary" href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-testid="giveTime">Give it a time</a>
-                            </x-permitted-action>
-                        </x-slot:action>
-                    @endif
-                </x-empty>
-            @else
-                <x-table label="Meetings" :headings="['Meeting', 'Starts', 'Ends']">
-                    @foreach ($event->meetings as $meeting)
-                        <tr>
-                            <td>{{ $loop->iteration }}</td>
-                            <td><x-moment :at="$meeting->startsAt" /></td>
-                            <td><x-moment :at="$meeting->endsAt" /></td>
-                        </tr>
-                    @endforeach
-                </x-table>
-            @endif
-        </x-card>
-
-        @include('admin.events.instructors')
-        @if ($pay !== null)
-            @include('admin.instructorPay.card')
+    <div id="eventBody" data-mh-part>
+        @if ($publishRefusal !== null)
+            <div data-testid="publishRefused"><x-refusal :refusal="$publishRefusal" /></div>
+        @endif
+        @if ($cancelRefusal !== null && ! $actions->cancel)
+            <div data-testid="cancelRefused"><x-refusal :refusal="$cancelRefusal" /></div>
+        @endif
+        @if ($event->cancellation !== null)
+            <div class="alert alert-danger" role="status" data-testid="canceled">
+                <h2 class="alert-title h4">Canceled</h2>
+                <p class="mb-1">{{ $event->cancellation->reason }}</p>
+                <p class="mb-0 text-secondary">Canceled <x-moment :at="$event->cancellation->canceledAt" />.</p>
+            </div>
+        @endif
+        @if ($event->move !== null)
+            <div class="alert alert-warning" role="status" data-testid="moved">
+                <h2 class="alert-title h4">Moved after it was published</h2>
+                <p class="mb-1">{{ $event->move->reason }}</p>
+                <p class="mb-0 text-secondary">Moved <x-moment :at="$event->move->movedAt" />.</p>
+            </div>
+        @endif
+        @if ($event->pendingChangeRequest !== null && ChangeRequestWords::anInstructors($event->pendingChangeRequest->type) !== null)
+            <div class="alert alert-info" role="status" data-testid="changeRequestPending">
+                <a href="{{ route('admin.events.changeRequests.show', ['eventId' => $event->id, 'eventChangeRequestId' => $event->pendingChangeRequest->id]) }}">{{ ChangeRequestWords::anInstructors($event->pendingChangeRequest->type) }}</a>
+            </div>
+        @endif
+        @if ($event->over && $event->cancellation === null)
+            <div class="alert alert-info" role="status" data-testid="over">Its last meeting has ended.</div>
         @endif
 
-        <x-card title="Location" id="eventPlaceTitle" testid="place" class="mt-3">
-            <p class="mb-0" data-testid="placeWords">{{ EventWords::place($event->place) }}</p>
-            @if ($event->place !== null && $event->place->type === EventPlaceType::Online && $managed->onlineLink !== null)
-                <p class="mb-0 mt-2">The link, which only admins see here: <span class="text-break" data-testid="onlineLink">{{ $managed->onlineLink }}</span></p>
-            @endif
-        </x-card>
+        <x-split>
+            <x-slot:side>
+                <x-card title="Summary" id="eventSummary" part="eventSummaryCard" testid="summary">
+                    <dl class="mb-0">
+                        <dt>Status</dt>
+                        <dd><span class="badge {{ EventWords::stateBadge($managed->state) }}" data-testid="state">{{ EventWords::state($managed->state) }}</span></dd>
+                        <dt>Who it is for</dt>
+                        <dd data-testid="audience">{{ $managed->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</dd>
+                        @if ($event->course !== null)
+                            <dt>Course</dt>
+                            <dd data-testid="course"><a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}">{{ $event->course->name }}</a>: what it is, who can attend, its prices and its seats are set there.</dd>
+                        @endif
+                        <dt>Registration</dt>
+                        <dd data-testid="registration">{{ EventWords::registration($event->registration) }}</dd>
+                        <dt>Seats</dt>
+                        <dd data-testid="seats">{{ EventWords::seats($event) }}</dd>
+                        @if ($event->registration === EventRegistration::Here)
+                            <dt>When a seat frees</dt>
+                            <dd data-testid="waitlistMode">{{ EventWords::waitlistMode($event->waitlistMode) }}</dd>
+                        @endif
+                        <dt>A member's price</dt>
+                        <dd data-testid="memberPrice">{{ $money($event->prices->member) }}</dd>
+                        <dt>A nonmember's price</dt>
+                        <dd data-testid="nonmemberPrice">{{ $money($event->prices->nonmember) }}</dd>
+                        <dt>Materials fee</dt>
+                        <dd data-testid="materialsFee">{{ $event->prices->materialsFee === null ? 'None' : $money($event->prices->materialsFee) }}</dd>
+                        <dt>Categories</dt>
+                        <dd data-testid="categories">{{ implode(', ', array_map(static fn ($category): string => $category->name, $event->categories ?? [])) ?: 'None' }}</dd>
+                        @if ($managed->runEndsOn !== null)
+                            <dt>Its run</dt>
+                            <dd data-testid="runEnds">
+                                The run ends on {{ EventWords::day($managed->runEndsOn) }}.
+                                @if ($managed->firstOfRunId !== null && $managed->firstOfRunId !== $event->id)
+                                    <a href="{{ route('admin.events.show', ['eventId' => $managed->firstOfRunId]) }}">The first of the run</a>
+                                @endif
+                            </dd>
+                        @endif
+                        <dt>Created</dt>
+                        <dd><x-moment :at="$managed->createdAt" /></dd>
+                        <dt>Published</dt>
+                        <dd class="mb-0">@if ($managed->publishedAt !== null)<x-moment :at="$managed->publishedAt" />@else Not published @endif</dd>
+                    </dl>
+                </x-card>
+            </x-slot:side>
 
-        <x-card title="What it is" id="eventTextTitle" testid="description" class="mt-3">
-            @if (trim($event->description) === '')
-                <p class="text-secondary mb-0">No text yet.</p>
-            @else
-                <p class="mb-0">@foreach ($lines as $line){{ $line }}@if (! $loop->last)<br>@endif @endforeach</p>
-            @endif
-        </x-card>
+            <x-card title="Meetings" id="eventMeetingsTitle" testid="meetings" flush>
+                @if ($event->meetings === [])
+                    <x-empty icon="calendar-event" testid="noMeetings">
+                        It has no meeting yet.
+                        @if ($actions->meetings)
+                            <x-slot:action>
+                                <x-permitted-action :when="$mayManage" label="Give it a time" testid="giveTime">
+                                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="giveTime">Give it a time</a>
+                                </x-permitted-action>
+                            </x-slot:action>
+                        @endif
+                    </x-empty>
+                @else
+                    <x-table label="Meetings" :headings="['Meeting', 'Starts', 'Ends']">
+                        @foreach ($event->meetings as $meeting)
+                            <tr>
+                                <td>{{ $loop->iteration }}</td>
+                                <td><x-moment :at="$meeting->startsAt" /></td>
+                                <td><x-moment :at="$meeting->endsAt" /></td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
+            </x-card>
 
-        <x-card title="Requirements" id="eventAsksTitle" testid="asks" class="mt-3">
-            @if (($event->asks ?? []) !== [])
-                <ul class="mb-2">
-                    @foreach ($event->asks ?? [] as $ask)
-                        <li>{{ $ask->words }}</li>
+            @include('admin.events.instructors')
+            <div id="instructorPay" data-mh-part>
+                @if ($pay !== null)
+                    @include('admin.instructorPay.card')
+                @endif
+            </div>
+
+            <x-card title="Location" id="eventPlaceTitle" testid="place" class="mt-3">
+                <p class="mb-0" data-testid="placeWords">{{ EventWords::place($event->place) }}</p>
+                @if ($event->place !== null && $event->place->type === EventPlaceType::Online && $managed->onlineLink !== null)
+                    <p class="mb-0 mt-2">The link, which only admins see here: <span class="text-break" data-testid="onlineLink">{{ $managed->onlineLink }}</span></p>
+                @endif
+            </x-card>
+
+            <x-card title="What it is" id="eventTextTitle" testid="description" class="mt-3">
+                @if (trim($event->description) === '')
+                    <p class="text-secondary mb-0">No text yet.</p>
+                @else
+                    <p class="mb-0">@foreach ($lines as $line){{ $line }}@if (! $loop->last)<br>@endif @endforeach</p>
+                @endif
+            </x-card>
+
+            <x-card title="Requirements" id="eventAsksTitle" testid="asks" class="mt-3">
+                @if (($event->asks ?? []) !== [])
+                    <ul class="mb-2">
+                        @foreach ($event->asks ?? [] as $ask)
+                            <li>{{ $ask->words }}</li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="mb-2">Nothing is required of a person who attends.</p>
+                @endif
+                <p class="fw-medium mb-1">By age</p>
+                <ul class="mb-0" data-testid="ageLines">
+                    @foreach ($event->whoCanCome->ageLines as $line)
+                        <li>{{ EventWords::ageLine($line) }}</li>
                     @endforeach
                 </ul>
-            @else
-                <p class="mb-2">Nothing is required of a person who attends.</p>
-            @endif
-            <p class="fw-medium mb-1">By age</p>
-            <ul class="mb-0" data-testid="ageLines">
-                @foreach ($event->whoCanCome->ageLines as $line)
-                    <li>{{ EventWords::ageLine($line) }}</li>
-                @endforeach
-            </ul>
-            @if ($event->note !== null)
-                <p class="fw-medium mb-1 mt-2">A note for this one</p>
-                <p class="mb-0" data-testid="note">{{ $event->note }}</p>
-            @endif
-        </x-card>
+                @if ($event->note !== null)
+                    <p class="fw-medium mb-1 mt-2">A note for this one</p>
+                    <p class="mb-0" data-testid="note">{{ $event->note }}</p>
+                @endif
+            </x-card>
 
-        @include('admin.events.registrations')
-        @include('admin.events.waitlist')
-        @include('admin.events.holds')
-    </x-split>
+            @include('admin.events.registrations')
+            @include('admin.events.waitlist')
+            @include('admin.events.holds')
+        </x-split>
+    </div>
 </x-layouts.admin>

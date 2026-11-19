@@ -3,6 +3,8 @@
 /*
  * The admin pages of tools and areas (docs/design.md ACC-29, ACC-12): one set of controllers serves both,
  * each route saying which by its default `type`, and the acts of return to service and retire by `act`.
+ * A press made on the list or on one's page comes back to the page it was made on
+ * (App\Http\Middleware\BackToPlaces).
  */
 
 declare(strict_types=1);
@@ -14,13 +16,14 @@ use App\Http\Controllers\Admin\Places\SavePlace;
 use App\Http\Controllers\Admin\Places\ShowMarkPlace;
 use App\Http\Controllers\Admin\Places\ShowPlace;
 use App\Http\Controllers\Admin\Places\ShowPlaceForm;
+use App\Http\Middleware\BackToPlaces;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
 $id = '[A-Za-z0-9]{22,64}';
 
 foreach (['tool' => 'tools', 'area' => 'areas'] as $type => $plural) {
-    Route::prefix('admin/'.$plural)->middleware(RequireSignIn::ALIAS)->name('admin.'.$plural.'.')->group(function () use ($id, $type): void {
+    Route::prefix('admin/'.$plural)->middleware([RequireSignIn::ALIAS, BackToPlaces::class.':admin.'.$plural.'.'])->name('admin.'.$plural.'.')->group(function () use ($id, $type): void {
         Route::get('/', ListPlaces::class)->defaults('type', $type)->name('index');
         Route::get('/new', ShowPlaceForm::class)->defaults('type', $type)->name('new');
         Route::post('/', SavePlace::class)->defaults('type', $type)->name('add');

@@ -6,10 +6,12 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\ClassDemand\ClassDemandList;
+use App\Http\Middleware\AnswerModal;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * Class demand on the admin's side (docs/design.md EVT-17, EVT-18, EVT-20, EVT-41, REP-10, QUE-3), with
@@ -617,6 +619,45 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $call = $this->api->callsTo('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/decline')[0];
         $this->assertSame(['reason' => 'The lab is closed then.'], $call['body']);
         $this->assertSame(str_repeat('d', 32), $call['headers']['Idempotency-Key'] ?? null);
+    }
+
+    public function test_a_rows_press_acts_in_place_redrawing_its_tabs_list_with_a_refusal_at_its_top(): void
+    {
+        $this->holding(...self::EVERY);
+        $offers = 'http://localhost/admin/classDemand/offers';
+        $this->api->answer('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/decline', 200, [...self::offer(), 'status' => 'declined']);
+        $this->call('POST', $offers.'/'.self::COURSE_OFFER.'/decline', ['idempotencyKey' => str_repeat('d', 32), 'reason' => 'Closed.'], [], [], InPlace::pressed('offersList', $offers))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $offers);
+        $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([]));
+        $html = (string) $this->get($offers, InPlace::read('offersList'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="noOffers"', InPlace::part($html, 'offersList'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Offer declined</div>', $html);
+
+        $suggestions = 'http://localhost/admin/classDemand/suggestions';
+        $this->api->answer('DELETE', '/api/v1/classRequests/'.self::SUGGESTION, 200, [...self::suggestion(), 'status' => 'closed']);
+        $this->call('DELETE', 'http://localhost/admin/classDemand/requests/'.self::SUGGESTION, ['reason' => 'No loom.', 'from' => 'suggestions'], [], [], InPlace::pressed('classRequests', $suggestions))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $suggestions);
+
+        $applications = 'http://localhost/admin/classDemand/applications';
+        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance', 409, self::refused('applicationEnded', 'This application was already answered.'));
+        $this->call('POST', $applications.'/'.self::APPLICATION.'/acceptance', ['idempotencyKey' => str_repeat('f', 32)], [], [], InPlace::pressed('applicationsList', $applications))
+            ->assertRedirect($applications);
+        $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
+        $list = InPlace::part((string) $this->get($applications, InPlace::read('applicationsList'))->assertOk()->getContent(), 'applicationsList');
+        $this->assertStringContainsString('data-testid="rowRefused"', $list);
+        $this->assertStringContainsString('This application was already answered.', $list);
+        $this->assertStringContainsString('target="applicationsList"', str_replace('data-mh-', '', $list), 'Accept and Decline name the list.');
+    }
+
+    public function test_a_press_on_a_narrowed_list_comes_back_to_it_narrowed(): void
+    {
+        $this->holding(...self::EVERY);
+        $narrowed = 'http://localhost/admin/classDemand/offers?courseId='.A::id('course').'&cursor=next';
+        $this->api->answer('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/decline', 200, [...self::offer(), 'status' => 'declined']);
+
+        $this->call('POST', 'http://localhost/admin/classDemand/offers/'.self::COURSE_OFFER.'/decline', ['idempotencyKey' => str_repeat('d', 32), 'reason' => 'Closed.'], [], [], InPlace::pressed('offersList', $narrowed))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/classDemand/offers?'.http_build_query(['courseId' => A::id('course'), 'cursor' => 'next']));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/decline'));
     }
 
     public function test_without_the_permission_to_decide_offers_accept_and_decline_are_drawn_disabled(): void

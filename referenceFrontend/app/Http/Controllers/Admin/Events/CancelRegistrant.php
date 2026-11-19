@@ -29,6 +29,17 @@ final readonly class CancelRegistrant
     public const string FORM = 'cancelRegistrant';
 
     /**
+     * The name of one row's form, as its refusal names it and as its idempotency key is kept: each row
+     * has its own, so a key kept for one row after an unsure refusal is never sent for another.
+     *
+     * @param  string  $eventRegistrationId  The registration.
+     */
+    public static function form(string $eventRegistrationId): string
+    {
+        return self::FORM.'-'.$eventRegistrationId;
+    }
+
+    /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the event's page.
      * @param  UrlGenerator  $urls  The event's page.
@@ -52,7 +63,7 @@ final readonly class CancelRegistrant
         $reason = trim(FormInput::text($request, 'reason'));
         $canceled = $this->api->cancelEventRegistration($eventRegistrationId, new CancelEventRegistrationRequest($reason === '' ? Omitted::Field : $reason), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($canceled instanceof Refusal) {
-            return $this->outcome->refused($request, $canceled, 'cancelEventRegistration', self::FORM, $backTo);
+            return $this->outcome->refused($request, $canceled, 'cancelEventRegistration', self::form($eventRegistrationId), $backTo);
         }
         $back = $canceled->givenBack;
 

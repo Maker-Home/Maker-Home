@@ -2,7 +2,8 @@
     The first page that declares a closure (App\Services\Admin\Closures\ClosurePages, EVT-27): From and
     Until, each a date and a time in the organization's time zone, the reason, and the announcement, from
     $draft. $faults holds the refusal of the period or the texts, drawn above the form and on each field it
-    names. Continue sends it to the events of the period, with the choices already made.
+    names. Continue sends it to the events of the period, with the choices already made. It is a step of
+    a flow, so its form is a page of its own.
 --}}
 @use('App\Services\Admin\Closures\ClosurePages')
 @use('App\Support\Admin\Closures\ClosureDraft')
@@ -13,7 +14,7 @@
     @if ($refusal !== null)
         <x-refusal :refusal="$refusal->withoutFields(ClosureDraft::PERIOD_FIELDS)" />
     @endif
-    <form method="post" action="{{ route('admin.closures.events') }}" class="card" data-testid="closurePeriod">
+    <form method="post" action="{{ route('admin.closures.events') }}" class="card" data-testid="closurePeriod" data-mh-page>
         @csrf
         <div class="card-body">
             @include('admin.shared.field', ['form' => ClosurePages::FORM, 'field' => 'startsAt', 'name' => 'startsAt', 'label' => 'From', 'type' => 'datetime-local', 'required' => true, 'value' => $draft->startsAt])
