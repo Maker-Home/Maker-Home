@@ -13,9 +13,11 @@ use Tests\Support\CalendarAnswers;
 /**
  * The admin's pages of no-shows (docs/design.md EVT-21, QUE-3), with the client faked: the list of blocks
  * with rows and empty, its Status filter and its built-in views; a block's page in each status, with
- * Approve, Decline and End block as the calls they send and a refusal kept on the page; Excuse and Clear
- * excuse from a block's page and a person's, each coming back where it was sent from; the No-shows card
- * of a person's page with and without the permission to read blocks; the queue's item and where it leads;
+ * Approve, Decline and End block as the calls they send and a refusal kept on the page; the person's
+ * history of no-shows on a block's page, each row's count and what became of it, the block's own row
+ * marked, its pager and a refusal of it; Excuse and Clear excuse offered by a row's own state, from a
+ * block's page and a person's, each coming back where it was sent from; the No-shows card of a person's
+ * page with and without the permission to read blocks, and with a warning alone; the queue's item and where it leads;
  * an admin's registering of a blocked person refused in the server's words; and each control drawn
  * disabled for a person without its permission, the menu's entry among them.
  */
@@ -41,6 +43,9 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
     /** The block at the API. */
     private const string API_BLOCK = '/api/v1/registrationBlocks/'.self::BLOCK;
+
+    /** The person's no-shows at the API. */
+    private const string API_NO_SHOWS = '/api/v1/people/'.self::PERSON.'/noShows';
 
     /** Every permission the pages ask for. */
     private const array EVERY = [PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsRegistrationBlockDecide];
@@ -97,14 +102,49 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * Script the block's page: the block, and the person's blocks.
+     * A no-show as the person's history answers it: by default one that counts at step 2 and called for
+     * the block the tests open, which waits.
+     *
+     * @param  string  $registrationId  Its registration.
+     * @param  string  $title  Its class's title.
+     * @param  string  $endsOn  The day its class ended, as the API writes it.
+     * @param  array<string, mixed>  $noShow  Fields of its standing on the ladder in place of the defaults.
+     * @param  ?array<string, mixed>  $block  The block it called for; null for none.
+     * @param  ?array<string, mixed>  $excuse  Its excuse; null for none.
+     * @return array<string, mixed>
+     */
+    private static function noShow(string $registrationId = self::NO_SHOW, string $title = 'Laser basics', ?string $endsOn = null, array $noShow = [], ?array $block = ['id' => self::BLOCK, 'status' => 'pending'], ?array $excuse = null): array
+    {
+        return [
+            'registration' => ['id' => $registrationId, 'eventId' => self::EVENT, 'eventTitle' => $title, 'endsOn' => $endsOn ?? self::day('-3 days')],
+            'noShow' => ['counts' => true, 'step' => 2, 'acknowledgedAt' => null, 'excusedAt' => null, ...$noShow],
+            'noShowExcuse' => $excuse,
+            'block' => $block,
+        ];
+    }
+
+    /**
+     * The older no-show of the same person, excused, which called for the older block.
+     *
+     * @return array<string, mixed>
+     */
+    private static function excusedNoShow(): array
+    {
+        return self::noShow(self::OLDER_NO_SHOW, 'Welding basics', self::day('-90 days'), ['counts' => false, 'step' => null, 'excusedAt' => self::at('-80 days')],
+            ['id' => self::OLDER, 'status' => 'withdrawn'], ['reason' => 'Their car broke down.', 'excusedBy' => A::personSummary('board', 'Sample Board')]);
+    }
+
+    /**
+     * Script the block's page: the block, the person's no-shows and the person's blocks.
      *
      * @param  array<string, mixed>  $block  The block.
      * @param  list<array<string, mixed>>  $blocks  The person's blocks; the block and the older one where none are given.
+     * @param  ?list<array<string, mixed>>  $noShows  The person's no-shows; the block's and the excused older one where none are given.
      */
-    private function scriptBlock(array $block, ?array $blocks = null): void
+    private function scriptBlock(array $block, ?array $blocks = null, ?array $noShows = null): void
     {
         $this->api->answer('GET', self::API_BLOCK, 200, $block);
+        $this->api->answer('GET', self::API_NO_SHOWS, 200, A::list($noShows ?? [self::noShow(), self::excusedNoShow()]));
         $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list($blocks ?? [$block, self::older()]));
     }
 
@@ -112,11 +152,13 @@ final class NoShowsScreensTest extends EventsScreenTestCase
      * Script a person's page, read by one who holds nothing beyond the pages of no-shows.
      *
      * @param  ?list<array<string, mixed>>  $blocks  The person's blocks; null where they are not scripted.
+     * @param  list<array<string, mixed>>  $noShows  The person's no-shows.
      */
-    private function scriptPerson(?array $blocks): void
+    private function scriptPerson(?array $blocks, array $noShows = []): void
     {
         $this->api->answer('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'name' => 'Sample Blocked']);
         if ($blocks !== null) {
+            $this->api->answer('GET', self::API_NO_SHOWS, 200, A::list($noShows));
             $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list($blocks));
         }
     }
@@ -264,7 +306,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['reason' => 'Their car broke down.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON);
 
         $this->assertSame(['reason' => 'Their car broke down.'], $this->api->callsTo('PUT', $path)[0]['body']);
-        $this->scriptBlock(self::block('withdrawn', ['noShowCount' => null]));
+        $this->scriptBlock(self::block('withdrawn', ['noShowCount' => null]), null, [self::noShow(noShow: ['counts' => false, 'step' => null, 'excusedAt' => self::at('-1 hour')], excuse: ['reason' => 'Their car broke down.', 'excusedBy' => null])]);
         $this->get(self::PAGE)->assertOk()->assertSeeText('No-show excused')->assertSee('data-testid="clearExcuse"', false)->assertDontSee('data-testid="excuseNoShow"', false);
     }
 
@@ -273,7 +315,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $path = '/api/v1/eventRegistrations/'.self::NO_SHOW.'/noShowExcuse';
         $this->api->answer('DELETE', $path, 200, self::registration());
-        $this->scriptBlock(self::block('withdrawn', ['noShowCount' => null]));
+        $this->scriptBlock(self::block());
 
         $this->get(self::PAGE)->assertOk()->assertSee('Clear the excuse?');
         $this->delete('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
@@ -282,14 +324,82 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->assertCount(2, $this->api->callsTo('DELETE', $path));
         $this->api->forgetAnswers();
         $this->holding(...self::EVERY);
-        $this->scriptPerson([self::block()]);
+        $this->scriptPerson([self::block()], [self::noShow()]);
         $this->get('/admin/people/'.self::PERSON)->assertOk()->assertSeeText('Excuse cleared')->assertSee('data-testid="excuseNoShow"', false);
+    }
+
+    public function test_the_block_page_draws_each_no_show_with_its_count_and_what_became_of_it(): void
+    {
+        $this->holding(...self::EVERY);
+        $acknowledged = self::at('-20 days');
+        $this->scriptBlock(self::block(), null, [
+            self::noShow(noShow: ['step' => 3]),
+            self::noShow('RegistrationRegistra03', 'Drill basics', self::day('-10 days'), [], ['id' => self::OLDER, 'status' => 'declined']),
+            self::noShow('RegistrationRegistra04', 'Lathe basics', self::day('-30 days'), ['step' => 1, 'acknowledgedAt' => $acknowledged], null),
+            self::noShow('RegistrationRegistra05', 'Router basics', self::day('-60 days'), ['step' => 1], null),
+            self::excusedNoShow(),
+        ]);
+
+        $page = $this->get(self::PAGE)->assertOk();
+        $html = (string) $page->getContent();
+
+        $page->assertSeeInOrder(['Class', 'Day', 'Counts', 'What became of it',
+            'Laser basics', 'This block', 'No-show 3', 'Waiting',
+            'Drill basics', 'No-show 2', 'Declined',
+            'Lathe basics', 'No-show 1', 'Warning acknowledged', self::shownDay($acknowledged),
+            'Router basics', 'No-show 1', 'Warning',
+            'Welding basics', (new \DateTimeImmutable(self::day('-90 days')))->format('l, F j'), 'Does not count', 'Excused', 'By Sample Board on '.self::shownDay(self::at('-80 days')), 'Their car broke down.']);
+        $this->assertSame(1, substr_count($html, 'data-testid="noShowRow" class="table-active" aria-current="true"'));
+        $page->assertSee('href="http://localhost/admin/noShows/'.self::OLDER.'" data-testid="noShowBlock">Declined</a>', false);
+        $this->assertSame(1, substr_count($html, 'data-testid="noShowBlock"'), 'The block\'s own row names its status without a link.');
+        $this->assertSame(4, substr_count($html, '<details class="mh-confirm-action" id="excuse-block-'));
+        $this->assertSame(1, substr_count($html, '<details class="mh-confirm-action" id="clearExcuse-block-'.self::OLDER_NO_SHOW.'"'));
+        $this->assertSame([], $this->api->callsTo('GET', self::API_NO_SHOWS)[0]['query']);
+    }
+
+    public function test_the_no_shows_are_paged_with_the_kits_pager(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', self::API_BLOCK, 200, self::block());
+        $this->api->answer('GET', self::API_NO_SHOWS, 200, A::list([self::noShow()], 'NextNoShows'));
+        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list([self::block()]));
+
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="cursorPages"', false)
+            ->assertSee('href="http://localhost'.self::PAGE.'?noShowsCursor=NextNoShows" rel="next"', false);
+
+        $this->scriptBlock(self::block());
+        $this->get(self::PAGE.'?noShowsCursor=NextNoShows')->assertOk()->assertSee('href="http://localhost'.self::PAGE.'">First page</a>', false);
+        $this->assertSame(['cursor' => 'NextNoShows'], $this->api->callsTo('GET', self::API_NO_SHOWS)[1]['query']);
+    }
+
+    public function test_a_refused_read_of_the_no_shows_is_shown_in_the_tables_place(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', self::API_BLOCK, 200, self::block());
+        $this->api->answer('GET', self::API_NO_SHOWS, 503, self::refused('unavailable', 'The history can\'t be read now. Try again in a minute.'));
+        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list([self::block()]));
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        $page->assertSeeInOrder(['Length', '30 days', 'No-shows', 'can&#039;t be read now. Try again in a minute.', 'Blocks', 'Waiting'], false);
+        $page->assertSee('data-testid="approveBlock"', false)->assertDontSee('data-testid="noShowRow"', false);
+    }
+
+    public function test_the_persons_card_draws_a_warning_with_no_block(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->scriptPerson([], [self::noShow(noShow: ['step' => 1], block: null)]);
+
+        $page = $this->get('/admin/people/'.self::PERSON)->assertOk();
+
+        $page->assertDontSee('data-testid="noNoShows"', false);
+        $page->assertSeeInOrder(['data-testid="personNoShows"', 'Laser basics', 'No-show 1', 'Warning', 'data-testid="excuseNoShow"', 'No blocks'], false);
     }
 
     public function test_the_persons_card_draws_the_two_tables_with_end_block_on_an_active_block(): void
     {
         $this->holding(...self::EVERY);
-        $this->scriptPerson([self::block('active'), self::older()]);
+        $this->scriptPerson([self::block('active'), self::older()], [self::noShow(block: ['id' => self::BLOCK, 'status' => 'active']), self::excusedNoShow()]);
 
         $page = $this->get('/admin/people/'.self::PERSON)->assertOk();
 
@@ -349,7 +459,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     public function test_without_the_permission_to_decide_each_act_is_drawn_disabled(): void
     {
         $this->holding(PermissionKey::EventsRegistrationBlockView);
-        $this->scriptBlock(self::block(), [self::block(), self::block('withdrawn', ['id' => self::OLDER, 'noShowCount' => null, 'registration' => ['id' => self::OLDER_NO_SHOW, 'eventId' => self::EVENT, 'eventTitle' => 'Welding basics', 'endsOn' => self::day('-90 days')]])]);
+        $this->scriptBlock(self::block());
 
         $page = $this->get(self::PAGE)->assertOk();
 

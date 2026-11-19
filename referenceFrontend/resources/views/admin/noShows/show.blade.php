@@ -5,15 +5,14 @@
     the day it holds until, in the organization's time zone ($zone). A block that waits offers Approve,
     behind the confirm box that says until which day the person cannot register, sending $approveKey, and
     Decline, a box that asks the reason, sending $declineKey; one that holds offers End block. Each is drawn
-    disabled where the person may not decide blocks ($mayDecide). Under them, the person's no-shows and
-    blocks (admin.noShows.tables) from $blocks, or its refusal. A refusal of a form is shown at the top in
-    the server's words.
+    disabled where the person may not decide blocks ($mayDecide). Under them, the person's no-shows
+    ($noShows) and blocks ($blocks), each or its refusal (admin.noShows.tables), the row of the no-show that
+    called for this block marked. A refusal of a form is shown at the top in the server's words.
 --}}
 @use('App\ApiClient\RegistrationBlockStatus')
 @use('App\Http\Controllers\Admin\NoShows\NoShowForms')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\NoShowWords')
-@use('App\Support\Api\ShownRefusal')
 @php
     $from = [NoShowForms::FROM_BLOCK => $block->id];
     $until = NoShowWords::day($block->endsAt, $zone);
@@ -62,10 +61,6 @@
     </x-facts>
 
     <x-card title="History" id="blockHistoryTitle" testid="blockHistory">
-        @if ($blocks instanceof ShownRefusal)
-            <x-refusal :refusal="$blocks" />
-        @else
-            @include('admin.noShows.tables', ['tableId' => 'block', 'endOnRows' => false])
-        @endif
+        @include('admin.noShows.tables', ['tableId' => 'block', 'endOnRows' => false, 'current' => $block->id])
     </x-card>
 </x-layouts.admin>

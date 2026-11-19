@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\PersonNoShow;
 use App\ApiClient\RegistrationBlock;
-use App\ApiClient\RegistrationBlockRegistration;
 use App\ApiClient\RegistrationBlockStatus;
+use App\ApiClient\RegistrationNoShow;
 
 /**
  * A block from registering for missed classes, and the no-shows behind it, in the words the admin's pages
  * use (docs/design.md EVT-21): a block's status as a short label with the kit's colour for it, a day as
- * the organization writes it (`Friday, December 18`), and the person's no-shows drawn from their blocks,
- * each class once, the newest first, with whether it may be excused or have its excuse cleared. A value a
- * newer server sends that this frontend's client does not know reads as its own words ({@see Words}).
+ * the organization writes it (`Friday, December 18`), and a no-show's step and whether an excuse stands
+ * on it. A value a newer server sends that this frontend's client does not know reads as its own words
+ * ({@see Words}).
  */
 final class NoShowWords
 {
@@ -120,42 +121,27 @@ final class NoShowWords
     }
 
     /**
-     * The person's no-shows as their blocks name them: each block's no-show once, kept with the newest
-     * block that names it, the class that ended last first.
+     * Whether a no-show counts, in words: `No-show 2` with its step on the ladder where it counts, else
+     * `Does not count`.
      *
-     * @param  list<RegistrationBlock>  $blocks  The person's blocks, the newest made first.
-     * @return list<array{registration: RegistrationBlockRegistration, block: RegistrationBlock}>
+     * @param  RegistrationNoShow  $noShow  The no-show.
      */
-    public static function history(array $blocks): array
+    public static function counts(RegistrationNoShow $noShow): string
     {
-        $rows = [];
-        foreach ($blocks as $block) {
-            $rows[$block->registration->id] ??= ['registration' => $block->registration, 'block' => $block];
+        if (! $noShow->counts) {
+            return 'Does not count';
         }
-        $rows = array_values($rows);
-        usort($rows, static fn (array $first, array $second): int => ($second['registration']->endsOn ?? '') <=> ($first['registration']->endsOn ?? ''));
 
-        return $rows;
+        return $noShow->step === null ? 'No-show' : 'No-show '.$noShow->step;
     }
 
     /**
-     * Whether a no-show may be excused: the block it calls for waits or holds.
+     * Whether an excuse stands on a no-show.
      *
-     * @param  RegistrationBlock  $block  The newest block that names the no-show.
+     * @param  PersonNoShow  $row  The no-show as the person's history gives it.
      */
-    public static function excusable(RegistrationBlock $block): bool
+    public static function excused(PersonNoShow $row): bool
     {
-        return in_array($block->status, [RegistrationBlockStatus::Pending, RegistrationBlockStatus::Active], true);
-    }
-
-    /**
-     * Whether a no-show's excuse may be cleared: its block was withdrawn and counts no no-shows, the one
-     * trace of an excuse a block shows.
-     *
-     * @param  RegistrationBlock  $block  The newest block that names the no-show.
-     */
-    public static function excused(RegistrationBlock $block): bool
-    {
-        return $block->status === RegistrationBlockStatus::Withdrawn && $block->noShowCount === null;
+        return $row->noShowExcuse !== null || $row->noShow->excusedAt !== null;
     }
 }

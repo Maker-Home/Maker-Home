@@ -1,23 +1,24 @@
 {{--
     The No-shows card of a person's page (App\Http\Controllers\Admin\People\ShowPerson, EVT-21), drawn by
-    admin.people.show after the certifications: $blocks is the person's blocks as listRegistrationBlocks
-    answers them, a refusal where it was refused, or null where the admin may not read blocks, which draws
-    nothing. It holds the person's no-shows and blocks (admin.noShows.tables), with End block on a block
-    that holds, or "None" where the person has no block. Each form goes back to this page ($personId). A
-    refusal of a form is shown at the card's top in the server's words. $mayDecide draws each act working
-    or disabled, and $zone is the organization's time zone.
+    admin.people.show after the certifications: $history is the person's no-shows and blocks as
+    App\Http\Controllers\Admin\NoShows\NoShowHistory gives them, each or its refusal, or null where the
+    admin may not read blocks, which draws nothing. It holds the two tables (admin.noShows.tables), with
+    End block on a block that holds, or "None" where the person has no no-show and no block. Each form goes
+    back to this page ($personId). A refusal of a form is shown at the card's top in the server's words.
+    $mayDecide draws each act working or disabled, and $zone is the organization's time zone.
 --}}
 @use('App\Http\Controllers\Admin\NoShows\NoShowForms')
 @use('App\Support\Api\ShownRefusal')
-@if ($blocks !== null)
+@if ($history !== null)
+    @php
+        $isEmpty = static fn (object $read): bool => ! $read instanceof ShownRefusal && $read->items === [];
+    @endphp
     <x-card title="No-shows" id="personNoShowsTitle" testid="personNoShows">
         @include('admin.noShows.refused')
-        @if ($blocks instanceof ShownRefusal)
-            <x-refusal :refusal="$blocks" />
-        @elseif ($blocks->items === [])
+        @if ($isEmpty($history['noShows']) && $isEmpty($history['blocks']))
             <x-empty testid="noNoShows">None</x-empty>
         @else
-            @include('admin.noShows.tables', ['tableId' => 'person', 'endOnRows' => true, 'from' => [NoShowForms::FROM_PERSON => $personId]])
+            @include('admin.noShows.tables', ['noShows' => $history['noShows'], 'blocks' => $history['blocks'], 'tableId' => 'person', 'endOnRows' => true, 'current' => null, 'from' => [NoShowForms::FROM_PERSON => $personId]])
         @endif
     </x-card>
 @endif

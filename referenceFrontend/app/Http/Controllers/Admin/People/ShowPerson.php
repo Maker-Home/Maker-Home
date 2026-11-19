@@ -13,10 +13,12 @@ use App\ApiClient\PersonInclude;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Http\Controllers\Admin\NoShows\NoShowHistory;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\Lists\Stepping;
@@ -38,7 +40,7 @@ use Illuminate\Http\Response;
  * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12), and the
  * certifications the person holds, revoked ones among them (listPersonCertificationHoldings), where the
  * caller may see who holds certifications (CERT-6, CERT-9), and the person's blocks from registering for
- * missed classes (listRegistrationBlocks), where the caller may read blocks (EVT-21). The person's orientation photo
+ * missed classes with their no-shows (NoShowHistory), where the caller may read blocks (EVT-21). The person's orientation photo
  * (readPersonOrientationPhoto, MEM-13, MEM-18) is read where the caller may read people, and drawn into
  * the page as the member's own photo is ({@see PictureData}); the API answers not found where there is
  * none, and where the caller may not see it. The page reads nothing else when it opens (R582): the messages and the channels are the Messages tab's, the chat
@@ -71,6 +73,7 @@ final readonly class ShowPerson
      * @param  IdempotencyKeys  $keys  The idempotency keys of the forms that take one.
      * @param  OrganizationTime  $time  The organization's time zone, which times are shown in.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  NoShowHistory  $history  The person's no-shows and blocks, for the No-shows card.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -81,13 +84,14 @@ final readonly class ShowPerson
         private IdempotencyKeys $keys,
         private OrganizationTime $time,
         private Stepping $stepping,
+        private NoShowHistory $history,
         private Factory $views,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the memberships' cursor, the run a refresh started and the list's address in its query.
+     * @param  Request  $request  The request, with the memberships' and the no-shows' cursors, the run a refresh started and the list's address in its query.
      * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): Response
@@ -115,8 +119,8 @@ final readonly class ShowPerson
                 ? $this->part($this->api->listPersonRecurringItems($personId), 'listPersonRecurringItems') : null,
             'certifications' => $this->access->holds(PermissionKey::CertificationsHoldingView)
                 ? $this->part($this->api->listPersonCertificationHoldings($personId), 'listPersonCertificationHoldings') : null,
-            'noShowBlocks' => $this->access->holds(PermissionKey::EventsRegistrationBlockView)
-                ? $this->part($this->api->listRegistrationBlocks(personId: $personId), 'listRegistrationBlocks') : null,
+            'noShowHistory' => $this->access->holds(PermissionKey::EventsRegistrationBlockView)
+                ? $this->history->of($personId, FormInput::query($request, NoShowHistory::CURSOR)) : null,
             'agreements' => self::included($person, PersonInclude::Agreements, $person->included?->agreements),
             'orientationPhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->orientationPhoto($personId) : null,
             'refreshRun' => $this->refreshRun($request, $personId),
