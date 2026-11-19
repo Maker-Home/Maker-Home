@@ -184,7 +184,12 @@ final class ListPeopleTest extends PeopleOperationsTestCase
                 $this->fixture->person(30, sprintf('A%03d %s', $index, $word));
             }
         });
-        $suspended = array_map(fn (string $first): Person => $this->asSomeone(fn (): Person => $this->app->make(PersonRecords::class)->setLegalName($this->fixture->suspended(), "{$first} {$word}")), ['Ya', 'Yb']);
+        $suspended = array_map(fn (string $first): Person => $this->asSomeone(function () use ($first, $word): Person {
+            $named = $this->app->make(PersonRecords::class)->setLegalName($this->fixture->suspended(), "{$first} {$word}");
+            $this->assertInstanceOf(Person::class, $named);
+
+            return $named;
+        }), ['Ya', 'Yb']);
         $search = '/api/v1/people?search='.urlencode($word).'&standing=suspended&limit=1';
 
         $first = $this->callOperation('GET', $search, headers: $as)->assertStatus(200);

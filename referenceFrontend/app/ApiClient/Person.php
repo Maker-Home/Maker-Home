@@ -17,6 +17,7 @@ final readonly class Person
      * @param  string  $id  The person's one stable id (SSO-12).
      * @param  string  $displayName  The name other people see: a copy of the legal name until the person changes it.
      * @param  string|null  $legalName  The name as the person's government ID shows it, used on agreements, invoices and receipts.
+     * @param  bool|null  $legalNameLocked  Whether an ID check accepted the legal name. Once it has, only an admin who may correct names changes it. Derived (MEM-13).
      * @param  string|null  $email  The address messages are sent to. It need not be the sign-in address.
      * @param  bool|null  $emailConfirmed  Whether the address messages are sent to is known to be the person's: it is their sign-in address, it was confirmed by the link sent to it, or the import brought it. False where there is none. While it is false, messages to it leave out what the person typed and are capped for the day, and a new link can be asked for (sendEmailConfirmationLink, SEC-14).
      * @param  string|null  $phone  Their phone number.
@@ -57,6 +58,7 @@ final readonly class Person
         public string $id,
         public string $displayName,
         public ?string $legalName,
+        public ?bool $legalNameLocked,
         public ?string $email,
         public ?bool $emailConfirmed,
         public ?string $phone,
@@ -107,6 +109,7 @@ final readonly class Person
             id: Decode::asString(Decode::field($data, 'id')),
             displayName: Decode::asString(Decode::field($data, 'displayName')),
             legalName: ($data['legalName'] ?? null) === null ? null : Decode::asString($data['legalName'] ?? null),
+            legalNameLocked: ($data['legalNameLocked'] ?? null) === null ? null : Decode::asBool($data['legalNameLocked'] ?? null),
             email: ($data['email'] ?? null) === null ? null : Decode::asString($data['email'] ?? null),
             emailConfirmed: ($data['emailConfirmed'] ?? null) === null ? null : Decode::asBool($data['emailConfirmed'] ?? null),
             phone: ($data['phone'] ?? null) === null ? null : Decode::asString($data['phone'] ?? null),
@@ -156,6 +159,7 @@ final readonly class Person
         $fields['id'] = $this->id;
         $fields['displayName'] = $this->displayName;
         $fields['legalName'] = $this->legalName;
+        $fields['legalNameLocked'] = $this->legalNameLocked;
         $fields['email'] = $this->email;
         $fields['emailConfirmed'] = $this->emailConfirmed;
         $fields['phone'] = $this->phone;

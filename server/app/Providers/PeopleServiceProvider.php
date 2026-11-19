@@ -36,6 +36,7 @@ use App\Services\People\AgeBandNotices;
 use App\Services\People\GuardianshipService;
 use App\Services\People\HouseholdPathResolver;
 use App\Services\People\HouseholdService;
+use App\Services\People\LegalNameChangeReasonColumn;
 use App\Services\People\NoChatAccounts;
 use App\Services\People\NoContactDetailsCharge;
 use App\Services\People\OnFileAddresses;
@@ -102,6 +103,7 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->singleton(PersonAges::class, PersonAgeService::class);
         $this->app->singleton(PersonRelationships::class, PersonRelationshipReader::class);
         $this->app->singleton(PersonReferenceHolders::class);
+        $this->app->singleton(LegalNameChangeReasonColumn::class);
         // Stand-ins for what other parts keep, each replaced by that part's own binding.
         $this->app->singletonIf(ChatAccounts::class, NoChatAccounts::class);
         $this->app->singletonIf(ContactDetailsCharge::class, NoContactDetailsCharge::class);

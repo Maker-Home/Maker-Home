@@ -9,6 +9,8 @@ use App\Models\People\Person;
 use App\Support\Audit\RecordGone;
 use App\Support\People\DetailsChange;
 use App\Support\People\NewPerson;
+use App\Support\PublicId;
+use App\Support\Refusal;
 
 /**
  * People's records (docs/design.md MEM-1, MEM-13): making a person, finding one, and changing what is
@@ -20,7 +22,10 @@ use App\Support\People\NewPerson;
  * of birth is corrected apart from the other details, by the operation that requires a role (MEM-1,
  * AGE-1, PRM-10), and the legal name is set so as well; the other details, the two names among them, are
  * kept up to date by the person, a guardian or an admin. Wherever the legal name is written, the display
- * name is written with it while the two were the same (MEM-13).
+ * name is written with it while the two were the same, and why it changed is written with it, the reason
+ * given or none (MEM-13). Once an ID check has accepted the legal name it is locked, as derived from
+ * the checks on record: it changes only where a reason is given, which only the operation that requires
+ * a role takes.
  */
 interface PersonRecords
 {
@@ -62,25 +67,47 @@ interface PersonRecords
     /**
      * Change the details sent and leave the rest (MEM-13). An email address sent is the one messages go
      * to, never the sign-in address, which is changed only through {@see SignInAddresses} (MEM-21). A
-     * change that changes nothing writes and announces nothing.
+     * change that changes nothing writes and announces nothing. A legal name other than the one stored is
+     * refused whole while the name is locked.
      *
      * @param  Person  $person  The person, who stands.
      * @param  DetailsChange  $change  What to change.
+     * @return Person|Refusal A refusal with code `legalNameLocked` for a change of a locked legal name.
      *
      * @throws RecordGone When the person was merged into another.
      */
-    public function changeDetails(Person $person, DetailsChange $change): Person;
+    public function changeDetails(Person $person, DetailsChange $change): Person|Refusal;
 
     /**
-     * Set a person's legal name: called only by the operation that requires a role (MEM-1, MEM-13). The
-     * display name follows it while the two were the same.
+     * Set a person's legal name (MEM-13): by an ID check that accepts it, and by the import. The display
+     * name follows it while the two were the same, and no reason is written with it. A name that changes
+     * nothing writes nothing.
      *
      * @param  Person  $person  The person.
      * @param  string  $legalName  The legal name as one text.
+     * @return Person|Refusal A refusal with code `legalNameLocked` for a change of a locked legal name.
      *
      * @throws RecordGone When the person was merged into another.
      */
-    public function setLegalName(Person $person, string $legalName): Person;
+    public function setLegalName(Person $person, string $legalName): Person|Refusal;
+
+    /**
+     * Correct a person's legal name: called only by the operation that requires a role (MEM-1, MEM-13).
+     * The display name follows it while the two were the same, and the reason is written with it. Whether
+     * the name is locked is read under the person's lock, and so are the refusals it brings. A name that
+     * changes nothing writes nothing.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $legalName  The legal name as one text.
+     * @param  ?string  $reason  Why it changes; null for none, which a locked name refuses.
+     * @param  ?PublicId  $by  The person correcting it, whose own locked name is refused; null for none.
+     * @return Person|Refusal A refusal with code `ownRecord` for the corrector's own locked name, and
+     *                        `malformed` for a locked name without a reason, or a reason or a locked name
+     *                        before the update that keeps the reason has run.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function correctLegalName(Person $person, string $legalName, ?string $reason, ?PublicId $by): Person|Refusal;
 
     /**
      * Mark the address a person's messages go to as confirmed, once its owner has shown they receive at

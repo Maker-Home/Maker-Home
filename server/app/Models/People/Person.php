@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\People;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\AuditedTogether;
 use App\Enums\AuditClass;
 use App\Http\Resources\People\Person as PersonAnswer;
 use App\Models\Concerns\Audited;
@@ -37,6 +38,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property string $display_name The name other people see, one line of free text; a copy of the legal name until the person changes it (MEM-13).
  * @property string $legal_name The name as the person's government ID shows it, one line of free text.
+ * @property ?string $legal_name_change_reason Why the legal name last changed, as the admin who changed it said; null where no reason was given. Written with every change of the legal name, so each change's audit entry holds its own, and given by no answer.
  * @property ?string $date_of_birth The day of birth, `Y-m-d`.
  * @property ?string $postal_line_1
  * @property ?string $postal_line_2
@@ -54,12 +56,12 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('people')]
 #[Fillable([
-    'display_name', 'legal_name', 'date_of_birth',
+    'display_name', 'legal_name', 'legal_name_change_reason', 'date_of_birth',
     'postal_line_1', 'postal_line_2', 'postal_line_3', 'postal_city', 'postal_region', 'postal_code', 'postal_country',
     'emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship',
     'merged_into_person_id',
 ])]
-final class Person extends Model implements AuditedRecord
+final class Person extends Model implements AuditedRecord, AuditedTogether
 {
     use Audited;
     use HasPublicId;
@@ -84,6 +86,7 @@ final class Person extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'display_name' => AuditClass::Sensitive,
             'legal_name' => AuditClass::Sensitive,
+            'legal_name_change_reason' => AuditClass::Sensitive,
             'date_of_birth' => AuditClass::Sensitive,
             'merged_into_person_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
@@ -94,6 +97,18 @@ final class Person extends Model implements AuditedRecord
         }
 
         return $classes;
+    }
+
+    /**
+     * Why the legal name changed is written in every entry that changes the legal name, so each change
+     * holds its own reason, the same words as the last or not (MEM-13).
+     *
+     * @return array<string, list<string>>
+     */
+    #[\Override]
+    public static function auditWrittenTogether(): array
+    {
+        return ['legal_name' => ['legal_name_change_reason']];
     }
 
     /**
@@ -109,8 +124,8 @@ final class Person extends Model implements AuditedRecord
 
     /**
      * Every sensitive column is a field of this person, read in the trail by whoever may see the field on
-     * them: each name by its own class, the date of birth by its own, the postal address and the emergency
-     * contact by theirs (AUD-7, AUD-9).
+     * them: each name by its own class, why the legal name changed as the legal name is, the date of birth
+     * by its own, the postal address and the emergency contact by theirs (AUD-7, AUD-9).
      */
     #[\Override]
     public static function auditPersonFields(): PersonFields
@@ -118,6 +133,7 @@ final class Person extends Model implements AuditedRecord
         $fields = [
             'display_name' => [new PersonField(PersonAnswer::class, 'displayName')],
             'legal_name' => [new PersonField(PersonAnswer::class, 'legalName')],
+            'legal_name_change_reason' => [new PersonField(PersonAnswer::class, 'legalName')],
             'date_of_birth' => [new PersonField(PersonAnswer::class, 'dateOfBirth')],
         ];
         foreach (self::POSTAL_COLUMNS as $column) {

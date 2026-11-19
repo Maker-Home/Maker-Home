@@ -63,11 +63,11 @@ Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin
 Route::get('/people/{personId}', [ReadPerson::class, '__invoke'])->middleware($member(Permission::MembersPersonView));
 Route::patch('/people/{personId}', [ChangePerson::class, '__invoke'])->middleware([
     ...$member(Permission::MembersPersonUpdate),
-    DeclareRefusals::using(RefusalCode::InChargeElsewhere),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::LegalNameLocked),
 ]);
 Route::put('/people/{personId}/legalName', [SetPersonLegalName::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonCorrect),
-    DeclareRefusals::using(RefusalCode::InChargeElsewhere),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::OwnRecord),
 ]);
 Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonCorrect),
@@ -90,11 +90,11 @@ Route::get('/people/{personId}/neighbors', [ReadPersonNeighbors::class, '__invok
 ]);
 Route::post('/people/{personId}/merges', [MergePeople::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonMerge),
-    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::SignInOnRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict, RefusalCode::BillingDayConflict, RefusalCode::AlreadyRegistered),
+    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::SignInOnRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict, RefusalCode::LegalNameConflict, RefusalCode::BillingDayConflict, RefusalCode::AlreadyRegistered),
 ]);
 Route::post('/people/{personId}/signInMerges', [MergePeopleWithSignIn::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonMergeWithSignIn, Reauthentication::Recent),
-    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict, RefusalCode::BillingDayConflict, RefusalCode::AlreadyRegistered),
+    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict, RefusalCode::LegalNameConflict, RefusalCode::BillingDayConflict, RefusalCode::AlreadyRegistered),
 ]);
 Route::put('/people/{personId}/suspension', [SuspendPerson::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonSuspend, Reauthentication::Recent),

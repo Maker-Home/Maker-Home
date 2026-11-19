@@ -52,7 +52,8 @@ use Psr\Clock\ClockInterface;
  * facts and never stored. Whether they leave is the visibility class `account`, the class of the
  * person's memberships. A page of a list reads its plans in one read, and whether each person may be
  * texted in one read of the consents. Until when a block from registering holds (EVT-21) is of the same
- * class, and a page reads it in one statement for everyone on it.
+ * class, and a page reads it in one statement for everyone on it. Whether a person's legal name is locked
+ * is derived from the checks on record (MEM-13), and a page reads it in one statement too.
  *
  * One person read alone is read whole: with what a row of a list leaves out ({@see PersonWholeFields}).
  */
@@ -76,6 +77,7 @@ final readonly class PersonViews
      * @param  MembershipPlans  $plans  The plan a membership is on today.
      * @param  RegistrationBlocks  $blocks  The blocks from registering that hold now.
      * @param  ClockInterface  $clock  The time now.
+     * @param  LegalNameLocks  $locks  Whose legal names are locked.
      */
     public function __construct(
         private PersonRecords $people,
@@ -95,6 +97,7 @@ final readonly class PersonViews
         private MembershipPlans $plans,
         private RegistrationBlocks $blocks,
         private ClockInterface $clock,
+        private LegalNameLocks $locks,
     ) {}
 
     /**
@@ -110,7 +113,7 @@ final readonly class PersonViews
 
         $phone = $this->people->phone($person);
 
-        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $this->wholeFields->of($person, $caller), $this->blockedUntil([$person])[$person->id] ?? null);
+        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $this->wholeFields->of($person, $caller), $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person));
     }
 
     /**
@@ -138,12 +141,13 @@ final readonly class PersonViews
         }
         $textable = $this->consents->mayBeTexted($people, $phones);
         $blocked = $this->blockedUntil($people);
+        $locked = $this->locks->lockedOf(array_map(static fn (Person $person): int => $person->id, $people));
 
-        return array_map(function (Person $person) use ($caller, $standings, $plans, $phones, $textable, $blocked): PersonView {
+        return array_map(function (Person $person) use ($caller, $standings, $plans, $phones, $textable, $blocked, $locked): PersonView {
             $standing = $standings[$person->id] ?? new PersonStanding(null, null);
             $membershipKey = $standing->membership?->id;
 
-            return $this->built($person, $caller, $standing, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null, $blocked[$person->id] ?? null);
+            return $this->built($person, $caller, $standing, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null, $blocked[$person->id] ?? null, isset($locked[$person->id]));
         }, $people);
     }
 
@@ -176,8 +180,9 @@ final readonly class PersonViews
      * @param  bool  $mayBeTexted  Whether they may be texted now.
      * @param  ?PersonWhole  $whole  What their own read says beyond a row; null for a row.
      * @param  ?\DateTimeImmutable  $blockedUntil  When the block from registering that holds now ends; null where none holds.
+     * @param  bool  $legalNameLocked  Whether an ID check accepted their legal name.
      */
-    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil): PersonView
+    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked): PersonView
     {
         $email = $this->people->email($person);
         $points = [];
@@ -209,6 +214,7 @@ final readonly class PersonViews
             $mayBeTexted,
             $whole,
             $blockedUntil,
+            $legalNameLocked,
         );
     }
 

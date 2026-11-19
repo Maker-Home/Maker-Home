@@ -61,8 +61,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
     {
         [, $admin] = $this->signedIn([Permission::MembersPersonList]);
         $word = $this->word();
-        $people = $this->app->make(PersonRecords::class);
-        $differs = $people->setLegalName($people->changeDetails($this->people->person(), new DetailsChange(displayName: "Ash {$word}")), "Ashley {$word}legal");
+        $differs = $this->renamed($this->shown($this->people->person(), "Ash {$word}"), "Ashley {$word}legal");
         $same = $this->renamed($this->people->person(), "Birch {$word}");
         $this->drain();
 
@@ -81,8 +80,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $sight = $this->app->make(PersonListSight::class, ['permissions' => new ContactDetailsHidden($this->app->make(PermissionAnswer::class), $namesId)]);
         $this->useRealSources($this->app->make(PeopleSearchSource::class, ['sight' => $sight]));
         $word = $this->word();
-        $people = $this->app->make(PersonRecords::class);
-        $person = $people->setLegalName($people->changeDetails($this->people->person(), new DetailsChange(displayName: "Rowan {$word}")), "Rowena {$word}legal");
+        $person = $this->renamed($this->shown($this->people->person(), "Rowan {$word}"), "Rowena {$word}legal");
         $this->drain();
 
         $this->assertFindsNothing("{$word}legal", $names, SearchGroup::People);
@@ -196,6 +194,23 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
      */
     private function renamed(Person $person, string $name): Person
     {
-        return $this->app->make(PersonRecords::class)->setLegalName($person, $name);
+        $renamed = $this->app->make(PersonRecords::class)->setLegalName($person, $name);
+        $this->assertInstanceOf(Person::class, $renamed);
+
+        return $renamed;
+    }
+
+    /**
+     * A person given a display name of their own, through the one write path.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $name  The display name.
+     */
+    private function shown(Person $person, string $name): Person
+    {
+        $shown = $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(displayName: $name));
+        $this->assertInstanceOf(Person::class, $shown);
+
+        return $shown;
     }
 }

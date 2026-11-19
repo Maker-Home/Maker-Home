@@ -27,6 +27,7 @@ use App\Services\Registrations\EventPurchaseNotices;
 use App\Services\Registrations\RegistrationLinks;
 use App\Support\People\DetailsChange;
 use App\Support\People\NewPerson;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -152,7 +153,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         [$purchase, $text] = $this->paidBy($event, $this->nonmember());
         $buyer = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
         $records = $this->app->make(PersonRecords::class);
-        DB::transaction(static fn (): Person => $records->changeDetails($buyer, new DetailsChange(changesEmail: true, email: 'another-'.bin2hex(random_bytes(4)).'@example.org')));
+        DB::transaction(static fn (): Person|Refusal => $records->changeDetails($buyer, new DetailsChange(changesEmail: true, email: 'another-'.bin2hex(random_bytes(4)).'@example.org')));
         $registration = $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole();
         $token = $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH));
         $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/addressConfirmation';

@@ -35,7 +35,9 @@ use App\Support\Refusal;
  * The person kept takes from the merged row what it lacks itself (R74): a date of birth, a postal
  * address and an emergency contact, each whole, saved through the person's own audit path. Where both
  * hold a date of birth and the two differ the merge is refused, because age decides access and a
- * guardian's reach and nothing is guessed. Where both hold a postal address or an emergency contact the
+ * guardian's reach and nothing is guessed. Where the legal names differ and an ID check accepted the
+ * merged person's, the merge is refused too: the checks would move and lock the kept record's name, which
+ * no check accepted (MEM-13). The kept record's locked name stays where the merged one's is not locked. Where both hold a postal address or an emergency contact the
  * kept one stands and the merged one stays in its history. A suspension that holds on the merged person
  * holds on the kept one once it moves, and is announced for them as `membership.suspended`, so their
  * sign-in sessions end as any suspended person's do (MEM-10). The households the merged person pays
@@ -53,14 +55,17 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
     /**
      * @param  Suspensions  $suspensions  Whether a suspension holds on the merged person.
      * @param  HookAnnouncer  $hooks  Announces a suspension that arrives on the kept person.
+     * @param  LegalNameLocks  $locks  Whether the merged person's legal name is locked.
      */
     public function __construct(
         private Suspensions $suspensions,
         private HookAnnouncer $hooks,
+        private LegalNameLocks $locks,
     ) {}
 
     /**
-     * Refused when the two are in different households, or hold different dates of birth.
+     * Refused when the two are in different households, hold different dates of birth, or hold different
+     * legal names where an ID check accepted the merged person's.
      *
      * @param  PersonMerge  $merge  The merge.
      */
@@ -75,6 +80,9 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
         }
         if ($from->date_of_birth !== null && $to->date_of_birth !== null && $from->date_of_birth !== $to->date_of_birth) {
             return new Refusal(RefusalCode::DateOfBirthConflict, 'The two records have different dates of birth. Correct one of them, then merge.', 'Both records hold a date of birth and the two differ, and a merge never chooses between them (R74).');
+        }
+        if ($from->legal_name !== $to->legal_name && $this->locks->isLocked($from)) {
+            return new Refusal(RefusalCode::LegalNameConflict, 'These two records have different legal names, and an ID check accepted one of them. Correct the legal name first, then merge.', 'The legal names differ and an ID check accepted the merged record\'s, whose checks would lock the kept record\'s name, and a merge never chooses between them (MEM-13, R74).');
         }
 
         return null;

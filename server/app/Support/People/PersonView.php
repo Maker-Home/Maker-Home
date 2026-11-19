@@ -15,7 +15,7 @@ use App\Support\PublicId;
  * asked and never stored: the record, the ways to reach them, their guardians with the ways to reach
  * each, the children they are a guardian of, how they sign in, their household, the suspension that
  * holds, where they stand now, with the plan and the paid-through day of the membership that standing
- * comes from, until when a block from registering holds (EVT-21), the chat accounts an admin untied from them by hand, whether they may be texted, and for their own read what a row of a list leaves out. The people named in it are only those whose name the caller may see.
+ * comes from, until when a block from registering holds (EVT-21), whether their legal name is locked (MEM-13), the chat accounts an admin untied from them by hand, whether they may be texted, and for their own read what a row of a list leaves out. The people named in it are only those whose name the caller may see.
  */
 final readonly class PersonView
 {
@@ -42,6 +42,7 @@ final readonly class PersonView
      * @param  bool  $mayBeTexted  Whether a text may be sent to them now: their consent stands at their own confirmed number.
      * @param  ?PersonWhole  $whole  What their own read says beyond a row of a list; null for a row.
      * @param  ?\DateTimeImmutable  $registrationBlockedUntil  When the block from registering that holds now ends; null where none holds.
+     * @param  bool  $legalNameLocked  Whether an ID check accepted their legal name, derived from the checks on record (MEM-13).
      */
     public function __construct(
         public Person $person,
@@ -65,5 +66,6 @@ final readonly class PersonView
         public bool $mayBeTexted = false,
         public ?PersonWhole $whole = null,
         public ?\DateTimeImmutable $registrationBlockedUntil = null,
+        public bool $legalNameLocked = false,
     ) {}
 }

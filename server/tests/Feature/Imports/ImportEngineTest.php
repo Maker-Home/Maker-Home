@@ -10,6 +10,7 @@ use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\PluginState;
@@ -21,6 +22,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
+use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\Imports\ImportEngine;
 use App\Services\Imports\ImportRuns;
 use App\Services\Integrations\PluginAdministration;
@@ -174,6 +176,24 @@ final class ImportEngineTest extends ImportsTestCase
 
         $stored = $this->stored(Person::class)->whereKey($lark->id)->sole();
         $this->assertSame(['Lark Renamed', 'Larkspur'], [$stored->legal_name, $stored->display_name], 'The import brings the legal name and leaves the display name the person chose.');
+    }
+
+    public function test_a_legal_name_an_id_check_accepted_is_left_and_the_difference_listed(): void
+    {
+        $source = $this->source();
+        $email = 'wren-'.$this->tail().'@example.org';
+        $this->held->hold($source->name(), self::personRecord('w1', 'Wren Sample', [ImportFields::EMAIL => $email]));
+        $this->importFrom($source);
+        $wren = $this->linked($source->recordId, ImportLinkType::Person, 'w1', Person::class);
+        $checker = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Checker'));
+        $this->app->make(IdentityChecks::class)->record($wren, IdentityDocumentType::Passport, $checker);
+
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('w1', 'Wren Otherwise', [ImportFields::EMAIL => $email]));
+        $run = $this->importFrom($source);
+
+        $this->assertSame('Wren Sample', $this->stored(Person::class)->whereKey($wren->id)->sole()->legal_name, 'The import never changes a locked legal name.');
+        $this->assertEquals([new UnplacedEntry('people', 'w1', 'Its name differs from the legal name an ID check accepted here, so the import leaves the legal name.')], $this->unplacedOf($run));
     }
 
     public function test_nothing_is_announced_by_an_import(): void

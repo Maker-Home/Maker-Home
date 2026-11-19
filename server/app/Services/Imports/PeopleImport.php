@@ -174,7 +174,7 @@ final readonly class PeopleImport
                     return ImportOutcome::Refused;
                 }
 
-                $written = $this->bringUpToDate($person, $imported);
+                $written = $this->bringUpToDate($person, $imported, $tally);
                 $written = $this->giveSignInAddress($imported, $person, $tally) || $written;
                 $tied = $this->tieChatAccount($imported, $person, $link, $chatTransport, $tally);
 
@@ -522,20 +522,28 @@ final readonly class PeopleImport
 
     /**
      * Write what the source gives that differs here, and say whether anything was written. The source's one
-     * name is the legal name, and the display name follows it while the two were the same (MEM-13). An email the
+     * name is the legal name, and the display name follows it while the two were the same (MEM-13). A legal
+     * name an ID check has accepted is never changed: a name that differs from it is listed as a difference,
+     * for an admin to correct where the source is right. An email the
      * source gives that is stored here already, typed and not yet confirmed, is marked confirmed (R120).
      * Where the source's address is another one, the person's chat account matches, found by the address
      * before, are untied in the same transaction.
      *
      * @param  Person  $person  The person.
      * @param  ImportedPerson  $imported  What the source gives.
+     * @param  ImportTally  $tally  Where a locked name that differs is listed.
      */
-    private function bringUpToDate(Person $person, ImportedPerson $imported): bool
+    private function bringUpToDate(Person $person, ImportedPerson $imported, ImportTally $tally): bool
     {
         $written = false;
         if ($person->legal_name !== $imported->name) {
-            $person = $this->people->setLegalName($person, $imported->name);
-            $written = true;
+            $named = $this->people->setLegalName($person, $imported->name);
+            if ($named instanceof Refusal) {
+                $tally->difference(ImportType::People->value, $imported->outsideId, 'Its name differs from the legal name an ID check accepted here, so the import leaves the legal name.', $person->id);
+            } else {
+                $person = $named;
+                $written = true;
+            }
         }
         if ($imported->dateOfBirth !== null && $person->date_of_birth !== $imported->dateOfBirth) {
             $person = $this->people->correctDateOfBirth($person, self::dayOf($imported->dateOfBirth));

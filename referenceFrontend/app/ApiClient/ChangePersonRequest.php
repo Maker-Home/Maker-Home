@@ -15,7 +15,7 @@ final readonly class ChangePersonRequest
      * The fields, as the contract names them.
      *
      * @param  string|Omitted  $displayName  The name other people see.
-     * @param  string|Omitted  $legalName  The name as the person's government ID shows it. The display name changes with it while the two are the same. Changed here by the person, a guardian, or a caller who holds members.person.correct for the person; anyone else is refused permissionMissing. Refused while the import source is in charge of the person's details.
+     * @param  string|Omitted  $legalName  The name as the person's government ID shows it. The display name changes with it while the two are the same. Changed here by the person, a guardian, or a caller who holds members.person.correct for the person; anyone else is refused permissionMissing. Refused while the import source is in charge of the person's details. Once an ID check has accepted it (legalNameLocked on the person), a name other than the one stored is refused legalNameLocked, and only an admin changes it, by setPersonLegalName.
      */
     public function __construct(
         public string|Omitted $displayName = Omitted::Field,

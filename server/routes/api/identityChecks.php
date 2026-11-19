@@ -33,13 +33,14 @@ Route::get('/people/{personId}/identityChecks', [ListIdentityChecks::class, '__i
     CheckScope::using(TokenScope::Everything),
 ]);
 // For a person only, by a role alone: an instructor records one at a roster. Its answer is the person's record, given only to a caller who may see
-// their name. Nobody records their own. A repeat with the same key answers the first check.
+// their name. Nobody records their own, so nobody accepts their own legal name. A repeat with the same key
+// answers the first check.
 Route::post('/people/{personId}/identityChecks', [RecordIdentityCheck::class, '__invoke'])->middleware([
     CheckPermission::byRoleAlone(Permission::MembersIdentityCheckRecord),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::OwnRecord),
+    DeclareRefusals::using(RefusalCode::OwnRecord, RefusalCode::LegalNameLocked),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);

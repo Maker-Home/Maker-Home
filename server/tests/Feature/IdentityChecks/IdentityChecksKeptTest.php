@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IdentityChecks;
 
 use App\Contracts\People\PersonMerger;
+use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Level;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\IdentityChecks\IdentityCheck;
@@ -54,6 +55,8 @@ final class IdentityChecksKeptTest extends IdentityChecksTestCase
         $ofMerged = $this->checkOf($merged, $other);
         $byMerged = $this->checkOf($other, $merged);
 
+        // A merge never chooses between two legal names where the merged one is locked, so the two share one.
+        $this->assertInstanceOf(Person::class, $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonRecords::class)->setLegalName($kept, $merged->legal_name)));
         $this->assertInstanceOf(Person::class, $this->asSomeone(fn (): Person|Refusal => DB::transaction(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged))));
 
         $this->assertSame($kept->id, $this->stored(IdentityCheck::class)->whereKey($ofMerged->id)->sole()->person_id);
@@ -71,6 +74,8 @@ final class IdentityChecksKeptTest extends IdentityChecksTestCase
         $checks = $this->app->make(IdentityChecks::class);
         $this->assertArrayHasKey($merged->id, $checks->latestOf([$merged->id]), 'Before the merge it is a check by somebody else.');
 
+        // A merge never chooses between two legal names where the merged one is locked, so the two share one.
+        $this->assertInstanceOf(Person::class, $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonRecords::class)->setLegalName($kept, $merged->legal_name)));
         $this->assertInstanceOf(Person::class, $this->asSomeone(fn (): Person|Refusal => DB::transaction(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged))));
 
         $this->assertSame($kept->id, $this->stored(IdentityCheck::class)->where('person_id', $kept->id)->sole()->checked_by_person_id, 'The check is now the person\'s own.');

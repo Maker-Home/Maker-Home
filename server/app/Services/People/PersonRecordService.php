@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\People\ContactPointType;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
+use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\People\DetailsChange;
 use App\Support\People\EmergencyContact;
@@ -42,6 +44,9 @@ final readonly class PersonRecordService implements PersonRecords
     /** @var list<string> The person's columns that hold the postal address, the API's `postalAddress`. */
     private const array POSTAL_COLUMNS = ['postal_line_1', 'postal_line_2', 'postal_line_3', 'postal_city', 'postal_region', 'postal_code', 'postal_country'];
 
+    /** The words of a refusal of what keeps the reason before the update that adds its column. */
+    private const string UPDATE_PENDING = 'You can\'t change a legal name accepted at an ID check until the update finishes.';
+
     /** @var list<string> The person's columns that hold the emergency contact, the API's `emergencyContact`. */
     private const array EMERGENCY_CONTACT_COLUMNS = ['emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship'];
 
@@ -50,12 +55,16 @@ final readonly class PersonRecordService implements PersonRecords
      * @param  PeopleAnnouncements  $hooks  Announces each change.
      * @param  StandingPeople  $standing  Checks the person changed still stands, under a lock.
      * @param  ClockInterface  $clock  When an address is confirmed.
+     * @param  LegalNameLocks  $locks  Whether a legal name is locked.
+     * @param  LegalNameChangeReasonColumn  $reasonColumn  Whether a person keeps why their legal name changed yet.
      */
     public function __construct(
         private ConnectionInterface $database,
         private PeopleAnnouncements $hooks,
         private StandingPeople $standing,
         private ClockInterface $clock,
+        private LegalNameLocks $locks,
+        private LegalNameChangeReasonColumn $reasonColumn,
     ) {}
 
     /**
@@ -68,7 +77,7 @@ final readonly class PersonRecordService implements PersonRecords
     {
         return $this->database->transaction(function () use ($details): Person {
             $person = new Person(['date_of_birth' => $details->dateOfBirth?->format('Y-m-d')]);
-            $this->fillNames($person, $details->legalName, $details->displayName);
+            $this->fillNames($person, $details->legalName, $details->displayName, null);
             $this->fillPostalAddress($person, $details->postalAddress);
             $this->fillEmergencyContact($person, $details->emergencyContact);
             $person->save();
@@ -151,16 +160,20 @@ final readonly class PersonRecordService implements PersonRecords
      *
      * @param  Person  $person  The person.
      * @param  DetailsChange  $change  What to change.
+     * @return Person|Refusal A refusal with code `legalNameLocked` for a change of a locked legal name.
      *
      * @throws RecordGone When the person was merged into another.
      */
     #[\Override]
-    public function changeDetails(Person $person, DetailsChange $change): Person
+    public function changeDetails(Person $person, DetailsChange $change): Person|Refusal
     {
-        return $this->database->transaction(function () use ($person, $change): Person {
+        return $this->database->transaction(function () use ($person, $change): Person|Refusal {
             $this->standing->hold($person);
             $person->refresh();
-            $changed = $this->fillNames($person, $change->legalName, $change->displayName);
+            if ($this->changesLockedName($person, $change->legalName)) {
+                return LegalNameLocks::changeRefused();
+            }
+            $changed = $this->fillNames($person, $change->legalName, $change->displayName, null);
             if ($change->changesEmail && $this->setMessagePoint($person, ContactPointType::Email, $change->email, $change->emailConfirmed)) {
                 $changed[] = 'email';
             }
@@ -241,27 +254,84 @@ final readonly class PersonRecordService implements PersonRecords
     }
 
     /**
-     * Set a person's legal name, under a role. The display name follows it while the two were the same.
+     * Set a person's legal name, with no reason. The display name follows it while the two were the same.
+     * Whether the name is locked is read under the person's lock, so a check recorded meanwhile is seen.
      *
      * @param  Person  $person  The person.
      * @param  string  $legalName  The legal name.
+     * @return Person|Refusal A refusal with code `legalNameLocked` for a change of a locked legal name.
      *
      * @throws RecordGone When the person was merged into another.
      */
     #[\Override]
-    public function setLegalName(Person $person, string $legalName): Person
+    public function setLegalName(Person $person, string $legalName): Person|Refusal
     {
-        return $this->database->transaction(function () use ($person, $legalName): Person {
+        return $this->database->transaction(function () use ($person, $legalName): Person|Refusal {
             $this->standing->hold($person);
             $person->refresh();
-            $changed = $this->fillNames($person, $legalName, null);
-            if ($person->isDirty()) {
-                $person->save();
-                $this->hooks->updated($person, $changed);
+            if ($this->changesLockedName($person, $legalName)) {
+                return LegalNameLocks::changeRefused();
             }
 
-            return $person;
+            return $this->writeLegalName($person, $legalName, null);
         });
+    }
+
+    /**
+     * Correct a person's legal name, with the reason given. Every refusal is decided under the person's
+     * lock, so a check recorded meanwhile is seen.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $legalName  The legal name.
+     * @param  ?string  $reason  Why it changes; null for none.
+     * @param  ?PublicId  $by  The person correcting it; null for none.
+     * @return Person|Refusal A refusal with code `ownRecord` or `malformed`.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    #[\Override]
+    public function correctLegalName(Person $person, string $legalName, ?string $reason, ?PublicId $by): Person|Refusal
+    {
+        return $this->database->transaction(function () use ($person, $legalName, $reason, $by): Person|Refusal {
+            $this->standing->hold($person);
+            $person->refresh();
+            $kept = $this->reasonColumn->isThere();
+            if ($reason !== null && ! $kept) {
+                return StandardRefusals::malformed(['reason' => self::UPDATE_PENDING]);
+            }
+            if ($this->changesLockedName($person, $legalName)) {
+                if ($by?->equals($person->publicId()) === true) {
+                    return new Refusal(RefusalCode::OwnRecord, 'You can\'t change your own legal name after your ID check. Another admin can.', 'An ID check accepted the caller\'s own legal name, and nobody changes their own once it has (MEM-13).');
+                }
+                if (! $kept) {
+                    return StandardRefusals::malformed(['legalName' => self::UPDATE_PENDING]);
+                }
+                if ($reason === null) {
+                    return StandardRefusals::malformed(['reason' => 'Say why the legal name changes.']);
+                }
+            }
+
+            return $this->writeLegalName($person, $legalName, $reason);
+        });
+    }
+
+    /**
+     * Write a legal name on a person held and read again, with its reason, and announce it where anything
+     * changed.
+     *
+     * @param  Person  $person  The person, held.
+     * @param  string  $legalName  The legal name.
+     * @param  ?string  $reason  Why it changes; null for none.
+     */
+    private function writeLegalName(Person $person, string $legalName, ?string $reason): Person
+    {
+        $changed = $this->fillNames($person, $legalName, null, $reason);
+        if ($person->isDirty()) {
+            $person->save();
+            $this->hooks->updated($person, $changed);
+        }
+
+        return $person;
     }
 
     /**
@@ -383,17 +453,32 @@ final readonly class PersonRecordService implements PersonRecords
     }
 
     /**
+     * Whether a legal name sent would change a locked one: it differs from the one stored, its spaces at
+     * the ends removed, and an ID check has accepted the stored one.
+     *
+     * @param  Person  $person  The person, as stored and held.
+     * @param  ?string  $legalName  The legal name sent; null for none.
+     */
+    private function changesLockedName(Person $person, ?string $legalName): bool
+    {
+        return $legalName !== null && trim($legalName) !== $person->legal_name && $this->locks->isLocked($person);
+    }
+
+    /**
      * Put the names sent on the person's columns: the one place that writes either of the two names
      * (MEM-13). Each is stored with the spaces at its ends removed. A legal name written while the display
      * name was the same, or on a new person, writes the display name with it, unless a display name is sent
-     * too, so the display name is a copy until the person changes it.
+     * too, so the display name is a copy until the person changes it. A legal name that changes writes why
+     * with it, the reason given or none, so each change's audit entry holds its own; until the column that
+     * keeps it is there, no reason is written.
      *
      * @param  Person  $person  The person, as stored.
      * @param  ?string  $legalName  The new legal name; null leaves it.
      * @param  ?string  $displayName  The new display name; null leaves it, or lets it follow the legal name.
+     * @param  ?string  $reason  Why the legal name changes; null for none.
      * @return list<string> The API's names of the fields that change.
      */
-    private function fillNames(Person $person, ?string $legalName, ?string $displayName): array
+    private function fillNames(Person $person, ?string $legalName, ?string $displayName, ?string $reason): array
     {
         $legalName = $legalName === null ? null : trim($legalName);
         $displayName = $displayName === null ? null : trim($displayName);
@@ -401,7 +486,11 @@ final readonly class PersonRecordService implements PersonRecords
             $displayName = $legalName;
         }
         if ($legalName !== null) {
+            $changes = $person->legal_name !== $legalName;
             $person->legal_name = $legalName;
+            if ($changes && $this->reasonColumn->isThere()) {
+                $person->legal_name_change_reason = $reason === null ? null : trim($reason);
+            }
         }
         if ($displayName !== null) {
             $person->display_name = $displayName;

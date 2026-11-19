@@ -13,9 +13,11 @@ final readonly class RecordIdentityCheckRequest
      * The fields, as the contract names them.
      *
      * @param  IdentityDocumentType  $documentType  The type of identity document that was looked at in person. A government ID, or proof of a local address where the ID does not show one, are each recorded as a check of their own.
+     * @param  string|Omitted  $legalName  The legal name as the ID shows it, where it differs from the one on record. Saving the check accepts the legal name, and only an admin who may correct names changes it afterwards. Sent only with a government ID: with a proof of address it is refused. Refused legalNameLocked where an earlier check accepted another name; the name on record is taken and changes nothing.
      */
     public function __construct(
         public IdentityDocumentType $documentType,
+        public string|Omitted $legalName = Omitted::Field,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class RecordIdentityCheckRequest
     {
         return new self(
             documentType: Decode::case(IdentityDocumentType::class, Decode::asString(Decode::field($data, 'documentType'))),
+            legalName: array_key_exists('legalName', $data) ? (Decode::asString($data['legalName'])) : Omitted::Field,
         );
     }
 
@@ -41,6 +44,9 @@ final readonly class RecordIdentityCheckRequest
     {
         $fields = [];
         $fields['documentType'] = $this->documentType->value;
+        if ($this->legalName !== Omitted::Field) {
+            $fields['legalName'] = $this->legalName;
+        }
 
         return $fields;
     }

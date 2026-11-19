@@ -251,5 +251,8 @@ final class RefusalCodes
         // The channels part.
         'channelAlreadyAutomatic' => 409,
         'channelNameTaken' => 409,
+        // The legal name part.
+        'legalNameLocked' => 422,
+        'legalNameConflict' => 409,
     ];
 }

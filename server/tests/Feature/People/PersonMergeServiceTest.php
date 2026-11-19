@@ -205,7 +205,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
     {
         $kept = $this->fixture->person();
         $merged = $this->fixture->person();
-        $this->actors->actingAs(FakeActorContext::person($merged->public_id), fn (): Person => $this->app->make(PersonRecords::class)->setLegalName($this->fixture->person(), 'Renamed by the merged person'));
+        $this->actors->actingAs(FakeActorContext::person($merged->public_id), fn (): Person|Refusal => $this->app->make(PersonRecords::class)->setLegalName($this->fixture->person(), 'Renamed by the merged person'));
         $this->assertInstanceOf(Person::class, $this->merger->merge($kept, $merged));
         $people = $this->app->make(PersonRecords::class);
 

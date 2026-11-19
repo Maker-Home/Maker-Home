@@ -6,6 +6,7 @@ namespace App\Services\Audit;
 
 use App\Contracts\ActorContext;
 use App\Contracts\AuditedRecord;
+use App\Contracts\AuditedTogether;
 use App\Contracts\NamedLock;
 use App\Enums\ActorType;
 use App\Enums\AuditAction;
@@ -253,8 +254,23 @@ final readonly class AuditPath
             return null;
         }
         if ($action === AuditAction::Updated) {
-            // An update names the record by its naming columns too, unchanged as they are (AUD-7).
             $written = array_map(static fn (PendingChange $change): string => $change->field, $changes);
+            // A column written with another is named wherever that one changed, unchanged or not, where the
+            // record has it.
+            $together = $record instanceof AuditedTogether ? $record::auditWrittenTogether() : [];
+            foreach ($together as $column => $with) {
+                if (! in_array(Str::camel($column), $written, true)) {
+                    continue;
+                }
+                foreach ($with as $field) {
+                    if (array_key_exists($field, $attributes) && ! in_array(Str::camel($field), $written, true)) {
+                        $value = AuditValue::of($attributes[$field]);
+                        $changes[] = new PendingChange(Str::camel($field), $classes[$field] ?? AuditClass::Secret, true, $value, true, $value);
+                        $written[] = Str::camel($field);
+                    }
+                }
+            }
+            // An update names the record by its naming columns too, unchanged as they are (AUD-7).
             foreach ($record::auditNamingFields() as $field) {
                 if (! in_array(Str::camel($field), $written, true)) {
                     $value = AuditValue::of($attributes[$field] ?? null);

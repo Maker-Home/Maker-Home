@@ -20,7 +20,7 @@ use App\Support\People\DetailsChange;
 #[NamedInput('postalAddress', 'postalAddressInput')]
 #[NamedInput('emergencyContact', 'emergencyContactInput')]
 #[Describes('The name other people see.', field: 'displayName')]
-#[Describes('The name as the person\'s government ID shows it. The display name changes with it while the two are the same. Changed here by the person, a guardian, or a caller who holds members.person.correct for the person; anyone else is refused permissionMissing. Refused while the import source is in charge of the person\'s details.', field: 'legalName')]
+#[Describes('The name as the person\'s government ID shows it. The display name changes with it while the two are the same. Changed here by the person, a guardian, or a caller who holds members.person.correct for the person; anyone else is refused permissionMissing. Refused while the import source is in charge of the person\'s details. Once an ID check has accepted it (legalNameLocked on the person), a name other than the one stored is refused legalNameLocked, and only an admin changes it, by setPersonLegalName.', field: 'legalName')]
 #[Describes('An ISO 3166 two-letter country code.', field: 'postalAddress.country')]
 final class ChangePersonRequest extends ApiRequest
 {

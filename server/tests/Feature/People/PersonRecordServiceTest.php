@@ -9,6 +9,7 @@ use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\People\ContactPointType;
 use App\Models\People\ContactPoint;
+use App\Models\People\Person;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\People\DetailsChange;
 use App\Support\People\EmergencyContact;
@@ -204,6 +205,7 @@ final class PersonRecordServiceTest extends PeopleTestCase
         $this->hooks->announced = [];
 
         $named = $this->people->setLegalName($stale, $name);
+        $this->assertInstanceOf(Person::class, $named);
         $this->people->changeDetails($stale, new DetailsChange(changesPostalAddress: true, postalAddress: new PostalAddress([(string) $line], 'Sample City', 'Sample Region', '00000', 'US')));
 
         $this->assertSame($name, $this->fresh($person)->display_name, 'Changing back to the value the stale copy held is a change.');

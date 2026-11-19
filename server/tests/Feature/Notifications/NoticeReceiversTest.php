@@ -72,7 +72,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $person = $this->people->withSignIn();
         $signIn = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
         $intruders = 'elsewhere-'.bin2hex(random_bytes(4)).'@example.org';
-        DB::transaction(fn (): Person => $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesEmail: true, email: $intruders)));
+        DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesEmail: true, email: $intruders)));
 
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
 

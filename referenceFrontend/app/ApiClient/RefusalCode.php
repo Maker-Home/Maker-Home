@@ -218,4 +218,6 @@ enum RefusalCode: string
     case PaidAfterEnd = 'paidAfterEnd';
     case ChannelAlreadyAutomatic = 'channelAlreadyAutomatic';
     case ChannelNameTaken = 'channelNameTaken';
+    case LegalNameLocked = 'legalNameLocked';
+    case LegalNameConflict = 'legalNameConflict';
 }

@@ -23,7 +23,8 @@ use App\Support\Refusal;
  * Change a person's names, contact details and emergency contact (docs/design.md MEM-13, PRM-15): the
  * person changes their own, a guardian keeps their child's up to date, and an admin changes anyone's, as
  * the permission function says. The legal name is changed here by the person, a guardian, or an admin who
- * may also correct that person's record (`members.person.correct`). Only the fields sent change, and the display name follows a new legal
+ * may also correct that person's record (`members.person.correct`), until an ID check accepts it: then
+ * nobody changes it here (MEM-13). Only the fields sent change, and the display name follows a new legal
  * name while the two were the same. While the import source is in charge of the person's details, a
  * change of a field the import brings, the legal name, the email address or the phone number, is
  * refused; the display name, a postal address and an emergency contact, which the import never brings,
@@ -55,7 +56,9 @@ final readonly class ChangePerson
      *                        caller who is neither the person nor a guardian and may not correct the
      *                        record; `secondFactorNeeded` where only their powers are not live;
      *                        `inChargeElsewhere` for a change of the legal name, the email address or the
-     *                        phone number while the import source keeps the details.
+     *                        phone number while the import source keeps the details; `legalNameLocked`
+     *                        for a legal name other than the one an ID check accepted, which only an
+     *                        admin changes, by setPersonLegalName.
      */
     public function __invoke(ChangePersonRequest $request, PersonRecord $personId): Person|Refusal
     {
@@ -71,7 +74,12 @@ final readonly class ChangePerson
             return ImportCharge::refusal();
         }
 
-        return Person::of($this->views->of($this->people->changeDetails($personId, $change), $caller));
+        $changed = $this->people->changeDetails($personId, $change);
+        if ($changed instanceof Refusal) {
+            return $changed;
+        }
+
+        return Person::of($this->views->of($changed, $caller));
     }
 
     /**

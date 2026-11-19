@@ -10,6 +10,7 @@ use App\Models\People\Person;
 use App\Services\SignInPages\PasswordChanges;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\People\DetailsChange;
+use App\Support\Refusal;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesQueue;
 use Illuminate\Http\Request;
@@ -124,7 +125,7 @@ final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
     private function typedFor(Person $person): string
     {
         $typed = 'typed-'.Str::lower(Str::random(10)).'@example.org';
-        $this->asSomeone(fn (): Person => DB::transaction(fn (): Person => $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesEmail: true, email: $typed))));
+        $this->asSomeone(fn (): Person|Refusal => DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesEmail: true, email: $typed))));
 
         return $typed;
     }

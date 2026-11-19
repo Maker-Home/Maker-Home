@@ -46,7 +46,9 @@ final readonly class MergePeople
      *                        cannot be found or whose name the caller may not see, `sameRecord`, `signInOnRecord`, `ownRecord` when the caller
      *                        is one of the two, `roleHolder` when either holds a role and the caller is
      *                        not a system admin, `householdConflict` when the two are in different
-     *                        households, `dateOfBirthConflict` when their dates of birth differ, or
+     *                        households, `dateOfBirthConflict` when their dates of birth differ,
+     *                        `legalNameConflict` when their legal names differ and an ID check accepted
+     *                        the merged record's, or
      *                        `billingDayConflict` when each pays for a running membership on its own
      *                        billing day.
      */

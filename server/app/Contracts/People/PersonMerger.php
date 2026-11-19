@@ -37,6 +37,8 @@ interface PersonMerger
      *                        when either has a sign-in and none was chosen, or a part's own refusal:
      *                        `householdConflict` when the two are in different households,
      *                        `dateOfBirthConflict` when both hold a date of birth and the two differ,
+     *                        `legalNameConflict` when the legal names differ and an ID check accepted
+     *                        the merged person's,
      *                        `roleHolder` when either holds a role and the caller does not hold the
      *                        global admin permission.
      */

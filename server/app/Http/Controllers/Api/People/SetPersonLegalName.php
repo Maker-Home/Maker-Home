@@ -16,8 +16,12 @@ use App\Support\Refusal;
 
 /**
  * Set a person's legal name (docs/design.md MEM-1, MEM-13): under a role's permission only, as the
- * operation's permission says. The display name follows it while the two were the same. Refused while the
- * import source is in charge of the person's details (MIG-25).
+ * operation's permission says. The display name follows it while the two were the same, and the reason
+ * sent is kept with the change, or none. Refused while the import source is in charge of the person's
+ * details (MIG-25). Once an ID check has accepted the name, changing it asks a reason, and nobody changes
+ * their own; until the update that keeps the reason has run, a locked name is not changed and no reason
+ * is taken. Each of these is decided under the person's lock, by the one write path. A name that is the
+ * one stored writes nothing.
  */
 final readonly class SetPersonLegalName
 {
@@ -35,16 +39,24 @@ final readonly class SetPersonLegalName
     /**
      * Set it.
      *
-     * @param  SetPersonLegalNameRequest  $request  The legal name.
+     * @param  SetPersonLegalNameRequest  $request  The legal name and the reason.
      * @param  PersonRecord  $personId  The person the path named.
-     * @return Person|Refusal A refusal with code `inChargeElsewhere` while the import source keeps the details.
+     * @return Person|Refusal A refusal with code `inChargeElsewhere` while the import source keeps the
+     *                        details; `ownRecord` for a change of the caller's own locked name; `malformed`
+     *                        for a change of a locked name without a reason, or for a reason or a change of
+     *                        a locked name before the update that keeps the reason.
      */
     public function __invoke(SetPersonLegalNameRequest $request, PersonRecord $personId): Person|Refusal
     {
         if ($this->charge->isInChargeElsewhere($personId)) {
             return ImportCharge::refusal();
         }
+        $caller = Caller::of($request);
+        $set = $this->people->correctLegalName($personId, $request->legalName(), $request->reason(), $caller->personId);
+        if ($set instanceof Refusal) {
+            return $set;
+        }
 
-        return Person::of($this->views->of($this->people->setLegalName($personId, $request->legalName()), Caller::of($request)));
+        return Person::of($this->views->of($set, $caller));
     }
 }

@@ -13,9 +13,11 @@ final readonly class SetPersonLegalNameRequest
      * The fields, as the contract names them.
      *
      * @param  string  $legalName  The name as the person's government ID shows it, used on agreements, invoices and receipts. The display name changes with it while the two are the same.
+     * @param  string|null|Omitted  $reason  Why the legal name changes, kept with the change in the person's history and given by no answer. Optional until an ID check has accepted the legal name (legalNameLocked on the person); then required to change it.
      */
     public function __construct(
         public string $legalName,
+        public string|null|Omitted $reason = Omitted::Field,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class SetPersonLegalNameRequest
     {
         return new self(
             legalName: Decode::asString(Decode::field($data, 'legalName')),
+            reason: array_key_exists('reason', $data) ? (($data['reason']) === null ? null : Decode::asString($data['reason'])) : Omitted::Field,
         );
     }
 
@@ -41,6 +44,9 @@ final readonly class SetPersonLegalNameRequest
     {
         $fields = [];
         $fields['legalName'] = $this->legalName;
+        if ($this->reason !== Omitted::Field) {
+            $fields['reason'] = $this->reason;
+        }
 
         return $fields;
     }

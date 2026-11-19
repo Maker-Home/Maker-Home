@@ -895,6 +895,14 @@ enum RefusalCode: string
     /** A channel at the chat service already has that name, so none is made: choose that channel, or another name (SLK-4). */
     case ChannelNameTaken = 'channelNameTaken';
 
+    // The legal name part.
+
+    /** The legal name was accepted at an ID check, and only an admin who may correct names changes it, by setPersonLegalName (MEM-13). */
+    case LegalNameLocked = 'legalNameLocked';
+
+    /** The two records have different legal names, and an ID check accepted the one of the record merged. Correct the legal name first, then merge (MEM-13, MEM-14). */
+    case LegalNameConflict = 'legalNameConflict';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -1152,6 +1160,9 @@ enum RefusalCode: string
             // The channels part.
             self::ChannelAlreadyAutomatic,
             self::ChannelNameTaken => RefusalType::Conflict,
+            // The legal name part.
+            self::LegalNameLocked => RefusalType::Rule,
+            self::LegalNameConflict => RefusalType::Conflict,
         };
     }
 }

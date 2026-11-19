@@ -56,6 +56,10 @@ final readonly class Person implements PersonRecordAnswer
     #[Visibility(VisibilityClass::Profile)]
     public string $legalName;
 
+    /** @var bool Whether an ID check accepted the legal name. Once it has, only an admin who may correct names changes it. Derived (MEM-13). */
+    #[Visibility(VisibilityClass::Profile)]
+    public bool $legalNameLocked;
+
     /** @var ?string The address messages are sent to. It need not be the sign-in address. */
     #[Visibility(VisibilityClass::Profile)] #[Format(StringFormat::Email)]
     public ?string $email;
@@ -209,6 +213,7 @@ final readonly class Person implements PersonRecordAnswer
         $this->id = $person->publicId();
         $this->displayName = $person->display_name;
         $this->legalName = $person->legal_name;
+        $this->legalNameLocked = $view->legalNameLocked;
         $this->email = $view->email;
         $this->emailConfirmed = $view->emailConfirmed;
         $this->phone = $view->phone;

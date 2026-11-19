@@ -332,7 +332,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
      */
     private function changedBySomeoneElse(Person $person, string $phone): void
     {
-        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person($this->ids->next()->value), fn (): Person => $this->app->make(PersonRecords::class)->changeDetails(
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person($this->ids->next()->value), fn (): Person|Refusal => $this->app->make(PersonRecords::class)->changeDetails(
             $person,
             new DetailsChange(changesPhone: true, phone: $phone),
         ));
