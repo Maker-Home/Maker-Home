@@ -10,14 +10,11 @@ namespace App\Enums\Catalogue;
  */
 enum TokenScope: string
 {
-    /** Everything the person may do. What a registered client's tokens carry (API-14, API-24). */
-    case Everything = 'everything';
-
     /**
-     * A personal token. It reads its member's own records and acts for the member, with none of the
-     * member's roles (API-18).
+     * Everything the person may do. What a registered client's tokens carry, and a personal token: an
+     * extension of its person's own sign-in (API-14, API-18, API-24).
      */
-    case PersonalToken = 'personalToken';
+    case Everything = 'everything';
 
     // The sign-in part: the scopes of a single-purpose link's token and of a hand-over's (SEC-32, SEC-33).
 
@@ -76,7 +73,6 @@ enum TokenScope: string
     {
         return match ($this) {
             self::Everything => true,
-            self::PersonalToken => false,
             self::PayLink,
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,
@@ -93,13 +89,12 @@ enum TokenScope: string
 
     /**
      * Whether a token of this scope reaches another person's records through a relationship (payer,
-     * another adult of the household, guardian): a personal token reaches its member's own alone (API-18).
+     * another adult of the household, guardian).
      */
     public function reachesOthers(): bool
     {
         return match ($this) {
             self::Everything => true,
-            self::PersonalToken => false,
             self::PayLink,
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,
@@ -117,14 +112,14 @@ enum TokenScope: string
     /**
      * Whether a token of this scope was issued for one record, its subject, and reaches that record and
      * what is under it alone, through `scopeSubject` (API-24, SEC-32, SEC-33): not even its person's own
-     * records through `own`. A link's token and a hand-over's are; a token of the scope everything and a
-     * personal token are issued for no record. Every scope has an arm, so a scope added to the catalogue
+     * records through `own`. A link's token and a hand-over's are; a token of the scope everything is
+     * issued for no record. Every scope has an arm, so a scope added to the catalogue
      * is decided here before it reaches anything.
      */
     public function issuedForOneRecord(): bool
     {
         return match ($this) {
-            self::Everything, self::PersonalToken => false,
+            self::Everything => false,
             self::PayLink,
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,
@@ -155,7 +150,6 @@ enum TokenScope: string
     {
         return match ($this) {
             self::Everything => true,
-            self::PersonalToken => false,
             self::PayLink,
             self::ConfirmSubscriptionLink,
             self::SubscriptionsLink,

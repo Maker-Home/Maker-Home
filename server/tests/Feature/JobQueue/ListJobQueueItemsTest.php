@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\JobQueue;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Services\JobQueue\QueuePayloads;
 use App\Support\PublicId;
 use Illuminate\Contracts\Queue\Factory as QueueFactory;
@@ -140,12 +139,9 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
         [, $plain] = $this->person();
-        [$memberId, $personal] = $this->person(TokenScope::PersonalToken);
-        $this->permissions->hold($memberId, Permission::SystemJobView);
 
         $this->callOperation('GET', '/api/v1/jobQueueItems')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/jobQueueItems', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/jobQueueItems', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     /**

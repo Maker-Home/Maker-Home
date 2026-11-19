@@ -57,15 +57,15 @@ enum Relationship: string
 
     /**
      * The caller teaches the event the record is, or is under: an instructor of a class (EVT-11). It holds
-     * only while the caller's roles' powers are live, as a role's do, and never for a personal token (SEC-2).
+     * only while the caller's roles' powers are live, as a role's do, a personal token's among them (SEC-2).
      */
     case Instructor = 'instructor';
 
     /**
      * The caller is on the list of instructors of the course the record is (EVT-11, CERT-11): they hold the
      * certification the course names for its teachers. It holds as `instructor` holds: only while the
-     * caller's roles' powers are live, and never for a personal token, a key or a token issued for one
-     * record (SEC-2).
+     * caller's roles' powers are live, a personal token's among them, and never for a key or a token issued
+     * for one record (SEC-2).
      */
     case CourseInstructor = 'courseInstructor';
 

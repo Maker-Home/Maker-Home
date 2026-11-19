@@ -6,7 +6,6 @@ namespace Tests\Feature\Hooks;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 
 /**
  * The operation readWebhookSubscription (docs/design.md INT-8, SEC-10): one subscription that holds,
@@ -53,11 +52,8 @@ final class ReadWebhookSubscriptionTest extends HooksTestCase
     {
         [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
-        [$personalId, $personal] = $this->person([Permission::SystemWebhookSubscriptionView], TokenScope::PersonalToken);
-        $this->permissions->reach($personalId, $id);
 
         $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id)->assertStatus(401);
         $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 }

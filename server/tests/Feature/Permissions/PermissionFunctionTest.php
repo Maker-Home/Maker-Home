@@ -289,37 +289,37 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertTrue($this->answers->forRecord($this->callerOf($payer), Permission::MembersPersonView, $household));
     }
 
-    public function test_a_payer_s_personal_token_reaches_no_other_person_of_the_household(): void
+    public function test_a_payer_s_personal_token_reaches_every_person_of_the_household_as_the_payer_does(): void
     {
         ['household' => $household, 'payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
-        $personal = $this->callerOf($payer, TokenScope::PersonalToken);
+        $personal = $this->personalTokenCallerOf($payer);
+        $full = $this->callerOf($payer);
+        $stranger = $this->person();
 
-        $this->assertNotTrue($this->answers->forRecord($personal, Permission::MembersMembershipView, $adult));
-        $this->assertNotTrue($this->answers->forRecord($personal, Permission::MembersPersonView, $minor), 'Nor as the child\'s guardian.');
-        $this->assertTrue($this->answers->forRecord($personal, Permission::MembersMembershipView, $household), 'The household is the payer\'s own account.');
-        $this->assertSame([], $this->answers->visibleClasses($personal, $adult->publicId()));
+        $this->assertTrue($this->answers->forRecord($personal, Permission::MembersMembershipView, $adult));
+        $this->assertTrue($this->answers->forRecord($personal, Permission::MembersMembershipView, $household));
         $this->assertTrue($this->answers->forRecord($personal, Permission::MembersMembershipView, $payer));
-        $this->assertContains(VisibilityClass::Account, $this->answers->visibleClasses($personal, $payer->publicId()));
-        $this->assertTrue($this->answers->forRecord($this->callerOf($payer), Permission::MembersMembershipView, $adult), 'The same person with a full token still does.');
+        foreach ([$payer, $adult, $minor] as $person) {
+            $this->assertSame($this->answers->forRecord($full, Permission::MembersPersonView, $person), $this->answers->forRecord($personal, Permission::MembersPersonView, $person));
+            $this->assertSame($this->answers->visibleClasses($full, $person->publicId()), $this->answers->visibleClasses($personal, $person->publicId()));
+        }
+        $this->assertNotTrue($this->answers->forRecord($personal, Permission::MembersPersonView, $stranger), 'Nobody off the account.');
+        $this->assertSame([], $this->answers->visibleClasses($personal, $stranger->publicId()));
     }
 
-    public function test_a_personal_token_narrows_what_the_same_person_may_do_to_their_own_records(): void
+    public function test_an_admins_personal_token_holds_what_the_admin_holds(): void
     {
         $admin = $this->admin();
         $full = $this->callerOf($admin);
-        $personal = $this->callerOf($admin, TokenScope::PersonalToken);
+        $personal = $this->personalTokenCallerOf($admin);
         $other = $this->person();
 
-        $this->assertTrue($this->answers->forOperation($full, Permission::MembersPersonList));
-        $this->assertTrue($this->answers->forRecord($full, Permission::MembersPersonView, $other));
-        $this->assertContains(VisibilityClass::Admin, $this->answers->visibleClasses($full, $other->publicId()));
-
-        $this->assertRefused('permissionMissing', $this->answers->forOperation($personal, Permission::MembersPersonList));
-        $this->assertRefused('permissionMissing', $this->answers->forOperation($personal, Permission::SystemGlobalAdmin));
-        $this->assertNotTrue($this->answers->forRecord($personal, Permission::MembersPersonView, $other));
-        $this->assertSame([], $this->answers->visibleClasses($personal, $other->publicId()));
-        $this->assertTrue($this->answers->forRecord($personal, Permission::MembersPersonView, $admin));
-        $this->assertNotContains(VisibilityClass::Admin, $this->answers->visibleClasses($personal, $admin->publicId()));
+        foreach ([$full, $personal] as $caller) {
+            $this->assertTrue($this->answers->forOperation($caller, Permission::MembersPersonList));
+            $this->assertTrue($this->answers->forRecord($caller, Permission::MembersPersonView, $other));
+            $this->assertTrue($this->answers->forRecord($caller, Permission::MembersPersonView, $admin));
+        }
+        $this->assertSame($this->answers->visibleClasses($full, $other->publicId()), $this->answers->visibleClasses($personal, $other->publicId()));
     }
 
     public function test_a_key_alone_holds_what_it_was_given_and_never_a_permission_for_a_person_only(): void
@@ -374,7 +374,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertRefused('permissionMissing', $this->answers->forOperation($this->callerOf($this->person()), Permission::SystemQueueWork));
         $this->assertTrue($this->answers->forRecord($caller, Permission::SystemQueueWork, new GivenToRoles([$role->id])));
         $this->assertNotTrue($this->answers->forRecord($caller, Permission::SystemQueueWork, new GivenToRoles([$this->role()->id])));
-        $this->assertNotTrue($this->answers->forRecord($this->callerOf($person, TokenScope::PersonalToken), Permission::SystemQueueWork, new GivenToRoles([$role->id])));
+        $this->assertTrue($this->answers->forRecord($this->personalTokenCallerOf($person), Permission::SystemQueueWork, new GivenToRoles([$role->id])), 'A personal token of a person with a factor set up holds the role as they do.');
     }
 
     public function test_a_shared_record_is_refused_as_missing_a_permission_only_to_one_who_holds_what_it_is_shared_with_for_every_record(): void

@@ -66,7 +66,7 @@ final class SinglePurposeLinksServiceProvider extends ServiceProvider
     /**
      * The registry with the sign-in part's own types: a browser's session, which lives while it is used
      * and up to its greatest age and carries everything; a personal token's, which lives to its end and
-     * carries its own scope; and a link's, which lives to its end and while it is used, carries its link's
+     * carries everything too, since it is an extension of its person's own sign-in (API-18); and a link's, which lives to its end and while it is used, carries its link's
      * type's scope, was issued for its link's record, and lives only while its link still works, so its
      * tokens stop the moment the link would be refused at an exchange.
      */
@@ -82,7 +82,7 @@ final class SinglePurposeLinksServiceProvider extends ServiceProvider
         ));
         $types->add(SignInSessionType::PersonalToken, new SessionTypeRule(
             CredentialType::PersonalToken,
-            static fn (SignInSession $session): array => [TokenScope::PersonalToken],
+            static fn (SignInSession $session): array => [TokenScope::Everything],
             null,
             null,
             false,

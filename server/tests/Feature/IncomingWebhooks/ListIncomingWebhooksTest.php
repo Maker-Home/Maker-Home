@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\IncomingWebhooks;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
@@ -43,14 +42,12 @@ final class ListIncomingWebhooksTest extends IncomingWebhooksTestCase
     {
         [, $as] = $this->person([Permission::SystemIncomingWebhookView]);
         [, $plain] = $this->person();
-        [, $personal] = $this->person([Permission::SystemIncomingWebhookView], TokenScope::PersonalToken);
         $this->reauthentications->given = false;
 
         $this->callOperation('GET', '/api/v1/incomingWebhooks', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
         $this->callOperation('GET', '/api/v1/incomingWebhooks')->assertStatus(401);
         $this->callOperation('GET', '/api/v1/incomingWebhooks', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/incomingWebhooks', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/incomingWebhooks?state=rejected', headers: $as)->assertStatus(400);
         $this->callOperation('GET', '/api/v1/incomingWebhooks?body=1', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['body']]]);
         $this->assertSame('recent', $this->reauthentications->asked[0][0]->value);

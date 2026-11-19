@@ -82,7 +82,7 @@ Route::get('/people/{personId}/eventRegistrations', [ListPersonEventRegistration
     CheckPermission::namingPerson(Permission::EventsRegistrationView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 // The link that manages one registration reaches it alone, read and canceled; the link that appeals a
 // no-show reads that one registration and its no-show (SEC-32).
@@ -90,7 +90,7 @@ Route::get('/eventRegistrations/{eventRegistrationId}', [ReadEventRegistration::
     CheckPermission::using(Permission::EventsRegistrationView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken, TokenScope::ManageRegistrationLink, TokenScope::NoShowAppealLink),
+    CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink, TokenScope::NoShowAppealLink),
 ]);
 Route::post('/eventRegistrations/{eventRegistrationId}/cancellation', [CancelEventRegistration::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsRegistrationCancel),
@@ -227,7 +227,7 @@ Route::get('/people/{personId}/eventWaitlistEntries', [ListPersonEventWaitlistEn
     CheckPermission::namingPerson(Permission::EventsWaitlistView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 // Taking a class's attendance, by an instructor of the class or an admin who takes attendance (EVT-9, EVT-10).
 // A tap on a name or a scan of a code, counted in a class of its own (POR-12).

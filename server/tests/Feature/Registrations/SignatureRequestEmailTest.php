@@ -135,11 +135,9 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         $other = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
         $otherTeacher = $this->people->withSignIn();
         $this->teach($other, [$otherTeacher]);
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $at['teacher']);
         $before = $this->stored(SignatureRequest::class)->count();
         $this->answered($this->email($at['checkInId'], $this->signedIn(person: $otherTeacher)[1]), 404, 'an instructor of another class');
         $this->answered($this->email($at['checkInId'], $this->signedIn(person: $at['person'])[1]), 404, 'the attendee');
-        $this->answered($this->email($at['checkInId'], $personal), 403, 'a personal token')->assertJsonPath('error.code', 'scopeExcludes');
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsAttendanceTake, $this->checkInNow($at['checkInId'])), 'A key alone reaches no check-in.');
         $this->answered($this->press($at['checkInId'], $at['as'], body: ['delivery' => 'code', 'email' => 'someone@example.org']), 400, 'an address with a code')->assertJsonPath('error.code', 'malformed');

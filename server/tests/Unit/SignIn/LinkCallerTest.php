@@ -52,7 +52,7 @@ final class LinkCallerTest extends TestCase
         $person = $this->id(1);
 
         $this->assertSame($person, (new Caller(CredentialType::Token, $person, $this->id(2), [TokenScope::Everything]))->signedInPersonId());
-        $this->assertSame($person, (new Caller(CredentialType::PersonalToken, $person, $this->id(2), [TokenScope::PersonalToken]))->signedInPersonId());
+        $this->assertSame($person, (new Caller(CredentialType::PersonalToken, $person, $this->id(2), [TokenScope::Everything]))->signedInPersonId());
         $this->assertNull((new Caller(CredentialType::Link, $person, $this->id(2), [TokenScope::PayLink]))->signedInPersonId(), 'A link never signs its person in.');
         $this->assertNull((new Caller(CredentialType::HandOver, $person, $this->id(2), [TokenScope::HandOver]))->signedInPersonId());
         $this->assertNull((new Caller(CredentialType::Link, null, $this->id(2), [TokenScope::SubscriptionsLink]))->signedInPersonId());
@@ -75,7 +75,7 @@ final class LinkCallerTest extends TestCase
         foreach ([[null, $this->id(2)], [$this->id(1), $this->id(4)]] as [$person, $session]) {
             $this->assertSame([[CountedBy::Token, $link->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, new Caller(CredentialType::Link, $person, $session, [TokenScope::PayLink])));
         }
-        $this->assertSame([[CountedBy::Token, $this->id(5)->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, new Caller(CredentialType::PersonalToken, $this->id(1), $this->id(5), [TokenScope::PersonalToken])), 'A personal token is counted as itself.');
+        $this->assertSame([[CountedBy::Token, $this->id(5)->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, new Caller(CredentialType::PersonalToken, $this->id(1), $this->id(5), [TokenScope::Everything])), 'A personal token is counted as itself.');
         $this->assertSame([[CountedBy::Address, '198.51.100.7', 120]], $this->countsFor(RateLimitClass::PublicReading, new Caller(CredentialType::Link, null, $this->id(2), [TokenScope::PayLink])));
     }
 

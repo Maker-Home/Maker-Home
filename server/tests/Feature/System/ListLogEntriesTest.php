@@ -6,7 +6,6 @@ namespace Tests\Feature\System;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\System\LogLevel;
 use App\Services\System\StoredLog;
 use App\Support\System\LogLine;
@@ -126,11 +125,9 @@ final class ListLogEntriesTest extends SystemTestCase
     {
         [, $as] = $this->person([Permission::SystemLogView]);
         [, $plain] = $this->person([Permission::SystemAuditView]);
-        [, $personal] = $this->person([Permission::SystemLogView], TokenScope::PersonalToken);
 
         $this->callOperation('GET', '/api/v1/logEntries')->assertStatus(401);
         $this->callOperation('GET', '/api/v1/logEntries', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/logEntries', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->reauthentications->given = false;
         $this->callOperation('GET', '/api/v1/logEntries', headers: $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $last = end($this->reauthentications->asked);

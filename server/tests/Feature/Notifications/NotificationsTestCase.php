@@ -164,8 +164,24 @@ abstract class NotificationsTestCase extends ApiTestCase
     {
         $person ??= $this->people->person();
         $personId = $person->publicId();
-        $credential = $scope === TokenScope::PersonalToken ? CredentialType::PersonalToken : CredentialType::Token;
-        $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
+        $this->callers->accept($personId->value, new Caller(CredentialType::Token, $personId, $this->ids->next(), [$scope]));
+        $this->permissions->hold($personId, ...$permissions);
+
+        return [$person, ['Authorization' => 'Bearer '.$personId->value]];
+    }
+
+    /**
+     * A person on file with a personal token, holding the permissions given; the token is the person's id.
+     *
+     * @param  list<Permission>  $permissions  What they hold.
+     * @param  ?Person  $person  Who; a new adult when null.
+     * @return array{0: Person, 1: array<string, string>} The person, and the header that names them.
+     */
+    protected function signedInWithPersonalToken(array $permissions = [], ?Person $person = null): array
+    {
+        $person ??= $this->people->person();
+        $personId = $person->publicId();
+        $this->callers->accept($personId->value, new Caller(CredentialType::PersonalToken, $personId, $this->ids->next(), [TokenScope::Everything]));
         $this->permissions->hold($personId, ...$permissions);
 
         return [$person, ['Authorization' => 'Bearer '.$personId->value]];

@@ -84,7 +84,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $good = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding()));
 
         $this->assertTrue($answers->forOperation($this->callerOf($good), Permission::MembersDirectorySearch));
-        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($good, TokenScope::PersonalToken), Permission::MembersDirectorySearch), 'A personal token cannot be used to harvest the directory.');
+        $this->assertTrue($answers->forOperation($this->personalTokenCallerOf($good), Permission::MembersDirectorySearch), 'A personal token searches as its person does.');
         $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($good, TokenScope::PayLink), Permission::MembersDirectorySearch));
         $this->assertRefused('permissionMissing', $answers->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), Permission::MembersDirectorySearch), 'Nor can a key, even one given it.');
     }
@@ -127,7 +127,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
 
         $this->assertTrue($answers->forRecord($this->callerOf($lapsed), Permission::EventsCourseView, $forEveryone));
         $this->assertTrue($answers->forRecord($this->callerOf($nobody), Permission::EventsCourseView, $forEveryone), 'A person with no membership is signed in all the same.');
-        $this->assertTrue($answers->forRecord($this->callerOf($nobody, TokenScope::PersonalToken), Permission::EventsCourseView, $forEveryone), 'A personal token reads it as the calendar answers such a token.');
+        $this->assertTrue($answers->forRecord($this->personalTokenCallerOf($nobody), Permission::EventsCourseView, $forEveryone), 'A personal token reads it as the calendar answers such a token.');
         $this->assertNotTrue($answers->forRecord($this->callerOf($nobody, TokenScope::PayLink), Permission::EventsCourseView, $forEveryone), 'A link\'s token is for its one record.');
         $this->assertNotTrue($this->answers()->forRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), Permission::EventsCourseView, $forEveryone), 'A key has nobody to be.');
         $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($nobody), Permission::EventsCourseInstructorView), 'Who teaches a course is no relationship\'s.');

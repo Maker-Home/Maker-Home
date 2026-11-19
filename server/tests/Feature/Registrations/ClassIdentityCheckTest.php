@@ -8,7 +8,6 @@ use App\Contracts\Certifications\ClassCertifications;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\Registrations\SetRegistrationCompletionRequest;
@@ -79,7 +78,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $this->teach($event, [$teacher]);
         $registration = $this->registered($event);
         $person = $this->personOf($registration);
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
+        [, $personal] = $this->signedInWithPersonalToken(person: $teacher);
         [, $taker] = $this->signedIn([Permission::EventsAttendanceTake]);
         $maker = $this->people->person();
         $this->give($maker, [Permission::SystemIntegrationKeyManage, Permission::MembersIdentityCheckRecord, Permission::MembersOrientationPhotoSet, Permission::MembersPersonView]);

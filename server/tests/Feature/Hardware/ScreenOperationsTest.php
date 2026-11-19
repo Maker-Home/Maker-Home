@@ -160,14 +160,12 @@ final class ScreenOperationsTest extends HardwareTestCase
         $made = $this->reader($maker['headers']);
         $viewer = $this->admin([Area::Access->value => Level::View]);
         $member = $this->callers->signedIn();
-        $personal = $this->callers->withPersonalToken();
         $path = '/api/v1/hardware/'.$made['id'].'/screen';
         $body = ['layout' => 'welcome', 'values' => ['heading' => 'Welcome']];
 
         $this->callOperation('PUT', $path, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('PUT', $path, $body, $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.hardware.manage');
         $this->callOperation('PUT', $path, $body, $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PUT', $path, $body, $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('PUT', $path, $body, $this->withKey($made['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->changesAfterSetUp($made['id']));
     }

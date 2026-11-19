@@ -70,7 +70,7 @@ final class AnswerWriterTest extends TestCase
     public function test_values_take_their_api_form(): void
     {
         $moment = (new \DateTimeImmutable('now', new \DateTimeZone('-04:00')))->setTime(7, 8, 9);
-        $answer = new readonly class($moment, [TokenScope::Everything, TokenScope::PersonalToken], PublicId::fromBits(str_repeat("\4", 16)))
+        $answer = new readonly class($moment, [TokenScope::Everything, TokenScope::PayLink], PublicId::fromBits(str_repeat("\4", 16)))
         {
             /**
              * @param  \DateTimeImmutable  $at  A moment.
@@ -82,7 +82,7 @@ final class AnswerWriterTest extends TestCase
 
         $fields = (new AnswerWriter($this->permissions))->fields($answer, $this->caller);
 
-        $this->assertSame(['at' => $moment->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d').'T11:08:09Z', 'scopes' => ['everything', 'personalToken'], 'id' => PublicId::fromBits(str_repeat("\4", 16))->value], $fields);
+        $this->assertSame(['at' => $moment->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d').'T11:08:09Z', 'scopes' => ['everything', 'payLink'], 'id' => PublicId::fromBits(str_repeat("\4", 16))->value], $fields);
     }
 
     public function test_a_person_record_with_a_field_that_has_no_visibility_class_is_refused(): void

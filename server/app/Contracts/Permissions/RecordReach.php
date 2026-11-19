@@ -18,8 +18,8 @@ interface RecordReach
 {
     /**
      * The relationships the permission's catalogue row names that the caller holds to the record and
-     * their credential lets count: `scopeSubject` alone for a token issued for one record, `own` alone for
-     * a personal token. Empty where none does.
+     * their credential lets count: `scopeSubject` alone for a token issued for one record, and every other
+     * for a token of everything, a personal token's among them. Empty where none does.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.

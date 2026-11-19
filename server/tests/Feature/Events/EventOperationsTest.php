@@ -7,7 +7,6 @@ namespace Tests\Feature\Events;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
@@ -98,7 +97,6 @@ final class EventOperationsTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         [, $member] = $this->signedIn([Permission::EventsEventViewAll]);
-        [, $personal] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll], TokenScope::PersonalToken);
         $category = $this->ground->category();
         $event = $this->events->event('Guarded', [$category], null, $this->at(5), publish: false);
         $unknown = $this->unknownId()->value;
@@ -110,7 +108,6 @@ final class EventOperationsTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id, headers: $member)->assertStatus(200);
         $this->callOperation('PATCH', '/api/v1/events/'.$event->public_id, ['title' => 'New'], $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/publication', null, $member)->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/managedEvents', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/managedEvents/'.$event->public_id)->assertStatus(401);
 
         $this->assertSame('Guarded', $this->fresh($event)->title);

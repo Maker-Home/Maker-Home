@@ -146,7 +146,7 @@ final class BreakingChangesTest extends TestCase
                 $contract['paths']['/api/v1/notes/{noteId}']['get']['x-scopes'] = ['everything'];
 
                 return $contract;
-            }, ['stricter  readNote (GET /api/v1/notes/{noteId})  x-scopes  released ["everything","personalToken"]  generated ["everything"]']],
+            }, ['stricter  readNote (GET /api/v1/notes/{noteId})  x-scopes  released ["everything","payLink"]  generated ["everything"]']],
             'a stricter reauthentication' => [static function (array $contract): array {
                 $contract['paths']['/api/v1/notes']['post']['x-reauthentication'] = 'each';
 
@@ -314,13 +314,13 @@ final class BreakingChangesTest extends TestCase
             'a security scheme sent another way, or with a scope taken' => [static function (array $contract): array {
                 $contract['components']['securitySchemes']['integrationKey']['name'] = 'MH-Key';
                 $contract['components']['securitySchemes']['personToken']['flows']['authorizationCode']['tokenUrl'] = '/oauth/tokens';
-                unset($contract['components']['securitySchemes']['personToken']['flows']['authorizationCode']['scopes']['personalToken']);
+                unset($contract['components']['securitySchemes']['personToken']['flows']['authorizationCode']['scopes']['payLink']);
 
                 return $contract;
             }, [
                 'typeChanged  components  components.securitySchemes.integrationKey.name  released "MH-Integration-Key"  generated "MH-Key"',
                 'typeChanged  components  components.securitySchemes.personToken.flows.authorizationCode.tokenUrl  released "/oauth/token"  generated "/oauth/tokens"',
-                'removed  components  components.securitySchemes.personToken.flows.authorizationCode.scopes.personalToken  released "personalToken"  generated (none)',
+                'removed  components  components.securitySchemes.personToken.flows.authorizationCode.scopes.payLink  released "payLink"  generated (none)',
             ]],
             'a security scheme removed' => [static function (array $contract): array {
                 unset($contract['components']['securitySchemes']['integrationKey']);
@@ -431,7 +431,7 @@ final class BreakingChangesTest extends TestCase
         $read = &$released['paths']['/api/v1/notes/{noteId}']['get'];
         $read['parameters'][] = ['name' => 'include', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'pattern' => '^(?:pages)$']];
         $read['x-includable'] = [
-            'pages' => ['type' => 'list', 'permission' => 'members.person.view', 'reauthentication' => 'none', 'scopes' => ['everything', 'personalToken'], 'statements' => 1, 'size' => 10, 'continuedBy' => 'listNotes'],
+            'pages' => ['type' => 'list', 'permission' => 'members.person.view', 'reauthentication' => 'none', 'scopes' => ['everything', 'payLink'], 'statements' => 1, 'size' => 10, 'continuedBy' => 'listNotes'],
             'author' => ['type' => 'object', 'permission' => 'members.person.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 1],
         ];
         unset($read);
@@ -439,7 +439,7 @@ final class BreakingChangesTest extends TestCase
         $grown['paths']['/api/v1/notes/{noteId}']['get']['parameters'][1]['schema']['pattern'] = '^(?:pages|tags)(?:,(?:pages|tags))*$';
         $grown['paths']['/api/v1/notes/{noteId}']['get']['x-includable']['pages']['size'] = 20;
         $grown['paths']['/api/v1/notes/{noteId}']['get']['x-includable']['pages']['statements'] = 3;
-        $grown['paths']['/api/v1/notes/{noteId}']['get']['x-includable']['author']['scopes'][] = 'personalToken';
+        $grown['paths']['/api/v1/notes/{noteId}']['get']['x-includable']['author']['scopes'][] = 'payLink';
         $grown['paths']['/api/v1/notes/{noteId}']['get']['x-includable']['tags'] = ['type' => 'object', 'permission' => 'members.person.view', 'reauthentication' => 'recent', 'scopes' => ['everything'], 'statements' => 1];
         $stricter = $released;
         $includes = &$stricter['paths']['/api/v1/notes/{noteId}']['get']['x-includable'];
@@ -452,7 +452,7 @@ final class BreakingChangesTest extends TestCase
             'removed  readNote (GET /api/v1/notes/{noteId})  x-includable.author  released "author"  generated (none)',
             'typeChanged  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.continuedBy  released "listNotes"  generated "listPages"',
             'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.permission  released "members.person.view"  generated "members.person.list"',
-            'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.scopes  released ["everything","personalToken"]  generated ["everything"]',
+            'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.scopes  released ["everything","payLink"]  generated ["everything"]',
             'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.reauthentication  released "none"  generated "recent"',
             'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.size  released 10  generated 5',
         ], $this->find($released, $stricter));
@@ -478,10 +478,10 @@ final class BreakingChangesTest extends TestCase
                 return $contract;
             }, ['looser  addNote (POST /api/v1/notes)  x-reauthentication  released "recent"  generated "none"']],
             'a scope that reaches an operation it did not' => [static function (array $contract): array {
-                $contract['paths']['/api/v1/notes']['post']['x-scopes'][] = 'personalToken';
+                $contract['paths']['/api/v1/notes']['post']['x-scopes'][] = 'payLink';
 
                 return $contract;
-            }, ['looser  addNote (POST /api/v1/notes)  x-scopes  released ["everything"]  generated ["everything","personalToken"]']],
+            }, ['looser  addNote (POST /api/v1/notes)  x-scopes  released ["everything"]  generated ["everything","payLink"]']],
             'a rate limit class changed' => [static function (array $contract): array {
                 $contract['paths']['/api/v1/notes/{noteId}']['get']['x-rateLimitClass'] = 'admin';
 
@@ -515,7 +515,7 @@ final class BreakingChangesTest extends TestCase
         $stricter['paths']['/api/v1/notes/{noteId}']['get']['x-scopes'] = ['everything'];
 
         $this->assertSame([
-            'stricter  readNote (GET /api/v1/notes/{noteId})  x-scopes  released ["everything","personalToken"]  generated ["everything"]',
+            'stricter  readNote (GET /api/v1/notes/{noteId})  x-scopes  released ["everything","payLink"]  generated ["everything"]',
             'stricter  addNote (POST /api/v1/notes)  x-reauthentication  released "recent"  generated "each"',
         ], $this->find(self::released(), $stricter));
         $this->assertSame([], $this->loosened(self::released(), $stricter));
@@ -665,7 +665,7 @@ final class BreakingChangesTest extends TestCase
                 ],
                 '/api/v1/notes/{noteId}' => [
                     'parameters' => [['name' => 'noteId', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']]],
-                    'get' => ['operationId' => 'readNote', 'tags' => ['notes'], 'x-permission' => 'members.person.view', 'x-rateLimitClass' => 'signedInMember', 'x-reauthentication' => 'none', 'x-scopes' => ['everything', 'personalToken'], 'x-ownRecords' => true,
+                    'get' => ['operationId' => 'readNote', 'tags' => ['notes'], 'x-permission' => 'members.person.view', 'x-rateLimitClass' => 'signedInMember', 'x-reauthentication' => 'none', 'x-scopes' => ['everything', 'payLink'], 'x-ownRecords' => true,
                         'security' => [['personToken' => []], ['integrationKey' => []]],
                         'responses' => ['200' => $ok('note'), '404' => ['description' => 'Not found.', 'x-refusalCodes' => ['notFound']]]],
                 ],
@@ -680,7 +680,7 @@ final class BreakingChangesTest extends TestCase
                 'securitySchemes' => [
                     'integrationKey' => ['type' => 'apiKey', 'in' => 'header', 'name' => 'MH-Integration-Key'],
                     'personToken' => ['type' => 'oauth2', 'flows' => ['authorizationCode' => ['authorizationUrl' => '/oauth/authorize', 'tokenUrl' => '/oauth/token', 'refreshUrl' => '/oauth/token',
-                        'scopes' => ['everything' => 'Everything.', 'personalToken' => 'A personal token.']]]],
+                        'scopes' => ['everything' => 'Everything.', 'payLink' => 'A link that pays.']]]],
                 ],
                 'schemas' => [
                     'note' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['id', 'text', 'type', 'items'], 'properties' => [

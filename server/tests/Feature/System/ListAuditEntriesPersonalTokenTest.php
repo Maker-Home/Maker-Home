@@ -49,7 +49,7 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
         $byLink = $this->write(new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Link, $this->ids->next()->value, scope: 'payLink', connectionAddress: '192.0.2.1', signInSessionId: $this->ids->next()->value));
         $byKey = $this->write(new Actor(ActorOrigin::Request, ActorType::IntegrationKey, CredentialType::IntegrationKey, $this->ids->next()->value, integrationKeyId: $this->ids->next()->value, connectionAddress: '192.0.2.1'));
 
-        $this->assertSame(['type' => 'personalToken', 'scope' => 'personalToken', 'personalToken' => ['id' => $token->public_id, 'name' => 'Backup script']], $this->credentialOf($byToken, $as));
+        $this->assertSame(['type' => 'personalToken', 'scope' => 'everything', 'personalToken' => ['id' => $token->public_id, 'name' => 'Backup script']], $this->credentialOf($byToken, $as));
         $this->assertNull($this->credentialOf($byBrowser, $as)['personalToken']);
         $this->assertNull($this->credentialOf($byLink, $as)['personalToken']);
         $this->assertNull($this->credentialOf($byKey, $as)['personalToken']);
@@ -85,11 +85,9 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
     public function test_the_filter_is_refused_to_a_caller_the_trail_is_refused_to(): void
     {
         [, $plain] = $this->person([Permission::SystemSettingView]);
-        [, $personal] = $this->person([Permission::SystemAuditView], TokenScope::PersonalToken);
         $token = $this->token('Any script');
 
         $this->callOperation('GET', '/api/v1/auditEntries?personalTokenId='.$token->public_id, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/auditEntries?personalTokenId='.$token->public_id, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_naming_the_tokens_costs_a_page_the_same_however_many_it_names(): void
@@ -158,7 +156,7 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
             CredentialType::PersonalToken,
             $this->ids->next()->value,
             personId: (string) $token->person?->public_id,
-            scope: TokenScope::PersonalToken->value,
+            scope: TokenScope::Everything->value,
             operationId: $operationId,
             connectionAddress: '192.0.2.1',
             signInSessionId: $token->public_id,

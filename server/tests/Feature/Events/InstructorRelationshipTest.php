@@ -8,7 +8,6 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
 use App\Models\People\Person;
@@ -65,14 +64,14 @@ final class InstructorRelationshipTest extends EventsTestCase
         }
     }
 
-    public function test_it_holds_only_while_the_second_factor_is_live_and_never_for_a_personal_token(): void
+    public function test_it_holds_only_while_the_second_factor_is_live_and_a_personal_token_of_a_person_with_none_set_up_is_asked_it(): void
     {
         [$own] = $this->twoClassesOfOneCourse();
         $teacher = $this->people->withSignIn();
         $this->teach($own, [$teacher]);
 
         $this->assertRefused('secondFactorNeeded', $this->answers->forRecord($this->callers->caller($teacher, secondFactor: false), Permission::EventsAttendanceTake, $own));
-        $this->assertRefused('notFound', $this->answers->forRecord($this->callers->caller($teacher, TokenScope::PersonalToken), Permission::EventsAttendanceTake, $own));
+        $this->assertRefused('secondFactorNeeded', $this->answers->forRecord($this->callers->personalTokenCaller($teacher), Permission::EventsAttendanceTake, $own));
         $this->assertTrue($this->answers->forRecord($this->callers->caller($teacher), Permission::EventsAttendanceTake, $own));
     }
 

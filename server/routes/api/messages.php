@@ -81,7 +81,7 @@ Route::get('/people/{personId}/messages', [ListPersonMessages::class, '__invoke'
     CheckPermission::namingPerson(Permission::MessagesRecordView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/chatTransports', [ListChatTransports::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesChatAccountTie),
@@ -108,20 +108,20 @@ Route::get('/people/{personId}/notificationPreferences', [ListPersonNotification
     CheckPermission::namingPerson(Permission::MessagesPreferenceView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::put('/people/{personId}/notificationPreferences/{notificationKey}', [ChangePersonNotificationPreference::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesPreferenceChange),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ChannelNeeded, RefusalCode::ConsentNeeded),
 ]);
 Route::get('/people/{personId}/textConsent', [ReadPersonTextConsent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesPreferenceView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::put('/people/{personId}/textConsent', [GiveTextConsent::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesTextConsentGive),

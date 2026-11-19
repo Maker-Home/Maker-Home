@@ -6,7 +6,6 @@ namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\EventGround\AgeLine;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Models\Events\Event;
@@ -186,9 +185,6 @@ final class KeyRegistrationsTest extends AttendanceTestCase
             ->assertJsonPath('registrations.0.registeredBy.id', $admin->public_id)->assertJsonMissingPath('registrations.0.registeredByIntegrationKeyId');
         $this->register($event, [...$body, 'personId' => $second->public_id], [...$as, ...$this->as($made)])->assertStatus(201)
             ->assertJsonPath('registrations.0.registeredBy.id', $admin->public_id)->assertJsonMissingPath('registrations.0.registeredByIntegrationKeyId');
-
-        [, $personal] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView], TokenScope::PersonalToken, $admin);
-        $this->register($event, [...$body, 'personId' => $this->member()->public_id], [...$personal, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
 
         foreach ([$first, $second] as $person) {
             $stored = $this->stored(Registration::class)->where('person_id', $person->id)->sole();

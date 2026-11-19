@@ -55,7 +55,7 @@ $member = static fn (Permission $permission): array => [
     CheckPermission::using($permission),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ];
 
 Route::get('/people', [ListPeople::class, '__invoke'])->middleware($admin(Permission::MembersPersonList));

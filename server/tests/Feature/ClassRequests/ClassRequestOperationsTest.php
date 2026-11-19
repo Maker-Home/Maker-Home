@@ -6,7 +6,6 @@ namespace Tests\Feature\ClassRequests;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\ClassRequests\ClassRequestsFrom;
 use App\Models\ClassRequests\ClassRequest;
 use App\Models\Courses\Course;
@@ -174,13 +173,6 @@ final class ClassRequestOperationsTest extends ClassRequestsTestCase
         $this->callOperation('GET', '/api/v1/classRequests?status=someday', headers: $asAdmin)->assertStatus(400);
         $this->callOperation('GET', '/api/v1/classRequests?state=open', headers: $asAdmin)->assertStatus(400);
         $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/classRequests', headers: $asAdmin)->assertStatus(200)->assertJsonPath('items.0.id', $theirs);
-    }
-
-    public function test_a_token_of_another_scope_is_refused(): void
-    {
-        [$person, $as] = $this->signedIn(scope: TokenScope::PersonalToken);
-
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/classRequests', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_a_person_changes_their_days_and_only_an_admin_puts_a_suggestion_under_a_course(): void

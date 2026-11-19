@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Reports;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\People\Person;
@@ -93,13 +92,10 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
     {
         [$maker, $owner] = $this->signedIn(self::OPENS_PEOPLE);
         $viewId = $this->made($owner, 'Not for a key', []);
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $maker);
         $key = $this->key(self::OPENS_PEOPLE);
 
         $this->callOperation('GET', '/api/v1/savedViews', null, $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'By a key'], $key)->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/savedViews', null, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'By a personal token'], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->assertTrue($this->stored(SavedView::class)->where('public_id', $viewId)->where('name', 'Not for a key')->exists());
     }
 

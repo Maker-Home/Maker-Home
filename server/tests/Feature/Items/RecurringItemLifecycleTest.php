@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Items;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Items\RecurringItem;
 use App\Models\Items\UnitRelease;
 use Carbon\CarbonImmutable;
@@ -102,7 +101,7 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $item = $this->items->item(numbered: false);
         $holding = $this->holdings->given($member, $this->yearly($item), $this->people->person());
         [, $other] = $this->signedIn();
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $member);
+        [, $personal] = $this->signedInWithPersonalToken(person: $member);
         $entries = $this->auditEntries();
 
         $notFound = $this->callOperation('GET', '/api/v1/recurringItems/'.$holding->public_id, headers: $other)->assertStatus(404);
@@ -115,7 +114,6 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
         $list = $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/recurringItems', headers: $personal)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $this->assertSame([$holding->public_id], collect((array) $list->json('items'))->pluck('id')->all());
         $this->assertSame(['items', 'nextCursor'], array_keys((array) $list->json()));
-        $this->callOperation('PUT', '/api/v1/recurringItems/'.$holding->public_id.'/ending', null, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->assertSame($entries, $this->auditEntries(), 'Reading stores nothing.');
         $this->assertSame(0, DB::table('unit_releases')->where('recurring_item_id', $holding->id)->count());
     }

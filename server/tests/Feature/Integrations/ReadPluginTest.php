@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Integrations;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
 use App\Services\Integrations\PluginLog;
@@ -147,11 +146,9 @@ final class ReadPluginTest extends IntegrationsTestCase
     {
         $plugin = $this->plugin($this->placePlugin());
         [, $plain] = $this->person([Permission::SystemPluginView]);
-        [, $personal] = $this->person([Permission::SystemPluginPageView, Permission::SystemPluginView], TokenScope::PersonalToken);
 
         $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $plain)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.pluginPage.view');
-        $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 }

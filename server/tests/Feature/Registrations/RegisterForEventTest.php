@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
@@ -52,6 +51,23 @@ final class RegisterForEventTest extends RegistrationsTestCase
             ->assertJsonPath('state', 'confirmed')->assertHeader('Cache-Control', 'no-store');
         $this->assertSame(1, $this->hooksOf('registration.confirmed', $registrationId));
         $this->assertSame([RegistrationNotices::REGISTERED], $this->noticesFor($registrationId));
+    }
+
+    public function test_a_members_personal_token_registers_them_for_a_priced_class_with_one_charge_made_under_the_token(): void
+    {
+        $member = $this->member();
+        [, $token, $tokenId] = $this->signedInWithPersonalToken(person: $member);
+        $event = $this->membersClass(seats: 3, price: 2500);
+        $headers = [...$token, 'Idempotency-Key' => 'register-'.$this->unknownId()->value];
+        $path = '/api/v1/people/'.$member->public_id.'/eventRegistrations';
+
+        $response = $this->callOperation('POST', $path, ['eventId' => $event->public_id], $headers)->assertStatus(201)
+            ->assertJsonPath('registrations.0.state', 'awaitingPayment')->assertJsonPath('charge.amount.amount', 2500);
+        $this->callOperation('POST', $path, ['eventId' => $event->public_id], $headers)->assertStatus(201)->assertJsonPath('charge.id', $response->json('charge.id'));
+
+        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
+        $this->assertSame([$tokenId], $this->madeInSessions((string) $response->json('charge.id')));
+        $this->assertSame([$tokenId], $this->madeInSessions((string) $response->json('registrations.0.id')));
     }
 
     public function test_a_charge_that_fails_cancels_the_registration_frees_the_seat_voids_the_lines_and_tells_the_member(): void
@@ -187,19 +203,16 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$theirs->public_id, headers: $as)->assertStatus(404)->assertJsonPath('error', $unknown->json('error'));
     }
 
-    public function test_a_personal_token_reads_a_persons_registrations_and_registers_and_cancels_nothing(): void
+    public function test_a_personal_token_reads_its_persons_registrations_and_cancels_one_as_its_person_may(): void
     {
         $member = $this->member();
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $member);
+        [, $personal] = $this->signedInWithPersonalToken(person: $member);
         $registration = $this->registrations->registered($this->membersClass(price: 0), $member)->registrations[0];
 
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/eventRegistrations', headers: $personal)->assertStatus(200)->assertJsonPath('items.0.id', $registration->public_id);
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $personal)->assertStatus(200);
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $this->membersClass()->public_id], $personal)
-            ->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], $personal)
-            ->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->value('canceled_at'));
+        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancellation', [], [...$personal, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertSuccessful();
+        $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->value('canceled_at'));
     }
 
     /**

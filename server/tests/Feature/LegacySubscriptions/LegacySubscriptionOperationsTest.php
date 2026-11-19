@@ -6,7 +6,6 @@ namespace Tests\Feature\LegacySubscriptions;
 
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
 use App\Enums\Memberships\PlanTerm;
@@ -56,7 +55,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $this->callOperation('GET', $path, headers: $other)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/legacySubscriptions/'.$this->unknownId()->value, headers: $own)->assertStatus(404);
         $this->callOperation('GET', $path.'?moved=1', headers: $own)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        [, $token] = $this->signedIn(scope: TokenScope::PersonalToken, person: $person);
+        [, $token] = $this->signedInWithPersonalToken(person: $person);
         $this->callOperation('GET', $path, headers: $token)->assertStatus(200)->assertJsonPath('id', $subscription->public_id);
     }
 

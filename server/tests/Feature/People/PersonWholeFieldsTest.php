@@ -7,7 +7,6 @@ namespace Tests\Feature\People;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Notifications\NotificationTextConsentPlace;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\Memberships\Plan;
@@ -146,7 +145,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $person = $this->people->withSignIn();
         $this->give($person, [Permission::EventsEventRead]);
         $this->ledgerRows->invoice($person, [400]);
-        [, $token] = $this->signedIn(scope: TokenScope::PersonalToken, person: $person);
+        [, $token] = $this->signedInWithPersonalToken(person: $person);
 
         $read = $this->read($person, $token)->assertStatus(200);
 

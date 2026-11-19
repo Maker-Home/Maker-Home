@@ -43,7 +43,7 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $members = $this->ground->membersCourse($this->money(0));
         [, $nonmember] = $this->signedIn();
         [$memberPerson, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $memberPerson);
+        [, $personal] = $this->signedInWithPersonalToken(person: $memberPerson);
 
         $this->assertSame([$everyone->id], $this->listedAmong($nonmember, [$everyone->id, $members->id]));
         $this->assertSame([$everyone->id, $members->id], $this->listedAmong($member, [$everyone->id, $members->id]));
@@ -53,10 +53,10 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $this->callOperation('GET', '/api/v1/courses/'.$members->id, headers: $nonmember)->assertStatus(403)
             ->assertJsonPath('error.code', 'audienceExcludes')->assertJsonPath('error.message', 'This is for members.');
 
-        // A personal token reads a course for everyone, and is a visitor to what is for members, as on the calendar.
-        $this->assertSame([$everyone->id], $this->listedAmong($personal, [$everyone->id, $members->id]));
+        // A member's personal token reads what the member reads.
+        $this->assertSame([$everyone->id, $members->id], $this->listedAmong($personal, [$everyone->id, $members->id]));
         $this->callOperation('GET', '/api/v1/courses/'.$everyone->id, headers: $personal)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/courses/'.$members->id, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+        $this->callOperation('GET', '/api/v1/courses/'.$members->id, headers: $personal)->assertStatus(200)->assertJsonPath('whoCanCome.audience', 'members');
         $this->callOperation('GET', '/api/v1/courses')->assertStatus(401);
         $this->callOperation('GET', '/api/v1/courses/'.$everyone->id)->assertStatus(401);
     }
@@ -245,16 +245,14 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $this->callOperation('GET', '/api/v1/courses/'.$members->id.'/instructors', headers: $viewer)->assertStatus(200);
     }
 
-    public function test_a_personal_token_is_told_it_may_not_ask_with_the_refusal_asking_gives_it(): void
+    public function test_a_members_personal_token_is_told_it_may_ask_and_asks(): void
     {
         $open = $this->course();
         [$person] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $person);
+        [, $personal] = $this->signedInWithPersonalToken(person: $person);
 
-        $yours = $this->yoursOf($open, $personal);
-        $refusal = $this->ask($person, ['courseId' => $open->id], $personal)->assertStatus(403)->json('error');
-
-        $this->assertSame([false, 'scopeExcludes', $refusal['code'], $refusal['message']], [$yours['mayRequest'], $yours['missing']['code'] ?? null, $yours['missing']['code'] ?? null, $yours['missing']['words'] ?? null]);
+        $this->assertTrue($this->yoursOf($open, $personal)['mayRequest']);
+        $this->ask($person, ['courseId' => $open->id], $personal)->assertStatus(201);
     }
 
     public function test_another_persons_open_request_is_nothing_to_the_caller(): void

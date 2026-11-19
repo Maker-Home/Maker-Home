@@ -6,7 +6,6 @@ namespace Tests\Feature\Settings;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\SettingType;
 use App\Services\Settings\StoredSettings;
 use App\Support\SettingDeclaration;
@@ -205,13 +204,10 @@ final class SetSettingTest extends SystemTestCase
         [$adminId, $as] = $this->person([Permission::SystemSettingManage]);
         $this->permissions->reachSetting($adminId, $setting->name);
         [, $plain] = $this->person([Permission::SystemSettingView]);
-        [$memberId, $personal] = $this->person([Permission::SystemSettingManage], TokenScope::PersonalToken);
-        $this->permissions->reachSetting($memberId, $setting->name);
         $uri = '/api/v1/settings/'.$setting->name;
 
         $this->callOperation('PUT', $uri, ['value' => 'x'])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('PUT', $uri, ['value' => 'x'], $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PUT', $uri, ['value' => 'x'], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->reauthentications->given = false;
         $this->callOperation('PUT', $uri, ['value' => 'x'], $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
 

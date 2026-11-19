@@ -6,7 +6,6 @@ namespace Tests\Feature\InstructorApplications;
 
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
@@ -128,15 +127,15 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $this->assertSame(1, $this->stored(InstructorApplication::class)->where('person_id', $person->id)->count());
     }
 
-    public function test_yours_lets_a_member_apply_for_a_course_that_needs_more_and_a_personal_token_never(): void
+    public function test_yours_lets_a_member_apply_for_a_course_that_needs_more_and_their_personal_token_too(): void
     {
         $course = $this->neededCourse();
         [$person, $as] = $this->member();
-        [, $token] = $this->signedIn(scope: TokenScope::PersonalToken, person: $person);
+        [, $token] = $this->signedInWithPersonalToken(person: $person);
 
         $this->assertSame([true, null], [$this->yours($course, $as)['mayApply'], $this->yours($course, $as)['instructorApplication']]);
-        $this->assertFalse($this->yours($course, $token)['mayApply']);
-        $this->apply($person, ['courseId' => $course->public_id, 'note' => 'Me.'], $token)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->assertTrue($this->yours($course, $token)['mayApply']);
+        $this->apply($person, ['courseId' => $course->public_id, 'note' => 'Me.'], $token)->assertStatus(201);
     }
 
     public function test_a_person_lists_their_own_and_an_admin_every_one_filtered_newest_first(): void

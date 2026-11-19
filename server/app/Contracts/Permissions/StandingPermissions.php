@@ -30,7 +30,7 @@ interface StandingPermissions
      * what the person's roles give, for every record or within a limit, whether or not the roles' powers
      * are live now, and what they hold by their standing. Nothing a relationship to one record gives,
      * since that is asked of each record. None for a token that carries none of its person's roles, such
-     * as a personal token, and none for a call with no person's token.
+     * as a link's, and none for a call with no person's token.
      *
      * @param  Caller  $caller  Who is calling.
      * @return list<Permission>

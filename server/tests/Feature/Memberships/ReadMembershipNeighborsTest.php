@@ -6,7 +6,6 @@ namespace Tests\Feature\Memberships;
 
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -105,14 +104,12 @@ final class ReadMembershipNeighborsTest extends MembershipsTestCase
     {
         $membership = $this->fixture->inGoodStanding();
         [$holder, $own] = $this->signedIn(person: $this->holderOf($membership));
-        [, $personal] = $this->signedIn([Permission::MembersMembershipList], TokenScope::PersonalToken);
         [, $as] = $this->signedIn(self::LISTS);
         $path = "/api/v1/memberships/{$membership->public_id}/neighbors";
 
         $this->assertSame($membership->person_id, $holder->id);
         $this->callOperation('GET', $path)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', $path, headers: $own)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', $path, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', $path.'?standing=excellent', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['standing']]]);
         $this->callOperation('GET', $path.'?sort=name', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
         $this->callOperation('GET', $path.'?limit=5', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['limit']]]);

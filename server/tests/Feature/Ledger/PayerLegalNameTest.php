@@ -6,7 +6,6 @@ namespace Tests\Feature\Ledger;
 
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\People\Person;
 use App\Support\People\DetailsChange;
 
@@ -23,7 +22,7 @@ final class PayerLegalNameTest extends LedgerTestCase
         $payer = $this->payer('Ada Legal Own', 'Ada Shown');
         $invoice = $this->ledgerRows->invoice($payer, [900]);
         $payment = $this->ledgerRows->pay($invoice);
-        [, $own] = $this->signedIn(scope: TokenScope::PersonalToken, person: $payer);
+        [, $own] = $this->signedInWithPersonalToken(person: $payer);
 
         foreach (['/api/v1/invoices/'.$invoice->public_id => 'raisedFor.legalName', '/api/v1/payments/'.$payment->public_id => 'payerLegalName'] as $read => $field) {
             $this->callOperation('GET', $read, headers: $own)->assertStatus(200)

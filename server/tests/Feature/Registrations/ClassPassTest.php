@@ -6,7 +6,6 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\Access\AccessRegistrations;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
 use App\Jobs\Registrations\SendNewClassPass;
 use App\Jobs\Registrations\SendRegistrationNotice;
@@ -208,8 +207,6 @@ final class ClassPassTest extends EventPurchasesTestCase
         $unknown = $this->callOperation('POST', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/passes', [], [...$as, ...$key()])->assertStatus(404);
         $this->callOperation('POST', $this->passesPath($theirs), [], [...$as, ...$key()])->assertStatus(404)->assertJsonPath('error', $unknown->json('error'));
         $this->callOperation('POST', $this->passesPath($mine), ['address' => 'other@example.org'], [...$as, ...$key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $person);
-        $this->callOperation('POST', $this->passesPath($mine), [], [...$personal, ...$key()])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         [, $noRole] = $this->signedIn([Permission::EventsRegistrationViewAll]);
         $this->callOperation('POST', $this->passesPath($mine), [], [...$noRole, ...$key()])->assertStatus(404);
         $this->assertSame(0, $this->jobsOf(SendNewClassPass::class, $mine->public_id) + $this->jobsOf(SendNewClassPass::class, $theirs->public_id));

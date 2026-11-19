@@ -373,7 +373,7 @@ abstract class ImportsTestCase extends ApiTestCase
     protected function signedIn(array $permissions = [], TokenScope $scope = TokenScope::Everything): array
     {
         $personId = $this->people->person()->publicId();
-        $credential = $scope === TokenScope::PersonalToken ? CredentialType::PersonalToken : CredentialType::Token;
+        $credential = CredentialType::Token;
         $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
         $this->permissions->hold($personId, ...$permissions);
 

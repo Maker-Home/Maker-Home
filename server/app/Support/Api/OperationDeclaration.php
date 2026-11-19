@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
+use App\Enums\Catalogue\CredentialChange;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
@@ -48,6 +49,9 @@ final readonly class OperationDeclaration
      * @param  bool  $asksEachRecord  Whether its own code asks the permission function of each record its
      *                                body names, for a permission a holding may be limited for, so a path
      *                                that names no record is not asked about every record (PRM-5).
+     * @param  ?CredentialChange  $credentialChange  What it changes of how its caller's own person signs in,
+     *                                               or the credential it makes, which shuts out a personal
+     *                                               token and a key alone (PRM-14); null for none.
      */
     public function __construct(
         public string $operationId,
@@ -69,6 +73,7 @@ final readonly class OperationDeclaration
         public ?CountedTarget $rateLimitTarget = null,
         public bool $requiresIdempotencyKey = false,
         public bool $asksEachRecord = false,
+        public ?CredentialChange $credentialChange = null,
     ) {}
 
     /**

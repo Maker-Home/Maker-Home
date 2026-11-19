@@ -7,7 +7,6 @@ namespace Tests\Feature\CalendarFeeds;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
 use App\Models\CalendarFeeds\CalendarFeed;
@@ -109,13 +108,11 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::EventsRegistrationManage]);
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $member);
         $path = '/api/v1/people/'.$member->public_id.'/calendarFeedAddresses';
 
         $this->callOperation('POST', $path, headers: $admin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', '/api/v1/people/'.$this->member()->public_id.'/calendarFeedAddresses', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/calendarFeedAddresses', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('POST', $path, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('POST', $path, headers: $this->eventsKey())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', $path)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', $path, ['name' => 'Sample'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);

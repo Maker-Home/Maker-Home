@@ -212,7 +212,6 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $manager = $this->manager();
         $worker = $this->worker();
         $noRole = $this->callers->admin();
-        $personal = $this->callers->withPersonalToken($worker['person']);
         $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $manager['headers']);
         $minor = $this->minorWithoutGuardian();
         $item = '/api/v1/queues/guardianMissing/items/'.$minor->public_id;
@@ -220,7 +219,6 @@ final class QueueItemOperationsTest extends QueuesTestCase
         foreach ([['GET', '/api/v1/queues/guardianMissing/items'], ['PUT', $item.'/taker'], ['DELETE', $item.'/taker'], ['POST', $item.'/notes']] as [$method, $path]) {
             $this->callOperation($method, $path)->assertStatus(401);
             $this->callOperation($method, $path, $method === 'POST' ? ['text' => 'A note.'] : null, $noRole['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-            $this->callOperation($method, $path, $method === 'POST' ? ['text' => 'A note.'] : null, $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         }
         $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?taken=maybe', headers: $worker['headers'])->assertStatus(400);
         $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?person='.$minor->public_id, headers: $worker['headers'])

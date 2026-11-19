@@ -6,7 +6,6 @@ namespace Tests\Feature\Integrations;
 
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Integrations\PluginState;
 
 /**
@@ -95,10 +94,8 @@ final class ListPluginsTest extends IntegrationsTestCase
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
         [, $plain] = $this->person([Permission::SystemPluginView]);
-        [, $personal] = $this->person([Permission::SystemPluginView], TokenScope::PersonalToken);
 
         $this->callOperation('GET', '/api/v1/plugins')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/plugins', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/plugins', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 }

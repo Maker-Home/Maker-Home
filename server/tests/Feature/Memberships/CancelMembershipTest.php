@@ -7,7 +7,6 @@ namespace Tests\Feature\Memberships;
 use App\Contracts\Memberships\Memberships;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Ledger\LedgerInvoiceState;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeState;
@@ -160,7 +159,6 @@ final class CancelMembershipTest extends BillingTestCase
         $membership = $family['membership'];
         [, $asAdult] = $this->signedIn(person: $family['adult']);
         [, $asStranger] = $this->signedIn();
-        [, $personal] = $this->signedIn(person: $family['payer'], scope: TokenScope::PersonalToken);
         [, $asPayer] = $this->signedIn(person: $family['payer']);
         $unknown = '/api/v1/memberships/'.$this->unknownId()->value.'/cancellation';
 
@@ -168,7 +166,6 @@ final class CancelMembershipTest extends BillingTestCase
         $this->assertSame($nobody->getContent(), $this->callOperation('PUT', $this->path($membership), null, $asStranger)->assertStatus(404)->getContent(), 'Another person\'s membership is answered as one that does not exist.');
         $this->assertSame($nobody->getContent(), $this->callOperation('PUT', $this->path($membership), null, $asAdult)->assertStatus(404)->getContent(), 'Another adult on the plan does not cancel it (PRM-15).');
         $this->callOperation('DELETE', $this->path($membership), null, $asAdult)->assertStatus(404);
-        $this->callOperation('PUT', $this->path($membership), null, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('PUT', $this->path($membership), ['reason' => 'Moving away.'], $asPayer)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->callOperation('DELETE', $this->path($membership), ['refund' => true], $asPayer)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refund']]]);
         $this->assertNull($this->membership($membership)->canceled_at);

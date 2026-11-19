@@ -58,7 +58,7 @@ Route::get('/recurringItems/{recurringItemId}', [ReadRecurringItem::class, '__in
     CheckPermission::using(Permission::MembersRecurringItemView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken, TokenScope::StopDonationLink),
+    CheckScope::using(TokenScope::Everything, TokenScope::StopDonationLink),
 ]);
 Route::put('/recurringItems/{recurringItemId}/ending', [EndRecurringItem::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersRecurringItemTake),
@@ -71,7 +71,7 @@ Route::get('/people/{personId}/recurringItems', [ListPersonRecurringItems::class
     CheckPermission::namingPerson(Permission::MembersRecurringItemView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/itemTakePreviews', [PreviewItemTake::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MembersRecurringItemTake),

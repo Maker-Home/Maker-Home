@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Billing;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Billing\InvoiceRenewal;
 use App\Models\Payments\Charge;
 use Illuminate\Support\Facades\DB;
@@ -182,7 +181,7 @@ final class BillingOperationsTest extends BillingTestCase
         $today = $this->billingToday();
         $payer = $this->payer();
         $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, 30));
-        [, $token] = $this->signedIn(scope: TokenScope::PersonalToken, person: $payer);
+        [, $token] = $this->signedInWithPersonalToken(person: $payer);
 
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $token)->assertStatus(200)->assertJsonPath('personId', $payer->public_id);
     }

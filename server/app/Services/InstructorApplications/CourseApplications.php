@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * What each of some courses is to the caller's own person as one who may apply to teach it (docs/design.md
  * EVT-41, POR-12): their open instructor application for it, and whether applying would be taken now,
  * decided by the one function applying is decided by ({@see InstructorApplications::applyRefusal()}). A
- * token whose scope applying does not take, a personal token, may not apply. Whether they are a member,
+ * token whose scope applying does not take may not apply. Whether they are a member,
  * on each course's list of instructors, and whether each course needs more instructors, are handed in. A
  * whole page is read in two statements at most: their open applications for the page's courses, and, for
  * a person who is not a member and is on some course's list, whether one of those courses is in use.

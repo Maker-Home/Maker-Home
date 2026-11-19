@@ -6,7 +6,6 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Events\EventRegistration;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Courses\Course;
@@ -183,7 +182,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $registration = $this->registrations->byAdmin($event, $person, $admin);
 
         $this->photoOf($registration, $this->callers->signedIn($teacher, secondFactor: false)['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
+        [, $personal] = $this->signedInWithPersonalToken(person: $teacher);
         $this->assertNotSame(200, $this->photoOf($registration, $personal)->status());
         $this->photoOf($registration, $this->live($teacher))->assertStatus(200);
     }

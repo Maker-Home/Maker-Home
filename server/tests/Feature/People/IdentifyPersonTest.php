@@ -12,7 +12,6 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\People\Person;
@@ -146,10 +145,8 @@ final class IdentifyPersonTest extends AttendanceTestCase
         $phone = $this->phoneOf($person);
         $code = $this->codeOf($phone, $person);
         [, $member] = $this->signedIn();
-        [, $personal] = $this->signedIn([Permission::MembersPersonList], TokenScope::PersonalToken);
 
         $this->identify($code, $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->identify($code, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
 
         $this->assertSame(0, DB::table('badge_enrollment_uses')->where('badge_enrollment_id', $phone['enrollment']->id)->count(), 'The code was not used.');
         $this->identify($code, $this->holding(StartingRoles::MEMBERSHIP))->assertStatus(200)->assertJsonPath('id', $person->public_id);

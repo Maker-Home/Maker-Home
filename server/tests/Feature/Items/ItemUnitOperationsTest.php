@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Items;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Items\ItemUnit;
 use Illuminate\Support\Facades\DB;
 
@@ -58,14 +57,12 @@ final class ItemUnitOperationsTest extends ItemsTestCase
         $item = $this->items->item();
         $unit = $this->items->unit($item);
         [, $viewer] = $this->signedIn([Permission::MembersItemUnitView]);
-        [, $personal] = $this->signedIn([Permission::MembersItemUnitView], TokenScope::PersonalToken);
         [, $member] = $this->signedIn();
         $units = '/api/v1/items/'.$item->public_id.'/units';
 
         $this->callOperation('GET', $units, headers: $viewer)->assertStatus(200);
         $this->callOperation('GET', $units)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', $units, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', $units, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('POST', $units, ['number' => 'V-1', 'location' => 'Here'], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PATCH', '/api/v1/itemUnits/'.$unit->public_id, ['location' => 'Elsewhere'], $viewer)->assertStatus(403);
         $this->callOperation('DELETE', '/api/v1/itemUnits/'.$unit->public_id, headers: $viewer)->assertStatus(403);

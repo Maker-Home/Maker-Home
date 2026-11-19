@@ -35,7 +35,7 @@ final class SampleRecordInclude implements RecordInclude
         private readonly Permission $permission,
         private readonly \Closure $give,
         private readonly Reauthentication $reauthentication = Reauthentication::None,
-        private readonly array $scopes = [TokenScope::Everything, TokenScope::PersonalToken],
+        private readonly array $scopes = [TokenScope::Everything],
         private readonly ?string $continuedBy = 'listPersonMessages',
         private readonly ?int $size = 10,
         private readonly ?string $resource = null,

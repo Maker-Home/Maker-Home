@@ -116,7 +116,7 @@ final class CertificationHoldingReachTest extends CertificationsTestCase
         $this->callOperation('GET', '/api/v1/certificationHoldings', headers: $holder['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->grant($holder['headers'], $minor, $id)->assertStatus(403)->assertJsonPath('error.permission', 'certifications.holding.grant');
         $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$holdingId.'/revocation', ['reason' => 'Mine.'], $holder['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.holding.revoke');
-        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$holdingId.'/revocation', ['reason' => 'Mine.'], $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('PUT', '/api/v1/certificationHoldings/'.$holdingId.'/revocation', ['reason' => 'Mine.'], $personal['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.holding.revoke');
     }
 
     public function test_the_list_keeps_to_a_certification_and_to_each_state_as_the_holdings_own_read_says(): void

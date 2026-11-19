@@ -7,7 +7,6 @@ namespace Tests\Feature\Imports;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Imports\ImportRunState;
 use App\Jobs\Imports\RunImport;
 use App\Models\Imports\ImportLink;
@@ -201,8 +200,6 @@ final class ImportOperationsTest extends ImportsTestCase
         $run = $this->importFrom($source, true);
         $person = $this->people->person();
         [, $without] = $this->signedIn();
-        [$memberId, $personal] = $this->signedIn([Permission::SystemImportView, Permission::SystemImportRun, Permission::MembersPersonRefresh], TokenScope::PersonalToken);
-        $this->permissions->reach($memberId, $person->public_id);
         $calls = [
             ['GET', '/api/v1/importRuns', null],
             ['POST', '/api/v1/importRuns', ['pluginId' => $source->id->value]],
@@ -214,7 +211,6 @@ final class ImportOperationsTest extends ImportsTestCase
         foreach ($calls as [$method, $uri, $body]) {
             $this->callOperation($method, $uri, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
             $this->callOperation($method, $uri, $body, $without)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-            $this->callOperation($method, $uri, $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         }
     }
 }

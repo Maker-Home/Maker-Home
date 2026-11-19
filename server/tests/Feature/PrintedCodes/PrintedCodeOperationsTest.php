@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\PrintedCodes;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Http\Resources\PrintedCodes\MadePrintedCode;
 use App\Models\People\Person;
 use App\Models\PrintedCodes\PrintedCode;
@@ -136,20 +135,17 @@ final class PrintedCodeOperationsTest extends PrintedCodesTestCase
         $this->assertNotNull($this->holderOf($made->text->text()), 'Nothing was revoked.');
     }
 
-    public function test_a_key_is_refused_making_a_code_and_a_personal_token_is_refused_all_three(): void
+    public function test_a_key_is_refused_making_and_removing_a_code_and_nobody_reaches_any_of_the_three(): void
     {
         $person = $this->people->person();
         $made = $this->codes->code($person);
         $key = $this->key([Permission::AccessPrintedCodeView, Permission::MembersPersonView]);
-        [$member, $personal] = $this->signedIn(scope: TokenScope::PersonalToken);
-        $this->give($member, self::MAKER);
 
         $this->callOperation('POST', $this->codesOf($person), ['label' => 'Sample tag'], $key)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.printedCode.manage');
         $this->callOperation('DELETE', $this->codesOf($person).'/'.$made->code->public_id, headers: $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', $this->codesOf($person), headers: $key)->assertStatus(200)->assertJsonPath('items.0.id', $made->code->public_id);
         foreach ([['GET', '', null], ['POST', '', ['label' => 'Sample tag']], ['DELETE', '/'.$made->code->public_id, null]] as [$method, $tail, $body]) {
-            $this->callOperation($method, $this->codesOf($person).$tail, $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
             $this->callOperation($method, $this->codesOf($person).$tail, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         }
         $this->assertSame(1, $this->stored(PrintedCode::class)->where('person_id', $person->id)->count());

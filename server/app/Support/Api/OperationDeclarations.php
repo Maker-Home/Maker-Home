@@ -7,6 +7,7 @@ namespace App\Support\Api;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\CountedBy;
+use App\Enums\Catalogue\CredentialChange;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Api\Links\ExchangeSinglePurposeLink;
 use App\Http\Controllers\Api\MailingLists\UnsubscribeOneClick;
 use App\Http\Controllers\Api\Registrations\SignSignatureRequestAgreement;
 use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -44,8 +46,10 @@ use Illuminate\Validation\Rules\In;
  * An operation is a route in the `api` group whose action is a single-action controller. It declares
  * itself with route middleware, and the middleware that declares is the middleware that enforces: four
  * that every operation carries ({@see CheckPermission}, {@see RateLimit}, {@see CheckReauthentication},
- * {@see CheckScope}) and three it carries when they apply ({@see KeepIdempotency},
- * {@see DeclareRefusals}, {@see AnswerStatus}), and the permission's mark that the operation acts only on
+ * {@see CheckScope}) and four it carries when they apply ({@see KeepIdempotency},
+ * {@see DeclareRefusals}, {@see AnswerStatus}, and {@see ChangesCredentials} on an operation that changes how
+ * its caller's own person signs in or makes a credential, which no public operation declares), and the
+ * permission's mark that the operation acts only on
  * the caller's own records ({@see CheckPermission::ownRecords()}). This class is the one reader of those
  * declarations: the steps of the layer, the route walk and the contract generator all read a route
  * through it.
@@ -216,6 +220,7 @@ final readonly class OperationDeclarations
             $found['rateLimitTarget'],
             $found['requiresIdempotencyKey'],
             $found['asksEachRecord'],
+            $found['credentialChange'],
         );
     }
 
@@ -244,19 +249,19 @@ final readonly class OperationDeclarations
      * Read the declarations from the route's middleware, keeping every problem met.
      *
      * @param  Route  $route  The route.
-     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, reauthentication: ?Reauthentication, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool}
+     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, reauthentication: ?Reauthentication, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool, credentialChange: ?CredentialChange}
      */
     private function parse(Route $route): array
     {
         $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'asksEachRecord' => false, 'namesPathPerson' => false, 'pathPersonClasses' => [], 'rateLimitClass' => null, 'reauthentication' => null,
-            'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false, 'rateLimitTarget' => null, 'requiresIdempotencyKey' => false];
+            'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false, 'rateLimitTarget' => null, 'requiresIdempotencyKey' => false, 'credentialChange' => null];
         $seen = [];
         foreach ($this->middlewareOf($route) as $middleware) {
             [$name, $parameters] = array_pad(explode(':', $middleware, 2), 2, '');
             $values = $parameters === '' ? [] : explode(',', $parameters);
             if (! in_array($name, [CheckPermission::class, RateLimit::class, CheckReauthentication::class, CheckScope::class,
                 KeepIdempotency::class, DeclareRefusals::class, AnswerStatus::class, self::FIRST_PARTY_ONLY, self::KEEPS_OWN_TRANSACTIONS,
-                CountTarget::class, RequireIdempotencyKey::class], true)) {
+                CountTarget::class, RequireIdempotencyKey::class, ChangesCredentials::class], true)) {
                 continue;
             }
             if (isset($seen[$name])) {
@@ -277,6 +282,7 @@ final readonly class OperationDeclarations
                 AnswerStatus::class => $found['answerStatus'] = $this->status($values, $found['problems']),
                 CountTarget::class => $found['rateLimitTarget'] = $this->target($values, $found['problems']),
                 RequireIdempotencyKey::class => $found['requiresIdempotencyKey'] = $this->none($name, $values, $found['problems']),
+                ChangesCredentials::class => $found['credentialChange'] = $this->one(CredentialChange::class, $values, 'credential change', $found['problems']),
             };
         }
         // Laravel drops at run time whatever withoutMiddleware() names, so a step listed above may not run.
@@ -306,6 +312,9 @@ final readonly class OperationDeclarations
             $found['problems'][] = 'a public operation lists no scope, and every other lists at least one';
         }
         $found['problems'] = [...$found['problems'], ...$this->firstPartyProblems($route, $found['firstParty'], $found['keepsOwnTransactions'], $found['reauthentication'], $found['takesIdempotencyKey'], $found['permissionDeclared'] && $found['permission'] === null)];
+        if ($found['credentialChange'] !== null && $found['permissionDeclared'] && $found['permission'] === null) {
+            $found['problems'][] = 'declares '.class_basename(ChangesCredentials::class).', and is public, which no credential is needed for';
+        }
         if ($found['requiresIdempotencyKey'] && ! $found['takesIdempotencyKey']) {
             $found['problems'][] = 'declares '.class_basename(RequireIdempotencyKey::class).', and does not keep idempotency: it declares '.class_basename(KeepIdempotency::class).' beside it';
         }

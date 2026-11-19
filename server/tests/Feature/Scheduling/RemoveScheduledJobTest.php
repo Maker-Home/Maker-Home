@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Scheduling;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -69,12 +68,9 @@ final class RemoveScheduledJobTest extends JobsTestCase
         $this->permissions->hold($adminId, Permission::SystemJobSchedule);
         $id = $this->schedule($as);
         [, $plain] = $this->person();
-        [$memberId, $personal] = $this->person(TokenScope::PersonalToken);
-        $this->permissions->hold($memberId, Permission::SystemJobSchedule);
 
         $this->callOperation('DELETE', '/api/v1/scheduledJobs/'.$id)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('DELETE', '/api/v1/scheduledJobs/'.$id, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', '/api/v1/scheduledJobs/'.$id, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     /**

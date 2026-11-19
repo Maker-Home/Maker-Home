@@ -9,7 +9,6 @@ use App\Contracts\Certifications\NewlyCertified;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
@@ -110,11 +109,9 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $course = $this->courses->forMembers();
         $teacher = $this->instructor($course);
         $lapsed = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
 
         $refused = $this->change($course, $teacher, ['active' => false], $lapsed)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertSame('Verify with your second factor to mark yourself active or not active for a course you teach, or set one up on the security page if you have none.', $refused->json('error.message'));
-        $this->change($course, $teacher, ['active' => false], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsCourseInstructorManage, $course), 'A key without the permission.');
         $this->assertTrue($this->isActive($course, $teacher));

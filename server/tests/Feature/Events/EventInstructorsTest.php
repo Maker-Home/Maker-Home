@@ -6,7 +6,6 @@ namespace Tests\Feature\Events;
 
 use App\Contracts\People\Households;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
@@ -195,8 +194,8 @@ final class EventInstructorsTest extends EventsTestCase
         $this->assertSame([true, false], $mine($asTeacher));
         $this->assertSame([false, false], $mine($asMember));
         $this->assertSame([true, true], $mine($asAdmin));
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
-        $this->callOperation('GET', '/api/v1/events/'.$own->public_id, headers: $personal)->assertStatus(200)->assertJsonPath('yours.mayTakeAttendance', false);
+        [, $personal] = $this->signedInWithPersonalToken(person: $teacher);
+        $this->callOperation('GET', '/api/v1/events/'.$own->public_id, headers: $personal)->assertStatus(200)->assertJsonPath('yours.mayTakeAttendance', true);
     }
 
     public function test_the_read_of_who_is_calling_says_whether_they_teach_and_whether_they_are_on_a_family_account(): void

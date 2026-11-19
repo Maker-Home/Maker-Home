@@ -122,7 +122,7 @@ final class OAuthAddressesTest extends SignInTestCase
 
         $none = $browser->get($this->authorizeAddress($client, $challenge, $state, ['code_challenge' => null, 'code_challenge_method' => null]));
         $plain = $browser->get($this->authorizeAddress($client, $challenge, $state, ['code_challenge_method' => 'plain']));
-        $scope = $browser->get($this->authorizeAddress($client, $challenge, $state, ['scope' => 'personalToken']));
+        $scope = $browser->get($this->authorizeAddress($client, $challenge, $state, ['scope' => 'payLink']));
 
         $none->assertStatus(400)->assertJsonPath('error', 'invalid_request');
         $plain->assertStatus(400)->assertJsonPath('error', 'invalid_request');

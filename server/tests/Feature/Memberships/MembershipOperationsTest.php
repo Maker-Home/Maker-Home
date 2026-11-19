@@ -8,7 +8,6 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Households;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipService;
@@ -139,13 +138,13 @@ final class MembershipOperationsTest extends MembershipsTestCase
     {
         $membership = $this->fixture->inGrace();
         $holder = $this->holderOf($membership);
-        [, $own] = $this->signedIn(scope: TokenScope::PersonalToken, person: $holder);
+        [, $own] = $this->signedInWithPersonalToken(person: $holder);
         [, $other] = $this->signedIn();
 
         $response = $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $own);
 
         $response->assertStatus(200);
-        $this->assertSame(self::FIELDS, array_keys((array) $response->json()), 'A personal token reaches the payer\'s own account alone, and not the other people on the plan.');
+        $this->assertSame(self::PAYER_FIELDS, array_keys((array) $response->json()), 'A personal token reaches what its person reaches, the people on the plan they pay for among it.');
         $response->assertJsonPath('standing', 'grace')->assertJsonPath('paidThrough', $this->fixture->day(-3))->assertJsonPath('startedOn', $this->fixture->day(-33))
             ->assertJsonPath('assignment', null)->assertJsonPath('person.id', $holder->public_id);
         $notTheirs = $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $other);
@@ -200,7 +199,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $holder = $this->holderOf($own);
         [, $asHolder] = $this->signedIn(person: $holder);
         [, $asAdult] = $this->signedIn(person: $adult);
-        [, $asMinor] = $this->signedIn(scope: TokenScope::PersonalToken, person: $minor);
+        [, $asMinor] = $this->signedInWithPersonalToken(person: $minor);
 
         $mine = $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/memberships', headers: $asHolder);
         $mine->assertStatus(200);
@@ -279,12 +278,10 @@ final class MembershipOperationsTest extends MembershipsTestCase
     public function test_listing_refuses_what_its_declarations_refuse(): void
     {
         [, $member] = $this->signedIn();
-        [, $personal] = $this->signedIn([Permission::MembersMembershipList], TokenScope::PersonalToken);
         [, $admin] = $this->signedIn([Permission::MembersMembershipList]);
 
         $this->callOperation('GET', '/api/v1/memberships')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/memberships', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/memberships', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/memberships?standing=excellent', headers: $admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['standing']]]);
         $this->callOperation('GET', '/api/v1/memberships?sort=name', headers: $admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
         $this->callOperation('GET', '/api/v1/memberships?personId=x', headers: $admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['personId']]]);

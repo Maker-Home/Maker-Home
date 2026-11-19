@@ -107,7 +107,6 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         $person = $member['person'];
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage]);
         $key = $this->makeKey($admin['headers'], ['access.check.start']);
-        $personal = $this->callers->withPersonalToken($person);
         $body = ['publicKey' => PhoneKey::make()->publicKey()];
 
         // Enrolling is the person's own alone, so another person, an admin of every area included, is
@@ -116,7 +115,6 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
         $this->callOperation('POST', $this->enrollmentsOf($admin['person']), $body, $member['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('POST', $this->enrollmentsOf($person), $body, $key['headers'])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.badgeEnrollment.enroll');
-        $this->callOperation('POST', $this->enrollmentsOf($person), $body, $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('POST', $this->enrollmentsOf($person), $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $callers = new ScriptedCallerIdentifier;
         foreach ([TokenScope::HandOver, TokenScope::PayLink] as $scope) {

@@ -10,7 +10,6 @@ use App\Contracts\Permissions\StandingPermissions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
@@ -93,7 +92,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         }
     }
 
-    public function test_the_second_factor_and_a_token_s_scope_still_hold_for_a_global_admin(): void
+    public function test_the_second_factor_still_holds_for_a_global_admin_and_their_personal_token_holds_what_they_hold(): void
     {
         $powers = new SwitchedRolePowers;
         $this->app->instance(RolePowers::class, $powers);
@@ -111,9 +110,9 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
 
         $powers->live = true;
         $this->app->make(HoldingsMemo::class)->forget();
-        $personal = $this->callerOf($admin, TokenScope::PersonalToken);
-        $this->assertRefused('permissionMissing', $answers->forOperation($personal, Permission::MoneyPlanManage), 'A personal token carries no role.');
-        $this->assertRefused('permissionMissing', $answers->forOperation($personal, Permission::SystemGlobalAdmin));
+        $personal = $this->personalTokenCallerOf($admin);
+        $this->assertTrue($answers->forOperation($personal, Permission::MoneyPlanManage), 'A personal token holds what its person holds while the role\'s powers count.');
+        $this->assertTrue($answers->forOperation($personal, Permission::SystemGlobalAdmin));
     }
 
     public function test_a_global_admin_is_still_asked_to_reauthenticate_and_gives_no_role_to_themselves(): void

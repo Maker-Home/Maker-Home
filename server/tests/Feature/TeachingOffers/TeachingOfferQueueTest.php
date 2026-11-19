@@ -9,7 +9,6 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\Queues\ListQueueItemsRequest;
 use App\Models\Courses\Course;
@@ -100,14 +99,12 @@ final class TeachingOfferQueueTest extends TeachingOffersTestCase
         $notDeciding = $this->holder([Area::Members->value => Level::View], true);
         $notNaming = $this->holder([Area::Events->value => Level::Manage], true);
         $notGiven = $this->holder([Area::Events->value => Level::Manage, Area::Members->value => Level::View], false);
-        [, $asToken] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
 
         $this->assertArrayHasKey($id, $this->items($notDeciding), 'A holder of the queue sees the offer.');
         $this->accept($id, ['startsAt' => $this->starts()[0]], $notDeciding)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->decline($id, ['reason' => 'Not this term.'], $notDeciding)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertArrayNotHasKey($id, $this->items($notNaming), 'A holder who may not see the instructor\'s name is not given the item.');
         $this->callOperation('GET', '/api/v1/queues/teachingOffers/items', headers: $notGiven)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/queues/teachingOffers/items', headers: $asToken)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/queues/teachingOffers/items', headers: ['MH-Integration-Key' => $this->key()])->assertStatus(403);
         $this->assertNull($this->offerRecord($id)->ended_as);
     }

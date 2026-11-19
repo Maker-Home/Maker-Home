@@ -7,7 +7,6 @@ namespace Tests\Feature\RateLimits;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Catalogue\TokenScope;
 use App\Services\RateLimits\SecurityEvents;
 
 /**
@@ -54,11 +53,8 @@ final class ListRateLimitHitsTest extends RateLimitsTestCase
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
         [, $as] = $this->person();
-        [$memberId, $personal] = $this->person(TokenScope::PersonalToken);
-        $this->permissions->hold($memberId, Permission::SystemRateLimitView);
 
         $this->callOperation('GET', '/api/v1/rateLimitHits')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/rateLimitHits', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/rateLimitHits', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 }

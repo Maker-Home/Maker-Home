@@ -16,8 +16,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The operations listPersonalTokens, makePersonalToken and revokePersonalToken (docs/design.md API-18,
  * D128, R52, PRM-14): a member makes a token for their own scripts, sees it once, lists and revokes it.
- * It carries the personal token's scope alone, so it reaches no operation outside that scope and none of
- * the member's roles, and it ends when the setting says. Making one asks a standing reauthentication (SEC-59).
+ * It carries the scope everything, as its person's own sign-in does, and it ends when the setting says. Making one asks a standing reauthentication (SEC-59).
  * Another person's are answered as not found.
  */
 final class PersonalTokenOperationsTest extends SignInTestCase
@@ -49,7 +48,7 @@ final class PersonalTokenOperationsTest extends SignInTestCase
         $token = (string) $response->json('token');
         $this->assertSame(now()->utc()->addDay()->format('Y-m-d\TH:i'), substr((string) $response->json('personalToken.expiresAt'), 0, 16));
         $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$token])
-            ->assertStatus(200)->assertJsonPath('scope', 'personalToken')->assertJsonPath('personalTokenId', $response->json('personalToken.id'));
+            ->assertStatus(200)->assertJsonPath('scope', 'everything')->assertJsonPath('personalTokenId', $response->json('personalToken.id'));
         $signature = explode('.', $token)[2] ?? $token;
         foreach (['oauth_access_tokens' => 'user_id', 'sign_in_sessions' => 'public_id'] as $table => $naming) {
             $row = (array) DB::table($table)->where($naming, $response->json('personalToken.id'))->first();
@@ -61,15 +60,15 @@ final class PersonalTokenOperationsTest extends SignInTestCase
         $this->assertSame(0, DB::table('audit_entries')->where('changes', 'like', '%'.substr($token, -40).'%')->count(), 'The token is in no audit entry.');
     }
 
-    public function test_a_personal_token_reaches_no_operation_outside_its_scope(): void
+    public function test_a_personal_token_lists_its_persons_tokens_and_revokes_itself_and_makes_none(): void
     {
         $personal = $this->callers->withPersonalToken();
         $person = $personal['person']->public_id;
 
         $this->callOperation('POST', '/api/v1/people/'.$person.'/personalTokens', ['name' => 'Another'], $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('GET', '/api/v1/people/'.$person.'/personalTokens', headers: $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('DELETE', '/api/v1/people/'.$person.'/personalTokens/'.$personal['session']->public_id, headers: $personal['headers'])->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/people/'.$person.'/personalTokens', headers: $personal['headers'])->assertStatus(200)->assertJsonCount(1, 'items');
+        $this->callOperation('DELETE', '/api/v1/people/'.$person.'/personalTokens/'.$personal['session']->public_id, headers: $personal['headers'])->assertStatus(204);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(401);
     }
 
     public function test_a_member_lists_their_live_tokens_with_when_each_was_last_used(): void

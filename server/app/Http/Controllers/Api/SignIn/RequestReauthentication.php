@@ -13,8 +13,9 @@ use App\Support\SignIn\CurrentAccessToken;
 /**
  * Ask for a reauthentication for one operation (docs/design.md SEC-59, API-13, API-15): the client names the
  * operation and the record, and is answered with the page on the sign-in pages to send the person to.
- * The reauthentication is recorded on the sign-in session of the token in use. Only a token that can give a reauthentication
- * reaches this: the scope step refuses a personal token.
+ * The reauthentication is recorded on the sign-in session of the token in use. A personal token needs none,
+ * since it stands for one (API-18), and one asked with it can never be given: no browser signs in to its
+ * session.
  *
  * The page says what is about to be done in the server's own words, the operation's summary and the
  * records named, and the client has no say in them. A reauthentication asked for an operation that asks each time

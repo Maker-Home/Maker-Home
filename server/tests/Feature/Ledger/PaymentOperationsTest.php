@@ -9,7 +9,6 @@ use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SignIn\Reauthentications;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Ledger\CreditPayout;
@@ -70,7 +69,7 @@ final class PaymentOperationsTest extends LedgerTestCase
         $payment = $this->ledgerRows->pay($invoice);
         $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
         $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'A class canceled.', [new RefundPart($line, 750)]));
-        [, $own] = $this->signedIn(scope: TokenScope::PersonalToken, person: $payer);
+        [, $own] = $this->signedInWithPersonalToken(person: $payer);
         [, $other] = $this->signedIn();
 
         $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $own)->assertStatus(200)
@@ -83,21 +82,23 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $other)->assertStatus(404);
     }
 
-    public function test_an_adult_on_the_account_reads_the_payers_payment_and_a_person_under_18_a_guardian_outside_it_and_a_personal_token_read_none(): void
+    public function test_an_adult_on_the_account_reads_the_payers_payment_with_a_personal_token_too_and_a_person_under_18_and_a_guardian_outside_it_read_none(): void
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->people->household();
         $payment = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [4000]));
         $outside = $this->people->person();
         $this->assertTrue($this->app->make(Guardianships::class)->add($outside, $minor));
         [, $asAdult] = $this->signedIn(person: $adult);
-        [, $adultsToken] = $this->signedIn(scope: TokenScope::PersonalToken, person: $adult);
+        [, $adultsToken] = $this->signedInWithPersonalToken(person: $adult);
         [, $asMinor] = $this->signedIn(person: $minor);
         [, $asGuardian] = $this->signedIn(person: $outside);
 
-        $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $asAdult)->assertStatus(200)->assertJsonPath('amount.amount', 4000);
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/payments', headers: $asAdult)->assertStatus(200)->assertJsonPath('items.0.id', $payment->public_id);
-        // A person under 18 on it, a guardian of theirs outside it, and an adult on it with a personal token.
-        foreach ([$asMinor, $asGuardian, $adultsToken] as $as) {
+        foreach ([$asAdult, $adultsToken] as $as) {
+            $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $as)->assertStatus(200)->assertJsonPath('amount.amount', 4000);
+            $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/payments', headers: $as)->assertStatus(200)->assertJsonPath('items.0.id', $payment->public_id);
+        }
+        // A person under 18 on it, and a guardian of theirs outside it.
+        foreach ([$asMinor, $asGuardian] as $as) {
             $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $as)->assertStatus(404);
             $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/payments', headers: $as)->assertStatus(404);
             $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $as)->assertStatus(404);

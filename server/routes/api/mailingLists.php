@@ -40,7 +40,7 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
 
-$personal = [TokenScope::Everything, TokenScope::PersonalToken];
+$personal = [TokenScope::Everything];
 $view = [
     CheckPermission::using(Permission::MessagesListView),
     RateLimit::using(RateLimitClass::Admin),

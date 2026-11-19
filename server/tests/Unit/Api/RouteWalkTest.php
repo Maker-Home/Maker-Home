@@ -7,6 +7,7 @@ namespace Tests\Unit\Api;
 use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\TokenScope;
 use App\Enums\People\PersonInclude;
 use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Http\Middleware\CheckPermission;
@@ -216,6 +217,40 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('POST api/v1/keyNotKept: declares RequireIdempotencyKey, and does not keep idempotency: it declares KeepIdempotency beside it', $findings);
         $this->assertContains('POST api/v1/nestedTarget: counts its limit by the field price.amount, which is not at the top of its input', $findings);
         $this->assertContains('POST api/v1/keptFile: declares KeepIdempotency, and its answer may be a stored file, whose bytes are streamed and cannot be kept to answer a repeat', $findings);
+    }
+
+    public function test_the_walk_fails_an_operation_open_to_a_personal_token_that_answers_a_secret_or_acts_on_the_callers_own_sign_in(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
+
+        $this->assertContains('makeSampleFeedAddress: its answer CalendarFeedAddress carries a value marked SensitiveParameter, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason', $findings);
+        $this->assertContains('forgetSamplePerson: acts on the caller\'s own sign-in, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason', $findings);
+    }
+
+    public function test_exactly_the_twelve_operations_that_change_how_a_person_signs_in_or_make_a_token_or_a_key_are_closed_and_each_scope_but_everything_is_a_links_or_a_hand_overs(): void
+    {
+        $walk = new RouteWalk($this->app);
+        $operations = $this->app->make(OperationDeclarations::class);
+        $closed = [];
+        foreach ($walk->load(base_path('routes/api')) as $route) {
+            $declared = $operations->read($route);
+            if ($declared->credentialChange !== null) {
+                $closed[$declared->operationId] = $declared->credentialChange->value;
+            }
+        }
+        ksort($closed);
+
+        $this->assertSame([
+            'beginAuthenticatorSetUp' => 'secondFactor', 'beginPasskeySetUp' => 'secondFactor', 'changeOwnPassword' => 'password',
+            'confirmAuthenticatorSetUp' => 'secondFactor', 'makeIntegrationKey' => 'tokenOrKey', 'makePersonalToken' => 'tokenOrKey',
+            'makeRecoveryCodes' => 'secondFactor', 'registerPasskey' => 'secondFactor', 'removeAuthenticator' => 'secondFactor',
+            'removePasskey' => 'secondFactor', 'replaceIntegrationKey' => 'tokenOrKey', 'requestOwnSignInAddressChange' => 'signInAddress',
+        ], $closed);
+        foreach (TokenScope::cases() as $scope) {
+            $this->assertTrue($scope === TokenScope::Everything || $scope->issuedForOneRecord(), $scope->value);
+        }
     }
 
     public function test_the_walk_fails_an_operation_given_the_person_its_path_names_that_does_not_name_them(): void

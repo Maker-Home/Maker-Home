@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
  * only an address (R56). A public operation consults no scope and lists none, and a call made with a key
  * alone consults none.
  *
- * Declared on a route as `CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken)`, or
+ * Declared on a route as `CheckScope::using(TokenScope::Everything, TokenScope::PayLink)`, or
  * `CheckScope::none()` for a public operation.
  */
 final readonly class CheckScope

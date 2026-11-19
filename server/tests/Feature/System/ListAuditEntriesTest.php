@@ -7,7 +7,6 @@ namespace Tests\Feature\System;
 use App\Contracts\ActorContext;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\SettingType;
 use App\Models\People\Person;
@@ -318,11 +317,9 @@ final class ListAuditEntriesTest extends SystemTestCase
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
         [, $plain] = $this->person([Permission::SystemSettingView]);
-        [, $personal] = $this->person([Permission::SystemAuditView], TokenScope::PersonalToken);
 
         $this->callOperation('GET', '/api/v1/auditEntries')->assertStatus(401);
         $this->callOperation('GET', '/api/v1/auditEntries', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/auditEntries', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     /**

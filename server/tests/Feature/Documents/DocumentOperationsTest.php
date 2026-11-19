@@ -8,7 +8,6 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
@@ -122,22 +121,26 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', []));
     }
 
-    public function test_a_personal_token_reads_no_document_for_a_set_and_is_told_its_scope_excludes_it_and_lists_those_for_everyone(): void
+    public function test_a_personal_token_reads_a_document_for_a_set_its_person_is_in_and_is_refused_one_they_are_not_in(): void
     {
         $holder = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $holder);
+        [, $personal] = $this->signedInWithPersonalToken(person: $holder);
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         [$file] = $this->documents->file($document);
         $open = $this->documents->document();
 
-        // A personal token carries none of its person's roles (API-18), so the documents for a set are not
-        // in its scope, and its holder is not told they are outside the set.
-        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        [, $outside] = $this->signedInWithPersonalToken();
+
+        // A personal token reads as its person does (API-18): the set its person is in, and no other.
+        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $personal)->assertStatus(200);
         $listed = $this->listed('/api/v1/documents', $personal);
         $this->assertContains($open->public_id, $listed);
-        $this->assertNotContains($document->public_id, $listed);
+        $this->assertContains($document->public_id, $listed);
         $this->callOperation('GET', '/api/v1/documents/'.$open->public_id, headers: $personal)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/files/'.$file->public_id, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/files/'.$file->public_id, headers: $personal)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $outside)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+        $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', $outside));
+        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/files/'.$file->public_id, headers: $outside)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
     }
 
     public function test_a_document_for_a_role_is_read_by_its_holders_alone(): void
@@ -281,15 +284,12 @@ final class DocumentOperationsTest extends DocumentsTestCase
     {
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         [, $member] = $this->signedIn();
-        [, $personal] = $this->signedIn([Permission::MessagesDocumentManage, Permission::MessagesDocumentViewAll], TokenScope::PersonalToken);
         $create = ['title' => 'Taken over', 'body' => '', 'audience' => null];
 
         $this->callOperation('POST', '/api/v1/documents', $create, [...$member, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/documents', $create, [...$personal, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('PATCH', '/api/v1/documents/'.$document->public_id, ['inMenu' => false], $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('DELETE', '/api/v1/documents/'.$document->public_id, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->putFile('/api/v1/documents/'.$document->public_id.'/fileNames/a.png', $this->picture(), $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame(1, $this->rowsOf('document_versions', $document->id));

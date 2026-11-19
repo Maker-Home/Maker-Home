@@ -6,7 +6,6 @@ namespace Tests\Feature\Ledger;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
@@ -101,7 +100,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [1200, 300]);
         $this->ledgerRows->pay($invoice, 500);
-        [, $own] = $this->signedIn(scope: TokenScope::PersonalToken, person: $payer);
+        [, $own] = $this->signedInWithPersonalToken(person: $payer);
         [, $other] = $this->signedIn();
         $entries = $this->auditEntries();
 

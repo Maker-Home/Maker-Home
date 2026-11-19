@@ -42,7 +42,7 @@ Route::get('/people/{personId}/itemWaitlistEntries', [ListPersonItemWaitlistEntr
     CheckPermission::namingPerson(Permission::MembersItemWaitlistView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/items/{itemId}/waitlistEntries', [ListItemWaitlistEntries::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersRecurringItemList),
@@ -54,7 +54,7 @@ Route::get('/itemWaitlistEntries/{itemWaitlistEntryId}', [ReadItemWaitlistEntry:
     CheckPermission::using(Permission::MembersItemWaitlistView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::delete('/itemWaitlistEntries/{itemWaitlistEntryId}', [LeaveItemWaitlist::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersItemWaitlistLeave),

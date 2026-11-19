@@ -39,7 +39,7 @@ Route::get('/recoveryCases/{recoveryCaseId}', [ReadRecoveryCase::class, '__invok
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     // The page a case's link opens reads the case with the link's token, held to that case (SEC-32).
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken, TokenScope::PayLink),
+    CheckScope::using(TokenScope::Everything, TokenScope::PayLink),
 ]);
 // Closing names the admin who closes it, and moves no money; a case closed already answers as it stands.
 Route::put('/recoveryCases/{recoveryCaseId}/closure', [CloseRecoveryCase::class, '__invoke'])->middleware([
@@ -108,5 +108,5 @@ Route::get('/people/{personId}/recoveryCases', [ListPersonRecoveryCases::class, 
     CheckPermission::namingPerson(Permission::MoneyRecoveryView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);

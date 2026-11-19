@@ -6,7 +6,6 @@ namespace Tests\Feature\Notifications;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 
 /**
  * Listing a person's messages (docs/design.md MSG-8, NTF-8, SEC-10, PRM-15): every message to them with
@@ -22,7 +21,7 @@ final class PersonMessagesTest extends NotificationsTestCase
     public function test_a_person_reads_their_own_messages_newest_first_and_paged(): void
     {
         $this->transport();
-        [$person, $own] = $this->signedIn([Permission::MessagesRecordView], TokenScope::PersonalToken);
+        [$person, $own] = $this->signedInWithPersonalToken([Permission::MessagesRecordView]);
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
         $this->listen($this->hook(HookName::RoleGranted, ['personId' => $person->public_id]));
         [$older, $newer] = $this->messagesOf($person);

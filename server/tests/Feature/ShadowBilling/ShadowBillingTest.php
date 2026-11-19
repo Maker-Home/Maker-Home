@@ -6,7 +6,6 @@ namespace Tests\Feature\ShadowBilling;
 
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\RenewalHoldReason;
@@ -197,8 +196,6 @@ final class ShadowBillingTest extends BillingTestCase
 
         $this->assertSame([], $this->callOperation('GET', '/api/v1/shadowCharges?personId='.$payer->public_id, headers: $unnamed)->assertStatus(200)->json('items'));
         $this->callOperation('GET', '/api/v1/shadowCharges', headers: $none)->assertStatus(403)->assertJsonPath('error.permission', 'money.switch.view');
-        [, $personal] = $this->signedIn([Permission::MoneySwitchView, Permission::MembersPersonView, Permission::MoneyAccountView], TokenScope::PersonalToken);
-        $this->callOperation('GET', '/api/v1/shadowCharges', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         [, $as] = $this->signedIn([Permission::MoneySwitchView, Permission::MembersPersonView, Permission::MoneyAccountView]);
         $this->callOperation('GET', '/api/v1/shadowCharges?personId='.$payer->public_id, headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonCount(1, 'items');
         $this->callOperation('GET', '/api/v1/shadowCharges?personId='.$this->unknownId()->value, headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');

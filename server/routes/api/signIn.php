@@ -9,6 +9,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Catalogue\CredentialChange;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
@@ -29,6 +30,7 @@ use App\Http\Controllers\Api\SignIn\RequestReauthentication;
 use App\Http\Controllers\Api\SignIn\RevokeCurrentToken;
 use App\Http\Controllers\Api\SignIn\RevokePersonalToken;
 use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -58,7 +60,7 @@ $clients = static fn (Permission $permission, Reauthentication $reauthentication
 ];
 
 Route::get('/tokens/current', [ReadCurrentToken::class, '__invoke'])->middleware([
-    ...$current(TokenScope::Everything, TokenScope::PersonalToken),
+    ...$current(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotFound),
 ]);
 Route::delete('/tokens/current', [RevokeCurrentToken::class, '__invoke'])->middleware($current());
@@ -73,8 +75,12 @@ Route::delete('/people/{personId}/signInSessions', [EndAllSignInSessions::class,
 Route::delete('/people/{personId}/signInSessions/{signInSessionId}', [EndSignInSession::class, '__invoke'])->middleware($own());
 
 Route::get('/people/{personId}/personalTokens', [ListPersonalTokens::class, '__invoke'])->middleware($own());
-// Making a personal token asks a reauthentication each time (R63), so a token cannot make one that outlasts it.
-Route::post('/people/{personId}/personalTokens', [MakePersonalToken::class, '__invoke'])->middleware([...$own(Reauthentication::Recent), AnswerStatus::using(201)]);
+// Making a personal token asks a reauthentication each time (R63), and no personal token or key makes one (PRM-14).
+Route::post('/people/{personId}/personalTokens', [MakePersonalToken::class, '__invoke'])->middleware([
+    ...$own(Reauthentication::Recent),
+    ChangesCredentials::using(CredentialChange::TokenOrKey),
+    AnswerStatus::using(201),
+]);
 Route::delete('/people/{personId}/personalTokens/{personalTokenId}', [RevokePersonalToken::class, '__invoke'])->middleware($own());
 
 Route::get('/clients', [ListClients::class, '__invoke'])->middleware($clients(Permission::SystemClientView, Reauthentication::None));

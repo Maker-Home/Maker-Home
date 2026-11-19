@@ -15,13 +15,15 @@ use App\Support\Api\Caller;
  * Whether a role's powers are live for a caller (docs/design.md SEC-2, SEC-21): the one real answer to
  * {@see RolePowers}, read from the caller's own sign-in session, and never live otherwise.
  *
- * They are live only for a token a browser's session was given, where that session is live and is the
+ * They are live for a token a browser's session was given, where that session is live and is the
  * caller's person's, the person has a second factor set up, and the sign-in part says the two timers
  * still run ({@see SignInSessions::rolePowersUntil()}): a set time after a second factor was last proven
  * in that session, and a shorter set time idle. On a developer's machine the sample admin's development
- * sign-in stands for the second factor ({@see DevelopmentSignIns}, OPS-37). A key alone, a session of
- * any other type than a browser's, such as a personal token's or a link's, and a session that cannot be
- * found have none. The answer is kept for the caller's life, one request, so the permission function's
+ * sign-in stands for the second factor ({@see DevelopmentSignIns}, OPS-37). They are live for a personal
+ * token whose session is live and is the caller's person's while that person has a second factor set up
+ * now, read at each call, with no timer: the token stands for the second factor, since a script cannot
+ * answer a prompt (API-18), and a reset of the factor takes its powers at the next call. A key alone, a
+ * link's session or a hand-over's, and a session that cannot be found have none. The answer is kept for the caller's life, one request, so the permission function's
  * several questions read the session once.
  */
 final readonly class SessionRolePowers implements RolePowers
@@ -60,11 +62,20 @@ final readonly class SessionRolePowers implements RolePowers
      */
     private function answer(Caller $caller): bool
     {
-        if ($caller->credential !== CredentialType::Token || $caller->signInSessionId === null || $caller->personId === null) {
+        $personal = $caller->credential === CredentialType::PersonalToken;
+        if ((! $personal && $caller->credential !== CredentialType::Token) || $caller->signInSessionId === null || $caller->personId === null) {
             return false;
         }
         $session = $this->sessions->live($caller->signInSessionId->value);
-        if ($session === null || ! $session->isBrowser() || $session->signedInPerson()->public_id !== $caller->personId->value) {
+        if ($session === null || $session->signedInPerson()->public_id !== $caller->personId->value) {
+            return false;
+        }
+        // A script cannot answer a prompt: a live personal token stands for the second factor while its person
+        // has one set up now, and no timer runs for it (API-18).
+        if ($personal) {
+            return $session->isPersonalToken() && $this->factors->isSetUp($session->signedInPerson());
+        }
+        if (! $session->isBrowser()) {
             return false;
         }
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Backups;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Integrations\BackupType;
 use App\Services\Backups\BackupMaker;
 use App\Services\Backups\RestoreTester;
@@ -77,10 +76,8 @@ final class ReadBackupStatusTest extends BackupsTestCase
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
         [, $as] = $this->person();
-        [, $personal] = $this->person([Permission::SystemBackupView], TokenScope::PersonalToken);
 
         $this->callOperation('GET', '/api/v1/backups/status')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/backups/status', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/backups/status', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 }

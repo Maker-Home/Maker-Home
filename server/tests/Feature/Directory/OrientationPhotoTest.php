@@ -6,7 +6,6 @@ namespace Tests\Feature\Directory;
 
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Models\People\PersonOrientationPhoto;
@@ -100,7 +99,7 @@ final class OrientationPhotoTest extends DirectoryTestCase
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, [Permission::MembersPersonView], null, null, $maker->publicId()));
         $exports = fn (): int => DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $made->key->public_id)->count();
         $before = $exports();
-        [, $personal] = $this->signedIn([Permission::MembersPersonView], TokenScope::PersonalToken);
+        [, $personal] = $this->signedInWithPersonalToken([Permission::MembersPersonView]);
 
         $this->assertSame($picture, $this->callOperation('GET', $this->personPath($person, 'orientationPhoto'), headers: ['MH-Integration-Key' => $made->text->text()])->assertStatus(200)->streamedContent());
 
@@ -114,7 +113,7 @@ final class OrientationPhotoTest extends DirectoryTestCase
         $maker = $this->people->person();
         $this->give($maker, [Permission::SystemIntegrationKeyManage, Permission::MembersPersonView]);
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, [Permission::MembersOrientationPhotoSet, Permission::MembersPersonView], null, null, $maker->publicId()));
-        [, $personal] = $this->signedIn([Permission::MembersOrientationPhotoSet, Permission::MembersPersonView], TokenScope::PersonalToken);
+        [, $personal] = $this->signedInWithPersonalToken([Permission::MembersOrientationPhotoSet, Permission::MembersPersonView]);
         $path = $this->personPath($person, 'orientationPhoto');
 
         $this->assertSame(403, $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', ['MH-Integration-Key' => $made->text->text()])->status(), 'A key alone never holds a permission for a person only.');

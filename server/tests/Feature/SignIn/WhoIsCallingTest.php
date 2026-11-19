@@ -70,7 +70,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         $holder = (new Person)->newQuery()->whereKey($this->app->make(MembershipFixture::class)->inGoodStanding()->person_id)->sole();
 
         $this->callOperation('GET', self::PATH, headers: $this->callers->withPersonalToken($holder)['headers'])->assertStatus(200)
-            ->assertJsonPath('member', true)->assertJsonPath('permissionsHeld', []);
+            ->assertJsonPath('member', true)->assertJsonPath('permissionsHeld', $this->callOperation('GET', self::PATH, headers: $this->callers->signedIn($holder)['headers'])->json('permissionsHeld'));
     }
 
     public function test_an_admin_reads_every_key_their_roles_give_a_limited_one_among_them_as_the_list_of_their_permissions_lists_them(): void
@@ -103,7 +103,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         $this->assertContains(Permission::MembersPersonList->value, (array) $notLive->json('permissionsHeld'));
     }
 
-    public function test_a_personal_token_reads_its_person_and_itself_and_no_key(): void
+    public function test_a_personal_token_reads_its_person_and_itself_with_the_keys_its_persons_roles_give(): void
     {
         $admin = $this->admin([Area::Members->value => Level::View]);
         $personal = $this->callers->withPersonalToken($admin['person']);
@@ -114,8 +114,8 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
             ->assertJsonPath('personName', $admin['person']->display_name)
             ->assertJsonPath('signInAddress', $this->signInAddressOf($admin['person']))
             ->assertJsonPath('personalTokenId', $personal['session']->public_id)
-            ->assertJsonPath('scope', 'personalToken')
-            ->assertJsonPath('permissionsHeld', []);
+            ->assertJsonPath('scope', 'everything')
+            ->assertJsonPath('permissionsHeld', $this->callOperation('GET', self::PATH, headers: $admin['headers'])->json('permissionsHeld'));
     }
 
     public function test_a_key_alone_is_refused_and_a_key_beside_a_token_reads_the_person_and_nothing_of_the_key(): void

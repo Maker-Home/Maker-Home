@@ -4,19 +4,27 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactor;
 
+use App\Contracts\People\Suspensions;
 use App\Contracts\Permissions\RolePowers;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
+use App\Models\People\Suspension;
+use App\Models\Permissions\RoleGrant;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
 use App\Services\SecondFactor\SessionRolePowers;
 use App\Support\Api\Caller;
+use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\RoleDefinition;
 use App\Support\SignIn\SignInSettings;
 
 /**
  * A role's powers and their two timers (docs/design.md SEC-2, SEC-21, PRM-11), through the whole API
- * layer and the real permission function: a role counts only in a browser's session where a second
- * factor was proven, for a set time after it and a shorter time idle. Where only a role would give the
+ * layer and the real permission function: a role counts in a browser's session where a second factor was
+ * proven, for a set time after it and a shorter time idle, and for a personal token while its person has a
+ * second factor set up, with no timer, read at each call. Where only a role would give the
  * permission and its powers are not live, the answer is that the second factor is needed, on an
  * operation and on a record alike; what a person may do as a member is untouched.
  */
@@ -95,7 +103,7 @@ final class RolePowersTest extends SecondFactorTestCase
         $this->callOperation('GET', '/api/v1/people', headers: $signedIn['headers'])->assertStatus(200);
     }
 
-    public function test_a_personal_token_a_key_and_a_session_that_is_not_the_callers_have_no_powers(): void
+    public function test_a_key_and_a_session_that_is_not_the_callers_have_no_powers_and_a_personal_token_has_them_while_its_person_has_a_factor(): void
     {
         $admin = $this->people->withSignIn();
         $this->giveRole($admin);
@@ -105,10 +113,62 @@ final class RolePowersTest extends SecondFactorTestCase
         $this->assertInstanceOf(SessionRolePowers::class, $powers, 'The one real answer is bound, and nothing stands in for it.');
         $this->assertFalse(class_exists('App\\Support\\Permissions\\LiveRolePowers'));
         $this->assertTrue($powers->areLive($this->callers->caller($admin)));
-        $this->assertFalse($powers->areLive($this->callers->caller($admin, TokenScope::PersonalToken)));
+        $this->assertTrue($powers->areLive($this->callers->personalTokenCaller($admin)), 'The admin has a factor set up.');
+        $this->assertFalse($powers->areLive($this->callers->personalTokenCaller($this->people->withSignIn())), 'A person with none set up.');
+        $this->assertFalse($powers->areLive(new Caller(CredentialType::PersonalToken, $admin->publicId(), $other['session']->publicId(), [TokenScope::Everything])), 'A session not the token\'s own.');
         $this->assertFalse($powers->areLive(new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->ids->next())));
         $this->assertFalse($powers->areLive(new Caller(CredentialType::Token, $admin->publicId(), $other['session']->publicId(), [TokenScope::Everything])));
         $this->assertFalse($powers->areLive(new Caller(CredentialType::Token, $admin->publicId(), $this->ids->next(), [TokenScope::Everything])));
+    }
+
+    public function test_an_admins_personal_token_does_admin_work_with_no_timer_while_a_factor_is_set_up_and_is_asked_one_without_and_after_a_reset(): void
+    {
+        $this->settings->set(SignInSettings::ROLE_POWERS_IDLE_SECONDS, 600);
+        $this->settings->set(SignInSettings::ROLE_POWERS_SECONDS, 1500);
+        $admin = $this->withAuthenticator()['person'];
+        $this->giveRole($admin, [Area::Members->value => Level::View]);
+        $member = $this->people->withSignIn();
+        $personal = $this->callers->withPersonalToken($admin);
+        $without = $this->people->withSignIn();
+        $this->giveRole($without, [Area::Members->value => Level::View]);
+        $noFactor = $this->callers->withPersonalToken($without);
+
+        $this->callOperation('GET', '/api/v1/people', headers: $personal['headers'])->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/people/'.$member->public_id, headers: $personal['headers'])->assertStatus(200)->assertJsonPath('id', $member->public_id);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(200)->assertJsonPath('rolePowersLive', true)->assertJsonPath('rolePowersUntil', null);
+        $this->travel(3600)->seconds();
+        $this->callOperation('GET', '/api/v1/people', headers: $personal['headers'])->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/people', headers: $noFactor['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+        $this->callOperation('GET', '/api/v1/people/'.$without->public_id, headers: $noFactor['headers'])->assertStatus(200);
+
+        $this->assertTrue($this->factors->reset($admin, $this->people->withSignIn()));
+
+        $this->callOperation('GET', '/api/v1/people', headers: $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(200)->assertJsonPath('rolePowersLive', false);
+        $this->callOperation('GET', '/api/v1/people/'.$admin->public_id, headers: $personal['headers'])->assertStatus(200);
+    }
+
+    public function test_an_admins_personal_token_loses_a_roles_powers_when_the_role_ends_and_is_refused_once_its_person_is_suspended(): void
+    {
+        $admin = $this->withAuthenticator()['person'];
+        $all = [];
+        foreach (Area::cases() as $area) {
+            $all[$area->value] = $area === Area::Members ? Level::View : Level::None;
+        }
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), []));
+        $grant = $this->app->make(RoleGrantService::class)->give($admin, $role, null, null);
+        $this->assertInstanceOf(RoleGrant::class, $grant);
+        $personal = $this->callers->withPersonalToken($admin);
+        $this->callOperation('GET', '/api/v1/people', headers: $personal['headers'])->assertStatus(200);
+
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, null));
+
+        $this->callOperation('GET', '/api/v1/people', headers: $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+
+        $this->assertInstanceOf(Suspension::class, $this->app->make(Suspensions::class)->suspend($admin, 'For the test.', $this->people->withSignIn()));
+        $this->callOperation('GET', '/api/v1/people/'.$admin->public_id, headers: $personal['headers'])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        $this->assertTrue($this->app->make(Suspensions::class)->reinstate($admin, $this->people->withSignIn()));
+        $this->callOperation('GET', '/api/v1/people/'.$admin->public_id, headers: $personal['headers'])->assertStatus(401);
     }
 
     public function test_a_reauthentication_counts_only_for_a_person_who_has_a_second_factor_set_up(): void

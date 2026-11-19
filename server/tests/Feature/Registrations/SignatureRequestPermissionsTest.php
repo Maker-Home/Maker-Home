@@ -6,7 +6,6 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Models\Events\Event;
 use App\Models\Registrations\SignatureRequest;
@@ -78,12 +77,10 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $other = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
         $otherTeacher = $this->people->withSignIn();
         $this->teach($other, [$otherTeacher]);
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $at['teacher']);
         $before = $this->stored(SignatureRequest::class)->count();
 
         $this->answered($this->press($at['checkInId'], $this->signedIn(person: $otherTeacher)[1]), 404, 'an instructor of another class')->assertJsonPath('error.code', 'notFound');
         $this->answered($this->press($at['checkInId'], $this->signedIn(person: $at['person'])[1]), 404, 'the attendee')->assertJsonPath('error.code', 'notFound');
-        $this->answered($this->press($at['checkInId'], $personal), 403, 'a personal token')->assertJsonPath('error.code', 'scopeExcludes');
         $this->answered($this->press($this->unknownId()->value, $at['as']), 404, 'a check-in that does not exist')->assertJsonPath('error.code', 'notFound');
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsAttendanceTake, $this->checkInNow($at['checkInId'])), 'A key alone reaches no check-in.');

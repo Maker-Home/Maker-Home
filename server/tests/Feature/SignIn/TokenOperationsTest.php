@@ -39,7 +39,7 @@ final class TokenOperationsTest extends SignInTestCase
             ->assertJsonPath('clientId', null)
             ->assertJsonPath('personalTokenId', $personal['session']->public_id)
             ->assertJsonPath('signInSessionId', null)
-            ->assertJsonPath('scope', 'personalToken')
+            ->assertJsonPath('scope', 'everything')
             ->assertJsonPath('factors', [])
             ->assertJsonPath('rolePowersLive', false);
     }
@@ -91,13 +91,13 @@ final class TokenOperationsTest extends SignInTestCase
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $other['headers'])->assertStatus(200);
     }
 
-    public function test_revoking_refuses_an_undeclared_field_and_a_personal_token(): void
+    public function test_revoking_refuses_an_undeclared_field_and_a_personal_token_revokes_itself(): void
     {
         $signedIn = $this->callers->signedIn();
         $personal = $this->callers->withPersonalToken();
 
         $this->callOperation('DELETE', '/api/v1/tokens/current', ['everywhere' => true], $signedIn['headers'])->assertStatus(400);
-        $this->callOperation('DELETE', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(200);
+        $this->callOperation('DELETE', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(204);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(401);
     }
 }

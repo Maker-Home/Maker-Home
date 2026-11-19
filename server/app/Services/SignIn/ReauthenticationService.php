@@ -41,7 +41,9 @@ use Psr\Clock\ClockInterface;
  * given and counted.
  *
  * A reauthentication is recorded on the sign-in session of the token the call is made with. It counts only for a
- * browser's token whose scope can give one; a personal token never has one. One asked for an operation
+ * browser's token whose scope can give one. A live personal token stands for one of either type, since a
+ * script cannot answer a prompt and the token is its person's own sign-in (API-18); nothing is recorded or
+ * claimed for it. A link's token and a hand-over's never have one. One asked for an operation
  * that asks for a recent reauthentication, and given within the setting's seconds, is a recent reauthentication for every such
  * operation. One asked for an operation that asks each time counts for one call of that operation on
  * exactly the records it was asked for, once, within its own shorter setting, and never as a recent
@@ -104,7 +106,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
         if (! $this->switch->isOn()) {
             return true;
         }
-        if ($caller->credential !== CredentialType::Token || $caller->signInSessionId === null) {
+        if (! in_array($caller->credential, [CredentialType::Token, CredentialType::PersonalToken], true) || $caller->signInSessionId === null) {
             return false;
         }
         foreach ($caller->scopes as $scope) {
@@ -115,6 +117,10 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
         $session = $this->sessions->live($caller->signInSessionId->value);
         if ($session === null) {
             return false;
+        }
+        // A script cannot answer a prompt: a live personal token stands for a reauthentication of either type.
+        if ($caller->credential === CredentialType::PersonalToken) {
+            return $session->isPersonalToken();
         }
         $recent = $asked === ReauthenticationAsked::Recent || $asked === ReauthenticationAsked::RecentForOthers;
         $within = $recent ? SignInSettings::REAUTHENTICATION_SECONDS : SignInSettings::ONE_CALL_REAUTHENTICATION_SECONDS;

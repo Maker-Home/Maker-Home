@@ -44,7 +44,7 @@ $admin = [
 $holder = [
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ];
 $manage = [CheckPermission::using(Permission::CertificationsCertificationManage), ...$admin];
 

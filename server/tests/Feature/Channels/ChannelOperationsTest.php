@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Channels;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Integrations\PluginState;
 use App\Services\Channels\ChannelSyncs;
 use Illuminate\Support\Facades\DB;
@@ -63,13 +62,11 @@ final class ChannelOperationsTest extends ChannelsTestCase
     public function test_making_one_asks_the_permission_a_recent_reauthentication_and_a_full_token(): void
     {
         [, $viewer] = $this->signedIn([Permission::MessagesChannelView]);
-        [, $personal] = $this->signedIn([Permission::MessagesChannelManage], TokenScope::PersonalToken);
         [, $as] = $this->signedIn([Permission::MessagesChannelManage]);
         $chat = $this->keeper();
         $body = ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'place' => $this->place()];
 
         $this->made($viewer, $body)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.channel.manage');
-        $this->made($personal, $body)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->reauthentications->given = false;
         $this->made($as, $body)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->callOperation('POST', '/api/v1/automaticChannels', $body)->assertStatus(401);

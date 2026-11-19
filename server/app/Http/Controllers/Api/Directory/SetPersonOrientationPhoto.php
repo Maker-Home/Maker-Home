@@ -17,7 +17,7 @@ use App\Support\Refusal;
 /**
  * Keep a person's orientation photo, in place of the one they had (docs/design.md MEM-13, MEM-18,
  * SEC-17): the picture an admin takes when bringing the person on at orientation, by a permission that
- * stands apart and that no key or personal token holds. Nobody sets their own, whatever they hold, and
+ * stands apart and that no key holds. Nobody sets their own, whatever they hold, and
  * nothing removes one: a wrong one is replaced. Its type is read from its bytes, whatever it is said to
  * be, and it is kept encrypted. Who took it is kept with it, a replacement's taker in place of the one
  * before. It is answered as the photo a person gives is.

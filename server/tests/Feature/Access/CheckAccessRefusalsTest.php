@@ -61,10 +61,7 @@ final class CheckAccessRefusalsTest extends AccessTestCase
     public function test_a_personal_token_is_refused_by_its_scope(): void
     {
         $admin = $this->admin();
-        $personal = $this->callers->withPersonalToken($admin['person']);
         $before = $this->lastRecord();
-
-        $this->check($this->codeOf($this->states->inGoodStanding()), $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->check($this->newCode(), [])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
 
         $this->assertSame(0, $this->codeReads);

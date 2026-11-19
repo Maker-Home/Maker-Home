@@ -48,7 +48,7 @@ $manage = [
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
-$personal = [TokenScope::Everything, TokenScope::PersonalToken];
+$personal = [TokenScope::Everything];
 // The directory: a member in good standing or grace, with a token that carries their roles (DIR-2).
 $directory = [
     CheckPermission::using(Permission::MembersDirectorySearch),

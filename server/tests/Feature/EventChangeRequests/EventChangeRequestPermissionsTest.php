@@ -6,7 +6,6 @@ namespace Tests\Feature\EventChangeRequests;
 
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
 use App\Models\EventChangeRequests\EventChangeRequest;
@@ -54,14 +53,12 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         [, $siblingTeacher] = $this->taughtClass(courseId: $this->courseOf($event)->public_id);
         [, $asOther] = $this->signedIn(person: $siblingTeacher);
         $lapsed = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
         $body = ['type' => 'cancel', 'reason' => 'I have to be away.'];
         $before = $this->stored(EventChangeRequest::class)->count();
 
         $this->answered($this->ask($event, $body, $asOther), 404, 'another class of the course')->assertJsonPath('error.code', 'notFound');
         $this->answered($this->ask($event, $body, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('ask for a change to a class you teach', (string) $this->ask($event, $body, $lapsed)->json('error.message'));
-        $this->answered($this->ask($event, $body, $personal), 403, 'a personal token')->assertJsonPath('error.code', 'scopeExcludes');
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsChangeRequestMake, $event));
         $this->assertTrue(Permission::EventsChangeRequestMake->personOnly(), 'No key may hold it.');

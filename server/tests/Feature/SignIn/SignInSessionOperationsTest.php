@@ -186,14 +186,11 @@ final class SignInSessionOperationsTest extends SignInTestCase
     public function test_each_refuses_an_undeclared_field_and_a_personal_token(): void
     {
         $signedIn = $this->callers->signedIn();
-        $personal = $this->callers->withPersonalToken($signedIn['person']);
         $base = '/api/v1/people/'.$signedIn['person']->public_id.'/signInSessions';
 
         $this->callOperation('GET', $base.'?device=x', headers: $signedIn['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['device']]]);
         $this->callOperation('DELETE', $base.'?keepCurrent=1', headers: $signedIn['headers'])->assertStatus(400);
         $this->callOperation('DELETE', $base.'/'.$signedIn['session']->public_id, ['now' => true], $signedIn['headers'])->assertStatus(400);
-        $this->callOperation('GET', $base, headers: $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('DELETE', $base, headers: $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(200);
     }
 

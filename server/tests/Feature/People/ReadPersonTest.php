@@ -7,7 +7,6 @@ namespace Tests\Feature\People;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Level;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\People\NotWorkingReason;
 use App\Models\People\Person;
 use App\Services\Audit\AuditChainVerifier;
@@ -65,7 +64,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
     {
         $person = $this->person();
 
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($person, TokenScope::PersonalToken))
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedInWithPersonalToken($person))
             ->assertStatus(200)->assertJsonPath('id', $person->public_id);
     }
 

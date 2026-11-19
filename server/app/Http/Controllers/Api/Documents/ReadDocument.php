@@ -19,9 +19,9 @@ use Illuminate\Http\Request;
  *
  * Anyone may call it, and it answers each caller what they may read. A document for everyone is read by every
  * caller. A document for a set of people is read by the people in the set and by a caller who holds the
- * permission to read every document or to manage documents, who reads every document; a personal token or a link's is refused with `scopeExcludes`, since it
- * carries none of its person's roles, and anyone else with `audienceExcludes`, which names the set, since a
- * document is no person's record and its being there is no secret. A retired document is read only by a
+ * permission to read every document or to manage documents, who reads every document; a personal token
+ * reads what its person would. A link's token is refused with `scopeExcludes`, and anyone else with
+ * `audienceExcludes`, which names the set, since a document is no person's record and its being there is no secret. A retired document is read only by a
  * caller who reads every document, and is not found to anyone else. Whether its audience can still be chosen
  * is given only to a caller who reads every document.
  */

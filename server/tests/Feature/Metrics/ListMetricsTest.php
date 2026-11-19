@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Metrics;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Metrics\MetricUnit;
 use App\Services\Memberships\MembershipMetrics;
 use App\Support\Metrics\MetricDefinition;
@@ -25,7 +24,7 @@ final class ListMetricsTest extends MetricsTestCase
 
         $this->callOperation('GET', '/api/v1/metrics', headers: $as)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'reports.metric.view');
-        [, $personal] = $this->signedIn([], TokenScope::PersonalToken);
+        [, $personal] = $this->signedInWithPersonalToken([]);
         $this->callOperation('GET', '/api/v1/metrics', headers: $personal)->assertStatus(403);
     }
 

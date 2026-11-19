@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Search;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Jobs\Search\RebuildSearch;
 use App\Services\Search\SearchCopy;
 use Illuminate\Support\Facades\DB;
@@ -135,12 +134,9 @@ final class SearchStateTest extends SearchTestCase
         [, $viewer] = $this->signedIn([Permission::SystemSearchView]);
         [, $member] = $this->signedIn();
         [$admin] = $this->signedIn([Permission::SystemSearchView, Permission::SystemSearchManage]);
-        [, $personal] = $this->signedIn([], TokenScope::PersonalToken, $admin);
 
         $this->callOperation('POST', '/api/v1/searchRebuilds', [], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'system.search.manage');
         $this->callOperation('GET', '/api/v1/searchState', null, $member)->assertStatus(403)->assertJsonPath('error.permission', 'system.search.view');
-        $this->callOperation('GET', '/api/v1/searchState', null, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('POST', '/api/v1/searchRebuilds', [], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_a_field_not_declared_a_group_that_is_none_and_a_blank_group_are_refused(): void

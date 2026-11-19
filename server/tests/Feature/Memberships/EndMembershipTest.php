@@ -9,7 +9,6 @@ use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
@@ -172,14 +171,12 @@ final class EndMembershipTest extends MembershipsTestCase
         $membership = $this->assigned($admin, null);
         $holder = $this->holderOf($membership);
         [, $asHolder] = $this->signedIn(person: $holder);
-        [, $personal] = $this->signedIn(self::ADMIN, TokenScope::PersonalToken);
         $path = $this->path($membership);
         $unknown = '/api/v1/memberships/'.$this->unknownId()->value.'/end';
 
         $own = $this->callOperation('PUT', $path, ['reason' => 'My own.'], $asHolder)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame($this->callOperation('PUT', $unknown, ['reason' => 'My own.'], $asHolder)->getContent(), $own->getContent(), 'A holder learns nothing of which ids exist.');
         $this->callOperation('PUT', $unknown, ['reason' => 'Nothing.'], $as)->assertStatus(404);
-        $this->callOperation('PUT', $path, ['reason' => 'Personal.'], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('PUT', $path, [], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->callOperation('PUT', $path, ['reason' => 'Extra.', 'refund' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refund']]]);
         $this->reauthentications->given = false;

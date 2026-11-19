@@ -7,7 +7,6 @@ namespace Tests\Feature\People;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Level;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\People\Person;
 
 /**
@@ -69,17 +68,14 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
         ['household' => $household, 'payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
         $path = '/api/v1/households/'.$household->public_id;
 
+        // Each of them, signed in or by a personal token, which reaches what its person reaches (API-18).
         foreach ([$payer, $adult, $minor] as $caller) {
-            $response = $this->callOperation('GET', $path, headers: $this->signedIn($caller))->assertStatus(200);
-            $response->assertJsonPath('id', $household->public_id)->assertJsonPath('payer', ['id' => $payer->public_id, 'name' => $payer->display_name]);
-            $this->assertEqualsCanonicalizing([$payer->public_id, $adult->public_id, $minor->public_id], $response->json('people.*.id'));
+            foreach ([$this->signedIn($caller), $this->signedInWithPersonalToken($caller)] as $headers) {
+                $response = $this->callOperation('GET', $path, headers: $headers)->assertStatus(200);
+                $response->assertJsonPath('id', $household->public_id)->assertJsonPath('payer', ['id' => $payer->public_id, 'name' => $payer->display_name]);
+                $this->assertEqualsCanonicalizing([$payer->public_id, $adult->public_id, $minor->public_id], $response->json('people.*.id'));
+            }
         }
-        // A personal token reaches its own records alone (API-18): the payer's reads the account with
-        // no other person on it, and another adult's cannot name the payer, so finds no account.
-        $personal = $this->callOperation('GET', $path, headers: $this->signedIn($payer, TokenScope::PersonalToken))->assertStatus(200);
-        $this->assertSame([$payer->public_id], $personal->json('people.*.id'));
-        $this->callOperation('GET', $path, headers: $this->signedIn($adult, TokenScope::PersonalToken))->assertStatus(404);
-        $this->callOperation('GET', $path, headers: $this->signedIn($minor, TokenScope::PersonalToken))->assertStatus(404);
         $this->callOperation('GET', $path, headers: $this->signedIn($this->staff(Level::View)))->assertStatus(200)->assertJsonCount(3, 'people');
     }
 

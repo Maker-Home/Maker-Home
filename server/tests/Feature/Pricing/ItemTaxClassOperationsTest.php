@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Pricing;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Items\Item;
 use Illuminate\Support\Facades\DB;
@@ -74,7 +73,6 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
         $keyBody = ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MoneyItemManage->value]];
         $key = ['MH-Integration-Key' => (string) $this->callOperation('POST', '/api/v1/integrationKeys', $keyBody, $admin)->assertStatus(201)->json('key')];
         [, $viewer] = $this->signedIn([Permission::MoneyTaxTableView]);
-        [, $personal] = $this->signedIn([Permission::MoneyTaxTableManage], TokenScope::PersonalToken);
         [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
         $path = "/api/v1/items/{$item->public_id}/taxClass";
         $body = ['taxClassKey' => $class->key];
@@ -84,7 +82,6 @@ final class ItemTaxClassOperationsTest extends ItemsTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxTable.manage');
         $this->callOperation('PUT', $path, $body, $viewer)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxTable.manage');
-        $this->callOperation('PUT', $path, $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->reauthentications->given = false;
         $this->callOperation('PUT', $path, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 

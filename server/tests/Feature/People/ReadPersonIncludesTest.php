@@ -86,17 +86,17 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $this->assertSame([], $this->read($person, $own, 'agreements,messages')->assertStatus(200)->json('includeWaiting'), 'Names in any order are taken.');
     }
 
-    public function test_the_person_and_their_personal_token_are_given_their_messages_and_agreements(): void
+    public function test_the_person_and_their_personal_token_are_given_the_same_includes(): void
     {
         $person = $this->person();
         $this->messages($person, 1);
 
-        foreach ([TokenScope::Everything->value => ['messages', 'agreements', 'identityChecks'], TokenScope::PersonalToken->value => ['messages', 'agreements']] as $scope => $given) {
-            $answer = $this->read($person, $this->signedIn($person, TokenScope::from($scope)), self::ALL)->assertStatus(200);
+        foreach (['a browser' => $this->signedIn($person), 'a personal token' => $this->signedInWithPersonalToken($person)] as $who => $headers) {
+            $answer = $this->read($person, $headers, self::ALL)->assertStatus(200);
 
-            $this->assertSame($scope === TokenScope::Everything->value ? [...$given, 'accessCards', 'certificationHoldings'] : [...$given, 'certificationHoldings'], $answer->json('includable'), $scope.': the access cards are the scope everything\'s alone.');
-            $this->assertSame($given, array_keys((array) $answer->json('included')), $scope);
-            $this->assertSame([], $answer->json('includeWaiting'), $scope);
+            $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards', 'certificationHoldings'], $answer->json('includable'), $who);
+            $this->assertSame(['messages', 'agreements', 'identityChecks'], array_keys((array) $answer->json('included')), $who);
+            $this->assertSame([], $answer->json('includeWaiting'), $who);
             $this->assertCount(1, (array) $answer->json('included.messages.items'));
         }
     }

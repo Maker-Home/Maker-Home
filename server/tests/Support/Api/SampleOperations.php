@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Support\Api;
 
+use App\Enums\Catalogue\CredentialChange;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -47,7 +49,7 @@ final class SampleOperations
                 CheckPermission::using(Permission::MembersPersonView),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::None),
-                CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+                CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink),
             ]);
             Route::post('/samples/{sampleId}/changes', ChangeSample::class)->middleware([
                 CheckPermission::using(Permission::MembersPersonUpdate),
@@ -63,6 +65,7 @@ final class SampleOperations
                 RateLimit::using(RateLimitClass::Admin),
                 CheckReauthentication::using(Reauthentication::None),
                 CheckScope::using(TokenScope::Everything),
+                ChangesCredentials::using(CredentialChange::Password),
             ]);
             Route::get('/sampleStatus', ReadSampleStatus::class)->middleware([
                 CheckPermission::public(),

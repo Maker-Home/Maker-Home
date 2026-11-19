@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Settings;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\SettingType;
 use App\Support\Imports\ImportSettings;
 use Illuminate\Support\Facades\DB;
@@ -93,11 +92,8 @@ final class ReadSettingTest extends SystemTestCase
     {
         $setting = $this->declareSetting(SettingType::Text, 'x');
         [, $plain] = $this->person();
-        [$memberId, $personal] = $this->person([Permission::SystemSettingView], TokenScope::PersonalToken);
-        $this->permissions->reachSetting($memberId, $setting->name);
 
         $this->callOperation('GET', '/api/v1/settings/'.$setting->name)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 }

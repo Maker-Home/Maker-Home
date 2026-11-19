@@ -113,14 +113,14 @@ final class SignAgreementTest extends AgreementsTestCase
         $this->assertSame(0, $this->hooksWith('agreement.signed', 'personId', $person->public_id));
     }
 
-    public function test_a_guardian_signs_for_a_child_and_nobody_else_does(): void
+    public function test_a_guardian_signs_for_a_child_and_reaches_them_with_a_personal_token_too_and_nobody_else_does(): void
     {
         $agreement = $this->agreement();
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor();
         [, $asGuardian] = $this->signedIn(person: $guardian);
         [, $asMinor] = $this->signedIn(person: $minor);
-        [, $asStranger] = $this->signedIn();
-        [, $guardianPersonal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $guardian);
+        [$stranger, $asStranger] = $this->signedIn();
+        [, $guardianPersonal] = $this->signedInWithPersonalToken(person: $guardian);
         $path = "/api/v1/people/{$minor->public_id}/agreementSignatures";
         $body = ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Guardian'];
 
@@ -128,8 +128,9 @@ final class SignAgreementTest extends AgreementsTestCase
         $hidden = $this->callOperation('POST', $path, $body, $asStranger)->assertStatus(404);
         $this->assertSame($hidden->getContent(), $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/agreementSignatures', $body, $asStranger)->assertStatus(404)->getContent());
         $this->callOperation('POST', $path, ['undeclared' => true], $asStranger)->assertStatus(404);
-        $this->callOperation('POST', $path, $body, $guardianPersonal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('GET', "/api/v1/people/{$minor->public_id}/agreements", headers: $guardianPersonal)->assertStatus(404);
+        // The guardian's personal token reaches the child as the guardian does, and nobody else.
+        $this->callOperation('GET', "/api/v1/people/{$minor->public_id}/agreements", headers: $guardianPersonal)->assertStatus(200);
+        $this->callOperation('GET', "/api/v1/people/{$stranger->public_id}/agreements", headers: $guardianPersonal)->assertStatus(404);
         $this->callOperation('GET', "/api/v1/people/{$minor->public_id}/agreements", headers: $asStranger)->assertStatus(404);
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $minor->id)->count());
 

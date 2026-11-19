@@ -29,8 +29,8 @@ use PHPUnit\Framework\Attributes\Group;
  * the events for members too, and pays the member's price; a draft and a private event are on no list and
  * not found by their ids; an event for members is answered to anyone else in the short form, its title,
  * audience and meetings alone, kept by a filter of the span and left out by a filter on what that form
- * does not give, and by its id with the words that say who it is for; a key alone, a personal token and a link's token for an address are
- * visitors. The span is of the organization's days, an event is listed once in the order of its first
+ * does not give, and by its id with the words that say who it is for; a key alone and a link's token for an address are
+ * visitors, and a personal token sees what its person sees. The span is of the organization's days, an event is listed once in the order of its first
  * meeting in the span, and pages neither repeat nor skip one. Seats left are the limit less what the
  * registry of seats taken sums.
  *
@@ -85,11 +85,10 @@ final class CalendarTest extends EventsTestCase
         $social = $this->events->membersSocial($area, $category, $this->at(3));
         [, $lapsed] = $this->memberSignedIn(fn (): Membership => $this->fixture->lapsed());
         [, $nobody] = $this->signedIn();
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail());
         $days = $this->span($category->id);
         $span = substr($days, 0, (int) strpos($days, '&categoryId='));
 
-        foreach ([[], $lapsed, $nobody, $personal, $this->key()] as $visitor) {
+        foreach ([[], $lapsed, $nobody, $this->key()] as $visitor) {
             $listed = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/events?'.$span, headers: $visitor)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['id'] === $social->public_id));
             $this->assertCount(1, $listed, 'The span of days alone keeps it.');
             $this->assertSame(['id', 'title', 'whoCanCome', 'meetings', 'whole'], array_keys($listed[0]));

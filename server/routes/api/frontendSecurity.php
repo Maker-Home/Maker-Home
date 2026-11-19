@@ -11,6 +11,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Catalogue\CredentialChange;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Api\FrontendSecurity\ChangeOwnPassword;
 use App\Http\Controllers\Api\FrontendSecurity\ReadSignInSecurity;
 use App\Http\Controllers\Api\FrontendSecurity\RequestOwnSignInAddressChange;
 use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -36,9 +38,14 @@ $own = static fn (Reauthentication $reauthentication): array => [
 ];
 
 Route::get('/people/{personId}/signInSecurity', [ReadSignInSecurity::class, '__invoke'])->middleware($own(Reauthentication::None));
-Route::put('/people/{personId}/password', [ChangeOwnPassword::class, '__invoke'])->middleware([...$own(Reauthentication::Each), AnswerStatus::using(204)]);
+Route::put('/people/{personId}/password', [ChangeOwnPassword::class, '__invoke'])->middleware([
+    ...$own(Reauthentication::Each),
+    ChangesCredentials::using(CredentialChange::Password),
+    AnswerStatus::using(204),
+]);
 Route::post('/people/{personId}/ownSignInAddressChanges', [RequestOwnSignInAddressChange::class, '__invoke'])->middleware([
     ...$own(Reauthentication::Each),
+    ChangesCredentials::using(CredentialChange::SignInAddress),
     DeclareRefusals::using(RefusalCode::UndoPending),
     AnswerStatus::using(202),
 ]);

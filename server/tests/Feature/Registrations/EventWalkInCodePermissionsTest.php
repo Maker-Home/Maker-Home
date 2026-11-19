@@ -7,7 +7,6 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
@@ -55,14 +54,12 @@ final class EventWalkInCodePermissionsTest extends EventWalkInCodesTestCase
         [, $asOther] = $this->signedIn(person: $otherTeacher);
         [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsAttendanceTake, Permission::EventsRosterView, Permission::MembersPersonView]);
         $lapsed = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
         $before = $this->stored(EventWalkInCode::class)->count();
 
         $this->answered($this->press($event, $asOther), 404, 'an instructor of another class')->assertJsonPath('error.code', 'notFound');
         $this->answered($this->press($event, $admin), 404, 'an admin with a role alone')->assertJsonPath('error.code', 'notFound');
         $this->answered($this->press($event, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('add a walk-in to an event you teach', (string) $this->press($event, $lapsed)->json('error.message'));
-        $this->answered($this->press($event, $personal), 403, 'a personal token')->assertJsonPath('error.code', 'scopeExcludes');
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsWalkInCodeMake, $event));
         $this->assertTrue(Permission::EventsWalkInCodeMake->personOnly(), 'No key may hold it.');

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Settings;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\SettingType;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\SettingDeclarations;
@@ -59,12 +58,10 @@ final class ListSettingsTest extends SystemTestCase
     public function test_the_operation_refuses_what_its_declarations_refuse_and_its_answer_is_not_stored(): void
     {
         [, $plain] = $this->person();
-        [, $personal] = $this->person([Permission::SystemSettingView], TokenScope::PersonalToken);
         [, $as] = $this->person([Permission::SystemSettingView]);
 
         $this->callOperation('GET', '/api/v1/settings')->assertStatus(401);
         $this->callOperation('GET', '/api/v1/settings', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/settings', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->assertSame('no-store', $this->callOperation('GET', '/api/v1/settings', headers: $as)->headers->get('Cache-Control'));
     }
 

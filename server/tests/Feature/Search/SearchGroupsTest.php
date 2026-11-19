@@ -8,7 +8,6 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\People\Person;
 use App\Services\People\PersonListSight;
 use App\Services\Search\SearchAnswers;
@@ -253,13 +252,12 @@ final class SearchGroupsTest extends SearchTestCase
         $this->callOperation('GET', '/api/v1/searchGroups/nothing/results?search=lathe', null, $member)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_search_is_for_a_person_only_and_a_personal_token_is_shut_out(): void
+    public function test_search_is_for_a_person_only_and_a_personal_token_searches_as_its_person(): void
     {
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken);
+        [, $personal] = $this->signedInWithPersonalToken();
 
         $this->assertTrue(Permission::SystemSearchOwn->personOnly());
-        $this->search('lathe', $personal)->assertStatus(403);
-        $this->lines(SearchGroup::Events, 'lathe', $personal)->assertStatus(403);
+        $this->search('lathe', $personal)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/searchGroups?search=lathe')->assertStatus(401);
     }
 

@@ -68,7 +68,7 @@ final class SampleSketches
                 CheckPermission::using(Permission::MembersPersonView),
                 RateLimit::using(RateLimitClass::SignedInMember),
                 CheckReauthentication::using(Reauthentication::None),
-                CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+                CheckScope::using(TokenScope::Everything, TokenScope::PayLink),
             ]);
             $routes[] = Routes::delete('/sketches/{sketchId}', RemoveSketch::class)->middleware([
                 CheckPermission::using(Permission::MembersPersonUpdate),

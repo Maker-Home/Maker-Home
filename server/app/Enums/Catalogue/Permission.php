@@ -1079,7 +1079,8 @@ enum Permission: string
 
     /**
      * Enroll a phone for one's own badge (ACC-26, PRM-14). A person's own alone, from a sign-in session:
-     * no role gives it, no key holds it, and no personal token, link or hand-over reaches it.
+     * no role gives it, no key holds it, and no link or hand-over reaches it. A personal token enrolls for
+     * its own person, as its person may (API-18).
      */
     case AccessBadgeEnrollmentEnroll = 'access.badgeEnrollment.enroll';
 

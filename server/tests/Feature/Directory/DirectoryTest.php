@@ -6,7 +6,6 @@ namespace Tests\Feature\Directory;
 
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\People\ContactPointType;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\Directory\DirectoryListing;
@@ -129,14 +128,13 @@ final class DirectoryTest extends DirectoryTestCase
         $this->assertTrue($this->stored(DirectoryListing::class)->where('person_id', $lapsed->id)->value('listed'), 'Leaving the directory is derived: the choice stays.');
     }
 
-    public function test_a_personal_token_a_key_alone_and_nobody_are_refused_the_directory(): void
+    public function test_a_members_personal_token_reads_the_directory_as_the_member_does_and_nobody_is_refused(): void
     {
         $person = $this->people->withSignIn();
         $this->fixture->inGoodStanding(holder: $person);
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $person);
+        [, $personal] = $this->signedInWithPersonalToken(person: $person);
 
-        $this->callOperation('GET', '/api/v1/directoryListings', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('GET', '/api/v1/directoryListings/'.$person->public_id, headers: $personal)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/directoryListings', headers: $personal)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/directoryListings')->assertStatus(401);
     }
 

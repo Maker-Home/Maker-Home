@@ -149,28 +149,57 @@ abstract class MembershipsTestCase extends ApiTestCase
     /**
      * A person signed in through the sign-in part's fixture, with a token of the given scope. Given
      * permissions, they hold a role of this test's own that gives them, with a second factor just
-     * proven; a personal token carries no role whatever they hold (API-18).
+     * proven.
      *
      * @param  list<Permission>  $permissions  What their role gives; none for no role.
-     * @param  TokenScope  $scope  The token's scope: everything, or a personal token.
+     * @param  TokenScope  $scope  The token's scope.
      * @param  ?Person  $person  Who; a new adult with a sign-in when null.
      * @return array{0: Person, 1: array<string, string>} The person, and the header that names them.
      */
     protected function signedIn(array $permissions = [], TokenScope $scope = TokenScope::Everything, ?Person $person = null): array
     {
-        if ($scope === TokenScope::PersonalToken) {
-            $made = $this->callers->withPersonalToken($person);
-        } else {
-            $made = $this->callers->signedIn($person);
-            if ($permissions !== []) {
-                $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
-            }
-        }
+        $made = $this->callers->signedIn($person);
         if ($permissions !== []) {
+            $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
             $this->give($made['person'], $permissions);
         }
 
         return [$made['person'], $made['headers']];
+    }
+
+    /**
+     * A person with a personal token made through the sign-in part's fixture. Given permissions, they hold
+     * a role of this test's own that gives them.
+     *
+     * @param  list<Permission>  $permissions  What their role gives; none for no role.
+     * @param  ?Person  $person  Who; a new adult with a sign-in when null.
+     * @return array{0: Person, 1: array<string, string>, 2: string} The person, the header that carries the
+     *                                                               token, and the token's id, which the trail
+     *                                                               names as the session of what it does.
+     */
+    protected function signedInWithPersonalToken(array $permissions = [], ?Person $person = null): array
+    {
+        $made = $this->callers->withPersonalToken($person);
+        if ($permissions !== []) {
+            $this->give($made['person'], $permissions);
+        }
+
+        return [$made['person'], $made['headers'], $made['session']->public_id];
+    }
+
+    /**
+     * The sign-in sessions the trail names as the ones that made a record: those of the entries of its first
+     * write.
+     *
+     * @param  string  $publicId  The record's public id.
+     * @return list<?string>
+     */
+    protected function madeInSessions(string $publicId): array
+    {
+        $first = DB::table('audit_entries')->where('record_public_id', $publicId)->min('sequence');
+
+        /** @var list<?string> */
+        return DB::table('audit_entries')->where('record_public_id', $publicId)->where('sequence', $first)->pluck('sign_in_session_id')->all();
     }
 
     /**

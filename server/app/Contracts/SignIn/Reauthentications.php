@@ -16,8 +16,8 @@ use App\Support\SignIn\CurrentAccessToken;
  * pages, and read and used up by the API layer through {@see ReauthenticationVerifier}.
  *
  * A reauthentication is asked for one operation and the records its path names, on the sign-in session of the
- * token the call is made with. A token whose scope cannot give a reauthentication, a personal token among them,
- * never has one.
+ * token the call is made with. A token whose scope cannot give a reauthentication never has one, and a live personal
+ * token stands for one (API-18).
  */
 interface Reauthentications
 {

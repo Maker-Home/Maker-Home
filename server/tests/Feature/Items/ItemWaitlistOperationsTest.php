@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Items;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Items\ItemWaitlistEntry;
 
 /**
@@ -108,17 +107,16 @@ final class ItemWaitlistOperationsTest extends ItemWaitlistsTestCase
         $this->assertNotNull($this->fresh($second)->offer_expires_at, 'The unit the admin removed it from passes on.');
     }
 
-    public function test_a_personal_token_reads_its_own_entries_and_joins_none(): void
+    public function test_a_personal_token_reads_its_own_entries_and_leaves_one_as_its_person_may(): void
     {
         $member = $this->member();
         $item = $this->fullItem();
         $entry = $this->joined($item, $member);
-        [, $token] = $this->signedIn(scope: TokenScope::PersonalToken, person: $member);
+        [, $token] = $this->signedInWithPersonalToken(person: $member);
 
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/itemWaitlistEntries', headers: $token)->assertStatus(200)->assertJsonPath('items.0.id', $entry->public_id);
         $this->callOperation('GET', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $token)->assertStatus(200);
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/itemWaitlistEntries', ['itemId' => $item->public_id], $token)->assertStatus(403);
-        $this->callOperation('DELETE', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $token)->assertStatus(403);
-        $this->assertNull($this->fresh($entry)->ended_at);
+        $this->callOperation('DELETE', '/api/v1/itemWaitlistEntries/'.$entry->public_id, headers: $token)->assertSuccessful();
+        $this->assertNotNull($this->fresh($entry)->ended_at);
     }
 }

@@ -6,7 +6,6 @@ namespace Tests\Feature\IdentityChecks;
 
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\IdentityChecks\IdentityCheck;
 use Illuminate\Support\Facades\DB;
@@ -73,8 +72,6 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', $this->checksOf($person), $body, $this->key([Permission::MembersPersonView]))
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.record');
-        $this->callOperation('POST', $this->checksOf($person), $body, $this->signedIn($this->admin(), TokenScope::PersonalToken))
-            ->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('POST', $this->checksOf($person), $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
 
         $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $person->id)->count());
@@ -158,7 +155,5 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         }
         $this->callOperation('GET', $this->checksOf($payer), headers: $this->key([Permission::MembersPersonView]))
             ->assertStatus(403)->assertJsonPath('error.permission', 'members.identityCheck.view');
-        $this->callOperation('GET', $this->checksOf($payer), headers: $this->signedIn($payer, TokenScope::PersonalToken))
-            ->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 }

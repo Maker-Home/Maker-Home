@@ -87,7 +87,9 @@ final class PipelineTest extends ApiTestCase
         $this->memberId = $ids->next();
         $this->sample = $this->book->add(new SampleRecord($ids->next(), 'Sample Person', CarbonImmutable::now()->subYears(30)->toDateString()));
         $this->callers->accept('memberToken', new Caller(CredentialType::Token, $this->memberId, $ids->next(), [TokenScope::Everything]));
-        $this->callers->accept('personalToken', new Caller(CredentialType::PersonalToken, $this->memberId, $ids->next(), [TokenScope::PersonalToken]));
+        $this->callers->accept('linkToken', new Caller(CredentialType::Link, $this->memberId, $ids->next(), [TokenScope::PayLink]));
+        $this->callers->accept('personalToken', new Caller(CredentialType::PersonalToken, $this->memberId, $ids->next(), [TokenScope::Everything]));
+        $this->callers->accept('keyAlone', new Caller(CredentialType::IntegrationKey, integrationKeyId: $ids->next()));
     }
 
     public function test_a_signed_in_caller_is_answered_only_the_fields_they_may_see(): void
@@ -160,8 +162,19 @@ final class PipelineTest extends ApiTestCase
 
     public function test_a_token_whose_scope_excludes_the_operation_is_refused_before_its_permission_record_and_input(): void
     {
-        $this->callOperation('POST', '/api/v1/samples/unknown/changes', ['extra' => 1], $this->as('personalToken'))
+        $this->callOperation('POST', '/api/v1/samples/unknown/changes', ['extra' => 1], $this->as('linkToken'))
             ->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+    }
+
+    public function test_the_closure_refuses_a_personal_token_and_a_key_alone_at_the_scope_step_and_a_browsers_token_passes(): void
+    {
+        foreach (['personalToken', 'keyAlone'] as $credential) {
+            $this->callOperation('DELETE', $this->samplePath(), headers: $this->as($credential))
+                ->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        }
+        $this->assertNotNull($this->book->find($this->sample->id->value), 'Nothing is removed.');
+        $this->callOperation('DELETE', '/api/v1/samples/unknown', headers: $this->as('memberToken'))
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_missing_permission_is_refused_before_the_record_is_looked_up(): void

@@ -6,7 +6,6 @@ namespace Tests\Feature\TimeEntries;
 
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Models\TimeEntries\EventTimeEntry;
 use App\Support\Api\Caller;
@@ -55,12 +54,10 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         $stranger = $this->people->withSignIn();
         [, $asStranger] = $this->signedIn(person: $stranger);
         $lapsed = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
 
         $this->answered($this->start($meeting, $stranger, $asStranger), 404, 'a person who does not teach it');
         $this->answered($this->start($meeting, $teacher, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('record or read the times of a class you teach', (string) $this->start($meeting, $teacher, $lapsed)->json('error.message'));
-        $this->answered($this->start($meeting, $teacher, $personal), 403, 'a personal token')->assertJsonPath('error.code', 'scopeExcludes');
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsTimeEntryRecord, $meeting));
         $this->assertTrue(Permission::EventsTimeEntryRecord->personOnly(), 'No key may hold it.');

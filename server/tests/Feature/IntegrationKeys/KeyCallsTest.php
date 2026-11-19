@@ -125,8 +125,9 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $as = $this->withKey($made['key']);
 
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $as)->assertStatus(200);
+        // No key makes a key (PRM-14).
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'By a key', 'permissions' => ['system.integrationKey.view']], $as)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            ->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$made['id'], ['name' => 'Renamed by a key'], $as)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$made['id'], headers: $as)

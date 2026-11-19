@@ -41,7 +41,7 @@ use Psr\Clock\ClockInterface;
  * declares the path parameter `profileFieldKey`,
  * registers its holder of references to people for a merge, and names a field's value as a record of a
  * person's fields in the trail. The directory itself is reached through a permission every person in good
- * standing or grace holds and no key or personal token can, which the permission function answers.
+ * standing or grace holds, with a personal token too, and no key can, which the permission function answers.
  */
 final class DirectoryServiceProvider extends ServiceProvider
 {

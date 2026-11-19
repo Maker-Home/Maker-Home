@@ -55,13 +55,13 @@ Route::get('/legacySubscriptions/{legacySubscriptionId}', [ReadLegacySubscriptio
     CheckPermission::using(Permission::MoneyLegacySubscriptionView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/legacySubscriptions/{legacySubscriptionId}/reports', [ListLegacySubscriptionReports::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyLegacySubscriptionView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::put('/legacySubscriptions/{legacySubscriptionId}/membership', [SetLegacySubscriptionMembership::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyLegacySubscriptionManage),

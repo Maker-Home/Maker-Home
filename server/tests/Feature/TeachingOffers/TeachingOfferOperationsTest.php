@@ -7,7 +7,6 @@ namespace Tests\Feature\TeachingOffers;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\TeachingOffers\TeachingOfferEnd;
 use App\Models\Courses\Course;
@@ -127,10 +126,6 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
     {
         $course = $this->neededCourse();
         [$teacher] = $this->teacherOf($course);
-        [, $asToken] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
-
-        $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $asToken)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/teachingOffers', headers: $asToken)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
 
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsTeachingOfferOffer, $teacher));

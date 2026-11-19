@@ -40,8 +40,8 @@ final class RequireS256ChallengeTest extends TestCase
 
     public function test_any_scope_but_everything_is_refused(): void
     {
-        $this->assertRefused('invalid_scope', $this->check(['code_challenge' => self::CHALLENGE, 'code_challenge_method' => 'S256', 'scope' => 'personalToken']));
-        $this->assertRefused('invalid_scope', $this->check(['code_challenge' => self::CHALLENGE, 'code_challenge_method' => 'S256', 'scope' => 'everything personalToken']));
+        $this->assertRefused('invalid_scope', $this->check(['code_challenge' => self::CHALLENGE, 'code_challenge_method' => 'S256', 'scope' => 'payLink']));
+        $this->assertRefused('invalid_scope', $this->check(['code_challenge' => self::CHALLENGE, 'code_challenge_method' => 'S256', 'scope' => 'everything payLink']));
         $this->assertRefused('invalid_scope', $this->check(['code_challenge' => self::CHALLENGE, 'code_challenge_method' => 'S256']));
     }
 

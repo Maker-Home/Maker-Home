@@ -20,7 +20,8 @@
  * as sent, and only the caller-address function reads an address. Then, for an operation, in the order
  * of the priority list: who the caller is, the caller's address, the rate limit by the call's source,
  * for an operation that is first-party only the first-party step (which holds the browser's session for
- * the rest), the scope, the permission, the path's records, the permission for each, for an operation
+ * the rest), the scope, for an operation that changes how its caller's own person signs in or makes a
+ * credential the closure of a personal token and a key alone, the permission, the path's records, the permission for each, for an operation
  * whose limit is also counted by target the target it names (counted only once the caller is known to be
  * allowed, so nobody who may not make the call can hold a target over its number, and read as sent, since
  * the input is checked next), the input, for an
@@ -36,6 +37,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\AnswerOrigins;
 use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckConnection;
 use App\Http\Middleware\CheckInput;
 use App\Http\Middleware\CheckKeyNetwork;
@@ -117,6 +119,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             RateLimit::class,
             FirstPartyOnly::class,
             CheckScope::class,
+            ChangesCredentials::class,
             CheckPermission::class,
             ResolvePathRecords::class,
             CheckRecordPermission::class,

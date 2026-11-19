@@ -6,7 +6,6 @@ namespace Tests\Feature\RateLimits;
 
 use App\Contracts\CallerIdentifier;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -110,13 +109,10 @@ final class BlockAddressTest extends RateLimitsTestCase
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
         [, $as] = $this->person();
-        [$memberId, $personal] = $this->person(TokenScope::PersonalToken);
-        $this->permissions->hold($memberId, Permission::SystemAddressBlock);
         $body = ['range' => $this->ownAddress(), 'reason' => 'Why.'];
 
         $this->callOperation('POST', '/api/v1/blockedAddresses', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', '/api/v1/blockedAddresses', $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/blockedAddresses', $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_a_key_alone_is_refused_by_the_permission_function_and_nothing_is_made(): void

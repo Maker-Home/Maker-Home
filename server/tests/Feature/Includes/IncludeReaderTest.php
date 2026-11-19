@@ -82,10 +82,10 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
     {
         $this->held->hold(Permission::MembersPersonList);
         $includes = [$this->sample(SampleInclude::First, Permission::MembersPersonList, scopes: [TokenScope::Everything])];
-        $personal = new Caller(CredentialType::PersonalToken, $this->record->publicId(), $this->ids->next(), [TokenScope::PersonalToken]);
+        $link = new Caller(CredentialType::Link, $this->record->publicId(), $this->ids->next(), [TokenScope::PayLink]);
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->ids->next());
 
-        $byToken = $this->read($includes, [SampleInclude::First], $personal);
+        $byToken = $this->read($includes, [SampleInclude::First], $link);
         $byKey = $this->read($includes, [SampleInclude::First], $key);
 
         $this->assertSame([[], []], [$byToken->includable, array_keys($byToken->values)]);
@@ -203,7 +203,7 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
      * @param  Reauthentication  $reauthentication  The reauthentication it asks.
      * @param  non-empty-list<TokenScope>  $scopes  Its scopes.
      */
-    private function sample(SampleInclude $name, Permission $permission, Reauthentication $reauthentication = Reauthentication::None, array $scopes = [TokenScope::Everything, TokenScope::PersonalToken]): SampleRecordInclude
+    private function sample(SampleInclude $name, Permission $permission, Reauthentication $reauthentication = Reauthentication::None, array $scopes = [TokenScope::Everything]): SampleRecordInclude
     {
         return new SampleRecordInclude($name, $permission, static fn (): object => new SampleIncludedObject('A note.'), $reauthentication, $scopes);
     }

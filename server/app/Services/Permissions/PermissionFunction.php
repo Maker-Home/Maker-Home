@@ -68,9 +68,8 @@ use Psr\Clock\ClockInterface;
  * part's service provider); nothing else answers one.
  *
  * - A person's roles give what {@see RoleHoldings} says: a level in each area and the permissions apart,
- *   the most of all their roles (PRM-4). They count only for a token whose scope carries roles: a
- *   personal token carries none (API-18, API-24), so the same person may do less with one. They count
- *   only while the role's powers are live ({@see RolePowers}, SEC-21); where only a role would have
+ *   the most of all their roles (PRM-4). They count only for a token whose scope carries roles, a
+ *   personal token among them, since it carries everything (API-18, API-24). They count only while the role's powers are live ({@see RolePowers}, SEC-21); where only a role would have
  *   given a permission and its powers are not live, the answer is `secondFactorNeeded`.
  * - A person who holds the global admin permission holds every permission a role can give, at every
  *   record, since a role that carries it gives them all ({@see LevelPermissions::givenBy()}, D295). That
@@ -92,9 +91,9 @@ use Psr\Clock\ClockInterface;
  *   ({@see SharedRecord}), such as a saved view, is reached as one person's record all the same; a caller
  *   who does not reach it but holds the permission it is shared with for every record, as a list of
  *   such records asks it, is refused the permission missing, since it is no secret to them, and anyone
- *   else is answered not found. A token whose scope reaches nobody else (a personal
- *   token, API-18) reaches through `own` alone: a household only as the own account of its payer or
- *   of one of its adults, and no other person's record through it.
+ *   else is answered not found. A token whose scope reaches nobody else reaches through `own` alone: a
+ *   household only as the own account of its payer or of one of its adults, and no other person's record
+ *   through it. A personal token reaches as its person does (API-18).
  * - A holding that carries a limit (PRM-5) gives each permission of its role that may be limited to the
  *   limit's type only on a record under that limit ({@see LimitedRecord}), never for every record, and
  *   only while the role's powers are live, and nothing else of its role: it never counts as the role
@@ -102,18 +101,18 @@ use Psr\Clock\ClockInterface;
  *   limit the caller holds the permission under, so two limits together can cover it; a record no limit
  *   covers is answered `permissionMissing`, naming the permission, since such a record is no person's.
  * - A permission marked as held in good standing (DIR-2) is held by every person whose standing is good
- *   or in grace now ({@see MembershipStandings}), with a token that carries the person's roles: never by
- *   a key alone, a personal token or a link's. It needs no role, and so no second factor.
+ *   or in grace now ({@see MembershipStandings}), with a token that carries the person's roles, a personal
+ *   token's among them: never by a key alone or a link's. It needs no role, and so no second factor.
  * - `audience` reaches a record that is for a set of people ({@see AudienceRecord}) for a caller in the
  *   set ({@see PeopleSets}); a caller outside it is refused with `audienceExcludes`, which names the set,
  *   since such a record is not a person's and its being there is no secret (CNT-2). A record for every
- *   person signed in, as a course for everyone is (EVT-17), is reached by every caller with a person, a
- *   personal token's among them, since it asks nothing of whom the person is; a record for a set is never
- *   reached by a token whose scope reaches nobody else.
+ *   person signed in, as a course for everyone is (EVT-17), is reached by every caller with a person, since
+ *   it asks nothing of whom the person is; a record for a set is never reached by a token whose scope
+ *   reaches nobody else.
  * - `instructor` reaches a record of an event the caller teaches ({@see InstructedRecord}), and nothing of
  *   another event, another class of the same course included (EVT-11). Who teaches it is read each time,
  *   so a person taken off a class reaches it no more at once. It holds only while the caller's roles'
- *   powers are live and with a token that carries their roles, never a personal token's (SEC-2); while the
+ *   powers are live and with a token that carries their roles, a personal token's among them (SEC-2); while the
  *   powers are not live the answer is `secondFactorNeeded`.
  * - `courseInstructor` reaches a course ({@see InstructedCourseRecord}) whose list of instructors the caller
  *   is on ({@see CourseInstructorList}), and nothing of another course or of a class of it (EVT-11,

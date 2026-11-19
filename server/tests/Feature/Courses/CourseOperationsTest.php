@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Courses;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\EventGround\AgeLine;
 use App\Models\Courses\Course;
 use App\Support\Courses\NewCourse;
@@ -285,13 +284,13 @@ final class CourseOperationsTest extends CoursesTestCase
         $this->assertSame(1, $this->stored(Course::class)->whereKey($course->id)->count());
     }
 
-    public function test_the_operations_are_refused_without_their_permission_and_a_personal_token(): void
+    public function test_the_operations_are_refused_without_their_permission_and_to_a_personal_token_whose_role_asks_a_second_factor(): void
     {
         $course = $this->courses->forMembers();
         $path = '/api/v1/courses/'.$course->public_id;
         [, $nonmember] = $this->signedIn();
         [, $viewer] = $this->signedIn([Permission::EventsCourseView]);
-        [, $personal] = $this->signedIn([Permission::EventsCourseView, Permission::EventsCourseManage], TokenScope::PersonalToken);
+        [, $personal] = $this->signedInWithPersonalToken([Permission::EventsCourseView, Permission::EventsCourseManage]);
 
         $this->callOperation('GET', '/api/v1/courses')->assertStatus(401);
         $this->callOperation('GET', $path)->assertStatus(401);
@@ -301,8 +300,8 @@ final class CourseOperationsTest extends CoursesTestCase
         $this->callOperation('POST', '/api/v1/courses', ['name' => 'Taken over'], $this->making($viewer))->assertStatus(403)->assertJsonPath('error.permission', 'events.course.manage');
         $this->callOperation('PATCH', $path, ['name' => 'Taken over'], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('DELETE', $path, headers: $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertNotContains($course->name, $this->listedNames($personal), 'A personal token carries no role, and reads a course for everyone alone.');
-        $this->callOperation('POST', '/api/v1/courses', ['name' => 'Taken over'], $this->making($personal))->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->assertNotContains($course->name, $this->listedNames($personal), 'A role\'s powers count for a personal token only while its person has a second factor set up.');
+        $this->callOperation('POST', '/api/v1/courses', ['name' => 'Taken over'], $this->making($personal))->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
 
         $stored = $this->stored(Course::class)->whereKey($course->id)->sole();
         $this->assertSame([$course->name, null], [$stored->name, $stored->retired_at]);

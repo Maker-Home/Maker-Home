@@ -139,7 +139,7 @@ final class ReauthenticationWords
             $personal ? CredentialType::PersonalToken : CredentialType::Token,
             $person->publicId(),
             $session->publicId(),
-            [$personal ? TokenScope::PersonalToken : TokenScope::Everything],
+            [TokenScope::Everything],
         );
     }
 

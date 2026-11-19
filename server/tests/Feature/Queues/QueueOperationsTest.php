@@ -89,12 +89,10 @@ final class QueueOperationsTest extends QueuesTestCase
     public function test_listing_queues_refuses_what_its_declarations_refuse(): void
     {
         $noRole = $this->callers->admin();
-        $personal = $this->callers->withPersonalToken();
         $worker = $this->signedIn();
 
         $this->callOperation('GET', '/api/v1/queues')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/queues', headers: $noRole['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/queues', headers: $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/queues?sort=name', headers: $worker['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
     }
 

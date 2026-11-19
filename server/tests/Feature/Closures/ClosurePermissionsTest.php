@@ -6,7 +6,6 @@ namespace Tests\Feature\Closures;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Closures\Closure;
 use App\Models\Events\Event;
 use Carbon\CarbonImmutable;
@@ -76,13 +75,10 @@ final class ClosurePermissionsTest extends ClosuresTestCase
     {
         $id = (string) $this->declareClosure($this->closureBody(), $this->boardAdmin())->assertStatus(201)->json('id');
         [, $plain] = $this->signedIn(person: $this->member(null));
-        [, $token] = $this->signedIn(scope: TokenScope::PersonalToken);
 
         $this->answered($this->callOperation('GET', '/api/v1/closures', headers: $plain), 403, 'a member listing')->assertJsonPath('error.code', 'permissionMissing');
         $this->answered($this->callOperation('GET', '/api/v1/closures/'.$id, headers: $plain), 403, 'a member reading');
         $this->answered($this->declareClosure($this->closureBody(), $plain), 403, 'a member declaring');
-        $this->answered($this->declareClosure($this->closureBody(), $token), 403, 'a personal token declaring')->assertJsonPath('error.code', 'scopeExcludes');
-        $this->answered($this->callOperation('GET', '/api/v1/closures', headers: $token), 403, 'a personal token listing')->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_a_key_reads_closures_and_never_declares_or_lifts_one(): void

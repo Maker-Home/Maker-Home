@@ -6,6 +6,7 @@ namespace App\Services\Contract;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\CountedBy;
+use App\Enums\Catalogue\CredentialChange;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\HookName;
@@ -57,6 +58,7 @@ final readonly class CatalogueBlock
         Permission::class,
         RateLimitClass::class,
         Reauthentication::class,
+        CredentialChange::class,
         TokenScope::class,
         VisibilityClass::class,
         QueueKey::class,
@@ -159,6 +161,7 @@ final readonly class CatalogueBlock
                 'limits' => self::LIMITS,
             ]),
             'reauthentication' => fn (): array => $this->meanings(Reauthentication::class),
+            'credentialChanges' => fn (): array => $this->meanings(CredentialChange::class),
             'scopes' => fn (): array => $this->each(TokenScope::class, static fn (TokenScope $scope): array => [
                 'carriesRoles' => $scope->carriesRoles(),
                 'canReauthenticate' => $scope->canReauthenticate(),

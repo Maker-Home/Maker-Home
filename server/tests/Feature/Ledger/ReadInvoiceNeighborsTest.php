@@ -6,7 +6,6 @@ namespace Tests\Feature\Ledger;
 
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\Ledger\LedgerReferences;
@@ -85,7 +84,6 @@ final class ReadInvoiceNeighborsTest extends LedgerTestCase
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [500]);
         [, $own] = $this->signedIn(person: $this->payerOf($invoice));
-        [, $personal] = $this->signedIn(self::LISTS, TokenScope::PersonalToken);
         [, $moneyOnly] = $this->signedIn([Permission::MoneyInvoiceList]);
         [, $as] = $this->signedIn(self::LISTS);
         $path = "/api/v1/invoices/{$invoice->public_id}/neighbors";
@@ -93,7 +91,6 @@ final class ReadInvoiceNeighborsTest extends LedgerTestCase
 
         $this->callOperation('GET', $path)->assertStatus(401);
         $this->callOperation('GET', $path, headers: $own)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', $path, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', $path, headers: $moneyOnly)->assertStatus(404);
         $this->assertGreaterThan($countedBefore, (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count'), 'A refusal is counted as a security event.');
         $this->callOperation('GET', $path.'?state=owing', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);

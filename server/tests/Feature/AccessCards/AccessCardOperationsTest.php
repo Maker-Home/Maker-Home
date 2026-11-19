@@ -187,7 +187,6 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
         $person = $member['person'];
         $viewer = $this->cardAdmin([], [Area::Members->value => Level::Manage, Area::Access->value => Level::Manage]);
         $key = $this->makeKey($this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::Manage])['headers'], ['access.check.start']);
-        $personal = $this->callers->withPersonalToken($this->cardAdmin()['person']);
         $body = ['number' => $this->newNumber()];
 
         $this->callOperation('POST', $this->cardsOf($person), $body, $member['headers'])
@@ -196,7 +195,6 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessCard.assign');
         $this->callOperation('POST', $this->cardsOf($person), $body, $key['headers'])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessCard.assign');
-        $this->callOperation('POST', $this->cardsOf($person), $body, $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('POST', $this->cardsOf($person), $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->assertSame(0, $this->stored(AccessCard::class)->where('person_id', $person->id)->count());
     }

@@ -54,7 +54,7 @@ use Psr\Log\LoggerInterface;
  * Exchanging a secret takes the link's row lock, so two exchanges of one link are one after the other,
  * and both are given a token. It makes a sign-in session of the type `link` for the person or the
  * address the link went to, records the exchange, and issues on that session a token that carries the
- * type's scope alone, as a personal token is issued. The session lives to the earliest of a setting from
+ * type's scope alone. The session lives to the earliest of a setting from
  * then, the link's own end and the signed token's own end, and ends sooner when it sits idle (R33). Any
  * secret that does not work is one answer, `linkRefused`, in the same words, whichever reason it is. No
  * secret, and no token, is written to the log or to any record.

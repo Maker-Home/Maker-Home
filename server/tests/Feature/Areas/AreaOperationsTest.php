@@ -142,7 +142,6 @@ final class AreaOperationsTest extends AreasTestCase
         $this->callOperation('PATCH', '/api/v1/areas/'.$areaId, ['name' => 'X'], $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PUT', '/api/v1/tools/'.$toolId.'/outOfServiceMark', ['reason' => 'X'], $viewer['headers'])->assertStatus(403);
         $this->callOperation('POST', '/api/v1/areas', ['name' => 'X'], $viewer['headers'])->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/areas', headers: $this->callers->withPersonalToken()['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         foreach (['/api/v1/tools/', '/api/v1/areas/'] as $path) {
             $nobody = $this->callOperation('GET', $path.$this->ids->next()->value, headers: $admin['headers'])->assertStatus(404);
             $someone = $this->callOperation('GET', $path.$person->public_id, headers: $admin['headers'])->assertStatus(404);

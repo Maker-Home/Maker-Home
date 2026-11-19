@@ -79,7 +79,9 @@ final readonly class ReadCurrentToken
                 $factors[] = new FactorProof($factor, $at);
             }
         }
-        $powersUntil = $browser && $this->powers->areLive(Caller::of($request)) ? $this->sessions->rolePowersUntil($session) : null;
+        // A personal token's powers are live while its person has a second factor set up, with no time they lapse at.
+        $live = $this->powers->areLive(Caller::of($request));
+        $powersUntil = $browser && $live ? $this->sessions->rolePowersUntil($session) : null;
         $clientId = ! $browser || $token->clientId === null ? null : PublicId::fromText($token->clientId);
         $person = $session->signedInPerson();
 
@@ -95,7 +97,7 @@ final readonly class ReadCurrentToken
             $token->expiresAt,
             $browser ? $session->publicId() : null,
             $factors,
-            $powersUntil !== null,
+            $browser ? $powersUntil !== null : $live,
             $powersUntil,
             $this->teaching->teaches($person),
             $this->courseInstructors->teachesAny($person->id),

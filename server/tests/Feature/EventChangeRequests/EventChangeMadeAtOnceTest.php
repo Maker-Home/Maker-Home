@@ -8,7 +8,6 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\EventChangeRequests\EventChangeRequestState;
 use App\Enums\Events\EventAudience;
@@ -108,7 +107,6 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
 
         $this->answered($this->ask($event, $body, $this->signedIn(person: $siblingTeacher)[1]), 404, 'another class of the course')->assertJsonPath('error.code', 'notFound');
         $this->answered($this->ask($event, $body, $this->callers->signedIn($teacher, secondFactor: false)['headers']), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
-        $this->answered($this->ask($event, $body, $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher)[1]), 403, 'a personal token')->assertJsonPath('error.code', 'scopeExcludes');
         $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId()), Permission::EventsChangeRequestMake, $event));
 
         $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at, 'Nothing was canceled.');
@@ -220,7 +218,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
 
         $this->assertTrue($read($as), 'Nobody is signed up.');
         $this->assertFalse($read($this->signedIn(person: $this->member(null))[1]), 'A member who does not teach it.');
-        $this->assertNotTrue($read($this->signedIn(scope: TokenScope::PersonalToken, person: $teacher)[1]), 'A personal token.');
+        $this->assertTrue($read($this->signedInWithPersonalToken(person: $teacher)[1]), 'A personal token of the teacher, who has a factor set up.');
         $this->assertFalse($read($this->callers->signedIn($teacher, secondFactor: false)['headers']), 'No live second factor.');
         $registration = $this->registered($event);
         $this->assertFalse($read($as), 'Somebody is signed up.');

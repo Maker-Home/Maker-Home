@@ -154,7 +154,7 @@ final class CallerFixture
 
     /**
      * A caller for a test that names its own callers by token: a person signed in at the sign-in pages,
-     * with a second factor just proven unless asked otherwise, or with a personal token.
+     * with a second factor just proven unless asked otherwise.
      *
      * @param  Person  $person  The person.
      * @param  TokenScope  $scope  The token's scope.
@@ -162,14 +162,21 @@ final class CallerFixture
      */
     public function caller(Person $person, TokenScope $scope = TokenScope::Everything, bool $secondFactor = true): Caller
     {
-        if ($scope === TokenScope::PersonalToken) {
-            $this->ensureKeys();
-            $session = $this->personalTokens->make($person, 'Sample script '.$this->tail(), self::ADDRESS)->session;
-
-            return new Caller(CredentialType::PersonalToken, $person->publicId(), $session->publicId(), [TokenScope::PersonalToken]);
-        }
-
         return new Caller(CredentialType::Token, $person->publicId(), $this->browserSession($person, $secondFactor)->publicId(), [$scope]);
+    }
+
+    /**
+     * A caller for a test that names its own callers by token: a person with a personal token made for them
+     * now, which carries the scope its session's type issues.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function personalTokenCaller(Person $person): Caller
+    {
+        $this->ensureKeys();
+        $session = $this->personalTokens->make($person, 'Sample script '.$this->tail(), self::ADDRESS)->session;
+
+        return new Caller(CredentialType::PersonalToken, $person->publicId(), $session->publicId(), [TokenScope::Everything]);
     }
 
     /**

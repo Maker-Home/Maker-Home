@@ -9,6 +9,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Catalogue\CredentialChange;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Api\IntegrationKeys\ReadIntegrationKey;
 use App\Http\Controllers\Api\IntegrationKeys\ReplaceIntegrationKey;
 use App\Http\Controllers\Api\IntegrationKeys\RevokeIntegrationKey;
 use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -40,6 +42,7 @@ Route::post('/integrationKeys', [MakeIntegrationKey::class, '__invoke'])->middle
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
+    ChangesCredentials::using(CredentialChange::TokenOrKey),
     DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::PersonOnlyPermission, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded, RefusalCode::UnknownReference),
     AnswerStatus::using(201),
 ]);
@@ -73,6 +76,7 @@ Route::post('/integrationKeys/{integrationKeyId}/replacements', [ReplaceIntegrat
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
+    ChangesCredentials::using(CredentialChange::TokenOrKey),
     DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::PersonOnlyPermission, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded),
     AnswerStatus::using(201),
 ]);

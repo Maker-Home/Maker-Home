@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\TakesInclude;
@@ -125,7 +126,93 @@ final readonly class RouteWalk
             }
         }
 
-        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes)];
+        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->credentialFindings($operations, $routes)];
+    }
+
+    /**
+     * The census of what a personal token is shut out of (docs/design.md API-18, PRM-14): a personal token is
+     * its person's own sign-in, so every operation that asks a permission takes the scope everything, unless
+     * it is first-party, declares the one closure ({@see ChangesCredentials}), or is an operation of a link's
+     * token or a hand-over's alone. An operation whose answer
+     * carries a value marked `#[\SensitiveParameter]` (a secret that works on its own), or that changes how
+     * the caller's own person signs in (an act on their own sign-in that is not a read), declares the closure
+     * or is on {@see self::openToCredentials()} with its reason. And the catalogue of scopes holds everything
+     * and the scopes of a token issued for one record, a link's and a hand-over's, and nothing else.
+     *
+     * @param  OperationDeclarations  $operations  Reads each operation.
+     * @param  list<Route>  $routes  The routes.
+     * @return list<string>
+     */
+    private function credentialFindings(OperationDeclarations $operations, array $routes): array
+    {
+        $findings = [];
+        foreach (TokenScope::cases() as $scope) {
+            if ($scope !== TokenScope::Everything && ! $scope->issuedForOneRecord()) {
+                $findings[] = "the scope {$scope->value} is neither everything nor the scope of a token issued for one record, a link's or a hand-over's";
+            }
+        }
+        $open = self::openToCredentials();
+        foreach ($routes as $route) {
+            if (! $operations->isOperation($route)) {
+                continue;
+            }
+            try {
+                $declared = $operations->read($route);
+            } catch (\LogicException) {
+                // What it does not declare whole is a finding of its own.
+                continue;
+            }
+            if ($declared->isPublic()) {
+                continue;
+            }
+            $closed = $declared->credentialChange !== null;
+            // An operation of a link's token or a hand-over's alone acts on that token's one record, which no
+            // person's token is issued for.
+            $ofOneRecord = array_filter($declared->scopes, static fn (TokenScope $scope): bool => ! $scope->issuedForOneRecord()) === [];
+            if (! $declared->firstParty && ! $closed && ! $ofOneRecord && ! in_array(TokenScope::Everything, $declared->scopes, true)) {
+                $findings[] = "{$declared->operationId}: asks a permission and is neither first-party nor closed to a personal token, and does not take the scope everything, which a personal token carries";
+            }
+            if ($closed || isset($open[$declared->operationId])) {
+                continue;
+            }
+            $secret = self::answersSecret($declared->controller);
+            if ($secret !== null) {
+                $findings[] = "{$declared->operationId}: its answer {$secret} carries a value marked SensitiveParameter, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason";
+            }
+            if ($declared->permission === Permission::MembersSignInOwn && $declared->method !== 'GET') {
+                $findings[] = "{$declared->operationId}: acts on the caller's own sign-in, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason";
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * The class an operation answers with that carries a value marked `#[\SensitiveParameter]` in its
+     * constructor; null where none does.
+     *
+     * @param  string  $controller  The operation's controller, which the walk has found is a class.
+     */
+    private static function answersSecret(string $controller): ?string
+    {
+        if (! method_exists($controller, '__invoke')) {
+            return null;
+        }
+        $type = (new \ReflectionMethod($controller, '__invoke'))->getReturnType();
+        $named = $type instanceof \ReflectionUnionType ? $type->getTypes() : [$type];
+        foreach ($named as $one) {
+            if (! $one instanceof \ReflectionNamedType || $one->isBuiltin() || ! class_exists($one->getName())) {
+                continue;
+            }
+            $constructor = (new \ReflectionClass($one->getName()))->getConstructor();
+            foreach ($constructor?->getParameters() ?? [] as $parameter) {
+                if ($parameter->getAttributes(\SensitiveParameter::class) !== []) {
+                    return class_basename($one->getName());
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -356,6 +443,41 @@ final readonly class RouteWalk
             'listPlugins state' => 'A plugin\'s state is no field of a row of the list but a part of its settings, which the permission to view plugins shows; a list asked for one state keeps only the plugins whose settings the caller may see before it is paged, so it tells nothing of the others.',
             'listSearchGroups resultLimit' => 'It says how many lines each group answers, as a page\'s limit does, and filters on no field.',
             'listSavedViews mine' => 'It asks for the caller\'s own views alone, by who the caller is, and reads no field of a view.',
+        ];
+    }
+
+    /**
+     * The operations open to a personal token and a key alone whose answer carries a secret that works on its
+     * own, or that act on the caller's own sign-in, each with its reason (docs/design.md PRM-14): what a
+     * leaked credential could do with each, and why that is no change of how its person signs in and makes
+     * no credential that outlasts revoking it. An operation added here is a review point.
+     *
+     * @return array<string, string> The operation's id to its reason.
+     */
+    public static function openToCredentials(): array
+    {
+        $ends = 'It ends a credential and makes none: a leaked token or key that calls it does no more than revoking would.';
+        $proves = 'It proves who the person signing in at a frontend is, and changes no password, sign-in address, factor, token or key.';
+
+        return [
+            'revokeCurrentToken' => $ends,
+            'endSignInSession' => $ends,
+            'endAllSignInSessions' => $ends,
+            'revokePersonalToken' => $ends,
+            'requestReauthentication' => 'It asks the person to prove who they are again on the sign-in pages, which a script cannot do and a personal token does not need, and changes nothing.',
+            'beginReauthentication' => $proves,
+            'answerReauthentication' => $proves,
+            'sendReauthenticationLink' => $proves,
+            'answerReauthenticationByLink' => $proves,
+            'openReauthenticationLink' => $proves,
+            'beginSecondFactorAgain' => $proves,
+            'giveSecondFactorAgain' => $proves,
+            'makePrintedCode' => 'A printed code opens what its person may open until it is withdrawn, as a card does, and signs nobody in; withdrawing it ends it.',
+            'registerClient' => 'A client\'s secret lets an outside program ask people to sign in to it, and gives it nothing until a person does; removing the client ends it.',
+            'makeCalendarFeedAddress' => 'A calendar feed\'s secret reads the person\'s own calendar alone and signs nobody in; making a new one ends the old.',
+            'startHardwareSetUp' => 'A set-up code becomes a hardware\'s key, whose shape is its type\'s alone (HW-3), and setting hardware up is admin work a script may do.',
+            'addWebhookSubscription' => 'A subscription\'s secret signs what is sent to an outside service the admin names, and signs nobody in; removing the subscription ends it.',
+            'changeWebhookSubscription' => 'A subscription\'s new secret signs what is sent to an outside service the admin names, and signs nobody in; removing the subscription ends it.',
         ];
     }
 

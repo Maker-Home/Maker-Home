@@ -7,7 +7,6 @@ namespace Tests\Feature\Documents;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
@@ -71,7 +70,8 @@ final class DocumentReadersTest extends DocumentsTestCase
         'keyViewAll' => ['everyone' => 'read', 'members' => 'read', 'role' => 'read', 'plan' => 'read', 'retired' => 'read'],
         'keyManage' => ['everyone' => 'read', 'members' => 'read', 'role' => 'read', 'plan' => 'read', 'retired' => 'read'],
         'keyRead' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'audience', 'plan' => 'audience', 'retired' => 'notFound'],
-        'personalToken' => ['everyone' => 'read', 'members' => 'scope', 'role' => 'scope', 'plan' => 'scope', 'retired' => 'notFound'],
+        // A personal token reads as its person does: the member's, here.
+        'personalToken' => ['everyone' => 'read', 'members' => 'read', 'role' => 'audience', 'plan' => 'read', 'retired' => 'notFound'],
         'linkToken' => ['everyone' => 'read', 'members' => 'scope', 'role' => 'scope', 'plan' => 'scope', 'retired' => 'notFound'],
         'lapsedAdmin' => ['everyone' => 'read', 'members' => 'audience', 'role' => 'audience', 'plan' => 'audience', 'retired' => 'notFound'],
         // A suspended person's token no longer works at all, and says nothing of any document.
@@ -266,7 +266,7 @@ final class DocumentReadersTest extends DocumentsTestCase
             'keyViewAll' => $this->key([Permission::MessagesDocumentViewAll]),
             'keyManage' => $this->key([Permission::MessagesDocumentManage]),
             'keyRead' => $this->keyMadeAlone([Permission::MessagesDocumentRead]),
-            'personalToken' => $this->signedIn(scope: TokenScope::PersonalToken, person: $member)[1],
+            'personalToken' => $this->signedInWithPersonalToken(person: $member)[1],
             'linkToken' => $this->linkToken($member),
             'lapsedAdmin' => $this->lapsedAdmin(),
             'suspended' => $this->suspended($plan),

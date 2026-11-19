@@ -6,7 +6,6 @@ namespace Tests\Feature\JobQueue;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\WorkingTable;
 use App\Jobs\Imports\RunImport;
 use App\Services\Audit\WorkingStore;
@@ -172,11 +171,8 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
     {
         $id = $this->pushItem($this->ownName('refused'));
         [, $plain] = $this->person();
-        [$memberId, $personal] = $this->person(TokenScope::PersonalToken);
-        $this->permissions->hold($memberId, Permission::SystemJobRetry);
 
         $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retries')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retries', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/jobQueueItems/'.$id.'/retries', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 }

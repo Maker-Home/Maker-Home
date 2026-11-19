@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Agreements;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Agreements\SetSignatureScanRequest;
 use App\Models\Agreements\AgreementSignature;
@@ -123,7 +122,6 @@ final class PaperSignatureTest extends AgreementsTestCase
         [$person, $asThemselves] = $this->signedIn();
         [, $as] = $this->signedIn([Permission::MembersAgreementRecordPaper]);
         [, $asViewer] = $this->signedIn([Permission::MembersAgreementView]);
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken);
         $today = $this->app->make(MembershipDays::class)->today();
         $body = ['agreementKey' => $agreement->key, 'versionNumber' => 1, 'signedOn' => $today, 'nameAsSigned' => 'Paper Signer'];
 
@@ -133,7 +131,6 @@ final class PaperSignatureTest extends AgreementsTestCase
         $this->callOperation('POST', $this->paperPath($person), [...$body, 'nameAsSigned' => ' '], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['nameAsSigned']]]);
         $this->callOperation('POST', $this->paperPath($person), $body, $asThemselves)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.agreement.recordPaper');
         $this->callOperation('POST', $this->paperPath($person), $body, $asViewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', $this->paperPath($person), $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/paperSignatures', $body, $as)->assertStatus(404);
 
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $person->id)->count());
@@ -230,7 +227,7 @@ final class PaperSignatureTest extends AgreementsTestCase
         [$person, $asThemselves] = $this->signedIn();
         [, $as] = $this->signedIn([Permission::MembersAgreementRecordPaper]);
         [, $asStranger] = $this->signedIn();
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $person);
+        [, $personal] = $this->signedInWithPersonalToken(person: $person);
         $signatureId = $this->paperSignature($person, $as);
         $this->putScan($signatureId, self::PDF.random_bytes(500), $as)->assertStatus(200);
 

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\MailingLists;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Services\MailingLists\ListSubscriptions;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -52,7 +51,7 @@ final class PersonSubscriptionsTest extends MailingListsTestCase
     {
         [$member] = $this->knownMember();
         [$other] = $this->knownMember();
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $member);
+        [, $personal] = $this->signedInWithPersonalToken(person: $member);
         [, $admin] = $this->signedIn([Permission::MembersPersonView, Permission::MessagesListManage, Permission::MessagesListView]);
         $newsletter = $this->lists->subscribed();
 

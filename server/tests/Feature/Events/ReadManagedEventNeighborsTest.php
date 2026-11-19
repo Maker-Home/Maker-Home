@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Events;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Events\EventRegistration;
 use Database\Fixtures\EventFixture;
 use Tests\Support\Lists\OrganizationDays;
@@ -83,13 +82,11 @@ final class ReadManagedEventNeighborsTest extends EventsTestCase
     {
         [, $as] = $this->signedIn([Permission::EventsEventViewAll]);
         [, $member] = $this->signedIn();
-        [, $personal] = $this->signedIn([Permission::EventsEventViewAll], TokenScope::PersonalToken);
         $event = $this->events->event('Guarded', [$this->ground->category()], null, $this->at(5), publish: false);
         $path = "/api/v1/managedEvents/{$event->public_id}/neighbors";
 
         $this->callOperation('GET', $path)->assertStatus(401);
         $this->callOperation('GET', $path, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', $path, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/managedEvents/'.$this->unknownId()->value.'/neighbors', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', $path.'?from='.$this->at(2)->format('Y-m-d').'&until='.$this->at(1)->format('Y-m-d'), headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
         $this->callOperation('GET', $path.'?cursor=abc', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);

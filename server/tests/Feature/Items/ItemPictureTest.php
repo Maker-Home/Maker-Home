@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Items;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Requests\Items\AddItemPictureRequest;
 use App\Http\Requests\Items\ChangeItemRequest;
@@ -208,12 +207,10 @@ final class ItemPictureTest extends DirectoryTestCase
         $item = $this->items->item();
         $id = (string) $this->add($item, self::png(2, 2))->assertStatus(201)->json('id');
         [, $member] = $this->member();
-        [, $personal] = $this->signedIn([Permission::MoneyItemManage], TokenScope::PersonalToken);
         $key = [KeepIdempotency::HEADER => 'picture-'.bin2hex(random_bytes(8))];
 
         $this->callOperationWithBody('POST', $this->path($item, 'pictures'), self::png(2, 2), 'image/png', $key)->assertStatus(401);
         $this->callOperationWithBody('POST', $this->path($item, 'pictures'), self::png(2, 2), 'image/png', [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationWithBody('POST', $this->path($item, 'pictures'), self::png(2, 2), 'image/png', [...$personal, ...$key])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('DELETE', $this->path($item, 'pictures/'.$id), headers: $member)->assertStatus(403);
         $this->callOperationWithBody('POST', $this->path($item, 'pictures').'?name=front', self::png(2, 2), 'image/png', [...$this->admin, ...$key])->assertStatus(400)->assertJsonPath('error.fields.name', 'The operation takes no such field.');
 

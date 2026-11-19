@@ -9,7 +9,6 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Imports\ImportLinkType;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
@@ -106,11 +105,8 @@ final class ImportSettlingTest extends ImportsTestCase
         $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'], $as)
             ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         [, $without] = $this->signedIn();
-        [$memberId, $personal] = $this->signedIn([Permission::SystemImportRun], TokenScope::PersonalToken);
-        $this->permissions->reach($memberId, $second->public_id);
         $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'])->assertStatus(401);
         $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'], $without)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/people/'.$second->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'k3'], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_a_person_made_who_looks_like_someone_on_record_is_listed_by_the_person_made(): void

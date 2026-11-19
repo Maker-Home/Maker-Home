@@ -6,7 +6,6 @@ namespace Tests\Feature\TeachingOffers;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\People\Person;
 use Carbon\CarbonImmutable;
 
@@ -25,14 +24,12 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
         [$id, $teacher, $as, $other] = $this->twoOffers();
         [$admin, $asAdmin] = $this->eventsAdmin();
         [, $asEditor] = $this->signedIn([Permission::EventsClassRequestManage, Permission::EventsTeachingOfferView, Permission::MembersPersonView]);
-        [, $asToken] = $this->signedIn(scope: TokenScope::PersonalToken, person: $admin);
         $body = ['startsAt' => $this->starts()[0]];
 
         $this->accept($id, $body, $asEditor)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->accept($id, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->accept($other, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->accept($id, $body, $this->key())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->accept($id, $body, $asToken)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->assertOpen($id, HookName::TeachingOfferAccepted);
 
         $this->accept($id, $body, $asAdmin)->assertStatus(200)->assertJsonPath('status', 'accepted');
@@ -45,14 +42,12 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
         [$id, , $as, $other] = $this->twoOffers();
         [$admin, $asAdmin] = $this->eventsAdmin();
         [, $asEditor] = $this->signedIn([Permission::EventsClassRequestManage, Permission::EventsTeachingOfferView, Permission::MembersPersonView]);
-        [, $asToken] = $this->signedIn(scope: TokenScope::PersonalToken, person: $admin);
         $body = ['reason' => 'Another instructor is teaching it.'];
 
         $this->decline($id, $body, $asEditor)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->decline($id, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->decline($other, $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->decline($id, $body, $this->key())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->decline($id, $body, $asToken)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->assertOpen($id, HookName::TeachingOfferDeclined);
 
         $this->decline($id, $body, $asAdmin)->assertStatus(200)->assertJsonPath('status', 'declined')->assertHeader('Cache-Control', 'no-store');
@@ -65,13 +60,11 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
         [$id, $teacher, $as, $other] = $this->twoOffers();
         [, $asAdmin] = $this->eventsAdmin();
         [, $asGlobal] = $this->signedIn(Permission::cases());
-        [, $asToken] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
 
         $this->withdraw($other, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->withdraw($id, $asAdmin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->withdraw($id, $asGlobal)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->withdraw($id, $this->key())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->withdraw($id, $asToken)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->assertOpen($id, HookName::TeachingOfferWithdrawn);
         $this->assertNull($this->offerRecord($other)->ended_as);
 

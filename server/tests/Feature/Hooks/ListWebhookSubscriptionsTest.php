@@ -7,7 +7,6 @@ namespace Tests\Feature\Hooks;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use Tests\Support\Hooks\FakeOutboundHttp;
 
 /**
@@ -71,10 +70,8 @@ final class ListWebhookSubscriptionsTest extends HooksTestCase
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
         [, $plain] = $this->person();
-        [, $personal] = $this->person([Permission::SystemWebhookSubscriptionView], TokenScope::PersonalToken);
 
         $this->callOperation('GET', '/api/v1/webhookSubscriptions')->assertStatus(401);
         $this->callOperation('GET', '/api/v1/webhookSubscriptions', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/webhookSubscriptions', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 }

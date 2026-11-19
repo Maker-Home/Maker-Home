@@ -79,7 +79,7 @@ final class InstructorCredentialsTest extends EventsTestCase
 
         $this->assertSame([$own], $this->taught->offered($this->callers->caller($teacher), Permission::EventsAttendanceTake, [$own, $other]));
         $this->assertSame([], $this->taught->offered($this->callers->caller($teacher, secondFactor: false), Permission::EventsAttendanceTake, [$own, $other]));
-        $this->assertSame([], $this->taught->offered($this->callers->caller($teacher, TokenScope::PersonalToken), Permission::EventsAttendanceTake, [$own, $other]));
+        $this->assertSame([$own], $this->taught->offered($this->callers->personalTokenCaller($teacher), Permission::EventsAttendanceTake, [$own, $other]), 'A personal token of the teacher, who has a factor set up.');
         $this->assertSame([$own, $other], $this->taught->offered($this->callers->caller($admin), Permission::EventsAttendanceTake, [$own, $other]));
         $this->assertSame([], $this->taught->offered($this->callers->caller($this->people->withSignIn()), Permission::EventsAttendanceTake, [$own, $other]));
     }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Agreements;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementVersion;
 use App\Services\Agreements\AgreementBook;
@@ -149,11 +148,9 @@ final class AgreementOperationsTest extends AgreementsTestCase
     {
         $agreement = $this->agreement();
         [, $viewer] = $this->signedIn([Permission::MembersAgreementView]);
-        [, $personal] = $this->signedIn([Permission::MembersAgreementManage], TokenScope::PersonalToken);
         $path = "/api/v1/agreements/{$agreement->key}";
 
         $this->callOperation('POST', '/api/v1/agreements', ['key' => 'viewerMade', 'name' => 'No', 'text' => 'No.'], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/agreements', ['key' => 'personalMade', 'name' => 'No', 'text' => 'No.'], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('POST', '/api/v1/agreements', ['key' => 'nobodyMade', 'name' => 'No', 'text' => 'No.'])->assertStatus(401);
         $this->callOperation('PATCH', $path, ['name' => 'Changed'], $viewer)->assertStatus(403);
         $this->callOperation('POST', $path.'/versions', ['text' => 'Changed.'], $viewer)->assertStatus(403);

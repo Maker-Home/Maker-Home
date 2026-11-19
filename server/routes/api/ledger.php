@@ -65,7 +65,7 @@ Route::get('/invoices/{invoiceId}', [ReadInvoice::class, '__invoke'])->middlewar
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     // A case's link reads an invoice of its own case and no other of the payer's (SEC-32, R338).
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken, TokenScope::PayLink),
+    CheckScope::using(TokenScope::Everything, TokenScope::PayLink),
 ]);
 // An invoice's place in the list of invoices, read as the list is; one whose payer the caller may not name
 // is answered not found, as an id that names nothing (R129).
@@ -102,7 +102,7 @@ Route::get('/people/{personId}/invoices', [ListPersonInvoices::class, '__invoke'
     CheckPermission::namingPerson(Permission::MoneyInvoiceView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/payments', [ListPayments::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentList),
@@ -114,7 +114,7 @@ Route::get('/payments/{paymentId}', [ReadPayment::class, '__invoke'])->middlewar
     CheckPermission::using(Permission::MoneyPaymentView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/payments/{paymentId}/creditReleases', [ReleasePaymentCredit::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyCreditPayOut),
@@ -140,7 +140,7 @@ Route::get('/people/{personId}/payments', [ListPersonPayments::class, '__invoke'
     CheckPermission::namingPerson(Permission::MoneyPaymentView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/creditPayoutOrders', [OrderCreditPayout::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyCreditPayOut),

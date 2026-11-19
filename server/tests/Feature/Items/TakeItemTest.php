@@ -83,6 +83,24 @@ final class TakeItemTest extends RecurringItemsTestCase
         $this->assertContains(RecurringItemNotices::UNIT_ASSIGNED, $this->noticesFor($holding->public_id));
     }
 
+    public function test_a_members_personal_token_takes_an_item_with_one_charge_made_under_the_token(): void
+    {
+        $member = $this->member();
+        [, $token, $tokenId] = $this->signedInWithPersonalToken(person: $member);
+        $item = $this->items->item(yearly: 3650);
+        $this->items->unit($item);
+        $term = $this->yearly($item);
+        $headers = [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value];
+        $path = '/api/v1/people/'.$member->public_id.'/itemTakes';
+
+        $response = $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], $headers)->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
+        $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], $headers)->assertStatus(202)->assertJsonPath('charge.id', $response->json('charge.id'));
+
+        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
+        $this->assertSame([$tokenId], $this->madeInSessions((string) $response->json('charge.id')));
+        $this->assertSame([$tokenId], $this->madeInSessions((string) $response->json('recurringItem.id')));
+    }
+
     public function test_a_charge_that_fails_undoes_the_take_frees_the_unit_and_voids_its_line(): void
     {
         $member = $this->member('neverWorks');

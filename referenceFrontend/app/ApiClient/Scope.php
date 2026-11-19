@@ -12,7 +12,6 @@ namespace App\ApiClient;
 enum Scope: string
 {
     case Everything = 'everything';
-    case PersonalToken = 'personalToken';
     case PayLink = 'payLink';
     case ConfirmSubscriptionLink = 'confirmSubscriptionLink';
     case SubscriptionsLink = 'subscriptionsLink';

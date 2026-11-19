@@ -11,7 +11,6 @@ use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\WorkingTable;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\Events\Event;
@@ -444,14 +443,15 @@ final class CheckInScanTest extends AttendanceTestCase
         $registration = $this->registered($event);
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
+        [, $personal] = $this->signedInWithPersonalToken(person: $teacher);
         [, $as] = $this->signedIn(person: $teacher);
 
         foreach ([1, 2, 3] as $call) {
-            $this->checkIn($event, $registration, $meeting, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+            $this->assertNotSame(429, $this->checkIn($event, $registration, $meeting, $personal)->status());
         }
+        $this->checkIn($event, $registration, $meeting, $personal)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
 
-        $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
+        $this->assertNotSame(429, $this->checkIn($event, $registration, $meeting, $as)->status(), 'The person signed in is a source of their own.');
     }
 
     public function test_a_refused_scan_writes_a_log_line_of_its_own_with_its_code_and_reason(): void

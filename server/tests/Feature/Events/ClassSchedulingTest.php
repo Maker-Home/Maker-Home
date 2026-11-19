@@ -9,7 +9,6 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Relationship;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
@@ -132,16 +131,14 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $this->assertStringNotContainsStringIgnoringCase('role', (string) $answer->json('error.message'));
     }
 
-    public function test_a_personal_token_and_a_key_never_schedule(): void
+    public function test_a_key_never_schedules_and_an_instructors_personal_token_reaches_the_course_as_they_do(): void
     {
         $course = $this->course();
         [$teacher] = $this->instructorOf($course);
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
         $body = ['meetings' => [['startsAt' => self::iso($this->at(5))]], 'areaId' => $this->ground->area()->id];
 
-        $this->assertSame(403, $this->schedule($course, $body, $personal)->status());
         $this->assertSame(403, $this->schedule($course, $body, $this->eventsKey())->status());
-        $this->assertSame([], $this->app->make(PermissionFunction::class)->reachedThrough($this->callers->caller($teacher, TokenScope::PersonalToken), Permission::EventsClassSchedule, $this->courseRecord($course)), 'A personal token is never on a course\'s list.');
+        $this->assertSame($this->app->make(PermissionFunction::class)->reachedThrough($this->callers->caller($teacher), Permission::EventsClassSchedule, $this->courseRecord($course)), $this->app->make(PermissionFunction::class)->reachedThrough($this->callers->personalTokenCaller($teacher), Permission::EventsClassSchedule, $this->courseRecord($course)), 'A personal token is on the course\'s list as its person is.');
         $this->assertTrue(Permission::EventsClassSchedule->personOnly(), 'No key may hold it.');
     }
 

@@ -35,8 +35,9 @@ use Laravel\Passport\Guards\TokenGuard;
  * session it names through the user provider over live sessions; so a token whose session has ended, or
  * whose person is suspended, is refused at once although its signature is good. The session gives the
  * person, or for a link's session that stands for an address, no person (R56). A token's scopes must be
- * exactly what its session's type issues ({@see SignInSessionTypes}): everything for a browser's session,
- * the personal token's scope alone for a personal token's, the link's type's scope alone for a link's;
+ * exactly what its session's type issues ({@see SignInSessionTypes}): everything for a browser's session
+ * and for a personal token's, the link's type's scope alone for a link's, so a token that carries a scope no
+ * type issues now, such as one made before its type's scope changed, is refused;
  * and the type gives the credential the caller came with. A key in `MH-Integration-Key` is the key
  * verifier's to check, alone or beside a token. Only the Authorization header is read for a token,
  * and only a bearer token that is there: the guard is never asked about a request without one, an

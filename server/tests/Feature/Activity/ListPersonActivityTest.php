@@ -8,7 +8,6 @@ use App\Contracts\Activity\ActivitySource;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
-use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\Activity\ListPersonActivityRequest;
 use App\Models\People\Person;
 use App\Services\Activity\ActivityReader;
@@ -258,14 +257,6 @@ final class ListPersonActivityTest extends MembershipsTestCase
 
         $this->callOperation('GET', $this->activityOf($member), headers: $as)->assertStatus(403)->assertJsonPath('error.permission', 'members.activity.view');
         $this->assertSame([], $this->messages->asked);
-    }
-
-    public function test_a_personal_token_is_refused(): void
-    {
-        [$member, $personal] = $this->signedIn(scope: TokenScope::PersonalToken);
-        $this->give($member, self::READER);
-
-        $this->callOperation('GET', $this->activityOf($this->people->person()), headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_an_undeclared_field_a_type_not_in_the_list_a_limit_over_fifty_and_a_cursor_this_list_did_not_give_are_refused(): void

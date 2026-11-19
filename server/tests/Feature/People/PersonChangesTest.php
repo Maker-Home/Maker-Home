@@ -13,7 +13,6 @@ use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Models\People\Person;
 use App\Services\Permissions\PermissionFunction;
@@ -134,7 +133,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
     public function test_a_person_changes_their_own_details_and_only_those_sent(): void
     {
         $person = $this->asSomeone(fn (): Person => $this->fixture->personWithEveryDetail());
-        $as = $this->signedIn($person, TokenScope::PersonalToken);
+        $as = $this->signedInWithPersonalToken($person);
 
         $response = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['phone' => '+1 555 020 0000', 'emergencyContact' => null], $as)->assertStatus(200);
         $named = $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['displayName' => 'Shown Own', 'legalName' => 'Legal Own'], $as)->assertStatus(200);

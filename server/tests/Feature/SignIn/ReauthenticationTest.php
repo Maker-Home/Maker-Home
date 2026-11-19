@@ -14,6 +14,7 @@ use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\Reauthentication as ReauthenticationRecord;
 use App\Models\SignIn\SignInSession;
+use App\Services\SignIn\PersonalTokenService;
 use App\Services\SignIn\ReauthenticationService;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
@@ -68,11 +69,9 @@ final class ReauthenticationTest extends SignInTestCase
     public function test_asking_refuses_an_undeclared_field_a_personal_token_and_no_token(): void
     {
         $signedIn = $this->callers->signedIn();
-        $personal = $this->callers->withPersonalToken($signedIn['person']);
         $body = ['operationId' => 'registerClient', 'pathParameters' => (object) [], 'returnAddress' => $signedIn['client']->redirect_uris[0], 'state' => 'state-of-the-sample-client'];
 
         $this->callOperation('POST', '/api/v1/reauthenticationRequests', [...$body, 'factor' => 'password'], $signedIn['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['factor']]]);
-        $this->callOperation('POST', '/api/v1/reauthenticationRequests', $body, $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('POST', '/api/v1/reauthenticationRequests', $body)->assertStatus(401);
     }
 
@@ -289,23 +288,18 @@ final class ReauthenticationTest extends SignInTestCase
         $this->assertInstanceOf(ReauthenticationRecord::class, $withPasskey);
     }
 
-    public function test_a_personal_token_never_has_a_reauthentication_whatever_its_session_holds(): void
+    public function test_a_live_personal_token_stands_for_a_reauthentication_of_either_type_and_a_revoked_one_for_none(): void
     {
         $personal = $this->callers->withPersonalToken();
-        $reauthentication = new ReauthenticationRecord([
-            'sign_in_session_id' => $personal['session']->id,
-            'operation' => 'registerClient',
-            'record_ids' => [],
-            'return_address' => 'https://client.example.org/back',
-            'state' => 'state-of-the-sample-client',
-            'expires_at' => now()->addMinutes(10),
-            'given_at' => now(),
-            'given_with' => SignInFactor::Password,
-        ]);
-        DB::transaction(static fn (): bool => $reauthentication->save());
         $verifier = $this->app->make(ReauthenticationVerifier::class);
         $caller = $this->callerOf($personal['headers']);
 
+        $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Each, 'registerClient', []));
+        $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'registerClient', []));
+        $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::RecentForOthers, 'registerClient', []));
+        $this->assertSame(0, DB::table('reauthentications')->where('sign_in_session_id', $personal['session']->id)->count(), 'Nothing is recorded for it.');
+
+        $this->app->make(PersonalTokenService::class)->revoke($personal['session']);
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'registerClient', []));
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Recent, 'registerClient', []));
     }

@@ -6,7 +6,6 @@ namespace Tests\Feature\Settings;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\SettingType;
 use App\Services\Settings\StoredSettings;
 use App\Support\Events\EventsSettings;
@@ -220,13 +219,10 @@ final class ClearSettingTest extends SystemTestCase
         $this->permissions->reachSetting($adminId, $setting->name);
         $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'stored'], $as)->assertStatus(200);
         [, $plain] = $this->person([Permission::SystemSettingView]);
-        [$memberId, $personal] = $this->person([Permission::SystemSettingManage], TokenScope::PersonalToken);
-        $this->permissions->reachSetting($memberId, $setting->name);
         $uri = '/api/v1/settings/'.$setting->name;
 
         $this->callOperation('DELETE', $uri)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('DELETE', $uri, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', $uri, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->reauthentications->given = false;
         $this->callOperation('DELETE', $uri, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 

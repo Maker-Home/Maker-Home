@@ -19,8 +19,8 @@ use App\Support\Refusal;
  * Anyone may call it, and it lists for each caller the documents they may read, as readDocument answers them:
  * every document for everyone, and each document for a set of people the caller is in. A caller who holds the
  * permission to read every document or to manage documents is given every one, retired ones included. Whether
- * the caller is in a set is asked once for each set among them. A personal token or a link's lists the
- * documents for everyone alone. The list is paged by title, so a document retitled between two pages may be
+ * the caller is in a set is asked once for each set among them. A personal token lists what its person
+ * would; a link's token lists the documents for everyone alone. The list is paged by title, so a document retitled between two pages may be
  * listed twice or missed.
  */
 final readonly class ListDocuments

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Api;
 
+use App\Enums\Catalogue\CredentialChange;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Api\Memberships\EndMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembershipNeighbors;
 use App\Http\Controllers\Api\People\ReadPerson;
 use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -61,6 +63,18 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertSame(202, $declaration->answerStatus);
         $this->assertContains(RefusalCode::ReauthenticationNeeded, $declaration->answerableRefusals());
         $this->assertContains(RefusalCode::RoleHolder, $declaration->answerableRefusals());
+    }
+
+    public function test_the_closure_of_delegated_credentials_reads_back_defaults_to_none_and_is_a_problem_twice_outside_its_catalogue_or_on_a_public_operation(): void
+    {
+        $rest = [CheckPermission::using(Permission::MembersSignInOwn), RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
+        $public = [CheckPermission::public(), RateLimit::using(RateLimitClass::PublicReading), CheckReauthentication::using(Reauthentication::None), CheckScope::none()];
+
+        $this->assertSame(CredentialChange::Password, (new OperationDeclarations)->read($this->route([...$rest, ChangesCredentials::using(CredentialChange::Password)]))->credentialChange);
+        $this->assertNull((new OperationDeclarations)->read($this->route($rest))->credentialChange);
+        $this->assertContains('declares ChangesCredentials twice', $this->problems([...$rest, ChangesCredentials::using(CredentialChange::Password), ChangesCredentials::using(CredentialChange::SecondFactor)]));
+        $this->assertNotSame([], $this->problems([...$rest, ChangesCredentials::class.':nothing']));
+        $this->assertContains('declares ChangesCredentials, and is public, which no credential is needed for', $this->problems([...$public, ChangesCredentials::using(CredentialChange::TokenOrKey)]));
     }
 
     public function test_a_public_operation_declares_no_scope_and_answers_no_permission_refusal(): void

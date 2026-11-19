@@ -196,7 +196,6 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->assertContains([Reauthentication::Recent, 'addHardware', []], $this->reauthentications->asked, 'A standing reauthentication is asked, not one for this call alone.');
         $this->assertContains([Reauthentication::Recent, 'startHardwareSetUp', [$added['id']]], $this->reauthentications->asked);
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 2', 'type' => 'reader'], $this->withKey($general['key']))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser 2', 'type' => 'reader'], $this->callers->withPersonalToken()['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->handIn($added['code'])->assertStatus(201);
         $this->reauthentications->given = true;
         $second = $this->addReader($admin['headers']);

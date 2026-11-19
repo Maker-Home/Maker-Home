@@ -74,7 +74,7 @@ Route::get('/people/{personId}/agreements', [ListPersonAgreements::class, '__inv
     CheckPermission::namingPerson(Permission::MembersAgreementView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/agreementSignatures', [SignAgreement::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersAgreementSign),
@@ -107,6 +107,6 @@ Route::get('/agreementSignatures/{agreementSignatureId}/scan', [ReadSignatureSca
     CheckPermission::namingPerson(Permission::MembersAgreementView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
 ]);

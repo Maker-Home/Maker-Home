@@ -170,7 +170,7 @@ abstract class PermissionsTestCase extends ApiTestCase
 
     /**
      * A caller who is a person with a token of a scope: a browser's sign-in session in which a second
-     * factor was just proven, or a personal token's.
+     * factor was just proven.
      *
      * @param  Person  $person  The person.
      * @param  TokenScope  $scope  The token's scope.
@@ -178,6 +178,30 @@ abstract class PermissionsTestCase extends ApiTestCase
     protected function callerOf(Person $person, TokenScope $scope = TokenScope::Everything): Caller
     {
         return $this->asSomeone(fn (): Caller => $this->app->make(CallerFixture::class)->caller($person, $scope));
+    }
+
+    /**
+     * The header of a person with a personal token made for them now; the token is a new id.
+     *
+     * @param  Person  $person  The person.
+     * @return array<string, string>
+     */
+    protected function signedInWithPersonalToken(Person $person): array
+    {
+        $token = $this->ids->next()->value;
+        $this->callers->accept($token, $this->personalTokenCallerOf($person));
+
+        return ['Authorization' => 'Bearer '.$token];
+    }
+
+    /**
+     * A caller who is a person with a personal token made for them now.
+     *
+     * @param  Person  $person  The person.
+     */
+    protected function personalTokenCallerOf(Person $person): Caller
+    {
+        return $this->asSomeone(fn (): Caller => $this->app->make(CallerFixture::class)->personalTokenCaller($person));
     }
 
     /**

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\RateLimits;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Support\PublicId;
 use Illuminate\Support\Facades\DB;
 
@@ -77,12 +76,9 @@ final class UnblockAddressTest extends RateLimitsTestCase
         $this->permissions->hold($adminId, Permission::SystemAddressBlock);
         $id = $this->block($as, $this->ownAddress());
         [, $plain] = $this->person();
-        [$memberId, $personal] = $this->person(TokenScope::PersonalToken);
-        $this->permissions->hold($memberId, Permission::SystemAddressBlock);
 
         $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id->value)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id->value, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', '/api/v1/blockedAddresses/'.$id->value, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     /**

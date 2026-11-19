@@ -6,7 +6,6 @@ namespace Tests\Feature\Hooks;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Services\Hooks\WebhookSigningSecrets;
 use App\Support\Settings\StoredSecret;
 use Illuminate\Support\Facades\DB;
@@ -79,11 +78,8 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
         [$plainId, $plain] = $this->person();
         $this->permissions->reach($plainId, $id);
-        [$personalId, $personal] = $this->person([Permission::SystemWebhookSubscriptionManage], TokenScope::PersonalToken);
-        $this->permissions->reach($personalId, $id);
 
         $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id)->assertStatus(401);
         $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 }

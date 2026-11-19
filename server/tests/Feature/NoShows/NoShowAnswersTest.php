@@ -6,7 +6,6 @@ namespace Tests\Feature\NoShows;
 
 use App\Contracts\People\Households;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Models\Events\Event;
 use App\Models\NoShows\RegistrationBlock;
@@ -109,7 +108,6 @@ final class NoShowAnswersTest extends NoShowsTestCase
 
         $this->callOperation('PUT', $path, headers: $this->signedIn(person: $this->member())[1])->assertStatus(404);
         $this->callOperation('PUT', $path, ['acknowledged' => true], $own)->assertStatus(400);
-        $this->callOperation('PUT', $path, headers: $this->signedIn(scope: TokenScope::PersonalToken, person: $person)[1])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $first = $this->callOperation('PUT', $path, headers: $own)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $acknowledgedAt = $first->json('noShow.acknowledgedAt');
         $this->assertIsString($acknowledgedAt);

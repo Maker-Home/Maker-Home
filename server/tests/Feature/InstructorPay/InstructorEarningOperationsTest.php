@@ -7,7 +7,6 @@ namespace Tests\Feature\InstructorPay;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\Queues\ChangeQueueRequest;
 use App\Http\Requests\Queues\ListQueueItemsRequest;
@@ -53,7 +52,7 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
         $this->callOperation('GET', '/api/v1/instructorEarnings?eventId='.$event->public_id, headers: $mine)->assertStatus(403);
         [, $member] = $this->signedIn(person: $this->member(null));
         $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/instructorEarnings', headers: $member)->assertStatus(404);
-        [, $token] = $this->signedIn(scope: TokenScope::PersonalToken, person: $first);
+        [, $token] = $this->signedInWithPersonalToken(person: $first);
         $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/instructorEarnings', headers: $token)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->callOperation('GET', '/api/v1/instructorEarnings', headers: $token)->assertStatus(403);
     }
@@ -165,18 +164,16 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
         $this->setTo($line, 700, $as)->assertStatus(201)->assertJsonPath('instructor.id', $treasurer->public_id);
     }
 
-    public function test_a_treasurers_personal_token_reads_their_own_lines_alone_and_approves_and_sets_nothing(): void
+    public function test_a_treasurers_personal_token_reads_the_lines_the_treasurer_reads(): void
     {
         [$event, [$first]] = $this->paidClass(1);
         $line = $this->earningsOf($event)[$first->id][0];
         [$treasurer] = $this->treasurer();
-        [, $token] = $this->signedIn(scope: TokenScope::PersonalToken, person: $treasurer);
+        [, $token] = $this->signedInWithPersonalToken(person: $treasurer);
 
         $this->callOperation('GET', '/api/v1/people/'.$treasurer->public_id.'/instructorEarnings', headers: $token)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/instructorEarnings', headers: $token)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/instructorEarnings?eventId='.$event->public_id, headers: $token)->assertStatus(403);
-        $this->approve($line, $token)->assertStatus(403);
-        $this->setTo($line, 100, $token)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/instructorEarnings', headers: $token)->assertStatus(200)->assertJsonCount(1, 'items');
+        $this->callOperation('GET', '/api/v1/instructorEarnings?eventId='.$event->public_id, headers: $token)->assertStatus(200);
 
         $this->assertFalse($this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->exists());
         $this->assertSame(1, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count());

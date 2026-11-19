@@ -12,6 +12,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Catalogue\CredentialChange;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
@@ -23,6 +24,7 @@ use App\Http\Controllers\Api\FrontendAuthenticators\MakeRecoveryCodes;
 use App\Http\Controllers\Api\FrontendAuthenticators\ReadSecondFactors;
 use App\Http\Controllers\Api\FrontendAuthenticators\RemoveAuthenticator;
 use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\ChangesCredentials;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
@@ -40,16 +42,24 @@ $own = static fn (RateLimitClass $class, Reauthentication $reauthentication): ar
 ];
 
 Route::get('/people/{personId}/secondFactors', [ReadSecondFactors::class, '__invoke'])->middleware($own(RateLimitClass::SignedInMember, Reauthentication::None));
-Route::post('/people/{personId}/authenticatorSetUps', [BeginAuthenticatorSetUp::class, '__invoke'])->middleware($own(RateLimitClass::SignedInMember, Reauthentication::Each));
+Route::post('/people/{personId}/authenticatorSetUps', [BeginAuthenticatorSetUp::class, '__invoke'])->middleware([
+    ...$own(RateLimitClass::SignedInMember, Reauthentication::Each),
+    ChangesCredentials::using(CredentialChange::SecondFactor),
+]);
 // The set-up that waits in this browser is the gate, so no reauthentication is asked again; the code is a guess.
 Route::post('/people/{personId}/authenticators', [ConfirmAuthenticatorSetUp::class, '__invoke'])->middleware([
     ...$own(RateLimitClass::SignIn, Reauthentication::None),
+    ChangesCredentials::using(CredentialChange::SecondFactor),
     KeepsOwnTransactions::class,
     AnswerStatus::using(201),
 ]);
-Route::delete('/people/{personId}/authenticators/{authenticatorId}', [RemoveAuthenticator::class, '__invoke'])->middleware($own(RateLimitClass::SignedInMember, Reauthentication::Each));
+Route::delete('/people/{personId}/authenticators/{authenticatorId}', [RemoveAuthenticator::class, '__invoke'])->middleware([
+    ...$own(RateLimitClass::SignedInMember, Reauthentication::Each),
+    ChangesCredentials::using(CredentialChange::SecondFactor),
+]);
 Route::post('/people/{personId}/recoveryCodeSets', [MakeRecoveryCodes::class, '__invoke'])->middleware([
     ...$own(RateLimitClass::SignedInMember, Reauthentication::Each),
+    ChangesCredentials::using(CredentialChange::SecondFactor),
     DeclareRefusals::using(RefusalCode::NoSecondFactor),
     AnswerStatus::using(201),
 ]);

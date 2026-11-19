@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Documents;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Memberships\Membership;
 use App\Models\Permissions\RoleGrant;
@@ -62,13 +61,11 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         $text = ['title' => 'Taken over', 'body' => ''];
         [, $viewer] = $this->signedIn([Permission::MessagesDocumentViewAll]);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        [, $personal] = $this->signedIn([Permission::MessagesDocumentManage], TokenScope::PersonalToken);
         $key = $this->key([Permission::MessagesDocumentViewAll]);
 
         foreach ([$viewer, $member, $key] as $caller) {
             $this->publish($path, $text, $caller)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
-        $this->publish($path, $text, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
 
         $this->assertSame(1, $this->rowsOf('document_versions', $document->id));
     }
@@ -120,14 +117,12 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         $path = '/api/v1/documents/'.$document->public_id;
         [, $viewer] = $this->signedIn([Permission::MessagesDocumentViewAll]);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        [, $personal] = $this->signedIn([Permission::MessagesDocumentManage], TokenScope::PersonalToken);
         [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
         $key = $this->key([Permission::MessagesDocumentViewAll]);
 
         foreach ([$viewer, $member, $key] as $caller) {
             $this->callOperation('PATCH', $path, ['audience' => null], $caller)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
-        $this->callOperation('PATCH', $path, ['audience' => null], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', $path)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(200);
         $this->callOperation('PATCH', $path, ['audience' => null], $as)->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');

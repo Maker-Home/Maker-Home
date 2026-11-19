@@ -7,7 +7,6 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\Events\Teaching;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Events\EventAudience;
@@ -58,7 +57,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $as)->assertStatus(200);
     }
 
-    public function test_an_instructor_of_another_class_of_the_same_course_no_live_second_factor_and_a_personal_token_are_refused(): void
+    public function test_an_instructor_of_another_class_of_the_same_course_and_no_live_second_factor_are_refused(): void
     {
         [$event, $teacher] = $this->taughtClass();
         $sibling = $this->aClass(courseId: $this->courseOf($event)->public_id);
@@ -67,14 +66,12 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $this->travelTo($this->meetings($event)[0]->starts_at);
         [, $asOther] = $this->signedIn(person: $other);
         $lapsed = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $teacher);
         $operations = $this->operations($event);
         $before = $this->stored(EventCheckIn::class)->count();
 
         foreach ($operations as $name => [$call]) {
             $this->answered($call($asOther), 404, $name)->assertJsonPath('error.code', 'notFound');
             $this->answered($call($lapsed), 403, $name)->assertJsonPath('error.code', 'secondFactorNeeded');
-            $this->answered($call($personal), 403, $name)->assertJsonPath('error.code', 'scopeExcludes');
         }
         $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/attendanceSubmission', headers: $asOther)->assertStatus(404);
         $this->assertSame($before, $this->stored(EventCheckIn::class)->count());

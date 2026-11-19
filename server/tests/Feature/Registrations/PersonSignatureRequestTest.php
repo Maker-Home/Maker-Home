@@ -9,7 +9,6 @@ use App\Contracts\People\PersonRecords;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
 use App\Models\Registrations\SignatureRequest;
@@ -71,8 +70,6 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $this->answered($this->pressFor($person, $member), 403, 'a member')->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.agreement.recordPaper');
         $at = $this->arrivedWaiting();
         $this->answered($this->pressFor($person, $at['as']), 403, 'an instructor')->assertJsonPath('error.code', 'permissionMissing');
-        [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $admin);
-        $this->answered($this->pressFor($person, $personal), 403, 'a personal token')->assertJsonPath('error.code', 'scopeExcludes');
         $keyMaker = $this->people->person();
         $this->give($keyMaker, [Permission::SystemIntegrationKeyManage, Permission::MembersAgreementRecordPaper, Permission::MembersPersonView]);
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Paper key '.$this->unknownId()->value, [Permission::MembersAgreementRecordPaper, Permission::MembersPersonView], null, null, $keyMaker->publicId()));

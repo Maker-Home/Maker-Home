@@ -8,7 +8,6 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Http\Requests\Courses\ChangeCourseRequest;
 use App\Http\Requests\Courses\CreateCourseRequest;
@@ -209,14 +208,12 @@ final class EventAccessTest extends EventsTestCase
     {
         [, $as] = $this->seeingAdmin();
         [, $viewer] = $this->signedIn([Permission::EventsEventViewAll, Permission::AccessAreaView]);
-        [, $personal] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll], TokenScope::PersonalToken);
         $event = $this->generalEvent();
         $area = $this->area('Door');
         $body = self::body([$area], [], 900, 900, true);
 
         $this->callOperation('PUT', '/api/v1/events/'.$this->unknownId()->value.'/access', $body, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/access', $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/access', $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/access', $body)->assertStatus(401);
         $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'No teacher.'], $as)->assertStatus(200);
         $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/access', $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');

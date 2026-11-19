@@ -6,7 +6,6 @@ namespace Tests\Feature\Blasts;
 
 use App\Enums\Blasts\BlastChannel;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Services\Blasts\BlastWords;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\BlastFixture;
@@ -87,13 +86,11 @@ final class BlastOperationsTest extends BlastsTestCase
         $blast = $this->blasts->draft([$this->lists->subscribed()]);
         [, $viewer] = $this->signedIn([Permission::MessagesBlastView]);
         [, $nobody] = $this->signedIn();
-        [, $personal] = $this->signedIn(self::ADMIN, TokenScope::PersonalToken);
         $path = '/api/v1/blasts/'.$blast->public_id;
 
         $this->callOperation('GET', $path, headers: $viewer)->assertStatus(200);
         $this->callOperation('GET', $path, headers: $nobody)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', $path)->assertStatus(401);
-        $this->callOperation('GET', $path, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('PATCH', $path, ['name' => 'B'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.write');
         $this->callOperation('POST', $path.'/previews', [], $viewer)->assertStatus(403);
         $this->callOperation('PUT', $path.'/send', ['sendAt' => null], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');

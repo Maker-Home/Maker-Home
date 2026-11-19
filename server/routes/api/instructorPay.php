@@ -68,7 +68,7 @@ Route::get('/people/{personId}/instructorEarnings', [ListPersonInstructorEarning
     CheckPermission::namingPerson(Permission::MoneyInstructorPayView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 // Approving a line and stating the figure an instructor is to have for a class are of the weight of
 // adjusting an invoice or settling by hand, which ask a standing reauthentication (SEC-59). A repeat of an

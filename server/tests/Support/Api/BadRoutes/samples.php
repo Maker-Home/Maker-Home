@@ -10,7 +10,9 @@
  * first-party declaration given a value; a limit counted by target on a class that counts none, and one
  * counted by a field inside the input; an idempotency key required where none is kept; an idempotency
  * key kept for an operation whose answer may be a stored file; a write given the person its path
- * names that does not say it names them; and a list with a filter that says nothing of what it reads.
+ * names that does not say it names them; a list with a filter that says nothing of what it reads; and,
+ * open to a personal token, an operation whose answer carries a secret and one that acts on the caller's own
+ * sign-in.
  */
 
 declare(strict_types=1);
@@ -35,6 +37,7 @@ use Tests\Support\Api\DeclarationSamples\FrontendDeclared\SignInWithSample;
 use Tests\Support\Api\DeclarationSamples\TakeSampleSecret;
 use Tests\Support\Api\Operations\ForgetSamplePerson;
 use Tests\Support\Api\Operations\ListSamples;
+use Tests\Support\Api\Operations\MakeSampleFeedAddress;
 use Tests\Support\Api\Operations\ReadSampleStatus;
 use Tests\Unit\Contract\Samples\Sketches\ReadSketchPicture;
 
@@ -108,6 +111,18 @@ Route::post('/keptFile', ReadSketchPicture::class)->middleware([
 Route::get('/samples', ListSamples::class)->middleware([
     CheckPermission::using(Permission::MembersPersonList),
     RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/sampleFeedAddresses', MakeSampleFeedAddress::class)->middleware([
+    CheckPermission::using(Permission::MembersPersonView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/people/{personId}/sampleSignIns', ForgetSamplePerson::class)->middleware([
+    CheckPermission::using(Permission::MembersSignInOwn),
+    RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);

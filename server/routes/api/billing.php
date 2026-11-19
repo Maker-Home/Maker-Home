@@ -39,7 +39,7 @@ Route::get('/people/{personId}/account', [ReadAccount::class, '__invoke'])->midd
     CheckPermission::using(Permission::MoneyAccountView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/upcomingRenewals', [ListUpcomingRenewals::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyBillingView),

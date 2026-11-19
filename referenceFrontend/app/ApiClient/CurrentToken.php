@@ -25,7 +25,7 @@ final readonly class CurrentToken
      * @param  \DateTimeImmutable  $expiresAt  When it runs out.
      * @param  string|null  $signInSessionId  Its sign-in session; null for a personal token.
      * @param  list<FactorProof>  $factors  When and how each factor was last proven in that session.
-     * @param  bool  $rolePowersLive  Whether the person's roles count now. They do for a set time after the second factor was last proven, and for a shorter time idle (SEC-21).
+     * @param  bool  $rolePowersLive  Whether the person's roles count now. For a browser's token they do for a set time after the second factor was last proven, and for a shorter time idle (SEC-21); for a personal token, while the person has a second factor set up, with no end.
      * @param  \DateTimeImmutable|null  $rolePowersUntil  When they stop counting unless the second factor is given again.
      * @param  bool  $teaching  Whether the person is an instructor of a class that is coming up or under way, or whose attendance is not submitted, so the member's menu offers Teaching. Worked out when asked.
      * @param  bool  $schedulesClasses  Whether the person is on the list of instructors of a course that is not retired, so may schedule a class of it, and the member's menu offers Teaching with Schedule a class. Worked out when asked.

@@ -15,7 +15,6 @@ final class Scopes
     /** @var array<string, array{carriesRoles: bool, canReauthenticate: bool, reachesOthers: bool, issuedForOneRecord: bool}> */
     public const array ROWS = [
         'everything' => ['carriesRoles' => true, 'canReauthenticate' => true, 'reachesOthers' => true, 'issuedForOneRecord' => false],
-        'personalToken' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => false],
         'payLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true],
         'confirmSubscriptionLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true],
         'subscriptionsLink' => ['carriesRoles' => false, 'canReauthenticate' => false, 'reachesOthers' => false, 'issuedForOneRecord' => true],

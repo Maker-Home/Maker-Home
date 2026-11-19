@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Notifications;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Notifications\Audience;
 use App\Models\Notifications\NotificationPreference;
 use App\Services\Recovery\RecoveryNotices;
@@ -26,7 +25,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
     {
         $optional = $this->declareNotification(canBeTurnedOff: true);
         $posted = $this->declareNotification(audience: Audience::Channel);
-        [$person, $own] = $this->signedIn([Permission::MessagesPreferenceView], TokenScope::PersonalToken);
+        [$person, $own] = $this->signedInWithPersonalToken([Permission::MessagesPreferenceView]);
 
         $answer = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/notificationPreferences?limit=200", headers: $own);
 
@@ -40,7 +39,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
 
     public function test_a_notice_about_a_failed_payment_is_listed_as_going_everywhere(): void
     {
-        [$person, $own] = $this->signedIn([Permission::MessagesPreferenceView], TokenScope::PersonalToken);
+        [$person, $own] = $this->signedInWithPersonalToken([Permission::MessagesPreferenceView]);
 
         $items = array_column((array) $this->callOperation('GET', "/api/v1/people/{$person->public_id}/notificationPreferences?limit=200", headers: $own)->assertStatus(200)->json('items'), null, 'notificationKey');
 

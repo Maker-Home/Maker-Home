@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Pricing;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Pricing\TaxClass;
 use Illuminate\Support\Facades\DB;
@@ -58,15 +57,12 @@ final class TaxTableOperationsTest extends PricingTestCase
     public function test_the_table_is_changed_only_by_its_managers_with_a_full_token_and_a_reauthentication_each_time(): void
     {
         [, $viewer] = $this->signedIn([Permission::MoneyTaxTableView]);
-        [, $personal] = $this->signedIn([Permission::MoneyTaxTableManage], TokenScope::PersonalToken);
         [, $as] = $this->signedIn([Permission::MoneyTaxTableManage]);
         $key = 'refused'.$this->ids->next()->value;
         $body = ['name' => 'Refused', 'taxed' => false];
 
         $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", $body)->assertStatus(401);
         $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('GET', '/api/v1/taxTable', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->reauthentications->given = false;
         $this->callOperation('PUT', "/api/v1/taxClasses/{$key}", $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->callOperation('PUT', '/api/v1/lineTypes/fee/taxClass', ['taxClassKey' => null], $as)->assertJsonPath('error.code', 'reauthenticationNeeded');

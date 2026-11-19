@@ -129,6 +129,25 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
         $this->assertSame([], $this->company->taken);
     }
 
+    public function test_a_members_personal_token_pays_their_invoice_with_one_charge_made_under_the_token(): void
+    {
+        $plugin = $this->fakePlugin();
+        $good = $this->fixture->inGoodStanding();
+        $holder = $this->holderOf($good);
+        $this->savedFake($holder, $plugin);
+        [, $token, $tokenId] = $this->signedInWithPersonalToken(person: $holder);
+        $invoice = $this->termInvoice($holder, $good, -10, 20);
+        $headers = [...$token, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value];
+
+        $charged = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, $headers)->assertStatus(202)->assertJsonPath('id', $charged->json('id'));
+
+        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $holder->id)->count());
+        $this->assertSame([$tokenId], $this->madeInSessions((string) $charged->json('id')));
+        $this->work();
+        $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->where('public_id', $charged->json('id'))->sole()->state);
+    }
+
     public function test_a_member_in_good_standing_and_a_membership_pending_its_first_term_still_pay(): void
     {
         $plugin = $this->fakePlugin();

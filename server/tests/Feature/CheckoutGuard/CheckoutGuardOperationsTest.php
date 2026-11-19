@@ -6,7 +6,6 @@ namespace Tests\Feature\CheckoutGuard;
 
 use App\Contracts\Payments\CheckoutAttempt;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Support\CheckoutGuard\CheckoutGuardSettings;
@@ -118,14 +117,10 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         [, $plain] = $this->person();
         [$viewerId, $viewer] = $this->person();
         $this->permissions->hold($viewerId, Permission::SystemCheckoutView);
-        [$memberId, $personal] = $this->person(TokenScope::PersonalToken);
-        $this->permissions->hold($memberId, Permission::SystemCheckoutManage);
-        $this->permissions->hold($memberId, Permission::SystemCheckoutView);
 
         foreach ([['PUT', '/api/v1/checkoutState/pause', ['reason' => 'No.']], ['DELETE', '/api/v1/checkoutState/pause', null], ['GET', '/api/v1/checkoutAlerts', null]] as [$method, $uri, $body]) {
             $this->callOperation($method, $uri, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
             $this->callOperation($method, $uri, $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-            $this->callOperation($method, $uri, $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         }
         $this->callOperation('PUT', '/api/v1/checkoutState/pause', ['reason' => 'No.'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'system.checkout.manage');
         $this->assertSame(0, DB::table('checkout_pauses')->whereNull('resumed_at')->count());

@@ -33,7 +33,7 @@ final class PublicOperationScopesTest extends ApiTestCase
         $personId = $ids->next();
         $callers = new ScriptedCallerIdentifier;
         foreach (TokenScope::cases() as $scope) {
-            $credential = $scope === TokenScope::PersonalToken ? CredentialType::PersonalToken : CredentialType::Token;
+            $credential = CredentialType::Token;
             $callers->accept($scope->value, new Caller($credential, $personId, $ids->next(), [$scope]));
         }
         $this->app->instance(CallerIdentifier::class, $callers);

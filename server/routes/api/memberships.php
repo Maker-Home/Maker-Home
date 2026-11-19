@@ -115,7 +115,7 @@ Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->
     CheckPermission::using(Permission::MembersMembershipView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 // A membership's place in the list of memberships, read as the list is; one whose holder the caller may not
 // name is answered not found, as an id that names nothing (R129).
@@ -235,5 +235,5 @@ Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__i
     CheckPermission::namingPerson(Permission::MembersMembershipView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);

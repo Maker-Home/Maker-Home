@@ -7,7 +7,6 @@ namespace Tests\Feature\System;
 use App\Contracts\DatabaseHostDisk;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\DeferredStepType;
 use App\Http\Requests\System\ListMigrationsRequest;
 use App\Services\Database\DeferredStepRunner;
@@ -69,15 +68,13 @@ final class ReadSystemStatusTest extends SystemTestCase
         return $response;
     }
 
-    public function test_a_caller_without_the_permission_to_read_the_jobs_or_with_a_token_its_scope_shuts_out_is_refused(): void
+    public function test_a_caller_without_the_permission_to_read_the_jobs_is_refused(): void
     {
         [, $without] = $this->person([Permission::SystemPluginView]);
-        [, $personal] = $this->person([Permission::SystemJobView], TokenScope::PersonalToken);
 
         foreach (['/api/v1/systemStatus', '/api/v1/migrations'] as $path) {
             $this->callOperation('GET', $path, headers: $without)->assertStatus(403)
                 ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.job.view');
-            $this->callOperation('GET', $path, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         }
     }
 

@@ -47,7 +47,7 @@ final class CallerIdentificationTest extends SignInTestCase
         $this->assertSame([TokenScope::Everything], $caller->scopes);
     }
 
-    public function test_a_personal_token_is_resolved_the_same_way_and_carries_its_own_scope(): void
+    public function test_a_personal_token_is_resolved_the_same_way_and_carries_the_scope_everything(): void
     {
         $personal = $this->callers->withPersonalToken();
 
@@ -57,7 +57,7 @@ final class CallerIdentificationTest extends SignInTestCase
         $this->assertSame(CredentialType::PersonalToken, $caller->credential);
         $this->assertSame($personal['person']->public_id, $caller->personId?->value);
         $this->assertSame($personal['session']->public_id, $caller->signInSessionId?->value);
-        $this->assertSame([TokenScope::PersonalToken], $caller->scopes);
+        $this->assertSame([TokenScope::Everything], $caller->scopes, 'It carries everything, as a browser\'s token does.');
     }
 
     public function test_a_revoked_token_is_refused_at_once_and_its_session_goes_on(): void

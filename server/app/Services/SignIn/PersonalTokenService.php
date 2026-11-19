@@ -9,6 +9,7 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignIn\SignInSessionType;
+use App\Http\Middleware\ChangesCredentials;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Support\Api\CursorPager;
@@ -29,11 +30,13 @@ use Psr\Clock\ClockInterface;
  * own scripts is made, found, listed and revoked.
  *
  * Each is Passport's personal access token, issued on a sign-in session of its own type, whose public id
- * is the token's id. It carries the personal token's scope alone, so none of the member's roles and no
- * reauthentication, and an end read from the setting when it is made; the token's own end and its session's
- * are the same moment. It works while its session is live, so not while the person is suspended. The
- * member's signing out everywhere, or a change of password, leaves it; revoking it, a suspension and the
- * command that signs everyone out end it.
+ * is the token's id. It carries the scope everything, as a browser's token does, since it is an extension
+ * of its person's own sign-in (API-18): it does what its person may do at each call and stands for a
+ * reauthentication, and only the operations that change how its person signs in or make a credential shut it
+ * out ({@see ChangesCredentials}). It has an end read from the setting when it is
+ * made; the token's own end and its session's are the same moment. It works while its session is live, so
+ * not while the person is suspended. The member's signing out everywhere, or a change of password, leaves
+ * it; revoking it, a suspension, a merge away and the command that signs everyone out end it.
  */
 final readonly class PersonalTokenService
 {
@@ -84,7 +87,7 @@ final readonly class PersonalTokenService
             $session->save();
             $session->setRelation('person', $person);
 
-            return new MadePersonalToken($session, $session->createToken($name, [TokenScope::PersonalToken->value])->accessToken);
+            return new MadePersonalToken($session, $session->createToken($name, [TokenScope::Everything->value])->accessToken);
         });
     }
 

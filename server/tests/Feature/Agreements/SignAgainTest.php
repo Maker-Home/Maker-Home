@@ -8,7 +8,6 @@ use App\Contracts\Agreements\Agreements;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementVersion;
@@ -82,13 +81,11 @@ final class SignAgainTest extends AgreementsTestCase
     {
         $agreement = $this->agreement();
         [, $viewer] = $this->signedIn([Permission::MembersAgreementView]);
-        [, $personal] = $this->signedIn([Permission::MembersAgreementManage], TokenScope::PersonalToken);
         $key = $this->key([Permission::MembersAgreementView]);
         $body = ['text' => 'Refused.', 'signAgainBy' => $this->dayAhead(3)];
         $path = "/api/v1/agreements/{$agreement->key}/versions";
 
         $this->callOperation('POST', $path, $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', $path, $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('POST', $path, $body, $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame(1, $this->currentOf($agreement)->number);

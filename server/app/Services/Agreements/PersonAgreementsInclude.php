@@ -107,7 +107,7 @@ final readonly class PersonAgreementsInclude implements RecordInclude
     #[\Override]
     public function scopes(): array
     {
-        return [TokenScope::Everything, TokenScope::PersonalToken];
+        return [TokenScope::Everything];
     }
 
     /**

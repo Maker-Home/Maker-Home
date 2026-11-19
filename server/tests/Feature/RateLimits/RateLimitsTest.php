@@ -129,8 +129,8 @@ final class RateLimitsTest extends RateLimitsTestCase
         [$personId] = $this->person();
         $first = $this->ids->next();
         $second = $this->ids->next();
-        $this->callers->accept('first', new Caller(CredentialType::PersonalToken, $personId, $first, [TokenScope::PersonalToken]));
-        $this->callers->accept('second', new Caller(CredentialType::PersonalToken, $personId, $second, [TokenScope::PersonalToken]));
+        $this->callers->accept('first', new Caller(CredentialType::PersonalToken, $personId, $first, [TokenScope::Everything]));
+        $this->callers->accept('second', new Caller(CredentialType::PersonalToken, $personId, $second, [TokenScope::Everything]));
 
         $sample = '/api/v1/samples/'.$this->ids->next()->value;
         $this->callOperation('GET', $sample, headers: ['Authorization' => 'Bearer first'])->assertStatus(403);

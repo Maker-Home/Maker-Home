@@ -41,7 +41,7 @@ Route::get('/courses', [ListCourses::class, '__invoke'])->middleware([
     CheckPermission::ownRecords(Permission::EventsCourseView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/courses', [CreateCourse::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsCourseManage),
@@ -58,7 +58,7 @@ Route::get('/courses/{courseId}', [ReadCourse::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsCourseView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AudienceExcludes),
 ]);
 Route::patch('/courses/{courseId}', [ChangeCourse::class, '__invoke'])->middleware([
@@ -112,5 +112,5 @@ Route::get('/rosterTypes', [ListRosterTypes::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsCourseView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);

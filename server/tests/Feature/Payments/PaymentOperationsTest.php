@@ -6,7 +6,6 @@ namespace Tests\Feature\Payments;
 
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentMethodType;
 use App\Enums\Payments\PaymentsChargeState;
@@ -170,7 +169,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $payer = $this->stored(Person::class)->whereKey($membership->payer_person_id)->sole();
         $saved = $this->fakeMethod(expiryYear: (int) now()->subYear()->format('Y'), expiryMonth: 1);
         $method = $this->payments->savedMethod($payer, $plugin, $saved);
-        [, $own] = $this->signedIn(scope: TokenScope::PersonalToken, person: $payer);
+        [, $own] = $this->signedInWithPersonalToken(person: $payer);
 
         $response = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/paymentMethods', headers: $own)->assertStatus(200)
             ->assertJsonPath('items.0.id', $method->public_id)->assertJsonPath('items.0.lastFour', '4242')->assertJsonPath('items.0.brand', 'Fake')

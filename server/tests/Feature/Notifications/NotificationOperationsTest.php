@@ -6,7 +6,6 @@ namespace Tests\Feature\Notifications;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
@@ -93,11 +92,9 @@ final class NotificationOperationsTest extends NotificationsTestCase
     public function test_reading_and_listing_need_the_permission_and_a_token_of_the_everything_scope(): void
     {
         [, $none] = $this->signedIn();
-        [, $personal] = $this->signedIn([Permission::MessagesNotificationView], TokenScope::PersonalToken);
 
         $this->callOperation('GET', '/api/v1/notifications')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/notifications', headers: $none)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/notifications/people.merged', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_an_admin_changes_the_long_version_with_a_reauthentication_and_email_is_sent_so(): void

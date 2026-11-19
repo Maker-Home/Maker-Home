@@ -9,7 +9,6 @@ use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\TokenScope;
 use App\Services\Hooks\WebhookSubscriptions;
 use App\Support\Hooks\WebhookSignature;
 use App\Support\Refusal;
@@ -189,11 +188,8 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
     {
         [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
-        [$personalId, $personal] = $this->person([Permission::SystemWebhookSubscriptionManage], TokenScope::PersonalToken);
-        $this->permissions->reach($personalId, $id);
 
         $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']])->assertStatus(401);
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->reauthentications->given = false;
         $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }

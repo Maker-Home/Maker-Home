@@ -7,7 +7,6 @@ namespace Tests\Feature\Memberships;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
@@ -33,7 +32,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->fixture->family();
         [, $asPayer] = $this->signedIn(person: $payer);
         [, $asAdult] = $this->signedIn(person: $adult);
-        [, $asMinor] = $this->signedIn(scope: TokenScope::PersonalToken, person: $minor);
+        [, $asMinor] = $this->signedInWithPersonalToken(person: $minor);
         $entries = $this->auditEntries();
 
         foreach ([[$payer, $asPayer], [$adult, $asAdult], [$minor, $asMinor]] as [$person, $as]) {

@@ -7,7 +7,6 @@ namespace Tests\Feature\Scheduling;
 use App\Contracts\CallerIdentifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
@@ -107,13 +106,10 @@ final class ScheduleJobTest extends JobsTestCase
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemJobSchedule);
         [, $plain] = $this->person();
-        [$memberId, $personal] = $this->person(TokenScope::PersonalToken);
-        $this->permissions->hold($memberId, Permission::SystemJobSchedule);
         $body = ['job' => 'scheduling.purgeRuns', 'schedule' => 'morning'];
 
         $this->callOperation('POST', '/api/v1/scheduledJobs', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', '/api/v1/scheduledJobs', $body, $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/scheduledJobs', $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('POST', '/api/v1/scheduledJobs', $body, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
 

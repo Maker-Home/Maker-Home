@@ -7,7 +7,6 @@ namespace Tests\Feature\Memberships;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Support\Refusal;
@@ -54,12 +53,10 @@ final class PlanOperationsTest extends MembershipsTestCase
     public function test_making_a_plan_needs_the_treasurers_permission_and_a_full_scope_token(): void
     {
         [, $viewer] = $this->signedIn([Permission::MembersPlanView]);
-        [, $personal] = $this->signedIn([Permission::MoneyPlanManage], TokenScope::PersonalToken);
         $before = DB::table('plans')->count();
 
         $this->callOperation('POST', '/api/v1/plans', $this->planBody('Refused'))->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', '/api/v1/plans', $this->planBody('Refused'), $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/plans', $this->planBody('Refused'), $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->assertSame($before, DB::table('plans')->count());
     }
 

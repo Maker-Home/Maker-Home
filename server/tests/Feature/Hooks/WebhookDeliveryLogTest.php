@@ -7,7 +7,6 @@ namespace Tests\Feature\Hooks;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Support\Hooks\OutboundAnswer;
 use App\Support\PublicId;
 use Illuminate\Support\Facades\DB;
@@ -125,13 +124,10 @@ final class WebhookDeliveryLogTest extends HooksTestCase
         $deliveryId = $this->deliveryOf($subscriptionId);
         [$plainId, $plain] = $this->person();
         $this->permissions->reach($plainId, $deliveryId);
-        [$personalId, $personal] = $this->person([Permission::SystemWebhookDeliveryView, Permission::SystemWebhookDeliveryReplay], TokenScope::PersonalToken);
-        $this->permissions->reach($personalId, $deliveryId);
 
         foreach ([['GET', '/api/v1/webhookDeliveries'], ['GET', '/api/v1/webhookDeliveries/'.$deliveryId], ['POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays']] as [$method, $uri]) {
             $this->callOperation($method, $uri)->assertStatus(401);
             $this->callOperation($method, $uri, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-            $this->callOperation($method, $uri, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         }
         $this->reauthentications->given = false;
         $this->callOperation('GET', '/api/v1/webhookDeliveries', headers: $this->admin)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');

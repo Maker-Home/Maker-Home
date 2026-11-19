@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Directory;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
@@ -162,12 +161,10 @@ final class ProfileFieldOperationsTest extends DirectoryTestCase
     {
         $field = $this->field();
         [, $member] = $this->member();
-        [, $personal] = $this->signedIn([Permission::MembersProfileFieldManage], TokenScope::PersonalToken);
         $body = ['key' => 'memberMade', 'name' => 'No', 'visibility' => 'name'];
         $key = ['Idempotency-Key' => 'field-'.$this->unknownId()->value];
 
         $this->callOperation('POST', '/api/v1/profileFields', $body, [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/profileFields', $body, [...$personal, ...$key])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('POST', '/api/v1/profileFields', $body, $key)->assertStatus(401);
         $this->callOperation('PATCH', "/api/v1/profileFields/{$field->key}", ['name' => 'Changed'], $member)->assertStatus(403);
         $this->callOperation('DELETE', "/api/v1/profileFields/{$field->key}", headers: $member)->assertStatus(403);

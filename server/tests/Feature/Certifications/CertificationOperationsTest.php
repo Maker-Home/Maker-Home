@@ -109,11 +109,9 @@ final class CertificationOperationsTest extends CertificationsTestCase
         $admin = $this->keeper();
         $id = $this->certification($admin['headers']);
         $member = $this->callers->signedIn();
-        $personal = $this->callers->withPersonalToken($admin['person']);
 
         $this->callOperation('GET', '/api/v1/certifications', headers: $member['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certification.view');
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Refused'], $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/certifications')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
     }
 

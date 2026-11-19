@@ -6,7 +6,6 @@ namespace Tests\Feature\NoShows;
 
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\Registrations\Registration;
@@ -20,8 +19,8 @@ use Tests\Support\FakeActorContext;
 /**
  * Who may appeal a no-show, read an appeal and decline one (docs/design.md EVT-22, PRM-2, PRM-3, SEC-10,
  * SEC-32): the full set, since an appeal decides who may register again. The person and their guardian
- * appeal, and nobody else who holds no role: another member, the events role, a key and a personal token
- * appeal nothing. Reading is the view level of events, deciding stands apart, for the board and the
+ * appeal, a personal token of theirs too, and nobody else who holds no role: another member, the events
+ * role and a key appeal nothing. Reading is the view level of events, deciding stands apart, for the board and the
  * system admin; a key reads with the view permission and declines nothing. An appeal of a person the
  * caller may not name is not found, read or declined.
  *
@@ -30,19 +29,18 @@ use Tests\Support\FakeActorContext;
  */
 final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
 {
-    public function test_only_the_person_and_their_guardian_appeal(): void
+    public function test_only_the_person_and_their_guardian_appeal_and_the_persons_personal_token_appeals_as_they_do(): void
     {
         [$person, $missed] = $this->missedOne();
         $refused = [];
         $refused['another member'] = $this->appeal($missed, $this->signedIn(person: $this->member(null))[1])->status();
         $refused['the events role'] = $this->appeal($missed, $this->holding(StartingRoles::EVENTS))->status();
         $refused['a reader of blocks'] = $this->appeal($missed, $this->reader())->status();
-        $refused['a personal token'] = $this->appeal($missed, $this->signedIn(scope: TokenScope::PersonalToken, person: $person)[1])->status();
         $refused['the system admin'] = $this->appeal($missed, $this->holding(StartingRoles::SYSTEM_ADMIN))->status();
-        $this->assertSame(['another member' => 404, 'the events role' => 404, 'a reader of blocks' => 404, 'a personal token' => 403, 'the system admin' => 404], $refused);
+        $this->assertSame(['another member' => 404, 'the events role' => 404, 'a reader of blocks' => 404, 'the system admin' => 404], $refused);
         $this->assertFalse($this->stored(NoShowAppeal::class)->where('event_registration_id', $missed->id)->exists());
 
-        $this->appeal($missed, $this->signedIn(person: $person)[1])->assertStatus(201);
+        $this->appeal($missed, $this->signedInWithPersonalToken(person: $person)[1])->assertStatus(201);
     }
 
     public function test_a_key_and_the_token_of_another_link_appeal_nothing_and_read_no_step(): void
@@ -89,7 +87,6 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
 
         $this->readAppeal($appeal, $own)->assertStatus(403)->assertJsonPath('error.permission', 'events.registrationBlock.view');
         $this->declineAppeal($appeal, $own)->assertStatus(403)->assertJsonPath('error.permission', 'events.registrationBlock.decide');
-        $this->readAppeal($appeal, $this->signedIn(scope: TokenScope::PersonalToken, person: $person)[1])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $events = $this->holding(StartingRoles::EVENTS);
         $this->readAppeal($appeal, $events)->assertStatus(200)->assertJsonPath('status', 'pending')->assertHeader('Cache-Control', 'no-store');
         $this->declineAppeal($appeal, $events)->assertStatus(403)->assertJsonPath('error.permission', 'events.registrationBlock.decide');

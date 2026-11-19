@@ -319,12 +319,12 @@ final readonly class DocumentBook
      * 1. A retired document is read by a caller who reads every document, and is not found to anyone else.
      * 2. A document for everyone is read by every caller, with no credential, a personal token, a link's
      *    token or any key.
-     * 3. A document for a set of people is read by a caller who reads every document. A token whose scope does
-     *    not reach every record of its person, a personal token's or a link's, is refused `scopeExcludes`: it
-     *    carries none of its person's roles. A caller whom the permission function reaches by the permission to
-     *    read documents, which it gives to the people in the set, reads it. Anyone else, a caller with no
-     *    credential included, is refused `audienceExcludes`, naming the set: a document is no person's record
-     *    and its being there is no secret, so the refusal is not counted as a permission refused.
+     * 3. A document for a set of people is read by a caller who reads every document. A link's token, issued
+     *    for one record, is refused `scopeExcludes`. A caller whom the permission function reaches by the
+     *    permission to read documents, which it gives to the people in the set, reads it: a personal token
+     *    reads it as its person does (API-18). Anyone else, a caller with no credential included, is refused
+     *    `audienceExcludes`, naming the set: a document is no person's record and its being there is no
+     *    secret, so the refusal is not counted as a permission refused.
      *
      * A file obeys its document, so it is asked of the file's document.
      *

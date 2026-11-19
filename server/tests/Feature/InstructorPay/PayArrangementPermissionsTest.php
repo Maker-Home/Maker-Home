@@ -7,7 +7,6 @@ namespace Tests\Feature\InstructorPay;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Courses\Course;
@@ -133,12 +132,6 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
         $this->setCourse($course, ['type' => 'none'], $key)->assertStatus(403);
         $this->setEvent($event, ['type' => 'none'], $key)->assertStatus(403);
         $this->clearEvent($event, $key)->assertStatus(403);
-
-        [, $token] = $this->signedIn([Permission::MoneyPayArrangementSet, Permission::MoneyInstructorPayView, Permission::EventsEventViewAll, Permission::EventsCourseView], TokenScope::PersonalToken);
-        $this->setCourse($course, ['type' => 'none'], $token)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->setEvent($event, ['type' => 'none'], $token)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->clearEvent($event, $token)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->managed($event, $token)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->assertSame('perAttendee', $this->stored(CoursePayArrangement::class)->where('course_id', $course->id)->sole()->type);
     }
 

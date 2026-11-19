@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Permissions;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\Permissions\Role;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
@@ -164,7 +163,6 @@ final class RolesOperationsTest extends PermissionsTestCase
         $this->callOperation('DELETE', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(200);
         $this->callOperation('POST', '/api/v1/roles', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('POST', '/api/v1/roles', $body, $this->signedIn($this->admin(), TokenScope::PersonalToken))->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_read_role_answers_a_role_in_use_and_not_found_for_any_other(): void

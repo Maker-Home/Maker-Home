@@ -51,6 +51,8 @@ use Illuminate\Routing\Route;
  *   is `x-namesPerson`, which lists the visibility classes of that person a caller must see to be
  *   answered ({@see OperationDeclaration::$pathPersonClasses}).
  * - First party. An operation that only a first-party frontend's marked key may call is `x-firstParty`.
+ * - Closed to delegated credentials. An operation that changes how its caller's own person signs in, or makes
+ *   a personal token or a key, is `x-credentialChange`, a value of `x-catalogues.credentialChanges`.
  * - Target. A limit also counted by what the call is aimed at is `x-rateLimitTarget`: what it is counted
  *   by, and the field or the path's parameter that names it ({@see CountedTarget::contract()}).
  * - Bodies. A file body is `application/octet-stream`, its bytes as they are; a form body is
@@ -210,6 +212,9 @@ final readonly class OperationDescriber
             ...($declared->namesPathPerson ? ['x-namesPerson' => self::classValues($declared->pathPersonClasses)] : []),
             // Only a marked key may call it, whatever its permission (API-13).
             ...($declared->firstParty ? ['x-firstParty' => true] : []),
+            // It changes how its caller's own person signs in, or makes a credential, and shuts out a personal
+            // token and a key alone (PRM-14).
+            ...($declared->credentialChange !== null ? ['x-credentialChange' => $declared->credentialChange->value] : []),
             // Its limit is also counted by what the call is aimed at (SEC-7, R47).
             ...($declared->rateLimitTarget !== null ? ['x-rateLimitTarget' => $declared->rateLimitTarget->contract()] : []),
             'security' => $this->security($declared, $input['opaque']),

@@ -39,7 +39,7 @@ Route::get('/people/{personId}/paymentMethods', [ListPersonPaymentMethods::class
     CheckPermission::namingPerson(Permission::MoneyPaymentMethodView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::delete('/people/{personId}/paymentMethods/{paymentMethodId}', [RemovePaymentMethod::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyPaymentMethodChange),
@@ -69,7 +69,7 @@ Route::get('/charges/{chargeId}', [ReadCharge::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPaymentView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+    CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/charges/{chargeId}/handSettlements', [SettleChargeByHand::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyChargeSettleByHand),

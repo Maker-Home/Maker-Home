@@ -11,7 +11,6 @@ use App\Contracts\People\SignInAddresses;
 use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\SignInPages\SendSetUpLink;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -352,7 +351,6 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $invitation = (string) $this->add($membership, $this->person(18, $this->address()), $asPayer)->assertStatus(200)->json('invitations.0.id');
         [, $asAdult] = $this->signedIn(person: $family['adult']);
         [, $asStranger] = $this->signedIn();
-        [, $personal] = $this->signedIn(person: $family['payer'], scope: TokenScope::PersonalToken);
         $minor = $family['minor']->public_id;
         $other = $this->fixture->inGoodStanding($this->fixture->plan(4));
         $unknown = $this->callOperation('POST', '/api/v1/memberships/'.$this->unknownId()->value.'/people', $this->person(), $asStranger)->assertStatus(404)->getContent();
@@ -367,7 +365,6 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         }
         $this->callOperation('DELETE', $this->peoplePath($other).'/'.$minor, null, $asPayer)->assertStatus(404);
         $this->callOperation('DELETE', $this->peoplePath($membership).'/'.$this->people->person()->public_id, null, $asPayer)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->add($membership, $this->person(), $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->assertSame(3, DB::table('household_members')->where('household_id', $family['household']->id)->whereNull('last_day')->count(), 'Nothing refused is written.');
         $this->assertNull($this->invitation($invitation)->canceled_at);
     }

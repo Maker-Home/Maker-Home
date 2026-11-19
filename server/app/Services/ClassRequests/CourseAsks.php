@@ -21,8 +21,8 @@ use App\Support\Api\StandardRefusals;
  * What each of some courses is to the caller's own person (docs/design.md EVT-17, POR-8): their open
  * request for it, and whether asking for it would be taken now, decided by the one function asking is
  * decided by ({@see ClassRequests::courseAskRefusal()}), with whether the caller is a member asked once,
- * as asking asks it. A token whose scope asking does not take, a personal token, is told it may not ask,
- * with the refusal asking would give it. Whether they are on each course's list of instructors, and active
+ * as asking asks it. A token whose scope asking does not take is told it may not ask, with the refusal
+ * asking would give it. Whether they are on each course's list of instructors, and active
  * for it, and whether each needs more instructors, are handed in, and with them their open instructor
  * application for each and whether they may apply is worked out by {@see CourseApplications} (EVT-41). A
  * whole page is read in a fixed number of statements.

@@ -6,7 +6,6 @@ namespace Tests\Feature\EventCategories;
 
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Models\EventCategories\EventCategory;
 use App\Services\EventCategories\EventCategories;
 use Illuminate\Support\Facades\DB;
@@ -77,7 +76,7 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
         $this->categories->category();
         [, $member] = $this->signedIn();
         [, $admin] = $this->signedIn([Permission::EventsCategoryManage]);
-        [, $personal] = $this->signedIn([], TokenScope::PersonalToken);
+        [, $personal] = $this->signedInWithPersonalToken([]);
 
         $visitor = $this->listed();
 
@@ -135,12 +134,10 @@ final class EventCategoryOperationsTest extends EventCategoriesTestCase
     {
         $category = $this->categories->category();
         [, $member] = $this->signedIn();
-        [, $personal] = $this->signedIn([Permission::EventsCategoryManage], TokenScope::PersonalToken);
         $key = ['Idempotency-Key' => 'category-'.$this->unknownId()->value];
         $name = 'Not made '.bin2hex(random_bytes(4));
 
         $this->callOperation('POST', '/api/v1/eventCategories', ['name' => $name], [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.permission', 'events.category.manage');
-        $this->callOperation('POST', '/api/v1/eventCategories', ['name' => $name], [...$personal, ...$key])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('POST', '/api/v1/eventCategories', ['name' => $name], $key)->assertStatus(401);
         $this->callOperation('PATCH', "/api/v1/eventCategories/{$category->id}", ['name' => 'Changed'], $member)->assertStatus(403);
         $this->callOperation('DELETE', "/api/v1/eventCategories/{$category->id}", headers: $member)->assertStatus(403);

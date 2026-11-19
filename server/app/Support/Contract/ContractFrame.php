@@ -164,6 +164,11 @@ security requires the integration key, alone or beside the person's token, and a
 marked key is refused `permissionMissing`, naming `system.signIn.pass`, whatever its
 `x-permission`. It takes no `Idempotency-Key` (API-4), and its answers are never stored.
 
+**A personal token** (API-18, PRM-14). A personal token does everything its person may do at that
+call, money included, and stands for a reauthentication. An operation that changes how the caller's
+own person signs in, or makes a personal token or a key, is marked `x-credentialChange`, a key from
+`credentialChanges`, and refuses a personal token and a key alone `scopeExcludes`.
+
 **Fields of a person.** Every property of a record that belongs to a person carries
 `x-visibility`, a key from `visibilityClasses`. An answer carries only the properties whose
 class the caller may see (SEC-10). Such a schema is marked `x-personRecord`.

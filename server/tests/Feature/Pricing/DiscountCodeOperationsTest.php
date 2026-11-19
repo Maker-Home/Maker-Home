@@ -9,7 +9,6 @@ use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Pricing\ClaimingOrderType;
 use App\Models\People\Person;
@@ -236,7 +235,6 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $code = $this->pricing->shareCode();
         [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView]);
         [, $other] = $this->signedIn();
-        [, $personal] = $this->signedIn([Permission::MoneyDiscountCodeView], TokenScope::PersonalToken);
         $path = '/api/v1/discountCodes/'.$code->public_id.'/claims';
 
         $this->callOperation('GET', '/api/v1/discountCodes/'.$this->unknownId()->value.'/claims', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -244,7 +242,6 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $this->callOperation('GET', "{$path}?cursor=notOneThisListGave", headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
         $this->callOperation('GET', $path)->assertStatus(401);
         $this->callOperation('GET', $path, headers: $other)->assertStatus(403)->assertJsonPath('error.permission', 'money.discountCode.view');
-        $this->callOperation('GET', $path, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     public function test_an_admin_releases_a_claim_with_a_recent_reauthentication_and_its_use_is_free_again(): void
@@ -306,12 +303,10 @@ final class DiscountCodeOperationsTest extends PricingTestCase
     {
         $code = $this->pricing->shareCode();
         [, $viewer] = $this->signedIn([Permission::MoneyDiscountCodeView]);
-        [, $personal] = $this->signedIn([Permission::MoneyDiscountCodeView], TokenScope::PersonalToken);
         [, $nobody] = $this->signedIn();
 
         $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id, headers: $viewer)->assertStatus(200)->assertJsonPath('code', $code->code);
         $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id, headers: $nobody)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('GET', '/api/v1/discountCodes')->assertStatus(401);
         $this->callOperation('POST', '/api/v1/discountCodes', ['code' => 'VIEWER-MADE', 'words' => 'Off', 'shareOffMillionths' => 1], $viewer)->assertStatus(403);
         $this->callOperation('PATCH', '/api/v1/discountCodes/'.$code->public_id, ['words' => 'Changed'], $viewer)->assertStatus(403);

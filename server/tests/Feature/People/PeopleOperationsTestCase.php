@@ -214,7 +214,7 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
 
     /**
      * The header of a person signed in with a token of a scope; the token is a new id, and its session is
-     * a browser's in which a second factor was just proven, or a personal token's.
+     * a browser's in which a second factor was just proven.
      *
      * @param  Person  $person  The person.
      * @param  TokenScope  $scope  The token's scope.
@@ -224,6 +224,20 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
     {
         $token = $this->ids->next()->value;
         $this->callers->accept($token, $this->asSomeone(fn (): Caller => $this->app->make(CallerFixture::class)->caller($person, $scope)));
+
+        return ['Authorization' => 'Bearer '.$token];
+    }
+
+    /**
+     * The header of a person with a personal token made for them now; the token is a new id.
+     *
+     * @param  Person  $person  The person.
+     * @return array<string, string>
+     */
+    protected function signedInWithPersonalToken(Person $person): array
+    {
+        $token = $this->ids->next()->value;
+        $this->callers->accept($token, $this->asSomeone(fn (): Caller => $this->app->make(CallerFixture::class)->personalTokenCaller($person)));
 
         return ['Authorization' => 'Bearer '.$token];
     }

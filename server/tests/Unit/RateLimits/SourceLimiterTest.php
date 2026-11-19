@@ -50,7 +50,7 @@ final class SourceLimiterTest extends TestCase
     {
         [$person, $session] = [$this->id(1), $this->id(2)];
         $token = new Caller(CredentialType::Token, $person, $session, [TokenScope::Everything]);
-        $personal = new Caller(CredentialType::PersonalToken, $person, $session, [TokenScope::PersonalToken]);
+        $personal = new Caller(CredentialType::PersonalToken, $person, $session, [TokenScope::Everything]);
 
         $this->assertSame([[CountedBy::Person, $person->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, $token));
         $this->assertSame([[CountedBy::Token, $session->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, $personal));

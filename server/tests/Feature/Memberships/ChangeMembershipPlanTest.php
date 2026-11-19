@@ -7,7 +7,6 @@ namespace Tests\Feature\Memberships;
 use App\Contracts\Memberships\Memberships;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceType;
@@ -126,6 +125,22 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         [$renewal] = $this->renewals($payer);
         $line = $this->stored(InvoiceLine::class)->where('invoice_id', $renewal->id)->sole();
         $this->assertSame([4000, $renewalDay], [$line->amount, $line->term_starts_on], 'The next renewal is at the new price, on the billing day as it was.');
+    }
+
+    public function test_a_payers_personal_token_moves_their_plan_up_with_one_charge_made_under_the_token(): void
+    {
+        ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'today' => $today] = $this->upgrade();
+        [, $token, $tokenId] = $this->signedInWithPersonalToken(person: $payer);
+        $headers = [...$token, 'Idempotency-Key' => 'change-'.$this->unknownId()->value];
+
+        $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $family->public_id, 'effectiveOn' => $today], $headers)->assertStatus(202);
+        $this->callOperation('POST', $this->changes($membership), ['planId' => $family->public_id, 'effectiveOn' => $today], $headers)->assertStatus(202)->assertJsonPath('id', $made->json('id'));
+
+        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->where('origin', PaymentsChargeOrigin::MembershipChange->value)->count());
+        $this->assertSame([$tokenId], $this->madeInSessions((string) $made->json('chargeId')));
+        $this->assertSame([$tokenId], $this->madeInSessions((string) $made->json('id')));
+        $this->work();
+        $this->assertSame($family->public_id, $this->read($membership, $token)->json('plan.id'));
     }
 
     public function test_a_move_up_declined_leaves_the_plan_voids_every_line_and_leaves_no_debt_credit_or_case_and_a_second_change_waits(): void
@@ -530,7 +545,6 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $bigger = $this->biggerFamilyPlan();
         [, $asAdult] = $this->signedIn(person: $family['adult']);
         [, $asStranger] = $this->signedIn();
-        [, $personal] = $this->signedIn(person: $family['payer'], scope: TokenScope::PersonalToken);
         [, $asPayer] = $this->signedIn(person: $family['payer']);
         $body = ['planId' => $bigger->public_id];
         $unknown = '/api/v1/memberships/'.$this->unknownId()->value.'/planChangePreviews';
@@ -540,7 +554,6 @@ final class ChangeMembershipPlanTest extends BillingTestCase
             $this->assertSame($nobody->getContent(), $this->callOperation('POST', $this->previews($membership), $body, $caller)->assertStatus(404)->getContent());
             $this->callOperation('POST', $this->changes($membership), [...$body, 'effectiveOn' => $this->fixture->day(0)], $caller)->assertStatus(404);
         }
-        $this->callOperation('POST', $this->previews($membership), $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         [, $admin] = $this->signedIn(self::ADMIN);
         $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $this->smallerFamilyPlan()->public_id, 'takesEffect' => 'termEnd', 'effectiveOn' => $this->fixture->day(21)], $admin)->assertStatus(202);
         $removal = $this->changes($membership).'/'.$made->json('id');

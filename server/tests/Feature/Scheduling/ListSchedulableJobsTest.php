@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Scheduling;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 
 /**
  * The operation listSchedulableJobs (docs/design.md OPS-12, D134): only the jobs that declare themselves
@@ -68,11 +67,8 @@ final class ListSchedulableJobsTest extends JobsTestCase
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
     {
         [, $plain] = $this->person();
-        [$memberId, $personal] = $this->person(TokenScope::PersonalToken);
-        $this->permissions->hold($memberId, Permission::SystemJobView);
 
         $this->callOperation('GET', '/api/v1/schedulableJobs')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/schedulableJobs', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/schedulableJobs', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 }

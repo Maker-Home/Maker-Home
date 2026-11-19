@@ -7,7 +7,6 @@ namespace Tests\Feature\RateLimits;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEvents;
@@ -97,12 +96,9 @@ final class ReadSecurityEventTest extends RateLimitsTestCase
         $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventType::BadCredential, $subject);
         $id = $this->itemOf($subject);
         [, $as] = $this->person();
-        [$memberId, $personal] = $this->person(TokenScope::PersonalToken);
-        $this->permissions->hold($memberId, Permission::SystemRateLimitView);
 
         $this->callOperation('GET', '/api/v1/securityEvents/'.$id->value)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/securityEvents/'.$id->value, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/securityEvents/'.$id->value, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
     /**

@@ -6,7 +6,6 @@ namespace Tests\Feature\Settings;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 use Illuminate\Support\Facades\DB;
@@ -103,13 +102,10 @@ final class ChangeSettingTest extends SystemTestCase
     {
         [$setting, $as] = $this->structured([]);
         [, $plain] = $this->person([Permission::SystemSettingView]);
-        [$memberId, $personal] = $this->person([Permission::SystemSettingManage], TokenScope::PersonalToken);
-        $this->permissions->reachSetting($memberId, $setting->name);
         $uri = '/api/v1/settings/'.$setting->name;
 
         $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]])->assertStatus(401);
         $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]], $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->reauthentications->given = false;
         $this->callOperation('PATCH', $uri, ['patch' => ['a' => 1]], $as)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
