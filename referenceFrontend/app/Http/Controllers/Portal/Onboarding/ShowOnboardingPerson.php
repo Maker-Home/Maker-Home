@@ -206,7 +206,7 @@ final readonly class ShowOnboardingPerson
      * newest open link went. While one is not signed, its button is Show code to sign, a press that makes a
      * code for the first not signed, in the record's order, and its More holds Email the link and Record
      * paper signature, each opening its form in the modal. Null where the read does not give the agreements.
-     * Where no age is on record, the step asks it first ({@see self::ageQuestion()}): `age` holds the
+     * Where the server refused a code for want of an age, the step asks it ({@see self::ageQuestion()}): `age` holds the
      * question, and neither the code nor the link is offered until it is answered. For a person under 18
      * the line adds that both parts are needed, and which is still to sign.
      *
@@ -236,8 +236,9 @@ final readonly class ShowOnboardingPerson
         }
         $done = $pending === [];
         $minor = ! $done && MinorSignatures::isMinors($pending[0]);
-        $ageNeeded = FormFaults::fromSession($request->session())->refusalFor(OnboardingSignatureRequests::CODE_FORM)?->code === RefusalCode::AgeNeeded->value;
-        $age = $done || $minor ? null : $this->ageQuestion($person, $ageNeeded);
+        $faults = FormFaults::fromSession($request->session());
+        $ageNeeded = $faults->refusalFor(OnboardingSignatureRequests::CODE_FORM)?->code === RefusalCode::AgeNeeded->value || $faults->refusalFor(self::AGE_FORM) !== null;
+        $age = $done || ! $ageNeeded ? null : $this->ageQuestion($person);
         $line = $done
             ? ($newest instanceof AgreementSignature ? $newestOf.' signed '.OnboardingWords::when($newest->signedAt, $now, $zone).', '.OnboardingWords::how($newest->place) : null)
             : 'Not signed: '.implode(', ', array_map(static fn (PersonAgreement $agreement): string => $agreement->name, $pending)).'.'
@@ -268,21 +269,18 @@ final readonly class ShowOnboardingPerson
     }
 
     /**
-     * The question of age, where the record holds no date of birth, no age saved and no parent or
-     * guardian: "Is Sample Person 18 or older?", with where each answer is sent and whether the person may
-     * save it (members.person.correct, which changePerson asks for the age). Null where an age is on
-     * record, unless the server refused a code for want of one (`ageNeeded`), which asks it all the same.
+     * The question of age, asked where the server refused a code for want of one (`ageNeeded`), and again
+     * where an answer to it was refused: "Is Sample
+     * Person 18 or older?", with where each answer is sent and whether the person may save it
+     * (members.person.correct, which changePerson asks for the age). It is not asked before that, since
+     * the person's read leaves out `under18` for a caller not shown ages exactly as it gives null where
+     * nothing is on record.
      *
      * @param  Person  $person  The person, as read.
-     * @param  bool  $ageNeeded  Whether the last press of the code was refused for want of an age.
-     * @return ?array{question: string, action: string, permitted: bool}
+     * @return array{question: string, action: string, permitted: bool}
      */
-    private function ageQuestion(Person $person, bool $ageNeeded): ?array
+    private function ageQuestion(Person $person): array
     {
-        if (! $ageNeeded && ($person->dateOfBirth !== null || $person->statedAge !== null || ($person->guardians ?? []) !== [])) {
-            return null;
-        }
-
         return [
             'question' => 'Is '.$person->displayName.' 18 or older?',
             'action' => $this->urls->route('portal.onboarding.statedAge', ['personId' => $person->id]),

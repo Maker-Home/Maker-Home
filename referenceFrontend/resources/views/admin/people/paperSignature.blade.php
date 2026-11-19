@@ -3,9 +3,9 @@
     AGR-7): $person is whom it is for, $agreements the agreements the API gave, with $agreementsRefusal
     where it refused, and $idempotencyKey the key the form sends, so a second press records no second
     signature. The version is typed, since the paper may carry an earlier one; the hint names each
-    agreement's current version. For a person under 18 ($minor) the paper has two parts, the member's
-    signature and a parent or guardian's (admin.shared.paperParts), either of which may be left empty; for
-    an adult, the one name. The scan is sent as a file, and put on each signature recorded. It is a form's own page
+    agreement's current version. Where the person's agreements take a parent or guardian's part ($minor,
+    from their `signers`) the paper has two parts, the member's signature and a parent or guardian's
+    (admin.shared.paperParts), either of which may be left empty; otherwise the one name. The scan is sent as a file, and put on each signature recorded. It is a form's own page
     (<x-modal-page>): the person's page opens it in a modal, and it is a page of its own with script off.
 --}}
 @use('App\Http\Controllers\Admin\People\RecordPaperSignature')

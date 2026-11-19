@@ -274,7 +274,7 @@
                                               :guests-present="$row['line']->guestsPresent" :more="$row['more']"
                                               :signing="$row['signing'] ?? null" :sent="$row['sent'] ?? null" :permitted="$permitted"
                                               :refusal="$refused['rows'][$row['line']->registrationId] ?? null"
-                                              :onboard="$row['onboard'] ?? null" :onboarded="$row['onboarded'] ?? false" />
+                                              :onboard="$row['onboard'] ?? null" :onboarded="$row['onboarded'] ?? false" :waiting-line="$row['line']->waitingLine()" />
                             @endforeach
                         </x-roster>
                     @endforeach

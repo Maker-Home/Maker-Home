@@ -57,7 +57,22 @@ final class MinorSigningPageTest extends SigningTestCase
 
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
 
-        $page->assertSee(ShowSignatureRequest::minorLine('Sample Child'))->assertSee(ShowSignatureRequest::GUARDIAN_SIGNS)->assertDontSee('Sample Child signs</h2>', false);
+        $page->assertSee(ShowSignatureRequest::minorLine('Sample Child'))->assertSee(ShowSignatureRequest::personSignedLine('Sample Child'))
+            ->assertSee(ShowSignatureRequest::GUARDIAN_SIGNS)->assertDontSee('Sample Child signs</h2>', false);
+        $this->assertSame(1, substr_count($page->getContent() ?: '', 'data-testid="signingForm"'));
+    }
+
+    public function test_a_fresh_load_after_the_guardian_signed_first_draws_the_minors_own_form_and_says_the_guardian_signed(): void
+    {
+        $this->holdCode();
+        $this->scriptMinor(['person']);
+        $this->scriptText();
+
+        $page = $this->get('/sign/'.$this->requestId)->assertOk();
+
+        $page->assertSeeInOrder([ShowSignatureRequest::minorLine('Sample Child'), ShowSignatureRequest::guardianSignedLine(), 'Sample Child signs</h2>', ShowSignatureRequest::NAME_LABEL], false)
+            ->assertDontSee(ShowSignatureRequest::GUARDIAN_NAME_LABEL);
+        $this->assertSame('✓ A parent or guardian signed.', ShowSignatureRequest::guardianSignedLine());
         $this->assertSame(1, substr_count($page->getContent() ?: '', 'data-testid="signingForm"'));
     }
 
@@ -76,7 +91,7 @@ final class MinorSigningPageTest extends SigningTestCase
         $this->scriptMinor(['guardian']);
         $this->scriptText();
 
-        $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'person', 'minor' => '1', 'nameAsSigned' => 'Sample Child']))->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
+        $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'person', 'nameAsSigned' => 'Sample Child']))->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
 
         $body = $this->api->callsTo('POST', $this->signatures)[0]['body'];
@@ -110,7 +125,7 @@ final class MinorSigningPageTest extends SigningTestCase
         $this->holdCode();
         $this->api->answer('POST', $this->signatures, 200, $this->minor([], 'signed'));
 
-        $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'person', 'minor' => '1']))->assertStatus(303);
+        $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'person']))->assertStatus(303);
 
         $this->get('/sign/'.$this->requestId)->assertOk()->assertSee(SignSignatureRequest::DONE)->assertDontSee('>Sign</button>', false);
         $this->assertSame([], session(SigningCodes::SESSION));
@@ -126,7 +141,7 @@ final class MinorSigningPageTest extends SigningTestCase
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'guardian']))->assertStatus(303);
         $guardianRefused = $this->get('/sign/'.$this->requestId)->assertOk()->getContent() ?: '';
-        $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'person', 'minor' => '1']))->assertStatus(303);
+        $this->post('/sign/'.$this->requestId.'/signature', self::press(['signer' => 'person']))->assertStatus(303);
         $personRefused = $this->get('/sign/'.$this->requestId)->assertOk()->getContent() ?: '';
 
         $this->assertStringContainsString('A parent or guardian has signed this already.', self::formOf($guardianRefused, 'guardian'));
@@ -207,7 +222,7 @@ final class MinorSigningPageTest extends SigningTestCase
      */
     private function minor(array $stillToSign, string $status = 'open'): array
     {
-        return $this->request($status, fields: ['forName' => 'Sample Child', 'stillToSign' => $stillToSign]);
+        return $this->request($status, fields: ['forName' => 'Sample Child', 'stillToSign' => $stillToSign, 'signers' => ['person', 'guardian']]);
     }
 
     /**

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Events;
 
+use App\ApiClient\AgreementSigner;
+
 /**
  * One person on a roster at one meeting (docs/design.md POR-12, EVT-9, EVT-10, CERT-15), as the server answers
  * their registration and their check-in there: what a roster's row draws, and the ids its forms send.
@@ -32,6 +34,9 @@ final readonly class RosterLine
      * @param  ?string  $personId  The person's id; null where the page made the line up.
      * @param  ?bool  $onboarded  Whether they hold every certification required to enter (MEM-22); null where
      *                            the server does not show it to this person.
+     * @param  ?list<AgreementSigner|string>  $waiverStillToSign  Who still signs the waiver, as the server
+     *                                                            answers it: `person`, and `guardian` for a
+     *                                                            person under 18; null where the event asks none.
      */
     public function __construct(
         public string $registrationId,
@@ -53,5 +58,26 @@ final readonly class RosterLine
         public bool $waiverGuardianOnRecord = false,
         public ?string $personId = null,
         public ?bool $onboarded = null,
+        public ?array $waiverStillToSign = null,
     ) {}
+
+    /**
+     * The line of a person waiting on the waiver, from who still signs it: "Waiting on the waiver: a
+     * parent or guardian still signs" where the guardian's part alone is left, "Waiting on the waiver:
+     * Sample Child and a parent or guardian still sign" where both are, and "Waiting on the waiver"
+     * otherwise, an adult's as it always was, since the answer does not say whether a person who still
+     * signs alone is under 18.
+     */
+    public function waitingLine(): string
+    {
+        $parts = array_map(static fn (AgreementSigner|string $part): string => $part instanceof AgreementSigner ? $part->value : $part, $this->waiverStillToSign ?? []);
+        $guardian = in_array(AgreementSigner::Guardian->value, $parts, true);
+        $person = in_array(AgreementSigner::Person->value, $parts, true);
+
+        return match (true) {
+            $guardian && $person => 'Waiting on the waiver: '.$this->name.' and a parent or guardian still sign',
+            $guardian => 'Waiting on the waiver: a parent or guardian still signs',
+            default => 'Waiting on the waiver',
+        };
+    }
 }

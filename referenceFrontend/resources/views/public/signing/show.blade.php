@@ -4,7 +4,7 @@
     agreement's name, and under it whom it is for with the class and its day. Under that, the part each
     Sign redraws in place (ShowSignatureRequest::PART): what the last press left ($done, with the success
     look; a refusal of a form no longer drawn, $topRefusal), for a person under 18 the line that both they
-    and a parent or guardian sign ($minor), then the whole text once as plain text, one paragraph a line
+    and a parent or guardian sign ($minor) and, on a fresh load, each part signed already ($signedParts), then the whole text once as plain text, one paragraph a line
     ($paragraphs), and a form for each part still to sign ($parts, in order): for a person under 18 under
     its own heading, "{name} signs" or "A parent or guardian signs". Each form has the required box, the
     full legal name, and Sign, and carries the agreement and the version drawn ($signForm), whose part it
@@ -37,6 +37,9 @@
                 @if ($minor)
                     <p data-testid="signingMinor">{{ ShowSignatureRequest::minorLine($heading['forName'] ?? '') }}</p>
                 @endif
+                @foreach ($signedParts as $signedPart)
+                    <p class="text-success" data-testid="signingPartSigned">{{ $signedPart }}</p>
+                @endforeach
                 <section class="card mb-3" aria-label="{{ $heading['title'] }}" data-testid="signingText">
                     <div class="card-body">
                         @foreach ($paragraphs as $paragraph)
@@ -61,9 +64,6 @@
                             <input type="hidden" name="{{ SignSignatureRequest::KEY_FIELD }}" value="{{ $signForm['agreementKey'] }}">
                             <input type="hidden" name="{{ SignSignatureRequest::VERSION_FIELD }}" value="{{ $signForm['versionNumber'] }}">
                             <input type="hidden" name="{{ SignSignatureRequest::SIGNER_FIELD }}" value="{{ $part['signer'] }}">
-                            @if ($minor)
-                                <input type="hidden" name="{{ SignSignatureRequest::MINOR_FIELD }}" value="1">
-                            @endif
                             @if ($refusal !== null && ! ShowSignatureRequest::atFieldsAlone($refusal))
                                 <div data-testid="signingFormRefused"><x-refusal :refusal="$refusal->withoutFields([AgreementTick::FIELD, SignSignatureRequest::NAME_FIELD])" /></div>
                             @endif

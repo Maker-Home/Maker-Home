@@ -6,28 +6,37 @@ namespace App\Support\Portal;
 
 use App\ApiClient\AgreementSignature;
 use App\ApiClient\AgreementSigner;
-use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
-use App\ApiClient\StatedAge;
 
 /**
  * The two parts of a person under 18's agreement, a parent or guardian's and their own (docs/design.md
- * AGR-8), as a page says them, read from where the person stands in it (`stillToSign`) and from who
- * signed each signature (`signer`). An agreement is read as a minor's where a parent or guardian's part
- * is still to sign or a parent or guardian has signed it, since the answer says nothing else of the
- * person's age; an adult's is said as it always was.
+ * AGR-8), as a page says them, read from the server's answer alone: the parts the agreement takes for its
+ * person now (`signers`), those still to sign (`stillToSign`), and, for the guardian's name, the guardian's
+ * signature that counts (`counts`). An agreement is a minor's where `signers` holds the guardian's part;
+ * an adult's is said as it always was. Nothing here works out an age or which signature counts.
  */
 final readonly class MinorSignatures
 {
     /**
-     * Whether the agreement is a minor's: a parent or guardian's part is still to sign, or one that counts
-     * was signed.
+     * Whether the agreement is a minor's: it takes a parent or guardian's part for its person now.
      *
      * @param  PersonAgreement  $agreement  Where the person stands in it.
      */
     public static function isMinors(PersonAgreement $agreement): bool
     {
-        return self::stillToSign($agreement, AgreementSigner::Guardian) || self::guardianSignature($agreement) !== null;
+        return self::holds($agreement->signers, AgreementSigner::Guardian);
+    }
+
+    /**
+     * Whether a person's agreements take a parent or guardian's part, as their `signers` say it: the parts
+     * are the person's own, the same in each agreement, so a paper form for them draws two parts where any
+     * holds the guardian's. False where none is given.
+     *
+     * @param  list<PersonAgreement>  $agreements  Where the person stands in each agreement, as read.
+     */
+    public static function takesGuardian(array $agreements): bool
+    {
+        return array_filter($agreements, self::isMinors(...)) !== [];
     }
 
     /**
@@ -38,20 +47,14 @@ final readonly class MinorSignatures
      */
     public static function stillToSign(PersonAgreement $agreement, AgreementSigner $part): bool
     {
-        foreach ($agreement->stillToSign as $signer) {
-            if ($signer === $part || $signer === $part->value) {
-                return true;
-            }
-        }
-
-        return false;
+        return self::holds($agreement->stillToSign, $part);
     }
 
     /**
      * Who has signed a minor's agreement, in one sentence: "Signed by Sample Child and by a parent or
      * guardian, Jane Sample.", "Signed by a parent or guardian, Jane Sample. Sample Child has not
      * signed." or "Signed by Sample Child. A parent or guardian has not signed." The guardian's name is
-     * the name they signed with, where the answer gives one. Null for an adult's agreement, and where
+     * the name they signed with on the signature that counts. Null for an adult's agreement, and where
      * neither part is signed.
      *
      * @param  PersonAgreement  $agreement  Where the person stands in it.
@@ -94,60 +97,48 @@ final readonly class MinorSignatures
     }
 
     /**
-     * Whether a person is under 18 as their record says it, for a form that asks a minor's two parts
-     * where no agreement's answer says it (a paper form): by a parent or guardian on record, whom the
-     * record names only while the person is under 18; else by the date of birth, today in the
-     * organization's time zone, where one is given; else by the age saved.
-     *
-     * @param  Person  $person  The person, as read.
-     * @param  \DateTimeImmutable  $now  The moment now.
-     * @param  \DateTimeZone  $zone  The organization's time zone.
-     */
-    public static function isUnder18(Person $person, \DateTimeImmutable $now, \DateTimeZone $zone): bool
-    {
-        if (($person->guardians ?? []) !== []) {
-            return true;
-        }
-        if ($person->dateOfBirth !== null) {
-            $born = \DateTimeImmutable::createFromFormat('!Y-m-d', $person->dateOfBirth, $zone);
-
-            return $born !== false && $born->modify('+18 years') > $now->setTimezone($zone);
-        }
-        $stated = $person->statedAge instanceof StatedAge ? $person->statedAge : StatedAge::tryFrom((string) $person->statedAge);
-
-        return $stated === StatedAge::Under18;
-    }
-
-    /**
-     * Whether a parent or guardian has a part to sign now: theirs is still to sign, or the child is
-     * asked to sign a newer version by a day and the newest guardian's signature is of an earlier one, so
-     * they can sign ahead of that day.
+     * Whether a parent or guardian has a part to sign now: theirs is still to sign, or the agreement takes
+     * their part and the person is asked to sign a newer version by a day (`signAgainBy`), so they can sign
+     * ahead of that day.
      *
      * @param  PersonAgreement  $agreement  Where the child stands in it.
      */
     public static function guardianToSign(PersonAgreement $agreement): bool
     {
-        if (self::stillToSign($agreement, AgreementSigner::Guardian)) {
-            return true;
-        }
-        $signed = self::guardianSignature($agreement);
-
-        return $agreement->signAgainBy !== null && $signed !== null && $signed->versionNumber < $agreement->currentVersionNumber;
+        return self::stillToSign($agreement, AgreementSigner::Guardian) || (self::isMinors($agreement) && $agreement->signAgainBy !== null);
     }
 
     /**
-     * The newest signature a parent or guardian gave that is not voided; null where there is none.
+     * The parent or guardian's signature that counts toward the person being current now; null where none
+     * counts.
      *
      * @param  PersonAgreement  $agreement  Where the person stands in it.
      */
     private static function guardianSignature(PersonAgreement $agreement): ?AgreementSignature
     {
         foreach ($agreement->signatures as $signature) {
-            if (! $signature->voided && ($signature->signer === AgreementSigner::Guardian || $signature->signer === AgreementSigner::Guardian->value)) {
+            if ($signature->counts && ($signature->signer === AgreementSigner::Guardian || $signature->signer === AgreementSigner::Guardian->value)) {
                 return $signature;
             }
         }
 
         return null;
+    }
+
+    /**
+     * Whether a list of parts, as the answer gives it, holds one part.
+     *
+     * @param  list<AgreementSigner|string>  $parts  The parts.
+     * @param  AgreementSigner  $part  The part.
+     */
+    private static function holds(array $parts, AgreementSigner $part): bool
+    {
+        foreach ($parts as $signer) {
+            if ($signer === $part || $signer === $part->value) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -8,7 +8,7 @@
     never the only sign. Not here yet: "with 3 guests" where they bring any (`guests`), "Waiver not signed"
     in amber where they have not signed the waiver the event asks (`waiverSigned`), and "No-show" in amber
     where they are marked one (`noShow`). Waiting on the waiver (`arrived`, a check-in with no time):
-    "Waiting on the waiver" in amber and, under it, "Ask them to sign it on their phone." until a link is
+    "Waiting on the waiver", or the page's line of who still signs it (`waitingLine`), in amber and, under it, "Ask them to sign it on their phone." until a link is
     sent, then the page's line of where it went (`sent`), and the row has an amber edge. Here (`checkedInAt`, in the organization's time zone): the guests here
     (`guestsPresent` of `guests`), the time with the check icon in green, "Late" (`late`), "Left early"
     (`leftEarly`), and the certifications earned (`earned`, by name) where the page gives them.
@@ -59,7 +59,7 @@
     .mh-roster__mark--in, .mh-roster__mark--done, .mh-roster__mark--absent, .mh-roster__mark--waiting,
     .mh-roster__hint, .mh-roster__aside, .mh-roster__form, .mh-roster__more.
 --}}
-@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow', 'onboard' => null, 'onboarded' => false])
+@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow', 'onboard' => null, 'onboarded' => false, 'waitingLine' => null])
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
     $checkedIn = $checkedInAt instanceof \DateTimeInterface;
@@ -90,7 +90,7 @@
         <span class="mh-roster__name" data-testid="{{ $testid }}Name">{{ $name }}</span>
         @if ($waiting)
             <span class="mh-roster__line" data-testid="{{ $testid }}State">
-                <span class="mh-roster__mark mh-roster__mark--waiting"><x-icon name="alert-triangle" /> Waiting on the waiver</span>
+                <span class="mh-roster__mark mh-roster__mark--waiting"><x-icon name="alert-triangle" /> {{ is_string($waitingLine) && $waitingLine !== '' ? $waitingLine : 'Waiting on the waiver' }}</span>
             </span>
             <span class="mh-roster__hint" data-testid="{{ $testid }}Hint">{{ is_string($sent) && $sent !== '' ? $sent : \App\Services\Portal\TeachingSignatureRequests::ASK }}</span>
         @elseif ($checkedIn)

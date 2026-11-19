@@ -146,6 +146,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
             'guardianOf' => [],
             'inChargeElsewhere' => false,
             'dateOfBirth' => self::day('-34 years'),
+            'under18' => false,
             'signInAddress' => 'member@example.org',
             'secondFactorSetUp' => false,
             'householdId' => null,

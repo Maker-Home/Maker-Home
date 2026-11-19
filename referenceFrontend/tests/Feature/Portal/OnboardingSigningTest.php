@@ -210,7 +210,7 @@ final class OnboardingSigningTest extends PortalTestCase
 
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'agreementKey' => 'waiver', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
             ->assertRedirect('http://localhost'.self::PAGE);
-        $this->scriptPage([]);
+        $this->scriptPage([], fields: ['dateOfBirth' => null, 'statedAge' => null, 'under18' => null]);
 
         $steps = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::CODE_AND_STEPS))->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
         $this->assertStringContainsString('data-testid="stepAgreementsRefusal">', $steps);
@@ -253,12 +253,13 @@ final class OnboardingSigningTest extends PortalTestCase
      * @param  list<array<string, mixed>>  $requests  The person's signature requests, newest first.
      * @param  bool  $signed  Whether the person has signed every agreement.
      * @param  list<string>  $permissions  What the person who onboards holds.
+     * @param  array<string, mixed>  $fields  Fields of the person in place of the defaults.
      */
-    private function scriptPage(array $requests, bool $signed = false, array $permissions = self::ONBOARDS): void
+    private function scriptPage(array $requests, bool $signed = false, array $permissions = self::ONBOARDS, array $fields = []): void
     {
         $this->api->forgetAnswers();
         $this->signInAsMember(permissions: $permissions);
-        $this->api->answer('GET', self::PERSON, 200, $this->newMember($requests, [], $signed ? [$this->waiver(true)] : null));
+        $this->api->answer('GET', self::PERSON, 200, $this->newMember($requests, $fields, $signed ? [$this->waiver(true)] : null));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
         $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
     }

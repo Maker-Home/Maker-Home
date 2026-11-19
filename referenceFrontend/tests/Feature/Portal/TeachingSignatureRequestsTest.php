@@ -78,6 +78,21 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="rosterRowHint">Link sent to the address you typed at 10:05</span>', $this->waitingRow());
     }
 
+    public function test_the_waiting_rows_line_says_who_still_signs_the_waiver_as_the_registration_answers_it(): void
+    {
+        $this->signInTeaching();
+        $this->scriptRequests([]);
+        $lines = [];
+        foreach ([['guardian'], ['person', 'guardian'], ['person']] as $stillToSign) {
+            $this->scriptClass(['waiverStillToSign' => $stillToSign]);
+            $lines[] = $this->waitingRow();
+        }
+
+        $this->assertStringContainsString('Waiting on the waiver: a parent or guardian still signs</span>', $lines[0]);
+        $this->assertStringContainsString('Waiting on the waiver: Zed Waiting and a parent or guardian still sign</span>', $lines[1]);
+        $this->assertMatchesRegularExpression('#mh-roster__mark--waiting">.*?</svg>\s*Waiting on the waiver</span>#s', $lines[2], 'An adult\'s line is as it always was.');
+    }
+
     public function test_the_card_reads_itself_again_while_a_link_is_open_and_not_with_neither_a_code_nor_a_link(): void
     {
         $this->signInTeaching();

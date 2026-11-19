@@ -47,12 +47,6 @@ final readonly class SignSignatureRequest
     /** The field of whose part the form signs, as the operation names it. */
     public const string SIGNER_FIELD = 'signer';
 
-    /** The field a form drawn for a person under 18 carries, so the page after it is drawn as theirs. */
-    public const string MINOR_FIELD = 'minor';
-
-    /** The name under which the page after a press is told the person is under 18. */
-    public const string MINOR = 'signing.minor';
-
     /** The field of the name typed, as the operation names it. */
     public const string NAME_FIELD = 'nameAsSigned';
 
@@ -110,10 +104,6 @@ final readonly class SignSignatureRequest
         }
         $signer = FormInput::text($request, self::SIGNER_FIELD) === AgreementSigner::Guardian->value ? AgreementSigner::Guardian : AgreementSigner::Person;
         $form = $signer === AgreementSigner::Guardian ? self::GUARDIAN_FORM : self::FORM;
-        $minor = $signer === AgreementSigner::Guardian || FormInput::text($request, self::MINOR_FIELD) === '1';
-        if ($minor) {
-            $this->feedback->keep(self::MINOR, ['minor' => '1']);
-        }
         $name = trim(FormInput::text($request, self::NAME_FIELD));
         $faults = array_filter([
             AgreementTick::FIELD => AgreementTick::isTicked($request) ? null : self::NOT_TICKED,

@@ -122,6 +122,7 @@ final readonly class RosterReader
             $registrant->waiverGuardianOnRecord === true,
             $registrant->person->id,
             $registrant->certifications?->holdsCertificationsToEnter,
+            $registrant->waiverStillToSign,
         );
     }
 }

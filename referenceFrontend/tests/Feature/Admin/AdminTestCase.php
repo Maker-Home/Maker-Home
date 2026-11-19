@@ -222,6 +222,7 @@ abstract class AdminTestCase extends TestCase
             'guardianOf' => [],
             'inChargeElsewhere' => false,
             'dateOfBirth' => self::on('-34 years'),
+            'under18' => false,
             'signInAddress' => null,
             'secondFactorSetUp' => false,
             'householdId' => null,

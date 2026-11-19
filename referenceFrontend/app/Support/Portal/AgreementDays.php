@@ -15,15 +15,15 @@ use App\Support\Admin\MembershipWords;
 final readonly class AgreementDays
 {
     /**
-     * The day of the newest signature that counts, as a person reads it (`4 Nov 2026`); null where there is
-     * none. A voided one is left out.
+     * The day of the newest signature that counts (`counts`), as a person reads a day; null where none
+     * counts.
      *
      * @param  PersonAgreement  $agreement  Where the person stands in the agreement.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      */
     public static function signedOn(PersonAgreement $agreement, \DateTimeZone $zone): ?string
     {
-        $counted = array_values(array_filter($agreement->signatures, static fn (AgreementSignature $signature): bool => ! $signature->voided));
+        $counted = array_values(array_filter($agreement->signatures, static fn (AgreementSignature $signature): bool => $signature->counts));
         $newest = $counted[0] ?? null;
 
         return $newest === null ? null : MembershipWords::day($newest->signedAt->setTimezone($zone)->format('Y-m-d'));

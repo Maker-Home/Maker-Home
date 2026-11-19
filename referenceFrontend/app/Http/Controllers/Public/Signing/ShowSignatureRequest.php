@@ -34,15 +34,13 @@ use Illuminate\Http\Response;
  * request signed already, or one that no longer works, says so and draws no form. Straight after the
  * press that signed, the page says it is signed.
  *
- * For a person under 18 the agreement takes two parts, their own and a parent or guardian's, signed in
- * either order through the one request. The page says so under the title, draws the text once, and a
- * form for each part the request still lists (`stillToSign`), in order: the person's own, then the parent
- * or guardian's, each with its own box, name, idempotency key and Sign, sending its `signer`. A part
- * signed already has no form. The request says the person is under 18 only while the guardian's part is
- * still to sign, so where only the person's own part is left, the page draws it as a minor's only where
- * the press just before said so (a form drawn for a minor); otherwise it draws an adult's one form, which
- * signs the person's own part all the same. The page is the part {@see self::PART}, which each Sign
- * redraws in place.
+ * The page draws a form for each part the agreement takes for its person (`signers`) that is still to
+ * sign (`stillToSign`), in that order, each with its own box, name, idempotency key and Sign, sending its
+ * `signer`. For a person under 18 the agreement takes two parts, their own and a parent or guardian's,
+ * signed in either order through the one request: the page is drawn as a minor's where the request's
+ * `signers` holds the guardian's part, and by nothing else. It says so under the title, draws the text
+ * once, and says each part signed already, which has no form. The page is the part {@see self::PART},
+ * which each Sign redraws in place.
  *
  * Where the browser keeps nothing for the request, the page that says it no longer works, unless the press
  * just before forgot it: then the server's words, with no form. A read the server answers not found, or
@@ -124,7 +122,7 @@ final readonly class ShowSignatureRequest
 
             return $this->page(['heading' => ['title' => self::PLAIN_TITLE, 'for' => null, 'forName' => null], 'readRefusal' => $shown], $faults);
         }
-        $minor = in_array(AgreementSigner::Guardian, $read->stillToSign, true) || $this->feedback->kept(SignSignatureRequest::MINOR) !== null;
+        $minor = in_array(AgreementSigner::Guardian, $read->signers, true);
         $values = ['heading' => self::heading($read, $this->time->zone()), 'minor' => $minor, 'done' => $faults->done];
         $agreement = $read->agreement;
         if ($read->status === SignatureRequestStatus::Signed || ($read->status === SignatureRequestStatus::Open && $read->stillToSign === [])) {
@@ -147,32 +145,76 @@ final readonly class ShowSignatureRequest
                 'versionNumber' => (string) $agreement->versionNumber,
             ],
             'parts' => $this->parts($request, $read, $minor),
+            'signedParts' => $minor && $faults->done === null ? self::signedParts($read) : [],
         ], $faults);
     }
 
     /**
-     * The forms the page draws, in order, one for each part the request still lists: for an adult the
-     * one form with no heading of its own; for a person under 18 "{name} signs" with the person's own
-     * label, then "A parent or guardian signs" with the guardian's. Each carries its own idempotency key.
+     * The forms the page draws, in order, one for each part the agreement takes (`signers`) that is still
+     * to sign: for an adult the one form with no heading of its own; for a person under 18 "{name} signs"
+     * with the person's own label, then "A parent or guardian signs" with the guardian's. Each carries its
+     * own idempotency key.
      *
      * @param  Request  $request  The request, for the key of a form refused.
      * @param  SignatureRequest  $read  The request, as read.
-     * @param  bool  $minor  Whether the person is under 18, as the page knows it.
+     * @param  bool  $minor  Whether the agreement takes a parent or guardian's part, as the request says.
      * @return list<array{signer: string, form: string, title: ?string, label: string, key: string}>
      */
     private function parts(Request $request, SignatureRequest $read, bool $minor): array
     {
         $parts = [];
-        if (in_array(AgreementSigner::Person, $read->stillToSign, true)) {
-            $parts[] = ['signer' => AgreementSigner::Person->value, 'form' => SignSignatureRequest::FORM, 'title' => $minor ? $read->forName.' signs' : null,
-                'label' => self::NAME_LABEL, 'key' => $this->keys->forForm($request, SignSignatureRequest::FORM)];
-        }
-        if (in_array(AgreementSigner::Guardian, $read->stillToSign, true)) {
-            $parts[] = ['signer' => AgreementSigner::Guardian->value, 'form' => SignSignatureRequest::GUARDIAN_FORM, 'title' => self::GUARDIAN_SIGNS,
-                'label' => self::GUARDIAN_NAME_LABEL, 'key' => $this->keys->forForm($request, SignSignatureRequest::GUARDIAN_FORM)];
+        foreach ($read->signers as $signer) {
+            if (! in_array($signer, $read->stillToSign, true)) {
+                continue;
+            }
+            if ($signer === AgreementSigner::Person) {
+                $parts[] = ['signer' => AgreementSigner::Person->value, 'form' => SignSignatureRequest::FORM, 'title' => $minor ? $read->forName.' signs' : null,
+                    'label' => self::NAME_LABEL, 'key' => $this->keys->forForm($request, SignSignatureRequest::FORM)];
+            } elseif ($signer === AgreementSigner::Guardian) {
+                $parts[] = ['signer' => AgreementSigner::Guardian->value, 'form' => SignSignatureRequest::GUARDIAN_FORM, 'title' => self::GUARDIAN_SIGNS,
+                    'label' => self::GUARDIAN_NAME_LABEL, 'key' => $this->keys->forForm($request, SignSignatureRequest::GUARDIAN_FORM)];
+            }
         }
 
         return $parts;
+    }
+
+    /**
+     * A line for each part the agreement takes (`signers`) that is signed already, as a fresh load of a
+     * minor's page says it: "✓ Sample Child signed." or "✓ A parent or guardian signed."
+     *
+     * @param  SignatureRequest  $read  The request, as read.
+     * @return list<string>
+     */
+    private static function signedParts(SignatureRequest $read): array
+    {
+        $lines = [];
+        foreach ($read->signers as $signer) {
+            if (in_array($signer, $read->stillToSign, true)) {
+                continue;
+            }
+            $lines[] = $signer === AgreementSigner::Guardian ? self::guardianSignedLine() : self::personSignedLine($read->forName);
+        }
+
+        return $lines;
+    }
+
+    /**
+     * The line that says the person's own part is signed: "✓ Sample Child signed."
+     *
+     * @param  string  $name  The person's display name.
+     */
+    public static function personSignedLine(string $name): string
+    {
+        return '✓ '.$name.' signed.';
+    }
+
+    /**
+     * The line that says a parent or guardian's part is signed: "✓ A parent or guardian signed."
+     */
+    public static function guardianSignedLine(): string
+    {
+        return '✓ A parent or guardian signed.';
     }
 
     /**
@@ -248,6 +290,7 @@ final readonly class ShowSignatureRequest
             'heading' => ['title' => self::PLAIN_TITLE, 'for' => null, 'forName' => null],
             'minor' => false,
             'parts' => [],
+            'signedParts' => [],
             'state' => null,
             'done' => null,
             'readRefusal' => null,
