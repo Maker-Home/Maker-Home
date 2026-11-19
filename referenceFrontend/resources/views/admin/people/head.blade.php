@@ -1,7 +1,7 @@
 {{--
     The head of the admin's pages for one person, the same on every tab (docs/design.md ADM-2): the way
     back to People above it, the display name, under it "Legal name:" and the legal name where the read gave
-    it and the two differ (MEM-13), and a line with the standing, "Suspended" while they are, and the plan with
+    it and the two differ (MEM-13), marked "ID checked" where an ID check accepted it, and a line with the standing, "Suspended" while they are, and the plan with
     the day it is paid through; while they are suspended, when and why under it. Its actions are the acts on
     the whole person, each an "are you sure" box: Suspend or Reinstate where the read answered whether they
     are suspended, and Reset second factor where it answered that one is set up. Merge leads to Merge
@@ -19,7 +19,7 @@
 <x-stepping :steps="$steps" class="mb-2" />
 <x-page-header :title="$person->displayName">
     @if ($person->legalName !== null && $person->legalName !== $person->displayName)
-        <span class="d-block" data-testid="legalNameLine">Legal name: {{ $person->legalName }}</span>
+        <span class="d-block" data-testid="legalNameLine">Legal name: {{ $person->legalName }}@if ($person->legalNameLocked === true) <span class="badge bg-success-lt" data-testid="legalNameChecked">ID checked</span>@endif</span>
     @endif
     @if ($person->standing !== null)
         @include('admin.people.standing', ['standing' => $person->standing])

@@ -50,7 +50,7 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/people/'.self::OTHER.'/orientationPhoto',
             'GET /api/v1/organization',
         ], $asked, 'No messages, chat services, people or history are read for the Overview.');
-        $this->assertSame(['include' => 'agreements'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['include' => 'agreements,identityChecks'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $page->assertDontSee('data-testid="messages"', false)->assertDontSee('U0SAMPLE01');
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
     }

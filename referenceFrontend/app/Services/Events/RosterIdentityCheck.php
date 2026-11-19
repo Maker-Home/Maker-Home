@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\IdentityDocumentType;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
+use App\Support\IdentityDocuments;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -93,15 +93,6 @@ final readonly class RosterIdentityCheck
      */
     public static function documentTypes(): array
     {
-        $words = [];
-        foreach ([IdentityDocumentType::DrivingLicense, IdentityDocumentType::IdCard, IdentityDocumentType::Passport] as $type) {
-            $words[$type->value] = match ($type) {
-                IdentityDocumentType::DrivingLicense => 'Driving license',
-                IdentityDocumentType::IdCard => 'ID card',
-                IdentityDocumentType::Passport => 'Passport',
-            };
-        }
-
-        return $words;
+        return IdentityDocuments::governmentIds();
     }
 }

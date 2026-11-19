@@ -6,9 +6,12 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\OrganizationTime;
+use App\Support\IdentityDocuments;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -23,6 +26,11 @@ use Illuminate\Http\Response;
  * birth, the email address and the phone) is drawn disabled and marked Imported, so it is not sent
  * (MIG-25). The person is read for the values the form starts from, which it also carries as
  * drawn, so a save sends only what was typed otherwise ({@see ChangePerson}).
+ *
+ * Where an ID check accepted the legal name (MEM-13), the form asks a reason under it, sent with a changed
+ * legal name, and says on which day the check was made where the caller may see the person's checks,
+ * which the read includes. On the caller's own record a locked legal name is drawn disabled, since
+ * nobody changes their own after their ID check.
  */
 final readonly class ShowEditDetails
 {
@@ -33,12 +41,14 @@ final readonly class ShowEditDetails
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the caller may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  OrganizationTime  $time  The organization's time zone, which the check's day is in.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private CurrentPerson $access,
         private AdminAnswers $pages,
+        private OrganizationTime $time,
         private Factory $views,
     ) {}
 
@@ -49,13 +59,16 @@ final readonly class ShowEditDetails
      */
     public function __invoke(string $personId): Response
     {
-        $person = $this->api->readPerson($personId);
+        $person = $this->api->readPerson($personId, PersonInclude::IdentityChecks->value);
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', self::TITLE);
         }
+        $accepting = IdentityDocuments::accepting($person, $person->included?->identityChecks->items ?? []);
 
         return new Response($this->views->make('admin.people.editDetails', [
             'person' => $person,
+            'ownRecord' => $this->access->id() === $person->id,
+            'acceptedOn' => $accepting?->checkedAt->setTimezone($this->time->zone())->format('j M Y'),
             'mayCorrectName' => $this->access->holds(PermissionKey::MembersPersonCorrect),
             'mayChangeName' => $this->access->holds(PermissionKey::MembersPersonUpdate),
             'mayCorrectBirth' => $this->access->holds(PermissionKey::MembersPersonCorrect),

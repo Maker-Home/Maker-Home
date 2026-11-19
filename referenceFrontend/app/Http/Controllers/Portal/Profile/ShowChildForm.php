@@ -22,7 +22,8 @@ use Illuminate\Http\Response;
  * which the child's page opens in a modal over itself and which is a page of its own with script off.
  * Only for a person the guardian's own record names among their children: anyone else is answered as not
  * found, and the API is not asked (SEC-10). While the old member system still keeps the details there is
- * no form, and the browser goes back to the child's page, which says so (MIG-25).
+ * no form, and the browser goes back to the child's page, which says so (MIG-25). A guardian may not read
+ * their child's ID checks, so a legal name an ID check accepted is drawn without the check's day.
  */
 final readonly class ShowChildForm
 {
@@ -68,6 +69,7 @@ final readonly class ShowChildForm
         return new Response($this->views->make('portal.profile.edit', [
             'person' => $child,
             'own' => false,
+            'acceptedOn' => null,
             'form' => UpdateChild::FORM,
             'action' => $this->urls->route('portal.profile.updateChild', ['personId' => $personId]),
             'back' => $childPage,

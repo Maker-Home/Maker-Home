@@ -3,7 +3,8 @@
     (App\Support\Admin\FormFaults). $form is the form's name on its page, $field the field as the operation
     names it (postalAddress.city) and $name the input's name (postalAddress[city]); what was entered comes
     back after a refusal of this form, and of no other. Optional: $type, $autocomplete, $hint, $value
-    (what the record holds now), $required and $maxlength (the most characters it takes).
+    (what the record holds now), $required, $maxlength (the most characters it takes) and $disabled (drawn
+    with its value and not sent, as a field the person may no longer change).
 --}}
 @php
     $inputId = $form.'-'.str_replace(['.', '[', ']'], '-', $field);
@@ -18,7 +19,7 @@
     <input type="{{ $type ?? 'text' }}" @class(['form-control', 'is-invalid' => $fault !== null]) id="{{ $inputId }}" name="{{ $name }}"
            value="{{ $entered }}" autocomplete="{{ $autocomplete ?? 'off' }}"
            @if (isset($maxlength)) maxlength="{{ (int) $maxlength }}" @endif
-           @if ($required ?? false) required @endif
+           @if ($required ?? false) required @endif @if ($disabled ?? false) disabled @endif
            @if ($fault !== null) aria-invalid="true" @endif
            @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif>
     @if ($hintText !== null)

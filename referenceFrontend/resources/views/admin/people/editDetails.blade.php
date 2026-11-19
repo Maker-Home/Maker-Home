@@ -5,7 +5,9 @@
     without $mayCorrectBirth; and their contact details and emergency contact where the read gave them,
     drawn disabled so without $mayChangeContact, when the form does not carry their drawn values either. A field the import source is in charge
     of is drawn disabled and marked Imported: the legal name, never the display name, which the import
-    does not bring. The form carries the values it was drawn with, so a save sends only what was typed otherwise.
+    does not bring. Where an ID check accepted the legal name ($person->legalNameLocked), its hint says
+    so, with the check's day where the read gave it ($acceptedOn), and Reason is asked under it, sent with
+    a changed legal name; on the caller's own record ($ownRecord) the locked name is drawn disabled. The form carries the values it was drawn with, so a save sends only what was typed otherwise.
     It is a form's own page (<x-modal-page>): the Details card opens it in a modal, and it is a page of its
     own with script off. A refusal comes back here with the server's words, what was typed, and what was
     saved before it.
@@ -15,6 +17,14 @@
 @use('App\Support\PersonNames')
 @php
     $imported = $person->inChargeElsewhere === true;
+    $locked = $person->legalNameLocked === true;
+    $ownLocked = $locked && $ownRecord;
+    $legalHint = match (true) {
+        $imported => 'Imported',
+        $ownLocked => "You can't change your own legal name after your ID check. Another admin can.",
+        $locked => $acceptedOn !== null ? 'Accepted by an ID check on '.$acceptedOn.'.' : 'Accepted by an ID check.',
+        default => PersonNames::LEGAL_HINT,
+    };
 @endphp
 <x-layouts.admin :title="ShowEditDetails::TITLE" width="reading">
     <x-modal-page :title="ShowEditDetails::TITLE" id="details" testid="detailsForm" save="Save"
@@ -29,7 +39,10 @@
             @if (! $imported)
                 <input type="hidden" name="{{ PersonInput::DRAWN }}[legalName]" value="{{ $person->legalName }}">
             @endif
-            @include('admin.shared.field', ['form' => 'details', 'field' => 'legalName', 'name' => 'legalName', 'testid' => 'legalName', 'label' => PersonNames::LEGAL_LABEL, 'required' => $mayCorrectName && ! $imported, 'autocomplete' => 'name', 'maxlength' => PersonNames::MAX_LENGTH, 'value' => $person->legalName, 'disabled' => $imported, 'noPermission' => ! $mayCorrectName, 'hint' => $imported ? 'Imported' : PersonNames::LEGAL_HINT])
+            @include('admin.shared.field', ['form' => 'details', 'field' => 'legalName', 'name' => 'legalName', 'testid' => 'legalName', 'label' => PersonNames::LEGAL_LABEL, 'required' => $mayCorrectName && ! $imported && ! $ownLocked, 'autocomplete' => 'name', 'maxlength' => PersonNames::MAX_LENGTH, 'value' => $person->legalName, 'disabled' => $imported || $ownLocked, 'noPermission' => ! $mayCorrectName, 'hint' => $legalHint])
+            @if ($locked && ! $imported && ! $ownLocked)
+                @include('admin.shared.field', ['form' => 'details', 'field' => 'reason', 'name' => 'reason', 'testid' => 'reason', 'label' => 'Reason', 'autocomplete' => 'off', 'maxlength' => PersonNames::REASON_MAX_LENGTH, 'value' => '', 'noPermission' => ! $mayCorrectName, 'hint' => 'Say why the legal name changes.'])
+            @endif
         @endif
         <input type="hidden" name="{{ PersonInput::DRAWN }}[displayName]" value="{{ $person->displayName }}">
         @include('admin.shared.field', ['form' => 'details', 'field' => 'displayName', 'name' => 'displayName', 'testid' => 'displayName', 'label' => PersonNames::DISPLAY_LABEL, 'required' => $mayChangeName, 'autocomplete' => 'off', 'maxlength' => PersonNames::MAX_LENGTH, 'value' => $person->displayName, 'noPermission' => ! $mayChangeName, 'hint' => PersonNames::DISPLAY_HINT_CHANGE])

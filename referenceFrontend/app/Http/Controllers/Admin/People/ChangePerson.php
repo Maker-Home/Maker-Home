@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangePersonDateOfBirthRequest;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetPersonLegalNameRequest;
 use App\Services\Admin\AdminFeedback;
@@ -17,7 +18,8 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/people/{personId}/details`: save Edit details (docs/design.md ADM-2, MEM-1, MEM-13, AGE-1).
  * It sends up to three calls, in this order, each only where its fields were typed otherwise than the
- * form was drawn with: setPersonLegalName, changePersonDateOfBirth (a date left empty is sent as none on
+ * form was drawn with: setPersonLegalName, with the reason where one was typed (asked where an ID check
+ * accepted the legal name, MEM-13), changePersonDateOfBirth (a date left empty is sent as none on
  * record), and changePerson with the display name and the parts of the contact details that changed
  * ({@see PersonInput::detailsChange()}), so a save from a form drawn before someone else's change leaves
  * that change in place. A field the form did not send, one drawn disabled because the import source is in
@@ -57,7 +59,8 @@ final readonly class ChangePerson
         $input = new PersonInput($request);
         $saved = [];
         if ($input->changed('legalName')) {
-            $named = $this->api->setPersonLegalName($personId, new SetPersonLegalNameRequest($input->text('legalName')));
+            $reason = $input->text('reason');
+            $named = $this->api->setPersonLegalName($personId, new SetPersonLegalNameRequest($input->text('legalName'), trim($reason) === '' ? Omitted::Field : $reason));
             if ($named instanceof Refusal) {
                 return $this->outcome->refused($request, $named, 'setPersonLegalName', self::FORM, $form);
             }

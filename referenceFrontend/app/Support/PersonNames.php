@@ -14,6 +14,9 @@ final readonly class PersonNames
     /** The most characters either name takes, as the contract allows. */
     public const int MAX_LENGTH = 200;
 
+    /** The most characters the reason for a change of a locked legal name takes, as the contract allows. */
+    public const int REASON_MAX_LENGTH = 500;
+
     /** The legal name's label. */
     public const string LEGAL_LABEL = 'Legal name';
 

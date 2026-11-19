@@ -34,7 +34,7 @@ use Illuminate\Http\Response;
  * readPerson), with only the fields the API answers for this caller, among them the household, the
  * memberships not ended and the roles the person holds now, which the record carries. The record is read
  * with one include beside it, where the person stands in each agreement with each signature (AGR-2,
- * AGR-7), which the answer says whether this caller may be given. Every membership ever held
+ * AGR-7), and their ID checks (MEM-18), each of which the answer says whether this caller may be given. Every membership ever held
  * (listPersonMemberships) is read only when the page is opened to show the memberships that have ended
  * (`memberships=all`), or at a later page of them. The extra items the person holds, ended ones among
  * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12), and the
@@ -101,7 +101,7 @@ final readonly class ShowPerson
             $value = $request->query($name);
             $cursors[$part] = is_string($value) && $value !== '' ? $value : null;
         }
-        $person = $this->api->readPerson($personId, PersonInclude::Agreements->value);
+        $person = $this->api->readPerson($personId, PersonInclude::Agreements->value.','.PersonInclude::IdentityChecks->value);
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Person');
         }
@@ -126,6 +126,8 @@ final readonly class ShowPerson
             'noShowHistory' => $this->access->holds(PermissionKey::EventsRegistrationBlockView)
                 ? $this->history->of($personId, FormInput::query($request, NoShowHistory::CURSOR)) : null,
             'agreements' => $agreements,
+            'identityChecks' => self::included($person, PersonInclude::IdentityChecks, $person->included?->identityChecks),
+            'ownRecord' => $this->access->id() === $person->id,
             'orientationPhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->orientationPhoto($personId) : null,
             'refreshRun' => $this->refreshRun($request, $personId),
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
@@ -198,6 +200,7 @@ final readonly class ShowPerson
             'mayRevoke' => $this->access->holds(PermissionKey::CertificationsHoldingRevoke),
             'mayDecide' => $this->access->holds(PermissionKey::EventsRegistrationBlockDecide),
             'mayRecord' => $this->access->holds(PermissionKey::MembersAgreementRecordPaper),
+            'mayCheckIdentity' => $this->access->holds(PermissionKey::MembersIdentityCheckRecord),
             'mayChangeSignIn' => $this->access->holds(PermissionKey::MembersSignInAddressChangeForAnother),
             'mayAddGuardian' => $this->access->holds(PermissionKey::MembersGuardianManage) && $this->access->holds(PermissionKey::MembersPersonList),
             'mayRemoveGuardian' => $this->access->holds(PermissionKey::MembersGuardianManage),

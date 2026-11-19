@@ -49,7 +49,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $this->assertSame(['include' => 'agreements'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The agreements are read with the person, in the one call.');
+        $this->assertSame(['include' => 'agreements,identityChecks'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The agreements are read with the person, in the one call.');
         $page->assertSeeInOrder(['Agreements', 'Record a paper waiver', 'Agreement', 'Status', 'Version', 'Signed', 'Where', 'Scan',
             'Liability waiver', 'Current', '2', self::shownDay('-3 days'), 'Paper', 'Download',
             'Portal',
