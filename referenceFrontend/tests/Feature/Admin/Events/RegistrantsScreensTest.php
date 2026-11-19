@@ -6,9 +6,12 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\AddRegistration;
+use App\Http\Controllers\Admin\Events\ShowEvent;
+use App\Http\Middleware\AnswerModal;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers;
+use Tests\Support\InPlace;
 
 /**
  * Who is registered, on the admins' page of an event (docs/design.md ADM-1, EVT-7): each person with how
@@ -46,7 +49,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
 
         $html = (string) $this->get('/admin/events/'.self::EVENT)->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="http://localhost/admin/events/'.self::EVENT.'/registrations/people" data-testid="addRegistrant">Add a person</a>', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/events/'.self::EVENT.'/registrations/people" data-mh-modal data-mh-target="'.ShowEvent::REGISTRATIONS.'" data-testid="addRegistrant">Add a person</a>', $html);
         $this->assertSame(2, substr_count($html, 'data-testid="cancelRegistrant"'), 'A canceled registration offers no cancel.');
         $this->assertStringContainsString('action="http://localhost/admin/events/'.self::EVENT.'/registrations/'.A::id('first').'/cancellation"', $html);
     }
@@ -137,6 +140,24 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $call = $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/registrations')[0];
         $this->assertSame(['personId' => A::id('found'), 'reason' => 'Teaches it next time.', 'withoutCharge' => false], $call['body']);
         $this->assertSame(str_repeat('ab', 16), $call['headers']['Idempotency-Key']);
+    }
+
+    public function test_add_a_person_opens_its_search_in_a_modal_and_a_person_registered_there_redraws_who_is_registered(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll, PermissionKey::EventsRegistrationManage);
+        $page = 'http://localhost/admin/events/'.self::EVENT;
+        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('found', 'Found Person')]));
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/registrations', 201, ['registrations' => [], 'charge' => null]);
+        $this->scriptPage(['person' => A::personSummary('found', 'Found Person')]);
+
+        $search = $this->get('/admin/events/'.self::EVENT.'/registrations/people?search=Found', InPlace::fromModal($page))->assertOk();
+        $this->call('POST', $page.'/registrations/'.A::id('found'), ['reason' => 'Teaches it next time.', 'charge' => 'invoice', 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ShowEvent::REGISTRATIONS))->assertOk()->getContent();
+
+        $search->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('data-mh-modal data-mh-page data-testid="personFound"', false);
+        $this->assertStringContainsString('Found Person', InPlace::part($html, 'registrantsList'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.AddRegistration::DONE.'</div>', $html);
     }
 
     public function test_the_form_names_the_certifications_the_class_requires_that_the_person_does_not_hold(): void

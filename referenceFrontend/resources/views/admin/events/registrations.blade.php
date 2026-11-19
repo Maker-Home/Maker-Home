@@ -3,14 +3,16 @@
     for an admin the API says may see every registration ($registrants['shown'],
     App\Http\Controllers\Admin\Events\EventRegistrants): each person by name, how their registration
     stands, how many guests they bring, whether they have signed the waiver, and when they registered, the first registered first, a
-    page at a time. "Add a person", which leads to finding them and then to the form in a modal, and on
+    page at a time. "Add a person", which opens the search for them in a modal and then the form in the
+    same modal, whose save redraws the card as a Cancel does, and on
     each registration not canceled "Cancel", an "are you sure" box with a reason, each drawn disabled for an
     admin who may not manage registrations. A refusal of the list or of a cancel is drawn in the server's words. $registrantKeys holds
     each row's cancel box's idempotency key, by the registration's id ($registrantKeys), each row its own. Under each registration's state, where the server answers them,
     "Checked in 6:02 PM", "Completed" and "No-show" (App\Support\Portal\AttendanceWords), and, for one canceled whose
     money is not refunded yet, "$25.00 not refunded yet", leading to the payment it is owed on for an admin who may
     read payments ($registrants['paymentOf'], EventRegistrants::refundOwed()). Where the server says
-    the admin may take the event's attendance, "Take attendance" leads to its roster ($attendance['take'],
+    the admin may take the event's attendance, "Take attendance" leads to its roster, a page of its own
+    (data-mh-page) as the roster of each meeting is ($attendance['take'],
     App\Http\Controllers\Admin\Events\EventAttendance), drawn disabled where the server says they may not
     ($attendance['offered'] and no address), and left out where the server does not say; once it is submitted the card says so with the
     moment ($attendance['submittedAt']). Each row carries the registration's id as its anchor, which an
@@ -40,11 +42,11 @@
             <div class="card-actions">
                 @if ($attendance['offered'])
                     <x-permitted-action :when="$attendance['take'] !== null" label="Take attendance" testid="takeAttendance" small>
-                        <a class="btn btn-outline-primary btn-sm" href="{{ $attendance['take'] }}" data-testid="takeAttendance">Take attendance</a>
+                        <a class="btn btn-outline-primary btn-sm" href="{{ $attendance['take'] }}" data-mh-page data-testid="takeAttendance">Take attendance</a>
                     </x-permitted-action>
                 @endif
                 <x-permitted-action :when="$registrants['mayManage']" label="Add a person" testid="addRegistrant" small>
-                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.registrations.people', ['eventId' => $event->id]) }}" data-testid="addRegistrant">Add a person</a>
+                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.registrations.people', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::REGISTRATIONS }}" data-testid="addRegistrant">Add a person</a>
                 </x-permitted-action>
             </div>
         </div>

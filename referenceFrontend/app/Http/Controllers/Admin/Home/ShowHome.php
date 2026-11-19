@@ -101,7 +101,7 @@ final readonly class ShowHome
 
         return new Response($this->views->make('admin.home.index', [
             'weekday' => $now->format('l'),
-            'shortcuts' => array_map(fn (HomeShortcut $shortcut): array => ['label' => $shortcut->label, 'routeName' => $shortcut->routeName, 'href' => $shortcut->href($this->urls, $today), 'icon' => $shortcut->icon, 'mayOpen' => $holds($shortcut->permission)], $this->shortcuts->all()),
+            'shortcuts' => array_map(fn (HomeShortcut $shortcut): array => ['label' => $shortcut->label, 'routeName' => $shortcut->routeName, 'href' => $shortcut->href($this->urls, $today), 'icon' => $shortcut->icon, 'modal' => $shortcut->modal, 'mayOpen' => $holds($shortcut->permission)], $this->shortcuts->all()),
             'cards' => $setUp === null ? $queueCards : [$setUp, ...$queueCards],
             'queuesRefusal' => $queuesRefusal,
             'tiles' => $tiles,

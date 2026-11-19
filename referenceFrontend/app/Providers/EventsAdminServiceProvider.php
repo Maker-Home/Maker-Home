@@ -45,7 +45,7 @@ final class EventsAdminServiceProvider extends ServiceProvider
         });
         $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {
             $shortcuts->add(new HomeShortcut('Today\'s classes', 'admin.events.index', 30, PermissionKey::EventsEventViewAll, 'calendar-event', static fn (string $today): array => ['from' => $today, 'until' => $today]));
-            $shortcuts->add(new HomeShortcut('Add an event', 'admin.events.new', 40, PermissionKey::EventsEventManage, 'calendar-event'));
+            $shortcuts->add(new HomeShortcut('Add an event', 'admin.events.new', 40, PermissionKey::EventsEventManage, 'calendar-event', modal: true));
         });
     }
 

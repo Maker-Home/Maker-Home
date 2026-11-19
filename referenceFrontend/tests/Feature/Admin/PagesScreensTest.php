@@ -168,7 +168,7 @@ final class PagesScreensTest extends AdminScreenTestCase
         foreach (['editPage', 'addFile', 'retirePage', 'removeFile'] as $testid) {
             self::assertControlDisabled($page, $testid);
         }
-        $page->assertSee('data-testid="versions"', false);
+        $page->assertSee('href="'.url('/admin/pages/'.A::id('page').'/versions').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab', false);
         $this->assertControlsDisabledNotLeftOut('/admin/pages', [PermissionKey::MessagesDocumentViewAll], function (): void {
             $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
         });
@@ -648,7 +648,8 @@ final class PagesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/pages/'.A::id('page').'/versions');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Versions of Sample shop rules', 'The page stands at version 3.', 'Version', 'Title', 'Files', 'Made by', 'Saved']);
+        $page->assertSeeInOrder(['Versions of Sample shop rules', 'Sample shop rules', 'Edit', 'Overview', 'Versions', 'The page stands at version 3.', 'Version', 'Title', 'Files', 'Made by', 'Saved']);
+        $page->assertSee('href="'.url('/admin/pages/'.A::id('page')).'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab', false)->assertSee('id="tabPanel" data-mh-part', false);
         $page->assertSeeInOrder(['Version 1', 'Sample shop rules', '1', 'Who made it', 'Version 2', '0', 'An integration key']);
         $page->assertDontSee('Who could see it');
         $page->assertSee('href="'.url('/admin/pages/'.A::id('page').'/versions/1').'"', false);

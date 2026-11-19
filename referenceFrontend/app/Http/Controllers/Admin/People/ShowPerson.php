@@ -93,7 +93,7 @@ final readonly class ShowPerson
     /** Add sign-in email and Change sign-in email: the Sign-in card. */
     public const string SIGN_IN = 'personSignIn';
 
-    /** Remove a guardian: the Guardians card. */
+    /** Add or remove a guardian: the Guardians card. */
     public const string GUARDIANS = 'personGuardians';
 
     /** Import now: the Import card, which shows the run it started. */

@@ -100,7 +100,7 @@ final class PersonHeadTest extends AdminTestCase
         $messages = $this->get(self::PAGE.'/messages')->assertOk();
 
         foreach ([$overview, $messages] as $page) {
-            $page->assertSeeInOrder(['mh-page-header__actions', 'Suspend', 'href="http://localhost'.self::PAGE.'/merges" data-testid="merge">Merge</a>', 'aria-label="Pages of'], false);
+            $page->assertSeeInOrder(['mh-page-header__actions', 'Suspend', 'href="http://localhost'.self::PAGE.'/merges" data-mh-modal data-mh-page data-testid="merge">Merge</a>', 'aria-label="Pages of'], false);
         }
     }
 

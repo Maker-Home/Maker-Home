@@ -39,7 +39,7 @@ final readonly class ShowCertification
     /** The part that holds the page's title, Edit and Delete, and Delete's refusal. */
     public const string HEAD = 'certificationHead';
 
-    /** The part that holds the holders, with Grant in its head, which a revoke redraws. */
+    /** The part that holds the holders, with Grant in its head, which a revoke and a grant made from Grant redraw. */
     public const string HOLDERS = 'certificationHoldersList';
 
     /**

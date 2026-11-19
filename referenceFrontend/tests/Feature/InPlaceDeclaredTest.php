@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Support\Admin\Home\HomeShortcuts;
 use App\Support\Admin\Lists\ListBar;
+use Illuminate\Routing\Router;
 use Tests\TestCase;
 
 /**
@@ -259,6 +261,76 @@ final class InPlaceDeclaredTest extends TestCase
         }
 
         $this->assertSame([], $found, 'Each of these is drawn outside the region a tab switches, so what a press said stays on the next tab: draw it inside <x-tab-panel>.');
+    }
+
+    /**
+     * A link a view draws to a page of the frontend that is a modal's form opens it as a modal. A page is
+     * a modal's form where a view its route's controller draws, or one that view includes, holds the body
+     * the modal takes (<x-modal-page>, or an element marked data-mh-modal-body). A link names its page by
+     * `route('…')` in its address; one whose address is a value made elsewhere names no page the check can
+     * read. The layouts and the kit's parts are left out, since they draw no link inside a page's main part.
+     * A shortcut of the admin's home to such a page opens it in a modal too.
+     */
+    public function test_every_link_to_a_modal_form_opens_it_as_a_modal(): void
+    {
+        $views = $this->views();
+        $modalBody = '/<x-modal-page(?=[\s>\/])|\sdata-mh-modal-body(?=[\s>=])/';
+        $file = static fn (string $name): string => 'resources/views/'.str_replace('.', '/', $name).'.blade.php';
+        $holdsBody = static function (string $path, array $seen = []) use (&$holdsBody, $views, $file, $modalBody): bool {
+            if (isset($seen[$path]) || ! isset($views[$path])) {
+                return false;
+            }
+            $seen[$path] = true;
+            $source = (string) preg_replace('/\{\{--.*?--\}\}/s', '', $views[$path]);
+            if (preg_match($modalBody, $source) === 1) {
+                return true;
+            }
+            preg_match_all('/@include(?:If|When)?\(\s*(?:[^,]+,\s*)?\'([\w.\/-]+)\'/', $source, $named);
+            foreach ($named[1] as $included) {
+                if ($holdsBody($file($included), $seen)) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+        $modalRoutes = [];
+        foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
+            $controller = explode('@', $route->getActionName())[0];
+            if ($route->getName() === null || ! in_array('GET', $route->methods(), true) || ! class_exists($controller)) {
+                continue;
+            }
+            $source = (string) file_get_contents((string) (new \ReflectionClass($controller))->getFileName());
+            preg_match_all('/->(?!route\()\w+\(\s*\'([\w]+(?:\.[\w]+)+)\'\s*[,)]/', $source, $made);
+            foreach ($made[1] as $view) {
+                if ($holdsBody($file($view))) {
+                    $modalRoutes[$route->getName()] = true;
+                }
+            }
+        }
+        $found = [];
+        foreach ($views as $path => $source) {
+            if (str_starts_with($path, 'resources/views/components/')) {
+                continue;
+            }
+            $source = (string) preg_replace('/\{\{--.*?--\}\}/s', '', $source);
+            preg_match_all('/<a(?=\s)(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/', $source, $links);
+            foreach ($links[0] as $link) {
+                if (preg_match('/\shref="\{\{\s*route\(\'([\w.]+)\'/', $link, $named) === 1 && isset($modalRoutes[$named[1]])
+                    && preg_match('/\sdata-mh-modal(?=[\s>])/', $link) !== 1) {
+                    $found[] = $path.': '.self::shown($link);
+                }
+            }
+        }
+
+        foreach ($this->app->make(HomeShortcuts::class)->all() as $shortcut) {
+            if (isset($modalRoutes[$shortcut->routeName]) && ! $shortcut->modal) {
+                $found[] = 'the home\'s shortcut '.$shortcut->label;
+            }
+        }
+
+        $this->assertArrayHasKey('admin.courses.edit', $modalRoutes, 'The pages that are a modal\'s form are read.');
+        $this->assertSame([], $found, 'Each of these leads by a plain link to a page that is a modal\'s form, so the whole page loads: mark it data-mh-modal with the parts a save redraws.');
     }
 
     public function test_the_check_finds_a_page_of_tabs_with_no_region_and_a_nested_strip_outside_one(): void

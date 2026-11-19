@@ -317,7 +317,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
-        $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/attendance" data-testid="takeAttendance">Take attendance</a>', false);
+        $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/attendance" data-mh-page data-testid="takeAttendance">Take attendance</a>', false);
         $page->assertSeeTextInOrder(['Who is registered', 'Attendance submitted', self::shown($submitted)]);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT), 'The admins\' read is the one read.');
     }

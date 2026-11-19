@@ -56,7 +56,7 @@ final readonly class ShowEvent
      */
     public const string WHOLE = 'eventHead eventBody';
 
-    /** The parts a registration's Cancel redraws: who is registered, the summary with its seats, who is waiting, and the seats held. */
+    /** The parts a registration's Cancel, and a person registered from Add a person, redraw: who is registered, the summary with its seats, who is waiting, and the seats held. */
     public const string REGISTRATIONS = 'registrantsList eventSummaryCard eventWaitlist eventHolds';
 
     /** The parts Release of seats held redraws: the seats held, and the summary with its seats. */

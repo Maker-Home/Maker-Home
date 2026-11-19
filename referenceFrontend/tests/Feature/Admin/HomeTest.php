@@ -76,6 +76,23 @@ final class HomeTest extends AdminTestCase
         $this->assertStringContainsString('Add a person', (string) $add->textContent);
     }
 
+    public function test_add_a_person_and_add_an_event_open_their_forms_in_a_modal_as_their_lists_do(): void
+    {
+        $this->holding(PermissionKey::MembersPersonCreate, PermissionKey::EventsEventManage);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+
+        $document = HTMLDocument::createFromString((string) $this->get('/admin')->assertOk()->getContent(), LIBXML_NOERROR);
+
+        foreach (['admin.people.create' => 'http://localhost/admin/people/new', 'admin.events.new' => 'http://localhost/admin/events/new'] as $route => $address) {
+            $link = $document->querySelector('[data-testid="shortcuts"] a[data-testid="shortcut-'.$route.'"]');
+            $this->assertNotNull($link, $route.' is a link.');
+            $this->assertSame($address, $link->getAttribute('href'));
+            $this->assertTrue($link->hasAttribute('data-mh-modal') && $link->hasAttribute('data-mh-page'), $route.' opens in a modal, and its save goes where the form sends it.');
+        }
+        $find = $document->querySelector('[data-testid="shortcuts"] [data-testid="shortcut-admin.people.index"]');
+        $this->assertFalse($find === null || $find->hasAttribute('data-mh-modal'), 'A shortcut to a list leads to it.');
+    }
+
     public function test_today_s_classes_carries_the_organization_s_day(): void
     {
         // Late in the evening in the organization's zone, when it is already tomorrow in UTC.

@@ -95,7 +95,7 @@
                     <div class="form-hint" id="keyClientHint">{{ \App\Support\Kit\NoPermission::WORDS }}</div>
                     <p class="mb-0 mt-2" data-testid="keyMarkNoClients">You do not have permission to see the apps, so you cannot create a key that signs people in. Ask a system admin.</p>
                 @else
-                    <p class="mb-0" data-testid="keyMarkNoClients">No app is registered yet. <a href="{{ route('admin.clients.new') }}">Register the site as an app</a> first, then come back to create its key.</p>
+                    <p class="mb-0" data-testid="keyMarkNoClients">No app is registered yet. <a href="{{ route('admin.clients.new') }}" data-mh-modal data-mh-page>Register the site as an app</a> first, then come back to create its key.</p>
                 @endif
             </fieldset>
         @endif

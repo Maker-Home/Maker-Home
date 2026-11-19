@@ -26,7 +26,8 @@
     paid (#instructorPay). Edit's save and Delete redraw the head and the body (ShowCourse::WHOLE), Delete's
     refusal drawn at the top of the body; a row's Mark active, Mark not active and Remove redraw the
     instructors and the head (ShowCourse::INSTRUCTORS), their refusal drawn in the card. Add an
-    instructor leads to the page that finds a person.
+    instructor opens the page that finds a person in a modal, whose Add redraws the same parts. Schedule a
+    class opens the event form in a modal, and its save goes on to the new event's page.
 --}}
 @use('App\Http\Controllers\Admin\Courses\ChangeCourseInstructor')
 @use('App\Http\Controllers\Admin\Courses\CourseInstructorCard')
@@ -118,7 +119,7 @@
                     @if ($course->retiredAt === null)
                         <div class="card-actions">
                             <x-permitted-action :when="$instructors['mayAdd'] && ($course->instructorCertification !== null || $instructors['mayDefineCertification'])" label="Add an instructor" testid="addInstructor">
-                                <a class="btn btn-outline-primary" href="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" data-testid="addInstructor">Add an instructor</a>
+                                <a class="btn btn-outline-primary" href="{{ route('admin.courses.instructors.find', ['courseId' => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::INSTRUCTORS }}" data-testid="addInstructor">Add an instructor</a>
                             </x-permitted-action>
                         </div>
                     @endif
@@ -192,7 +193,7 @@
                     @endif
                     @if ($course->retiredAt === null)
                         <p class="mb-0 mt-3">
-                            <x-permitted-action :when="$maySchedule" label="Schedule a class" testid="scheduleClass"><a class="btn btn-primary" href="{{ route('admin.events.new', ['course' => $course->id]) }}" data-testid="scheduleClass">Schedule a class</a></x-permitted-action>
+                            <x-permitted-action :when="$maySchedule" label="Schedule a class" testid="scheduleClass"><a class="btn btn-primary" href="{{ route('admin.events.new', ['course' => $course->id]) }}" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a></x-permitted-action>
                         </p>
                     @endif
                 </x-card>

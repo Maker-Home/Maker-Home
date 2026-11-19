@@ -7,7 +7,10 @@ namespace Tests\Feature\Admin\Events;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\AddEventInstructor;
 use App\Http\Controllers\Admin\Events\RemoveEventInstructor;
+use App\Http\Controllers\Admin\Events\ShowEvent;
+use App\Http\Middleware\AnswerModal;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * Who teaches an event, on the admins' page of it (docs/design.md EVT-11, CERT-11): each instructor by name,
@@ -69,7 +72,7 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
-        $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/instructors/new" data-testid="findInstructor">Add an instructor</a>', false);
+        $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/instructors/new" data-mh-modal data-mh-target="'.ShowEvent::INSTRUCTORS.'" data-testid="findInstructor">Add an instructor</a>', false);
         $page->assertDontSee('data-testid="addInstructor"', false);
         $this->assertSame([], $this->api->callsTo('GET', self::COURSE_LIST));
 
@@ -80,6 +83,25 @@ final class InstructorsScreensTest extends EventsScreenTestCase
         $this->api->answer('PUT', self::SET, 200, self::managed([], ['type' => 'generalEvent', 'course' => null, 'instructors' => [self::named('casey', 'Casey Example')]]));
         $this->post('/admin/events/'.self::EVENT.'/instructors', [AddEventInstructor::PERSON => A::id('casey')])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $this->assertSame(['personIds' => [A::id('casey')]], $this->api->callsTo('PUT', self::SET)[0]['body']);
+    }
+
+    public function test_add_an_instructor_opens_its_search_in_a_modal_whose_add_redraws_the_instructors(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MembersPersonList);
+        $page = 'http://localhost/admin/events/'.self::EVENT;
+        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
+        $this->scriptEvent([], ['type' => 'generalEvent', 'course' => null]);
+        $this->api->answer('PUT', self::SET, 200, self::managed([], ['type' => 'generalEvent', 'course' => null, 'instructors' => [self::named('casey', 'Casey Example')]]));
+        $this->scriptEvent([self::named('casey', 'Casey Example')], ['type' => 'generalEvent', 'course' => null]);
+
+        $search = $this->get('/admin/events/'.self::EVENT.'/instructors/new?find=casey', InPlace::fromModal($page))->assertOk();
+        $this->call('POST', $page.'/instructors', [AddEventInstructor::PERSON => A::id('casey')], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ShowEvent::INSTRUCTORS))->assertOk()->getContent();
+
+        $search->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('data-mh-modal-close>Cancel</a>', false);
+        $this->assertStringContainsString('Casey Example', InPlace::part($html, 'eventInstructors'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.AddEventInstructor::DONE.'</div>', $html);
     }
 
     public function test_removing_sends_the_list_without_that_person(): void

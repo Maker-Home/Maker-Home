@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\DiscountCodes;
 
+use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\Money\OrganizationDays;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
@@ -30,7 +32,9 @@ use Illuminate\Http\Response;
  * with a redirect to the address as mended before anything is read. A refusal is shown above the rows in
  * the API's words, on a page answered with the status that refusal has on every screen
  * ({@see AdminAnswers::statusOf()}). A claim that counts offers Release, drawn disabled for a person who
- * may not manage codes. It makes one call.
+ * may not manage codes. It is the Claims tab of the code, under the code's head with its title, status, Edit
+ * and End now, as its page draws them ({@see ShowDiscountCode}), so it reads the code (readDiscountCode) and
+ * then its claims: two calls.
  */
 final readonly class ListDiscountCodeClaims
 {
@@ -41,6 +45,9 @@ final readonly class ListDiscountCodeClaims
      * @param  CurrentPerson  $access  What the person may do.
      * @param  RefusalsForPeople  $refusals  A refused list, as the page shows it.
      * @param  Factory  $views  Blade.
+     * @param  ApiClient  $api  The code, for its head.
+     * @param  OrganizationDays  $days  Today, for its status.
+     * @param  AdminAnswers  $pages  The page when the API refuses the code.
      */
     public function __construct(
         private DiscountCodeClaimList $claims,
@@ -49,6 +56,9 @@ final readonly class ListDiscountCodeClaims
         private CurrentPerson $access,
         private RefusalsForPeople $refusals,
         private Factory $views,
+        private ApiClient $api,
+        private OrganizationDays $days,
+        private AdminAnswers $pages,
     ) {}
 
     /**
@@ -72,11 +82,17 @@ final readonly class ListDiscountCodeClaims
         if ($bar->openView !== $view) {
             return new RedirectResponse($this->bars->address($list, $query, null, $code), 303);
         }
+        $read = $this->api->readDiscountCode($discountCodeId);
+        if ($read instanceof Refusal) {
+            return $this->pages->refusedPage($read, 'readDiscountCode', 'Discount code');
+        }
         $claims = $this->claims->page($discountCodeId, $query);
         $refusal = $claims instanceof Refusal ? $this->refusals->forPerson($claims, 'listDiscountCodeClaims') : null;
 
         return new Response($this->views->make('admin.money.discountCodes.claims', [
             'discountCodeId' => $discountCodeId,
+            'code' => $read,
+            'today' => $this->days->today(),
             'claims' => $claims instanceof Refusal ? null : $claims,
             'refusal' => $refusal,
             'bar' => $bar,

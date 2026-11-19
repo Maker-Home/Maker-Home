@@ -80,7 +80,7 @@ final class PersonPageTest extends AdminTestCase
         $page->assertSee('data-mh-modal data-mh-page data-testid="assignMembership">Assign membership</a>', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/signInAddress/edit" data-mh-modal data-mh-target="'.ShowPerson::SIGN_IN.'" data-testid="changeSignIn">Change sign-in email</a>', false);
         $page->assertSee('href="http://localhost/admin/roles/people/'.self::OTHER.'">Manage roles</a>', false);
-        $page->assertSee('href="http://localhost'.self::PAGE.'/guardians/new" data-testid="addGuardian">Add guardian</a>', false);
+        $page->assertSee('href="http://localhost'.self::PAGE.'/guardians/new" data-mh-modal data-mh-target="personGuardians" data-testid="addGuardian">Add guardian</a>', false);
         $page->assertSee('Import now')->assertSee('Changes to this person')->assertSee('Changes by this person');
         $page->assertSee('href="http://localhost/admin/audit?aboutPersonId='.self::OTHER.'"', false)->assertSee('href="http://localhost/admin/audit?actorPersonId='.self::OTHER.'"', false);
         $page->assertSeeInOrder(['Payer', 'The Payer', 'Plan', 'Sample plan', 'People', 'Sample Person']);

@@ -1,18 +1,18 @@
 {{--
     The Guardians card of a person's page (ADM-2, AGE-8): each guardian on record for the person, with
     their email address and phone where the API answered them, and the people the person is a guardian of,
-    drawn where the API answered both lists (of the profile class). Add guardian leads to the search that
-    finds one on the roll, for a caller who may manage guardians and list people ($mayAddGuardian), and
+    drawn where the API answered both lists (of the profile class). Add guardian opens the search that
+    finds one on the roll in a modal, for a caller who may manage guardians and list people ($mayAddGuardian), and
     each guardian's row has Remove, behind an "are you sure", for one who may manage guardians
     ($mayRemoveGuardian). Each is drawn disabled for a caller without its permission. The card is the
     part personGuardians, drawn empty and hidden where there is no card, which Remove redraws in place
-    (ShowPerson::GUARDIANS), its refusal in the card; Add guardian leads to the search, another page.
+    (ShowPerson::GUARDIANS), its refusal in the card, and a guardian added from the search redraws too.
 --}}
 @if ($person->guardians !== null && $person->guardianOf !== null)
     <section id="personGuardians" data-mh-part class="card" aria-labelledby="guardiansTitle" data-testid="guardians">
         <div class="card-header">
             <h2 class="card-title" id="guardiansTitle">Guardians</h2>
-            <div class="card-actions"><x-permitted-action :when="$mayAddGuardian" label="Add guardian" testid="addGuardian" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.guardians.find', ['personId' => $person->id]) }}" data-testid="addGuardian">Add guardian</a></x-permitted-action></div>
+            <div class="card-actions"><x-permitted-action :when="$mayAddGuardian" label="Add guardian" testid="addGuardian" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.guardians.find', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::GUARDIANS }}" data-testid="addGuardian">Add guardian</a></x-permitted-action></div>
         </div>
         <div class="card-body">
             @include('admin.shared.formRefusal', ['form' => 'guardians'])

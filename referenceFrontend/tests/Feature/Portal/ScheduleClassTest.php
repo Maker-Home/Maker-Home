@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 
 /**
  * Schedule a class on the member's side (docs/design.md EVT-11, POR-12, EVT-25), with the client faked:
@@ -76,7 +78,7 @@ final class ScheduleClassTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $this->assertStringContainsString('<span class="nav-link-title">Teaching</span>', self::barOf($page));
-        $page->assertSee('href="'.self::FORM.'" data-testid="scheduleClass"', false)->assertSeeText('Schedule a class');
+        $page->assertSee('href="'.self::FORM.'" data-mh-modal data-mh-page data-testid="scheduleClass"', false)->assertSeeText('Schedule a class');
     }
 
     public function test_the_list_offers_no_schedule_a_class_to_a_person_who_may_not(): void
@@ -116,6 +118,15 @@ final class ScheduleClassTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events/'.A::id('made').'/checkIns', 200, A::list([]));
         $this->get('/portal/teaching/'.A::id('made'))->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Class scheduled');
         $this->get('/portal/teaching/'.A::id('made'))->assertOk()->assertDontSeeText('Class scheduled');
+    }
+
+    public function test_schedule_saved_in_the_modal_over_teaching_goes_on_to_the_new_classs_roster(): void
+    {
+        $this->signInScheduling();
+        $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 201, C::event('made', 'Laser cutting', CarbonImmutable::now('UTC')->addDay()->setTime(18, 0), ['priceFor' => 'member']));
+
+        $this->call('POST', '/portal/teaching/schedule', self::sent(), [], [], InPlace::fromModal('http://localhost/portal/teaching'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/teaching/'.A::id('made'));
     }
 
     public function test_a_course_without_a_length_sends_the_end_typed(): void

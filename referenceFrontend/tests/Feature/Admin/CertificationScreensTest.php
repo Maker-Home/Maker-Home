@@ -97,7 +97,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/areas/'.A::id('wood').'"', false);
         $page->assertSeeInOrder(['Holders', 'Grant', 'Name', 'Status', 'Valid until', 'Last granted', 'Note', 'Ada Member', 'Current', 'Granted by hand', 'Cut a test piece &lt;b&gt;safely&lt;/b&gt;.', 'Bo Member', 'Revoked', 'Reason: Left it running.'], false);
         $this->assertSame(['certificationId' => $id], $this->api->callsTo('GET', '/api/v1/certificationHoldings')[0]['query']);
-        $page->assertSee('href="http://localhost/admin/certifications/'.$id.'/holders/new" data-testid="grantCertification"', false);
+        $page->assertSee('href="http://localhost/admin/certifications/'.$id.'/holders/new" data-mh-modal data-mh-target="'.ShowCertification::HOLDERS.'" data-testid="grantCertification"', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="revokeHolding"'), 'A holding revoked already is offered no Revoke.');
         $page->assertSee('href="http://localhost/admin/certificationHoldings/'.A::id('ada').'/revoke?from=certification"', false);
         $page->assertSee('data-testid="editCertification"', false)->assertSee('data-testid="deleteCertification"', false);
@@ -500,6 +500,27 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('Reason: Unsafe.', $holders);
         $this->assertStringNotContainsString('data-testid="revokeHolding"', $holders);
         $after->assertSee('data-mh-notice data-testid="done">Laser cutter was revoked from Ada Member. It no longer opens anything.</div>', false);
+    }
+
+    public function test_grant_opens_its_search_in_a_modal_and_a_grant_saved_there_redraws_the_holders_in_place(): void
+    {
+        $this->signInHolding(['members.person.view', 'members.person.list', 'certifications.certification.view', 'certifications.holding.view', 'certifications.holding.grant']);
+        $id = A::id('laser');
+        $page = 'http://localhost/admin/certifications/'.$id;
+        $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
+        $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter'));
+        $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('ada', 'Ada Member')]));
+        $this->api->answer('POST', '/api/v1/people/'.A::id('ada').'/certificationHoldings', 200, $holding);
+        $this->api->answer('GET', '/api/v1/certificationHoldings', 200, A::list([$holding]));
+
+        $search = $this->get('/admin/certifications/'.$id.'/holders/new?find=ada', InPlace::fromModal($page))->assertOk();
+        $this->call('POST', '/admin/people/'.A::id('ada').'/certifications', ['certificationId' => $id, 'note' => 'Checked.', 'fromCertification' => '1', 'idempotencyKey' => str_repeat('g', 32)], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $after = $this->get($page, InPlace::read(ShowCertification::HOLDERS))->assertOk();
+
+        $search->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('data-mh-modal data-mh-page data-testid="grantTo"', false);
+        $this->assertStringContainsString('Ada Member', InPlace::part((string) $after->getContent(), ShowCertification::HOLDERS));
+        $after->assertSee('data-mh-notice data-testid="done">Laser cutter was granted to Ada Member.</div>', false);
     }
 
     public function test_a_grant_and_a_revoke_saved_in_the_modal_over_a_persons_page_redraw_its_certifications_card_in_place(): void

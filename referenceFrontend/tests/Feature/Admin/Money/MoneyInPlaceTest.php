@@ -343,6 +343,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $claims = self::HERE.'/admin/discountCodes/'.A::id('code').'/claims';
         $action = self::HERE.'/admin/discountCodes/'.A::id('code').'/claims/'.A::id('claim').'/release';
         $this->api->fallback('POST', '/api/v1/discountCodeClaims/'.A::id('claim').'/release', 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
+        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, [...B::discountCode('code'), 'claims' => []]);
         $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])]));
 
         $this->call('POST', $action, [], [], [], InPlace::pressed(ListBar::RESULTS, $claims.'?orderReference=ORDER-1'))

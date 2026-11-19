@@ -80,11 +80,11 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('Discount code SAMPLE-CODE')->assertSee('Active');
         $page->assertSeeInOrder(['Discount', '$10.00, once across the lines it applies to', 'Applies to', 'Membership dues', 'Who may use it', 'One person', 'Uses', '3 of 10', 'Uses for each person', '1']);
-        $page->assertSeeInOrder(['Claims', 'All claims', 'The payer', 'Purchase', A::id('purchase'), 'Counts', 'Release',
+        $page->assertSeeInOrder(['Overview', 'Claims', 'The payer', 'Purchase', A::id('purchase'), 'Counts', 'Release',
             'The payer', 'Registration', A::id('registration'), 'Does not count', 'Not on record yet', 'Purchase', A::id('open'), 'Counts', 'Release']);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="releaseClaim"'), 'Only a claim that counts is released.');
         $this->assertSame(2, substr_count((string) $page->getContent(), 'href="http://localhost/admin/people/'.A::id('payer').'"'), 'A claim with no payer links to nobody.');
-        $page->assertDontSee('/admin/charges/', false)->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'/claims"', false);
+        $page->assertDontSee('/admin/charges/', false)->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'/claims" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab', false);
         $page->assertSee('data-testid="editCode"', false)->assertSee('data-testid="endCode"', false);
     }
 
@@ -92,6 +92,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/discountCodes/'.A::id('code').'/claims';
+        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, [...B::discountCode('code'), 'claims' => []]);
         $this->api->answer('GET', $path, 200, A::list([
             B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]),
             B::claim('seat', ['payerId' => null, 'orderType' => 'eventRegistration', 'orderReference' => A::id('registration')]),
@@ -107,7 +108,8 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $page->assertSee('>Order: ORDER-1<', false)->assertDontSee('data-testid="claimFilters"', false);
         $page->assertSee('<form method="get" action="http://localhost/admin/discountCodes/'.A::id('code').'/claims"', false);
         $page->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'/claims" data-testid="clearAll"', false);
-        $page->assertSee('<a class="mh-page-header__back" href="http://localhost/admin/discountCodes/'.A::id('code').'">', false);
+        $page->assertSee('Discount code SAMPLE-CODE')->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab', false);
+        $page->assertSee('id="tabPanel" data-mh-part', false)->assertSee('id="tab-admin-discountCodes-claims"   aria-current="page" >Claims</a>', false);
     }
 
     public function test_the_claims_declare_order_from_the_start_and_their_route_takes_the_codes_id(): void
@@ -125,6 +127,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/discountCodes/'.A::id('code').'/claims';
+        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, [...B::discountCode('code'), 'claims' => []]);
         $this->api->answer('GET', $path, 200, A::list([]));
 
         $html = (string) $this->get('/admin/discountCodes/'.A::id('code').'/claims')->assertOk()->getContent();
@@ -138,6 +141,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     public function test_a_refusal_of_the_claims_is_shown_above_the_rows_under_the_bar(): void
     {
         $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, [...B::discountCode('code'), 'claims' => []]);
         $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 404, A::refusal('notFound', 'There is no such discount code.'));
 
         $page = $this->get('/admin/discountCodes/'.A::id('code').'/claims');

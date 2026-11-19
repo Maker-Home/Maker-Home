@@ -5,8 +5,9 @@
     the day it is paid through; while they are suspended, when and why under it. Its actions are the acts on
     the whole person, each an "are you sure" box: Suspend or Reinstate where the read answered whether they
     are suspended, and Reset second factor where it answered that one is set up, whose box says that the
-    person's personal access tokens keep working. Merge leads to Merge
-    records, the search for the record to merge into this one. Each is drawn disabled for a caller without
+    person's personal access tokens keep working. Merge opens Merge
+    records, the search for the record to merge into this one, in a modal, whose Review leads on to the
+    page that compares the two, a page of its own. Each is drawn disabled for a caller without
     its permission: $maySuspend, $mayReset and $mayMerge. Under it, the tabs ($tabs, an App\Support\Admin\PersonTabs), drawn where there is
     more than one; a tab switches in place (<x-tabs>), and each tab's page marks what is under the strip
     with <x-tab-panel> and loads the same scripts, so the head stays as it stands. The way back is the stepping part (<x-stepping>), the page's one way back: opened from
@@ -65,7 +66,7 @@
             </x-permitted-action>
         @endif
         <x-permitted-action :when="$mayMerge" label="Merge" testid="merge">
-            <a class="btn btn-outline-secondary" href="{{ route('admin.people.merges.find', ['personId' => $person->id]) }}" data-testid="merge">Merge</a>
+            <a class="btn btn-outline-secondary" href="{{ route('admin.people.merges.find', ['personId' => $person->id]) }}" data-mh-modal data-mh-page data-testid="merge">Merge</a>
         </x-permitted-action>
         @if ($person->secondFactorSetUp === true)
             <x-permitted-action :when="$mayReset" label="Reset second factor" testid="resetSecondFactor">

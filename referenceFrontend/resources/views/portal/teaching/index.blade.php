@@ -5,7 +5,8 @@
     class closed to its instructors with its attendance not submitted ($class->closed) is drawn with the
     line that says so, and its roster drawn disabled, never followed. With none, "No classes to teach". A refusal of the list
     ($refused) is shown in its place. The sentence of attendance just submitted is drawn at the top.
-    Schedule a class leads to its form ($schedule), drawn only for a person who may schedule one.
+    Schedule a class opens its form ($schedule) in a modal, drawn only for a person who may schedule one;
+    its save goes on to the new class's roster, a page of its own (data-mh-page).
 
     The practice class ($practice, its card's address, POR-21) is the first row, in the primary color, and
     the only one where the person teaches nothing, so the empty state is then not drawn. It is not drawn
@@ -29,7 +30,7 @@
     which each of their presses and forms names: Withdraw (behind the kit's "are you sure"), Mark active
     and Mark not active, Offer to teach and I can teach that!, each opening its form in the modal. Each
     acts in place (public/assets/parts.js): the cards are drawn again, with the refusal over them, and a
-    notice says what was done. Schedule a class and each class are links to pages of their own.
+    notice says what was done. Each class is a link to a page of its own.
 --}}
 @use('App\Http\Controllers\Portal\Teaching\ShowTeaching')
 @use('App\Services\Portal\PracticeClass')
@@ -42,7 +43,7 @@
     <x-page-header :title="ShowTeaching::TITLE">
         <x-slot:actions>
             @if ($schedule !== null)
-                <a class="btn btn-primary" href="{{ $schedule }}" data-testid="scheduleClass">Schedule a class</a>
+                <a class="btn btn-primary" href="{{ $schedule }}" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a>
             @endif
         </x-slot:actions>
     </x-page-header>

@@ -12,7 +12,8 @@
     $mayRevoke, $mayGrant and $mayManage. $zone is the organization's time zone.
 
     Each press acts in place (ShowCertification's parts): Edit's save redraws the title, the facts and
-    the holders; Revoke's save redraws the holders; Delete's refusal is drawn in the title's part, beside
+    the holders; Revoke's save redraws the holders, and so does a grant made from Grant, which opens the
+    search for the person in a modal; Delete's refusal is drawn in the title's part, beside
     it, and Delete done goes on to the list. The holders' part is always drawn, empty where the caller may
     not see holdings.
 --}}
@@ -110,7 +111,7 @@
                 @if ($certification->grantedByHand && ! $deleted)
                     <div class="card-actions">
                         <x-permitted-action :when="$mayGrant" label="Grant" testid="grantCertification">
-                            <a class="btn btn-outline-primary" href="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" data-testid="grantCertification">Grant</a>
+                            <a class="btn btn-outline-primary" href="{{ route('admin.certifications.holders.find', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Certifications\ShowCertification::HOLDERS }}" data-testid="grantCertification">Grant</a>
                         </x-permitted-action>
                     </div>
                 @endif

@@ -388,6 +388,26 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->get('/admin/courses/'.A::id('members').'/instructors/new')->assertSee('This certification is not granted by hand.');
     }
 
+    public function test_add_an_instructor_opens_its_search_in_a_modal_whose_add_redraws_the_instructors_and_the_head(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE, self::MARK, 'certifications.holding.grant', 'certifications.certification.manage', 'members.person.list', 'members.person.view']);
+        $page = 'http://localhost/admin/courses/'.A::id('members');
+        $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members'));
+        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, A::list([]));
+        $this->api->answer('PUT', $this->coursePath('members').'/instructors/'.A::id('avery'), 200, ['person' => ['id' => A::id('avery'), 'name' => 'Avery Example'], 'active' => true]);
+        $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
+
+        $opener = $this->get($page)->assertOk();
+        $search = $this->get('/admin/courses/'.A::id('members').'/instructors/new', self::FROM_MODAL)->assertOk();
+        $this->call('PUT', $page.'/instructors/'.A::id('avery'), [], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ShowCourse::INSTRUCTORS))->assertOk()->getContent();
+
+        $opener->assertSee('data-mh-modal data-mh-target="'.ShowCourse::INSTRUCTORS.'" data-testid="addInstructor">Add an instructor</a>', false);
+        $search->assertSee('data-mh-modal-body data-mh-modal-stays', false)->assertSee('data-mh-modal-close>Cancel</a>', false);
+        $this->assertStringContainsString('Avery Example', InPlace::parts($html, ShowCourse::INSTRUCTORS)['instructorsList']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Avery Example is an instructor of this course.</div>', $html);
+    }
+
     public function test_removing_an_instructor_sends_the_removal(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE, 'certifications.holding.revoke']);
@@ -722,7 +742,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/courses/'.A::id('members'));
 
         $page->assertSee('data-testid="classes"', false)->assertSee('href="http://localhost/admin/events/'.'EventEventEventEvent01'.'"', false);
-        $page->assertSee('href="http://localhost/admin/events/new?course='.A::id('members').'" data-testid="scheduleClass">Schedule a class</a>', false);
+        $page->assertSee('href="http://localhost/admin/events/new?course='.A::id('members').'" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a>', false);
         $this->assertSame(['courseId' => A::id('members'), 'limit' => '20'], array_diff_key($this->api->callsTo('GET', '/api/v1/managedEvents')[0]['query'], ['from' => true]));
     }
 

@@ -29,7 +29,9 @@
 // a 204 whose MH-Go names the page the dialog was opened at, or the page it shows now, is fetched and
 // drawn in the dialog in place of closing it; a link inside it
 // to either page, or marked data-mh-modal, opens its page in the same dialog, a page that holds the
-// dialog that confirms it is you excepted, which the browser goes to; and a part of it that is a wait for
+// dialog that confirms it is you excepted, which the browser goes to; a search of it, a form sent with
+// GET to either page (a page that finds a person), is read into the dialog at the address the form
+// makes, its pages as well; and a part of it that is a wait for
 // a charge (data-mh-read-again with its seconds, data-mh-read-again-for with the charge) has the page
 // the dialog shows read again in the dialog after those seconds, a set number of times for one charge,
 // as public/assets/parts.js reads it on a page of its own.
@@ -492,6 +494,25 @@
     };
 
     /**
+     * The address a search of the dialog asks: its form's address, with what the form holds as the query.
+     *
+     * @param {HTMLFormElement} form The form, sent with GET.
+     * @param {HTMLElement|null} submitter The button pressed.
+     * @returns {string}
+     */
+    const searched = (form, submitter) => {
+        let data;
+        try {
+            data = new FormData(form, submitter);
+        } catch {
+            data = new FormData(form);
+        }
+        const address = new URL(form.action, window.location.href);
+        address.search = new URLSearchParams(Array.from(data, ([name, value]) => [name, typeof value === 'string' ? value : ''])).toString();
+        return address.href;
+    };
+
+    /**
      * Send a form of the dialog and read the answer.
      *
      * @param {HTMLFormElement} form The form.
@@ -637,6 +658,13 @@
     document.addEventListener('submit', (event) => {
         const form = event.target;
         if (!(form instanceof HTMLFormElement) || !dialog.open || !frame.contains(form) || shown !== 'page') {
+            return;
+        }
+        if (form.method === 'get' && staysHere(form.action)) {
+            event.preventDefault();
+            if (!busy) {
+                readInto(searched(form, event.submitter instanceof HTMLElement ? event.submitter : null));
+            }
             return;
         }
         if (form.method !== 'post' || form.querySelector('input[type="password"]') || form.hasAttribute('data-mh-shown-once') || !ownAddress(form.action)) {

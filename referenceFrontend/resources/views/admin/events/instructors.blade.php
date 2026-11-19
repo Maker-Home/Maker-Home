@@ -4,8 +4,8 @@
     server answers them, a link to their page where the card gives one, with Remove behind a box that
     asks first; "No instructors yet" for none. While fewer than eight are named, Add an instructor: for a
     class, a choice among its course's instructors not named on it yet and Add, or, where none is left to
-    offer, a link to the course's page; for an event with no course, a link to the page that finds a
-    person. The controls are never drawn on a canceled event, and are drawn disabled, with the kit's
+    offer, a link to the course's page; for an event with no course, the page that finds a person, opened
+    in a modal whose Add redraws the card. The controls are never drawn on a canceled event, and are drawn disabled, with the kit's
     sentence, for an admin who may not manage the event. A refusal of a change is drawn at the card in the
     server's words. Every form works with script off. The card is the part #eventInstructors, and Add
     and Remove redraw it with how the instructors are paid (ShowEvent::INSTRUCTORS).
@@ -21,7 +21,7 @@
         @if ($instructors['room'] && $event->course === null)
             <div class="card-actions">
                 <x-permitted-action :when="$instructors['mayFind']" label="Add an instructor" testid="findInstructor" small>
-                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.instructors.find', ['eventId' => $event->id]) }}" data-testid="findInstructor">Add an instructor</a>
+                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.events.instructors.find', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS }}" data-testid="findInstructor">Add an instructor</a>
                 </x-permitted-action>
             </div>
         @endif
