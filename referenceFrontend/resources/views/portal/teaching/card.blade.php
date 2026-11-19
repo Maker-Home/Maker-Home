@@ -41,17 +41,25 @@
 
     Where the rows lead to Check ID or Photo ($camera), the page loads public/assets/camera.js, which takes
     the orientation photo with the device's camera when that form opens in the modal here.
+
+    The practice class (App\Http\Controllers\Portal\Teaching\Practice\ShowPracticeCard, POR-21) is drawn
+    by this view with made-up values and $practice given: at the top a banner that says so
+    ($practice['banner']), with Start over, a form to $practice['startOver']; the scan panel shown, with no
+    camera; and neither public/assets/portal/scan.js nor camera.js loaded. $practice is not given for a real class.
 --}}
 @use('App\Http\Controllers\Portal\Teaching\ShowTeachingCard')
 @use('App\Services\Portal\TeachingWalkIns')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Portal\PortalShell')
+@php
+    $practice ??= null;
+@endphp
 <x-layouts.portal :title="$event->title">
     <x-slot:scripts>
-        @if ($camera)
+        @if ($camera && $practice === null)
             <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
         @endif
-        @if ($scan !== null)
+        @if ($scan !== null && $practice === null)
             <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
         @endif
         @if ($walkIn !== null)
@@ -59,6 +67,16 @@
         @endif
     </x-slot:scripts>
     <x-page-header :title="$event->title" :back="$back" back-label="Teaching" />
+    @if ($practice !== null)
+        <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" role="status" data-testid="practiceBanner">
+            <p class="mb-0 flex-grow-1">{{ $practice['banner'] }}</p>
+            <form method="post" action="{{ $practice['startOver'] }}" data-testid="practiceStartOver">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn mh-btn--soft">Start over</button>
+            </form>
+        </div>
+    @endif
     @include('admin.shared.done')
     @if ($early !== null)
         @include('admin.events.earlyCheckIn', ['early' => $early])
@@ -131,7 +149,7 @@
     @if ($scan !== null)
         <div class="row g-2">
             <div class="col">
-                @include('portal.teaching.scanPanel', ['scan' => $scan])
+                @include('portal.teaching.scanPanel', ['scan' => $scan, 'practice' => $practice !== null])
             </div>
             @if (($walkIn['make'] ?? null) !== null)
                 <div class="col-auto mb-3">

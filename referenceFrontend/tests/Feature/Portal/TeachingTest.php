@@ -207,9 +207,9 @@ final class TeachingTest extends PortalTestCase
         $this->assertSame([$this->now->format('Y-m-d'), $this->now->modify('+92 days')->format('Y-m-d')], [$calls[1]['query']['from'], $calls[1]['query']['until']]);
     }
 
-    public function test_with_no_class_the_list_says_so(): void
+    public function test_with_no_class_and_no_practice_class_the_list_says_so(): void
     {
-        $this->signInTeaching();
+        $this->signInTeaching(false);
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
         $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="nothingToTeach"', false)->assertSeeText('No classes to teach');

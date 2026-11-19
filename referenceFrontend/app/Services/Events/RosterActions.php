@@ -494,11 +494,32 @@ final readonly class RosterActions
      */
     private static function accepted(EventCheckIn $checkIn): array
     {
-        if ($checkIn->checkedInAt === null) {
-            return [$checkIn->person->name.' has arrived. Waiver not signed.', ScanTone::Warning];
-        }
+        return self::acceptedLine($checkIn->person->name, $checkIn->checkedInAt === null);
+    }
 
-        return [$checkIn->person->name.' is checked in.', ScanTone::Accepted];
+    /**
+     * The panel's line for a person checked in by a scan: accepted, or a warning while the waiver waits.
+     * The practice class draws it with a made-up name.
+     *
+     * @param  string  $name  The person's name.
+     * @param  bool  $waiting  Whether they arrived and wait on the waiver.
+     * @return array{string, ScanTone}
+     */
+    public static function acceptedLine(string $name, bool $waiting): array
+    {
+        return $waiting ? [$name.' has arrived. Waiver not signed.', ScanTone::Warning] : [$name.' is checked in.', ScanTone::Accepted];
+    }
+
+    /**
+     * The panel's line for a person scanned who was checked in already, at the time it says.
+     *
+     * @param  string  $name  The person's name.
+     * @param  \DateTimeImmutable  $at  When they were checked in.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     */
+    public static function alreadyLine(string $name, \DateTimeImmutable $at, \DateTimeZone $zone): string
+    {
+        return $name.' was already checked in at '.$at->setTimezone($zone)->format('g:i A').'.';
     }
 
     /**
@@ -522,7 +543,7 @@ final readonly class RosterActions
             $at = $refusal->error->checkIn?->checkedInAt;
             $name = $refusal->error->checkIn?->person->name;
 
-            return [$at === null || $name === null ? $shown->message : $name.' was already checked in at '.$at->setTimezone($this->organization->zone())->format('g:i A').'.', ScanTone::Warning];
+            return [$at === null || $name === null ? $shown->message : self::alreadyLine($name, $at, $this->organization->zone()), ScanTone::Warning];
         }
 
         return [$shown->message, ScanTone::Refused];

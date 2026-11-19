@@ -14,12 +14,24 @@
     whether the scan came too early (docs/design.md EVT-9), drawn as Check in, which sends the panel's
     second form, the confirmation of the meeting with no code. That form is an ordinary one, so the page
     that comes back is drawn whole, with the panel asking for the code again.
+
+    For the practice class ($practice, POR-21) the panel is drawn shown, with no camera view, no decoder
+    and no templates, and its button sends the scan form itself, which reads no code.
 --}}
 @use('App\Enums\ScanTone')
 @use('App\Services\Events\RosterActions')
+@php
+    $practice ??= false;
+@endphp
+@if ($practice)
+<div id="scanPanel" class="mb-3">
+@else
 <div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" hidden>
-    <x-scan-panel id="scan" testid="scanPanel" :answer="$scan['answer']" :tone="$scan['tone']">
-        <video playsinline muted data-mh-scan-video></video>
+@endif
+    <x-scan-panel id="scan" testid="scanPanel" :answer="$scan['answer']" :tone="$scan['tone']" :form="$practice ? 'scanForm' : null">
+        @unless ($practice)
+            <video playsinline muted data-mh-scan-video></video>
+        @endunless
         @if (($scan['offer'] ?? null) !== null)
             <x-slot:offer><button type="submit" form="{{ $scan['offer'] }}" class="btn mh-btn--soft" data-testid="scanWalkIn">Add a walk-in</button></x-slot:offer>
         @elseif ($scan['early'] ?? false)
@@ -34,6 +46,8 @@
         @csrf
         <input type="hidden" name="{{ \App\Services\Events\EarlyCheckIns::FIELD }}" value="1">
     </form>
-    <template id="scanLost"><x-icon :name="ScanTone::Warning->icon()" /> <span class="mh-scan__word visually-hidden">{{ ScanTone::Warning->word() }}:</span> {{ RosterActions::MAY_HAVE_GONE_THROUGH }}</template>
-    <template id="scanNoCamera"><x-icon :name="ScanTone::Warning->icon()" /> <span class="mh-scan__word visually-hidden">{{ ScanTone::Warning->word() }}:</span> The camera could not be opened. Check in by name below.</template>
+    @unless ($practice)
+        <template id="scanLost"><x-icon :name="ScanTone::Warning->icon()" /> <span class="mh-scan__word visually-hidden">{{ ScanTone::Warning->word() }}:</span> {{ RosterActions::MAY_HAVE_GONE_THROUGH }}</template>
+        <template id="scanNoCamera"><x-icon :name="ScanTone::Warning->icon()" /> <span class="mh-scan__word visually-hidden">{{ ScanTone::Warning->word() }}:</span> The camera could not be opened. Check in by name below.</template>
+    @endunless
 </div>

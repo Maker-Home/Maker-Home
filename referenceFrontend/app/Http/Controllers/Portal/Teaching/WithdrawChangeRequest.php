@@ -22,6 +22,9 @@ final readonly class WithdrawChangeRequest
     /** The form's name on the card. */
     public const string FORM = 'withdrawChangeRequest';
 
+    /** What the card says once the request is withdrawn. */
+    public const string WITHDRAWN = 'Request withdrawn';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
@@ -48,6 +51,6 @@ final readonly class WithdrawChangeRequest
             return $this->outcome->refused($request, $withdrawn, 'withdrawEventChangeRequest', self::FORM, $card);
         }
 
-        return $this->outcome->done($request, $card, 'Request withdrawn');
+        return $this->outcome->done($request, $card, self::WITHDRAWN);
     }
 }

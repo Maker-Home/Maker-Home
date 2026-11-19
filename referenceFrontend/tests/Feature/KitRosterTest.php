@@ -371,6 +371,16 @@ final class KitRosterTest extends TestCase
         $this->assertStringContainsString('<p class="mh-scan__answer" role="status" data-testid="scanPanelAnswer"></p>', $html);
     }
 
+    public function test_the_scan_panel_naming_a_form_has_a_button_that_submits_it_and_no_view(): void
+    {
+        $html = (string) $this->blade('<x-scan-panel id="scan" form="pageScan"><span>The view</span></x-scan-panel>');
+
+        $this->assertStringContainsString('<button type="submit" form="pageScan" class="btn btn-primary w-100 mh-scan__button" data-testid="scanPanelButton">', $html);
+        $this->assertStringNotContainsString('aria-expanded', $html);
+        $this->assertStringNotContainsString('mh-scan__view', $html);
+        $this->assertStringContainsString('<p class="mh-scan__answer" role="status" data-testid="scanPanelAnswer"></p>', $html);
+    }
+
     public function test_each_answer_is_drawn_in_its_tone_with_its_icon_and_its_word_before_the_servers_sentence(): void
     {
         foreach (['Accepted' => ['accepted', 'circle-check', 'Accepted'], 'Warning' => ['warning', 'alert-triangle', 'Warning'], 'Refused' => ['refused', 'circle-x', 'Not accepted']] as $case => [$class, $icon, $word]) {
@@ -500,6 +510,7 @@ final class KitRosterTest extends TestCase
             'data-testid="sampleScanAccepted"', 'mh-scan__answer--accepted', 'Sample Person is checked in.',
             'data-testid="sampleScanWarning"', 'mh-scan__answer--warning', 'already checked in',
             'data-testid="sampleScanRefused"', 'mh-scan__answer--refused', 'This code is too old.',
+            '<form id="sampleScanSend" method="post" action="'.$send.'">', 'data-testid="sampleScanForm"', 'form="sampleScanSend"',
             'data-testid="codeParts"',
             '<form id="sampleCodeNewCode" method="post" action="'.$send.'">', '<form id="sampleCodeClose" method="post" action="'.$send.'">', 'value="DELETE"', '<form id="sampleCodeLetIn" method="post" action="'.$send.'">',
             'data-testid="sampleCodeOpen"', 'data-testid="sampleCodeOpenPlace"', 'The code</span>', 'The code lasts 10 minutes.', 'form="sampleCodeNewCode"', 'form="sampleCodeClose"',
@@ -531,7 +542,7 @@ final class KitRosterTest extends TestCase
             'data-testid="sampleRowGuestsSome"', 'Guests here: 1 of 2', 'One guest fewer', 'One guest more',
             'data-testid="sampleRowGuestsAll"', 'Guests here: 2 of 2', 'One guest fewer',
         ]);
-        $this->assertSame(51, substr_count($html, 'action="'.$send.'"'), 'Every form of the rows that can be changed, and the code panel\'s three, sends to the kit\'s own address.');
+        $this->assertSame(52, substr_count($html, 'action="'.$send.'"'), 'Every form of the rows that can be changed, the code panel\'s three and the scan panel\'s one, sends to the kit\'s own address.');
     }
 
     public function test_a_sample_rows_form_keeps_nothing_and_comes_back_to_the_page(): void

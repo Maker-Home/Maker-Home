@@ -6,9 +6,21 @@
     line that says so, and its roster drawn disabled, never followed. With none, "No classes to teach". A refusal of the list
     ($refused) is shown in its place. The sentence of attendance just submitted is drawn at the top.
     Schedule a class leads to its form ($schedule), drawn only for a person who may schedule one.
+
+    The practice class ($practice, its card's address, POR-21) is the first row, in the primary color, and
+    the only one where the person teaches nothing, so the empty state is then not drawn. It is not drawn
+    where the list was refused or Teaching is not offered. public/assets/portal/practice.js moves it to the
+    foot of the list and dims it once the browser keeps that it was done, which it writes where the page
+    says practice attendance was just submitted ($practiceDone, marked data-mh-practice-done).
 --}}
 @use('App\Http\Controllers\Portal\Teaching\ShowTeaching')
+@use('App\Services\Portal\PracticeClass')
 <x-layouts.portal :title="ShowTeaching::TITLE">
+    @if ($practice !== null)
+        <x-slot:scripts>
+            <script src="/assets/portal/practice.js?v={{ (int) filemtime(public_path('assets/portal/practice.js')) }}" defer></script>
+        </x-slot:scripts>
+    @endif
     <x-page-header :title="ShowTeaching::TITLE">
         <x-slot:actions>
             @if ($schedule !== null)
@@ -17,14 +29,24 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
+    @if ($practiceDone !== null)
+        <div class="alert alert-success" role="status" data-testid="practiceDone" data-mh-practice-done>{{ $practiceDone }}</div>
+    @endif
 
     <x-card title="Classes" id="teachingTitle" testid="teachingClasses" flush>
         @if ($refused !== null)
             <div class="card-body"><x-refusal :refusal="$refused" /></div>
-        @elseif ($classes === [])
+        @elseif ($classes === [] && $practice === null)
             <div class="card-body"><x-empty icon="calendar-event" testid="nothingToTeach">No classes to teach</x-empty></div>
         @else
-            <div class="list-group list-group-flush">
+            <div class="list-group list-group-flush" data-mh-practice-list>
+                @if ($practice !== null)
+                    <a class="list-group-item list-group-item-action" href="{{ $practice }}" data-testid="practiceClass" data-mh-practice>
+                        <span class="d-block fw-bold text-primary">{{ PracticeClass::TITLE }}</span>
+                        <span class="badge bg-primary text-primary-fg">Practice</span>
+                        <span class="d-block text-secondary">Made-up people.</span>
+                    </a>
+                @endif
                 @foreach ($classes as $class)
                     @if ($class->closed !== null)
                         <div class="list-group-item" data-testid="teachingClassClosed">

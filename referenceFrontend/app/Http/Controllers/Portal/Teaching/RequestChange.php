@@ -59,6 +59,9 @@ final readonly class RequestChange
     /** What the card says where the form said Move or Cancel class and the request went to an admin. */
     public const string SENT_TO_ADMIN = 'Someone has signed up, so your request was sent to an admin.';
 
+    /** What the card says once a request is sent to an admin. */
+    public const string SENT = 'Request sent';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  OrganizationTime  $time  Reads the dates and the times typed.
@@ -99,7 +102,7 @@ final readonly class RequestChange
                 : $this->outcome->done($request, $this->urls->route('portal.teaching'), 'Class canceled');
         }
 
-        return $this->outcome->done($request, $card, FormInput::text($request, self::AT_ONCE) === '1' ? self::SENT_TO_ADMIN : 'Request sent');
+        return $this->outcome->done($request, $card, FormInput::text($request, self::AT_ONCE) === '1' ? self::SENT_TO_ADMIN : self::SENT);
     }
 
     /**

@@ -93,6 +93,12 @@ final readonly class ShowTeachingCard
     /** The id of the form Add a walk-in sends. */
     public const string WALK_IN_FORM = 'walkInNewCode';
 
+    /** What the button that opens the form asking to move the class reads. */
+    public const string ASK_TO_MOVE = 'Ask to move';
+
+    /** What the button that opens the form asking to cancel the class reads. */
+    public const string ASK_TO_CANCEL = 'Ask to cancel';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  RosterReader  $roster  The roster at the meeting.
@@ -203,14 +209,14 @@ final readonly class ShowTeachingCard
     /**
      * The class's facts: when the meeting chosen is, where, how many are registered, and how many are
      * checked in at that meeting, each where the server says, with the guests apart for an event that
-     * brings any ({@see GuestWords}).
+     * brings any ({@see GuestWords}). The practice class draws its own facts with it.
      *
      * @param  CalendarEvent  $event  The class.
      * @param  ?CalendarMeeting  $meeting  The meeting chosen; null where there is none.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return list<array{label: string, value: string|list<string>}>
      */
-    private static function facts(CalendarEvent $event, ?CalendarMeeting $meeting, \DateTimeZone $zone): array
+    public static function facts(CalendarEvent $event, ?CalendarMeeting $meeting, \DateTimeZone $zone): array
     {
         $facts = [];
         if ($meeting !== null) {
@@ -354,8 +360,8 @@ final readonly class ShowTeachingCard
         return [
             'move' => $this->urls->route('portal.teaching.changeRequests.move', ['eventId' => $event->id]),
             'cancel' => $this->urls->route('portal.teaching.changeRequests.cancel', ['eventId' => $event->id]),
-            'moveWords' => $atOnce ? 'Move' : 'Ask to move',
-            'cancelWords' => $atOnce ? 'Cancel class' : 'Ask to cancel',
+            'moveWords' => $atOnce ? 'Move' : self::ASK_TO_MOVE,
+            'cancelWords' => $atOnce ? 'Cancel class' : self::ASK_TO_CANCEL,
         ];
     }
 

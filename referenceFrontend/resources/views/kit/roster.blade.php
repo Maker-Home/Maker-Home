@@ -1,7 +1,7 @@
 {{--
     The roster's parts (App\Http\Controllers\Kit\ShowRosterParts), in the member's layout, with sample
-    words: the scan panel (<x-scan-panel>) closed, open with a stand-in for the camera's view, and open
-    under an answer in each of its three tones; the code panel (<x-code-panel>) in each of its four
+    words: the scan panel (<x-scan-panel>) closed, open with a stand-in for the camera's view, open
+    under an answer in each of its three tones, and with its button sending a form of the page to $send; the code panel (<x-code-panel>) in each of its four
     states, open with a stand-in for the code, its buttons sending the page's own forms to $send; then the roster (<x-roster>) with a row in each state,
     with a photo, marked a no-show, late or left early, with marks that can no longer be changed, and
     arrived while the waiver is not signed, with the ID check needed and done, and checked in with
@@ -54,6 +54,11 @@
                 <x-scan-panel id="sampleScanRefused" testid="sampleScanRefused" :open="true" answer="This code is too old. Ask for a new one." :tone="\App\Enums\ScanTone::Refused">
                     <span class="mh-scan__stand-in"><x-icon name="qrcode" /> The camera's view</span>
                 </x-scan-panel>
+            </div>
+            <div class="mh-kit-sample">
+                <h3 class="mh-kit-sample__title">Sending a form, with no camera</h3>
+                <form id="sampleScanSend" method="post" action="{{ $send }}">@csrf</form>
+                <x-scan-panel id="sampleScanForm" testid="sampleScanForm" form="sampleScanSend" />
             </div>
         </div>
     </section>

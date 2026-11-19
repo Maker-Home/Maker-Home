@@ -8,6 +8,9 @@
  * Schedule a class is its form and the press that sends it, which lands on the new class's roster.
  * Ask to move and Ask to cancel are each a form, which one press sends, and Withdraw takes back a request
  * still waiting; each lands on the class's roster.
+ * The practice class (POR-21) is its card under `portal/teaching/practice`, with one route for each form
+ * the real card sends and Start over; each changes the session alone, calls no operation, and comes back
+ * to the practice card.
  * Every route passes the sign-in door. App\Providers\PortalTeachingServiceProvider adds the list to the
  * member's menu and the card to their home.
  */
@@ -24,6 +27,11 @@ use App\Http\Controllers\Portal\Teaching\EndClass;
 use App\Http\Controllers\Portal\Teaching\IdentityCheckMarks;
 use App\Http\Controllers\Portal\Teaching\MarkCompleted;
 use App\Http\Controllers\Portal\Teaching\MarkNoShow;
+use App\Http\Controllers\Portal\Teaching\Practice\PracticeChangeRequests;
+use App\Http\Controllers\Portal\Teaching\Practice\PracticeIdentityCheck;
+use App\Http\Controllers\Portal\Teaching\Practice\PracticeMarks;
+use App\Http\Controllers\Portal\Teaching\Practice\PracticePresses;
+use App\Http\Controllers\Portal\Teaching\Practice\ShowPracticeCard;
 use App\Http\Controllers\Portal\Teaching\RemoveCheckIn;
 use App\Http\Controllers\Portal\Teaching\RequestChange;
 use App\Http\Controllers\Portal\Teaching\ScanCode;
@@ -40,6 +48,7 @@ use App\Http\Controllers\Portal\Teaching\StartClass;
 use App\Http\Controllers\Portal\Teaching\SubmitAttendance;
 use App\Http\Controllers\Portal\Teaching\WithdrawChangeRequest;
 use App\Http\Middleware\RequireSignIn;
+use App\Services\Portal\PracticeClass;
 use Illuminate\Support\Facades\Route;
 
 $id = '[A-Za-z0-9]{22}';
@@ -53,6 +62,29 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::get('/', ShowTeaching::class);
     Route::get('/schedule', ShowScheduleClass::class)->name('.schedule');
     Route::post('/schedule', ScheduleClass::class)->name('.schedule.send');
+    Route::prefix('practice')->name('.practice')->group(function (): void {
+        $practicePerson = ['person' => PracticeClass::PERSON_PATTERN];
+        Route::get('/', ShowPracticeCard::class)->name('.card');
+        Route::delete('/', [PracticePresses::class, 'startOver'])->name('.startOver');
+        Route::post('/people/{person}/checkIn', [PracticeMarks::class, 'checkIn'])->where($practicePerson)->name('.checkIn');
+        Route::patch('/people/{person}/checkIn', [PracticeMarks::class, 'changeCheckIn'])->where($practicePerson)->name('.checkIn.change');
+        Route::delete('/people/{person}/checkIn', [PracticeMarks::class, 'removeCheckIn'])->where($practicePerson)->name('.checkIn.remove');
+        Route::put('/people/{person}/noShow', [PracticeMarks::class, 'markNoShow'])->where($practicePerson)->name('.noShow');
+        Route::delete('/people/{person}/noShow', [PracticeMarks::class, 'clearNoShow'])->where($practicePerson)->name('.noShow.clear');
+        Route::put('/people/{person}/completion', [PracticeMarks::class, 'markCompleted'])->where($practicePerson)->name('.completion');
+        Route::delete('/people/{person}/completion', [PracticeMarks::class, 'clearCompleted'])->where($practicePerson)->name('.completion.clear');
+        Route::get('/people/{person}/identityCheck', [PracticeIdentityCheck::class, 'show'])->where($practicePerson)->name('.identityCheck.show');
+        Route::post('/people/{person}/identityCheck', [PracticeIdentityCheck::class, 'check'])->where($practicePerson)->name('.identityCheck');
+        Route::post('/scan', [PracticePresses::class, 'scan'])->name('.scan');
+        Route::post('/walkInCodes', [PracticePresses::class, 'makeWalkIn'])->name('.walkInCodes');
+        Route::delete('/walkInCode', [PracticePresses::class, 'closeWalkIn'])->name('.walkInCode.close');
+        Route::put('/start', [PracticePresses::class, 'start'])->name('.start');
+        Route::post('/attendanceSubmission', [PracticePresses::class, 'submit'])->name('.submit');
+        Route::get('/changeRequests/move', [PracticeChangeRequests::class, 'move'])->name('.changeRequests.move');
+        Route::get('/changeRequests/cancel', [PracticeChangeRequests::class, 'cancel'])->name('.changeRequests.cancel');
+        Route::post('/changeRequests', [PracticeChangeRequests::class, 'send'])->name('.changeRequests.send');
+        Route::delete('/changeRequests', [PracticeChangeRequests::class, 'withdraw'])->name('.changeRequests.withdraw');
+    });
     Route::get('/{eventId}', ShowTeachingCard::class)->where($event)->name('.class');
     Route::get('/{eventId}/meetings/{meetingId}', ShowTeachingCard::class)->where($meeting)->name('.meeting');
     Route::get('/{eventId}/registrations/{eventRegistrationId}/photo', ShowRosterPhoto::class)->where([...$event, 'eventRegistrationId' => $id])->name('.photo');

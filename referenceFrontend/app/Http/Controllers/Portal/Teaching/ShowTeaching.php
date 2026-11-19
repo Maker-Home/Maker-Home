@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Teaching;
 
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PracticeClass;
 use App\Services\Portal\TeachingClasses;
 use App\Services\Portal\TeachingWalkIns;
 use App\Support\Admin\FormFaults;
@@ -21,6 +22,11 @@ use Illuminate\Http\Response;
  * says so once. To a person who may schedule a class of a course they teach, the page offers Schedule a
  * class ({@see ShowScheduleClass}, EVT-11). Reading it drops the secret of an event walk-in code kept past
  * the moment it runs out ({@see TeachingWalkIns::dropRunOut()}).
+ *
+ * To a person the Teaching entry is offered to, where the list was read, the practice class
+ * ({@see PracticeClass}, POR-21) is one more row, drawn first, and the only one where they teach nothing;
+ * once practice attendance is submitted the page says so once, with the mark public/assets/portal/practice.js
+ * reads to keep that it was done.
  */
 final readonly class ShowTeaching
 {
@@ -34,6 +40,7 @@ final readonly class ShowTeaching
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
      * @param  TeachingWalkIns  $walkIns  The event walk-in codes this person keeps.
+     * @param  PracticeClass  $practice  The practice class, and whether its attendance was just submitted.
      */
     public function __construct(
         private TeachingClasses $classes,
@@ -42,6 +49,7 @@ final readonly class ShowTeaching
         private Session $session,
         private Factory $views,
         private TeachingWalkIns $walkIns,
+        private PracticeClass $practice,
     ) {}
 
     /**
@@ -57,6 +65,8 @@ final readonly class ShowTeaching
             'refused' => is_array($classes) ? null : $classes,
             'schedule' => TeachingClasses::schedules($this->person) ? $this->urls->route('portal.teaching.schedule') : null,
             'faults' => FormFaults::fromSession($this->session),
+            'practice' => is_array($classes) && TeachingClasses::offered($this->person) ? $this->urls->route('portal.teaching.practice.card') : null,
+            'practiceDone' => $this->practice->takeDone() ? PracticeClass::DONE : null,
         ])->render());
     }
 }

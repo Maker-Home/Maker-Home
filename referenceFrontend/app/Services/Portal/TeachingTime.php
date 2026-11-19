@@ -169,9 +169,22 @@ final readonly class TeachingTime
      */
     private function words(TimeEntry $entry, bool $submitted): ?string
     {
-        $zone = $this->organization->zone();
-        $started = $entry->startedAt?->setTimezone($zone)->format('g:i a');
-        $ended = $entry->stoppedAt?->setTimezone($zone)->format('g:i a');
+        return self::timesWords($entry->startedAt, $entry->stoppedAt, $submitted, $this->organization->zone());
+    }
+
+    /**
+     * What the line says of a start and a stop: each recorded, and once attendance is submitted, each
+     * missing as not recorded. The practice class draws it with its own times.
+     *
+     * @param  ?\DateTimeImmutable  $startedAt  The start recorded; null for none.
+     * @param  ?\DateTimeImmutable  $stoppedAt  The stop recorded; null for none.
+     * @param  bool  $submitted  Whether the class's attendance is submitted.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     */
+    public static function timesWords(?\DateTimeImmutable $startedAt, ?\DateTimeImmutable $stoppedAt, bool $submitted, \DateTimeZone $zone): ?string
+    {
+        $started = $startedAt?->setTimezone($zone)->format('g:i a');
+        $ended = $stoppedAt?->setTimezone($zone)->format('g:i a');
         if ($started === null && $ended !== null) {
             return 'Start not recorded. Ended '.$ended.'.';
         }
