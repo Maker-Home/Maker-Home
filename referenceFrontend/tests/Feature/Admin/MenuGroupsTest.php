@@ -34,7 +34,7 @@ final class MenuGroupsTest extends TestCase
             return $entries;
         })(array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->shownIn() === $group))));
 
-        $this->assertSame(['Plans', 'Store', 'Discount codes', 'Tax rates', 'Event categories', 'Agreements', 'Documents', 'Notifications', 'Mailing lists', 'Blasts', 'Roles', 'Needs Attention lists', 'Settings'], $in(AdminMenuGroup::SetUp), 'What the organization offers, then how it runs.');
+        $this->assertSame(['Plans', 'Store', 'Discount codes', 'Tax rates', 'Event categories', 'Agreements', 'Documents', 'Notifications', 'Mailing lists', 'Blasts', 'Channels', 'Roles', 'Needs Attention lists', 'Settings'], $in(AdminMenuGroup::SetUp), 'What the organization offers, then how it runs.');
         $this->assertSame(['Plugins', 'API keys', 'Apps', 'API documentation', 'Webhooks', 'Jobs', 'System status', 'Log', 'Backups', 'Limits and blocks', 'Search'], $in(AdminMenuGroup::System));
         $this->assertSame(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Billing', 'Shadow billing'], $in(AdminMenuGroup::Money));
         $this->assertSame(['Access record', 'Tools', 'Areas', 'Hardware', 'Certifications'], $in(AdminMenuGroup::Access));
@@ -53,7 +53,7 @@ final class MenuGroupsTest extends TestCase
             array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Billing', 'Shadow billing'], AdminMenuGroup::Money),
             array_fill_keys(['Access record', 'Tools', 'Areas', 'Hardware', 'Certifications'], AdminMenuGroup::Access),
             array_fill_keys(['Reports', 'Audit trail'], AdminMenuGroup::ReportsAndRecords),
-            array_fill_keys(['Plans', 'Store', 'Discount codes', 'Tax rates', 'Event categories', 'Agreements', 'Documents', 'Notifications', 'Mailing lists', 'Blasts', 'Roles', 'Needs Attention lists', 'Settings'], AdminMenuGroup::SetUp),
+            array_fill_keys(['Plans', 'Store', 'Discount codes', 'Tax rates', 'Event categories', 'Agreements', 'Documents', 'Notifications', 'Mailing lists', 'Blasts', 'Channels', 'Roles', 'Needs Attention lists', 'Settings'], AdminMenuGroup::SetUp),
             array_fill_keys(['Plugins', 'API keys', 'Apps', 'API documentation', 'Webhooks', 'Jobs', 'System status', 'Log', 'Backups', 'Limits and blocks', 'Search'], AdminMenuGroup::System),
         );
         ksort($map);
