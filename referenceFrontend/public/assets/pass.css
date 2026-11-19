@@ -1,0 +1,52 @@
+/*
+ * The class pass's page (resources/views/public/registrations/pass.blade.php), and no other page: the
+ * code's size on screen, and the printed sheet. The sheet holds the class's title, its times and place,
+ * the code 6 cm wide, and what to do with it; the header, the menus, Print, the footer and every other
+ * line of the page are not printed.
+ */
+
+.mh-pass__code {
+    margin-bottom: 1rem;
+}
+
+.mh-pass__holder svg {
+    display: block;
+    width: 260px;
+    max-width: 100%;
+    height: auto;
+}
+
+@media print {
+    @page {
+        margin: 1.5cm;
+    }
+
+    .mh-header,
+    .mh-footer,
+    .mh-skip-link,
+    .mh-notices,
+    .mh-modal,
+    .mh-devbar,
+    .mh-pass__screen {
+        display: none !important;
+    }
+
+    html,
+    body,
+    .mh-pass,
+    .mh-pass .card-body {
+        background: #fff !important;
+        color: #000 !important;
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+
+    .mh-pass .card-body {
+        padding: 0;
+    }
+
+    .mh-pass__holder svg {
+        width: 6cm;
+        max-width: none;
+    }
+}
