@@ -1,6 +1,6 @@
 #!/bin/bash
 # The entrypoint of every PHP service in production (production/compose.yml): the server, the frontend,
-# the scheduler, both workers and the Composer tool. It prepares Laravel's storage folder, then runs the
+# the scheduler, the workers and the Composer tool. It prepares Laravel's storage folder, then runs the
 # service's command as the account that owns the checkout.
 #
 # Why: mh runs every artisan command through docker compose exec as that account, so the files a command
@@ -40,10 +40,15 @@ if [ "${owner%%:*}" = 0 ]; then
 fi
 
 storage="${LARAVEL_STORAGE_PATH:?LARAVEL_STORAGE_PATH is not set; compose.yml sets it for every PHP service}"
+# The server's services, every copy of the worker among them, share one volume and start together, and a
+# running one may write or remove a file in it meanwhile (Laravel writes a cache file under a temporary
+# name and renames it). mkdir -p takes a folder another has just made. A walk that meets a file removed
+# under it fails, so it is made once more, quietly the first time, and only a second failure stops the
+# service.
 for folder in app/private framework/cache/data framework/sessions framework/views logs bootstrapCache; do
     mkdir -p "$storage/$folder"
 done
-chown -R "$owner" "$storage"
+chown -R "$owner" "$storage" 2>/dev/null || chown -R "$owner" "$storage"
 chmod 0700 "$storage"
 
 # The files volume of the server's services (production/compose.yml): the stored files, which the account

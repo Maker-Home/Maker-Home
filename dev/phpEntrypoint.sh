@@ -3,7 +3,7 @@
 # command (none: it only prepares).
 #
 # Why: FPM's account does not own the mounted checkout, so no PHP service writes into it. Each service has
-# a storage volume of its own, named by LARAVEL_STORAGE_PATH, with Laravel's cache files inside it too
+# a storage volume of its own, which all its copies share, named by LARAVEL_STORAGE_PATH, with Laravel's cache files inside it too
 # (APP_*_CACHE in compose.yml). A new volume is empty and owned by root, so this makes Laravel's folders
 # in it and opens them to every account that runs PHP there in development: PHP-FPM's, root (the
 # scheduler and the worker) and the developer's own, which mh uses through docker compose exec.
@@ -14,10 +14,14 @@
 set -euo pipefail
 
 storage="${LARAVEL_STORAGE_PATH:?LARAVEL_STORAGE_PATH is not set; compose.yml sets it for every PHP service}"
+# The copies of the worker share one volume and start together, and a running copy may write or remove a
+# file in it meanwhile (Laravel writes a cache file under a temporary name and renames it). mkdir -p takes
+# a folder another copy has just made. A walk that meets a file removed under it fails, so it is made once
+# more, quietly the first time, and only a second failure stops the service.
 for folder in app/private framework/cache/data framework/sessions framework/views logs bootstrapCache; do
     mkdir -p "$storage/$folder"
 done
-chmod -R a+rwX "$storage"
+chmod -R a+rwX "$storage" 2>/dev/null || chmod -R a+rwX "$storage"
 
 if [ "$#" -gt 0 ]; then
     exec "$@"

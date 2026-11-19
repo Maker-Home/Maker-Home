@@ -56,8 +56,8 @@ final class UpdateCommandTest extends TestCase
             'git pull --ff-only',
             'docker compose exec -T -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server composer install --no-interaction',
             'docker compose exec -T -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php artisan mh:db:upgrade',
-            'docker compose up -d mh-worker mh-webhook-worker mh-payment-worker mh-import-worker',
-            'docker compose restart mh-worker mh-webhook-worker mh-payment-worker mh-import-worker',
+            'docker compose up -d mh-worker mh-import-worker',
+            'docker compose restart mh-worker mh-import-worker',
         ], $processes->commandLines());
         $this->assertFileDoesNotExist($this->checkout.'/'.UpdateCommand::HISTORY_FILE, 'Development keeps no record.');
     }
@@ -75,7 +75,7 @@ final class UpdateCommandTest extends TestCase
             'git rev-parse HEAD',
             self::COMPOSE.' --profile tunnel ps --status running --quiet mh-tunnel',
             self::COMPOSE.' ps --all --quiet mh-worker',
-            self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-webhook-worker mh-payment-worker mh-import-worker',
+            self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-import-worker',
             self::SERVER.' php artisan mh:backup:run --for='.self::PERSON,
             'git pull --ff-only',
             'git rev-parse HEAD',
@@ -88,7 +88,7 @@ final class UpdateCommandTest extends TestCase
             self::SERVER.' php artisan mh:db:upgrade',
             self::SERVER.' php artisan mh:plugins:waiting',
             self::SERVER.' php artisan mh:seams:waiting --once-whole',
-            self::COMPOSE.' up -d --build',
+            self::COMPOSE.' up -d --build --scale mh-worker=1',
         ], $processes->commandLines(), 'No container is asked which environment this is: the host\'s own file says.');
         $this->assertStringContainsString('The version left is '.self::LEFT, $terminal->output());
         $this->assertStringContainsString('an import run, which is tried once, is failed', $terminal->output(), 'The run says what the stop does to a job in flight.');
@@ -177,6 +177,11 @@ final class UpdateCommandTest extends TestCase
         $this->assertSame(0, $this->update($processes, new FixedHostFacts([], '1000:1000'), null, true)->run(['--for='.self::PERSON]));
         $lines = $processes->commandLines();
         $this->assertSame(self::COMPOSE.' up -d --build --scale mh-worker=3', end($lines));
+
+        $unknown = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, self::LEFT."\n"), new ProcessOutput(0, ''), new ProcessOutput(1, ''), new ProcessOutput(0, self::REACHED."\n")]);
+        $this->assertSame(0, $this->update($unknown, new FixedHostFacts([], '1000:1000'), null, true)->run(['--for='.self::PERSON]));
+        $unknownLines = $unknown->commandLines();
+        $this->assertSame(self::COMPOSE.' up -d --build', end($unknownLines), 'Where docker compose cannot say how many there were, the number compose.yml sets comes back.');
     }
 
     public function test_on_a_production_host_a_failure_before_the_pull_starts_the_services_again_and_one_after_it_leaves_them_stopped(): void
@@ -185,7 +190,7 @@ final class UpdateCommandTest extends TestCase
         $beforeTerminal = new MemoryTerminal;
         $this->assertSame(1, $this->update($failedBackup, new FixedHostFacts([], '1000:1000'), $beforeTerminal, true)->run(['--for='.self::PERSON]));
         $beforeLines = $failedBackup->commandLines();
-        $this->assertSame(self::COMPOSE.' start mh-web mh-scheduler mh-worker mh-webhook-worker mh-payment-worker mh-import-worker', end($beforeLines));
+        $this->assertSame(self::COMPOSE.' start mh-web mh-scheduler mh-worker mh-import-worker', end($beforeLines));
         $this->assertStringContainsString('The stopped services were started again.', $beforeTerminal->errors());
         $this->assertSame('', file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'Nothing changed, so the line is taken out again.');
 
@@ -206,7 +211,7 @@ final class UpdateCommandTest extends TestCase
         $terminal = new MemoryTerminal;
         $this->assertSame(1, $this->update($failed, new FixedHostFacts([], '1000:1000'), $terminal, true)->run(['--for='.self::PERSON]));
         $lines = $failed->commandLines();
-        $this->assertSame([self::COMPOSE.' up -d --build', self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-webhook-worker mh-payment-worker mh-import-worker'], array_slice($lines, -2), 'Those that started are stopped again.');
+        $this->assertSame([self::COMPOSE.' up -d --build --scale mh-worker=1', self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-import-worker'], array_slice($lines, -2), 'Those that started are stopped again.');
         $this->assertStringContainsString('stopped again', $terminal->errors());
 
         $again = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
@@ -238,9 +243,9 @@ final class UpdateCommandTest extends TestCase
         $this->assertSame(0, $this->update($again, new FixedHostFacts([], '1000:1000'), $terminal, true)->run(['--for='.self::PERSON]));
 
         $lines = $again->commandLines();
-        $this->assertSame(self::COMPOSE.' ps --status running --quiet mh-web mh-scheduler mh-worker mh-webhook-worker mh-payment-worker mh-import-worker', $lines[2]);
+        $this->assertSame(self::COMPOSE.' ps --status running --quiet mh-web mh-scheduler mh-worker mh-import-worker', $lines[2]);
         $this->assertSame([], array_values(array_filter($lines, static fn (string $line): bool => str_contains($line, 'mh:backup:run'))), 'No second backup: the first one is the one to go back to.');
-        $this->assertSame(self::COMPOSE.' up -d --build', end($lines));
+        $this->assertSame(self::COMPOSE.' up -d --build --scale mh-worker=1', end($lines));
         $this->assertStringContainsString('resuming it', $terminal->output());
         $this->assertStringContainsString('The version left is '.self::LEFT, $terminal->output());
         $this->assertSame(self::FINISHED."\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'No second line.');
@@ -297,8 +302,8 @@ final class UpdateCommandTest extends TestCase
         $this->assertSame(0, $this->update($processes, new FixedHostFacts([], '1000:1000'), null, true)->run(['--for='.self::PERSON]));
         $lines = $processes->commandLines();
         $this->assertSame(self::COMPOSE.' --profile tunnel stop mh-tunnel', $lines[5]);
-        $this->assertSame(self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-webhook-worker mh-payment-worker mh-import-worker', $lines[6]);
-        $this->assertSame([self::COMPOSE.' up -d --build', self::COMPOSE.' --profile tunnel up -d mh-tunnel'], array_slice($lines, -2));
+        $this->assertSame(self::COMPOSE.' stop mh-web mh-scheduler mh-worker mh-import-worker', $lines[6]);
+        $this->assertSame([self::COMPOSE.' up -d --build --scale mh-worker=1', self::COMPOSE.' --profile tunnel up -d mh-tunnel'], array_slice($lines, -2));
     }
 
     public function test_a_connector_the_update_stopped_is_started_again_when_it_fails_before_the_pull_and_by_the_run_that_finishes_it(): void
@@ -306,7 +311,7 @@ final class UpdateCommandTest extends TestCase
         $failedBackup = new RecordingProcessRunner([0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, '')]);
         $this->assertSame(1, $this->update($failedBackup, new FixedHostFacts([], '1000:1000'), null, true)->run(['--for='.self::PERSON]));
         $this->assertSame(
-            [self::COMPOSE.' start mh-web mh-scheduler mh-worker mh-webhook-worker mh-payment-worker mh-import-worker', self::COMPOSE.' --profile tunnel up -d mh-tunnel'],
+            [self::COMPOSE.' start mh-web mh-scheduler mh-worker mh-import-worker', self::COMPOSE.' --profile tunnel up -d mh-tunnel'],
             array_slice($failedBackup->commandLines(), -2),
         );
 

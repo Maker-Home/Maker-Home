@@ -55,7 +55,7 @@ use Psr\Clock\ClockInterface;
  * each seam still at its default and each registration still missing (R312), and before then says only
  * that nothing is checked.
  *
- * On a production host, the one that runs production's containers, the door, the scheduler and both
+ * On a production host, the one that runs production's containers, the door, the scheduler and the
  * workers ({@see WRITERS}) are stopped before the backup, so nothing writes while it is taken and
  * nothing serves or works on a mix of old and new files; mh-server and mh-frontend stay up, since every
  * step runs in them. A job still running when its service's grace period ends (production/compose.yml)
@@ -103,15 +103,15 @@ final readonly class UpdateCommand
     private const array PROJECTS = ['server', Workplace::FRONTEND_FOLDER];
 
     /** What a production host stops while it updates: the door, the scheduler and the workers. */
-    public const array WRITERS = ['mh-web', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-payment-worker', 'mh-import-worker'];
+    public const array WRITERS = ['mh-web', 'mh-scheduler', 'mh-worker', 'mh-import-worker'];
 
     /** The services every step of a production host's update runs in, made again on a new image. */
     private const array STEP_SERVICES = [Workplace::SERVICE, Workplace::FRONTEND_SERVICE];
 
     /** The worker services a developer's machine brings up and restarts on the new code. */
-    private const array DEVELOPMENT_WORKERS = ['mh-worker', 'mh-webhook-worker', 'mh-payment-worker', 'mh-import-worker'];
+    private const array DEVELOPMENT_WORKERS = ['mh-worker', 'mh-import-worker'];
 
-    /** The worker service whose number of containers is kept through an update. */
+    /** The worker service run several times, whose number of containers is kept through an update. */
     private const string WORKER_SERVICE = 'mh-worker';
 
     /** The tunnel's connector, and the profile it stays under (production/compose.yml). */
@@ -360,7 +360,8 @@ final readonly class UpdateCommand
 
         if ($this->workplace->productionHost) {
             $this->terminal->line('Bringing every service up on the new code.');
-            $scale = $workers > 1 ? ['--scale', self::WORKER_SERVICE.'='.$workers] : [];
+            // The number compose.yml sets is brought back where docker compose could not say how many there were.
+            $scale = $workers > 0 ? ['--scale', self::WORKER_SERVICE.'='.$workers] : [];
             if ($this->compose(['up', '-d', '--build', ...$scale]) !== 0) {
                 return $this->failedAfterPull($this->compose(['stop', ...self::WRITERS]) === 0
                     ? 'The migrations applied, and the services could not all be brought up again; those that started were stopped again.'

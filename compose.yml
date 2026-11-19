@@ -10,9 +10,9 @@
 # How the pieces fit: a browser reaches mh-web, which serves the API and the sign-in pages on one host
 # name (handing PHP to mh-server) and the reference frontend on another (handing PHP to mh-frontend);
 # in development, over HTTPS, on one port and another (dev/site.conf).
-# mh-scheduler runs Laravel's scheduler, mh-worker drains the job queue, mh-webhook-worker the outgoing
-# webhook deliveries, mh-payment-worker the calls to a payment company and mh-import-worker the import
-# runs; all five run the server's artisan.
+# mh-scheduler runs Laravel's scheduler, the copies of mh-worker drain the job queue, the calls to a
+# payment company and the outgoing webhook deliveries among it, and mh-import-worker the import runs; all
+# of them run the server's artisan.
 # Every PHP service keeps Laravel's storage on a volume of its own (LARAVEL_STORAGE_PATH), because
 # PHP-FPM's account does not own the mounted checkout.
 # mh-search is the search engine, which only the server, the scheduler and the worker reach.
@@ -157,68 +157,31 @@ services:
                 condition: service_started
         restart: unless-stopped
 
-    # The worker: the same image, draining the job queue with `artisan queue:work`; incoming webhooks are
-    # jobs on it too (OPS-13, OPS-20).
+    # The worker: the same image, draining the job queue with `artisan queue:work`, run four times by
+    # default; incoming webhooks are jobs on it too (OPS-13, OPS-20). Every copy takes from all three queues
+    # of the default connection, in this order: the calls to a payment company first, so a payer watching
+    # the checkout page never waits behind other work (PAY-16, PAY-24), then the default queue, and the
+    # outgoing webhook deliveries last (INT-7, INT-8).
     # Depends on: mh-db, server/vendor, and the jobs table.
-    # Trips a newcomer: the worker exits on purpose after a set number of jobs, an hour, or queue:restart,
-    # and the restart policy brings it straight back (OPS-23). Until server/vendor/ and the jobs table
-    # exist, the entrypoint waits, saying so once, and the container stays up.
-    # Production: the same worker, with the same limits; more of it (--scale) drain the queue faster.
+    # Trips a newcomer: any worker takes any job of those queues, so no job may count on running alone or
+    # in order with another. A delivery to a slow or dead outside address holds one worker for its whole
+    # time limit, and so does a slow call to a payment company; the other copies carry on. The worker exits
+    # on purpose after a set number of jobs, an hour, or queue:restart, and the restart policy brings it
+    # straight back (OPS-23). Until server/vendor/ and the jobs table exist, the entrypoint waits, saying
+    # so once, and the container stays up. The copies share one storage volume, so the service names no
+    # container and publishes no port; `docker compose up -d --scale mh-worker=<n>` runs another number.
+    # Production: the same worker, with the same queues, limits and number of copies.
     mh-worker:
         image: makerhome/php:base
         pull_policy: never
-        command: ["/srv/makerhome/dev/workerEntrypoint.sh"]
+        command: ["/srv/makerhome/dev/workerEntrypoint.sh", "--queue=pluginCalls,default,webhookDeliveries"]
+        deploy:
+            replicas: 4
         environment: *laravelStorage
         volumes:
             - workerStorage:/var/lib/makerhome/storage
             - backups:/var/lib/makerhome/backups
             - files:/var/lib/makerhome/files
-        depends_on:
-            mh-db:
-                condition: service_healthy
-            mh-server:
-                condition: service_started
-        restart: unless-stopped
-
-    # The webhook worker: the same image and entrypoint as mh-worker, draining only the queue of outgoing
-    # webhook deliveries (INT-7, INT-8). Each try calls an outside address and can hold its worker for the
-    # whole time limit, so these calls have workers of their own and a slow or dead subscriber never holds
-    # up the internal jobs on mh-worker.
-    # Depends on: mh-db, server/vendor, and the jobs table.
-    # Trips a newcomer: mh-worker does not take a delivery and this one takes nothing else, so with this
-    # service down hooks are still fanned out and their deliveries wait until it is back.
-    # Production: the same, with `--queue=webhookDeliveries`.
-    mh-webhook-worker:
-        image: makerhome/php:base
-        pull_policy: never
-        command: ["/srv/makerhome/dev/workerEntrypoint.sh", "--queue=webhookDeliveries"]
-        environment: *laravelStorage
-        volumes:
-            - webhookWorkerStorage:/var/lib/makerhome/storage
-        depends_on:
-            mh-db:
-                condition: service_healthy
-            mh-server:
-                condition: service_started
-        restart: unless-stopped
-
-    # The payment worker: the same image and entrypoint as mh-worker, draining only the queue of calls to a
-    # payment company (PAY-16, PAY-24): carrying out each charge, removing a saved method at its payment company
-    # and reading a method handed over. One call can hold its worker for the whole of the guard's limit,
-    # so these calls have a worker of their own, and a payer watching the checkout page never waits
-    # behind an import run or a slow job on mh-worker.
-    # Depends on: mh-db, server/vendor, and the jobs table.
-    # Trips a newcomer: mh-worker takes no charge and this one takes nothing else, so with this service
-    # down a charge is still ordered and stays ordered until it is back; nobody is charged twice for the
-    # wait, and an order made with the payer there is dropped once its life has passed.
-    # Production: the same, with `--queue=pluginCalls`.
-    mh-payment-worker:
-        image: makerhome/php:base
-        pull_policy: never
-        command: ["/srv/makerhome/dev/workerEntrypoint.sh", "--queue=pluginCalls"]
-        environment: *laravelStorage
-        volumes:
-            - paymentWorkerStorage:/var/lib/makerhome/storage
         depends_on:
             mh-db:
                 condition: service_healthy
@@ -368,9 +331,8 @@ volumes:
     serverStorage:
     frontendStorage:
     schedulerStorage:
+    # The worker's, which every copy of mh-worker shares.
     workerStorage:
-    webhookWorkerStorage:
-    paymentWorkerStorage:
     importWorkerStorage:
     # The unix sockets of the connector's listeners, shared by mh-web and mh-tunnel alone.
     tunnelSockets:

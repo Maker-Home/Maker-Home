@@ -8,6 +8,7 @@ use App\Console\Front\UpdateCommand;
 use App\Console\Front\Workplace;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
+use App\Support\Hooks\HookQueue;
 use App\Support\Payments\PaymentsQueue;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
@@ -27,10 +28,10 @@ final class ProductionFilesTest extends TestCase
     private const array SECRET_ENDINGS = ['_KEY', '_PASSWORD', '_SECRET', '_TOKEN'];
 
     /** The services production runs, whose PHP starts through production's entrypoint. */
-    private const array PHP_SERVICES = ['mh-server', 'mh-frontend', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-payment-worker', 'mh-import-worker', 'mh-composer'];
+    private const array PHP_SERVICES = ['mh-server', 'mh-frontend', 'mh-scheduler', 'mh-worker', 'mh-import-worker', 'mh-composer'];
 
     /** The server's services, which share one storage volume and get the server's block. */
-    private const array SERVER_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-payment-worker', 'mh-import-worker'];
+    private const array SERVER_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker', 'mh-import-worker'];
 
     /** The services that ask the search engine, the only ones on its network beside it. */
     private const array SEARCH_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker'];
@@ -99,9 +100,6 @@ final class ProductionFilesTest extends TestCase
         $this->assertStringNotContainsString('server.env', $services['mh-frontend'], 'The frontend gets nothing of the server\'s.');
         $this->assertStringContainsString('"schedule:work"', $services['mh-scheduler']);
         $this->assertStringContainsString('"queue:work"', $services['mh-worker']);
-        $this->assertStringNotContainsString('--queue=', $services['mh-worker']);
-        $this->assertStringContainsString('"--queue=webhookDeliveries"', $services['mh-webhook-worker']);
-        $this->assertStringContainsString('"--queue='.PaymentsQueue::PLUGIN_CALLS.'"', $services['mh-payment-worker'], 'Calls to a payment company have a worker of their own.');
         $this->assertStringContainsString('"queue:work", "imports"', $services['mh-import-worker'], 'Import runs have a connection of their own.');
         $this->assertStringContainsString('"--queue=imports"', $services['mh-import-worker']);
         $this->assertStringContainsString('profiles: ["tools"]', $services[Workplace::COMPOSER_SERVICE], 'The tool never starts with the rest.');
@@ -111,6 +109,25 @@ final class ProductionFilesTest extends TestCase
         $this->assertStringNotContainsString('env_file', $services[Workplace::COMPOSER_SERVICE], 'No package installed by the tool runs beside a secret.');
         $this->assertStringContainsString('profiles: ["tunnel"]', (string) self::services(self::shared())['mh-tunnel']);
         $this->assertStringNotContainsString('profiles:', $services['mh-tunnel'], 'The connector stays under its profile, so only a command naming it starts it.');
+    }
+
+    public function test_four_copies_of_the_worker_take_every_queue_of_the_default_connection_payments_first_and_deliveries_last(): void
+    {
+        $queues = require self::root().'/server/config/queue.php';
+        $default = $queues['connections'][$queues['default']]['queue'];
+        $order = '--queue='.implode(',', [PaymentsQueue::PLUGIN_CALLS, $default, HookQueue::DELIVERIES]);
+        $shared = self::services(self::shared());
+
+        foreach (['compose.yml' => $shared, 'production/compose.yml' => self::services(self::production())] as $file => $services) {
+            $this->assertSame(1, preg_match_all('/"--queue=[^"]*"/', $services['mh-worker'], $given), "{$file} names the worker's queues once.");
+            $this->assertSame('"'.$order.'"', $given[0][0], "{$file}: every queue code puts jobs on, in the order the worker takes them.");
+        }
+        $this->assertStringContainsString("        deploy:\n            replicas: 4\n", $shared['mh-worker'], 'Four copies run by default, in every environment.');
+        foreach (self::composeFiles() as $file => $text) {
+            $worker = self::services($text)['mh-worker'];
+            $this->assertStringNotContainsString('container_name', $worker, "{$file}: a service run several times names no container.");
+            $this->assertStringNotContainsString('ports:', $worker, "{$file}: nor publishes a port.");
+        }
     }
 
     public function test_what_runs_is_the_shared_file_with_the_production_file_over_it_and_the_shared_file_publishes_nothing(): void
@@ -344,12 +361,10 @@ final class ProductionFilesTest extends TestCase
     {
         $services = self::services(self::production());
 
-        foreach (['mh-worker', 'mh-webhook-worker', 'mh-payment-worker'] as $worker) {
-            if (preg_match('/^        stop_grace_period: (\d+)s$/m', $services[$worker], $grace) !== 1) {
-                $this->fail("{$worker} has no grace period at a stop.");
-            }
-            $this->assertGreaterThanOrEqual(90, (int) $grace[1], "{$worker}: an ordinary job, an incoming webhook's included, finishes before the worker is killed.");
+        if (preg_match('/^        stop_grace_period: (\d+)s$/m', $services['mh-worker'], $grace) !== 1) {
+            $this->fail('The worker has no grace period at a stop.');
         }
+        $this->assertGreaterThanOrEqual(90, (int) $grace[1], 'An ordinary job, a call to a payment company and an incoming webhook\'s walk finish before the worker is killed.');
         if (preg_match('/^        stop_grace_period: (\d+)s$/m', $services['mh-scheduler'], $tick) !== 1) {
             $this->fail('The scheduler has no grace period at a stop.');
         }

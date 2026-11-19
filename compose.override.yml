@@ -198,18 +198,6 @@ services:
             - default
             - search
 
-    mh-webhook-worker:
-        image: *developmentImage
-        environment: *serverEnvironment
-        volumes:
-            - .:/srv/makerhome
-
-    mh-payment-worker:
-        image: *developmentImage
-        environment: *serverEnvironment
-        volumes:
-            - .:/srv/makerhome
-
     mh-import-worker:
         image: *developmentImage
         environment: *serverEnvironment

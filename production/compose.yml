@@ -17,9 +17,9 @@
 # - Every PHP service starts through production/phpEntrypoint.sh, which prepares Laravel's storage and
 #   runs the service's command as the account that owns the checkout, so mh (run by that account) and the
 #   services read and write the same files.
-# - The server's services (mh-server, mh-scheduler and the four workers) share one storage
-#   volume, so the token signing pair and the package manifest are one copy for all of them; they run as
-#   one account, so nothing needs a folder of its own.
+# - The server's services (mh-server, mh-scheduler, the copies of mh-worker and mh-import-worker)
+#   share one storage volume, so the token signing pair and the package manifest are one copy for all of
+#   them; they run as one account, so nothing needs a folder of its own.
 # - Secrets come from the host's environment folder, /etc/makerhome, which holds one file for each block
 #   (production/environment/ holds the templates, with no value in them). No secret is in this file or in
 #   any other committed file (OPS-26, SEC-4).
@@ -181,17 +181,21 @@ services:
             - files:/var/lib/makerhome/files
         logging: *journal
 
-    # The job queue's worker, with development's limits. It exits on purpose after 500 jobs, an hour, or
+    # The job queue's worker, with development's limits and queues, run four times by compose.yml's
+    # replicas. Every copy takes the calls to a payment company first, then the default queue, and the
+    # outgoing webhook deliveries last (PAY-16, INT-7). It exits on purpose after 500 jobs, an hour, or
     # artisan queue:restart (mh update), and the restart rule brings it straight back on the new code
-    # (OPS-23). How fast the queue drains is the number of workers:
+    # (OPS-23). How fast the queue drains is the number of copies:
     # docker compose ... up -d --scale mh-worker=<n>.
     # Depends on: mh-db and the installed tables.
-    # Trips a newcomer: a stop (mh update, a reboot) lets the job in hand finish for 90 seconds, longer
-    # than an ordinary job's limit, before the worker is killed; a job killed then waits for the queue's
-    # retry, and an import run, tried once, is failed.
+    # Trips a newcomer: any copy takes any job, and a delivery to a slow outside address, or a slow call
+    # to a payment company, holds one copy for its time limit while the others carry on. A stop (mh
+    # update, a reboot) lets the job in hand finish for 90 seconds before the worker is killed: longer
+    # than a call to a payment company or an ordinary job may run (the worker's limit, 60 seconds) and
+    # than an incoming webhook's walk (85). A job killed then waits for the queue's retry.
     mh-worker:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
-        command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3"]
+        command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3", "--queue=pluginCalls,default,webhookDeliveries"]
         stop_grace_period: 90s
         env_file: /etc/makerhome/server.env
         networks:
@@ -203,39 +207,6 @@ services:
             - serverStorage:/var/lib/makerhome/storage
             - *backups
             - files:/var/lib/makerhome/files
-        logging: *journal
-
-    # The worker for outgoing webhook deliveries alone, so a slow subscriber never holds up the job queue
-    # (INT-7, INT-8). Same limits, same restart, the same 90 seconds to finish a delivery at a stop.
-    # Depends on: mh-db and the installed tables.
-    mh-webhook-worker:
-        entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
-        command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3", "--queue=webhookDeliveries"]
-        stop_grace_period: 90s
-        env_file: /etc/makerhome/server.env
-        networks:
-            - server
-        working_dir: /srv/makerhome
-        volumes:
-            - .:/srv/makerhome:ro
-            - serverStorage:/var/lib/makerhome/storage
-        logging: *journal
-
-    # The worker for calls to a payment company alone: carrying out each charge, removing a saved method
-    # and reading a method handed over (PAY-16, PAY-24), so a payer watching the checkout page never waits
-    # behind the job queue. Same limits, same restart, the same 90 seconds to finish a call at a stop.
-    # Depends on: mh-db and the installed tables.
-    mh-payment-worker:
-        entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
-        command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3", "--queue=pluginCalls"]
-        stop_grace_period: 90s
-        env_file: /etc/makerhome/server.env
-        networks:
-            - server
-        working_dir: /srv/makerhome
-        volumes:
-            - .:/srv/makerhome:ro
-            - serverStorage:/var/lib/makerhome/storage
         logging: *journal
 
     # The worker for import runs alone, on their own queue connection, so a run's long claim neither holds

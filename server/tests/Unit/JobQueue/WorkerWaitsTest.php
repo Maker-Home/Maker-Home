@@ -23,7 +23,7 @@ final class WorkerWaitsTest extends TestCase
     {
         foreach ([
             ['artisan', 'queue:work'],
-            ['artisan', 'queue:work', '--queue=pluginCalls', '--sleep=3'],
+            ['artisan', 'queue:work', '--queue=pluginCalls,default,webhookDeliveries', '--sleep=3'],
             ['artisan', 'queue:work', WorkerWaits::CONNECTION, '--queue=webhookDeliveries'],
         ] as $arguments) {
             $this->assertSame(self::WAITS, WorkerWaits::serverOptions('cli', $arguments), implode(' ', $arguments));
@@ -62,6 +62,6 @@ final class WorkerWaitsTest extends TestCase
             $given[$service] = WorkerWaits::serverOptions('cli', array_values(array_map(strval(...), array_slice($arguments, 1)))) !== [];
         }
 
-        $this->assertSame(['mh-worker' => true, 'mh-webhook-worker' => true, 'mh-payment-worker' => true, 'mh-import-worker' => false], $given);
+        $this->assertSame(['mh-worker' => true, 'mh-import-worker' => false], $given);
     }
 }
