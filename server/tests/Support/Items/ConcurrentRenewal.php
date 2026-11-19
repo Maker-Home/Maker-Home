@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Items;
+
+use App\Contracts\ActorContext;
+use App\Contracts\NamedLock;
+use App\Contracts\SettingsReader;
+use App\Models\Items\RecurringItem;
+use App\Models\People\Person;
+use App\Services\Billing\BillingSchedule;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Items\Items;
+use App\Services\Items\RecurringItems;
+use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
+use App\Support\Items\ItemTake;
+use App\Support\Refusal;
+use App\Support\SettingDeclarations;
+use App\Support\System\SystemSettings;
+use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
+use Illuminate\Foundation\Application;
+use Psr\Log\LoggerInterface;
+use Tests\Support\FakeActorContext;
+use Tests\Support\StaticSettings;
+
+/**
+ * A process of its own that renews a holding, runs the billing schedule for its payer, or takes another
+ * item for its payer, at the same
+ * moment as others, for the tests of things sent together: each boots the application afresh against the
+ * run's database and reads the test's own plugin folders. Started as `php -r` with the run's environment;
+ * once booted it says `ready` on a line of its own and waits at the gate, a session lock the test holds,
+ * then does its act and prints `renewed`, `billed` or `taken`, or the refusal's code. An exception is left to end
+ * the process with its message, which the test reads as a failure.
+ */
+final class ConcurrentRenewal
+{
+    /** The act that renews the holding, as its holder. */
+    public const string RENEW = 'renew';
+
+    /** The act that runs the billing schedule for the holding's payer today. */
+    public const string BILL = 'bill';
+
+    /** The act that takes another item for the holding's payer, who holds and pays for it. */
+    public const string TAKE = 'take';
+
+    /**
+     * The `php -r` code that starts one.
+     *
+     * @param  string  $act  {@see RENEW}, {@see BILL} or {@see TAKE}.
+     * @param  string  $holdingId  The holding's public id.
+     * @param  string  $currency  The organization's currency, as the test sets it.
+     * @param  string  $folders  The test's own plugin folders.
+     * @param  string  $gate  The session lock to wait at.
+     * @param  string  $termId  For {@see TAKE}, the public id of the other item's term; empty otherwise.
+     */
+    public static function command(string $act, string $holdingId, string $currency, string $folders, string $gate, string $termId = ''): string
+    {
+        return 'require "vendor/autoload.php"; '
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$act, $holdingId, $currency, $folders, $gate, $termId])).');';
+    }
+
+    /**
+     * Boot the application, wait at the gate and do the act.
+     *
+     * @param  string  $act  {@see RENEW}, {@see BILL} or {@see TAKE}.
+     * @param  string  $holdingId  The holding's public id.
+     * @param  string  $currency  The organization's currency.
+     * @param  string  $folders  The test's own plugin folders.
+     * @param  string  $gate  The session lock to wait at.
+     * @param  string  $termId  For {@see TAKE}, the public id of the other item's term; empty otherwise.
+     *
+     * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
+     */
+    public static function run(string $act, string $holdingId, string $currency, string $folders, string $gate, string $termId = ''): void
+    {
+        /** @var Application $app */
+        $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
+        $app->make(ConsoleKernel::class)->bootstrap();
+        $settings = [];
+        foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $settings[$name] = $declaration->default;
+        }
+        $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
+        $app->instance(SettingsReader::class, new StaticSettings($settings));
+        $app->instance(ActorContext::class, new FakeActorContext($act === self::BILL ? FakeActorContext::job('queuedJob:billing') : FakeActorContext::person()));
+        $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
+        $holding = (new RecurringItem)->newQuery()->where('public_id', $holdingId)->first() ?? throw new \RuntimeException('No such holding.');
+        $holder = (new Person)->newQuery()->whereKey($holding->holder_person_id)->first() ?? throw new \RuntimeException('No such person.');
+        $payer = (new Person)->newQuery()->whereKey($holding->payer_person_id)->first() ?? throw new \RuntimeException('No such person.');
+        $locks = $app->make(NamedLock::class);
+        fwrite(STDOUT, "ready\n");
+        fflush(STDOUT);
+        if (! $locks->takeForSession($gate, 60.0)) {
+            throw new \RuntimeException('The gate did not open.');
+        }
+        $locks->releaseSession($gate);
+        if ($act === self::TAKE) {
+            $term = $app->make(Items::class)->findTerm($termId)[0] ?? throw new \RuntimeException('No such term.');
+            $taken = $app->make(RecurringItems::class)->take(new ItemTake($payer, $term, $payer));
+            fwrite(STDOUT, $taken instanceof Refusal ? $taken->code->value : 'taken');
+
+            return;
+        }
+        if ($act === self::BILL) {
+            $run = $app->make(BillingSchedule::class)->run($payer, $app->make(MembershipDays::class)->today());
+            fwrite(STDOUT, $run instanceof Refusal ? $run->code->value : 'billed');
+
+            return;
+        }
+        $answer = $app->make(RecurringItems::class)->renew($holding, ActedBy::person($holder), null, null);
+        fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'renewed');
+    }
+}

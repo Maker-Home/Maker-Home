@@ -96,7 +96,7 @@ final class ItemAnswers
             'unit' => ['id' => A::id('unit'), 'number' => '14', 'location' => 'Rack B'], 'state' => 'active',
             'startedOn' => self::day('-14 days'), 'paidThrough' => self::day('+16 days'), 'nextDueOn' => self::day('+17 days'), 'endingAskedAt' => null, 'unitReleasedAt' => null,
             'billedBy' => 'here', 'assignedWithoutCharge' => false, 'assignmentReason' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
-            'includedWith' => null, 'graceEndsOn' => self::day('+30 days'), ...$fields,
+            'includedWith' => null, 'graceEndsOn' => self::day('+30 days'), 'renewable' => false, ...$fields,
         ];
     }
 

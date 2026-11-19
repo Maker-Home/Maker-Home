@@ -29,7 +29,8 @@ use App\Support\PublicId;
  * the last day paid for and the next it falls due, whether its ending was asked for and when its unit was
  * found empty, who bills it, whether its first term was given without charge, what it is included with
  * where its latest term was given under an item's included units (SVC-11), the last day before it expires,
- * and, but in a row of a list, whether the caller may end it. It is its holder's
+ * whether it may be renewed, and, but in a row of a list, whether the caller may end it and what renewing
+ * it would charge them. It is its holder's
  * account, given only to a caller who may see that class of the holder (SEC-10); the payer is named only to
  * a caller who may see the payer's name, and left out for any other (R129). The person it is billed to
  * is given it as their own, whether or not they still pay for the holder (SVC-8).
@@ -61,6 +62,8 @@ final readonly class RecurringItem implements BilledRecordAnswer
      *                                       without charge or brought.
      * @param  ?string  $graceEndsOn  The last day before it expires: its last paid day and its item's grace;
      *                                null while nothing is paid yet.
+     * @param  bool  $renewable  Whether it may be renewed: it is in grace or expired, so it was not undone,
+     *                           not asked to end and its unit not found empty, and no line of it is still open.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
@@ -83,7 +86,8 @@ final readonly class RecurringItem implements BilledRecordAnswer
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $updatedAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?IncludedWith $includedWith,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $graceEndsOn,
-        /** @var RecurringItemYours What it is to the caller: whether they may end it. Given wherever the holding is answered but in a row of a list. */
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public bool $renewable,
+        /** @var RecurringItemYours What it is to the caller: whether they may end it, and what renewing it would charge them. Given wherever the holding is answered but in a row of a list. */
         #[Visibility(VisibilityClass::Account)] #[ReadAlone] public ?RecurringItemYours $yours = null,
     ) {}
 
@@ -93,9 +97,10 @@ final readonly class RecurringItem implements BilledRecordAnswer
      * @param  RecurringItemView  $view  The holding.
      * @param  string  $today  Today, `Y-m-d`.
      * @param  ?IncludedWithRow  $includedWith  What it is included with; null where it is not included.
+     * @param  bool  $lineOpen  Whether a line of it is still open.
      * @param  ?RecurringItemYours  $yours  What it is to the caller; null for a row of a list, which leaves it out.
      */
-    public static function of(RecurringItemView $view, string $today, ?IncludedWithRow $includedWith, ?RecurringItemYours $yours = null): self
+    public static function of(RecurringItemView $view, string $today, ?IncludedWithRow $includedWith, bool $lineOpen, ?RecurringItemYours $yours = null): self
     {
         $holding = $view->holding;
 
@@ -120,6 +125,7 @@ final readonly class RecurringItem implements BilledRecordAnswer
             $holding->updated_at,
             $includedWith === null ? null : IncludedWith::of($includedWith),
             $view->facts->graceEndsOn(),
+            $view->facts->renewableOn($today, $lineOpen),
             $yours,
         );
     }

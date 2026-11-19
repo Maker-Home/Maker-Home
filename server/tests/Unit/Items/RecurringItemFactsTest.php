@@ -38,6 +38,20 @@ final class RecurringItemFactsTest extends TestCase
         $this->assertSame($this->day(1), $facts->nextDueOn());
     }
 
+    public function test_a_holding_is_renewable_in_grace_or_expired_with_no_line_open_and_never_once_ended(): void
+    {
+        $facts = new RecurringItemFacts(false, false, false, $this->day(0), 14);
+
+        $this->assertFalse($facts->renewableOn($this->day(0), false), 'Not while it is active.');
+        $this->assertTrue($facts->renewableOn($this->day(1), false));
+        $this->assertTrue($facts->renewableOn($this->day(15), false));
+        $this->assertFalse($facts->renewableOn($this->day(1), true), 'Not while a line is open.');
+        foreach ([new RecurringItemFacts(true, false, false, $this->day(0), 14), new RecurringItemFacts(false, true, false, $this->day(0), 14), new RecurringItemFacts(false, false, true, $this->day(0), 14)] as $ended) {
+            $this->assertFalse($ended->renewableOn($this->day(15), false), 'Not once undone, asked to end or its unit found empty.');
+        }
+        $this->assertFalse((new RecurringItemFacts(false, false, false, $this->day(0), 14, true))->renewableOn($this->day(1), false), 'A donation is never renewed.');
+    }
+
     public function test_a_holding_with_no_grace_expires_the_day_after_its_last_paid_day(): void
     {
         $facts = new RecurringItemFacts(false, false, false, $this->day(0), 0);

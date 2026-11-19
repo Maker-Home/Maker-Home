@@ -102,6 +102,8 @@ enum RefusalCode: string
     case ItemPictureLimitReached = 'itemPictureLimitReached';
     case UnitNotHeld = 'unitNotHeld';
     case RecurringItemStillRuns = 'recurringItemStillRuns';
+    case RecurringItemEnded = 'recurringItemEnded';
+    case RecurringItemNotRenewable = 'recurringItemNotRenewable';
     case ItemNotOffered = 'itemNotOffered';
     case SavedViewNameTaken = 'savedViewNameTaken';
     case RunTruncated = 'runTruncated';

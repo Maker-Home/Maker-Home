@@ -12,6 +12,7 @@ use App\Http\Resources\Payments\PaymentsCharge;
 use App\Http\Resources\RecurringItems\ItemTaken as ItemTakenAnswer;
 use App\Http\Resources\RecurringItems\ItemUnitHolding;
 use App\Http\Resources\RecurringItems\RecurringItem as RecurringItemAnswer;
+use App\Http\Resources\RecurringItems\RecurringItemRenewal;
 use App\Http\Resources\RecurringItems\RecurringItemYours;
 use App\Models\Items\ItemUnit;
 use App\Models\Items\RecurringItem;
@@ -20,6 +21,7 @@ use App\Services\Payments\PaymentsReader;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
 use App\Support\Items\ItemTaken;
+use App\Support\Items\ItemTakePrice;
 use App\Support\Items\RecurringItemView;
 
 /**
@@ -38,12 +40,20 @@ final readonly class RecurringItemAnswers
     public const array ENDING_SCOPES = [TokenScope::Everything, TokenScope::StopDonationLink];
 
     /**
+     * The scopes renewing a holding takes, which its operation declares (`renewRecurringItem`).
+     *
+     * @var list<TokenScope>
+     */
+    public const array RENEWING_SCOPES = [TokenScope::Everything];
+
+    /**
      * @param  RecurringItemReader  $reader  The holdings read whole.
      * @param  ItemAnswers  $items  The answer for a unit.
      * @param  PaymentsReader  $payments  A take's charge.
      * @param  MembershipDays  $days  Today.
      * @param  PermissionAnswer  $permissions  Whether the caller may end each holding.
      * @param  IncludedUnits  $included  What each holding is included with.
+     * @param  RecurringItems  $holdings  What renewing a holding would charge.
      */
     public function __construct(
         private RecurringItemReader $reader,
@@ -52,6 +62,7 @@ final readonly class RecurringItemAnswers
         private MembershipDays $days,
         private PermissionAnswer $permissions,
         private IncludedUnits $included,
+        private RecurringItems $holdings,
     ) {}
 
     /**
@@ -65,8 +76,9 @@ final readonly class RecurringItemAnswers
         $today = $this->days->today();
         $views = $this->reader->views($holdings);
         $included = $this->included->includedWith($views);
+        $open = $this->reader->withOpenLines($views);
 
-        return array_map(static fn (RecurringItemView $view): RecurringItemAnswer => RecurringItemAnswer::of($view, $today, $included[$view->holding->id] ?? null), $views);
+        return array_map(static fn (RecurringItemView $view): RecurringItemAnswer => RecurringItemAnswer::of($view, $today, $included[$view->holding->id] ?? null, isset($open[$view->holding->id])), $views);
     }
 
     /**
@@ -79,7 +91,7 @@ final readonly class RecurringItemAnswers
     {
         $view = $this->reader->views([$holding])[0];
 
-        return RecurringItemAnswer::of($view, $this->days->today(), $this->included->includedWith([$view])[$holding->id] ?? null, $this->yours($holding, $caller));
+        return RecurringItemAnswer::of($view, $this->days->today(), $this->included->includedWith([$view])[$holding->id] ?? null, $this->reader->withOpenLines([$view]) !== [], $this->yours($view, $caller));
     }
 
     /**
@@ -111,17 +123,26 @@ final readonly class RecurringItemAnswers
     }
 
     /**
-     * What a holding is to the caller: whether ending it would take them, by the permission function for
-     * this holding and by the scopes the operation declares. Where it stands is not asked: ending one that
-     * is ended already answers it as it is.
+     * What a holding is to the caller: whether ending it would take them, and what renewing it would
+     * charge them, each by the permission function for this holding and by the scopes the operation
+     * declares. Where it stands is not asked of ending: ending one that is ended already answers it as it
+     * is. A renewal is given only where the holding is renewable and the price quote prices it.
      *
-     * @param  RecurringItem  $holding  The holding.
+     * @param  RecurringItemView  $view  The holding.
      * @param  Caller  $caller  Who is calling.
      */
-    private function yours(RecurringItem $holding, Caller $caller): RecurringItemYours
+    private function yours(RecurringItemView $view, Caller $caller): RecurringItemYours
     {
+        $mayTake = $this->permissions->forRecord($caller, Permission::MembersRecurringItemTake, $view->holding) === true;
+        $renewal = null;
+        if ($mayTake && TokenChoice::admits($caller, Permission::MembersRecurringItemTake, true, ...self::RENEWING_SCOPES)) {
+            $price = $this->holdings->renewalPrice($view);
+            $renewal = $price instanceof ItemTakePrice ? RecurringItemRenewal::of($price) : null;
+        }
+
         return new RecurringItemYours(
-            TokenChoice::admits($caller, Permission::MembersRecurringItemTake, true, ...self::ENDING_SCOPES) && $this->permissions->forRecord($caller, Permission::MembersRecurringItemTake, $holding) === true,
+            $mayTake && TokenChoice::admits($caller, Permission::MembersRecurringItemTake, true, ...self::ENDING_SCOPES),
+            $renewal,
         );
     }
 }

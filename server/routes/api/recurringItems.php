@@ -1,8 +1,9 @@
 <?php
 
 /*
- * The operations of the recurringItems tag (docs/design.md SVC-2 to SVC-8, SVC-12): who holds an extra
- * item, taking one and assigning one, ending one, and a unit with its holder and found empty. Loaded
+ * The operations of the recurringItems tag (docs/design.md SVC-2 to SVC-8, SVC-11, SVC-12): who holds an
+ * extra item, taking one and assigning one, ending one and renewing one, and a unit with its holder and
+ * found empty. Loaded
  * under /api/v1 in the api group.
  */
 
@@ -21,6 +22,7 @@ use App\Http\Controllers\Api\RecurringItems\ListRecurringItems;
 use App\Http\Controllers\Api\RecurringItems\PreviewItemTake;
 use App\Http\Controllers\Api\RecurringItems\ReadItemUnit;
 use App\Http\Controllers\Api\RecurringItems\ReadRecurringItem;
+use App\Http\Controllers\Api\RecurringItems\RenewRecurringItem;
 use App\Http\Controllers\Api\RecurringItems\TakeItem;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -65,6 +67,21 @@ Route::put('/recurringItems/{recurringItemId}/ending', [EndRecurringItem::class,
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...RecurringItemAnswers::ENDING_SCOPES),
+]);
+// A holding of a person the caller may not see by name is answered not found, as an id that names nothing (R129).
+Route::post('/recurringItems/{recurringItemId}/renewals', [RenewRecurringItem::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersRecurringItemTake),
+    // Its callers are always signed in, or a key, so each is counted as itself, never by the address (SEC-7).
+    RateLimit::using(RateLimitClass::SignedInMember),
+    // Only a caller who is not the holder and does not pay for them is asked a recent reauthentication.
+    CheckReauthentication::using(Reauthentication::RecentForOthers),
+    CheckScope::using(...RecurringItemAnswers::RENEWING_SCOPES),
+    // notFound is the charger's, for a payer merged away while the charge was on its way.
+    DeclareRefusals::using(RefusalCode::RecurringItemStillRuns, RefusalCode::RecurringItemEnded, RefusalCode::RecurringItemNotRenewable, RefusalCode::NotInGoodStanding, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::PaymentUnderWay, RefusalCode::NotFound, RefusalCode::Unavailable),
+    KeepIdempotency::class,
+    // A repeat sent without a key would renew it, and charge for it, twice (PAY-16).
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(202),
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/recurringItems', [ListPersonRecurringItems::class, '__invoke'])->middleware([

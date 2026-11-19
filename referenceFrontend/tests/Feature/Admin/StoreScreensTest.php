@@ -556,7 +556,7 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.recurringItem.view']);
         $id = A::id('holding');
-        $one = S::holding('holding', 'member', 'Sample Member', ['payer' => A::personSummary('payer', 'Paying Member'), 'assignedWithoutCharge' => true, 'assignmentReason' => 'A thank you for the open house.', 'yours' => ['mayEnd' => true]]);
+        $one = S::holding('holding', 'member', 'Sample Member', ['payer' => A::personSummary('payer', 'Paying Member'), 'assignedWithoutCharge' => true, 'assignmentReason' => 'A thank you for the open house.', 'yours' => ['mayEnd' => true, 'renewal' => null]]);
         $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, $one);
 
         $page = $this->get('/admin/store/recurring/'.$id);
@@ -578,7 +578,7 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.recurringItem.view']);
         $id = A::id('gift');
-        $gift = S::holding('gift', 'giver', 'Monthly Giver', ['item' => ['id' => A::id('fund'), 'name' => 'Tool fund', 'donation' => true], 'unit' => null, 'yours' => ['mayEnd' => true]]);
+        $gift = S::holding('gift', 'giver', 'Monthly Giver', ['item' => ['id' => A::id('fund'), 'name' => 'Tool fund', 'donation' => true], 'unit' => null, 'yours' => ['mayEnd' => true, 'renewal' => null]]);
         $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, $gift);
 
         $page = $this->get('/admin/store/recurring/'.$id);
@@ -593,7 +593,7 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.recurringItem.view', 'members.recurringItem.take']);
         $id = A::id('holding');
-        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['yours' => ['mayEnd' => false]]));
+        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['yours' => ['mayEnd' => false, 'renewal' => null]]));
 
         $page = $this->get('/admin/store/recurring/'.$id);
 
@@ -605,7 +605,7 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.recurringItem.view', 'members.itemUnit.manage']);
         $id = A::id('holding');
-        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['state' => 'ended', 'nextDueOn' => null, 'endingAskedAt' => A::MOMENT, 'yours' => ['mayEnd' => true]]));
+        $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['state' => 'ended', 'nextDueOn' => null, 'endingAskedAt' => A::MOMENT, 'yours' => ['mayEnd' => true, 'renewal' => null]]));
 
         $page = $this->get('/admin/store/recurring/'.$id);
 
@@ -958,7 +958,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->signInHolding(['members.recurringItem.view']);
         $id = A::id('holding');
         $page = url('/admin/store/recurring/'.$id);
-        $one = S::holding('holding', 'member', 'Sample Member', ['yours' => ['mayEnd' => true]]);
+        $one = S::holding('holding', 'member', 'Sample Member', ['yours' => ['mayEnd' => true, 'renewal' => null]]);
         $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 400, A::refusal('malformed', 'This could not be ended. Try again in a minute.'));
         $this->api->answer('GET', '/api/v1/recurringItems/'.$id, 200, $one);
         $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 200, [...$one, 'endingAskedAt' => A::MOMENT, 'nextDueOn' => null]);
@@ -1054,7 +1054,7 @@ final class StoreScreensTest extends AdminScreenTestCase
             });
         }
         $this->assertControlsDisabledNotLeftOut('/admin/store/recurring/'.$holdingId, [PermissionKey::MembersRecurringItemView], function () use ($holdingId): void {
-            $this->api->answer('GET', '/api/v1/recurringItems/'.$holdingId, 200, S::holding('holding', 'member', 'Sample Member', ['state' => 'ended', 'nextDueOn' => null, 'endingAskedAt' => A::MOMENT, 'yours' => ['mayEnd' => true]]));
+            $this->api->answer('GET', '/api/v1/recurringItems/'.$holdingId, 200, S::holding('holding', 'member', 'Sample Member', ['state' => 'ended', 'nextDueOn' => null, 'endingAskedAt' => A::MOMENT, 'yours' => ['mayEnd' => true, 'renewal' => null]]));
         });
         $this->assertControlsDisabledNotLeftOut('/admin/store/'.$toteId.'/edit', [PermissionKey::MoneyItemManage], function () use ($toteId): void {
             $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage tote'));

@@ -18,7 +18,8 @@ use App\Support\Memberships\MembershipFacts;
  * yet settled, it is active, unless ending it was asked for. Paid through the day, it is active. Past its
  * last paid day it has ended where ending it was asked for, it is in grace for its item's grace, and it
  * has expired after that: its unit, where it has one, stays held until an admin finds it empty (SVC-8).
- * A donation stopped has ended at once, whatever it was paid through (PAY-18).
+ * A donation stopped has ended at once, whatever it was paid through (PAY-18). In grace or expired, with
+ * no line of it still open, it may be renewed, unless it is a donation.
  * Pure: it reads no clock and keeps nothing.
  */
 final readonly class RecurringItemFacts
@@ -61,6 +62,19 @@ final readonly class RecurringItemFacts
         }
 
         return $day <= MembershipFacts::addDays($this->paidThrough, $this->graceDays) ? RecurringItemState::Grace : RecurringItemState::Expired;
+    }
+
+    /**
+     * Whether it may be renewed on a day: it is not a donation, which is not renewed; it is in grace or
+     * expired, so it was not undone, not asked to end and its unit not found empty; and no line of it is
+     * still open.
+     *
+     * @param  string  $day  The day, `Y-m-d` in the organization's time zone.
+     * @param  bool  $lineOpen  Whether a line of it is still open.
+     */
+    public function renewableOn(string $day, bool $lineOpen): bool
+    {
+        return ! $this->donation && ! $lineOpen && in_array($this->stateOn($day), [RecurringItemState::Grace, RecurringItemState::Expired], true);
     }
 
     /**

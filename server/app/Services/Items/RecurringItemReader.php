@@ -12,9 +12,11 @@ use App\Models\Items\ItemUnit;
 use App\Models\Items\RecurringItem;
 use App\Models\Items\RecurringItemPeriod;
 use App\Models\Items\UnitRelease;
+use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
+use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -40,11 +42,13 @@ final readonly class RecurringItemReader
      * @param  CursorPager  $pager  Pages the lists.
      * @param  MembershipDays  $days  Today, for a list by state.
      * @param  IncludedUnitsTable  $includedUnits  Whether spans name included units yet.
+     * @param  LedgerReader  $ledger  What the lines of the holdings still owe.
      */
     public function __construct(
         private CursorPager $pager,
         private MembershipDays $days,
         private IncludedUnitsTable $includedUnits,
+        private LedgerReader $ledger,
     ) {}
 
     /**
@@ -128,6 +132,36 @@ final readonly class RecurringItemReader
     public function view(RecurringItem $holding): RecurringItemView
     {
         return $this->views([$holding])[0];
+    }
+
+    /**
+     * Which of some holdings have a line still open, a line of their own type that still owes something,
+     * read together: a term raised and not yet paid in full, its charge under way or followed by a case.
+     *
+     * @param  list<RecurringItemView>  $views  The holdings.
+     * @return array<int, true> By the holdings' row keys; a holding with no line open is left out.
+     */
+    public function withOpenLines(array $views): array
+    {
+        if ($views === []) {
+            return [];
+        }
+        $keys = [];
+        foreach ($views as $view) {
+            $keys[$view->lineType()->value.':'.$view->holding->public_id] = $view->holding->id;
+        }
+        $types = array_values(array_unique(array_map(static fn (RecurringItemView $view): string => $view->lineType()->value, $views)));
+        $lines = array_values(InvoiceLine::query()->whereIn('type', $types)->whereIn('for_record', array_map(static fn (RecurringItemView $view): string => $view->holding->public_id, $views))->where('amount', '>', 0)->orderBy('id')->get()->all());
+        $figures = $this->ledger->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
+        $open = [];
+        foreach ($lines as $line) {
+            $holdingKey = $keys[$line->type->value.':'.$line->for_record] ?? null;
+            if ($holdingKey !== null && isset($figures[$line->id]) && $figures[$line->id]->owed() > 0) {
+                $open[$holdingKey] = true;
+            }
+        }
+
+        return $open;
     }
 
     /**

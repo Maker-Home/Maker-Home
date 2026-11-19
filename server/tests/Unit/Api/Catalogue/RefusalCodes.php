@@ -103,6 +103,8 @@ final class RefusalCodes
         'itemPictureLimitReached' => 422,
         'unitNotHeld' => 409,
         'recurringItemStillRuns' => 409,
+        'recurringItemEnded' => 409,
+        'recurringItemNotRenewable' => 409,
         'itemNotOffered' => 409,
         'savedViewNameTaken' => 409,
         'runTruncated' => 422,

@@ -17,8 +17,10 @@ use App\Enums\Recovery\RecoveryCaseStanding;
 use App\Jobs\Recovery\RetryFailedCharges;
 use App\Models\Items\RecurringItem;
 use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
+use App\Models\Payments\ChargeLine;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
@@ -46,8 +48,9 @@ use Tests\Support\FakeActorContext;
  * all real (docs/design.md PAY-6, PAY-7, PAY-22, PAY-33, SVC-3, SVC-5): a year of dues and a monthly tote
  * walked through the schedule is one charge each month, the holding paid through with it; a renewal of
  * dues and a tote that fails opens a real case for each thing, and each case's retry is ordered on its
- * day and not before; and a yearly member's tote charged alone that fails puts the holding in grace and
- * leaves the membership in good standing.
+ * day and not before; and a yearly member's tote charged alone that fails puts the holding in grace,
+ * leaves the membership in good standing, and is left to its case, the holding not undone and its line
+ * not voided.
  *
  * The billing base binds the fake of the cases and sets the holdings' handler and follow-ups aside; this
  * one puts the real cases, the holdings' handler of a paid line, the follow-up of a take and the follow-up
@@ -161,6 +164,10 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
         $this->assertSame([[InvoiceLineType::ItemTerm, $holding->public_id]], array_map(static fn (RecoveryCase $case): array => [$case->type, $case->for_record], $this->openCases($payer)));
         $this->assertSame(RecurringItemState::Grace, $this->stateOf($holding, MembershipFacts::addDays($due, 1))['state']);
         $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($payer)->standing, 'The membership stays in good standing.');
+        // Told of the schedule's charge as of a take's, the holdings part leaves a renewal it did not raise to its case.
+        $this->app->make(RecurringItems::class)->undoFailedTakes($failed[0]);
+        $this->assertNull($this->stored(RecurringItem::class)->whereKey($holding->id)->sole()->undone_at, 'The holding is not undone.');
+        $this->assertSame(0, $this->stored(InvoiceAdjustment::class)->whereIn('invoice_line_id', $this->stored(ChargeLine::class)->where('charge_id', $failed[0]->id)->select('invoice_line_id'))->count(), 'Its line is not voided.');
         $this->payAll($payer);
     }
 

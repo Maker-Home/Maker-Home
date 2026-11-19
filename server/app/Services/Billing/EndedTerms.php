@@ -12,6 +12,7 @@ use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Memberships\Membership;
 use App\Services\Items\RecurringItemReader;
+use App\Services\Items\RecurringItems;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Memberships\MembershipFacts;
@@ -24,7 +25,9 @@ use App\Support\Memberships\MembershipFacts;
  * the term starts after the last day the membership was ended on; or when it is the first term of a
  * membership never paid for, one an admin assigned to be paid, and the plan's grace has run from the
  * term's first day (MEM-11). A line of a recurring item's term, of the type `itemTerm` or `donation`, has
- * ended when its recurring item has expired or ended; a donation's line that is no recurring item's has not. A member who comes back starts a new term that day (PAY-29). No
+ * ended when its recurring item has expired or ended, but for the term of a renewal of an expired one, a
+ * line of an invoice a renewal raised that begins on the day it was raised (SVC-4); a donation's line
+ * that is no recurring item's has not. A member who comes back starts a new term that day (PAY-29). No
  * other type of line has ended, and no line of an invoice an import brought has. Every place that takes
  * money for a line asks it: a checkout as it begins, an order of a charge, the worker before it sends, and
  * a payment recorded by hand.
@@ -164,13 +167,43 @@ final readonly class EndedTerms
         foreach ($this->holdings->views(array_values($holdings)) as $view) {
             $stateOf[$view->holding->public_id] = $view->stateOn($today);
         }
+        $renewals = $this->renewalLines($lines, $stateOf);
         $ended = [];
         foreach ($lines as $line) {
             $state = $stateOf[$line->for_record] ?? null;
-            $ended[$line->id] = $state !== null && in_array($state, self::HOLDING_ENDED, true);
+            $ended[$line->id] = $state !== null && in_array($state, self::HOLDING_ENDED, true) && ! isset($renewals[$line->id]);
         }
 
         return $ended;
+    }
+
+    /**
+     * The lines of expired holdings that are the terms of a renewal, which brings a holding back (SVC-4):
+     * told by where they came from, an invoice whose origin key is a renewal's, and only where the line
+     * begins on the day its invoice was raised; never by their dates alone.
+     *
+     * @param  list<InvoiceLine>  $lines  The lines of recurring items' terms.
+     * @param  array<string, RecurringItemState>  $stateOf  Where each holding stands today, by its public id.
+     * @return array<int, true> By the lines' row keys.
+     */
+    private function renewalLines(array $lines, array $stateOf): array
+    {
+        $asked = array_values(array_filter($lines, static fn (InvoiceLine $line): bool => ($stateOf[$line->for_record] ?? null) === RecurringItemState::Expired && $line->term_starts_on !== null));
+        if ($asked === []) {
+            return [];
+        }
+        /** @var array<int, Invoice> $invoices */
+        $invoices = Invoice::query()->whereIn('id', array_values(array_unique(array_map(static fn (InvoiceLine $line): int => $line->invoice_id, $asked))))
+            ->where('origin_key', 'like', RecurringItems::RENEWAL_ORIGIN_KEY_PREFIX.'%')->get()->keyBy('id')->all();
+        $renewals = [];
+        foreach ($asked as $line) {
+            $invoice = $invoices[$line->invoice_id] ?? null;
+            if ($invoice !== null && $this->days->dayOf($invoice->raised_at) === $line->term_starts_on) {
+                $renewals[$line->id] = true;
+            }
+        }
+
+        return $renewals;
     }
 
     /**

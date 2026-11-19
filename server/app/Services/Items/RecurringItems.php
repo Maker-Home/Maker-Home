@@ -6,6 +6,7 @@ namespace App\Services\Items;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\NamedLock;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\RandomSource;
@@ -36,6 +37,7 @@ use App\Models\Payments\ChargeLine;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Billing\BillingDays;
+use App\Services\Billing\BillingSchedule;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
@@ -51,6 +53,7 @@ use App\Support\Items\ItemLineWords;
 use App\Support\Items\ItemTake;
 use App\Support\Items\ItemTaken;
 use App\Support\Items\ItemTakePrice;
+use App\Support\Items\RecurringItemView;
 use App\Support\Items\TakeRefused;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
@@ -110,6 +113,15 @@ final readonly class RecurringItems
     public const string ORIGIN_KEY_PREFIX = 'itemTaken:';
 
     /**
+     * The beginning of the origin key of a renewal's invoice and charge, unique across the parts: what
+     * tells a renewal's line from any other line of a holding, and never its dates.
+     */
+    public const string RENEWAL_ORIGIN_KEY_PREFIX = 'itemRenewed:';
+
+    /** How long a renewal waits for a run of the billing schedule of the same payer, in seconds. */
+    private const float BILLING_LOCK_WAIT_SECONDS = 10.0;
+
+    /**
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  RecurringItemReader  $reader  The holdings as they stand.
      * @param  ItemUnits  $units  The free units.
@@ -127,6 +139,7 @@ final readonly class RecurringItems
      * @param  RandomSource  $random  The origin key of a take paid once.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      * @param  IncludedUnits  $included  Whether a take, or a holding's next term, is included with a plan.
+     * @param  NamedLock  $locks  The billing schedule's lock of the payer, taken by a renewal.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -146,6 +159,7 @@ final readonly class RecurringItems
         private RandomSource $random,
         private KeyColumns $keyColumns,
         private IncludedUnits $included,
+        private NamedLock $locks,
     ) {}
 
     /**
@@ -212,6 +226,64 @@ final readonly class RecurringItems
     }
 
     /**
+     * What renewing a holding now would charge, written nowhere: from today to the day before its next
+     * billing day, priced as a take's first part is, at its own price and amount, or without charge under the included units
+     * where its holder has room on a row today (SVC-11). Who asks is not asked here.
+     *
+     * @param  RecurringItemView  $view  The holding.
+     * @return ItemTakePrice|Refusal A refusal: `recurringItemNotRenewable` for a donation; `recurringItemEnded` for one undone, asked to end, or whose
+     *                               unit was found empty; `recurringItemStillRuns` for one active or with a
+     *                               line still open; what the price quote refuses.
+     */
+    public function renewalPrice(RecurringItemView $view): ItemTakePrice|Refusal
+    {
+        $refusal = $this->renewalRefusal($view, $this->reader->withOpenLines([$view]) !== []);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+        [$days, $cost, $billingDay, $cover] = $this->renewalPart($view);
+        $line = $this->priced($this->renewalLine($view, $cost, $days), $days->startsOn, $view->payer);
+
+        return $line instanceof Refusal ? $line : new ItemTakePrice($days, $line, $view->payer, $billingDay, null, $cover?->with);
+    }
+
+    /**
+     * Renew a holding in grace or expired (SVC-4, SVC-11, PAY-33): covered again under the included units
+     * from today where its holder has room on a row, without charge; otherwise its first part of a term,
+     * from today to the day before its next billing day, priced as a take's is, at its own price and amount,
+     * its invoice and charge under an origin key of a renewal's own, charged to
+     * the saved method of the person who pays for it, the charge ordered under whoever acts. Once its line
+     * is paid in full its span is recorded ({@see recordPaid()}), and from then on it is a paid holding the
+     * billing schedule bills. Its item's lock is taken first and then its own, as a take's are, and then
+     * the billing schedule's own lock of the payer, so a run and a renewal take turns. While a
+     * charge for the same item and holder ordered by a take or a renewal is not settled, it is refused
+     * (PAY-16). A renewal whose charge fails changes nothing but its line ({@see undoFailedTakes()}).
+     *
+     * @param  RecurringItem  $holding  The holding.
+     * @param  ActedBy  $by  Who renews it: its holder or the person who pays for it.
+     * @param  ?int  $shownPayerKey  The row key of the person who pays for it, where who acts was found to
+     *                               see their name, so a refusal may name them; null otherwise.
+     * @param  ?Refusal  $notToCharge  Why who acts may not order a charge on the payer's saved method, which
+     *                                 refuses the renewal only where it would charge; null where they may.
+     * @return ItemTaken|Refusal A refusal: `recurringItemNotRenewable` for a donation; `recurringItemEnded` for one undone, asked to end, or whose unit
+     *                           was found empty; `recurringItemStillRuns` for one active or with a line
+     *                           still open; `paymentUnderWay` while an earlier charge for the item and the
+     *                           holder is not settled; `notInGoodStanding` for the holder's or the payer's
+     *                           own call where the item is taken by members in good standing and the
+     *                           holder is not; the one given where it would charge; what the price
+     *                           quote, the ledger or the charger refuses (`noSavedMethod` among them).
+     *                           Nothing is written where it refuses.
+     */
+    public function renew(RecurringItem $holding, ActedBy $by, ?int $shownPayerKey, ?Refusal $notToCharge): ItemTaken|Refusal
+    {
+        try {
+            return $this->database->transaction(fn (): ItemTaken => $this->renewing($holding, $by, $shownPayerKey, $notToCharge));
+        } catch (TakeRefused $refused) {
+            return $refused->refusal;
+        }
+    }
+
+    /**
      * Record the days a line of a holding paid for, now paid in full: the span, and the hook that says the
      * holding began or was renewed. A line already recorded is not recorded again. Run by the ledger's
      * handler, inside the payment's transaction; it writes rows, announces and pushes, and never refuses.
@@ -232,7 +304,10 @@ final readonly class RecurringItems
     /**
      * Undo the takes a charge was for, where it failed or was dropped: each recurring item it paid for that
      * has no paid span yet ends now, its unit free at once, and what is left of its line is voided, so
-     * nothing is owed for it; a take paid once has what is left of its line voided. Told by the charge
+     * nothing is owed for it; a take paid once has what is left of its line voided. A renewal's, a charge
+     * of a take's origin for a recurring item with a span, voids what is left of its line and leaves the
+     * recurring item as it was, in grace or expired. A charge of any other origin for a recurring item with
+     * a span is left alone, so a renewal the billing schedule raised goes to recovery. Told by the charge
      * worker inside the transaction that records the outcome; it opens no recovery case, and does nothing
      * for a charge that succeeded.
      *
@@ -250,23 +325,33 @@ final readonly class RecurringItems
             if ($holding === null && ! Item::query()->where('public_id', $line->for_record)->exists()) {
                 continue;
             }
+            $renewal = false;
             if ($holding !== null) {
-                if ($holding->isUndone() || RecurringItemPeriod::query()->where('recurring_item_id', $holding->id)->exists()) {
+                if ($holding->isUndone()) {
                     continue;
                 }
-                $holding->undone_at = CarbonImmutable::instance($this->days->now());
-                $holding->save();
+                // A holding with a span was taken already: a charge of a take or a renewal that failed for it
+                // leaves it as it was and voids its line alone; one of any other origin is left to its own part.
+                $renewal = RecurringItemPeriod::query()->where('recurring_item_id', $holding->id)->exists();
+                if ($renewal && $charge->origin !== PaymentsChargeOrigin::ItemTaken) {
+                    continue;
+                }
+                if (! $renewal) {
+                    $holding->undone_at = CarbonImmutable::instance($this->days->now());
+                    $holding->save();
+                }
             }
             $figures = $this->ledgerReader->figures([$line->id])[$line->id];
             $left = $figures->total - $figures->voided;
             $invoice = Invoice::query()->whereKey($line->invoice_id)->firstOrFail();
             if ($left > 0 && ! $figures->void) {
-                $voided = $this->ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $left, 'The item was not taken, as the charge for it did not go through.', ActedBy::system());
+                $why = $renewal ? 'The item was not renewed, as the charge for it did not go through.' : 'The item was not taken, as the charge for it did not go through.';
+                $voided = $this->ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $left, $why, ActedBy::system());
                 if ($voided instanceof Refusal) {
                     $this->log->warning('The line of a take undone was not voided', ['lineId' => $line->public_id, 'code' => $voided->code->value]);
                 }
             }
-            $this->log->info('Take of an item undone', ['lineId' => $line->public_id, 'chargeId' => $charge->public_id, 'state' => $charge->state->value]);
+            $this->log->info($renewal ? 'Renewal of an item not made' : 'Take of an item undone', ['lineId' => $line->public_id, 'chargeId' => $charge->public_id, 'state' => $charge->state->value]);
         }
     }
 
@@ -299,7 +384,8 @@ final readonly class RecurringItems
      * @param  ItemUnit  $unit  The unit.
      * @param  ?Person  $by  The admin who confirms it.
      * @return UnitRelease|Refusal A refusal: `unitNotHeld` for a unit no holding holds; `recurringItemStillRuns`
-     *                             for a unit whose holding is active or in grace.
+     *                             for a unit whose holding is active or in grace, or has a line open or a
+     *                             charge of a take or a renewal not yet settled.
      */
     public function confirmEmpty(ItemUnit $unit, ?Person $by): UnitRelease|Refusal
     {
@@ -310,9 +396,14 @@ final readonly class RecurringItems
             if ($holding === null) {
                 return new Refusal(RefusalCode::UnitNotHeld, 'No holding holds this unit, so it is free already.', 'The unit is held by no holding that was not undone or found empty.');
             }
-            $state = $this->reader->view($holding)->stateOn($this->days->today());
+            $view = $this->reader->view($holding);
+            $state = $view->stateOn($this->days->today());
             if (in_array($state, [RecurringItemState::Active, RecurringItemState::Grace], true)) {
                 return new Refusal(RefusalCode::RecurringItemStillRuns, 'This unit\'s holding still runs, so it is found empty only once the holding has ended or expired.', "The holding is {$state->value}.");
+            }
+            // A renewal under way would be paid for a unit given to someone else.
+            if ($this->reader->withOpenLines([$view]) !== [] || $this->reader->takeChargeUnderWay($item, $view->holder, $view->payer)) {
+                return new Refusal(RefusalCode::RecurringItemStillRuns, 'You can\'t find this unit empty until the last payment for its holding is settled.', 'A line of the holding is still open, or a charge of a take or a renewal of it is not settled.');
             }
             $release = new UnitRelease(['item_unit_id' => $unit->id, 'recurring_item_id' => $holding->id, 'confirmed_by_person_id' => $by?->id, 'confirmed_at' => $this->days->now()]);
             $release->save();
@@ -539,7 +630,160 @@ final readonly class RecurringItems
             return new ItemTaken($holding, null);
         }
 
-        return new ItemTaken($holding, $this->charged($take, $item, $payer, $line, $words, self::ORIGIN_KEY_PREFIX.$holding->public_id, $days->startsOn));
+        return new ItemTaken($holding, $this->charged($take->actor(), $take->holder, $item, $payer, $line, $words, self::ORIGIN_KEY_PREFIX.$holding->public_id, $days->startsOn, $this->waitWords($take, $take->by, $payer)));
+    }
+
+    /**
+     * The renewal, inside its transaction.
+     *
+     * @param  RecurringItem  $holding  The holding.
+     * @param  ActedBy  $by  Who renews it.
+     * @param  ?int  $shownPayerKey  The payer's row key where who acts may see their name; null otherwise.
+     * @param  ?Refusal  $notToCharge  Why who acts may not order the charge; null where they may.
+     *
+     * @throws TakeRefused Where anything refuses, so every write of the renewal is undone.
+     */
+    private function renewing(RecurringItem $holding, ActedBy $by, ?int $shownPayerKey, ?Refusal $notToCharge): ItemTaken
+    {
+        $item = Item::query()->whereKey($holding->item_id)->lockForUpdate()->firstOrFail();
+        $stored = RecurringItem::query()->whereKey($holding->id)->lockForUpdate()->firstOrFail();
+        // The billing schedule's own lock of the payer, which it takes first and before any other, so a run
+        // and a renewal of the same holding take turns and the later sees the earlier's line; the schedule
+        // takes no item's lock. The ledger's and the payments' locks are left to them, in a take's order.
+        if (! $this->locks->takeForTransaction(BillingSchedule::LOCK.$stored->payer_person_id, self::BILLING_LOCK_WAIT_SECONDS)) {
+            throw new TakeRefused(new Refusal(RefusalCode::Unavailable, 'This account is being billed right now. Try again shortly.', 'A run of the billing schedule held the payer\'s lock past the wait.'));
+        }
+        $view = $this->reader->view($stored);
+        $refusal = $this->renewalRefusal($view, false);
+        if ($refusal !== null) {
+            throw new TakeRefused($refusal);
+        }
+        $whose = match (true) {
+            $by->isPerson($view->payer) => 'your',
+            $view->payer->id === $view->holder->id => 'their',
+            $shownPayerKey === $view->payer->id => "{$view->payer->display_name}'s",
+            default => 'the',
+        };
+        $waitWords = "You can't renew this until {$whose} payment for it has gone through.";
+        $this->refuseWhileChargeUnderWay($item, $view->holder, $view->payer, $waitWords);
+        $refusal = $this->renewalRefusal($view, $this->reader->withOpenLines([$view]) !== []);
+        if ($refusal !== null) {
+            throw new TakeRefused($refusal);
+        }
+        if (($by->isPerson($view->holder) || $by->isPerson($view->payer)) && $item->taken_by !== ItemTakenBy::Anyone
+            && $this->standings->personNow($view->holder)->standing !== Standing::Good) {
+            throw new TakeRefused(new Refusal(RefusalCode::NotInGoodStanding, 'You can\'t renew this until your membership is in good standing.', 'The holder\'s standing is not good (SVC-1).'));
+        }
+        [$days, $cost, , $cover] = $this->renewalPart($view);
+        if ($cover !== null) {
+            $this->addPeriod($stored, $days, null, $cover);
+
+            return new ItemTaken($stored, null);
+        }
+        $line = $this->priced($this->renewalLine($view, $cost, $days), $days->startsOn, $view->payer);
+        if ($line instanceof Refusal) {
+            throw new TakeRefused($line);
+        }
+        if ($line->total()->amount <= 0) {
+            $this->addPeriod($stored, $days, null);
+
+            return new ItemTaken($stored, null);
+        }
+        if ($notToCharge !== null) {
+            throw new TakeRefused($notToCharge);
+        }
+
+        return new ItemTaken($stored, $this->charged($by, $view->holder, $item, $view->payer, $line, $view->words(), self::RENEWAL_ORIGIN_KEY_PREFIX.$this->randomId(), $days->startsOn, $waitWords));
+    }
+
+    /**
+     * Why a holding is not renewed whoever asks, if it is not: ended, still active, or with a line open.
+     *
+     * @param  RecurringItemView  $view  The holding.
+     * @param  bool  $lineOpen  Whether a line of it is still open.
+     */
+    private function renewalRefusal(RecurringItemView $view, bool $lineOpen): ?Refusal
+    {
+        $today = $this->days->today();
+        if ($view->facts->renewableOn($today, $lineOpen)) {
+            return null;
+        }
+        if ($view->item->donation) {
+            return new Refusal(RefusalCode::RecurringItemNotRenewable, 'A donation can\'t be renewed. Give again from the Store.', 'A holding of a donation is not renewed (PAY-18).');
+        }
+        if ($view->stateOn($today) === RecurringItemState::Ended) {
+            return new Refusal(RefusalCode::RecurringItemEnded, 'This has ended, so it can\'t be renewed. Take the item again from the Store.', 'The holding was undone, asked to end, or its unit was found empty.');
+        }
+
+        if ($view->stateOn($today) === RecurringItemState::Active) {
+            return new Refusal(RefusalCode::RecurringItemStillRuns, 'This is still yours, so there is nothing to renew yet.', 'The holding is active.');
+        }
+
+        return new Refusal(RefusalCode::RecurringItemStillRuns, 'You can\'t renew this until its last payment is settled.', 'A line of the holding is still open.');
+    }
+
+    /**
+     * The days a renewal pays for or is given, and their price, as a take's first part is priced
+     * ({@see firstPart()}): from today to the day before the holding's next billing day, counted from the
+     * day its own terms are counted from, so the billing schedule bills its next term from there, at its
+     * own amount; and, where its holder has room on a row of the included units today, ending with the
+     * included term.
+     *
+     * @param  RecurringItemView  $view  The holding.
+     * @return array{0: LineTerm, 1: Money, 2: BillingDay, 3: ?IncludedCover}
+     */
+    private function renewalPart(RecurringItemView $view): array
+    {
+        $today = $this->days->today();
+        $billingDay = new BillingDay($view->holding->counted_from);
+        [$days, $cost] = $this->firstPart($billingDay, $view->item, $view->term, $view->holding->amount);
+        if ($days === null) {
+            throw new \LogicException('A recurring item is at a price that pays for days.');
+        }
+        $cover = $view->item->numbered ? $this->included->roomFor($view->item, $view->holder, $today, $view->holding) : null;
+        if ($cover !== null) {
+            $days = new LineTerm($today, $cover->endsOn($days->endsOn));
+        }
+
+        return [$days, $cost, $billingDay, $cover];
+    }
+
+    /**
+     * A renewal's line to price, as a take's is.
+     *
+     * @param  RecurringItemView  $view  The holding.
+     * @param  Money  $cost  What its days cost.
+     * @param  LineTerm  $days  Its days.
+     */
+    private function renewalLine(RecurringItemView $view, Money $cost, LineTerm $days): DueItem
+    {
+        return new DueItem($view->lineType(), $view->holding->public_id, $view->words(), $cost, $days, ItemLineWords::taxClassKeyOf($view->item), classOfType: ItemLineWords::classOfTypeOf($view->item));
+    }
+
+    /**
+     * Refuse while a charge a take or a renewal of the same item for the same holder ordered is not
+     * settled (PAY-16).
+     *
+     * @param  Item  $item  The item, its row locked.
+     * @param  Person  $holder  Who holds it, or will.
+     * @param  Person  $payer  Who pays.
+     * @param  string  $words  The words that refuse it.
+     *
+     * @throws TakeRefused With `paymentUnderWay` while that charge is not settled.
+     */
+    private function refuseWhileChargeUnderWay(Item $item, Person $holder, Person $payer, string $words): void
+    {
+        if ($this->reader->takeChargeUnderWay($item, $holder, $payer)) {
+            throw new TakeRefused(new Refusal(RefusalCode::PaymentUnderWay, $words, 'A charge an earlier take or renewal of the same item for the same person ordered is not settled.'));
+        }
+    }
+
+    /**
+     * A new random id, for the origin key of a take paid once or of a renewal.
+     */
+    private function randomId(): string
+    {
+        return PublicId::fromBits($this->random->bytes(16))->value;
     }
 
     /**
@@ -565,7 +809,7 @@ final readonly class RecurringItems
             return new ItemTaken(null, null);
         }
 
-        return new ItemTaken(null, $this->charged($take, $item, $payer, $line, $words, self::ORIGIN_KEY_PREFIX.PublicId::fromBits($this->random->bytes(16))->value, $today));
+        return new ItemTaken(null, $this->charged($take->actor(), $take->holder, $item, $payer, $line, $words, self::ORIGIN_KEY_PREFIX.$this->randomId(), $today, $this->waitWords($take, $take->by, $payer)));
     }
 
     /**
@@ -573,28 +817,25 @@ final readonly class RecurringItems
      * recorded under whoever orders it for them. While a charge an earlier take of the same item for the
      * same person ordered is not settled, nothing is charged (PAY-16).
      *
-     * @param  ItemTake  $take  The take.
+     * @param  ActedBy  $actor  Who acts.
+     * @param  Person  $holder  Who holds it, or will.
      * @param  Item  $item  The item, its row locked.
      * @param  Person  $payer  Who pays.
      * @param  PricedLine  $line  The line, costing something.
      * @param  string  $words  What the charge says.
      * @param  string  $originKey  The origin key of the invoice and the charge.
      * @param  string  $onDay  The day it is raised on, `Y-m-d`.
+     * @param  string  $waitWords  The words that refuse it while that earlier charge is not settled.
      *
      * @throws TakeRefused Where nobody acts, with `paymentUnderWay` while that earlier charge is not
      *                     settled, or where the ledger or the charger refuses.
      */
-    private function charged(ItemTake $take, Item $item, Person $payer, PricedLine $line, string $words, string $originKey, string $onDay): Charge
+    private function charged(ActedBy $actor, Person $holder, Item $item, Person $payer, PricedLine $line, string $words, string $originKey, string $onDay, string $waitWords): Charge
     {
-        $actor = $take->actor();
         if ($actor->isSystem()) {
             throw new TakeRefused(StandardRefusals::permissionMissing(Permission::MoneyInvoicePay));
         }
-        if ($this->reader->takeChargeUnderWay($item, $take->holder, $payer)) {
-            $message = $this->waitWords($take, $take->by, $payer);
-
-            throw new TakeRefused(new Refusal(RefusalCode::PaymentUnderWay, $message, 'A charge an earlier take of the same item for the same person ordered is not settled.'));
-        }
+        $this->refuseWhileChargeUnderWay($item, $holder, $payer, $waitWords);
         $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceType::PlanChange, [$line], $onDay, originKey: $originKey, chargeOrdered: true));
         if ($invoice instanceof Refusal) {
             throw new TakeRefused($invoice);

@@ -7520,6 +7520,28 @@ final readonly class ApiClient
     }
 
     /**
+     * Renew a holding of an extra item that is in grace or has expired, as when a unit included with a plan is no longer included and its member keeps it by paying.
+     *
+     * `POST /api/v1/recurringItems/{recurringItemId}/renewals`, permission members.recurringItem.take.
+     *
+     * @param  string  $recurringItemId  The recurring item's id.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function renewRecurringItem(string $recurringItemId, string $idempotencyKey): ItemTaken|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/recurringItems/{recurringItemId}/renewals', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ItemTaken::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read an entry on the waitlist of an extra item.
      *
      * `GET /api/v1/itemWaitlistEntries/{itemWaitlistEntryId}`, permission members.itemWaitlist.view.

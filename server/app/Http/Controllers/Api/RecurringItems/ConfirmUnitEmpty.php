@@ -38,7 +38,7 @@ final readonly class ConfirmUnitEmpty
      * @param  Request  $request  The call, which takes no input.
      * @param  ItemUnit  $itemUnitId  The unit the path names.
      * @return ItemUnitHolding|Refusal A refusal: `unitNotHeld` for a unit no holding holds;
-     *                                 `recurringItemStillRuns` for a unit whose holding is active or in grace.
+     *                                 `recurringItemStillRuns` for a unit whose holding is active or in grace, or whose last payment is not settled.
      */
     public function __invoke(Request $request, ItemUnit $itemUnitId): ItemUnitHolding|Refusal
     {

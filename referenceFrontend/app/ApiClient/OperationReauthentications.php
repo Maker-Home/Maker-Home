@@ -339,6 +339,7 @@ final class OperationReauthentications
         'assignItem' => Reauthentication::Recent,
         'readRecurringItem' => Reauthentication::None,
         'endRecurringItem' => Reauthentication::None,
+        'renewRecurringItem' => Reauthentication::RecentForOthers,
         'readItemWaitlistEntry' => Reauthentication::None,
         'leaveItemWaitlist' => Reauthentication::None,
         'listItemWaitlistEntries' => Reauthentication::None,

@@ -340,6 +340,12 @@ enum RefusalCode: string
     /** The unit's holding is active or in grace, so the unit is found empty only once it has ended or expired (SVC-8). */
     case RecurringItemStillRuns = 'recurringItemStillRuns';
 
+    /** The holding was undone, asked to end, or its unit was found empty, so it is not renewed; the item is taken again from the Store (SVC-4, SVC-8). */
+    case RecurringItemEnded = 'recurringItemEnded';
+
+    /** The holding is of a donation, which is not renewed; the person gives again from the Store (SVC-4, PAY-18). */
+    case RecurringItemNotRenewable = 'recurringItemNotRenewable';
+
     /** The item is no longer offered at that price, or no longer to anyone, so nothing is charged for it. Start again from the Store (POR-20). */
     case ItemNotOffered = 'itemNotOffered';
 
@@ -1056,6 +1062,8 @@ enum RefusalCode: string
             self::UnitHeld,
             self::UnitNotHeld,
             self::RecurringItemStillRuns,
+            self::RecurringItemEnded,
+            self::RecurringItemNotRenewable,
             self::ItemNotOffered,
             self::ItemNotFull => RefusalType::Conflict,
             self::ItemNotNumbered,

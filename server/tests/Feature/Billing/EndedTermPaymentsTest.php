@@ -17,7 +17,9 @@ use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
+use App\Services\Billing\EndedTerms;
 use App\Services\Billing\MembershipTermPaid;
+use App\Services\Items\RecurringItems;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Support\Ledger\DueItem;
@@ -28,6 +30,7 @@ use App\Support\Memberships\Money;
 use App\Support\Memberships\NewMembership;
 use Database\Fixtures\ItemFixture;
 use Database\Fixtures\RecurringItemFixture;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\Checkouts\CheckoutsTestCase;
 
 /**
@@ -67,6 +70,42 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $holder->id)->whereNot('state', PaymentsChargeState::Dropped->value)->count(), 'Nothing is charged.');
         $this->assertSame([], $this->company->taken);
         $this->assertSame(0, $this->stored(Payment::class)->where('payer_person_id', $holder->id)->count(), 'Nothing is recorded.');
+    }
+
+    public function test_an_expired_tote_with_no_grace_is_not_paid_for_a_schedule_s_term_and_only_a_renewal_s_term_brings_it_back(): void
+    {
+        $plugin = $this->fakePlugin();
+        $holder = $this->people->withSignIn();
+        $this->fixture->inGoodStanding(holder: $holder);
+        $this->savedFake($holder, $plugin);
+        $items = $this->app->make(ItemFixture::class);
+        $item = $items->item(monthly: 900, numbered: false);
+        DB::transaction(static function () use ($item): void {
+            $item->grace_period_seconds = 0;
+            $item->save();
+        });
+        $holdings = $this->app->make(RecurringItemFixture::class);
+        $tote = $this->app->make(RecurringItems::class)->switchToHere($holdings->brought($holder, $items->term($item, ItemPriceTerm::Monthly), null, -1));
+        $line = fn (): array => [new PricedLine(new DueItem(InvoiceLineType::ItemTerm, $tote->public_id, 'A tote', new Money(900, self::CURRENCY), new LineTerm($this->ledgerRows->day(0), $this->ledgerRows->day(29))))];
+        $scheduled = $this->ledger()->raise(new NewInvoice($holder, LedgerInvoiceType::Renewal, $line(), $this->ledgerRows->day(0), originKey: 'renewal:'.$this->unknownId()->value));
+        $renewal = $this->ledger()->raise(new NewInvoice($holder, LedgerInvoiceType::PlanChange, $line(), $this->ledgerRows->day(0), originKey: RecurringItems::RENEWAL_ORIGIN_KEY_PREFIX.$this->unknownId()->value));
+        $this->assertInstanceOf(Invoice::class, $scheduled);
+        $this->assertInstanceOf(Invoice::class, $renewal);
+        [, $as] = $this->signedIn(person: $holder);
+
+        $this->callOperation('POST', '/api/v1/invoices/'.$scheduled->public_id.'/savedMethodCharges', null, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+            ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
+        $this->start($scheduled, $plugin, $as)->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
+        [, $desk] = $this->signedIn([Permission::MoneyPaymentRecordOutside, Permission::MembersPersonView]);
+        $this->callOperation('POST', '/api/v1/invoices/'.$scheduled->public_id.'/outsidePayments', ['amount' => ['amount' => 900, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], [...$desk, 'Idempotency-Key' => 'cash-'.$this->unknownId()->value])
+            ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
+        $ended = $this->app->make(EndedTerms::class);
+        $this->assertTrue($ended->hasEndedForGood($this->linesOf($scheduled)[0]), 'A schedule\'s term of an expired tote is voided, though it begins after the tote\'s last paid day.');
+        $this->assertFalse($ended->hasEnded($this->linesOf($renewal)[0]), 'A renewal\'s term, raised on the day it begins, brings it back.');
+
+        $this->travelTo(now()->addDay());
+        $this->assertFalse($ended->hasEnded($this->linesOf($renewal)[0]), 'Still paid when its charge is sent the next day.');
+        $this->assertSame(0, $this->stored(Payment::class)->where('payer_person_id', $holder->id)->count(), 'Nothing is recorded for the schedule\'s term.');
     }
 
     public function test_an_invoice_with_a_lapsed_membership_s_line_and_a_live_tote_s_line_is_charged_for_the_tote_alone(): void

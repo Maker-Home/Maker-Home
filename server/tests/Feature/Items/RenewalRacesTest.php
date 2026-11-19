@@ -1,0 +1,139 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Items;
+
+use App\Enums\Ledger\InvoiceLineType;
+use App\Models\Items\RecurringItem;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\Payments\Charge;
+use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Items\ConcurrentRenewal;
+
+/**
+ * Renewals sent together (docs/design.md SVC-4, PAY-16, PAY-33): each runs in a process of its own,
+ * released together from a gate, so they truly meet. A renewal and the billing schedule's run for the same
+ * paid holding in grace take the schedule's lock of the payer, so one line is raised for those days and
+ * never two; a renewal and a take of another item for the same payer both finish; and of two renewals of
+ * one holding at once, one orders a charge and the other is refused while it is
+ * under way.
+ *
+ * A race, so out of the default run: `mh test phpunit integration --group races`.
+ */
+#[Group('races')]
+final class RenewalRacesTest extends RecurringItemsTestCase
+{
+    public function test_a_renewal_and_the_schedule_s_run_at_once_raise_one_line_for_the_holding(): void
+    {
+        $holding = $this->inGrace();
+        $gate = 'test.gate:renewBill-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentRenewal::command(ConcurrentRenewal::BILL, $holding->public_id, self::CURRENCY, $this->folders->root, $gate),
+        ]);
+
+        $this->assertContains($answers, [['renewed', 'nothingOwed'], ['recurringItemStillRuns', 'billed']], 'Whichever goes first, the other finds its line.');
+        $this->assertSame(1, $this->stored(InvoiceLine::class)->where('for_record', $holding->public_id)->where('type', InvoiceLineType::ItemTerm->value)->count(), 'One line for those days, never two.');
+        $this->forget($holding);
+    }
+
+    public function test_a_renewal_and_a_take_of_another_item_for_the_same_payer_at_once_both_finish(): void
+    {
+        $holding = $this->inGrace();
+        $other = $this->yearly($this->items->item(numbered: false));
+        $gate = 'test.gate:renewTake-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentRenewal::command(ConcurrentRenewal::TAKE, $holding->public_id, self::CURRENCY, $this->folders->root, $gate, $other->public_id),
+        ]);
+
+        $this->assertSame(['renewed', 'taken'], $answers, 'Neither waits on the other in a circle.');
+        $this->assertSame(2, $this->stored(Charge::class)->where('person_id', $holding->payer_person_id)->count());
+        $this->forget($holding);
+        foreach ($this->stored(RecurringItem::class)->where('holder_person_id', $holding->holder_person_id)->pluck('public_id')->all() as $holdingId) {
+            DB::table('jobs')->where('payload', 'like', '%'.(string) $holdingId.'%')->delete();
+        }
+    }
+
+    public function test_two_renewals_at_once_order_one_charge(): void
+    {
+        $holding = $this->inGrace();
+        $gate = 'test.gate:renewTwice-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentRenewal::command(ConcurrentRenewal::RENEW, $holding->public_id, self::CURRENCY, $this->folders->root, $gate),
+        ]);
+
+        sort($answers);
+        $this->assertSame(['paymentUnderWay', 'renewed'], $answers);
+        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $holding->payer_person_id)->count());
+        $this->forget($holding);
+    }
+
+    /**
+     * A paid holding billed here whose last paid day was yesterday, in its item's grace, due today, with no
+     * line open, its holder in good standing with a saved method.
+     */
+    private function inGrace(): RecurringItem
+    {
+        $member = $this->member();
+        $holding = $this->holdings->brought($member, $this->yearly($this->items->item(numbered: false)), null, -1);
+
+        return $this->writer()->switchToHere($holding);
+    }
+
+    /**
+     * Forget the jobs the acts pushed about a holding, so no other test works them.
+     *
+     * @param  RecurringItem  $holding  The holding.
+     */
+    private function forget(RecurringItem $holding): void
+    {
+        DB::table('jobs')->where('payload', 'like', '%'.$holding->public_id.'%')->delete();
+    }
+
+    /**
+     * Run several processes at once, each held at the gate until all are ready, and give what each printed.
+     *
+     * @param  string  $gate  The session lock each waits at.
+     * @param  list<string>  $commands  The `php -r` code of each.
+     * @return list<string> In the order of the commands.
+     */
+    private function runTogether(string $gate, array $commands): array
+    {
+        $gatekeeper = new \PDO(
+            'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
+            (string) getenv('MH_DB_USERNAME'),
+            (string) getenv('MH_DB_PASSWORD'),
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
+        );
+        $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
+        $started = [];
+        foreach ($commands as $command) {
+            $process = proc_open([PHP_BINARY, '-r', $command], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+            $this->assertIsResource($process);
+            $started[] = [$process, $pipes];
+        }
+        foreach ($started as [, $pipes]) {
+            $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
+        }
+        $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
+        $answers = [];
+        foreach ($started as [$process, $pipes]) {
+            $answer = (string) stream_get_contents($pipes[1]);
+            $errors = (string) stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            $this->assertSame(0, proc_close($process), "A process failed: {$answer} {$errors}");
+            $this->assertSame('', $errors);
+            $answers[] = $answer;
+        }
+
+        return $answers;
+    }
+}
