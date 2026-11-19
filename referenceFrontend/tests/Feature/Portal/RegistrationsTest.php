@@ -60,6 +60,23 @@ final class RegistrationsTest extends PortalTestCase
         $this->assertSame('true', $calls[count($calls) - 1]['query']['coming']);
     }
 
+    public function test_a_missed_class_reads_no_show_and_one_an_admin_excused_reads_excused(): void
+    {
+        $this->signInAsMember();
+        $this->scriptComing();
+        $missed = ['attendance' => 'noShow', 'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null]];
+        $excused = ['attendance' => 'noShow', 'noShow' => ['counts' => false, 'step' => null, 'acknowledgedAt' => null, 'excusedAt' => A::MOMENT]];
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+            [...self::registration('missed', 'A missed class', 'confirmed'), ...$missed],
+            [...self::registration('excused', 'An excused class', 'confirmed'), ...$excused],
+        ]));
+
+        $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        $this->assertInOrder($html, ['A missed class', 'data-testid="earlierAttendance">No-show</span>', 'An excused class', 'data-testid="earlierAttendance">Excused</span>']);
+        $this->assertSame(1, substr_count($html, '>No-show</span>'), 'An excused class does not read No-show.');
+    }
+
     public function test_the_cancel_box_says_what_is_given_back_by_the_registrations_own_full_refund_not_the_events(): void
     {
         $this->signInAsMember();

@@ -441,6 +441,34 @@ final class WalkInTest extends PortalTestCase
         $this->assertStringNotContainsString('<button', $side);
     }
 
+    public function test_a_block_the_code_does_not_lift_draws_register_disabled_with_the_servers_words_under_it(): void
+    {
+        $this->signInAsMember();
+        $this->keepCode();
+        $this->scriptEvent(['yours' => self::yours(true)]);
+        $this->scriptCode('open', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'registrationBlocked', 'words' => "You can't register for classes until Friday, December 18."], 'toSign' => null]]);
+
+        $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
+
+        $this->assertInOrder($side, ['<button type="button" class="btn btn-primary w-100" disabled="" data-testid="eventRegisterButton">Register</button>', 'data-testid="eventBlocked"', "You can't register for classes until Friday, December 18."]);
+        $this->assertStringNotContainsString('<form', $side);
+    }
+
+    public function test_an_address_refused_with_the_code_kept_is_said_in_the_servers_words_at_the_top_and_at_the_email_and_nothing_more(): void
+    {
+        $this->keepCode();
+        $this->scriptEvent();
+        $this->scriptCode('open');
+        $words = "We can't register this address online. Please contact us.";
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 422, A::refusal('emailRefused', $words, ['email' => $words]));
+
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Person', 'email' => 'person@example.org', 'emailConfirmation' => 'person@example.org'])->assertStatus(303);
+        $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterNonmember');
+
+        $this->assertInOrder($side, ['data-testid="eventNonmemberRefused"', $words, 'value="Sample Person"', 'class="form-control is-invalid" id="startPurchase-email" name="email"', 'value="person@example.org"', $words]);
+        $this->assertSame(2, substr_count($side, 'register this address online'), 'The words are said twice and nothing else is said of it.');
+    }
+
     public function test_a_refusal_of_the_code_forgets_it_and_the_page_is_drawn_as_for_anybody_with_the_servers_words(): void
     {
         $this->keepCode();
@@ -729,6 +757,22 @@ final class WalkInTest extends PortalTestCase
     private function path(): string
     {
         return '/events/'.$this->eventId;
+    }
+
+    /**
+     * Assert that the parts are in the page in this order.
+     *
+     * @param  string  $html  The page or a part of it.
+     * @param  list<string>  $parts  The parts, in order.
+     */
+    private function assertInOrder(string $html, array $parts): void
+    {
+        $at = 0;
+        foreach ($parts as $part) {
+            $found = strpos($html, $part, $at);
+            $this->assertNotFalse($found, 'In order: '.$part);
+            $at = $found + strlen($part);
+        }
     }
 
     /**

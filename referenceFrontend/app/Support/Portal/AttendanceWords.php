@@ -9,8 +9,9 @@ use App\ApiClient\Registrant;
 use App\ApiClient\Registration;
 
 /**
- * How a person's own registration says they came (docs/design.md POR-8, EVT-9, EVT-10): "Checked in
- * 6:02 PM", "Completed" and "No-show", each only where the registration answers it. The admin's list of
+ * How a person's own registration says they came (docs/design.md POR-8, EVT-9, EVT-10, EVT-21): "Checked
+ * in 6:02 PM", "Completed" and "No-show", each only where the registration answers it; a no-show an admin
+ * excused reads "Excused" in its place. The admin's list of
  * an event's registrations says the same words of each ({@see self::ofRegistrant()}).
  */
 final class AttendanceWords
@@ -32,7 +33,7 @@ final class AttendanceWords
             $words[] = 'Completed';
         }
         if ($registration->attendance === Attendance::NoShow) {
-            $words[] = 'No-show';
+            $words[] = $registration->noShow?->excusedAt !== null ? 'Excused' : 'No-show';
         }
 
         return $words;

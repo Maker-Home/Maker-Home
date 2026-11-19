@@ -318,6 +318,19 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertNull($this->app->make(HeldPurchases::class)->find($this->eventId), 'Nothing is held.');
     }
 
+    public function test_an_address_refused_is_said_in_the_servers_words_at_the_top_and_at_the_email_and_nothing_more(): void
+    {
+        $this->scriptEvent();
+        $words = "We can't register this address online. Please contact us.";
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 422, A::refusal('emailRefused', $words, ['email' => $words]));
+
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Visitor', 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertStatus(303);
+        $side = $this->side();
+
+        $this->assertInOrder($side, ['data-testid="eventNonmemberRefused"', $words, 'value="Sample Visitor"', 'class="form-control is-invalid" id="startPurchase-email" name="email"', 'value="visitor@example.org"', $words]);
+        $this->assertSame(2, substr_count($side, 'register this address online'), 'The words are said at the top and at the email, and nothing else is said of it.');
+    }
+
     public function test_a_full_event_is_refused_in_the_servers_words(): void
     {
         $this->scriptEvent();

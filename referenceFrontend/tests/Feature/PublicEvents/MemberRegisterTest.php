@@ -11,6 +11,7 @@ use App\Http\Controllers\Public\Events\HeldPurchases;
 use App\Http\Controllers\Public\Events\MemberSide;
 use App\Http\Controllers\Public\Events\MemberSides;
 use App\Http\Controllers\Public\Events\RegisterForEvent;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Checkout\CheckoutSessions;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
@@ -25,7 +26,8 @@ use Tests\Support\CheckoutWayBack;
  * The member's side of an event's panel (docs/design.md EVT-3, EVT-7, EVT-12, AGE-6), drawn from what
  * the server answers as the third sketch has it: each state for a member signed in (free and priced to
  * register, the waiver still to sign offered then or later and never as a tick, signed or not asked and
- * not mentioned, another card beside the saved one or alone where none is saved, each thing the server says is missing, registered, the payment going
+ * not mentioned, another card beside the saved one or alone where none is saved, each thing the server says is missing, a block from registering
+ * drawn as Register disabled with the server's words under it, registered, the payment going
  * through, the event full, over or canceled, and nothing said); registering, which signs nothing, with
  * children along, the confirmation reminding once of the waiver still to sign, its refusal drawn on the
  * panel in the server's words, and a form sent twice registering once; and canceling, with what is given
@@ -255,6 +257,42 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertStringContainsString('<p class="mb-0" data-testid="eventMissing">'.e($words).'</p>', $side);
         $this->assertStringNotContainsString('<button', $side);
         $this->assertStringNotContainsString('<form', $side);
+    }
+
+    /**
+     * @return array<string, array{0: bool}>
+     */
+    public static function pages(): array
+    {
+        return ['the event\'s page' => [false], 'the calendar\'s panel' => [true]];
+    }
+
+    #[DataProvider('pages')]
+    public function test_a_block_from_registering_draws_register_disabled_with_the_servers_words_under_it(bool $calendar): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['yours' => self::yours(false, 'registrationBlocked', "You can't register for classes until Friday, December 18.")]);
+
+        $side = self::part((string) $this->get($this->path(), $calendar ? [AnswerModal::HEADER => '1'] : [])->assertOk()->getContent(), 'eventRegisterMember');
+
+        $this->assertInOrder($side, ['<button type="button" class="btn btn-primary w-100" disabled="" data-testid="eventRegisterButton">Register</button>', '<p class="mh-register__after" data-testid="eventBlocked">You can\'t register for classes until Friday, December 18.</p>']);
+        $this->assertStringNotContainsString('<form', $side);
+        $this->assertStringNotContainsString('data-testid="eventMissing"', $side);
+    }
+
+    public function test_a_press_refused_for_a_block_says_the_servers_words_at_the_top_of_the_side_once(): void
+    {
+        $this->signInAsMember();
+        $this->eventId = A::id('event');
+        $words = "You can't register for classes until Friday, December 18.";
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 422, A::refusal('registrationBlocked', $words));
+
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('02', 16)])->assertStatus(303);
+
+        $this->scriptEvent(['yours' => self::yours(false, 'registrationBlocked', $words)]);
+        $side = $this->side();
+        $this->assertInOrder($side, ['data-testid="eventRefused"', $words, 'disabled="" data-testid="eventRegisterButton"']);
+        $this->assertSame(1, substr_count($side, $words), 'Said once, at the top.');
     }
 
     public function test_registered_the_panel_says_so_with_when_and_where_and_offers_cancel_behind_a_box_that_says_what_is_given_back(): void

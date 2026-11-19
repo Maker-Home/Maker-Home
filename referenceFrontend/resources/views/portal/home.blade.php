@@ -23,7 +23,10 @@
     $agreementsDue the agreements they are not current in, each with the way to its signing page, which comes
     back to the home. $balance is null where there is nothing owed,
     overdue or in credit. $waiting is null for a person with no role, or how many of the queues given to them hold something,
-    for the Admin card.
+    for the Admin card. $blockedUntil is the day a block from registering for missed classes ends, in words,
+    while one holds; the warning under the greeting says it on a phone and wide alike. $noShowWarning is the
+    warning for a missed class not yet acknowledged, first in To finish, and $noShowMissedOn the day its class
+    ended, in words.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
@@ -34,7 +37,8 @@
 @inject('slots', 'App\Support\Portal\PortalSlots')
 @php
     $emailLinkRefused = $faults->refusalFor(ShowHome::EMAIL_LINK_FORM);
-    $toFinish = $emailToConfirm !== null || $emailLinkRefused !== null || $secondFactorMissing || $agreementsDue !== [] || $agreementsRefused !== null;
+    $noShowRefused = $faults->refusalFor(ShowHome::NO_SHOW_FORM);
+    $toFinish = $noShowWarning !== null || $noShowRefused !== null || $emailToConfirm !== null || $emailLinkRefused !== null || $secondFactorMissing || $agreementsDue !== [] || $agreementsRefused !== null;
     $offersMembership = $mayJoin || $mayJoinAgain || $toKeep !== null;
     $badgePage = \Illuminate\Support\Facades\Route::has('portal.badge');
 @endphp
@@ -44,6 +48,9 @@
             <h1 class="page-title" data-testid="greeting">{{ $person !== null ? 'Hello, '.$person->name : 'Your portal' }}</h1>
         </div>
     </div>
+    @if ($blockedUntil !== null)
+        <div class="alert alert-warning" role="status" data-testid="registrationBlocked">You can't register for classes until {{ $blockedUntil }}. The classes you're registered for are still yours.</div>
+    @endif
     @include('admin.shared.done')
 
     <x-calendar :feed="$calendar" id="calendar" title="Upcoming" testid="calendar" views>
@@ -97,6 +104,21 @@
             @if ($toFinish)
                 <x-card title="To finish" id="toFinishTitle" testid="toFinish" flush>
                     <ul class="list-group list-group-flush">
+                        @if ($noShowWarning !== null || $noShowRefused !== null)
+                            <li class="list-group-item" data-testid="noShowWarning">
+                                @if ($noShowRefused !== null)
+                                    <x-refusal :refusal="$noShowRefused" />
+                                @endif
+                                @if ($noShowWarning !== null)
+                                    <p class="mb-2">You missed {{ $noShowWarning->eventTitle }} on {{ $noShowMissedOn }}. Missing another can block you from registering.</p>
+                                    <form method="post" action="{{ route('portal.home.noShowAcknowledgment', ['eventRegistrationId' => $noShowWarning->registrationId]) }}">
+                                        @csrf
+                                        @method('PUT')
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">Acknowledge</button>
+                                    </form>
+                                @endif
+                            </li>
+                        @endif
                         @if ($emailToConfirm !== null || $emailLinkRefused !== null)
                             <li class="list-group-item" data-testid="confirmEmail">
                                 @if ($emailLinkRefused !== null)

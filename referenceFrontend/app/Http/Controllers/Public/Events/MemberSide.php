@@ -23,6 +23,9 @@ use App\Support\Api\ShownRefusal;
  *   and offers to sign it now, on its own page, or to register and sign it later; the button is the same.
  * - {@see MISSING}: the server says they may not register now: what is missing, in its own words, in
  *   place of the button.
+ * - {@see BLOCKED}: the server says a block from registering for missed classes holds for them
+ *   (`registrationBlocked`, EVT-21): "Register" drawn disabled, and the server's words under it, unless
+ *   the refusal of the last press already says them at the top of the side.
  * - {@see REGISTERED}: they are registered: so, when and where, and "Cancel my registration" behind a box
  *   that says what is given back, nothing given back included. Where the server says they may cancel no
  *   more (`yours.mayCancel`), one sentence says it is too late in place of the button. The
@@ -49,6 +52,9 @@ final readonly class MemberSide
 
     /** The server says what keeps the person from registering. */
     public const string MISSING = 'missing';
+
+    /** The server says a block from registering for missed classes holds for the person. */
+    public const string BLOCKED = 'blocked';
 
     /** The person is registered, and it is confirmed. */
     public const string REGISTERED = 'registered';
@@ -242,6 +248,19 @@ final readonly class MemberSide
         }
 
         return $this->done;
+    }
+
+    /**
+     * The server's words under the disabled "Register" of a person a block holds for: null where the side
+     * is not blocked, or where the refusal of the last press, drawn at the top of the side, says the same.
+     */
+    public function blockedWords(): ?string
+    {
+        if ($this->state !== self::BLOCKED || $this->missing === $this->refusal?->message) {
+            return null;
+        }
+
+        return $this->missing;
     }
 
     /**

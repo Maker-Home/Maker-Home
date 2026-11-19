@@ -15,6 +15,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\Standing;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Calendar\CalendarFeed;
 use App\Services\Portal\PortalPerson;
@@ -45,7 +46,11 @@ use Psr\Log\LoggerInterface;
  *   script, which keeps them on the phone for the offline page (POR-3).
  * - **The calendar:** the events the server lists for the person, those for members among them, each
  *   with the price the server says they pay (App\Services\Calendar\CalendarFeed).
- * - **To finish:** an address for messages not yet confirmed, with the way to send its link again
+ * - **A block:** while a block from registering for missed classes holds (`readPerson`'s
+ *   `registrationBlockedUntil`), a warning under the greeting that names the day it ends and says the
+ *   classes held stay the person's (EVT-21).
+ * - **To finish:** first, a warning for a missed class not yet acknowledged (`readPerson`'s `noShowWarning`),
+ *   with the way to acknowledge it (`acknowledgeNoShow`); an address for messages not yet confirmed, with the way to send its link again
  *   (`sendEmailConfirmationLink`); a role held with no second factor, which every admin signs in with
  *   (SEC-2); an agreement the person is not
  *   current in (`listPersonAgreements`), with the way to its signing page, which comes back here. Not drawn when nothing is
@@ -70,6 +75,12 @@ final readonly class ShowHome
     /** The name of the form that sends the confirming link again, as its refusal names it. */
     public const string EMAIL_LINK_FORM = 'emailLink';
 
+    /** The name of the form that acknowledges the warning for a missed class, as its refusal names it. */
+    public const string NO_SHOW_FORM = 'noShowAcknowledgment';
+
+    /** How a day is said: "Friday, December 18", as the server says it. */
+    private const string DAY = 'l, F j';
+
     /**
      * @param  ApiClient  $api  The API, for the queues.
      * @param  PortalPerson  $person  Who is signed in: their record, memberships, balance and agreements.
@@ -81,6 +92,7 @@ final readonly class ShowHome
      * @param  Factory  $views  Blade.
      * @param  CalendarFeed  $calendar  The calendar.
      * @param  UrlGenerator  $urls  The page's own address.
+     * @param  OrganizationTime  $moments  The organization's time zone, in which the day a block ends is told.
      */
     public function __construct(
         private ApiClient $api,
@@ -93,6 +105,7 @@ final readonly class ShowHome
         private Factory $views,
         private CalendarFeed $calendar,
         private UrlGenerator $urls,
+        private OrganizationTime $moments,
     ) {}
 
     /**
@@ -126,6 +139,9 @@ final readonly class ShowHome
             'endsOn' => $told !== null && $told->standing !== Standing::Ended ? self::dayInWords($told->endsOn) : null,
             'mayManage' => $told !== null && $told->standing !== Standing::Ended,
             'toKeep' => $told !== null && MembershipChoices::isCanceled($told) ? $told : null,
+            'blockedUntil' => $person?->registrationBlockedUntil?->setTimezone($this->moments->zone())->format(self::DAY),
+            'noShowWarning' => $person?->noShowWarning,
+            'noShowMissedOn' => $person?->noShowWarning !== null ? self::dayNamed($person->noShowWarning->endsOn) : null,
             'emailToConfirm' => $person !== null && $person->email !== null && $person->emailConfirmed === false ? $person->email : null,
             'secondFactorMissing' => $admin && $person->secondFactorSetUp === false,
             'agreementsDue' => $agreements instanceof PersonAgreementList ? array_values(array_filter($agreements->items, static fn (PersonAgreement $agreement): bool => ! $agreement->current)) : [],
@@ -175,6 +191,19 @@ final readonly class ShowHome
     private static function owesOrHolds(LedgerBalance $balance): bool
     {
         return $balance->owed->amount !== 0 || $balance->overdue->amount !== 0 || $balance->inCredit->amount !== 0;
+    }
+
+    /**
+     * A day as the API writes it, named as the server names one, with its weekday and no year ("Friday, December 18").
+     *
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return string The API's own text where it is not a day.
+     */
+    private static function dayNamed(string $day): string
+    {
+        $read = \DateTimeImmutable::createFromFormat('!Y-m-d', $day);
+
+        return $read instanceof \DateTimeImmutable && $read->format('Y-m-d') === $day ? $read->format(self::DAY) : $day;
     }
 
     /**

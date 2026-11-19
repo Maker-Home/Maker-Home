@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
+use App\ApiClient\CalendarMissing;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\EventPriceFor;
 use App\ApiClient\EventWalkInCode;
@@ -64,6 +65,9 @@ use Psr\Clock\ClockInterface;
  *   offered, a place still waiting, or, where everyone waiting is told and the server says they may
  *   register, the seat open to them. Where they hold no place, the server says registering is refused as
  *   full, and its waiting list is open, they may join it; any other thing missing is said as it is.
+ * - **A block** (EVT-21): where what is missing is `registrationBlocked`, from the event's `yours` or the
+ *   code's read's, the side draws "Register" disabled with the server's words under it. A walk-in code
+ *   never lifts a block.
  *
  * - **An event walk-in** (EVT-40): for a person an instructor lets in with a code, whether they may
  *   register, what is missing and the waiver still to sign are the code's read's `yours`, which counts
@@ -189,7 +193,7 @@ final readonly class MemberSides
         $key = $this->keys->forForm($request, MemberSide::REGISTER_FORM);
         if ($walkIn !== null) {
             if (! $walkIn->mayRegister) {
-                return self::side(MemberSide::MISSING, $key, $closing, $refusal, $done, $walkIn->missing->words ?? self::CANNOT);
+                return self::side(self::missingState($walkIn->missing), $key, $closing, $refusal, $done, $walkIn->missing->words ?? self::CANNOT);
             }
             if ($amount === null && $code->event !== null) {
                 // The price cannot be said: no amount and no saved card, so the press goes to the checkout, which shows its own total.
@@ -215,7 +219,7 @@ final readonly class MemberSides
                     $this->keys->forForm($request, MemberSide::WAITLIST_FORM), waitlistWords: WaitlistWords::full($event));
             }
 
-            return self::side(MemberSide::MISSING, $key, $closing, $refusal, $done, $yours->missing->words ?? self::CANNOT);
+            return self::side(self::missingState($yours->missing), $key, $closing, $refusal, $done, $yours->missing->words ?? self::CANNOT);
         }
 
         return $this->registering($event, $key, $closing, $refusal, $done, $paid, $toSign, NonmemberSides::takesChildren($event), $entry?->id);
@@ -300,6 +304,17 @@ final readonly class MemberSides
         return $purchase->state === PurchaseState::Completed
             ? self::PAID
             : new ShownRefusal(PurchaseState::Unfulfilled->value, $purchase->unfulfilledReason ?? NonmemberSide::UNFULFILLED_WORDS);
+    }
+
+    /**
+     * The state of a side that may not register: {@see MemberSide::BLOCKED} where what is missing is a
+     * block from registering, {@see MemberSide::MISSING} for anything else.
+     *
+     * @param  ?CalendarMissing  $missing  What is missing, as the server answers it; null where it says nothing.
+     */
+    private static function missingState(?CalendarMissing $missing): string
+    {
+        return ($missing->code ?? null) === RefusalCode::RegistrationBlocked->value ? MemberSide::BLOCKED : MemberSide::MISSING;
     }
 
     /**

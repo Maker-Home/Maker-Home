@@ -17,7 +17,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The portal's home (App\Http\Controllers\Portal\Home\ShowHome): the person's name, their standing in
- * plain words, the cards and banners later packages add, and what the page hands the portal's script to
+ * plain words, a block from registering for missed classes with the day it ends, the warning for a missed
+ * class with Acknowledge, the cards and banners later packages add, and what the page hands the portal's script to
  * keep for the offline page; and the member's shell every portal page is drawn in: the bar and its groups,
  * the account menu under the person's name, and the switch to the admin pages for a person with a role.
  */
@@ -159,6 +160,54 @@ final class HomeTest extends PortalTestCase
 
         $this->assertCount(1, $this->api->callsTo('DELETE', $path));
         $this->get('/portal')->assertSeeText('Your membership is kept. It renews as before.');
+    }
+
+    public function test_a_block_from_registering_is_said_under_the_greeting_with_the_day_it_ends(): void
+    {
+        $ends = CarbonImmutable::now('UTC')->startOfDay()->addDays(40);
+        $this->signInAsMember(['registrationBlockedUntil' => $ends->format('Y-m-d\TH:i:s\Z')], [self::membershipAnswer('good')]);
+
+        $this->get('/portal')->assertOk()->assertSeeInOrder(['data-testid="greeting"', 'data-testid="registrationBlocked"', 'You can&#039;t register for classes until '.$ends->format('l, F j').'. The classes you&#039;re registered for are still yours.', 'data-testid="calendar"'], false);
+    }
+
+    public function test_without_a_block_the_home_says_nothing_of_one(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+
+        $this->get('/portal')->assertOk()->assertDontSee('data-testid="registrationBlocked"', false)->assertDontSee('register for classes until');
+    }
+
+    public function test_the_warning_for_a_missed_class_stands_first_in_to_finish_with_acknowledge(): void
+    {
+        $missed = CarbonImmutable::now('UTC')->startOfDay()->subDays(3);
+        $this->signInAsMember(['emailConfirmed' => false, 'noShowWarning' => self::warning($missed->format('Y-m-d'))], [self::membershipAnswer('good')]);
+
+        $html = (string) $this->get('/portal')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="toFinish".*?<li class="list-group-item" data-testid="noShowWarning">\s*<p class="mb-2">You missed Sample laser class on '.$missed->format('l, F j').'. Missing another can block you from registering.</p>\s*<form method="post" action="http://localhost/portal/noShows/'.A::id('missed').'/acknowledgment">.*?name="_method" value="PUT".*?Acknowledge</button>.*?data-testid="confirmEmail"#s', $html);
+    }
+
+    public function test_acknowledge_sends_it_and_comes_back_to_the_home_with_no_done_line(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $path = '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment';
+        $this->api->answer('PUT', $path, 200, self::missedRegistration());
+
+        $this->put('/portal/noShows/'.A::id('missed').'/acknowledgment')->assertStatus(303)->assertRedirect('/portal');
+
+        $this->assertCount(1, $this->api->callsTo('PUT', $path));
+        $this->get('/portal')->assertOk()->assertDontSee('data-testid="done"', false)->assertDontSee('data-testid="noShowWarning"', false);
+    }
+
+    public function test_a_refused_acknowledge_is_drawn_in_the_warnings_item_in_the_servers_words(): void
+    {
+        $missed = CarbonImmutable::now('UTC')->startOfDay()->subDays(3);
+        $this->signInAsMember(['noShowWarning' => self::warning($missed->format('Y-m-d'))], [self::membershipAnswer('good')]);
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment', 404, A::refusal('notFound', 'There is no such registration.'));
+
+        $this->put('/portal/noShows/'.A::id('missed').'/acknowledgment')->assertStatus(303)->assertRedirect('/portal');
+
+        $this->get('/portal')->assertOk()->assertSeeInOrder(['data-testid="toFinish"', 'data-testid="noShowWarning"', 'There is no such registration.', 'You missed Sample laser class', 'Acknowledge</button>'], false);
     }
 
     public function test_a_refused_record_is_shown_in_the_apis_words_and_nothing_is_kept(): void
@@ -331,5 +380,32 @@ final class HomeTest extends PortalTestCase
         $html = (string) $this->get('/portal')->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="testBanner".*data-testid="standing".*data-testid="firstCard".*data-testid="secondCard"#s', $html);
+    }
+
+    /**
+     * The warning for a missed class, as the person's record carries it.
+     *
+     * @param  string  $endsOn  The day the class ended, `Y-m-d`.
+     * @return array<string, string>
+     */
+    private static function warning(string $endsOn): array
+    {
+        return ['registrationId' => A::id('missed'), 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class', 'endsOn' => $endsOn];
+    }
+
+    /**
+     * The missed registration, acknowledged, as acknowledgeNoShow answers it.
+     *
+     * @return array<string, mixed>
+     */
+    private static function missedRegistration(): array
+    {
+        return [
+            'id' => A::id('missed'), 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class',
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null,
+            'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
+            'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => A::MOMENT, 'excusedAt' => null], 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null,
+        ];
     }
 }

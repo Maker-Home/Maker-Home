@@ -26,6 +26,8 @@
       which goes on as registering does, and the quiet "Leave the waiting list" behind an "are you sure"
       box; where everyone waiting is told and a seat is open to them, that the first to sign up has it
       above the form that registers, and "Leave the waiting list" under it;
+    - blocked from registering for missed classes: "Register" drawn disabled, and the server's words under
+      it, unless the refusal at the top of the side already says them;
     - otherwise one sentence: what is missing in the server's words, or that it cannot be told now; and no button. The wait covers the payment of a seat held for another card
       too, while the checkout's charge is settled.
 
@@ -128,6 +130,11 @@
             <a class="btn mh-btn--soft w-100" href="{{ route('events.event', ['eventId' => $event->id], false) }}" data-testid="eventCheckAgain">Check again</a>
         </div>
         <script src="/assets/checkAgain.js?v={{ (int) filemtime(public_path('assets/checkAgain.js')) }}" defer></script>
+    @elseif ($side->state === MemberSide::BLOCKED)
+        <button type="button" class="btn btn-primary w-100" disabled data-testid="eventRegisterButton">Register</button>
+        @if ($side->blockedWords() !== null)
+            <p class="mh-register__after" data-testid="eventBlocked">{{ $side->blockedWords() }}</p>
+        @endif
     @else
         <p class="mb-0" data-testid="eventMissing">{{ $side->sentence() }}</p>
     @endif

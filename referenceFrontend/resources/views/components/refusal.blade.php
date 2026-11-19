@@ -1,6 +1,7 @@
 {{--
     An API refusal as a page shows it: the person's sentence, and under it what is wrong with each field
-    the refusal names (App\Support\Api\ShownRefusal). For a missing permission, one line names the
+    the refusal names (App\Support\Api\ShownRefusal), leaving out a field's words that only repeat the
+    sentence. For a missing permission, one line names the
     permission the API says was missing and that a system admin can give a role that holds it (PRM-8,
     R238). The developer's message is never here. Every value came from the API, so each is escaped.
 
@@ -31,9 +32,10 @@
             @if ($refusal->permission !== null)
                 <p class="mb-0" data-testid="refusalPermission">The permission missing is <code>{{ $refusal->permission }}</code>. A system admin can give you a role that has it.</p>
             @endif
-            @if ($refusal->fields !== [])
+            @php($fieldMessages = array_filter($refusal->fields, static fn (string $fieldMessage): bool => $fieldMessage !== $refusal->message))
+            @if ($fieldMessages !== [])
                 <ul class="mb-0">
-                    @foreach ($refusal->fields as $fieldName => $fieldMessage)
+                    @foreach ($fieldMessages as $fieldMessage)
                         <li>{{ $fieldMessage }}</li>
                     @endforeach
                 </ul>
