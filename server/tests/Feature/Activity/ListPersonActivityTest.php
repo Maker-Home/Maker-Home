@@ -54,7 +54,9 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->scans = new FakeActivitySource(ActivityType::Scan, Permission::AccessRecordView, asksReauthentication: true);
         $this->messages = new FakeActivitySource(ActivityType::Message, Permission::MessagesRecordView);
         $this->payments = new FakeActivitySource(ActivityType::Payment, Permission::MoneyPaymentView);
-        $sources = $this->app->make(ActivitySources::class);
+        // A registry of the test's own sources alone, in place of the one the parts filled.
+        $sources = new ActivitySources;
+        $this->app->instance(ActivitySources::class, $sources);
         // Added out of the types' order, so the order of the answer is the types' and not the parts'.
         $sources->add(ActivityType::Payment, fn (): ActivitySource => $this->payments);
         $sources->add(ActivityType::Message, fn (): ActivitySource => $this->messages);

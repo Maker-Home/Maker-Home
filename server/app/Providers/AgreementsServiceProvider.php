@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Agreements\Agreements;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Memberships\StandingCondition;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\Activity\ActivityType;
 use App\Enums\People\PersonInclude;
 use App\Jobs\Agreements\AnnounceSignAgain;
 use App\Models\Agreements\AgreementSignature;
+use App\Services\Activity\ActivitySources;
+use App\Services\Agreements\AgreementActivitySource;
 use App\Services\Agreements\AgreementBook;
 use App\Services\Agreements\AgreementNotices;
 use App\Services\Agreements\AgreementPathResolver;
@@ -73,12 +77,13 @@ final class AgreementsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the setting, register the condition, the path parameters, the holder and the record's
+     * Add the activity source, declare the setting, register the condition, the path parameters, the holder and the record's
      * person fields, declare the notice and schedule its job.
      */
     public function boot(): void
     {
         $this->app->make(RecordIncludes::class)->add(PersonInclude::Agreements, fn (): RecordInclude => $this->app->make(PersonAgreementsInclude::class));
+        $this->app->make(ActivitySources::class)->add(ActivityType::Agreement, fn (): ActivitySource => $this->app->make(AgreementActivitySource::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (AgreementsSettings::declarations() as $declaration) {
             $settings->declare($declaration);

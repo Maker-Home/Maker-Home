@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Includes\RecordInclude;
@@ -17,6 +18,7 @@ use App\Contracts\People\ChatAccounts as PeopleChatAccounts;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
 use App\Contracts\SettingsReader;
+use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\PluginState;
@@ -31,6 +33,7 @@ use App\Models\Notifications\ChatAccount;
 use App\Models\Notifications\Message;
 use App\Models\Notifications\TextConsent;
 use App\Models\Notifications\UntiedChatAccount;
+use App\Services\Activity\ActivitySources;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Notifications\CatalogueNotifier;
@@ -39,6 +42,7 @@ use App\Services\Notifications\ChatAccountPoints;
 use App\Services\Notifications\ChatAccountService;
 use App\Services\Notifications\DeliveryReportService;
 use App\Services\Notifications\DoNotSendList;
+use App\Services\Notifications\MessageActivitySource;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\NotificationChoicesReferenceHolder;
 use App\Services\Notifications\NotificationPathResolver;
@@ -50,6 +54,7 @@ use App\Services\Notifications\TextConsentBook;
 use App\Services\Notifications\TextReplyService;
 use App\Services\Notifications\WordingVersionColumn;
 use App\Services\Queues\Facts\Unreachable;
+use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Contract\PathParameterSchemas;
@@ -71,6 +76,7 @@ use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
@@ -131,12 +137,19 @@ final class NotificationsServiceProvider extends ServiceProvider
 
     /**
      * Follow the tries of the job a message is sent in; declare the setting, the path parameter and the
-     * notices; register the holder of references, the records' person fields and, once every part has
+     * notices; add the activity source; register the holder of references, the records' person fields and, once every part has
      * booted, the listener.
      */
     public function boot(): void
     {
         $this->app->make(RecordIncludes::class)->add(PersonInclude::Messages, fn (): RecordInclude => $this->app->make(PersonMessagesInclude::class));
+        $this->app->make(ActivitySources::class)->add(ActivityType::Message, fn (): ActivitySource => $this->app->make(MessageActivitySource::class, ['caller' => function (): Caller {
+            try {
+                return Caller::of($this->app->make(Request::class));
+            } catch (\LogicException) {
+                return Caller::nobody();
+            }
+        }]));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (NotificationSettings::declarations() as $declaration) {
             $settings->declare($declaration);

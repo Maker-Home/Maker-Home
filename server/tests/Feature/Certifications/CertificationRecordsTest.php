@@ -30,7 +30,7 @@ use Tests\Support\Audit\AuditedModelCensus;
  * foreign key that acts, and no second holding of one certification not revoked for one person; a merge
  * moves every holding and grant to the person kept, and where both held one, keeps the one that counts
  * longer and revokes the other; a person's activity holds each grant, renewal and revocation, newest
- * first, and goes on after a line; and the holder is told of a grant and a revocation, with the
+ * first, and goes on after a line, among lines at one moment too, without a skip; and the holder is told of a grant and a revocation, with the
  * certification's name and how long it is valid.
  */
 final class CertificationRecordsTest extends CertificationsTestCase
@@ -113,6 +113,22 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $this->assertSame([$renewal->json('lastGrant.id')], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $after));
         $this->assertSame([], $source->lines($this->people->person(), ActivityBound::newest(), 10));
         $this->assertStringNotContainsString('Revoked for the activity.', json_encode(array_map(static fn (ActivityLine $line): array => $line->facts, $lines), JSON_THROW_ON_ERROR), 'A line never carries the reason.');
+    }
+
+    public function test_lines_at_one_moment_go_on_across_a_pages_edge_without_a_skip(): void
+    {
+        $admin = $this->keeper();
+        $person = $this->people->person();
+        $ids = [$this->certification($admin['headers']), $this->certification($admin['headers'])];
+        $this->travelTo(now()->startOfSecond()->addMicroseconds(250000));
+        $grants = array_map(fn (string $id): string => (string) $this->grant($admin['headers'], $person, $id)->assertStatus(200)->json('lastGrant.id'), $ids);
+        usort($grants, static fn (string $one, string $other): int => strcmp($other, $one));
+        $source = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Certification);
+
+        $first = $source->lines($person, ActivityBound::newest(), 1);
+        $after = $source->lines($person, ActivityBound::afterLine($first[0]->at, $first[0]->recordId), 1);
+
+        $this->assertSame($grants, array_map(static fn (ActivityLine $line): string => $line->recordId->value, [...$first, ...$after]));
     }
 
     public function test_the_holder_is_told_of_a_grant_and_a_revocation_with_the_certifications_name(): void

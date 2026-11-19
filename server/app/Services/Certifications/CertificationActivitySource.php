@@ -24,6 +24,9 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class CertificationActivitySource implements ActivitySource
 {
+    /** How a bound's moment is written into a statement: to the microsecond, with its offset. */
+    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
     /**
      * The type of line it gives.
      */
@@ -112,11 +115,12 @@ final readonly class CertificationActivitySource implements ActivitySource
             return;
         }
         if ($bound->afterRecordId === null) {
-            $query->where($moment, $bound->momentIncluded ? '<=' : '<', $bound->moment);
+            $query->where($moment, $bound->momentIncluded ? '<=' : '<', $bound->moment->format(self::MOMENT_FORMAT));
 
             return;
         }
         $after = $bound->afterRecordId->value;
-        $query->where(static fn (Builder $older): Builder => $older->where($moment, '<', $bound->moment)->orWhere(static fn (Builder $same): Builder => $same->where($moment, '=', $bound->moment)->whereRaw($before, [$after])));
+        $at = $bound->moment->format(self::MOMENT_FORMAT);
+        $query->where(static fn (Builder $older): Builder => $older->where($moment, '<', $at)->orWhere(static fn (Builder $same): Builder => $same->where($moment, '=', $at)->whereRaw($before, [$after])));
     }
 }
