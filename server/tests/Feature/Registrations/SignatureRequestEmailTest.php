@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
@@ -14,6 +15,7 @@ use App\Models\Registrations\SignatureRequest;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\SentToPersonColumn;
+use App\Services\Registrations\SignatureRequestEmails;
 use App\Services\Registrations\SignatureRequestNotices;
 use App\Services\Registrations\SignatureRequestReferenceHolder;
 use App\Support\Api\AnswerWriter;
@@ -21,6 +23,7 @@ use App\Support\Api\Caller;
 use App\Support\People\NewPerson;
 use App\Support\People\PersonMerge;
 use App\Support\PublicId;
+use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclarations;
@@ -37,7 +40,9 @@ use Tests\Support\TableText;
  * attendance send it; an instructor of another class, the attendee, a personal token and a key are
  * refused. It goes to the address on record, or to one typed for that one message, which changes nothing
  * on the record; for a person under 18 to each guardian on record first. With no address it is refused
- * naming the field. Each person and each class is sent at most a set number, the class's with Retry-After.
+ * naming the field. Each person and each guardian on record, for one check-in, and each class are sent at
+ * most a set number, the class's with Retry-After, and a typed address is counted under the count every
+ * typed address shares. Until the migration that keeps whom a link went to, the way is not offered.
  * One key twice sends one; an ended request sends nothing; each mail names nobody and carries nothing
  * typed. No address or secret reaches a log line or a job.
  */
@@ -274,6 +279,60 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
             $holder = new SignatureRequestReferenceHolder(new SentToPersonColumn(DB::connection()));
             $holder->moveReferences(new PersonMerge($at['teacher'], $teacherKept, null));
             $this->assertSame($teacherKept->id, (int) DB::table('signature_requests')->where('public_id', (string) $made->json('id'))->value('made_by_person_id'), 'The maker moves as before.');
+        } finally {
+            DB::rollBack();
+        }
+    }
+
+    public function test_each_guardian_on_record_is_sent_at_most_the_persons_number_for_one_check_in(): void
+    {
+        $guardian = $this->people->person(42);
+        $minor = $this->app->make(PersonRecords::class)->create(new NewPerson(name: 'Sample Person '.bin2hex(random_bytes(3)), dateOfBirth: CarbonImmutable::now()->subYears(12)->toDateTimeImmutable()));
+        $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $minor));
+        $at = $this->arrivedWaiting($minor);
+        $checkInKey = $this->checkInNow($at['checkInId'])->id;
+        for ($press = 0; $press < 3; $press++) {
+            $this->email($at['checkInId'], $at['as'])->assertStatus(201);
+        }
+        $typed = 'typed-'.bin2hex(random_bytes(3)).'@example.net';
+        $this->email($at['checkInId'], $at['as'], $typed)->assertStatus(201);
+        $this->assertSame([$guardian->id, $guardian->id, $guardian->id, null], $this->stored(SignatureRequest::class)->where('event_check_in_id', $checkInKey)->orderBy('id')->pluck('sent_to_person_id')->all(), 'The fourth press goes to the typed address, and to no guardian again.');
+
+        $this->answered($this->email($at['checkInId'], $at['as']), 429, 'nobody left to send to')->assertJsonPath('error.code', 'overLimit');
+        $this->assertSame(4, $this->stored(SignatureRequest::class)->where('event_check_in_id', $checkInKey)->count());
+        $this->sendLinks();
+        $this->assertCount(3, $this->notifier->to(SignatureRequestNotices::REQUESTED, $this->addressOf($guardian)));
+    }
+
+    public function test_a_typed_address_is_counted_under_the_count_every_typed_address_shares(): void
+    {
+        $second = $this->member(null);
+        $at = $this->arrivedWaiting(others: [$second]);
+        $secondRegistration = $this->stored(Registration::class)->where('event_id', $at['event']->id)->where('person_id', $second->id)->sole();
+        $secondCheckIn = (string) $this->checkIn($at['event'], $secondRegistration, $at['meeting'], $at['as'])->assertStatus(201)->json('id');
+        $this->settings->set(RateLimitSettings::TYPED_ADDRESS_PER_TARGET, 1);
+        $typed = 'typed-'.bin2hex(random_bytes(4)).'@example.net';
+
+        $this->email($at['checkInId'], $at['as'], $typed)->assertStatus(201);
+        $this->answered($this->email($secondCheckIn, $at['as'], strtoupper($typed)), 429, 'the same address typed again for another person')->assertJsonPath('error.code', 'overLimit');
+        $this->assertSame(0, $this->stored(SignatureRequest::class)->where('event_check_in_id', $this->checkInNow($secondCheckIn)->id)->count());
+    }
+
+    public function test_before_the_migration_of_whom_a_link_went_to_the_email_way_is_not_offered(): void
+    {
+        $at = $this->arrivedWaiting();
+
+        DB::beginTransaction();
+        try {
+            $this->app->make(MigrationWindow::class)->during(static function (): void {
+                DB::statement('ALTER TABLE signature_requests DROP COLUMN sent_to_person_id');
+            });
+            $this->app->instance(SentToPersonColumn::class, new SentToPersonColumn(DB::connection()));
+            $this->app->forgetInstance(SignatureRequestEmails::class);
+
+            $this->answered($this->email($at['checkInId'], $at['as']), 503, 'the email way before the migration')->assertJsonPath('error.code', 'unavailable');
+            $this->assertSame(0, DB::table('signature_requests')->where('event_check_in_id', $this->checkInNow($at['checkInId'])->id)->count(), 'Nothing is made.');
+            $this->press($at['checkInId'], $at['as'])->assertStatus(201);
         } finally {
             DB::rollBack();
         }

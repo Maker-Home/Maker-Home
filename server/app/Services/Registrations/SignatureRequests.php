@@ -21,6 +21,7 @@ use App\Enums\Registrations\SignatureRequestStatus;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementVersion;
 use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
@@ -170,15 +171,18 @@ final readonly class SignatureRequests
      * A check-in that still waits on the waiver, for a request to be made for it, under the event's lock,
      * taken as a check-in takes it: the event for share, then the registration and the check-in for
      * update. Its maker is asked again to teach the class or to take every class's attendance, and the
-     * class to be neither canceled nor submitted, and the person to wait on the waiver still. Called inside
-     * the transaction the request is made in.
+     * class to be neither canceled nor submitted, the registration to be confirmed, today to be the day of
+     * the check-in's meeting, and the person to wait on the waiver still. Called inside the transaction the
+     * request is made in.
      *
      * @param  EventCheckIn  $checkIn  The check-in the path names.
      * @param  Person  $by  The instructor or admin who pressed.
      * @return WaitingCheckIn|Refusal A refusal: `notFound` for a maker who no longer may, as the permission
      *                                step answers one; `eventCanceled`; `attendanceSubmitted`;
+     *                                `registrationNotValid` for a registration not confirmed;
      *                                `agreementNeeded` for a waiver not set up; `notWaiting` for a person
-     *                                checked in, or an event that asks no waiver.
+     *                                checked in, a meeting on another day than today, or an event that
+     *                                asks no waiver.
      */
     public function waitingUnderLock(EventCheckIn $checkIn, Person $by): WaitingCheckIn|Refusal
     {
@@ -194,12 +198,17 @@ final readonly class SignatureRequests
         if ($event->attendance_submitted_at !== null) {
             return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance for this class is submitted, so nobody more signs the waiver at its check-in.', 'The event\'s attendance is submitted.');
         }
+        $unconfirmed = CheckIns::unconfirmed($registration);
+        if ($unconfirmed !== null) {
+            return $unconfirmed;
+        }
         $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
         $version = $this->checks->waiverVersion($event);
         if ($version instanceof Refusal) {
             return $version;
         }
-        if ($version === null || $stored->checked_in_at !== null || $this->checkIns->waiverCurrent($event, $person) !== false) {
+        $meeting = EventMeeting::query()->whereKey($stored->event_meeting_id)->firstOrFail();
+        if ($version === null || $stored->checked_in_at !== null || ! $this->onTheMeetingsDay($meeting) || $this->checkIns->waiverCurrent($event, $person) !== false) {
             return new Refusal(RefusalCode::NotWaiting, "{$person->name} isn't waiting on the waiver.", 'The check-in is not waiting on the waiver: it is checked in, or the event asks none.');
         }
 
@@ -346,8 +355,10 @@ final readonly class SignatureRequests
      * each event and each maker:
      *
      * - `signed`: a signature names it;
-     * - `open`: it has not run out; its check-in still waits, not checked in and its person not current in
-     *   the waiver the event asks; the event is neither canceled nor submitted; its maker is not suspended
+     * - `open`: it has not run out; today, in the organization's days, is the day of its check-in's
+     *   meeting, so it ends with that day whatever its link has left; its registration is confirmed; its
+     *   check-in still waits, not checked in and its person not current in the waiver the event asks; the
+     *   event is neither canceled nor submitted; its maker is not suspended
      *   and still teaches the class or takes every class's attendance by a role; and, for a code, it is the
      *   newest code of its check-in;
      * - `ended`: otherwise.
@@ -364,6 +375,7 @@ final readonly class SignatureRequests
         $signed = $this->signaturesOf($requests);
         $checkInKeys = array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->event_check_in_id, $requests)));
         $checkIns = EventCheckIn::query()->whereKey($checkInKeys)->get()->keyBy('id')->all();
+        $meetings = EventMeeting::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_meeting_id, $checkIns))))->get()->keyBy('id')->all();
         $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_registration_id, $checkIns))))->get()->keyBy('id')->all();
         $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id')->all();
         $waiting = $this->waitingOf($checkIns, $registrations, $events);
@@ -379,10 +391,14 @@ final readonly class SignatureRequests
             $checkIn = $checkIns[$request->event_check_in_id] ?? null;
             $registration = $checkIn === null ? null : ($registrations[$checkIn->event_registration_id] ?? null);
             $event = $registration === null ? null : ($events[$registration->event_id] ?? null);
+            $meeting = $checkIn === null ? null : ($meetings[$checkIn->event_meeting_id] ?? null);
             $statuses[$request->id] = match (true) {
                 isset($signed[$request->id]) => SignatureRequestStatus::Signed,
                 $event !== null
+                    && $meeting !== null
                     && $request->expires_at > $now
+                    && CheckIns::unconfirmed($registration) === null
+                    && $this->days->dayOf($now) === $this->days->dayOf($meeting->starts_at)
                     && isset($waiting[$request->event_check_in_id])
                     && $event->canceled_at === null
                     && $event->attendance_submitted_at === null
@@ -393,6 +409,17 @@ final readonly class SignatureRequests
         }
 
         return $statuses;
+    }
+
+    /**
+     * Whether today, in the organization's days, is the day a meeting starts on: the one day a request for
+     * a check-in at it is made and stays open.
+     *
+     * @param  EventMeeting  $meeting  The check-in's meeting.
+     */
+    private function onTheMeetingsDay(EventMeeting $meeting): bool
+    {
+        return $this->days->dayOf($this->days->now()) === $this->days->dayOf($meeting->starts_at);
     }
 
     /**

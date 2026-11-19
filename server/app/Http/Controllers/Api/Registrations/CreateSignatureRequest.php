@@ -58,11 +58,13 @@ final readonly class CreateSignatureRequest
      *                                                        a code; `notWaiting` for a person checked in,
      *                                                        or an event that asks no waiver;
      *                                                        `eventCanceled`; `attendanceSubmitted`;
-     *                                                        `agreementNeeded` for a waiver not set up;
+     *                                                        `registrationNotValid` for a registration
+     *                                                        not confirmed; `agreementNeeded` for a waiver not set up;
      *                                                        `emailNeeded` where the link has no address
      *                                                        to go to; `overLimit` past the count of the
      *                                                        address typed, or the person's or the
-     *                                                        class's number of links.
+     *                                                        class's number of links; `unavailable`
+     *                                                        for the email way while it is not offered.
      */
     public function __invoke(CreateSignatureRequestRequest $request, EventCheckIn $eventCheckInId): SignatureRequestAnswer|Refusal|RefusalResponse
     {
@@ -79,6 +81,10 @@ final readonly class CreateSignatureRequest
             $made = $this->requests->makeCode($eventCheckInId, $by);
 
             return $made instanceof Refusal ? $made : $this->answers->one($made->request, $made->secret);
+        }
+        $notOffered = $this->emails->notOffered();
+        if ($notOffered !== null) {
+            return $notOffered;
         }
         if ($email !== null) {
             // The class of the check-in counts no target; the count of a typed address is one, whatever class names it.

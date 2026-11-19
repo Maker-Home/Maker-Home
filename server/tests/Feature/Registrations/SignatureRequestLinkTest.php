@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\CallerIdentifier;
 use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\TokenScope;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
@@ -14,13 +16,15 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Api\ScriptedCallerIdentifier;
 
 /**
  * The emailed link to sign the waiver (docs/design.md AGR-6, API-19, API-24, SEC-32): the full set, as for
  * a credential that signs a legal agreement. Its token reads and signs its own request with no secret, and
  * is given none of the fields the roster's readers are; the signature names the request at the check-in,
  * and the person is checked in. It reaches no other request and no other operation. Once signed, or once the
- * request ends, the link no longer exchanges and its token stops.
+ * request ends, the link no longer exchanges and its token stops. A token of another type, a waiting list's
+ * link's or a hand-over's, and a signed-in person who does not read the roster, neither read nor sign.
  */
 final class SignatureRequestLinkTest extends SignatureRequestsTestCase
 {
@@ -97,6 +101,32 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $this->read($guardians->public_id, null, $token)->assertStatus(200)->assertJsonPath('signer', 'guardian');
         $this->signByToken($guardians->public_id, $token, 'Any Parent Typed')->assertStatus(200)->assertJsonPath('status', 'signed');
         $this->assertTrue($this->stored(AgreementSignature::class)->where('signature_request_id', $guardians->id)->sole()->signed_by_guardian_not_on_record);
+    }
+
+    public function test_a_token_of_another_type_neither_reads_nor_signs_with_no_secret(): void
+    {
+        $at = $this->arrivedWaiting();
+        $link = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
+        $code = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
+        $signedBefore = $this->stored(AgreementSignature::class)->where('person_id', $at['person']->id)->count();
+        $identified = new ScriptedCallerIdentifier;
+        $tokens = [
+            'waitlistLink' => $this->callers->caller($at['person'], TokenScope::WaitlistEntryLink),
+            'handOver' => $this->callers->caller($at['person'], TokenScope::HandOver),
+            'signedInWithoutTheRoster' => $this->callers->caller($at['person']),
+        ];
+        foreach ($tokens as $token => $caller) {
+            $identified->accept($token, $caller);
+        }
+        $this->app->instance(CallerIdentifier::class, $identified);
+
+        foreach (array_keys($tokens) as $token) {
+            foreach ([$link, $code] as $made) {
+                $this->answered($this->read((string) $made->json('id'), null, ['Authorization' => 'Bearer '.$token]), 404, $token.' reads')->assertJsonPath('error.code', 'notFound');
+                $this->answered($this->signByToken((string) $made->json('id'), ['Authorization' => 'Bearer '.$token]), 404, $token.' signs')->assertJsonPath('error.code', 'notFound');
+            }
+        }
+        $this->assertSame($signedBefore, $this->stored(AgreementSignature::class)->where('person_id', $at['person']->id)->count());
     }
 
     /**

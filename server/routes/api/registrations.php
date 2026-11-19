@@ -355,9 +355,9 @@ Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatur
     RateLimit::using(RateLimitClass::CheckIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    // agreementNeeded: the event asks the waiver, and none is set up. overLimit: the address typed, or the
-    // person's or the class's number of links.
-    DeclareRefusals::using(RefusalCode::NotWaiting, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::AgreementNeeded, RefusalCode::EmailNeeded, RefusalCode::OverLimit),
+    // registrationNotValid: the registration is not confirmed. agreementNeeded: the event asks the waiver,
+    // and none is set up. overLimit: the address typed, or the person's or the class's number of links.
+    DeclareRefusals::using(RefusalCode::NotWaiting, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::AgreementNeeded, RefusalCode::EmailNeeded, RefusalCode::OverLimit),
     // A press sent twice with one key makes one request and sends one link, and the secret the first answer gave stands (API-4).
     KeepIdempotency::class,
     AnswerStatus::using(201),

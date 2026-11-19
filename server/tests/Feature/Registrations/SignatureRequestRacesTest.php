@@ -5,17 +5,21 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Models\Agreements\AgreementSignature;
+use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Agreements\AgreementBook;
+use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
+use Tests\Support\Registrations\ConcurrentSignatureRequestEmail;
 use Tests\Support\Registrations\ConcurrentSignatureRequestSigning;
 
 /**
  * Two phones signing through one signature request at once, a code's or an emailed link's (docs/design.md
  * AGR-6, SEC-32): each signs in a process of its own, released together from a gate, so they truly meet.
  * Signing locks the request and asks that it is open before it records, so one signature is recorded and
- * the other is refused.
+ * the other is refused. Two presses of Email the link for two people of one class at once, at the last
+ * place of the class's number in an hour, send one: the class's count is taken one press after the other.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -33,8 +37,8 @@ final class SignatureRequestRacesTest extends SignatureRequestsTestCase
         $gate = 'test.gate:signatureRequest-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
-            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->key, $number, $gate),
-            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->key, $number, $gate),
+            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->key, $number, CarbonImmutable::now()->format('U.u'), $gate),
+            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->key, $number, CarbonImmutable::now()->format('U.u'), $gate),
         ]);
 
         sort($answers);
@@ -51,12 +55,32 @@ final class SignatureRequestRacesTest extends SignatureRequestsTestCase
         $gate = 'test.gate:signatureRequestLink-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
-            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->key, $number, $gate),
-            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->key, $number, $gate),
+            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->key, $number, CarbonImmutable::now()->format('U.u'), $gate),
+            ConcurrentSignatureRequestSigning::command($request->public_id, $this->waiver->key, $number, CarbonImmutable::now()->format('U.u'), $gate),
         ]);
 
         sort($answers);
         $this->assertSame(['signatureRequestRefused', 'signed'], $answers);
         $this->assertSame(1, $this->stored(AgreementSignature::class)->where('signature_request_id', $request->id)->count());
+    }
+
+    public function test_two_presses_for_two_people_of_one_class_at_its_last_place_send_one(): void
+    {
+        $second = $this->member(null);
+        $at = $this->arrivedWaiting(others: [$second]);
+        $secondRegistration = $this->stored(Registration::class)->where('event_id', $at['event']->id)->where('person_id', $second->id)->sole();
+        $secondCheckIn = (string) $this->checkIn($at['event'], $secondRegistration, $at['meeting'], $at['as'])->assertStatus(201)->json('id');
+        $before = $this->stored(SignatureRequest::class)->whereIn('event_check_in_id', [$this->checkInNow($at['checkInId'])->id, $this->checkInNow($secondCheckIn)->id])->count();
+        $gate = 'test.gate:signatureRequestEmail-'.bin2hex(random_bytes(4));
+        $now = CarbonImmutable::now()->format('U.u');
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentSignatureRequestEmail::command($at['checkInId'], $at['teacher']->public_id, $this->waiver->key, 1, $now, $gate),
+            ConcurrentSignatureRequestEmail::command($secondCheckIn, $at['teacher']->public_id, $this->waiver->key, 1, $now, $gate),
+        ]);
+
+        sort($answers);
+        $this->assertSame(['overLimit', 'sent'], $answers);
+        $this->assertSame($before + 1, $this->stored(SignatureRequest::class)->whereIn('event_check_in_id', [$this->checkInNow($at['checkInId'])->id, $this->checkInNow($secondCheckIn)->id])->count());
     }
 }

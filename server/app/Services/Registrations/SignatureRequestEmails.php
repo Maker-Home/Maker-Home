@@ -12,6 +12,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\Registrations\SendSignatureRequestLink;
+use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
@@ -40,9 +41,14 @@ use Psr\Log\LoggerInterface;
  * the person's record and names nobody. An address already sent to by the same press is not sent to twice.
  *
  * Sending is limited for each person and each class, counted from the requests stored, as free seats are:
- * a check-in is sent at most {@see RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON} requests not
- * to a guardian, and a class at most {@see RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR}
- * in an hour, this press's among them. The count is taken under the event's lock, so it cannot be raced.
+ * for one check-in, the person is sent at most {@see RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON}
+ * requests, a typed address counted as theirs, and each parent or guardian on record at most as many, a
+ * guardian past it left out of the press; a class is sent at most
+ * {@see RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR} in an hour, this press's among
+ * them. The counts are taken holding the event's row for update, as a class's seats are counted, so two
+ * presses of one class are counted one after the other and cannot be raced.
+ *
+ * Until the migration that keeps whom a link went to has run, the email way is answered as not offered.
  *
  * Each request runs out with the link type's lifetime. After the commit one job for each request makes its
  * link and sends the notice, unless the request no longer stands; the job carries the request's id alone.
@@ -65,6 +71,7 @@ final readonly class SignatureRequestEmails
      * @param  EventDays  $days  The moment now, and the organization's time of a moment.
      * @param  Dispatcher  $jobs  Pushes the jobs that send the links.
      * @param  LoggerInterface  $log  The log.
+     * @param  SentToPersonColumn  $sentToPerson  Whether a request keeps whom its link went to yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -76,6 +83,7 @@ final readonly class SignatureRequestEmails
         private EventDays $days,
         private Dispatcher $jobs,
         private LoggerInterface $log,
+        private SentToPersonColumn $sentToPerson,
     ) {}
 
     /**
@@ -87,13 +95,23 @@ final readonly class SignatureRequestEmails
      * @return SignatureRequest|Refusal|RefusalResponse The last request made. A refusal as
      *                                                  {@see SignatureRequests::waitingUnderLock()} gives
      *                                                  one; `emailNeeded`, naming `email`, where no request
-     *                                                  would be made; `overLimit` past the person's number;
-     *                                                  and the answer `overLimit`, with `Retry-After`, past
-     *                                                  the class's number in an hour.
+     *                                                  would be made; `overLimit` past the person's number,
+     *                                                  or where every guardian left is past theirs; the
+     *                                                  answer `overLimit`, with `Retry-After`, past the
+     *                                                  class's number in an hour; and `unavailable` while
+     *                                                  the migration that keeps whom a link went to is
+     *                                                  pending.
      */
     public function send(EventCheckIn $checkIn, Person $by, ?string $typed): SignatureRequest|Refusal|RefusalResponse
     {
+        $notOffered = $this->notOffered();
+        if ($notOffered !== null) {
+            return $notOffered;
+        }
+
         return $this->database->transaction(function () use ($checkIn, $by, $typed): SignatureRequest|Refusal|RefusalResponse {
+            // The event's row for update, as a class's seats are counted under, so that two presses of one class count one after the other.
+            Event::query()->whereKey($checkIn->instructedEventKey())->lockForUpdate()->firstOrFail();
             $waiting = $this->requests->waitingUnderLock($checkIn, $by);
             if ($waiting instanceof Refusal) {
                 return $waiting;
@@ -102,9 +120,9 @@ final readonly class SignatureRequestEmails
             if ($targets === []) {
                 return new Refusal(RefusalCode::EmailNeeded, "You can't send {$waiting->person->name} the link without an email address. Type one.", 'No request would be made: no address was typed, and neither the person nor a guardian on record has one.', ['email' => 'An email address is needed.']);
             }
-            $over = $this->overLimit($waiting, $targets);
-            if ($over !== null) {
-                return $over;
+            $targets = $this->withinLimits($waiting, $targets);
+            if (! is_array($targets)) {
+                return $targets;
             }
             $now = CarbonImmutable::instance($this->days->now());
             $expiresAt = $now->addSeconds($this->settings->integer(SinglePurposeLinkSettings::lifetime(SinglePurposeLinkType::SignatureRequest)));
@@ -126,6 +144,15 @@ final readonly class SignatureRequestEmails
 
             return $made;
         });
+    }
+
+    /**
+     * The refusal of the email way while it is not offered: `unavailable`, as for a type of link the server
+     * does not send, until the migration that keeps whom a link went to has run; null once it is offered.
+     */
+    public function notOffered(): ?Refusal
+    {
+        return $this->sentToPerson->isThere() ? null : new Refusal(RefusalCode::Unavailable, 'Links of this type cannot be sent yet.', 'The email way is not offered until the migration that keeps whom a link went to has run.');
     }
 
     /**
@@ -170,28 +197,43 @@ final readonly class SignatureRequestEmails
     }
 
     /**
-     * Whether this press would send past a limit, counted from the requests stored under the event's lock:
-     * the requests of this check-in not to a guardian, with this press's, past the person's number; and the
-     * class's requests of the last hour, with this press's, past the class's number.
+     * Whom this press sends to within the limits, counted from the requests stored while the event's row is
+     * held for update: the requests of this check-in to the person or a typed address, with this press's,
+     * past the person's number refuse the press; a guardian sent their number for this check-in already is
+     * left out of it, and the press is refused where nobody is left; and the class's requests of the last
+     * hour, with this press's, past the class's number refuse it.
      *
      * @param  WaitingCheckIn  $waiting  The check-in, locked.
-     * @param  list<array{0: ?Person, 1: string}>  $targets  Whom this press sends to.
-     * @return Refusal|RefusalResponse|null The refusal `overLimit`; null where neither limit is passed.
+     * @param  list<array{0: ?Person, 1: string}>  $targets  Whom this press would send to.
+     * @return non-empty-list<array{0: ?Person, 1: string}>|Refusal|RefusalResponse Whom it sends to; or the refusal `overLimit`.
      */
-    private function overLimit(WaitingCheckIn $waiting, array $targets): Refusal|RefusalResponse|null
+    private function withinLimits(WaitingCheckIn $waiting, array $targets): array|Refusal|RefusalResponse
     {
         $personKey = $waiting->person->id;
-        $notToGuardian = count(array_filter($targets, static fn (array $target): bool => $target[0] === null || $target[0]->id === $personKey));
-        $sent = SignatureRequest::query()
-            ->where('event_check_in_id', $waiting->checkIn->id)
-            ->where('delivery', SignatureRequestDelivery::Email->value)
-            ->where(static fn (Builder $query): Builder => $query->whereNull('sent_to_person_id')->orWhere('sent_to_person_id', $personKey))
-            ->count();
+        $ofCheckIn = SignatureRequest::query()->where('event_check_in_id', $waiting->checkIn->id)->where('delivery', SignatureRequestDelivery::Email->value);
         $perPerson = max(1, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON));
+        $over = StandardRefusals::overLimit();
+        $personOver = new Refusal($over->code, "You can't send {$waiting->person->name} the link again. Show them the code instead.", 'The person was sent the most signature requests by email (signatureRequestEmailsPerPerson).');
+        $notToGuardian = count(array_filter($targets, static fn (array $target): bool => $target[0] === null || $target[0]->id === $personKey));
+        $sent = (clone $ofCheckIn)->where(static fn (Builder $query): Builder => $query->whereNull('sent_to_person_id')->orWhere('sent_to_person_id', $personKey))->count();
         if ($notToGuardian > 0 && $sent + $notToGuardian > $perPerson) {
-            $over = StandardRefusals::overLimit();
-
-            return new Refusal($over->code, "You can't send {$waiting->person->name} the link again. Show them the code instead.", 'The person was sent the most signature requests by email (signatureRequestEmailsPerPerson).');
+            return $personOver;
+        }
+        $guardianKeys = [];
+        foreach ($targets as [$to]) {
+            if ($to !== null && $to->id !== $personKey) {
+                $guardianKeys[] = $to->id;
+            }
+        }
+        $sentToGuardian = [];
+        if ($guardianKeys !== []) {
+            foreach ((clone $ofCheckIn)->whereIn('sent_to_person_id', $guardianKeys)->selectRaw('sent_to_person_id, count(*) as sent')->groupBy('sent_to_person_id')->toBase()->get() as $row) {
+                $sentToGuardian[(int) $row->sent_to_person_id] = (int) $row->sent;
+            }
+        }
+        $targets = array_values(array_filter($targets, static fn (array $target): bool => $target[0] === null || $target[0]->id === $personKey || ($sentToGuardian[$target[0]->id] ?? 0) < $perPerson));
+        if ($targets === []) {
+            return $personOver;
         }
         $now = CarbonImmutable::instance($this->days->now());
         $inTheHour = SignatureRequest::query()
@@ -204,13 +246,12 @@ final readonly class SignatureRequestEmails
             ->all();
         $perEvent = max(1, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR));
         if (count($inTheHour) + count($targets) <= $perEvent) {
-            return null;
+            return $targets;
         }
         // Room is made as the oldest of the hour's requests age out of it: as many as this press passes the limit by.
         $freed = count($inTheHour) + count($targets) - $perEvent;
         $oldest = $inTheHour[min($freed, count($inTheHour)) - 1] ?? null;
         $until = $oldest === null ? $now->addSeconds(self::HOUR) : $oldest->addSeconds(self::HOUR);
-        $over = StandardRefusals::overLimit();
         $time = $this->days->local($until)->format('g:i a');
 
         return new RefusalResponse(

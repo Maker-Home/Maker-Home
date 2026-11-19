@@ -11,7 +11,7 @@ use Illuminate\Database\ConnectionInterface;
  * Asks the database whether a signature request keeps the person its emailed link went to yet
  * (docs/design.md AGR-6, SEC-32), and keeps the answer once it is yes: a migration is never taken back, so
  * the column stays. Until the migration that adds it has run, a merge moves the maker of a request alone,
- * as it did before.
+ * as it did before, and the email way is not offered.
  */
 final class SentToPersonColumn
 {

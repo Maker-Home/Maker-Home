@@ -260,8 +260,8 @@ final readonly class CheckIns
 
     /**
      * Check in each of a person's rows that waited for the waiver, now that they are current in it: the
-     * agreements part's signing, heard through its hook. A row of an event whose attendance is submitted
-     * is left as it is. Each is announced. The rows are taken in the order every change keeps: the events
+     * agreements part's signing, heard through its hook. A row of an event canceled or whose attendance is
+     * submitted, and a row of a registration not confirmed, is left as it is. Each is announced. The rows are taken in the order every change keeps: the events
      * for share, then the registrations, then the check-ins, each by its key.
      *
      * @param  Person  $person  The person who signed.
@@ -278,7 +278,7 @@ final readonly class CheckIns
             foreach ($waiting as $checkIn) {
                 $registration = $registrations[$checkIn->event_registration_id];
                 $event = $events[$registration->event_id] ?? throw new \LogicException('A registration names an event on file.');
-                if ($event->attendance_submitted_at !== null || $event->canceled_at !== null || $this->waiverCurrent($event, $person) === false) {
+                if ($event->attendance_submitted_at !== null || $event->canceled_at !== null || self::unconfirmed($registration) !== null || $this->waiverCurrent($event, $person) === false) {
                     continue;
                 }
                 $checkIn->checked_in_at = CarbonImmutable::instance($this->days->now());
@@ -406,6 +406,21 @@ final readonly class CheckIns
     }
 
     /**
+     * The refusal of a registration that is not confirmed, which nothing at a check-in acts on: canceled,
+     * or waiting or not paid yet; null for a confirmed one.
+     *
+     * @param  Registration  $registration  The registration, as it now stands.
+     */
+    public static function unconfirmed(Registration $registration): ?Refusal
+    {
+        return match ($registration->state()) {
+            RegistrationState::Confirmed => null,
+            RegistrationState::Canceled => self::notValid('That registration was canceled.'),
+            default => self::notValid('That registration is not confirmed: it is waiting or not paid yet.'),
+        };
+    }
+
+    /**
      * The first refusal of a check-in, or of a no-show mark, of a registration at a meeting. A check-in is
      * taken by how early it is ({@see EarlyStarts}); a no-show mark from the start of the meeting's day.
      *
@@ -429,8 +444,7 @@ final readonly class CheckIns
         $refusal = match (true) {
             $registration->event_id !== $event->id => self::notValid('That registration is for another event.'),
             $meeting->event_id !== $event->id => self::notValid('That meeting is not one of this class.'),
-            $registration->state() === RegistrationState::Canceled => self::notValid('That registration was canceled.'),
-            $registration->state() !== RegistrationState::Confirmed => self::notValid('That registration is not confirmed: it is waiting or not paid yet.'),
+            $registration->state() !== RegistrationState::Confirmed => self::unconfirmed($registration),
             $allowEarly !== null => $this->early->checkInRefusal($meeting, $allowEarly),
             $this->days->dayOf($this->days->now()) < $this->days->dayOf($meeting->starts_at) => self::notValid('You can\'t check people in before the day of the class. This class is on '.$this->days->local($meeting->starts_at)->format('l, F j').'.'),
             default => null,
