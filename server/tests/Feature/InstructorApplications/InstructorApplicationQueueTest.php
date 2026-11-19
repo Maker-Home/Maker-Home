@@ -40,7 +40,7 @@ final class InstructorApplicationQueueTest extends InstructorApplicationsTestCas
 
         $items = $this->items($holder);
         $this->assertSame(['type' => 'instructorApplication', 'id' => $accepted], $items[$accepted]['record']);
-        $this->assertSame(['id' => $person->public_id, 'name' => $person->name], $items[$accepted]['person']);
+        $this->assertSame(['id' => $person->public_id, 'name' => $person->display_name], $items[$accepted]['person']);
         $this->assertSame(['courseName' => $course->name], $items[$accepted]['instructorApplication']);
         $this->assertSame([$accepted, $declined, $withdrawn], array_values(array_intersect(array_keys($items), [$accepted, $declined, $withdrawn])), 'Oldest first.');
         $this->assertArrayNotHasKey($accepted, $this->items($notNaming), 'A holder who may not see the person\'s name is not given the item.');

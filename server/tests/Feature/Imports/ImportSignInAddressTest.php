@@ -64,7 +64,7 @@ final class ImportSignInAddressTest extends ImportsTestCase
         $again = $this->importFrom($source);
 
         $this->assertSame([0, 1, 0], [$again->madeCount, $again->changedCount, $again->refusedCount], 'A sign-in address alone does not take the person\'s details from the source.');
-        $this->assertSame('Sample Renamed', $this->stored(Person::class)->whereKey($person->id)->sole()->name);
+        $this->assertSame('Sample Renamed', $this->stored(Person::class)->whereKey($person->id)->sole()->display_name);
 
         DB::transaction(fn (): mixed => $this->app->make(Passwords::class)->set($person, 'a sample password of the tests'));
         $this->held->clear($source->name());
@@ -72,7 +72,7 @@ final class ImportSignInAddressTest extends ImportsTestCase
         $third = $this->importFrom($source);
 
         $this->assertSame(1, $third->refusedCount, 'Once they have set a password, their details are their own.');
-        $this->assertSame('Sample Renamed', $this->stored(Person::class)->whereKey($person->id)->sole()->name);
+        $this->assertSame('Sample Renamed', $this->stored(Person::class)->whereKey($person->id)->sole()->display_name);
         $this->assertFalse($this->app->make(ContactDetailsCharge::class)->isInChargeElsewhere($person));
     }
 

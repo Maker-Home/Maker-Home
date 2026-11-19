@@ -133,7 +133,7 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $this->assertFalse($granted->canBeTurnedOff);
         $targets = $receivers->targets($granted, $this->hook(HookName::CertificationGranted, $person, (string) $holding->json('id')));
         $this->assertCount(1, $targets);
-        $this->assertSame([$name, 'It is valid until '.$holding->json('validUntil').'.', $person->name], [$targets[0]->parameters['certification'], $targets[0]->parameters['validUntil'], $targets[0]->parameters['name']]);
+        $this->assertSame([$name, 'It is valid until '.$holding->json('validUntil').'.', $person->display_name], [$targets[0]->parameters['certification'], $targets[0]->parameters['validUntil'], $targets[0]->parameters['name']]);
         $this->assertSame('It does not expire.', $receivers->targets($granted, $this->hook(HookName::CertificationGranted, $person, (string) $forever->json('id')))[0]->parameters['validUntil']);
         $this->assertSame([], $receivers->targets($granted, $this->hook(HookName::CertificationGranted, $person, $this->ids->next()->value)), 'Nobody is told of a holding no longer there.');
     }

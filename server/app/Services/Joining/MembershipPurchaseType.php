@@ -345,6 +345,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
             is_string($typed['phone'] ?? null) ? $typed['phone'] : null,
             self::postalAddressOf(is_array($typed['postalAddress'] ?? null) ? $typed['postalAddress'] : null),
             self::emergencyContactOf(is_array($typed['emergencyContact'] ?? null) ? $typed['emergencyContact'] : null),
+            displayName: is_string($typed['displayName'] ?? null) ? $typed['displayName'] : null,
         ));
         if ($this->signInAddresses->giveFirst($person, $details->email) === SignInAddressOutcome::Taken) {
             $this->log->info('A new member\'s address signs another record in, so it is theirs for messages alone and no set-up link is sent', ['purchaseId' => $purchase->purchase->public_id, 'personId' => $person->public_id]);

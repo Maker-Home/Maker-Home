@@ -81,7 +81,7 @@ final class PossibleDuplicatesCostTest extends PeopleOperationsTestCase
     private function contactable(): Person
     {
         return $this->asSomeone(fn (): Person => $this->app->make(PersonRecords::class)->create(new NewPerson(
-            name: 'Sample Kept '.$this->ids->next()->value,
+            legalName: 'Sample Kept '.$this->ids->next()->value,
             email: 'kept-'.$this->ids->next()->value.'@example.org',
             phone: '+1 727 555 '.str_pad((string) $this->phones++, 4, '0', STR_PAD_LEFT),
         )));

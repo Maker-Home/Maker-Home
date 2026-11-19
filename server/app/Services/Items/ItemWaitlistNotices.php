@@ -102,7 +102,7 @@ final readonly class ItemWaitlistNotices
         $item = Item::query()->whereKey($entry->item_id)->firstOrFail();
         $until = $entry->offer_expires_at === null ? '' : $entry->offer_expires_at->setTimezone($this->zone())->format('l j F \a\t g:i a');
         $parameters = [
-            'name' => $person->name,
+            'name' => $person->display_name,
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'service' => $item->name,
             'until' => $until,

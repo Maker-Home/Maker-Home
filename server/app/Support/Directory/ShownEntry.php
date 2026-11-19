@@ -30,7 +30,7 @@ final readonly class ShownEntry
      */
     public function matches(array $words): bool
     {
-        $shown = [$this->person->name, ...array_map(static fn (ShownField $field): string => $field->value, $this->fields)];
+        $shown = [$this->person->display_name, ...array_map(static fn (ShownField $field): string => $field->value, $this->fields)];
         foreach ($words as $word) {
             $found = false;
             foreach ($shown as $text) {

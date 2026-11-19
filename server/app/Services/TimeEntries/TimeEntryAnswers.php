@@ -141,7 +141,7 @@ final readonly class TimeEntryAnswers
                     $here[] = $people[$key];
                 }
             }
-            usort($here, static fn (Person $a, Person $b): int => [$a->name, $a->id] <=> [$b->name, $b->id]);
+            usort($here, static fn (Person $a, Person $b): int => [$a->display_name, $a->id] <=> [$b->display_name, $b->id]);
             foreach ($here as $person) {
                 $row = $stored[$person->id] ?? null;
                 $corrector = $row?->corrected_by_person_id === null ? null : ($people[$row->corrected_by_person_id] ?? null);

@@ -185,7 +185,7 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $reader = $this->makeKey($admin['headers'], ['members.person.list', 'members.person.view', 'system.integrationKey.view'], ['expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
 
         // Only the test's own person is on the page, so the answer holds one person whatever else the run left.
-        $people = $this->callOperation('GET', '/api/v1/people?limit=3&search='.urlencode((string) $admin['person']->name), headers: $this->withKey($reader['key']));
+        $people = $this->callOperation('GET', '/api/v1/people?limit=3&search='.urlencode((string) $admin['person']->display_name), headers: $this->withKey($reader['key']));
         $this->assertSame(200, $people->getStatusCode(), (string) $people->getContent());
         $this->assertSame([$admin['personId']], array_column((array) $people->json('items'), 'id'));
         $this->callOperation('GET', '/api/v1/integrationKeys', headers: $this->withKey($reader['key']))->assertStatus(200);

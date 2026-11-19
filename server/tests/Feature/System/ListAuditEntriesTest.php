@@ -107,7 +107,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $byAddress = $read($addressReader);
         $byNobody = $read($auditOnly);
 
-        $this->assertSame($person->name, $byAge['person']['name']['after']);
+        $this->assertSame($person->display_name, $byAge['person']['name']['after']);
         $this->assertSame($person->date_of_birth, $byAge['person']['dateOfBirth']['after']);
         $this->assertNull($byAge['contactPoint']['value']['after']);
         $this->assertNull($byProfile['person']['dateOfBirth']['after']);

@@ -29,8 +29,8 @@ use App\Support\Refusal;
  * read and signed, with `signPurchaseAgreement`, and pays it with `startPurchaseCheckout`. The card entered
  * is saved for the renewals. Nothing of a person is made until the payment succeeds.
  *
- * A visitor with no record sends their name, email and date of birth, and may send a phone, a postal
- * address and an emergency contact. A person on record, signed in or on a screen handed over to them,
+ * A visitor with no record sends their legal name, email and date of birth, and may send a display name,
+ * a phone, a postal address and an emergency contact. A person on record, signed in or on a screen handed over to them,
  * sends nothing and joins as themselves, but for their date of birth where their record holds none, which
  * is then asked of them and written to their record once paid; they sign the agreements on their own
  * record with `signAgreement`. This asks `members.joining.own` of them for their own record. Only a plan
@@ -118,7 +118,7 @@ final readonly class StartMembershipPurchase
         } else {
             $visitor = $request->visitor();
             if ($visitor === null) {
-                return StandardRefusals::malformed($request->missingFields(), 'A visitor sends name, email and dateOfBirth.');
+                return StandardRefusals::malformed($request->missingFields(), 'A visitor sends legalName, email and dateOfBirth.');
             }
             $replacing = $request->replacementFor();
             $earlier = $replacing === null ? null : $this->earlier($request, $replacing, $planId);

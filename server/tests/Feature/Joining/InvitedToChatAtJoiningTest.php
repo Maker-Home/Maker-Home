@@ -66,7 +66,7 @@ final class InvitedToChatAtJoiningTest extends NotificationsTestCase
         $this->assertCount(1, $this->invitesTo($admin), 'A joining handed over twice asks once.');
         $sent = $this->outbox->to($this->emailOf($admin));
         $this->assertCount(1, $sent);
-        $this->assertStringContainsString("{$person->name} has joined and has no account in ", $sent[0]->text);
+        $this->assertStringContainsString("{$person->display_name} has joined and has no account in ", $sent[0]->text);
         $this->assertStringContainsString("Invite {$email}. ".self::FRONTEND.'/admin/people/'.$person->public_id, $sent[0]->text);
         $this->assertSame([], $this->invitesTo($person), 'Only the role is asked.');
     }

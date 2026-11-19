@@ -31,8 +31,10 @@ final class PeopleAnswersTest extends TestCase
 {
     public function test_each_order_of_the_roll_sorts_on_its_column_in_its_direction_and_names_its_field_s_class(): void
     {
-        $this->assertSame(['name', false, VisibilityClass::Name], [PersonSort::Name->column(), PersonSort::Name->isDescending(), PersonSort::Name->visibility()]);
-        $this->assertSame(['name', true], [PersonSort::NameDescending->column(), PersonSort::NameDescending->isDescending()]);
+        $this->assertSame(['display_name', false, VisibilityClass::Name], [PersonSort::DisplayName->column(), PersonSort::DisplayName->isDescending(), PersonSort::DisplayName->visibility()]);
+        $this->assertSame(['display_name', true], [PersonSort::DisplayNameDescending->column(), PersonSort::DisplayNameDescending->isDescending()]);
+        $this->assertSame(['legal_name', false, VisibilityClass::Profile], [PersonSort::LegalName->column(), PersonSort::LegalName->isDescending(), PersonSort::LegalName->visibility()]);
+        $this->assertSame(['legal_name', true], [PersonSort::LegalNameDescending->column(), PersonSort::LegalNameDescending->isDescending()]);
         $this->assertSame(['created_at', false, VisibilityClass::Admin], [PersonSort::CreatedAt->column(), PersonSort::CreatedAt->isDescending(), PersonSort::CreatedAt->visibility()]);
         $this->assertSame(['created_at', true], [PersonSort::CreatedAtDescending->column(), PersonSort::CreatedAtDescending->isDescending()]);
     }

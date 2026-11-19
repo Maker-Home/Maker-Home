@@ -207,7 +207,7 @@ final class PaymentNoticesEverywhereTest extends NotificationChoicesTestCase
         $entry = $this->app->make(NotificationCatalogue::class)->find($key);
         $this->assertNotNull($entry);
         $this->asJob(function () use ($entry, $person): void {
-            $this->app->make(Notifier::class)->send($entry->key, new NotificationTarget(Recipient::person($person), [...$entry->samples, 'name' => $person->name]), $this->ids->next()->value);
+            $this->app->make(Notifier::class)->send($entry->key, new NotificationTarget(Recipient::person($person), [...$entry->samples, 'name' => $person->display_name]), $this->ids->next()->value);
         });
     }
 

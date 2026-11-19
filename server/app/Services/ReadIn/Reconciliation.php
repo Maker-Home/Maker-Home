@@ -241,7 +241,7 @@ final readonly class Reconciliation
                 }
                 $payer = $payers[$payment->payer_person_id] ?? null;
                 $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::NotPaidOut, $payment->received_on, $plugin->name, $reference === null ? null : (string) $reference,
-                    $payment->public_id, $payer?->publicId(), $payer?->name, new Money($payment->amount, $payment->currency));
+                    $payment->public_id, $payer?->publicId(), $payer?->display_name, new Money($payment->amount, $payment->currency));
             }
         }
 
@@ -323,7 +323,7 @@ final readonly class Reconciliation
     private function contradiction(?\DateTimeInterface $reportedAt, PluginRecord $plugin, ?string $companyReference, ?Payment $payment, ?Person $payer, ?Money $ledgerAmount): ReconciliationDifference
     {
         return new ReconciliationDifference(ReconciliationDifferenceType::ReportContradicts, $reportedAt === null ? null : $this->days->dayOf($reportedAt), $plugin->name, $companyReference,
-            $payment?->public_id, $payer?->publicId(), $payer?->name, $ledgerAmount);
+            $payment?->public_id, $payer?->publicId(), $payer?->display_name, $ledgerAmount);
     }
 
     /**

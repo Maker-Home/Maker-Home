@@ -101,7 +101,7 @@ final readonly class PlanChangeNotices
         $payer = $household instanceof Household ? $this->households->payer($household) : Person::query()->whereKey($membership->payer_person_id)->firstOrFail();
         $charge = $change->charge_id === null ? null : Charge::query()->whereKey($change->charge_id)->first();
         $this->notifier->send($key, new NotificationTarget(Recipient::person($payer), [
-            'name' => $payer->name,
+            'name' => $payer->display_name,
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'fromPlan' => Plan::query()->whereKey($change->from_plan_id)->firstOrFail()->name,
             'toPlan' => Plan::query()->whereKey($change->to_plan_id)->firstOrFail()->name,

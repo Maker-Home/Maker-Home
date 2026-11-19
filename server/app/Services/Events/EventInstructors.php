@@ -206,7 +206,7 @@ final readonly class EventInstructors implements Teaching
         foreach ($people as $index => $person) {
             if (! in_array($person->id, $had, true) && ! in_array($person->id, $on, true)) {
                 $fields["personIds.{$index}"] = "Not an instructor of {$course->name}.";
-                $names[] = $person->name;
+                $names[] = $person->display_name;
             }
         }
         if ($names === []) {
@@ -238,7 +238,7 @@ final readonly class EventInstructors implements Teaching
             return $taught;
         }
         $people = [];
-        foreach (Person::query()->whereKey(array_values(array_unique(array_map(static fn (EventInstructor $row): int => $row->person_id, $rows))))->orderBy('name')->orderBy('id')->get()->all() as $person) {
+        foreach (Person::query()->whereKey(array_values(array_unique(array_map(static fn (EventInstructor $row): int => $row->person_id, $rows))))->orderBy('display_name')->orderBy('id')->get()->all() as $person) {
             $people[$person->id] = $person;
         }
         $byPerson = [];

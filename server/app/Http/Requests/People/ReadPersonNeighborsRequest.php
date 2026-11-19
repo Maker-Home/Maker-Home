@@ -14,7 +14,7 @@ use App\Support\Contract\ShownWith;
  * The input of a person's place in a list of people (docs/design.md ADM-1, R526): the list's own words to
  * search for, filters and order, each optional, as {@see PersonListFields} reads them, and no page.
  */
-#[Describes('Words to find in a name or an email address.', field: 'search')]
+#[Describes('Words to find in the display name, and in the legal name or the email address for a caller who sees those of everyone.', field: 'search')]
 #[Describes('Only people with a membership of this standing.', field: 'standing')]
 #[Describes('Only people with a membership on this plan.', field: 'planId')]
 #[Describes('Only people who are, or are not, suspended.', field: 'suspended')]
@@ -22,7 +22,7 @@ use App\Support\Contract\ShownWith;
 #[Describes('Only people who have, or have not, an account tied at a chat transport (SLK-2).', field: 'hasChatAccount')]
 #[Describes('Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company whose plugin is closing. It asks the permission to view payment methods for everyone.', field: 'savedMethod')]
 #[Describes('The field to sort on. A leading minus sorts from last to first.', field: 'sort')]
-#[Filter('search', reads: 'name')]
+#[Filter('search', reads: 'displayName')]
 #[Filter('standing')]
 #[Filter('planId', reads: 'plan')]
 #[Filter('suspended')]

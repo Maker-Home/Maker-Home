@@ -117,7 +117,7 @@ final readonly class EventPurchaseType implements PurchaseType
         $live = $this->reader->liveOfPeople($event->id, array_map(static fn (Person $person): int => $person->id, $onRecord));
         foreach ($onRecord as $person) {
             if (isset($live[$person->id])) {
-                return new Refusal(RefusalCode::AlreadyRegistered, $person->id === $purchase->buyer?->id ? 'You are registered for this event already.' : "{$person->name} is registered for this event already.", 'A person this purchase names registered for the event since it was opened.');
+                return new Refusal(RefusalCode::AlreadyRegistered, $person->id === $purchase->buyer?->id ? 'You are registered for this event already.' : "{$person->display_name} is registered for this event already.", 'A person this purchase names registered for the event since it was opened.');
             }
         }
 

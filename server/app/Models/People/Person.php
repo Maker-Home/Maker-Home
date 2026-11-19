@@ -29,13 +29,14 @@ use Illuminate\Database\Eloquent\Model;
  * ways to reach the person, the sign-in address among them, are {@see ContactPoint} rows. The age and
  * the age band are derived from the date of birth when asked, never stored (AGE-1). A person merged
  * into another keeps their row and their history, names the person kept in `merged_into_person_id`,
- * and is found by no lookup again (MEM-14). The row is never deleted. The name, the date of birth and
+ * and is found by no lookup again (MEM-14). The row is never deleted. The two names, the date of birth and
  * every contact detail are sensitive in the trail, kept apart from the entries so they can be removed
  * when the person's details are (AUD-8, AUD-9, SEC-5).
  *
  * @property int $id
  * @property string $public_id
- * @property string $name The name as one text.
+ * @property string $display_name The name other people see, one line of free text; a copy of the legal name until the person changes it (MEM-13).
+ * @property string $legal_name The name as the person's government ID shows it, one line of free text.
  * @property ?string $date_of_birth The day of birth, `Y-m-d`.
  * @property ?string $postal_line_1
  * @property ?string $postal_line_2
@@ -53,7 +54,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('people')]
 #[Fillable([
-    'name', 'date_of_birth',
+    'display_name', 'legal_name', 'date_of_birth',
     'postal_line_1', 'postal_line_2', 'postal_line_3', 'postal_city', 'postal_region', 'postal_code', 'postal_country',
     'emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship',
     'merged_into_person_id',
@@ -71,7 +72,7 @@ final class Person extends Model implements AuditedRecord
     public const array EMERGENCY_COLUMNS = ['emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship'];
 
     /**
-     * Each column's audit class: the name, the date of birth and every contact detail are sensitive
+     * Each column's audit class: the two names, the date of birth and every contact detail are sensitive
      * (AUD-9), so none of them is held inside an entry where a removal cannot reach it.
      *
      * @return array<string, AuditClass>
@@ -81,7 +82,8 @@ final class Person extends Model implements AuditedRecord
     {
         $classes = [
             'public_id' => AuditClass::Ordinary,
-            'name' => AuditClass::Sensitive,
+            'display_name' => AuditClass::Sensitive,
+            'legal_name' => AuditClass::Sensitive,
             'date_of_birth' => AuditClass::Sensitive,
             'merged_into_person_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
@@ -107,14 +109,15 @@ final class Person extends Model implements AuditedRecord
 
     /**
      * Every sensitive column is a field of this person, read in the trail by whoever may see the field on
-     * them: the name by its class, the date of birth by its own, the postal address and the emergency
+     * them: each name by its own class, the date of birth by its own, the postal address and the emergency
      * contact by theirs (AUD-7, AUD-9).
      */
     #[\Override]
     public static function auditPersonFields(): PersonFields
     {
         $fields = [
-            'name' => [new PersonField(PersonAnswer::class, 'name')],
+            'display_name' => [new PersonField(PersonAnswer::class, 'displayName')],
+            'legal_name' => [new PersonField(PersonAnswer::class, 'legalName')],
             'date_of_birth' => [new PersonField(PersonAnswer::class, 'dateOfBirth')],
         ];
         foreach (self::POSTAL_COLUMNS as $column) {

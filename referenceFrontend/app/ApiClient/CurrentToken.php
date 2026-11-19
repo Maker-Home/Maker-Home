@@ -15,7 +15,7 @@ final readonly class CurrentToken
      * The fields, as the contract names them.
      *
      * @param  string  $personId  The person it stands for.
-     * @param  string  $personName  That person's name.
+     * @param  string  $personName  That person's display name.
      * @param  string|null  $signInAddress  The address they sign in with; null where they have none.
      * @param  list<string>  $permissionsHeld  The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. Empty for a personal token, which carries none of its person's roles.
      * @param  string|null  $clientId  The client it was issued to; null for a personal token.

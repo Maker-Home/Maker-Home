@@ -178,7 +178,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->assertSame(LinkType::Reset, $opened->type);
         $this->assertSame(SignInPagesAddresses::NEW_PASSWORD, $opened->next);
         $this->assertInstanceOf(LinkFacts::class, $facts);
-        $this->assertSame($person->name, $facts->name);
+        $this->assertSame($person->display_name, $facts->name);
         $this->assertSame($this->addressOf($person), $facts->signInAddress);
         $this->assertNull($facts->replaces);
         $this->assertSame($this->app->make(Passwords::class)->minPasswordLength($person), $facts->minPasswordLength);
@@ -202,7 +202,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $facts = $this->flows()->openedFacts($this->flowRequest(), LinkType::SignIn);
 
         $this->assertInstanceOf(LinkFacts::class, $facts);
-        $this->assertSame($signedIn->name, $facts->replaces);
+        $this->assertSame($signedIn->display_name, $facts->replaces);
     }
 
     public function test_a_press_signs_in_and_a_second_press_with_the_handle_the_store_no_longer_held_is_answered_as_the_first(): void

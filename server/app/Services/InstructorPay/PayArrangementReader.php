@@ -77,7 +77,7 @@ final readonly class PayArrangementReader
                 $terms?->percent,
                 $terms?->materialsFeeCounts,
                 $fromCourse,
-                array_map(static fn (array $share): PayShare => new PayShare($share[0]->publicId(), $share[0]->name, $share[1]), $shares),
+                array_map(static fn (array $share): PayShare => new PayShare($share[0]->publicId(), $share[0]->display_name, $share[1]), $shares),
                 $equal,
             );
         }

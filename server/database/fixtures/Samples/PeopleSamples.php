@@ -292,7 +292,7 @@ final readonly class PeopleSamples implements SampleChapter
     private function person(SampleContext $context, SamplePerson $sample): Person
     {
         $born = CarbonImmutable::parse($context->today(), $context->zone)->subYearsNoOverflow($sample->age)->subDays(($sample->number * 11) % 300);
-        $person = $this->people->create(new NewPerson(name: $sample->name(), dateOfBirth: $born->toDateTimeImmutable(), email: $sample->email(), phone: $sample->phone()));
+        $person = $this->people->create(new NewPerson(legalName: $sample->name(), dateOfBirth: $born->toDateTimeImmutable(), email: $sample->email(), phone: $sample->phone(), displayName: $sample->displayName()));
         $context->people[$sample->number] = $person;
         if ($sample->signsIn) {
             if ($this->signIns->changeOwn($person, $sample->email()) !== SignInAddressOutcome::Changed) {
@@ -385,7 +385,7 @@ final readonly class PeopleSamples implements SampleChapter
     public function signNow(Agreement $agreement, Person $person, ?Person $guardian): void
     {
         $version = $this->agreements->currentVersions([$agreement])[$agreement->id];
-        self::accepted($this->signatures->record(new SignatureToRecord($version, $person, ($guardian ?? $person)->name, AgreementSigningPlace::Joining, $guardian)));
+        self::accepted($this->signatures->record(new SignatureToRecord($version, $person, ($guardian ?? $person)->display_name, AgreementSigningPlace::Joining, $guardian)));
     }
 
     /**

@@ -16,10 +16,11 @@ use App\Support\People\NewPerson;
  * somebody known to be acting (AUD-1); each announces `person.created` or `person.updated`. A change of
  * a person merged into another writes nothing and throws {@see RecordGone}, answered as not found.
  *
- * Whether a caller may make a change is the permission function's, asked before any of this. The name
- * and the date of birth are corrected apart from the other details, by the operations that require a
- * role (MEM-1, AGE-1, PRM-10); the other details are kept up to date by the person, a guardian or an
- * admin.
+ * Whether a caller may make a change is the permission function's, asked before any of this. The date
+ * of birth is corrected apart from the other details, by the operation that requires a role (MEM-1,
+ * AGE-1, PRM-10), and the legal name is set so as well; the other details, the two names among them, are
+ * kept up to date by the person, a guardian or an admin. Wherever the legal name is written, the display
+ * name is written with it while the two were the same (MEM-13).
  */
 interface PersonRecords
 {
@@ -71,14 +72,15 @@ interface PersonRecords
     public function changeDetails(Person $person, DetailsChange $change): Person;
 
     /**
-     * Correct a person's name: called only by the operation that requires a role (MEM-1).
+     * Set a person's legal name: called only by the operation that requires a role (MEM-1, MEM-13). The
+     * display name follows it while the two were the same.
      *
      * @param  Person  $person  The person.
-     * @param  string  $name  The name as one text.
+     * @param  string  $legalName  The legal name as one text.
      *
      * @throws RecordGone When the person was merged into another.
      */
-    public function correctName(Person $person, string $name): Person;
+    public function setLegalName(Person $person, string $legalName): Person;
 
     /**
      * Mark the address a person's messages go to as confirmed, once its owner has shown they receive at

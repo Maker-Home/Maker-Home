@@ -148,13 +148,13 @@ final readonly class RegistrationSamples implements SampleChapter
             $person = $found[$email] ?? null;
             if ($person === null) {
                 $person = $this->people->create(new NewPerson(
-                    name: $name.' '.SampleSetWords::FAMILY_NAME,
+                    legalName: $name.' '.SampleSetWords::FAMILY_NAME,
                     dateOfBirth: CarbonImmutable::instance($this->clock->now())->subYears(22 + $place * 5)->subDays($place * 37)->toDateTimeImmutable(),
                     email: $email,
                 ));
                 if ($waiver !== null) {
                     $version = $this->agreementBook->currentVersions([$waiver])[$waiver->id];
-                    self::accepted($this->agreements->record(new SignatureToRecord($version, $person, $person->name, AgreementSigningPlace::Portal)));
+                    self::accepted($this->agreements->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Portal)));
                 }
                 $made++;
             }

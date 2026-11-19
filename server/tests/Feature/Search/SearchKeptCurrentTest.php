@@ -37,7 +37,7 @@ final class SearchKeptCurrentTest extends SearchTestCase
         $this->rebuilt();
         $before = $this->waiting();
 
-        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/name', ['name' => 'Hollis Afterward'], $admin)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/legalName', ['legalName' => 'Hollis Afterward'], $admin)->assertStatus(200);
 
         $this->assertSame($before + 1, $this->waiting(), 'One job, pushed with the change.');
         $this->assertSame('Hollis Before', $this->held($person->public_id)?->fields['name'], 'Nothing reaches the engine inside the change.');
@@ -58,17 +58,17 @@ final class SearchKeptCurrentTest extends SearchTestCase
 
         try {
             DB::transaction(function () use ($records, $person): void {
-                $records->correctName($person, 'Marlow Rolled');
+                $records->setLegalName($person, 'Marlow Rolled');
 
                 throw new \RuntimeException('rolled back');
             });
         } catch (\RuntimeException) {
         }
         $this->assertSame($before, $this->waiting(), 'A change rolled back pushes nothing.');
-        $records->correctName($person, 'Marlow Kept Again');
+        $records->setLegalName($person, 'Marlow Kept Again');
         $this->assertSame($before + 1, $this->waiting(), 'The same change committed pushes one job.');
         $this->bindNoEngine();
-        $records->correctName($person, 'Marlow Unsearched');
+        $records->setLegalName($person, 'Marlow Unsearched');
 
         $this->assertSame($before + 1, $this->waiting(), 'Where search is not set up no job is pushed.');
     }
@@ -80,7 +80,7 @@ final class SearchKeptCurrentTest extends SearchTestCase
         $this->rebuilt();
         $this->engine->plant('testPeople', new SearchDocument('nobodyAtAll', ['name' => 'Sorrel Ghost']));
         $this->engine->breakDown();
-        $this->app->make(PersonRecords::class)->correctName($person, 'Sorrel New');
+        $this->app->make(PersonRecords::class)->setLegalName($person, 'Sorrel New');
         $this->drain();
         $this->engine->mend();
         $this->assertSame('Sorrel Old', $this->held($person->public_id)?->fields['name'], 'The job could not write while the engine was down.');

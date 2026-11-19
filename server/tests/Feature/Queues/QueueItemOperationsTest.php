@@ -51,7 +51,7 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $item = $withMinor[$minor->public_id];
         $this->assertSame('guardianMissing', $item['queueKey']);
         $this->assertSame(['type' => 'person', 'id' => $minor->public_id], $item['record']);
-        $this->assertSame(['id' => $minor->public_id, 'name' => $minor->name], $item['person'], 'An item that is given names its person.');
+        $this->assertSame(['id' => $minor->public_id, 'name' => $minor->display_name], $item['person'], 'An item that is given names its person.');
         $this->assertNull($item['takenBy']);
         $this->assertSame([], $item['notes']);
         $this->assertArrayNotHasKey($minor->public_id, $withGuardian);

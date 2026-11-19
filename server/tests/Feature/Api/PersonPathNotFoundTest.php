@@ -69,7 +69,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $other = $this->people->person();
         $calls = [
             'changePerson' => ['PATCH', '', ['phone' => '+1 555 010 0000']],
-            'changePersonName' => ['PUT', '/name', ['name' => 'Changed Name']],
+            'setPersonLegalName' => ['PUT', '/legalName', ['legalName' => 'Changed Name']],
             'changePersonDateOfBirth' => ['PUT', '/dateOfBirth', ['dateOfBirth' => '1990-01-01']],
             'mergePeople' => ['POST', '/merges', ['mergedPersonId' => $other->public_id]],
         ];
@@ -84,7 +84,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
             $this->assertSame($unknown->getContent(), $written->getContent(), "{$operation} answers a write about a hidden person as for nobody.");
             $this->assertSame($entries, $this->entriesAbout($hidden), "{$operation} writes no entry about the hidden person.");
         }
-        $this->assertSame($hidden->name, $this->stored($hidden)->name);
+        $this->assertSame($hidden->display_name, $this->stored($hidden)->display_name);
         $this->assertNull($this->stored($other)->merged_into_person_id, 'Nobody was merged into the hidden person.');
     }
 
@@ -261,7 +261,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         // The balance comes with the person's record, which a caller who may not name the person is not given.
         $hidden = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $as);
         $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value, headers: $as)->assertStatus(404)->getContent(), $hidden->getContent());
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $naming)->assertStatus(200)->assertJsonPath('name', 'Named Payer')->assertJsonPath('balance.owed.amount', 0);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $naming)->assertStatus(200)->assertJsonPath('displayName', 'Named Payer')->assertJsonPath('balance.owed.amount', 0);
     }
 
     public function test_raising_an_invoice_to_a_payer_the_caller_may_not_be_given_is_answered_as_for_nobody_and_nothing_is_kept(): void
@@ -513,7 +513,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->assertIsString($email);
         $hiding = $this->hiding();
         foreach (['First Look-alike', 'Second Look-alike'] as $name) {
-            $hiding->hide($this->app->make(PersonRecords::class)->create(new NewPerson(name: $name, email: $email))->publicId(), VisibilityClass::Name);
+            $hiding->hide($this->app->make(PersonRecords::class)->create(new NewPerson(legalName: $name, email: $email))->publicId(), VisibilityClass::Name);
         }
         $as = $this->person([], [Area::Members->value => Level::View]);
 
@@ -546,9 +546,9 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $subject = 'integrationKey:'.$key['id'];
 
         $before = $this->refusals($subject);
-        $this->callOperation('PUT', '/api/v1/people/'.$hidden->public_id.'/name', ['name' => 'A Name'], $this->withKey($key['key']))->assertStatus(404);
+        $this->callOperation('PUT', '/api/v1/people/'.$hidden->public_id.'/legalName', ['legalName' => 'A Name'], $this->withKey($key['key']))->assertStatus(404);
         $afterHidden = $this->refusals($subject);
-        $this->callOperation('PUT', '/api/v1/people/'.$this->ids->next()->value.'/name', ['name' => 'A Name'], $this->withKey($key['key']))->assertStatus(404);
+        $this->callOperation('PUT', '/api/v1/people/'.$this->ids->next()->value.'/legalName', ['legalName' => 'A Name'], $this->withKey($key['key']))->assertStatus(404);
 
         $this->assertSame($before + 1, $afterHidden);
         $this->assertSame($afterHidden + 1, $this->refusals($subject), 'An id that names nobody is counted as a hidden one is.');
@@ -582,7 +582,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $read = $this->callOperation('GET', '/api/v1/people/'.$child->public_id, headers: $as)->assertStatus(200);
 
         $this->assertSame([$guardian->public_id], array_column((array) $read->json('guardians'), 'id'), 'The other guardian is left out.');
-        $this->assertSame([$child->public_id, $child->name], [$read->json('id'), $read->json('name')]);
+        $this->assertSame([$child->public_id, $child->display_name], [$read->json('id'), $read->json('displayName')]);
         $this->assertNotNull($read->json('email'), 'The rest of the record is answered.');
     }
 
@@ -661,7 +661,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
 
         $this->assertSame($unknown->assertStatus(404)->getContent(), $badInput->getContent(), "{$operation} answers bad input about a hidden person as for nobody.");
         $this->assertSame($unknown->getContent(), $written->getContent(), "{$operation} answers a call about a hidden person as for nobody.");
-        $this->assertStringNotContainsString($person->name, (string) $written->getContent(), "{$operation} gives nothing of the hidden person.");
+        $this->assertStringNotContainsString($person->display_name, (string) $written->getContent(), "{$operation} gives nothing of the hidden person.");
         $this->assertSame([$before + 2, $afterHidden + 1], [$afterHidden, $this->refusals($subject)], "{$operation} counts one refusal for each call, as an unknown id is counted.");
         $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no row, file, job, hook or kept answer.");
     }

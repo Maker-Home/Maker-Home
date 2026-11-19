@@ -43,6 +43,21 @@ final class PossibleDuplicateFinderTest extends PeopleTestCase
         $this->assertEquals([new PossibleDuplicate($this->fresh($first), [DuplicateReason::NameAndDateOfBirth])], $this->reread($this->duplicates->of($second)));
     }
 
+    public function test_either_name_of_one_matches_either_name_of_the_other(): void
+    {
+        $tag = bin2hex(random_bytes(4));
+        $born = $this->fifteenth()->startOfDay()->subYears(39);
+        $person = $this->people->create(new NewPerson("Legal One {$tag}", $born, displayName: "Shown One {$tag}"));
+        $byLegal = $this->people->create(new NewPerson("Other {$tag}", $born, displayName: "legal one {$tag}"));
+        $byShown = $this->people->create(new NewPerson("Shown One {$tag}", $born));
+        $this->people->create(new NewPerson("Nobody Alike {$tag}", $born, displayName: "Not Either {$tag}"));
+
+        $found = array_map(static fn (PossibleDuplicate $duplicate): int => $duplicate->person->id, $this->duplicates->of($person));
+        sort($found);
+
+        $this->assertSame([$byLegal->id, $byShown->id], $found, 'A display name matches a legal name, and a legal name a display name.');
+    }
+
     public function test_an_email_address_in_common_is_a_duplicate_whatever_the_case(): void
     {
         $address = 'shared-'.bin2hex(random_bytes(4)).'@example.org';

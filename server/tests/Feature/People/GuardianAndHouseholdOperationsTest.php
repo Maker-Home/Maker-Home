@@ -71,7 +71,7 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
 
         foreach ([$payer, $adult, $minor] as $caller) {
             $response = $this->callOperation('GET', $path, headers: $this->signedIn($caller))->assertStatus(200);
-            $response->assertJsonPath('id', $household->public_id)->assertJsonPath('payer', ['id' => $payer->public_id, 'name' => $payer->name]);
+            $response->assertJsonPath('id', $household->public_id)->assertJsonPath('payer', ['id' => $payer->public_id, 'name' => $payer->display_name]);
             $this->assertEqualsCanonicalizing([$payer->public_id, $adult->public_id, $minor->public_id], $response->json('people.*.id'));
         }
         // A personal token reaches its own records alone (API-18): the payer's reads the account with
@@ -105,7 +105,7 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
         foreach (['a person under 18' => $minor, 'a person of unknown age' => $adult] as $case => $caller) {
             $as = $this->signedIn($caller);
             $read = $this->callOperation('GET', '/api/v1/households/'.$household->public_id, headers: $as)->assertStatus(200);
-            $this->assertSame(['id' => $payer->public_id, 'name' => $payer->name], $read->json('payer'), $case);
+            $this->assertSame(['id' => $payer->public_id, 'name' => $payer->display_name], $read->json('payer'), $case);
             $this->assertEqualsCanonicalizing([$payer->public_id, $adult->public_id, $minor->public_id], $read->json('people.*.id'), $case);
             $other = $caller->id === $minor->id ? $adult : $minor;
             foreach ([$payer, $other] as $subject) {

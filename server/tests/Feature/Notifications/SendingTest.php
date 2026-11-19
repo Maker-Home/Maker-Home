@@ -192,7 +192,7 @@ final class SendingTest extends NotificationsTestCase
         $entry = $this->declareNotification(reason: ScriptedReason::class);
         $person = $this->people->person();
         $notifier = $this->app->make(Notifier::class);
-        $target = new NotificationTarget(Recipient::person($person), ['name' => $person->name, 'link' => '']);
+        $target = new NotificationTarget(Recipient::person($person), ['name' => $person->display_name, 'link' => '']);
 
         $reason->holds = false;
         $this->asJob(function () use ($notifier, $entry, $target): void {

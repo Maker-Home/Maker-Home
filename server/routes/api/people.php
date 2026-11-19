@@ -16,7 +16,6 @@ use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\People\AddGuardian;
 use App\Http\Controllers\Api\People\ChangePerson;
 use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
-use App\Http\Controllers\Api\People\ChangePersonName;
 use App\Http\Controllers\Api\People\CreatePerson;
 use App\Http\Controllers\Api\People\ListPeople;
 use App\Http\Controllers\Api\People\ListPossibleDuplicates;
@@ -27,6 +26,7 @@ use App\Http\Controllers\Api\People\ReadPerson;
 use App\Http\Controllers\Api\People\ReadPersonNeighbors;
 use App\Http\Controllers\Api\People\ReinstatePerson;
 use App\Http\Controllers\Api\People\RemoveGuardian;
+use App\Http\Controllers\Api\People\SetPersonLegalName;
 use App\Http\Controllers\Api\People\SuspendPerson;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
@@ -65,7 +65,7 @@ Route::patch('/people/{personId}', [ChangePerson::class, '__invoke'])->middlewar
     ...$member(Permission::MembersPersonUpdate),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere),
 ]);
-Route::put('/people/{personId}/name', [ChangePersonName::class, '__invoke'])->middleware([
+Route::put('/people/{personId}/legalName', [SetPersonLegalName::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonCorrect),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere),
 ]);

@@ -102,7 +102,7 @@ final readonly class SampleAdminFixture
         if ($this->signInAddresses->isTaken($address)) {
             throw new \LogicException('The sample admin\'s address is held by somebody who may not sign in.');
         }
-        $person = $this->people->create(new NewPerson(name: SampleAdmin::NAME, email: $address));
+        $person = $this->people->create(new NewPerson(legalName: SampleAdmin::NAME, email: $address));
         if ($this->signInAddresses->changeOwn($person, $address) !== SignInAddressOutcome::Changed) {
             throw new \LogicException('A new person is given a sign-in address nobody has.');
         }

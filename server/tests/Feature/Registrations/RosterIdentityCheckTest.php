@@ -293,7 +293,7 @@ final class RosterIdentityCheckTest extends AttendanceTestCase
 
         $refused = $this->submit($event, $this->live($teacher))->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
 
-        $this->assertSame([['id' => $registration->public_id, 'person' => ['id' => $person->public_id, 'name' => $person->name]]], $refused->json('error.registrations'));
+        $this->assertSame([['id' => $registration->public_id, 'person' => ['id' => $person->public_id, 'name' => $person->display_name]]], $refused->json('error.registrations'));
         $this->assertNull($this->submit($event, $blind)->assertStatus(422)->json('error.registrations'), 'A person the caller is not given is not named.');
         $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->attendance_submitted_at, 'Nothing is submitted.');
         $this->record($registration, $this->live($teacher))->assertStatus(201);

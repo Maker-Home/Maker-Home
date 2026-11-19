@@ -175,7 +175,7 @@ final readonly class HandGrants implements CertificationGrants
         $holders = Person::query()->whereIn('id', $this->counting($certificationKey)->select('certification_holdings.person_id'))->orderBy('id')->get()->all();
         $kept = array_map(static fn (Person $person): int => $person->id, $shown(array_values($holders)));
         /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = Person::query()->whereKey($kept)->orderBy('name')->orderBy('id');
+        $ordered = Person::query()->whereKey($kept)->orderBy('display_name')->orderBy('id');
 
         /** @var Page<Person>|Refusal */
         return $this->pager->page($ordered, $page);

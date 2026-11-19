@@ -411,7 +411,7 @@ final class MoneyReportsTest extends LedgerTestCase
         $this->assertContains($refund->reference, $references);
         $cash = array_values(array_filter($mine, static fn (ReportRowValues $row): bool => $row->cells['reference'] === $refund->reference));
         $this->assertSame([[$first, 'Credit', -500]], array_map(static fn (ReportRowValues $row): array => [$row->cells['day'], $row->cells['account'], $row->cells['amount'] instanceof Money ? $row->cells['amount']->amount : null], $cash), 'A refund recorded the next day counts on the day it went back.');
-        $this->assertSame($payer->name, $mine[0]->cells['payer']);
+        $this->assertSame($payer->display_name, $mine[0]->cells['payer']);
     }
 
     public function test_what_is_owed_by_age_is_read_at_a_past_days_end_from_the_rows_on_file_then(): void
@@ -430,10 +430,10 @@ final class MoneyReportsTest extends LedgerTestCase
         $this->ledgerRows->invoice($payer, [700], dueInDays: 0);
 
         // At the first day's end: 3000 not due, 500 of 800 ten days late, 5000 forty days late, 1200 a hundred.
-        $this->assertSame([$payer->name, 3000, 500, 5000, 0, 1200, 9700], $this->owedBy($payer, $first));
+        $this->assertSame([$payer->display_name, 3000, 500, 5000, 0, 1200, 9700], $this->owedBy($payer, $first));
         // The next day the late one is paid and one more is raised, due that day: 3000 and 700 not due, 500
         // now eleven days late, 1200 a hundred and one.
-        $this->assertSame([$payer->name, 3700, 500, 0, 0, 1200, 5400], $this->owedBy($payer, $second));
+        $this->assertSame([$payer->display_name, 3700, 500, 0, 0, 1200, 5400], $this->owedBy($payer, $second));
     }
 
     /**

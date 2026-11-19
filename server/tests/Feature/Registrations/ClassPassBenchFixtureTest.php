@@ -39,7 +39,7 @@ final class ClassPassBenchFixtureTest extends EventPurchasesTestCase
         $this->assertInstanceOf(Registration::class, $registration);
         $person = $this->stored(Person::class)->whereKey($registration->person_id)->sole();
         $this->assertInstanceOf(Person::class, $person);
-        $this->assertSame([ClassPassBenchFixture::PERSON, 'nonmember'], [$person->name, $registration->price_for->value]);
+        $this->assertSame([ClassPassBenchFixture::PERSON, 'nonmember'], [$person->display_name, $registration->price_for->value]);
         $this->assertNull($this->stored(Event::class)->whereKey($registration->event_id)->value('area_id'), 'The class is held in no area.');
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $registration->event_id)->sole();
         $this->assertInstanceOf(EventMeeting::class, $meeting);

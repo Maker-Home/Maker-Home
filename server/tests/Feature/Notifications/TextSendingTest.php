@@ -43,7 +43,7 @@ final class TextSendingTest extends NotificationChoicesTestCase
         $this->assertSame([['text', '+15550104477']], $this->carried());
         $text = $this->outbox->carried[0]['message'];
         $this->assertNull($text->subject, 'A text carries the short version, which has no subject.');
-        $this->assertSame('Hello '.$person->name.'. A payment did not go through.', $text->text);
+        $this->assertSame('Hello '.$person->display_name.'. A payment did not go through.', $text->text);
         $this->assertSame([['text', 'sent']], $this->channelStates($person));
     }
 

@@ -28,7 +28,7 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
         [, $as] = $this->signedIn(self::SEES_EVERY_FILTER);
         $made = [$member->public_id, $suspended->public_id, $signsIn->public_id];
         $filters = [
-            'search' => [$member->name, [$member]],
+            'search' => [$member->display_name, [$member]],
             'standing' => ['good', [$member]],
             'planId' => [$plan->public_id, [$member]],
             'suspended' => ['true', [$suspended]],
@@ -69,9 +69,10 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
         $this->assertSame(['money.paymentMethod.view'], $asked['savedMethod']);
         $this->assertSame(['members.person.view'], $asked['search']);
         $sorts = array_column((array) $report->json('sorts'), 'requiredPermissions', 'value');
-        $this->assertSame(['name', '-name', 'createdAt', '-createdAt'], array_keys($sorts));
-        $this->assertSame(['members.person.view'], $sorts['-name']);
-        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['sort' => '-name'], $as)->assertStatus(202)->assertJsonPath('sort', '-name');
+        $this->assertSame(['displayName', '-displayName', 'legalName', '-legalName', 'createdAt', '-createdAt'], array_keys($sorts));
+        $this->assertSame(['members.person.view'], $sorts['-displayName']);
+        $this->assertSame(['members.person.view'], $sorts['legalName']);
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['sort' => '-displayName'], $as)->assertStatus(202)->assertJsonPath('sort', '-displayName');
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $as)->assertStatus(202)->assertJsonPath('sort', null);
     }
 
@@ -82,7 +83,7 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
 
         $newestFirst = array_values(array_intersect($this->reported($as, [], '-createdAt'), $made));
         $this->assertSame(array_reverse($made), $newestFirst, 'Newest first.');
-        $this->assertSame(array_values(array_intersect($this->listed($as, ['sort' => '-name']), $made)), array_values(array_intersect($this->reported($as, [], '-name'), $made)), 'By name, last first, as the list orders it.');
+        $this->assertSame(array_values(array_intersect($this->listed($as, ['sort' => '-displayName']), $made)), array_values(array_intersect($this->reported($as, [], '-displayName'), $made)), 'By display name, last first, as the list orders it.');
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['sort' => 'colour'], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['sort']]]);
     }
 

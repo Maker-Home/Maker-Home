@@ -361,7 +361,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
     {
         $this->asJob(function () use ($entry, $person, $origin): void {
             $this->assertSame(0, DB::transactionLevel());
-            $this->app->make(Notifier::class)->send($entry->key, new NotificationTarget(Recipient::person($person), ['name' => $person->name, 'link' => 'https://example.org/x']), $origin);
+            $this->app->make(Notifier::class)->send($entry->key, new NotificationTarget(Recipient::person($person), ['name' => $person->display_name, 'link' => 'https://example.org/x']), $origin);
         });
     }
 

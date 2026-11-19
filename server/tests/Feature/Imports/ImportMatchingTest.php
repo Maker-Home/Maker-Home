@@ -32,7 +32,7 @@ final class ImportMatchingTest extends ImportsTestCase
     {
         $source = $this->source();
         $email = 'parent-'.$this->tail().'@example.org';
-        $child = $this->app->make(PersonRecords::class)->create(new NewPerson(name: 'Child Sample', email: $email));
+        $child = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Child Sample', email: $email));
         $this->held->hold($source->name(), self::personRecord('p1', 'Parent Sample', [ImportFields::EMAIL => $email]));
         $people = $this->rows('people');
 
@@ -41,7 +41,7 @@ final class ImportMatchingTest extends ImportsTestCase
         $this->assertSame([0, 0, 1], [$run->madeCount, $run->changedCount, $run->unplacedCount]);
         $this->assertEquals([new UnplacedEntry('people', 'p1', 'Its email address is on record here but is not known to be that person\'s: it is not their sign-in address, and it was not imported.')], $this->unplacedOf($run));
         $this->assertSame($people, $this->rows('people'), 'Nobody is made beside the child either.');
-        $this->assertSame('Child Sample', $this->stored(Person::class)->whereKey($child->id)->sole()->name);
+        $this->assertSame('Child Sample', $this->stored(Person::class)->whereKey($child->id)->sole()->display_name);
         $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'p1')->first());
     }
 
@@ -64,8 +64,8 @@ final class ImportMatchingTest extends ImportsTestCase
         $signsIn = $this->signsInHere();
         $records = $this->app->make(PersonRecords::class);
         $email = (string) $this->app->make(SignInAddresses::class)->of($signsIn)?->value;
-        $records->create(new NewPerson(name: 'Typed Sample', email: strtoupper($email)));
-        $this->held->hold($source->name(), self::personRecord('h1', $signsIn->name, [ImportFields::EMAIL => $email]));
+        $records->create(new NewPerson(legalName: 'Typed Sample', email: strtoupper($email)));
+        $this->held->hold($source->name(), self::personRecord('h1', $signsIn->display_name, [ImportFields::EMAIL => $email]));
 
         $run = $this->importFrom($source);
 
@@ -78,7 +78,7 @@ final class ImportMatchingTest extends ImportsTestCase
         $source = $this->source();
         $tail = $this->tail();
         $born = $this->day(-10000);
-        $onRecord = $this->app->make(PersonRecords::class)->create(new NewPerson(name: "Linnea Sample {$tail}", dateOfBirth: new \DateTimeImmutable($born.' 00:00:00', new \DateTimeZone('UTC'))));
+        $onRecord = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: "Linnea Sample {$tail}", dateOfBirth: new \DateTimeImmutable($born.' 00:00:00', new \DateTimeZone('UTC'))));
         $this->held->hold(
             $source->name(),
             self::personRecord('n1', '  linnea SAMPLE '.strtoupper($tail).' ', [ImportFields::DATE_OF_BIRTH => $born]),

@@ -118,7 +118,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
         $this->pay($id, (string) $started->json('secret'));
 
         $buyer = $this->stored(Person::class)->whereKey($this->purchase($id)->buyer_person_id)->sole();
-        $this->assertSame($body['name'], $buyer->name);
+        $this->assertSame([$body['name'], $body['name']], [$buyer->legal_name, $buyer->display_name], 'A sign-up\'s one name is the legal name, and the display name a copy of it.');
         $this->assertNull($buyer->emergencyContact(), 'The person it makes holds no emergency contact.');
     }
 

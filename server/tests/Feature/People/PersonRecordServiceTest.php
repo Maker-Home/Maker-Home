@@ -35,7 +35,7 @@ final class PersonRecordServiceTest extends PeopleTestCase
     {
         $born = $this->fifteenth()->subYears(36)->setTime(13, 0);
         $person = $this->people->create(new NewPerson(
-            name: 'Made Person',
+            legalName: 'Made Person',
             dateOfBirth: $born,
             email: 'made-'.bin2hex(random_bytes(4)).'@example.org',
             phone: '+1 555 010 2000',
@@ -44,7 +44,7 @@ final class PersonRecordServiceTest extends PeopleTestCase
         ));
 
         $stored = $this->fresh($person);
-        $this->assertSame('Made Person', $stored->name);
+        $this->assertSame('Made Person', $stored->display_name);
         $this->assertSame($born->format('Y-m-d'), $stored->date_of_birth);
         $this->assertEquals(new PostalAddress(['1 First Line', 'Unit 2'], 'Town', 'Region', '12345', 'US'), $stored->postalAddress());
         $this->assertEquals(new EmergencyContact('Contact Name', '+1 555 010 3000', 'Sibling'), $stored->emergencyContact());
@@ -66,7 +66,7 @@ final class PersonRecordServiceTest extends PeopleTestCase
             $this->fail('The person was made with nobody acting.');
         } catch (AuditPathViolation) {
         }
-        $this->assertSame(0, DB::table('people')->where('name', $name)->count());
+        $this->assertSame(0, DB::table('people')->where('display_name', $name)->count());
     }
 
     public function test_find_answers_a_standing_person_and_nothing_for_an_id_of_the_wrong_shape(): void
@@ -132,7 +132,7 @@ final class PersonRecordServiceTest extends PeopleTestCase
         $this->hooks->announced = [];
 
         $this->people->changeDetails($person, new DetailsChange(changesEmail: true, email: $email, changesPostalAddress: true));
-        $this->people->correctName($person, $person->name);
+        $this->people->setLegalName($person, $person->display_name);
 
         $this->assertSame([], $this->hooks->announced);
         $this->assertSame(0, $this->entries('person', $person->public_id, 'updated'));
@@ -185,7 +185,7 @@ final class PersonRecordServiceTest extends PeopleTestCase
     {
         $name = 'Apart '.bin2hex(random_bytes(6));
         $person = $this->people->create(new NewPerson($name));
-        $this->people->correctName($person, "{$name} Corrected");
+        $this->people->setLegalName($person, "{$name} Corrected");
 
         $entries = DB::table('audit_entries')->where('record_type', 'person')->where('record_public_id', $person->public_id)->get();
 
@@ -196,19 +196,19 @@ final class PersonRecordServiceTest extends PeopleTestCase
     public function test_a_change_compares_with_what_is_stored_and_not_with_a_copy_loaded_before_another_change(): void
     {
         $person = $this->fixture->personWithEveryDetail();
-        $name = $person->name;
+        $name = $person->display_name;
         $line = $person->postal_line_1;
         $stale = $this->fresh($person);
-        $this->people->correctName($person, 'Changed Meanwhile');
+        $this->people->setLegalName($person, 'Changed Meanwhile');
         $this->people->changeDetails($person, new DetailsChange(changesPostalAddress: true));
         $this->hooks->announced = [];
 
-        $named = $this->people->correctName($stale, $name);
+        $named = $this->people->setLegalName($stale, $name);
         $this->people->changeDetails($stale, new DetailsChange(changesPostalAddress: true, postalAddress: new PostalAddress([(string) $line], 'Sample City', 'Sample Region', '00000', 'US')));
 
-        $this->assertSame($name, $this->fresh($person)->name, 'Changing back to the value the stale copy held is a change.');
+        $this->assertSame($name, $this->fresh($person)->display_name, 'Changing back to the value the stale copy held is a change.');
         $this->assertSame($line, $this->fresh($person)->postal_line_1);
-        $this->assertSame($name, $named->name);
+        $this->assertSame($name, $named->display_name);
         $this->assertCount(2, $this->announced(HookName::PersonUpdated));
     }
 
@@ -217,15 +217,36 @@ final class PersonRecordServiceTest extends PeopleTestCase
         $person = $this->fixture->person();
         $this->hooks->announced = [];
 
-        $this->people->correctName($person, 'Corrected Name');
+        $this->people->setLegalName($person, 'Corrected Name');
         $this->people->correctDateOfBirth($person, $this->fifteenth()->subYears(25));
         $this->people->correctDateOfBirth($person, null);
 
         $stored = $this->fresh($person);
-        $this->assertSame('Corrected Name', $stored->name);
+        $this->assertSame('Corrected Name', $stored->display_name);
         $this->assertNull($stored->date_of_birth);
         $this->assertCount(3, $this->announced(HookName::PersonUpdated));
-        $this->assertSame([['name'], ['dateOfBirth'], ['dateOfBirth']], array_column($this->hooks->announced, 2));
+        $this->assertSame([['legalName', 'displayName'], ['dateOfBirth'], ['dateOfBirth']], array_column($this->hooks->announced, 2));
         $this->assertSame(3, $this->entries('person', $person->public_id, 'updated'));
+    }
+
+    public function test_the_display_name_follows_the_legal_name_until_it_differs(): void
+    {
+        $person = $this->people->create(new NewPerson('Ada Follows'));
+        $chosen = $this->people->create(new NewPerson('Bea Chosen', displayName: 'Bee'));
+        $this->assertSame(['Ada Follows', 'Ada Follows'], [$person->legal_name, $person->display_name], 'A display name left out is a copy of the legal name.');
+        $this->assertSame(['Bea Chosen', 'Bee'], [$chosen->legal_name, $chosen->display_name]);
+
+        $this->people->setLegalName($person, 'Ada Followed');
+        $this->assertSame('Ada Followed', $this->fresh($person)->display_name, 'While the two are the same, the display name is written with the legal name.');
+
+        $this->people->changeDetails($person, new DetailsChange(displayName: 'Ada'));
+        $this->people->setLegalName($person, 'Ada Kept Apart');
+        $this->people->changeDetails($chosen, new DetailsChange(legalName: 'Bea Renamed'));
+        $this->assertSame(['Ada Kept Apart', 'Ada'], [$this->fresh($person)->legal_name, $this->fresh($person)->display_name], 'Once the person changed it, the display name stays theirs.');
+        $this->assertSame(['Bea Renamed', 'Bee'], [$this->fresh($chosen)->legal_name, $this->fresh($chosen)->display_name]);
+
+        $this->people->changeDetails($person, new DetailsChange(displayName: 'Ada Same', legalName: 'Ada Same'));
+        $this->people->changeDetails($person, new DetailsChange(legalName: 'Ada Same Again'));
+        $this->assertSame('Ada Same Again', $this->fresh($person)->display_name, 'Made the same again, the display name follows again.');
     }
 }

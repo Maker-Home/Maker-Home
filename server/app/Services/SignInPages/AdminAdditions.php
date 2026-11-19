@@ -118,7 +118,7 @@ final readonly class AdminAdditions
             if ($reserved !== null) {
                 $this->giveNextPersonTheId($reserved);
             }
-            $person = $this->people->create(new NewPerson(name: $name, email: $address));
+            $person = $this->people->create(new NewPerson(legalName: $name, email: $address));
             if ($this->signInAddresses->changeOwn($person, $address) !== SignInAddressOutcome::Changed) {
                 throw new \LogicException('A new person is given a sign-in address nobody has.');
             }

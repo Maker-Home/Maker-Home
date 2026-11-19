@@ -86,11 +86,11 @@ final class CheckInScanTest extends AttendanceTestCase
         $made = $this->scan($event, $code, $meeting->public_id, $as)->assertStatus(201);
 
         $made->assertJsonPath('eventRegistrationId', $registration->public_id)->assertJsonPath('credentialType', 'badge')
-            ->assertJsonPath('person.name', $person->name)->assertJsonPath('late', false);
+            ->assertJsonPath('person.name', $person->display_name)->assertJsonPath('late', false);
         $this->assertNotNull($made->json('checkedInAt'));
         $this->assertSame(1, $this->hooksOf('registration.checkedIn', $registration->public_id));
         $again = $this->scan($event, $this->codeOf($phone, $person, 1), $meeting->public_id, $as)->assertStatus(409);
-        $again->assertJsonPath('error.code', 'alreadyCheckedIn')->assertJsonPath('error.checkIn.id', $made->json('id'))->assertJsonPath('error.checkIn.person.name', $person->name);
+        $again->assertJsonPath('error.code', 'alreadyCheckedIn')->assertJsonPath('error.checkIn.id', $made->json('id'))->assertJsonPath('error.checkIn.person.name', $person->display_name);
         $this->assertNotNull($again->json('error.checkIn.checkedInAt'), 'The time they were checked in shows.');
         $this->scan($event, $code, $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'badgeReplayed');
         $this->assertSame(1, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
@@ -159,7 +159,7 @@ final class CheckInScanTest extends AttendanceTestCase
 
         foreach ($answers as $answer) {
             $body = (string) $answer->getContent();
-            $this->assertStringNotContainsString($stranger->name, $body, 'The answer names nobody.');
+            $this->assertStringNotContainsString($stranger->display_name, $body, 'The answer names nobody.');
             $this->assertStringNotContainsString($stranger->public_id, $body, 'The answer gives no id.');
             $this->assertStringNotContainsString($phone['enrollment']->public_id, $body);
         }
@@ -279,7 +279,7 @@ final class CheckInScanTest extends AttendanceTestCase
         foreach ($answers as $answer) {
             $answer->assertStatus(422)->assertJsonPath('error.code', 'notRegistered');
             foreach ([$member, $arrived] as $named) {
-                $this->assertStringNotContainsString($named->name, (string) $answer->getContent());
+                $this->assertStringNotContainsString($named->display_name, (string) $answer->getContent());
             }
             $this->assertStringNotContainsString('Sample Guest One', (string) $answer->getContent());
         }

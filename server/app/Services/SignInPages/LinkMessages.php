@@ -260,7 +260,7 @@ final readonly class LinkMessages
         $days = (string) max(1, intdiv($this->settings->integer($type->lifetimeSetting()), 86_400));
         $this->notifier->send($key, new NotificationTarget(
             $recipient,
-            ['name' => $person->name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
+            ['name' => $person->display_name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
             ['link' => $issued->address],
         ), $issued->link->public_id);
         $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => $type->value, 'linkId' => $issued->link->public_id]);
@@ -281,7 +281,7 @@ final readonly class LinkMessages
         $minutes = (string) intdiv($this->settings->integer($type->lifetimeSetting()), 60);
         $this->notifier->send($key, new NotificationTarget(
             $recipient,
-            ['name' => $person->name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'minutes' => $minutes],
+            ['name' => $person->display_name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'minutes' => $minutes],
             ['link' => $link],
         ), $origin);
         $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => $type->value, 'linkId' => $origin]);

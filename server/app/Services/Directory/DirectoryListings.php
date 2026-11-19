@@ -245,7 +245,7 @@ final readonly class DirectoryListings
     {
         return Person::query()->whereNull('merged_into_person_id')
             ->whereIn('id', DirectoryListing::query()->select('person_id')->where('listed', true))
-            ->orderBy('name')->orderBy('id');
+            ->orderBy('display_name')->orderBy('id');
     }
 
     /**

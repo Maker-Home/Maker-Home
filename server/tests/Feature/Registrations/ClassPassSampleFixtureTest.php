@@ -38,7 +38,7 @@ final class ClassPassSampleFixtureTest extends EventPurchasesTestCase
         $this->assertSame('nonmember', $registration->price_for->value);
         $this->assertNotNull($registration->confirmed_at);
         $this->assertNull($registration->canceled_at);
-        $this->assertSame(ClassPassSampleFixture::PERSON, $this->stored(Person::class)->whereKey($registration->person_id)->value('name'));
+        $this->assertSame(ClassPassSampleFixture::PERSON, $this->stored(Person::class)->whereKey($registration->person_id)->value('display_name'));
         foreach ([$first, $second] as $lines) {
             $said = implode("\n", $lines);
             $this->assertStringContainsString(ClassPassSampleFixture::PASS, $said);

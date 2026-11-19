@@ -97,7 +97,7 @@ final readonly class LedgerNotices
             return false;
         }
         [$payer, $parameters] = $values;
-        $parameters = ['name' => $payer->name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), ...$parameters];
+        $parameters = ['name' => $payer->display_name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), ...$parameters];
         $this->notifier->send($key, new NotificationTarget(Recipient::person($payer), $parameters), $key.'.'.$recordId);
 
         return true;

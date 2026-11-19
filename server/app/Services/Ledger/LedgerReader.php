@@ -149,7 +149,7 @@ final readonly class LedgerReader
             return null;
         }
 
-        return 'A payout of '.LedgerAmounts::words(new Money($order->amount, $order->currency))." to {$payer->name} by {$order->method->value}";
+        return 'A payout of '.LedgerAmounts::words(new Money($order->amount, $order->currency))." to {$payer->display_name} by {$order->method->value}";
     }
 
     /**

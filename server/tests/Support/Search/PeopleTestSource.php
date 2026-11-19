@@ -146,7 +146,7 @@ final class PeopleTestSource implements SearchSource
             if ($person === null) {
                 continue;
             }
-            $fields = ['name' => (string) $person->name];
+            $fields = ['name' => (string) $person->display_name];
             $email = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('type', 'email')->where('for_messages', true)->value('value');
             if (is_string($email)) {
                 $fields['email'] = $email;
@@ -172,7 +172,7 @@ final class PeopleTestSource implements SearchSource
             return null;
         }
         $weights = [new SearchWeight('name', 2)];
-        if ($this->sight->searchesEmail($caller)) {
+        if ($this->sight->searchesProfile($caller)) {
             $weights[] = new SearchWeight('email');
         }
 
@@ -196,7 +196,7 @@ final class PeopleTestSource implements SearchSource
                 continue;
             }
             $detail = $this->suspensions->isSuspended($person) ? new MarkedText('Suspended') : null;
-            $lines[] = new SearchResult($hit->id, MarkedText::marking((string) $person->name, $hit->matched['name'] ?? []), $detail);
+            $lines[] = new SearchResult($hit->id, MarkedText::marking((string) $person->display_name, $hit->matched['name'] ?? []), $detail);
         }
 
         return $lines;

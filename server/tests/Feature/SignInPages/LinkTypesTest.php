@@ -91,11 +91,11 @@ final class LinkTypesTest extends SignInPagesTestCase
         $this->browse('GET', self::linkPath($issued->address));
         $page = $this->browse('GET', '/signIn/emailedLink');
 
-        $page->assertStatus(200)->assertSee($person->name)->assertSee($this->addressOf($person));
-        $page->assertSee('This browser is signed in as '.$other->name.'. Pressing the button signs that out and signs in '.$person->name.' instead.');
+        $page->assertStatus(200)->assertSee($person->display_name)->assertSee($this->addressOf($person));
+        $page->assertSee('This browser is signed in as '.$other->display_name.'. Pressing the button signs that out and signs in '.$person->display_name.' instead.');
         $this->cookie = null;
         $this->browse('GET', self::linkPath($this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn)->address));
-        $this->browse('GET', '/signIn/emailedLink')->assertSee($person->name)->assertDontSee('This browser is signed in as');
+        $this->browse('GET', '/signIn/emailedLink')->assertSee($person->display_name)->assertDontSee('This browser is signed in as');
     }
 
     /**

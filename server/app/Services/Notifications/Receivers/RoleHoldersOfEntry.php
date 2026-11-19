@@ -172,7 +172,7 @@ final readonly class RoleHoldersOfEntry implements NotificationReceivers
         $targets = [];
         foreach ($told as $person) {
             $values = $this->values->of($person, $hook);
-            $values[self::PERSON] = $about === null ? self::NOBODY_NAMED : $about->name;
+            $values[self::PERSON] = $about === null ? self::NOBODY_NAMED : $about->display_name;
             if ($record !== null) {
                 $values[self::RECORD] = $record;
             }

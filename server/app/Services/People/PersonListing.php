@@ -155,8 +155,9 @@ final readonly class PersonListing
         foreach ($filter->words as $word) {
             $pattern = '%'.addcslashes($word, '\\%_').'%';
             $query->where(static function (Builder $inner) use ($pattern, $filter): void {
-                $inner->where('name', 'ilike', $pattern);
-                if ($filter->searchesEmail) {
+                $inner->where('display_name', 'ilike', $pattern);
+                if ($filter->searchesProfile) {
+                    $inner->orWhere('legal_name', 'ilike', $pattern);
                     $inner->orWhereIn('id', ContactPoint::query()->select('person_id')
                         ->where('type', ContactPointType::Email->value)->where('for_messages', true)->where('value', 'ilike', $pattern));
                 }

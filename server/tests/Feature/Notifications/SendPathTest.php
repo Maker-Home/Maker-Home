@@ -200,7 +200,7 @@ final class SendPathTest extends NotificationsTestCase
         $person = $this->people->person();
         $this->tieChat($person, $chat);
         $this->asJob(function () use ($entry, $person): void {
-            $this->app->make(Notifier::class)->send($entry->key, new NotificationTarget(Recipient::person($person), ['name' => $person->name], ['link' => 'https://example.org/secret']), $this->ids->next()->value);
+            $this->app->make(Notifier::class)->send($entry->key, new NotificationTarget(Recipient::person($person), ['name' => $person->display_name], ['link' => 'https://example.org/secret']), $this->ids->next()->value);
         });
         $bounced = $this->messagesOf($person)[0];
 
@@ -282,7 +282,7 @@ final class SendPathTest extends NotificationsTestCase
         $released = 'released-'.bin2hex(random_bytes(4)).'@example.org';
 
         $this->asJob(function () use ($person, $released): void {
-            $this->app->make(Notifier::class)->send('people.merged', new NotificationTarget(Recipient::personAt($person, $released), ['name' => $person->name, 'organization' => 'x', 'when' => 'y']), $this->ids->next()->value);
+            $this->app->make(Notifier::class)->send('people.merged', new NotificationTarget(Recipient::personAt($person, $released), ['name' => $person->display_name, 'organization' => 'x', 'when' => 'y']), $this->ids->next()->value);
         });
 
         $this->assertCount(1, $this->outbox->to($released));

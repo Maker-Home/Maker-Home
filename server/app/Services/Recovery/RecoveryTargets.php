@@ -94,7 +94,7 @@ final readonly class RecoveryTargets
         $what = $view->lines === [] ? 'your payment' : $view->lines[0]->line->words;
 
         return [
-            'name' => $person->name,
+            'name' => $person->display_name,
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'amount' => LedgerAmounts::words(new Money($view->owed(), $view->currency)),
             'what' => $what,

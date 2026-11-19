@@ -11,27 +11,38 @@ use App\Support\Contract\NamedInput;
 use App\Support\People\DetailsChange;
 
 /**
- * The input of changing a person's contact details and emergency contact (docs/design.md MEM-13): only
- * the fields sent are changed, a field sent as null is removed, and at least one is sent.
+ * The input of changing a person's names, contact details and emergency contact (docs/design.md MEM-13):
+ * only the fields sent are changed, a detail sent as null is removed, and at least one field is sent. A
+ * name is never removed.
  */
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[NamedInput('postalAddress', 'postalAddressInput')]
 #[NamedInput('emergencyContact', 'emergencyContactInput')]
+#[Describes('The name other people see.', field: 'displayName')]
+#[Describes('The name as the person\'s government ID shows it. The display name changes with it while the two are the same. Refused while the import source is in charge of the person\'s details.', field: 'legalName')]
 #[Describes('An ISO 3166 two-letter country code.', field: 'postalAddress.country')]
 final class ChangePersonRequest extends ApiRequest
 {
     use PersonFields;
 
     /**
-     * The details, each optional.
+     * The names and the details, each optional.
      *
      * @return array<string, list<string>>
      */
     #[\Override]
     public function rules(): array
     {
-        return $this->detailRules();
+        return ['displayName' => $this->nameRules('sometimes'), 'legalName' => $this->nameRules('sometimes'), ...$this->detailRules()];
+    }
+
+    /**
+     * Whether the legal name is sent, which the import source may be in charge of.
+     */
+    public function changesLegalName(): bool
+    {
+        return $this->sent('legalName');
     }
 
     /**
@@ -48,6 +59,8 @@ final class ChangePersonRequest extends ApiRequest
             postalAddress: $this->sentPostalAddress(),
             changesEmergencyContact: $this->sent('emergencyContact'),
             emergencyContact: $this->sentEmergencyContact(),
+            displayName: $this->sentName('displayName'),
+            legalName: $this->sentName('legalName'),
         );
     }
 }

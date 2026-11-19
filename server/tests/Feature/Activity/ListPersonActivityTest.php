@@ -223,7 +223,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
 
         $this->callOperation('GET', $this->activityOf($person), headers: $as)->assertStatus(200)->assertJsonCount(1, 'items');
 
-        $this->assertSame(0, $this->stored(Person::class)->where('name', 'Sample Written Person')->count(), 'What a source wrote is rolled back.');
+        $this->assertSame(0, $this->stored(Person::class)->where('display_name', 'Sample Written Person')->count(), 'What a source wrote is rolled back.');
         $this->assertSame($entries, $this->auditEntries(), 'Reading the list stores nothing.');
     }
 

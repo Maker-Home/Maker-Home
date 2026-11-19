@@ -38,7 +38,7 @@ final readonly class NoticeValues
      */
     public function of(Person $person, HookAnnouncement $hook): array
     {
-        return ['name' => $person->name, ...$this->general($hook)];
+        return ['name' => $person->display_name, ...$this->general($hook)];
     }
 
     /**

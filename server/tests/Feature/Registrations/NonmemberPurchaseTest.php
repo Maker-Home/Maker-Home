@@ -61,7 +61,7 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
         $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($purchase));
         $this->assertSame($peopleBefore + 1, $this->stored(Person::class)->count(), 'One person is made.');
         $buyer = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
-        $this->assertSame($body['name'], $buyer->name);
+        $this->assertSame($body['name'], $buyer->display_name);
         $this->assertSame($body['email'], $this->app->make(PersonRecords::class)->email($buyer)?->value);
         $this->assertNull($this->app->make(PersonRecords::class)->email($buyer)?->confirmed_at, 'The address typed is not confirmed.');
         $registration = $this->stored(Registration::class)->where('event_id', $event->id)->sole();
@@ -180,7 +180,7 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
         $this->assertCount(2, $registrations, 'Two registrations.');
         $parent = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
         $child = $this->stored(Person::class)->whereKey($registrations[1]->person_id)->sole();
-        $this->assertSame('Sample Child', $child->name);
+        $this->assertSame('Sample Child', $child->display_name);
         $this->assertSame([$parent->id], array_map(static fn (Person $guardian): int => $guardian->id, $this->app->make(Guardianships::class)->guardiansOf($child)), 'The parent is the child\'s guardian on record.');
         $this->assertSame($parent->id, $registrations[1]->registered_by_person_id);
         $this->assertSame(1, $this->stored(Invoice::class)->where('payer_person_id', $parent->id)->count(), 'One invoice.');

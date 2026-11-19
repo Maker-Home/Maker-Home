@@ -111,7 +111,7 @@ final readonly class ShadowBillingSamples implements SampleChapter
         $due = [];
         $actions = [new SampleAction($context->morningOf($first), $this->key(), function () use ($plan, $first, &$made, &$due): int {
             foreach (self::PROFILES as $name => $profile) {
-                $person = $this->people->create(new NewPerson(name: $name.' '.SampleSetWords::FAMILY_NAME, email: strtolower($name.'.'.SampleSetWords::FAMILY_NAME).'@'.SampleSetWords::EMAIL_DOMAIN));
+                $person = $this->people->create(new NewPerson(legalName: $name.' '.SampleSetWords::FAMILY_NAME, email: strtolower($name.'.'.SampleSetWords::FAMILY_NAME).'@'.SampleSetWords::EMAIL_DOMAIN));
                 // The unexpected renewal's member is paid well ahead, so nothing here falls due for them.
                 $through = $profile === 'unexpected' ? Term::addDays($first, 2 * self::DAYS) : Term::addDays($first, 2);
                 $made[$name] = [$person, $this->shadow->sourceMembership($person, $plan, Term::addDays($first, -28), $through)];

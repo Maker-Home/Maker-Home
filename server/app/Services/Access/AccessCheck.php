@@ -136,6 +136,6 @@ final readonly class AccessCheck
             ...($person === null ? [] : ['personId' => $person->public_id]),
         ]);
 
-        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->name, $mark->out_of_service_reason ?? '', $notice, $this->days->local($at)));
+        return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', $notice, $this->days->local($at)));
     }
 }

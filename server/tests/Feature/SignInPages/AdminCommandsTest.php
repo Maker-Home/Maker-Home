@@ -173,7 +173,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
         [$exitCode, $output] = $this->runCommand('mh:admin:add', ['address' => $made['address'], '--person' => $admin->public_id, '--for' => $for->public_id]);
 
         $this->assertSame(0, $exitCode, $output);
-        $this->assertStringContainsString($admin->name.' ('.$admin->public_id.'), who signs in with '.$made['address'], $output, 'The person is named before anything is done.');
+        $this->assertStringContainsString($admin->display_name.' ('.$admin->public_id.'), who signs in with '.$made['address'], $output, 'The person is named before anything is done.');
         $this->assertStringContainsString('Their second factor will be reset', $output);
         $this->assertFalse($this->app->make(SecondFactorService::class)->isSetUp($admin));
         $this->assertContains([HookName::SecondFactorReset, ['personId' => $admin->public_id], []], $this->hooks->announced);

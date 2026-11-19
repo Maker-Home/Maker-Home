@@ -42,7 +42,7 @@ final class ReportExportsTest extends ReportsTestCase
         $this->assertStringContainsString('no-store', (string) $file->headers->get('Cache-Control'));
         $this->assertStringContainsString('attachment', (string) $file->headers->get('Content-Disposition'));
         $csv = (string) $file->streamedContent();
-        $this->assertStringStartsWith('Name,"Date of birth",Standing,"On file since"', $csv);
+        $this->assertStringStartsWith('"Display name","Legal name","Date of birth",Standing,"On file since"', $csv);
         $this->assertStringContainsString("'=Formula Person", $csv, 'A cell a spreadsheet would run is written with a quote before it.');
 
         $export = $this->stored(Export::class)->where('report_run', $runId)->where('path', ExportPath::PersonalDownload->value)->firstOrFail();

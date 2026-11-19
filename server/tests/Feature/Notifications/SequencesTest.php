@@ -330,7 +330,7 @@ final class SequencesTest extends NotificationChoicesTestCase
         $this->assertTrue($sends->claim($row['id'], CarbonImmutable::now()));
         // The run that claimed it sent the step, and died before it marked the step sent.
         $this->asJob(function () use ($row, $person): void {
-            $this->app->make(SequenceStepChannels::class)->during($row['publicId'], [Channel::Email], fn (): null => $this->app->make(Notifier::class)->send('test.reminder', new NotificationTarget(Recipient::person($person), ['name' => $person->name]), $row['publicId']));
+            $this->app->make(SequenceStepChannels::class)->during($row['publicId'], [Channel::Email], fn (): null => $this->app->make(Notifier::class)->send('test.reminder', new NotificationTarget(Recipient::person($person), ['name' => $person->display_name]), $row['publicId']));
         });
 
         $this->runSteps();

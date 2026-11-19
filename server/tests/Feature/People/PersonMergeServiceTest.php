@@ -204,7 +204,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
     {
         $kept = $this->fixture->person();
         $merged = $this->fixture->person();
-        $this->actors->actingAs(FakeActorContext::person($merged->public_id), fn (): Person => $this->app->make(PersonRecords::class)->correctName($this->fixture->person(), 'Renamed by the merged person'));
+        $this->actors->actingAs(FakeActorContext::person($merged->public_id), fn (): Person => $this->app->make(PersonRecords::class)->setLegalName($this->fixture->person(), 'Renamed by the merged person'));
         $this->assertInstanceOf(Person::class, $this->merger->merge($kept, $merged));
         $people = $this->app->make(PersonRecords::class);
 
@@ -290,7 +290,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
 
         $writes = [
             'changeDetails' => static fn (): mixed => $records->changeDetails($stale, new DetailsChange(changesEmail: true, email: 'stale-'.bin2hex(random_bytes(4)).'@example.org')),
-            'correctName' => static fn (): mixed => $records->correctName($stale, 'Stale Name'),
+            'setLegalName' => static fn (): mixed => $records->setLegalName($stale, 'Stale Name'),
             'correctDateOfBirth' => static fn (): mixed => $records->correctDateOfBirth($stale, null),
             'changeOwn' => static fn (): mixed => $signIns->changeOwn($stale, 'stale-'.bin2hex(random_bytes(4)).'@example.org'),
             'changeForAnother' => static fn (): mixed => $signIns->changeForAnother($stale, 'stale-'.bin2hex(random_bytes(4)).'@example.org', $check),

@@ -44,7 +44,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
 
         $lapsedNow->assertJsonPath('permissionsHeld', []);
         $read->assertJsonPath('personId', $member['person']->public_id)
-            ->assertJsonPath('personName', $member['person']->name)
+            ->assertJsonPath('personName', $member['person']->display_name)
             ->assertJsonPath('signInAddress', $this->signInAddressOf($member['person']))
             ->assertJsonPath('permissionsHeld', [Permission::MembersDirectorySearch->value, Permission::AccessToolView->value]);
         $this->assertNotNull($read->json('signInAddress'));
@@ -111,7 +111,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         $read = $this->callOperation('GET', self::PATH, headers: $personal['headers'])->assertStatus(200);
 
         $read->assertJsonPath('personId', $admin['personId'])
-            ->assertJsonPath('personName', $admin['person']->name)
+            ->assertJsonPath('personName', $admin['person']->display_name)
             ->assertJsonPath('signInAddress', $this->signInAddressOf($admin['person']))
             ->assertJsonPath('personalTokenId', $personal['session']->public_id)
             ->assertJsonPath('scope', 'personalToken')
@@ -154,7 +154,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
 
         $read = (string) $this->callOperation('GET', self::PATH, headers: $admin['headers'])->assertStatus(200)->getContent();
 
-        foreach ([$other['personId'], $other['person']->name, $admin['role']->public_id, $admin['role']->name, $admin['grant']->public_id] as $absent) {
+        foreach ([$other['personId'], $other['person']->display_name, $admin['role']->public_id, $admin['role']->name, $admin['grant']->public_id] as $absent) {
             $this->assertStringNotContainsString($absent, $read);
         }
         $this->assertSame(['personId', 'personName', 'signInAddress', 'permissionsHeld', 'clientId', 'personalTokenId', 'scope', 'issuedAt', 'expiresAt', 'signInSessionId', 'factors', 'rolePowersLive', 'rolePowersUntil', 'teaching', 'schedulesClasses', 'onFamilyAccount', 'member'], array_keys((array) json_decode($read, true)));

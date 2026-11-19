@@ -15,7 +15,7 @@ final readonly class CalendarInstructor
      * The fields, as the contract names them.
      *
      * @param  string  $id  The person's id.
-     * @param  string  $name  Their name.
+     * @param  string  $name  Their display name.
      * @param  bool  $hasPhoto  Whether they gave a photo, the one the event's page shows of them.
      */
     public function __construct(

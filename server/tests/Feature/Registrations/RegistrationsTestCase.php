@@ -150,7 +150,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
     {
         $book = $this->app->make(AgreementBook::class);
         $version = $book->currentVersions([$this->waiver])[$this->waiver->id];
-        $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->name, AgreementSigningPlace::Portal, $guardian)));
+        $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Portal, $guardian)));
         $this->assertNotInstanceOf(Refusal::class, $signed);
     }
 
@@ -220,7 +220,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
     {
         $tail = bin2hex(random_bytes(4));
 
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(name: "Sample Person {$tail}", dateOfBirth: $born, email: "person-{$tail}@example.org"));
+        return $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: "Sample Person {$tail}", dateOfBirth: $born, email: "person-{$tail}@example.org"));
     }
 
     /**

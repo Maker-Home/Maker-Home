@@ -39,7 +39,7 @@ final class SecurityScreensFixtureTest extends SignInPagesTestCase
         $this->assertNotSame('', $admin['authenticatorSecret']);
         $this->assertCount(10, $admin['recoveryCodes']);
         $this->assertNotContains($member['person']->id, $holders);
-        $this->assertSame($member['person']->name, $member['name']);
+        $this->assertSame($member['person']->display_name, $member['name']);
         $this->assertNotSame('/signIn', $this->pathOf($this->signInWithPassword($member['address'])));
         $this->assertSame($held['person']->id, $held['givenRole']->person_id);
         $this->assertSame([Permission::SystemRoleView], $this->app->make(IntegrationKeyService::class)->heldBy($key->publicId()));

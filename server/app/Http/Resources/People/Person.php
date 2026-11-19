@@ -31,7 +31,7 @@ use App\Support\PublicId;
 /**
  * A person, as the API gives it (docs/design.md MEM-1, SEC-10, PRM-15, R581, R585): one operation's
  * answer for every caller, carrying only the fields whose visibility class the caller may see for this
- * person, so every field but the id and the name can be absent. The age, the standing with its plan and
+ * person, so every field but the id and the display name can be absent. The age, the standing with its plan and
  * paid-through day, whether the person works at a channel, whether they may be texted and what they owe
  * are derived when read.
  *
@@ -48,9 +48,13 @@ final readonly class Person implements PersonRecordAnswer
     #[Visibility(VisibilityClass::Name)] #[AlwaysPresent]
     public PublicId $id;
 
-    /** @var string Their name. */
+    /** @var string The name other people see: a copy of the legal name until the person changes it. */
     #[Visibility(VisibilityClass::Name)] #[AlwaysPresent]
-    public string $name;
+    public string $displayName;
+
+    /** @var string The name as the person's government ID shows it, used on agreements, invoices and receipts. */
+    #[Visibility(VisibilityClass::Profile)]
+    public string $legalName;
 
     /** @var ?string The address messages are sent to. It need not be the sign-in address. */
     #[Visibility(VisibilityClass::Profile)] #[Format(StringFormat::Email)]
@@ -203,7 +207,8 @@ final readonly class Person implements PersonRecordAnswer
     {
         $person = $view->person;
         $this->id = $person->publicId();
-        $this->name = $person->name;
+        $this->displayName = $person->display_name;
+        $this->legalName = $person->legal_name;
         $this->email = $view->email;
         $this->emailConfirmed = $view->emailConfirmed;
         $this->phone = $view->phone;

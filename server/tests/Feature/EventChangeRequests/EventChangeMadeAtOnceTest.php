@@ -204,7 +204,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
         $this->assertCount(1, $toHolder(ClassChangedByInstructorNotice::MOVED));
         $this->assertCount(1, $toHolder(ClassChangedByInstructorNotice::CANCELED));
         $values = $toHolder(ClassChangedByInstructorNotice::MOVED)[0]['target']->parameters;
-        $this->assertSame([$teacher->name, $area->name, 'https://members.example.org/admin/events/'.$moved->public_id], [$values['person'], $values['area'], $values['link']]);
+        $this->assertSame([$teacher->display_name, $area->name, 'https://members.example.org/admin/events/'.$moved->public_id], [$values['person'], $values['area'], $values['link']]);
         $this->assertSame([], array_values(array_filter($sent, static fn (array $one): bool => ! in_array($one['key'], [ClassChangedByInstructorNotice::MOVED, ClassChangedByInstructorNotice::CANCELED], true))), 'Nobody is registered, so nobody else is told anything.');
         $this->assertSame([], array_values(array_filter($sent, static fn (array $one): bool => in_array($one['target']->recipient->person?->id, [$teacher->id, $canceledTeacher->id], true))), 'The instructor is not told of their own change.');
     }

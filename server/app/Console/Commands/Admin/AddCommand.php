@@ -72,7 +72,7 @@ final class AddCommand extends Command
                 return $this->refused('The address is not the sign-in address of the person --person names.');
             }
             $reset = $additions->resetsSecondFactorOf($person);
-            $this->line("This makes a person on file a system admin: {$person->name} ({$person->public_id}), who signs in with ".($signInAddress ?? 'no address').'.');
+            $this->line("This makes a person on file a system admin: {$person->display_name} ({$person->public_id}), who signs in with ".($signInAddress ?? 'no address').'.');
             $this->line($reset
                 ? 'Their second factor will be reset: every factor and recovery code of theirs is removed and they are signed out everywhere.'
                 : 'They have no second factor, so none is reset.');
@@ -99,7 +99,7 @@ final class AddCommand extends Command
             $this->line('Their second factor was reset.');
         }
 
-        return $this->printed($added['person']->public_id, $added['person']->name, $added['link']);
+        return $this->printed($added['person']->public_id, $added['person']->display_name, $added['link']);
     }
 
     /**

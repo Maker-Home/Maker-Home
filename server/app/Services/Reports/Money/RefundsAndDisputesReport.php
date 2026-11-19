@@ -227,7 +227,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition
             }
             $cells = [];
             foreach ($this->columns() as $column) {
-                $cells[$column->key] = $column->key === 'payer' ? $person->name : $row[$column->key];
+                $cells[$column->key] = $column->key === 'payer' ? $person->display_name : $row[$column->key];
             }
             $rows[] = new ReportRowValues($person->publicId(), $cells);
         }

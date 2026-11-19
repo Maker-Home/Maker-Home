@@ -149,7 +149,7 @@ final readonly class DonationReceipts
             return false;
         }
         $parameters = [
-            'name' => $payer->name,
+            'name' => $payer->display_name,
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'amount' => LedgerAmounts::words(new Money($figures->paid, $invoice->currency)),
             'item' => $line->words,

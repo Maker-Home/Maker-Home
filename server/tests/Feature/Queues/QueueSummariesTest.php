@@ -70,7 +70,7 @@ final class QueueSummariesTest extends QueuesTestCase
         $this->assertCount(2, $posts, 'Once on each of two days.');
         $text = $posts[0]->text;
         $this->assertMatchesRegularExpression('/^Guardian missing: \\d+ waiting\\.$/', $text);
-        $this->assertStringNotContainsString($minor->name, $text, 'Nothing personal is posted.');
+        $this->assertStringNotContainsString($minor->display_name, $text, 'Nothing personal is posted.');
         $this->assertSame([], $this->outbox->to($quiet), 'A queue set to post nothing posts nothing.');
     }
 
@@ -281,7 +281,7 @@ final class QueueSummariesTest extends QueuesTestCase
         foreach ($posts as $post) {
             $this->assertSame('Guardian missing: a new item is waiting.', $post->text);
             foreach ([$before, $first, $second] as $minor) {
-                $this->assertStringNotContainsString($minor->name, $post->text);
+                $this->assertStringNotContainsString($minor->display_name, $post->text);
             }
         }
         $events = array_values(array_filter($this->app->make(Schedule::class)->events(), static fn (Event $event): bool => $event->description === PostQueueItems::key()));

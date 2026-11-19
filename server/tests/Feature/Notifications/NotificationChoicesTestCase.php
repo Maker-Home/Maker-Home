@@ -159,7 +159,7 @@ abstract class NotificationChoicesTestCase extends NotificationsTestCase
     {
         $origin ??= $this->ids->next()->value;
         $this->asJob(function () use ($entry, $person, $origin): void {
-            $this->app->make(Notifier::class)->send($entry->key, new NotificationTarget(Recipient::person($person), ['name' => $person->name]), $origin);
+            $this->app->make(Notifier::class)->send($entry->key, new NotificationTarget(Recipient::person($person), ['name' => $person->display_name]), $origin);
         });
     }
 

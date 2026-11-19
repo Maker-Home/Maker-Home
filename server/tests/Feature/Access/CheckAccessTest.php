@@ -63,7 +63,7 @@ final class CheckAccessTest extends AccessTestCase
                 $records[0]->person_id, $records[0]->credential_type, $records[0]->allowed, $records[0]->reason,
             ]);
             if (! $allowed && $person !== null) {
-                $words = preg_split('/\s+/', $person->name) ?: [];
+                $words = preg_split('/\s+/', $person->display_name) ?: [];
                 foreach ([$words[0], $words[count($words) - 1]] as $word) {
                     $this->assertStringNotContainsString($word, (string) $response->getContent(), 'A refusal holds nothing of the name.');
                 }

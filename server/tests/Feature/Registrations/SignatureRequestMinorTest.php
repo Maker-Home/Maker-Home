@@ -133,8 +133,8 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
             });
             $signatures = $this->app->make(AgreementSignatures::class, ['notOnRecord' => new GuardianNotOnRecordColumn(DB::connection())]);
 
-            $this->assertInstanceOf(AgreementSignature::class, $signatures->record(new SignatureToRecord($version, $adult, $adult->name, AgreementSigningPlace::Portal)));
-            $this->assertInstanceOf(AgreementSignature::class, $signatures->record(new SignatureToRecord($version, $minor, $guardian->name, AgreementSigningPlace::Portal, $guardian)));
+            $this->assertInstanceOf(AgreementSignature::class, $signatures->record(new SignatureToRecord($version, $adult, $adult->display_name, AgreementSigningPlace::Portal)));
+            $this->assertInstanceOf(AgreementSignature::class, $signatures->record(new SignatureToRecord($version, $minor, $guardian->display_name, AgreementSigningPlace::Portal, $guardian)));
             $now = CarbonImmutable::now()->toDateTimeImmutable();
             $this->assertTrue($signatures->isCurrent($adult, $this->waiver, $now));
             $this->assertTrue($signatures->isCurrent($minor, $this->waiver, $now));

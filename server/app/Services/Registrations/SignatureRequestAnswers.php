@@ -102,7 +102,7 @@ final readonly class SignatureRequestAnswers
                 $statuses[$request->id],
                 $request->expires_at,
                 $version === null || $agreement === null ? null : new SignatureRequestAgreement($agreement->key, $version->number, $agreement->name),
-                $person->name,
+                $person->display_name,
                 $age !== null && $age < self::ADULT_AGE ? SignatureRequestSigner::Guardian : SignatureRequestSigner::Person,
                 new SignatureRequestEvent($event->publicId(), $titles[$event->id], $meetings[$checkIn->event_meeting_id]->starts_at),
                 $secret,

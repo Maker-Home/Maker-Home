@@ -87,7 +87,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
 
         $this->assertSame(['notPaidOut'], $this->types($differences));
         $this->assertSame($paid['payer']->public_id, $differences[0]->personId?->value);
-        $this->assertSame([$paid['payment']->public_id, $paid['payer']->name, $this->companyId($paid['charge'])], [$differences[0]->cells['payment'], $differences[0]->cells['payer'], $differences[0]->cells['companyReference']]);
+        $this->assertSame([$paid['payment']->public_id, $paid['payer']->display_name, $this->companyId($paid['charge'])], [$differences[0]->cells['payment'], $differences[0]->cells['payer'], $differences[0]->cells['companyReference']]);
         $this->assertEquals(new Money(1800, 'USD'), $differences[0]->cells['ledgerAmount']);
     }
 

@@ -29,7 +29,7 @@ final class JoinReplacingTest extends JoiningTestCase
 
         foreach (range(1, 3) as $stranger) {
             $this->travel(1)->minutes();
-            $this->joined($plan, $this->visitor(['email' => $owner['email'], 'name' => 'Sample Stranger']));
+            $this->joined($plan, $this->visitor(['email' => $owner['email'], 'legalName' => 'Sample Stranger']));
         }
 
         $this->assertSame(PurchaseState::Open, $this->stateOf($ownersId), 'A joining typed with the address cancels none of its owner\'s.');
@@ -104,11 +104,11 @@ final class JoinReplacingTest extends JoiningTestCase
         $this->join($plan, ['dateOfBirth' => $this->people->bornYearsAgo(40)->format('Y-m-d')], $datedHeaders)->assertStatus(400)
             ->assertJsonPath('error.fields', ['dateOfBirth' => 'Your date of birth is on your record already, so it is not sent.']);
         $this->travel(1)->minutes();
-        $this->join($plan, ['dateOfBirth' => $this->people->bornYearsAgo(40)->format('Y-m-d'), 'name' => 'Someone Else'], $headers)->assertStatus(400)->assertJsonPath('error.fields', ['name' => 'A person on record joins as themselves and sends nothing.']);
+        $this->join($plan, ['dateOfBirth' => $this->people->bornYearsAgo(40)->format('Y-m-d'), 'legalName' => 'Someone Else'], $headers)->assertStatus(400)->assertJsonPath('error.fields', ['legalName' => 'A person on record joins as themselves and sends nothing.']);
         $born = $this->people->bornYearsAgo(40)->format('Y-m-d');
         [$purchaseId, $secret] = $this->joined($plan, ['dateOfBirth' => $born], $headers);
         $this->assertNull($this->stored(Person::class)->whereKey($unborn->id)->value('date_of_birth'), 'Nothing is written before the payment.');
-        $this->callOperation('POST', '/api/v1/people/'.$unborn->public_id.'/agreementSignatures', ['agreementKey' => $this->agreement->key, 'versionNumber' => 1, 'nameAsSigned' => $unborn->name], $headers)->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people/'.$unborn->public_id.'/agreementSignatures', ['agreementKey' => $this->agreement->key, 'versionNumber' => 1, 'nameAsSigned' => $unborn->display_name], $headers)->assertStatus(201);
         $this->payFor($purchaseId, $secret);
 
         $this->assertSame($born, $this->stored(Person::class)->whereKey($unborn->id)->value('date_of_birth'), 'Once paid, the date of birth given is on the record.');

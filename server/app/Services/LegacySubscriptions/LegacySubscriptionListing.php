@@ -77,7 +77,7 @@ final readonly class LegacySubscriptionListing
         while (true) {
             $chunk = min(self::SCAN_LIMIT - $read, max($page->limit, self::SMALLEST_BATCH));
             try {
-                $paginator = (clone $query)->cursorPaginate($chunk, ['legacy_subscriptions.*', 'people.name'], 'cursor', $cursor);
+                $paginator = (clone $query)->cursorPaginate($chunk, ['legacy_subscriptions.*', 'people.display_name'], 'cursor', $cursor);
             } catch (\UnexpectedValueException) {
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
             }
@@ -165,7 +165,7 @@ final readonly class LegacySubscriptionListing
             $query->where('legacy_subscriptions.linked_by', $filter->linkedBy->value);
         }
 
-        return $query->orderBy('people.name')->orderBy('legacy_subscriptions.id');
+        return $query->orderBy('people.display_name')->orderBy('legacy_subscriptions.id');
     }
 
     /**

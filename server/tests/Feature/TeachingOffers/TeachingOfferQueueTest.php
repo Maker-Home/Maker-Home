@@ -74,7 +74,7 @@ final class TeachingOfferQueueTest extends TeachingOffersTestCase
 
         $items = $this->items($headers);
         $this->assertSame(['type' => 'teachingOffer', 'id' => $forCourse], $items[$forCourse]['record']);
-        $this->assertSame(['id' => $teacher->public_id, 'name' => $teacher->name], $items[$forCourse]['person']);
+        $this->assertSame(['id' => $teacher->public_id, 'name' => $teacher->display_name], $items[$forCourse]['person']);
         $this->assertSame(['courseName' => $course->name, 'eventId' => null, 'eventStartsAt' => null, 'startCount' => 2], $items[$forCourse]['teachingOffer']);
         $this->assertSame($class->public_id, $items[$forClass]['teachingOffer']['eventId']);
         $this->assertSame(CarbonImmutable::parse((string) DB::table('event_meetings')->where('event_id', $class->id)->min('starts_at'))->getTimestamp(), CarbonImmutable::parse((string) $items[$forClass]['teachingOffer']['eventStartsAt'])->getTimestamp());

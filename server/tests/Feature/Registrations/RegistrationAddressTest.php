@@ -82,7 +82,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $body = $this->nonmember(['email' => $address, ...$typed]);
         $known = $this->buy($event, $body)->assertStatus(201);
         $this->assertSame(array_keys((array) $stranger->json('purchase')), array_keys((array) $known->json('purchase')), 'The same answer whatever is on file.');
-        $this->assertStringNotContainsString($holder->name, (string) $known->getContent(), 'Nothing of the record on file is shown.');
+        $this->assertStringNotContainsString($holder->display_name, (string) $known->getContent(), 'Nothing of the record on file is shown.');
         $id = (string) $known->json('purchase.id');
         $secret = (string) $known->json('secret');
         $version = (int) $known->json('purchase.agreements.0.versionNumber');
@@ -199,13 +199,13 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$mine->public_id, headers: $token)->assertStatus(200)
             ->assertJsonPath('id', $mine->public_id)->assertJsonPath('state', 'confirmed')->assertJsonPath('registeredBy', null)->assertJsonPath('person', null)->assertJsonPath('mayCancel', true)
             ->assertHeader('Cache-Control', 'no-store');
-        $this->assertStringNotContainsString($buyer->name, (string) $read->getContent(), 'The name typed is not shown before the press.');
+        $this->assertStringNotContainsString($buyer->display_name, (string) $read->getContent(), 'The name typed is not shown before the press.');
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$other->public_id, headers: $token)->assertStatus(404);
         $this->callOperation('POST', '/api/v1/eventRegistrations/'.$other->public_id.'/cancellation', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(404);
         $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$mine->public_id.'/addressConfirmation', null, $token)->assertStatus(403);
 
         $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$mine->public_id.'/addressConfirmation', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$mine->public_id, headers: $token)->assertStatus(200)->assertJsonPath('person.name', $buyer->name);
+        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$mine->public_id, headers: $token)->assertStatus(200)->assertJsonPath('person.name', $buyer->display_name);
 
         $this->callOperation('POST', '/api/v1/eventRegistrations/'.$mine->public_id.'/cancellation', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('registration.state', 'canceled')->assertJsonPath('registration.mayCancel', false);

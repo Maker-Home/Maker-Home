@@ -230,7 +230,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
             }
         }
         ksort($told);
-        $expected = [$child->id => 'you', $guardian->id => $child->name];
+        $expected = [$child->id => 'you', $guardian->id => $child->display_name];
         ksort($expected);
         $this->assertSame($expected, $told);
     }

@@ -191,7 +191,7 @@ final readonly class ClosureNotices
             ...$this->period($closure),
         ];
         foreach ($people as $person) {
-            $this->notifier->send(self::INSTRUCTOR_ASKED, new NotificationTarget(Recipient::person($person), ['name' => $person->name, ...$values]), self::INSTRUCTOR_ASKED.'.'.$closure->public_id.'.'.$event->public_id);
+            $this->notifier->send(self::INSTRUCTOR_ASKED, new NotificationTarget(Recipient::person($person), ['name' => $person->display_name, ...$values]), self::INSTRUCTOR_ASKED.'.'.$closure->public_id.'.'.$event->public_id);
         }
 
         return count($people);

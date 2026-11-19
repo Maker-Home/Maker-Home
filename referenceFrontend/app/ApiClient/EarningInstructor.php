@@ -15,7 +15,7 @@ final readonly class EarningInstructor
      * The fields, as the contract names them.
      *
      * @param  string  $id  The person's id.
-     * @param  string  $name  Their name.
+     * @param  string  $name  Their display name.
      */
     public function __construct(
         public string $id,

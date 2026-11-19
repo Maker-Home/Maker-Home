@@ -53,14 +53,14 @@ final readonly class PersonFixture
      * A person of a given age, with an email address messages go to, and no sign-in.
      *
      * @param  int  $age  Their age today, in whole years.
-     * @param  ?string  $name  Their name; a made-up one when null.
+     * @param  ?string  $name  Their name, both legal and display; a made-up one when null.
      */
     public function person(int $age = 34, ?string $name = null): Person
     {
         $tail = $this->tail();
 
         return $this->people->create(new NewPerson(
-            name: $name ?? "Sample Person {$tail}",
+            legalName: $name ?? "Sample Person {$tail}",
             dateOfBirth: $this->bornYearsAgo($age),
             email: "person-{$tail}@example.org",
         ));
@@ -76,7 +76,7 @@ final readonly class PersonFixture
         $tail = $this->tail();
 
         return $this->people->create(new NewPerson(
-            name: "Sample Person {$tail}",
+            legalName: "Sample Person {$tail}",
             dateOfBirth: $this->bornYearsAgo($age),
             email: "person-{$tail}@example.org",
             phone: sprintf('+1 555 %03d %04d', $this->random->integer(100, 999), $this->random->integer(0, 9999)),

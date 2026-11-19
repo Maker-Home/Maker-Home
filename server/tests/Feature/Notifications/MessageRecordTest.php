@@ -37,7 +37,7 @@ final class MessageRecordTest extends NotificationsTestCase
         $entry = $this->declareNotification(secretParameters: ['link']);
         $person = $this->people->person();
         $secret = 'https://example.org/link/'.bin2hex(random_bytes(16));
-        $target = new NotificationTarget(Recipient::person($person), ['name' => $person->name], ['link' => $secret]);
+        $target = new NotificationTarget(Recipient::person($person), ['name' => $person->display_name], ['link' => $secret]);
 
         $this->asJob(function () use ($entry, $target): void {
             $this->app->make(Notifier::class)->send($entry->key, $target, $this->ids->next()->value);
@@ -47,7 +47,7 @@ final class MessageRecordTest extends NotificationsTestCase
         $this->assertCount(1, $carried);
         $this->assertStringContainsString($secret, $carried[0]->text, 'The message carries the link.');
         $message = $this->messagesOf($person)[0];
-        $this->assertSame(['name' => $person->name], $message->parameterValues(), 'The record keeps the plain parameters alone.');
+        $this->assertSame(['name' => $person->display_name], $message->parameterValues(), 'The record keeps the plain parameters alone.');
         $needle = substr($secret, -32);
         foreach (['messages', 'audit_entries', 'audit_sensitive_values'] as $table) {
             foreach (DB::table($table)->get() as $row) {
@@ -70,7 +70,7 @@ final class MessageRecordTest extends NotificationsTestCase
         $secret = 'https://example.org/link/'.bin2hex(random_bytes(16));
 
         $this->asJob(function () use ($entry, $person, $secret): void {
-            $this->app->make(Notifier::class)->send($entry->key, new NotificationTarget(Recipient::person($person), ['name' => $person->name], ['link' => $secret]), $this->ids->next()->value);
+            $this->app->make(Notifier::class)->send($entry->key, new NotificationTarget(Recipient::person($person), ['name' => $person->display_name], ['link' => $secret]), $this->ids->next()->value);
         });
 
         $this->assertSame([['email', 'failed'], ['chatDirectMessage', 'sent']], $this->channelStates($person));
@@ -129,7 +129,7 @@ final class MessageRecordTest extends NotificationsTestCase
         $person = $this->knownPerson('Sample <b>Bold</b> & Co');
         $account = $this->tieChat($person, $chat);
         $this->outbox->refused[] = $this->emailOf($person);
-        $target = new NotificationTarget(Recipient::person($person), ['name' => $person->name, 'link' => '<script>x</script>']);
+        $target = new NotificationTarget(Recipient::person($person), ['name' => $person->display_name, 'link' => '<script>x</script>']);
 
         $this->asJob(function () use ($entry, $target): void {
             $this->app->make(Notifier::class)->send($entry->key, $target, $this->ids->next()->value);

@@ -22,7 +22,7 @@ final readonly class PersonSummary implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The person's id (SSO-12).
-     * @param  string  $name  Their name.
+     * @param  string  $name  Their display name.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
@@ -36,7 +36,7 @@ final readonly class PersonSummary implements PersonRecordAnswer
      */
     public static function of(Person $person): self
     {
-        return new self($person->publicId(), $person->name);
+        return new self($person->publicId(), $person->display_name);
     }
 
     /**

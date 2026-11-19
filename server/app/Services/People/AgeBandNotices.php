@@ -149,7 +149,7 @@ final readonly class AgeBandNotices
             return false;
         }
         $parameters = [
-            'person' => $person->name,
+            'person' => $person->display_name,
             'day' => $day->format(self::DAY_WORDS),
             'age' => (string) $turns,
             'band' => self::bandWords($band),
@@ -157,7 +157,7 @@ final readonly class AgeBandNotices
         ];
         $origin = self::CHANGING.'.'.$personId.'.'.$turns;
         foreach ([$person, ...$this->guardianships->guardiansOf($person)] as $told) {
-            $this->notifier->send(self::CHANGING, new NotificationTarget(Recipient::person($told), ['name' => $told->name, ...$parameters]), $origin);
+            $this->notifier->send(self::CHANGING, new NotificationTarget(Recipient::person($told), ['name' => $told->display_name, ...$parameters]), $origin);
         }
 
         return true;

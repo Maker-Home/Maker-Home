@@ -246,7 +246,7 @@ final readonly class PaymentListReport implements ListReport
                 }
                 $rows[] = new ReportRowValues($summary->payer->publicId(), [
                     'reference' => LedgerReferences::of($payment->public_id),
-                    'payer' => $summary->payer->name,
+                    'payer' => $summary->payer->display_name,
                     'method' => $payment->method->value,
                     'receivedOn' => $payment->received_on,
                     'amount' => new Money($payment->amount, $payment->currency),

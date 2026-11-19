@@ -62,7 +62,7 @@ final class SignInStepTest extends SecondFactorPagesTestCase
         $this->assertCount(1, $sessions);
         $this->assertNotNull($sessions[0]->password_proven_at);
         $this->assertNotNull($sessions[0]->authenticator_code_proven_at);
-        $this->follow($signedIn)->assertStatus(200)->assertSee($made['person']->name);
+        $this->follow($signedIn)->assertStatus(200)->assertSee($made['person']->display_name);
         $this->assertSame('/signIn', $this->pathOf($this->browse('GET', '/signIn/secondFactor')), 'Once finished, the step has nothing to finish.');
     }
 

@@ -15,12 +15,13 @@ use App\Support\People\ImportCharge;
 use App\Support\Refusal;
 
 /**
- * Change a person's contact details and emergency contact (docs/design.md MEM-13, PRM-15): the person
- * changes their own, a guardian keeps their child's up to date, and an admin changes anyone's, as the
- * permission function says. Only the details sent change. While the import source is in charge of the
- * person's details, a change of a field the import brings, the email address or the phone number, is
- * refused; a postal address and an emergency contact, which the import never brings, are entered here
- * (MIG-25).
+ * Change a person's names, contact details and emergency contact (docs/design.md MEM-13, PRM-15): the
+ * person changes their own, a guardian keeps their child's up to date, and an admin changes anyone's, as
+ * the permission function says. Only the fields sent change, and the display name follows a new legal
+ * name while the two were the same. While the import source is in charge of the person's details, a
+ * change of a field the import brings, the legal name, the email address or the phone number, is
+ * refused; the display name, a postal address and an emergency contact, which the import never brings,
+ * are entered here (MIG-25).
  */
 final readonly class ChangePerson
 {
@@ -40,13 +41,13 @@ final readonly class ChangePerson
      *
      * @param  ChangePersonRequest  $request  What to change.
      * @param  PersonRecord  $personId  The person the path named.
-     * @return Person|Refusal A refusal with code `inChargeElsewhere` for a change of the email address or
-     *                        the phone number while the import source keeps the details.
+     * @return Person|Refusal A refusal with code `inChargeElsewhere` for a change of the legal name, the
+     *                        email address or the phone number while the import source keeps the details.
      */
     public function __invoke(ChangePersonRequest $request, PersonRecord $personId): Person|Refusal
     {
         $change = $request->change();
-        if (($change->changesEmail || $change->changesPhone) && $this->charge->isInChargeElsewhere($personId)) {
+        if (($request->changesLegalName() || $change->changesEmail || $change->changesPhone) && $this->charge->isInChargeElsewhere($personId)) {
             return ImportCharge::refusal();
         }
 

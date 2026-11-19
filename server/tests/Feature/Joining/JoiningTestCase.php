@@ -103,7 +103,7 @@ abstract class JoiningTestCase extends CheckoutsTestCase
     protected function visitor(array $more = []): array
     {
         return [
-            'name' => 'Sample Joiner',
+            'legalName' => 'Sample Joiner',
             'email' => 'joiner-'.bin2hex(random_bytes(6)).'@example.org',
             'dateOfBirth' => $this->people->bornYearsAgo(30)->format('Y-m-d'),
             ...$more,

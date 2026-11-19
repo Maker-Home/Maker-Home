@@ -91,7 +91,7 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
         $toAdmin = array_values(array_filter($notifier->sent, static fn (array $sent): bool => $sent['key'] === ClassScheduledNotice::KEY && $sent['target']->recipient->person?->id === $eventsAdmin->id));
         $this->assertCount(1, $toAdmin);
         $values = $toAdmin[0]['target']->parameters;
-        $this->assertSame([$teacher->name, $course->name, $area->name, self::FRONTEND.'/admin/events/'.$id], [$values['person'], $values['class'], $values['area'], $values['link']]);
+        $this->assertSame([$teacher->display_name, $course->name, $area->name, self::FRONTEND.'/admin/events/'.$id], [$values['person'], $values['class'], $values['area'], $values['link']]);
         $this->assertStringContainsString(' at ', $values['when']);
         $this->assertSame($this->app->make(EventDays::class)->local($this->at(5)->modify('+3 hours'))->format('l j F \\a\\t g:i a'), $values['until'], 'It says when the class\'s last meeting ends.');
         $this->assertSame([], array_values(array_filter($notifier->sent, static fn (array $sent): bool => $sent['target']->recipient->person?->id === $teacher->id)), 'It is no notice to the instructor.');

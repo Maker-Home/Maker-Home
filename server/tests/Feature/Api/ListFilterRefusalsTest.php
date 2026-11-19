@@ -91,7 +91,7 @@ final class ListFilterRefusalsTest extends ReportsTestCase
         }
 
         $this->assertContains('listPeople search', $checked);
-        $this->assertContains('listPeople sort=name', $checked);
+        $this->assertContains('listPeople sort=displayName', $checked);
         $this->assertContains('listAccessRecords toolId', $checked);
         $this->assertContains('listEventAccessRecords allowed', $checked);
         $this->assertContains('listItemWaitlistEntries state', $checked);

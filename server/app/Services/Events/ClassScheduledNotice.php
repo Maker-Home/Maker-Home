@@ -142,7 +142,7 @@ final readonly class ClassScheduledNotice
         $waiting = null;
         foreach ($told as $holder) {
             try {
-                $this->notifier->send(self::KEY, new NotificationTarget(Recipient::person($holder), ['name' => $holder->name, ...$values]), $origin);
+                $this->notifier->send(self::KEY, new NotificationTarget(Recipient::person($holder), ['name' => $holder->display_name, ...$values]), $origin);
             } catch (MessageNotYetSent $notYet) {
                 $waiting ??= $notYet;
             }

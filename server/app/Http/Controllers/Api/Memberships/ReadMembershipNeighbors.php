@@ -54,6 +54,6 @@ final readonly class ReadMembershipNeighbors
         }
         $neighbors = $this->memberships->neighbors($request->filter(), $membershipId, $this->sight->shownHolders($caller));
 
-        return ListNeighbors::of($neighbors->map(static fn (MembershipView $view): ListNeighbor => new ListNeighbor($view->membership->publicId(), $view->holder->name)));
+        return ListNeighbors::of($neighbors->map(static fn (MembershipView $view): ListNeighbor => new ListNeighbor($view->membership->publicId(), $view->holder->display_name)));
     }
 }

@@ -246,7 +246,7 @@ final readonly class RegistrationChecks
                 ? ($this->certifications->requiredOf([$event->course_id])[$event->course_id] ?? [])
                 : $this->onItsWay->missingFor($event, $person, $lock);
             if ($missing !== []) {
-                return self::certificationRequired($missing, $person === null || $person->id === $registrar?->id ? null : $person->name, self::field($place, self::lacks($missing)));
+                return self::certificationRequired($missing, $person === null || $person->id === $registrar?->id ? null : $person->display_name, self::field($place, self::lacks($missing)));
             }
         }
 
@@ -425,9 +425,9 @@ final readonly class RegistrationChecks
             $endsAt = $block->ends_at?->toDateTimeImmutable() ?? throw new \LogicException('An approved block has an end.');
             $day = $this->eventDays->local($endsAt)->format('l, F j');
             $message = match (true) {
-                $byAdmin => "{$person->name} can't register for classes until {$day}. End their block first, then register them.",
+                $byAdmin => "{$person->display_name} can't register for classes until {$day}. End their block first, then register them.",
                 $person->id === $registrar->id => "You can't register for classes until {$day}.",
-                default => "{$person->name} can't register for classes until {$day}.",
+                default => "{$person->display_name} can't register for classes until {$day}.",
             };
 
             return new Refusal(RefusalCode::RegistrationBlocked, $message, 'An approved block from registering holds for the person; blockedUntil is when it ends.', $named ? self::field($place, 'Blocked from registering.') : [], blockedUntil: $endsAt);
@@ -519,7 +519,7 @@ final readonly class RegistrationChecks
             return null;
         }
         $audience = (new EventsForMembers)->audience();
-        $who = $person->id === $registrar->id ? 'you are not' : "{$person->name} is not";
+        $who = $person->id === $registrar->id ? 'you are not' : "{$person->display_name} is not";
 
         return new Refusal(RefusalCode::AudienceExcludes, "This event is for {$audience->key->words()}, and {$who} one now. A membership in good standing opens it.", "The person is not in the set {$audience->key->value}.", self::field($place, 'Not in the audience.'), audience: $audience);
     }
@@ -569,17 +569,17 @@ final readonly class RegistrationChecks
 
             return new Refusal(RefusalCode::AgeLineExcludes, $self
                 ? 'This event depends on age, and your date of birth is not on record. Add it to your profile, then register.'
-                : "This event depends on age, and the date of birth of {$person->name} is not on record. Add it to their profile, then register them.", 'The person has no date of birth, and the event has a line that is not alone.', array_map(static fn (string $why): string => 'No date of birth on record.', $field));
+                : "This event depends on age, and the date of birth of {$person->display_name} is not on record. Add it to their profile, then register them.", 'The person has no date of birth, and the event has a line that is not alone.', array_map(static fn (string $why): string => 'No date of birth on record.', $field));
         }
         if ($line === AgeLine::NotAtAll) {
             return new Refusal(RefusalCode::AgeLineExcludes, $self
                 ? 'This event is not open to people of your age on the day it starts.'
-                : "This event is not open to people of the age {$person->name} will be on the day it starts.", 'The age line of the band is notAtAll.', $field);
+                : "This event is not open to people of the age {$person->display_name} will be on the day it starts.", 'The age line of the band is notAtAll.', $field);
         }
         if ($line === AgeLine::WithGuardian && ! $guardianComes) {
             return new Refusal(RefusalCode::GuardianNeeded, $self
                 ? 'At your age this event is attended with a guardian. Your guardian registers you together with themselves.'
-                : "At the age of {$person->name} this event is attended with a guardian, who registers them together with themselves.", 'The age line of the band is withGuardian, and no guardian on record is registered in the same call.', $field);
+                : "At the age of {$person->display_name} this event is attended with a guardian, who registers them together with themselves.", 'The age line of the band is withGuardian, and no guardian on record is registered in the same call.', $field);
         }
 
         return null;
@@ -658,7 +658,7 @@ final readonly class RegistrationChecks
             if (isset($live[$person->id])) {
                 return new Refusal(RefusalCode::AlreadyRegistered, $person->id === $registrar->id
                     ? 'You are registered for this event already.'
-                    : "{$person->name} is registered for this event already.", 'The person holds a registration for the event that was not canceled.', self::field($place, 'Registered already.'));
+                    : "{$person->display_name} is registered for this event already.", 'The person holds a registration for the event that was not canceled.', self::field($place, 'Registered already.'));
             }
         }
 

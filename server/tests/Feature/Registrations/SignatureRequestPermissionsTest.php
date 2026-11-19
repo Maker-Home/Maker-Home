@@ -38,7 +38,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
     {
         $at = $this->arrivedWaiting();
 
-        $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->name)
+        $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->display_name)
             ->assertJsonPath('signer', 'person')->assertJsonPath('event.id', $at['event']->public_id)->assertJsonPath('agreement.key', $this->waiver->key)->assertJsonPath('agreement.name', 'Liability waiver');
         $this->assertStringContainsString('no-store', (string) $made->headers->get('Cache-Control'));
         $secret = (string) $made->json('secret');
@@ -48,7 +48,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $this->assertNotSame($secret, $stored->secret_fingerprint);
         $this->assertEqualsWithDelta(600, $stored->created_at->diffInSeconds($stored->expires_at), 1, 'Ten minutes.');
 
-        $public = $this->read((string) $made->json('id'), $secret)->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->name);
+        $public = $this->read((string) $made->json('id'), $secret)->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->display_name);
         $this->assertStringContainsString('no-store', (string) $public->headers->get('Cache-Control'));
         $this->assertNull($public->json('secret'), 'The secret is given by the press alone.');
         foreach (['eventCheckInId', 'delivery', 'createdBy', 'addressHint', 'addressTyped', 'signedAt', 'secret'] as $field) {
@@ -101,7 +101,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $this->signWaiver($at['person']);
         $this->deliverSignatureHooks($at['person']);
         $this->assertSame(
-            "{$at['person']->name} isn't waiting on the waiver.",
+            "{$at['person']->display_name} isn't waiting on the waiver.",
             $this->answered($this->press($at['checkInId'], $at['as']), 409, 'checked in')->assertJsonPath('error.code', 'notWaiting')->json('error.message'),
         );
 

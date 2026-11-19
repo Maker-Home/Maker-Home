@@ -110,7 +110,7 @@ final readonly class MembershipNotices
         ];
         $origin = $key.'.'.$membershipId.'.'.$canceledAt;
         foreach ($this->adultsOn($membership) as $person) {
-            $this->notifier->send($key, new NotificationTarget(Recipient::person($person), ['name' => $person->name, ...$parameters]), $origin);
+            $this->notifier->send($key, new NotificationTarget(Recipient::person($person), ['name' => $person->display_name, ...$parameters]), $origin);
         }
 
         return true;

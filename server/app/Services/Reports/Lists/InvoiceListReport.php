@@ -275,7 +275,7 @@ final readonly class InvoiceListReport implements ListReport
                 }
                 $rows[] = new ReportRowValues($summary->payer->publicId(), [
                     'reference' => LedgerReferences::of($invoice->public_id),
-                    'payer' => $summary->payer->name,
+                    'payer' => $summary->payer->display_name,
                     'type' => $invoice->type->value,
                     'state' => $summary->state->value,
                     'raisedOn' => $this->days->dayOf($summary->raisedAt),

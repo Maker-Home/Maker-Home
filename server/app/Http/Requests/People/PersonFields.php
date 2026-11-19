@@ -9,12 +9,35 @@ use App\Support\People\PostalAddress;
 
 /**
  * The fields of a person's details that the input of making a person and of changing their details share
- * (docs/design.md MEM-13): the address messages go to, a phone number, a postal address and an emergency
- * contact, each of which may be sent as null to say there is none. A form request that uses it reads
- * each with the methods here.
+ * (docs/design.md MEM-13): the two names, the address messages go to, a phone number, a postal address and
+ * an emergency contact, each detail of which may be sent as null to say there is none. A name is one line
+ * of free text, never split into parts. A form request that uses it reads each with the methods here.
  */
 trait PersonFields
 {
+    /**
+     * The rules of one of the two names: one line of free text, 1 to 200 characters.
+     *
+     * @param  string  $presence  `required` or `sometimes`.
+     * @return list<string>
+     */
+    protected function nameRules(string $presence): array
+    {
+        return [$presence, 'string', 'min:1', 'max:200', 'regex:/^[^\r\n]+$/'];
+    }
+
+    /**
+     * A name, as sent; null when not sent.
+     *
+     * @param  string  $field  `legalName` or `displayName`.
+     */
+    protected function sentName(string $field): ?string
+    {
+        $name = $this->validated($field);
+
+        return is_string($name) ? $name : null;
+    }
+
     /**
      * The rules of the detail fields, each optional.
      *

@@ -46,11 +46,11 @@ final class PressSignInLinkTest extends FrontendSignInLinksTestCase
         $shownLink = $this->linkFor($this->addressOf($shown), 'signIn', SignInPagesNotices::SIGN_IN_LINK);
         $otherLink = $this->linkFor($this->addressOf($other), 'signIn', SignInPagesNotices::SIGN_IN_LINK);
         $opened = $this->pass('openedLinks', ['secret' => $shownLink]);
-        $opened->assertStatus(200)->assertJsonPath('name', $shown->name);
+        $opened->assertStatus(200)->assertJsonPath('name', $shown->display_name);
         $shownOpening = (string) $opened->json('openingId');
         $handle = $this->handleOf($opened);
         $later = $this->pass('openedLinks', ['secret' => $otherLink], $handle);
-        $later->assertStatus(200)->assertJsonPath('name', $other->name);
+        $later->assertStatus(200)->assertJsonPath('name', $other->display_name);
         $handle = $this->handleOf($later);
 
         $refused = $this->pass('linkPresses', ['openingId' => $shownOpening], $handle);

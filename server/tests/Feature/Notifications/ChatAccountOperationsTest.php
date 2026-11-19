@@ -40,7 +40,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
 
         $response = $this->callOperation('PUT', $path, ['account' => 'U0001SAMPLE'], $as);
 
-        $response->assertStatus(200)->assertJsonPath('id', $person->public_id)->assertJsonPath('name', $person->name)
+        $response->assertStatus(200)->assertJsonPath('id', $person->public_id)->assertJsonPath('displayName', $person->display_name)
             ->assertJsonPath('email', $this->emailOf($person))->assertJsonPath('suspended', false)->assertJsonPath('postalAddress.country', 'US')
             ->assertJsonPath('emergencyContact.relationship', 'Friend');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
@@ -123,7 +123,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $matched = $this->app->make(ChatAccounts::class)->tie($person, $chat, $account, TiedBy::Match);
 
         $refused->assertStatus(409)->assertJsonPath('error.code', 'chatAccountTaken');
-        $this->assertStringNotContainsString($holder->name, (string) $refused->getContent());
+        $this->assertStringNotContainsString($holder->display_name, (string) $refused->getContent());
         $this->assertStringNotContainsString($holder->public_id, (string) $refused->getContent());
         $this->assertInstanceOf(Refusal::class, $matched);
         $this->assertSame(RefusalCode::ChatAccountTaken, $matched->code);

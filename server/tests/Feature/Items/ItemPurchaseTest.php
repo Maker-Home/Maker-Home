@@ -52,7 +52,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $this->assertNotNull($purchase->completed_at);
         $person = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
         $this->assertInstanceOf(Person::class, $person);
-        $this->assertSame('Sample Giver', $person->name);
+        $this->assertSame('Sample Giver', $person->display_name);
         $this->assertSame(1, $this->peopleAt($body['email']));
         $this->assertNull($this->app->make(SignInAddresses::class)->of($person), 'A visitor\'s gift gives no sign-in.');
         $this->assertNull($this->app->make(PaymentMethods::class)->savedFor($person), 'A gift paid once saves no card.');

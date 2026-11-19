@@ -19,6 +19,8 @@ use App\Models\People\Suspension;
 use App\Services\People\PersonListing;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\Api\Caller;
+use App\Support\People\NewPerson;
+use App\Support\People\PersonFilter;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
@@ -54,6 +56,36 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $this->assertArrayHasKey('email', (array) $byView->json('items.0'));
     }
 
+    public function test_a_search_finds_a_legal_name_and_the_list_sorts_by_either_name_for_an_admin_who_sees_them(): void
+    {
+        $as = $this->signedIn($this->staff(Level::View));
+        $word = 'Zq'.$this->unknownId();
+        $legal = $word.'legal';
+        $people = $this->app->make(PersonRecords::class);
+        $first = $this->asSomeone(fn (): Person => $people->create(new NewPerson("Bo {$legal}", displayName: "Ann {$word}")));
+        $second = $this->asSomeone(fn (): Person => $people->create(new NewPerson("Al {$word}", displayName: "Yan {$word}")));
+
+        $found = $this->callOperation('GET', '/api/v1/people?search='.urlencode($legal), headers: $as)->assertStatus(200);
+        $this->assertSame([$first->public_id], $found->json('items.*.id'), 'A word of the legal name alone finds the person.');
+        $this->assertSame(["Ann {$word}", "Bo {$legal}"], [$found->json('items.0.displayName'), $found->json('items.0.legalName')]);
+        $search = '/api/v1/people?search='.urlencode($word);
+        $this->assertSame([$first->public_id, $second->public_id], $this->callOperation('GET', $search, headers: $as)->assertStatus(200)->json('items.*.id'), 'The stated order is by display name.');
+        $this->assertSame([$second->public_id, $first->public_id], $this->callOperation('GET', $search.'&sort=legalName', headers: $as)->assertStatus(200)->json('items.*.id'));
+        $this->assertSame([$first->public_id, $second->public_id], $this->callOperation('GET', $search.'&sort=-legalName', headers: $as)->assertStatus(200)->json('items.*.id'));
+        $this->callOperation('GET', $search.'&sort=name', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+    }
+
+    public function test_the_legal_name_is_searched_only_where_the_caller_may_search_what_their_record_shows_admins(): void
+    {
+        $word = 'Zq'.$this->unknownId();
+        $person = $this->asSomeone(fn (): Person => $this->app->make(PersonRecords::class)->create(new NewPerson("Legal {$word}", displayName: 'Shown Only')));
+        $listing = $this->app->make(PersonListing::class);
+
+        $this->assertSame([$person->id], $listing->query(new PersonFilter([$word], searchesProfile: true))->pluck('id')->all());
+        $this->assertSame([], $listing->query(new PersonFilter([$word], searchesProfile: false))->pluck('id')->all(), 'A caller who may search names alone does not find a person by their legal name.');
+        $this->assertSame([$person->id], $listing->query(new PersonFilter(['Shown', $word], searchesProfile: true))->pluck('id')->all());
+    }
+
     public function test_a_search_treats_wildcards_as_text(): void
     {
         $as = $this->signedIn($this->staff(Level::View));
@@ -70,7 +102,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $plain = $this->asSomeone(fn (): Person => $this->fixture->person(30, "Plain {$word}"));
         $signsIn = $this->asSomeone(function () use ($word): Person {
             $person = $this->fixture->withSignIn();
-            $this->app->make(PersonRecords::class)->correctName($person, "Signs {$word}");
+            $this->app->make(PersonRecords::class)->setLegalName($person, "Signs {$word}");
 
             return $person;
         });
@@ -96,7 +128,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
         $first = $this->callOperation('GET', $search.'&limit=2', headers: $as)->assertStatus(200);
         $second = $this->callOperation('GET', $search.'&limit=2&cursor='.$first->json('nextCursor'), headers: $as)->assertStatus(200);
-        $backwards = $this->callOperation('GET', $search.'&sort=-name', headers: $as)->assertStatus(200);
+        $backwards = $this->callOperation('GET', $search.'&sort=-displayName', headers: $as)->assertStatus(200);
         $newest = $this->callOperation('GET', $search.'&sort=-createdAt', headers: $as)->assertStatus(200);
 
         $this->assertSame([$made['Ab']->public_id, $made['Bo']->public_id], $first->json('items.*.id'));
@@ -152,7 +184,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
                 $this->fixture->person(30, sprintf('A%03d %s', $index, $word));
             }
         });
-        $suspended = array_map(fn (string $first): Person => $this->asSomeone(fn (): Person => $this->app->make(PersonRecords::class)->correctName($this->fixture->suspended(), "{$first} {$word}")), ['Ya', 'Yb']);
+        $suspended = array_map(fn (string $first): Person => $this->asSomeone(fn (): Person => $this->app->make(PersonRecords::class)->setLegalName($this->fixture->suspended(), "{$first} {$word}")), ['Ya', 'Yb']);
         $search = '/api/v1/people?search='.urlencode($word).'&standing=suspended&limit=1';
 
         $first = $this->callOperation('GET', $search, headers: $as)->assertStatus(200);

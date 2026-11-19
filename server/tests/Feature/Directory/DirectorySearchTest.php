@@ -108,7 +108,7 @@ final class DirectorySearchTest extends DirectoryTestCase
 
         foreach (['suspended' => $suspended, 'lapsed' => $lapsed] as $how => $person) {
             $this->choose($person, new ListingChoices(true, false, false, []));
-            $this->assertSame([], $this->search($person->name, 25, $as)->json('items'), "A {$how} person is not found by name.");
+            $this->assertSame([], $this->search($person->display_name, 25, $as)->json('items'), "A {$how} person is not found by name.");
             $this->callOperation('GET', '/api/v1/directoryListings/'.$person->public_id, headers: $as)->assertStatus(404);
         }
     }
@@ -128,7 +128,7 @@ final class DirectorySearchTest extends DirectoryTestCase
         $this->callOperation('GET', '/api/v1/directoryListings/'.$person->public_id, headers: $as)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/directoryListings/'.$person->public_id.'/photo', headers: $as)->assertStatus(404);
         $this->assertSame([], $this->search($word, 25, $as)->json('items'));
-        $this->assertSame([], $this->search($person->name, 25, $as)->json('items'), 'Not even the name is found.');
+        $this->assertSame([], $this->search($person->display_name, 25, $as)->json('items'), 'Not even the name is found.');
         $this->callOperation('GET', $this->personPath($person, 'directoryListing'), headers: $own)->assertStatus(200)
             ->assertJsonPath('ageReason', 'noDateOfBirth')->assertJsonPath('shown', false)
             ->assertJsonPath('listed', true)->assertJsonPath('showPhoto', true)->assertJsonPath('shownFields', [$skills->key]);

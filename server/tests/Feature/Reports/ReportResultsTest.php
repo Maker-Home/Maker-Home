@@ -116,7 +116,7 @@ final class ReportResultsTest extends ReportsTestCase
         [$member, $caller] = $this->signedIn([Permission::ReportsReportRun]);
         $stranger = $this->people->person();
         $rows = [
-            new ReportRowValues($member->publicId(), ['name' => $member->name, 'group' => 'a', 'count' => 1, 'amount' => new Money(200, 'USD')]),
+            new ReportRowValues($member->publicId(), ['name' => $member->display_name, 'group' => 'a', 'count' => 1, 'amount' => new Money(200, 'USD')]),
             new ReportRowValues(null, ['group' => 'b', 'count' => 2, 'amount' => new Money(300, 'EUR')]),
         ];
         // The ledger's reader's own totals, which the engine does not add up again.
@@ -124,7 +124,7 @@ final class ReportResultsTest extends ReportsTestCase
         $sample = $this->sample(static fn (ReportQuery $query): array => $rows, Permission::MoneyAccountView, moneyTotals: $totals);
         $withStranger = $this->sample(static fn (ReportQuery $query): array => [
             ...$rows,
-            new ReportRowValues($stranger->publicId(), ['name' => $stranger->name, 'group' => 'a', 'count' => 4, 'amount' => new Money(700, 'USD')]),
+            new ReportRowValues($stranger->publicId(), ['name' => $stranger->display_name, 'group' => 'a', 'count' => 4, 'amount' => new Money(700, 'USD')]),
         ], Permission::MoneyAccountView, moneyTotals: $totals);
 
         $response = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202);
@@ -138,7 +138,7 @@ final class ReportResultsTest extends ReportsTestCase
 
         $hidden = $this->callOperation('POST', '/api/v1/reports/'.$withStranger->key().'/runs', [], $caller)->assertStatus(202);
         $this->assertSame([['column' => 'count', 'value' => 3, 'currency' => null]], $hidden->json('result.totals'), 'A total over a row the caller is not given is left out.');
-        $this->assertStringNotContainsString($stranger->name, (string) $hidden->getContent());
+        $this->assertStringNotContainsString($stranger->display_name, (string) $hidden->getContent());
     }
 
     public function test_a_report_that_says_it_holds_no_personal_data_and_names_a_person_fails_and_keeps_nothing(): void

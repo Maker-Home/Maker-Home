@@ -108,8 +108,8 @@ final class ReportRunsTest extends ReportsTestCase
         [$member, $caller] = $this->signedIn([Permission::ReportsReportRun]);
         $stranger = $this->people->person();
         $sample = $this->sample(static fn (ReportQuery $query): array => [
-            new ReportRowValues($member->publicId(), ['name' => $member->name, 'group' => 'a', 'count' => 2, 'dateOfBirth' => '1990-01-01']),
-            new ReportRowValues($stranger->publicId(), ['name' => $stranger->name, 'group' => 'a', 'count' => 5, 'dateOfBirth' => '1980-01-01']),
+            new ReportRowValues($member->publicId(), ['name' => $member->display_name, 'group' => 'a', 'count' => 2, 'dateOfBirth' => '1990-01-01']),
+            new ReportRowValues($stranger->publicId(), ['name' => $stranger->display_name, 'group' => 'a', 'count' => 5, 'dateOfBirth' => '1980-01-01']),
             new ReportRowValues(null, ['name' => null, 'group' => 'b', 'count' => 1]),
         ], Permission::MoneyAccountView);
 
@@ -118,7 +118,7 @@ final class ReportRunsTest extends ReportsTestCase
 
         $this->assertSame([$member->public_id, null], array_column((array) $response->json('result.rows'), 'personId'));
         $this->assertSame([['column' => 'count', 'value' => 3, 'currency' => null]], $response->json('result.totals'));
-        $this->assertStringNotContainsString($stranger->name, (string) $response->getContent());
+        $this->assertStringNotContainsString($stranger->display_name, (string) $response->getContent());
     }
 
     public function test_a_cell_of_a_class_the_caller_does_not_see_is_empty_and_the_reading_is_recorded(): void
@@ -126,13 +126,13 @@ final class ReportRunsTest extends ReportsTestCase
         $person = $this->people->person();
         [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
         $sample = $this->sample(static fn (ReportQuery $query): array => [
-            new ReportRowValues($person->publicId(), ['name' => $person->name, 'group' => 'a', 'count' => 1, 'dateOfBirth' => '1990-01-01']),
+            new ReportRowValues($person->publicId(), ['name' => $person->display_name, 'group' => 'a', 'count' => 1, 'dateOfBirth' => '1990-01-01']),
         ]);
 
         $response = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $admin)->assertStatus(202);
 
         $cells = array_column((array) $response->json('result.rows.0.cells'), 'value', 'column');
-        $this->assertSame($person->name, $cells['name']);
+        $this->assertSame($person->display_name, $cells['name']);
         $this->assertNull($cells['dateOfBirth'], 'A role at the members view level does not see a person\'s age.');
         $shown = $this->stored(Export::class)->where('report_run', (string) $response->json('id'))->firstOrFail();
         $this->assertSame([ExportPath::Shown, 1, 1], [$shown->path, $shown->row_count, $shown->people_count]);
@@ -143,7 +143,7 @@ final class ReportRunsTest extends ReportsTestCase
     {
         [$member, $caller] = $this->signedIn([Permission::ReportsReportRun]);
         $sample = $this->sample(static fn (ReportQuery $query): array => [
-            new ReportRowValues($member->publicId(), ['name' => $member->name, 'group' => 'a', 'count' => $query->to === now()->subDay()->format('Y-m-d') ? 4 : 7]),
+            new ReportRowValues($member->publicId(), ['name' => $member->display_name, 'group' => 'a', 'count' => $query->to === now()->subDay()->format('Y-m-d') ? 4 : 7]),
             new ReportRowValues(null, ['group' => 'a', 'count' => 1]),
             new ReportRowValues(null, ['group' => 'b', 'count' => 2]),
         ], Permission::MoneyAccountView, ReportPeriodType::Period);
@@ -166,7 +166,7 @@ final class ReportRunsTest extends ReportsTestCase
     {
         [$member, $caller] = $this->signedIn([Permission::ReportsReportRun]);
         $sample = $this->sample(static fn (ReportQuery $query): array => [
-            new ReportRowValues($member->publicId(), ['name' => $member->name, 'group' => 'a', 'count' => 3]),
+            new ReportRowValues($member->publicId(), ['name' => $member->display_name, 'group' => 'a', 'count' => 3]),
         ], Permission::MoneyAccountView, heavy: true);
 
         $started = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202);

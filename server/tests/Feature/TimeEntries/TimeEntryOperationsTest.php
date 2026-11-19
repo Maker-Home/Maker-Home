@@ -389,7 +389,7 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
         $expected = [];
         foreach ([$first, $second] as $meeting) {
             $here = $meeting->id === $first->id ? [$ann, $bob, $cy] : [$ann, $cy];
-            usort($here, static fn (Person $a, Person $b): int => [$a->name, $a->id] <=> [$b->name, $b->id]);
+            usort($here, static fn (Person $a, Person $b): int => [$a->display_name, $a->id] <=> [$b->display_name, $b->id]);
             foreach ($here as $person) {
                 $expected[] = [$meeting->public_id, $person->public_id];
             }

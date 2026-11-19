@@ -12,10 +12,13 @@ final readonly class CreatePersonRequest
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $legalName  The name as the person's government ID shows it, used on agreements, invoices and receipts. One line.
+     * @param  string|Omitted  $displayName  The name other people see. Left out, it is a copy of the legal name.
      * @param  string|null|Omitted  $dateOfBirth  The day the person was born: a day no later than today.
      */
     public function __construct(
-        public string $name,
+        public string $legalName,
+        public string|Omitted $displayName = Omitted::Field,
         public string|null|Omitted $email = Omitted::Field,
         public string|null|Omitted $phone = Omitted::Field,
         public PostalAddressInput|null|Omitted $postalAddress = Omitted::Field,
@@ -33,7 +36,8 @@ final readonly class CreatePersonRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            name: Decode::asString(Decode::field($data, 'name')),
+            legalName: Decode::asString(Decode::field($data, 'legalName')),
+            displayName: array_key_exists('displayName', $data) ? (Decode::asString($data['displayName'])) : Omitted::Field,
             email: array_key_exists('email', $data) ? (($data['email']) === null ? null : Decode::asString($data['email'])) : Omitted::Field,
             phone: array_key_exists('phone', $data) ? (($data['phone']) === null ? null : Decode::asString($data['phone'])) : Omitted::Field,
             postalAddress: array_key_exists('postalAddress', $data) ? (($data['postalAddress']) === null ? null : PostalAddressInput::fromArray(Decode::asObject($data['postalAddress']))) : Omitted::Field,
@@ -50,7 +54,10 @@ final readonly class CreatePersonRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['name'] = $this->name;
+        $fields['legalName'] = $this->legalName;
+        if ($this->displayName !== Omitted::Field) {
+            $fields['displayName'] = $this->displayName;
+        }
         if ($this->email !== Omitted::Field) {
             $fields['email'] = $this->email;
         }

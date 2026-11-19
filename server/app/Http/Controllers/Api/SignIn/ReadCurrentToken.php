@@ -85,7 +85,7 @@ final readonly class ReadCurrentToken
 
         return new CurrentToken(
             $person->publicId(),
-            $person->name,
+            $person->display_name,
             $this->signIns->of($person)?->value,
             $this->held->heldApartFromRecords(Caller::of($request)),
             $clientId instanceof PublicId ? $clientId : null,

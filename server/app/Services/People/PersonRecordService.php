@@ -67,7 +67,11 @@ final readonly class PersonRecordService implements PersonRecords
     public function create(NewPerson $details): Person
     {
         return $this->database->transaction(function () use ($details): Person {
-            $person = new Person(['name' => $details->name, 'date_of_birth' => $details->dateOfBirth?->format('Y-m-d')]);
+            $person = new Person([
+                'legal_name' => $details->legalName,
+                'display_name' => $details->displayName ?? $details->legalName,
+                'date_of_birth' => $details->dateOfBirth?->format('Y-m-d'),
+            ]);
             $this->fillPostalAddress($person, $details->postalAddress);
             $this->fillEmergencyContact($person, $details->emergencyContact);
             $person->save();
@@ -159,7 +163,7 @@ final readonly class PersonRecordService implements PersonRecords
         return $this->database->transaction(function () use ($person, $change): Person {
             $this->standing->hold($person);
             $person->refresh();
-            $changed = [];
+            $changed = $this->fillNames($person, $change->legalName, $change->displayName);
             if ($change->changesEmail && $this->setMessagePoint($person, ContactPointType::Email, $change->email, $change->emailConfirmed)) {
                 $changed[] = 'email';
             }
@@ -240,17 +244,27 @@ final readonly class PersonRecordService implements PersonRecords
     }
 
     /**
-     * Correct a person's name.
+     * Set a person's legal name, under a role. The display name follows it while the two were the same.
      *
      * @param  Person  $person  The person.
-     * @param  string  $name  The name.
+     * @param  string  $legalName  The legal name.
      *
      * @throws RecordGone When the person was merged into another.
      */
     #[\Override]
-    public function correctName(Person $person, string $name): Person
+    public function setLegalName(Person $person, string $legalName): Person
     {
-        return $this->correct($person, 'name', 'name', $name);
+        return $this->database->transaction(function () use ($person, $legalName): Person {
+            $this->standing->hold($person);
+            $person->refresh();
+            $changed = $this->fillNames($person, $legalName, null);
+            if ($person->isDirty()) {
+                $person->save();
+                $this->hooks->updated($person, $changed);
+            }
+
+            return $person;
+        });
     }
 
     /**
@@ -352,7 +366,7 @@ final readonly class PersonRecordService implements PersonRecords
      * Write one corrected column, announcing the change when there is one.
      *
      * @param  Person  $person  The person.
-     * @param  string  $column  `name` or `date_of_birth`.
+     * @param  string  $column  `date_of_birth`.
      * @param  string  $field  The API's name of that column, which the hook names as changed.
      * @param  ?string  $value  Its new value.
      */
@@ -369,6 +383,31 @@ final readonly class PersonRecordService implements PersonRecords
 
             return $person;
         });
+    }
+
+    /**
+     * Put the names sent on the person's columns: the one rule of the two names (MEM-13). A legal name
+     * written while the display name was the same writes the display name with it, unless a display name
+     * is sent too, so the display name is a copy until the person changes it.
+     *
+     * @param  Person  $person  The person, as stored.
+     * @param  ?string  $legalName  The new legal name; null leaves it.
+     * @param  ?string  $displayName  The new display name; null leaves it, or lets it follow the legal name.
+     * @return list<string> The API's names of the fields that change.
+     */
+    private function fillNames(Person $person, ?string $legalName, ?string $displayName): array
+    {
+        if ($legalName !== null && $displayName === null && $person->display_name === $person->legal_name) {
+            $displayName = $legalName;
+        }
+        if ($legalName !== null) {
+            $person->legal_name = $legalName;
+        }
+        if ($displayName !== null) {
+            $person->display_name = $displayName;
+        }
+
+        return array_values(array_filter(['legal_name' => 'legalName', 'display_name' => 'displayName'], static fn (string $column): bool => $person->isDirty($column), ARRAY_FILTER_USE_KEY));
     }
 
     /**

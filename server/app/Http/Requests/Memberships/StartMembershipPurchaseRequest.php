@@ -23,7 +23,8 @@ use App\Support\Purchases\PurchaseReplacement;
  */
 #[NamedInput('postalAddress', 'postalAddressInput')]
 #[NamedInput('emergencyContact', 'emergencyContactInput')]
-#[Describes('The visitor\'s name, as one text. Asked of a visitor, and sent by nobody on record.', field: 'name')]
+#[Describes('The visitor\'s name as their government ID shows it, as one line. Asked of a visitor, and sent by nobody on record.', field: 'legalName')]
+#[Describes('The name other people see, where the visitor gives one; left out, it is a copy of the legal name. Sent by nobody on record.', field: 'displayName')]
 #[Describes('The visitor\'s email address, where their messages go and with which they will sign in. Asked of a visitor, and sent by nobody on record. One on file is refused, and the person signs in and joins as themselves.', field: 'email')]
 #[Describes('The day the person who joins was born: a day no later than today. Asked of a visitor, and of a person on record whose record holds no date of birth, which it is then written to once paid; sent by nobody else. A person under 18 is refused.', field: 'dateOfBirth', checkedBeyondRules: true)]
 #[Describes('A phone number, where the visitor gives one.', field: 'phone')]
@@ -32,14 +33,14 @@ use App\Support\Purchases\PurchaseReplacement;
 #[Describes('The earlier purchase this one replaces, sent by a caller not signed in who started it: its id and the secret it was made with. It is canceled before this one is opened, and stays open where this one is refused. Another plan\'s purchase is refused, and a wrong secret is answered as a purchase that does not exist. Left out, no other purchase is touched.', field: 'replacementFor')]
 #[Describes('The earlier purchase\'s id.', field: 'replacementFor.purchaseId')]
 #[Describes('The secret the earlier purchase was made with.', field: 'replacementFor.secret')]
-#[Example(['name' => 'Example Person', 'email' => 'person@example.org', 'dateOfBirth' => '1990-01-01'])]
+#[Example(['legalName' => 'Example Person', 'email' => 'person@example.org', 'dateOfBirth' => '1990-01-01'])]
 final class StartMembershipPurchaseRequest extends ApiRequest
 {
     /** The fields only a visitor sends, each asked of them. */
-    private const array ASKED = ['name', 'email', 'dateOfBirth'];
+    private const array ASKED = ['legalName', 'email', 'dateOfBirth'];
 
     /** The fields a visitor may send besides. */
-    private const array MAY_SEND = ['phone', 'postalAddress', 'emergencyContact', 'replacementFor'];
+    private const array MAY_SEND = ['displayName', 'phone', 'postalAddress', 'emergencyContact', 'replacementFor'];
 
     use PersonFields;
     use ReadsDateOfBirth;
@@ -53,7 +54,8 @@ final class StartMembershipPurchaseRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'name' => ['sometimes', 'string', 'min:1', 'max:200'],
+            'legalName' => $this->nameRules('sometimes'),
+            'displayName' => $this->nameRules('sometimes'),
             ...$this->detailRules(),
             'email' => ['sometimes', 'string', 'email', 'max:254'],
             'dateOfBirth' => $this->dateOfBirthRules('sometimes'),
@@ -117,11 +119,11 @@ final class StartMembershipPurchaseRequest extends ApiRequest
     {
         $email = $this->sentEmail();
         $dateOfBirth = $this->sentDateOfBirth();
-        $name = $this->validated('name');
-        if (! is_string($name) || $email === null || $dateOfBirth === null) {
+        $name = $this->sentName('legalName');
+        if ($name === null || $email === null || $dateOfBirth === null) {
             return null;
         }
 
-        return new VisitorDetails($name, $email, $dateOfBirth, $this->sentPhone(), $this->sentPostalAddress(), $this->sentEmergencyContact());
+        return new VisitorDetails($name, $email, $dateOfBirth, $this->sentPhone(), $this->sentPostalAddress(), $this->sentEmergencyContact(), $this->sentName('displayName'));
     }
 }

@@ -40,7 +40,7 @@ final readonly class SignOutPage extends SignInPageController
     {
         $session = $this->signIns->current();
 
-        return $this->page('signIn.signOut', ['name' => $session?->signedInPerson()->name]);
+        return $this->page('signIn.signOut', ['name' => $session?->signedInPerson()->display_name]);
     }
 
     /**

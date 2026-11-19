@@ -73,7 +73,7 @@ abstract class InstructorPayTestCase extends AttendanceTestCase
     {
         $keys = DB::table('event_instructors')->where('event_id', $event->id)->pluck('person_id')->all();
 
-        return array_values($this->stored(Person::class)->whereKey($keys)->orderBy('name')->orderBy('id')->get()->all());
+        return array_values($this->stored(Person::class)->whereKey($keys)->orderBy('display_name')->orderBy('id')->get()->all());
     }
 
     /**

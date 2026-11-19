@@ -47,7 +47,7 @@ use Illuminate\Database\ConnectionInterface;
  * their own messages, confirmed or not (R242), matches nobody: the record is listed as not placed with why, for an
  * admin to settle, and nobody is made. An address nobody here holds, and the person is made. With no
  * email address they are matched by name, compared as the duplicate finder compares it (case and outer
- * spaces aside), and day of birth together; one candidate is linked, two or more are listed as not
+ * spaces aside, the source's one name with either name here), and day of birth together; one candidate is linked, two or more are listed as not
  * placed, none and the person is made. A person who signs in here keeps their own details, which this
  * system is in charge of from then on (MIG-25), so the import links them, leaves their details and counts
  * the record refused; a person signs in here once they have set a password. A person brought with an
@@ -144,7 +144,7 @@ final readonly class PeopleImport
             $outcome = $this->database->transaction(function () use ($pluginId, $imported, $person, $link, $tally, $chatTransport): ImportOutcome {
                 if ($person === null) {
                     $made = $this->people->create(new NewPerson(
-                        name: $imported->name,
+                        legalName: $imported->name,
                         dateOfBirth: self::dayOf($imported->dateOfBirth),
                         email: $imported->email,
                         phone: $imported->phone,
@@ -521,7 +521,8 @@ final readonly class PeopleImport
     }
 
     /**
-     * Write what the source gives that differs here, and say whether anything was written. An email the
+     * Write what the source gives that differs here, and say whether anything was written. The source's one
+     * name is the legal name, and the display name follows it while the two were the same (MEM-13). An email the
      * source gives that is stored here already, typed and not yet confirmed, is marked confirmed (R120).
      * Where the source's address is another one, the person's chat account matches, found by the address
      * before, are untied in the same transaction.
@@ -532,8 +533,8 @@ final readonly class PeopleImport
     private function bringUpToDate(Person $person, ImportedPerson $imported): bool
     {
         $written = false;
-        if ($person->name !== $imported->name) {
-            $person = $this->people->correctName($person, $imported->name);
+        if ($person->legal_name !== $imported->name) {
+            $person = $this->people->setLegalName($person, $imported->name);
             $written = true;
         }
         if ($imported->dateOfBirth !== null && $person->date_of_birth !== $imported->dateOfBirth) {
@@ -579,7 +580,7 @@ final readonly class PeopleImport
         if ($imported->dateOfBirth === null) {
             return [];
         }
-        $query = Person::query()->whereRaw('lower(btrim(name)) = lower(btrim(?))', [$imported->name])->where('date_of_birth', $imported->dateOfBirth);
+        $query = Person::query()->whereRaw('(lower(btrim(display_name)) = lower(btrim(?)) OR lower(btrim(legal_name)) = lower(btrim(?)))', [$imported->name, $imported->name])->where('date_of_birth', $imported->dateOfBirth);
         $candidates = [];
         foreach ($query->whereNull('merged_into_person_id')->orderBy('id')->get() as $person) {
             if (! $this->links->isLinked($pluginId, ImportLinkType::Person, $person->id)) {

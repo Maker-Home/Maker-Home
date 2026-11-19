@@ -52,7 +52,7 @@ final readonly class ListPeople
         if ($may !== true) {
             return $may;
         }
-        $page = $this->listing->page($request->filter($this->sight->searchesEmail($caller)), $request->page());
+        $page = $this->listing->page($request->filter($this->sight->searchesProfile($caller)), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

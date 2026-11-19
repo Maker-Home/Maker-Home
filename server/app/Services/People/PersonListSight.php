@@ -64,12 +64,12 @@ final readonly class PersonListSight
     }
 
     /**
-     * Whether words searched for may be found in the address messages go to, which the caller may search
-     * only where they may see it for everyone.
+     * Whether words searched for may be found in the legal name and the address messages go to, which the
+     * caller may search only where they may see them for everyone (MEM-13).
      *
      * @param  Caller  $caller  The caller.
      */
-    public function searchesEmail(Caller $caller): bool
+    public function searchesProfile(Caller $caller): bool
     {
         return $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Profile->seenWith()) === true;
     }

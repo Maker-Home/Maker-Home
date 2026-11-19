@@ -980,7 +980,7 @@ final readonly class ApiClient
      *
      * `GET /api/v1/people`, permission members.person.list.
      *
-     * @param  string|null  $search  Words to find in a name or an email address.
+     * @param  string|null  $search  Words to find in the display name, and in the legal name or the email address for a caller who sees those of everyone.
      * @param  Standing|null  $standing  Only people with a membership of this standing.
      * @param  string|null  $planId  Only people with a membership on this plan.
      * @param  bool|null  $suspended  Only people who are, or are not, suspended.
@@ -1083,7 +1083,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change a person's contact details and emergency contact.
+     * Change a person's names, contact details and emergency contact.
      *
      * `PATCH /api/v1/people/{personId}`, permission members.person.update.
      *
@@ -1163,6 +1163,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Set a person's legal name.
+     *
+     * `PUT /api/v1/people/{personId}/legalName`, permission members.person.correct.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  SetPersonLegalNameRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPersonLegalName(string $personId, SetPersonLegalNameRequest $body): Person|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/legalName', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Person::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Merge two records where neither has a sign-in.
      *
      * `POST /api/v1/people/{personId}/merges`, permission members.person.merge.
@@ -1183,32 +1203,12 @@ final readonly class ApiClient
     }
 
     /**
-     * Correct a person's name.
-     *
-     * `PUT /api/v1/people/{personId}/name`, permission members.person.correct.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  ChangePersonNameRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function changePersonName(string $personId, ChangePersonNameRequest $body): Person|Refusal
-    {
-        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/name', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Person::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Read where a person stands in a list of people.
      *
      * `GET /api/v1/people/{personId}/neighbors`, permission members.person.list.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $search  Words to find in a name or an email address.
+     * @param  string|null  $search  Words to find in the display name, and in the legal name or the email address for a caller who sees those of everyone.
      * @param  Standing|null  $standing  Only people with a membership of this standing.
      * @param  string|null  $planId  Only people with a membership on this plan.
      * @param  bool|null  $suspended  Only people who are, or are not, suspended.

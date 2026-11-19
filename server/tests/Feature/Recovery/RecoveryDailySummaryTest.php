@@ -127,7 +127,7 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
         $kept = $recorded[$own] ?? null;
         $this->assertNotNull($kept, 'The post is recorded with its values.');
         foreach ([$text, $kept->parameters] as $said) {
-            foreach ([$payer->name, $payer->public_id, $case->public_id] as $personal) {
+            foreach ([$payer->display_name, $payer->public_id, $case->public_id] as $personal) {
                 $this->assertStringNotContainsString($personal, $said, 'The post names nobody.');
             }
             $this->assertStringNotContainsString('@', $said, 'The post carries no email address.');

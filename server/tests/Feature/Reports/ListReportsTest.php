@@ -60,7 +60,7 @@ final class ListReportsTest extends ReportsTestCase
 
         $rows = $this->rows($this->runReport('invoiceList', ['personId' => $payer->public_id], $admin));
         $this->assertSame([LedgerReferences::of($paid->public_id), LedgerReferences::of($open->public_id)], array_column($rows, 'reference'), 'The newest first.');
-        $this->assertSame([$payer->name, 'paid', 0, false], [$rows[0]['payer'], $rows[0]['state'], $rows[0]['owed'], $rows[0]['overdue']]);
+        $this->assertSame([$payer->display_name, 'paid', 0, false], [$rows[0]['payer'], $rows[0]['state'], $rows[0]['owed'], $rows[0]['overdue']]);
         $this->assertSame(['open', 1000], [$rows[1]['state'], $rows[1]['owed']]);
     }
 
@@ -81,7 +81,7 @@ final class ListReportsTest extends ReportsTestCase
 
         $rows = $this->rows($this->runReport('paymentList', ['personId' => $payer->public_id], $admin));
         $this->assertSame([LedgerReferences::of($second->public_id), LedgerReferences::of($first->public_id)], array_column($rows, 'reference'));
-        $this->assertSame([$payer->name, 200, 0], [$rows[0]['payer'], $rows[0]['amount'], $rows[0]['refunded']]);
+        $this->assertSame([$payer->display_name, 200, 0], [$rows[0]['payer'], $rows[0]['amount'], $rows[0]['refunded']]);
         $this->assertSame([], $this->rows($this->runReport('paymentList', ['personId' => $this->unknownId()->value], $admin)), 'A payer not on file keeps every payment out, as the list does.');
     }
 
@@ -120,7 +120,7 @@ final class ListReportsTest extends ReportsTestCase
         }
         $response = $this->runReport('invoiceList', [], $noNames);
         $this->assertSame([], $this->rows($response), 'A row of a payer whose name the caller may not see is left out.');
-        $this->assertStringNotContainsString($payer->name, (string) $response->getContent());
+        $this->assertStringNotContainsString($payer->display_name, (string) $response->getContent());
     }
 
     public function test_a_filter_the_list_would_refuse_finds_nothing(): void
@@ -144,7 +144,7 @@ final class ListReportsTest extends ReportsTestCase
 
         $response = $this->runReport('auditTrail', $filters, $admin);
         $listed = $this->callOperation('GET', '/api/v1/auditEntries?'.http_build_query($filters), null, $admin)->assertStatus(200);
-        $this->assertStringContainsString($person->name, (string) $listed->getContent(), 'The list shows the name to a caller who may see it.');
+        $this->assertStringContainsString($person->display_name, (string) $listed->getContent(), 'The list shows the name to a caller who may see it.');
         $rows = $this->rows($response);
 
         $this->assertNotSame([], $rows);
@@ -152,9 +152,9 @@ final class ListReportsTest extends ReportsTestCase
         $this->assertSame(['person', $person->public_id], [$rows[0]['recordType'], $rows[0]['recordId']]);
         $made = end($rows);
         $this->assertNotFalse($made);
-        $this->assertStringContainsString('name', (string) $made['changes'], 'The entry that made the person names each field it set.');
+        $this->assertStringContainsString('displayName', (string) $made['changes'], 'The entry that made the person names each field it set.');
         $content = (string) $response->getContent();
-        $this->assertStringNotContainsString($person->name, $content, 'A sensitive value is never in the report.');
+        $this->assertStringNotContainsString($person->display_name, $content, 'A sensitive value is never in the report.');
         $this->assertStringNotContainsString((string) $person->date_of_birth, $content);
         $this->assertSame([null], array_unique(array_column((array) $response->json('result.rows'), 'personId')), 'A row is about nobody, as the list shows every entry to whoever it lets in.');
     }

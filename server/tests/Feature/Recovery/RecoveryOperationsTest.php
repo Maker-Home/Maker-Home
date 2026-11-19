@@ -111,7 +111,7 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         $token = ['Authorization' => 'Bearer '.$exchanged->json('token')];
 
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: $token)->assertStatus(200)
-            ->assertJsonPath('id', $case->public_id)->assertJsonPath('payer.name', $payer->name)->assertJsonPath('owed.amount', 2500);
+            ->assertJsonPath('id', $case->public_id)->assertJsonPath('payer.name', $payer->display_name)->assertJsonPath('owed.amount', 2500);
         $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $token)->assertStatus(200)->assertJsonPath('id', $invoice->public_id);
         $this->callOperation('GET', '/api/v1/invoices/'.$otherInvoice->public_id, headers: $token)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$otherCase->public_id, headers: $token)->assertStatus(404);

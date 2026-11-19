@@ -37,7 +37,7 @@ use App\Support\Reports\ReportSort;
  * its rows through the list's own query ({@see PersonListing::query()}), each value checked by the
  * list's own rules, so a view of the list keeps what the list was filtered by. The standing is where
  * each stood at the run's moment, and takes `none` for those with no membership; every other filter is
- * as the list reads it, now. Words are found in names and in the address messages go to, as the list
+ * as the list reads it, now. Words are found in both names and in the address messages go to, as the list
  * finds them for a caller who sees that address for everyone, and the search asks that of whoever runs
  * it, since a run is worked for no caller. Each filter and order says the class of the person's field it
  * reads, or the permission it asks, as the list does, and a run for a day before today tells the day each person came on file, which is of the class
@@ -122,7 +122,7 @@ final readonly class PeopleListReport implements ListReport, SortedReport
             new ReportParameter('hasSignIn', 'Only the people who have a sign-in, with true; only those who have none, with false.', $yesOrNo, filters: VisibilityClass::SignIn),
             new ReportParameter('hasChatAccount', 'Only the people who have an account tied at a chat transport, with true; only those who have none, with false.', $yesOrNo, filters: VisibilityClass::Profile),
             new ReportParameter('savedMethod', 'Only the people whose saved payment method is so now.', array_map(static fn (SavedMethodFilter $filter): string => $filter->value, SavedMethodFilter::cases()), asks: Permission::MoneyPaymentMethodView),
-            new ReportParameter('search', 'Words each found in the name or the email address, two characters or more.', filters: VisibilityClass::Name, asks: VisibilityClass::Profile->seenWith()),
+            new ReportParameter('search', 'Words each found in the display name, the legal name or the email address, two characters or more.', filters: VisibilityClass::Name, asks: VisibilityClass::Profile->seenWith()),
         ];
     }
 
@@ -146,7 +146,8 @@ final readonly class PeopleListReport implements ListReport, SortedReport
     public function columns(): array
     {
         return [
-            new ReportColumn('name', 'Name', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('displayName', 'Display name', ReportColumnType::Text, VisibilityClass::Name),
+            new ReportColumn('legalName', 'Legal name', ReportColumnType::Text, VisibilityClass::Profile),
             new ReportColumn('dateOfBirth', 'Date of birth', ReportColumnType::Date, VisibilityClass::Age),
             new ReportColumn('standing', 'Standing', ReportColumnType::Text, VisibilityClass::Account),
             new ReportColumn('onFileSince', 'On file since', ReportColumnType::Date, VisibilityClass::Admin),
@@ -268,7 +269,8 @@ final readonly class PeopleListReport implements ListReport, SortedReport
                     continue;
                 }
                 $rows[] = new ReportRowValues($person->publicId(), [
-                    'name' => $person->name,
+                    'displayName' => $person->display_name,
+                    'legalName' => $person->legal_name,
                     'dateOfBirth' => $person->date_of_birth,
                     'standing' => $standing,
                     'onFileSince' => $this->days->dayOf($person->created_at),
@@ -298,12 +300,12 @@ final readonly class PeopleListReport implements ListReport, SortedReport
 
         return new PersonFilter(
             words: $words === false ? [] : $words,
-            searchesEmail: true,
+            searchesProfile: true,
             planId: $planId,
             suspended: $yes('suspended'),
             hasSignIn: $yes('hasSignIn'),
             hasChatAccount: $yes('hasChatAccount'),
-            sort: $sort === null ? PersonSort::Name : PersonSort::from($sort),
+            sort: $sort === null ? PersonSort::DisplayName : PersonSort::from($sort),
             savedMethod: $savedMethod === null ? null : SavedMethodFilter::from($savedMethod),
         );
     }

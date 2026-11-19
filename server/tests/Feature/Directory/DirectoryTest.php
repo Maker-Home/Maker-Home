@@ -59,7 +59,7 @@ final class DirectoryTest extends DirectoryTestCase
 
         $this->assertSame('no-store', $entry->headers->get('Cache-Control'));
         $this->assertSame(['personId', 'name', 'hasPhoto', 'fields', 'completedCourses'], array_keys((array) $entry->json()));
-        $entry->assertJsonPath('name', $listed->name)->assertJsonPath('hasPhoto', false)->assertJsonPath('completedCourses', [])
+        $entry->assertJsonPath('name', $listed->display_name)->assertJsonPath('hasPhoto', false)->assertJsonPath('completedCourses', [])
             ->assertJsonPath('fields', [['fieldKey' => $skills->key, 'name' => 'A sample field', 'value' => 'Laser cutting']]);
         $email = $this->stored(ContactPoint::class)->where('person_id', $listed->id)->where('type', ContactPointType::Email->value)->value('value');
         $this->assertIsString($email);
@@ -80,7 +80,7 @@ final class DirectoryTest extends DirectoryTestCase
         [$listed] = $this->member();
         $this->choose($listed, new ListingChoices(true, false, false, []));
 
-        $search = $this->callOperation('GET', '/api/v1/directoryListings?words='.urlencode($listed->name), headers: $as)->assertStatus(200);
+        $search = $this->callOperation('GET', '/api/v1/directoryListings?words='.urlencode($listed->display_name), headers: $as)->assertStatus(200);
 
         $rows = array_values(array_filter((array) $search->json('items'), static fn (array $row): bool => $row['personId'] === $listed->public_id));
         $this->assertSame([['personId', 'name', 'hasPhoto', 'fields']], array_map(static fn (array $row): array => array_keys($row), $rows));
@@ -123,7 +123,7 @@ final class DirectoryTest extends DirectoryTestCase
 
         $this->callOperation('GET', '/api/v1/directoryListings', headers: $asLapsed)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/directoryListings/'.$lapsed->public_id, headers: $asLapsed)->assertStatus(403);
-        $this->assertSame([], $this->found($lapsed->name, $as));
+        $this->assertSame([], $this->found($lapsed->display_name, $as));
         $this->callOperation('GET', '/api/v1/directoryListings/'.$lapsed->public_id, headers: $as)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/directoryListings/'.$this->unknownId()->value, headers: $as)->assertStatus(404);
         $this->assertTrue($this->stored(DirectoryListing::class)->where('person_id', $lapsed->id)->value('listed'), 'Leaving the directory is derived: the choice stays.');
@@ -153,7 +153,7 @@ final class DirectoryTest extends DirectoryTestCase
         $this->callOperation('GET', '/api/v1/directoryListings/'.$young->public_id, headers: $as)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/directoryListings/'.$young->public_id.'/photo', headers: $as)->assertStatus(404);
         $this->assertSame([], $this->found('Robotics', $as));
-        $this->assertSame([], $this->found($young->name, $as), 'Not even the name is found.');
+        $this->assertSame([], $this->found($young->display_name, $as), 'Not even the name is found.');
         $this->callOperation('GET', $this->personPath($young, 'directoryListing'), headers: $own)->assertStatus(200)
             ->assertJsonPath('ageReason', 'under18')->assertJsonPath('shown', false)->assertJsonPath('listed', true)->assertJsonPath('showPhoto', true);
     }
@@ -171,12 +171,12 @@ final class DirectoryTest extends DirectoryTestCase
         $this->travelTo($start->setTime(20, 0));
 
         $this->settings->set(PeopleSettings::TIME_ZONE, 'Etc/UTC');
-        $this->assertSame([], $this->found($young->name, $as), 'The day before the birthday where the organization is.');
+        $this->assertSame([], $this->found($young->display_name, $as), 'The day before the birthday where the organization is.');
         $this->callOperation('GET', $this->personPath($young, 'directoryListing'), headers: $own)->assertStatus(200)->assertJsonPath('ageReason', 'under18');
 
         $this->settings->set(PeopleSettings::TIME_ZONE, 'Pacific/Kiritimati');
-        $this->assertSame([$young->public_id], array_column($this->found($young->name, $as), 'personId'), 'The birthday has come where the organization is.');
-        $this->callOperation('GET', '/api/v1/directoryListings/'.$young->public_id, headers: $as)->assertStatus(200)->assertJsonPath('name', $young->name);
+        $this->assertSame([$young->public_id], array_column($this->found($young->display_name, $as), 'personId'), 'The birthday has come where the organization is.');
+        $this->callOperation('GET', '/api/v1/directoryListings/'.$young->public_id, headers: $as)->assertStatus(200)->assertJsonPath('name', $young->display_name);
         $this->callOperation('GET', $this->personPath($young, 'directoryListing'), headers: $own)->assertStatus(200)->assertJsonPath('ageReason', null)->assertJsonPath('shown', true);
         $this->assertEquals($rows, DB::table('directory_listings')->where('person_id', $young->id)->get()->all(), 'Nothing is written when the birthday comes.');
     }

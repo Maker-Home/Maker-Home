@@ -99,10 +99,10 @@ trait PersonListFields
     /**
      * The people asked for.
      *
-     * @param  bool  $searchesEmail  Whether a word may be found in the address messages go to, which the
-     *                               caller may search only where they may see it.
+     * @param  bool  $searchesProfile  Whether a word may be found in the legal name and the address messages
+     *                                 go to, which the caller may search only where they may see them.
      */
-    public function filter(bool $searchesEmail): PersonFilter
+    public function filter(bool $searchesProfile): PersonFilter
     {
         $search = $this->validated('search');
         $standing = $this->validated('standing');
@@ -112,13 +112,13 @@ trait PersonListFields
 
         return new PersonFilter(
             words: $words === false ? [] : $words,
-            searchesEmail: $searchesEmail,
+            searchesProfile: $searchesProfile,
             standing: is_string($standing) ? Standing::from($standing) : null,
             planId: is_string($planId) ? $planId : null,
             suspended: $this->has('suspended') ? $this->boolean('suspended') : null,
             hasSignIn: $this->has('hasSignIn') ? $this->boolean('hasSignIn') : null,
             hasChatAccount: $this->has('hasChatAccount') ? $this->boolean('hasChatAccount') : null,
-            sort: $this->sort() ?? PersonSort::Name,
+            sort: $this->sort() ?? PersonSort::DisplayName,
             savedMethod: is_string($savedMethod) ? SavedMethodFilter::from($savedMethod) : null,
         );
     }

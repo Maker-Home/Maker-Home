@@ -12,14 +12,16 @@ final readonly class StartMembershipPurchaseRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string|Omitted  $name  The visitor's name, as one text. Asked of a visitor, and sent by nobody on record.
+     * @param  string|Omitted  $legalName  The visitor's name as their government ID shows it, as one line. Asked of a visitor, and sent by nobody on record.
+     * @param  string|Omitted  $displayName  The name other people see, where the visitor gives one; left out, it is a copy of the legal name. Sent by nobody on record.
      * @param  string|Omitted  $email  The visitor's email address, where their messages go and with which they will sign in. Asked of a visitor, and sent by nobody on record. One on file is refused, and the person signs in and joins as themselves.
      * @param  string|null|Omitted  $phone  A phone number, where the visitor gives one.
      * @param  string|null|Omitted  $dateOfBirth  The day the person who joins was born: a day no later than today. Asked of a visitor, and of a person on record whose record holds no date of birth, which it is then written to once paid; sent by nobody else. A person under 18 is refused.
      * @param  ReplacementForInput|Omitted  $replacementFor  The earlier purchase this one replaces, sent by a caller not signed in who started it: its id and the secret it was made with. It is canceled before this one is opened, and stays open where this one is refused. Another plan's purchase is refused, and a wrong secret is answered as a purchase that does not exist. Left out, no other purchase is touched.
      */
     public function __construct(
-        public string|Omitted $name = Omitted::Field,
+        public string|Omitted $legalName = Omitted::Field,
+        public string|Omitted $displayName = Omitted::Field,
         public string|Omitted $email = Omitted::Field,
         public string|null|Omitted $phone = Omitted::Field,
         public PostalAddressInput|null|Omitted $postalAddress = Omitted::Field,
@@ -38,7 +40,8 @@ final readonly class StartMembershipPurchaseRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
+            legalName: array_key_exists('legalName', $data) ? (Decode::asString($data['legalName'])) : Omitted::Field,
+            displayName: array_key_exists('displayName', $data) ? (Decode::asString($data['displayName'])) : Omitted::Field,
             email: array_key_exists('email', $data) ? (Decode::asString($data['email'])) : Omitted::Field,
             phone: array_key_exists('phone', $data) ? (($data['phone']) === null ? null : Decode::asString($data['phone'])) : Omitted::Field,
             postalAddress: array_key_exists('postalAddress', $data) ? (($data['postalAddress']) === null ? null : PostalAddressInput::fromArray(Decode::asObject($data['postalAddress']))) : Omitted::Field,
@@ -56,8 +59,11 @@ final readonly class StartMembershipPurchaseRequest
     public function toArray(): array
     {
         $fields = [];
-        if ($this->name !== Omitted::Field) {
-            $fields['name'] = $this->name;
+        if ($this->legalName !== Omitted::Field) {
+            $fields['legalName'] = $this->legalName;
+        }
+        if ($this->displayName !== Omitted::Field) {
+            $fields['displayName'] = $this->displayName;
         }
         if ($this->email !== Omitted::Field) {
             $fields['email'] = $this->email;

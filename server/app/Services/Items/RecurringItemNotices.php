@@ -120,7 +120,7 @@ final readonly class RecurringItemNotices
             'location' => $view->unit->location ?? 'none',
             'paidThrough' => $view->facts->paidThrough ?? 'not yet paid',
         ];
-        $this->notifier->send($key, new NotificationTarget(Recipient::person($view->holder), ['name' => $view->holder->name, ...$parameters]), $key.'.'.$holdingId.'.'.($view->facts->paidThrough ?? 'unpaid'));
+        $this->notifier->send($key, new NotificationTarget(Recipient::person($view->holder), ['name' => $view->holder->display_name, ...$parameters]), $key.'.'.$holdingId.'.'.($view->facts->paidThrough ?? 'unpaid'));
 
         return true;
     }

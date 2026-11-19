@@ -96,7 +96,7 @@ final class ReportVisibilityTest extends ReportsTestCase
         $refused = $this->callOperation('POST', '/api/v1/reports/membershipList/runs', [], $without)->assertStatus(202);
         $this->assertAnswersAsDeclared($refused);
         $this->assertSame([[], 0, []], [$refused->json('result.rows'), $refused->json('result.rowCount'), $refused->json('result.totals')]);
-        $this->assertStringNotContainsString($holder->name, (string) $refused->getContent());
+        $this->assertStringNotContainsString($holder->display_name, (string) $refused->getContent());
         $this->assertStringNotContainsString($holder->public_id, (string) $refused->getContent());
 
         $given = $this->callOperation('POST', '/api/v1/reports/membershipList/runs', [], $with)->assertStatus(202);
@@ -104,7 +104,7 @@ final class ReportVisibilityTest extends ReportsTestCase
         $rows = array_values(array_filter((array) $given->json('result.rows'), static fn (array $row): bool => $row['personId'] === $holder->public_id));
         $this->assertCount(1, $rows);
         $cells = array_column($rows[0]['cells'], 'value', 'column');
-        $this->assertSame([$holder->name, 'good'], [$cells['holder'], $cells['standing']]);
+        $this->assertSame([$holder->display_name, 'good'], [$cells['holder'], $cells['standing']]);
         $this->assertSame(VisibilityClass::Account->value, $this->callOperation('GET', '/api/v1/reports/membershipList', null, $with)->json('rowClass'));
     }
 

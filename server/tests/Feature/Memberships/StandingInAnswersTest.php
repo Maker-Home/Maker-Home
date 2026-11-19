@@ -72,7 +72,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         ['adult' => $adult] = $this->fixture->family();
         [, $as] = $this->signedIn([Permission::MembersPersonList, Permission::MembersPersonView, Permission::MembersMembershipView]);
 
-        $page = $this->callOperation('GET', '/api/v1/people?search='.urlencode($adult->name), headers: $as)->assertStatus(200);
+        $page = $this->callOperation('GET', '/api/v1/people?search='.urlencode($adult->display_name), headers: $as)->assertStatus(200);
 
         $this->assertSame([$adult->public_id => 'good'], array_column((array) $page->json('items'), 'standing', 'id'), 'A person their household\'s membership covers stands in good standing on the list.');
     }
@@ -131,7 +131,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $entries = $this->auditEntries();
 
         $items = array_column((array) $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $as)->assertStatus(200)->json('items'), null, 'id');
-        $covered = (array) $this->callOperation('GET', '/api/v1/people?search='.urlencode($adult->name), headers: $as)->assertStatus(200)->json('items.0');
+        $covered = (array) $this->callOperation('GET', '/api/v1/people?search='.urlencode($adult->display_name), headers: $as)->assertStatus(200)->json('items.0');
 
         $this->assertSame($plan($own), $items[$member->public_id]['plan']);
         $this->assertSame($this->fixture->day(20), $items[$member->public_id]['paidThrough']);
@@ -151,7 +151,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
 
         $this->assertInstanceOf(MembershipPeriodCorrection::class, $this->app->make(Memberships::class)->correctPeriod($period, $this->fixture->day(5), MembershipWriter::Payment));
 
-        $this->callOperation('GET', '/api/v1/people?search='.urlencode($member->name), headers: $as)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/people?search='.urlencode($member->display_name), headers: $as)->assertStatus(200)
             ->assertJsonPath('items.0.paidThrough', $this->fixture->day(5))->assertJsonPath('items.0.standing', 'good');
     }
 

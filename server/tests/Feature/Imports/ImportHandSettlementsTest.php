@@ -83,8 +83,8 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->importFrom($source);
         $again = $this->importFrom($source);
 
-        $this->assertSame('New Sample', $this->stored(Person::class)->whereKey($person->id)->sole()->name, 'The next run brings the linked person\'s name.');
-        $this->assertSame($signsIn->name, $this->stored(Person::class)->whereKey($signsIn->id)->sole()->name, 'One who signs in keeps their own.');
+        $this->assertSame('New Sample', $this->stored(Person::class)->whereKey($person->id)->sole()->display_name, 'The next run brings the linked person\'s name.');
+        $this->assertSame($signsIn->display_name, $this->stored(Person::class)->whereKey($signsIn->id)->sole()->display_name, 'One who signs in keeps their own.');
         $this->assertSame($person->id, $this->link($source, 'w1')->person_id, 'A second run does not undo the link.');
         $this->assertSame([0, 0], [$again->madeCount, $again->unplacedCount]);
     }
@@ -97,8 +97,8 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->mapPlans($source, ['one' => $plan]);
         $records = $this->app->make(PersonRecords::class);
         $shared = 'shared-'.$this->tail().'@example.org';
-        $records->create(new NewPerson(name: 'First Holder', email: $shared));
-        $records->create(new NewPerson(name: 'Second Holder', email: $shared));
+        $records->create(new NewPerson(legalName: 'First Holder', email: $shared));
+        $records->create(new NewPerson(legalName: 'Second Holder', email: $shared));
         $third = $this->typedPerson('Third Sample');
         $signsIn = $this->signsInHere();
         $signInAddress = $this->emailOf($signsIn);
@@ -120,7 +120,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->importFrom($source);
 
         $linked = $this->stored(Person::class)->whereKey($third->id)->sole();
-        $this->assertSame(['Linked Sample', $born, $shared, '+1 555 0100 0042'], [$linked->name, $linked->date_of_birth, $this->emailOf($linked), $records->phone($linked)?->value], 'The run overwrites the details of the person linked by hand.');
+        $this->assertSame(['Linked Sample', $born, $shared, '+1 555 0100 0042'], [$linked->display_name, $linked->date_of_birth, $this->emailOf($linked), $records->phone($linked)?->value], 'The run overwrites the details of the person linked by hand.');
         $this->assertTrue($this->app->make(ContactDetailsCharge::class)->isInChargeElsewhere($linked), 'And puts the source in charge of them.');
         $household = $this->app->make(Households::class)->of($linked);
         $this->assertNotNull($household);
@@ -128,7 +128,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $membership = $this->stored(Membership::class)->whereKey($this->link($source, 'k1:one', ImportLinkType::Membership)->localId())->sole();
         $this->assertSame([$linked->id, [[$this->day(-30), $this->day(30)]]], [$membership->person_id, $this->spansOf($membership)]);
         $kept = $this->stored(Person::class)->whereKey($signsIn->id)->sole();
-        $this->assertSame([$signsIn->name, $signInAddress, $signInPhone], [$kept->name, $this->emailOf($kept), $records->phone($kept)?->value], 'One who signs in keeps their own name, address and phone.');
+        $this->assertSame([$signsIn->display_name, $signInAddress, $signInPhone], [$kept->display_name, $this->emailOf($kept), $records->phone($kept)?->value], 'One who signs in keeps their own name, address and phone.');
     }
 
     public function test_a_link_undone_leaves_the_details_and_the_record_waits_to_be_linked_again(): void
@@ -152,7 +152,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->assertSame('no-store', $undone->headers->get('Cache-Control'));
         $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'u1')->sole();
         $this->assertSame(ImportLinkEnd::Undone, $link->end_type);
-        $this->assertSame('Undone Sample', $this->stored(Person::class)->whereKey($person->id)->sole()->name, 'The details stay as they stand.');
+        $this->assertSame('Undone Sample', $this->stored(Person::class)->whereKey($person->id)->sole()->display_name, 'The details stay as they stand.');
         $this->assertFalse($this->app->make(ContactDetailsCharge::class)->isInChargeElsewhere($person), 'The source is in charge of them no more.');
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(404);
         $next = $this->importFrom($source);
@@ -527,7 +527,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
      */
     private function typedPerson(string $name): Person
     {
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(name: $name, email: 'typed-'.$this->tail().'@example.org'));
+        return $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: $name, email: 'typed-'.$this->tail().'@example.org'));
     }
 
     /**

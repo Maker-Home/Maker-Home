@@ -79,7 +79,7 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
 
         $response = $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
 
-        $response->assertJsonCount(2, 'items')->assertJsonPath('items.0.person.id', $signed->public_id)->assertJsonPath('items.0.person.name', $signed->name)
+        $response->assertJsonCount(2, 'items')->assertJsonPath('items.0.person.id', $signed->public_id)->assertJsonPath('items.0.person.name', $signed->display_name)
             ->assertJsonPath('items.0.state', 'confirmed')->assertJsonPath('items.0.waiverCurrent', true);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->assertJsonCount(0, 'items');
     }

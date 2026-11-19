@@ -41,7 +41,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
 
         $response->assertStatus(201);
         $this->assertSame(self::FIELDS, array_values(array_diff(array_keys((array) $response->json()), ['raisedByPersonId'])));
-        $response->assertJsonPath('payer', ['id' => $payer->public_id, 'name' => $payer->name])->assertJsonPath('type', 'byHand')->assertJsonPath('state', 'open')
+        $response->assertJsonPath('payer', ['id' => $payer->public_id, 'name' => $payer->display_name])->assertJsonPath('type', 'byHand')->assertJsonPath('state', 'open')
             ->assertJsonPath('total.amount', 1605)->assertJsonPath('tax.amount', 105)->assertJsonPath('owed.amount', 1605)
             ->assertJsonPath('lines.0.taxes.0.name', 'Sales tax')->assertJsonPath('lines.0.forId', $payer->public_id)
             ->assertJsonPath('dueOn', $this->ledgerRows->day(14))->assertJsonPath('overdue', false)

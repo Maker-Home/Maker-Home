@@ -81,7 +81,7 @@ final readonly class SecurityScreensFixture
         $this->systemAdmins->make($made['person']);
         $app = $this->secondFactors->authenticatorFor($made['person']);
 
-        return ['person' => $made['person'], 'name' => $made['person']->name, 'address' => $made['address'], 'authenticatorSecret' => $app['secret'], 'recoveryCodes' => $app['recoveryCodes']];
+        return ['person' => $made['person'], 'name' => $made['person']->display_name, 'address' => $made['address'], 'authenticatorSecret' => $app['secret'], 'recoveryCodes' => $app['recoveryCodes']];
     }
 
     /**
@@ -95,7 +95,7 @@ final readonly class SecurityScreensFixture
     {
         $made = $this->signIns->withPassword($password);
 
-        return ['person' => $made['person'], 'name' => $made['person']->name, 'address' => $made['address']];
+        return ['person' => $made['person'], 'name' => $made['person']->display_name, 'address' => $made['address']];
     }
 
     /**

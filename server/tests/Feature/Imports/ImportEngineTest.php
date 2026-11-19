@@ -29,6 +29,7 @@ use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\People\DetailsChange;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Model;
@@ -76,7 +77,7 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertSame(1, $run->unplacedCount, 'The membership on a plan nobody mapped is not placed.');
         $this->assertSame(0, $run->refusedCount);
         $amber = $this->linked($source->recordId, ImportLinkType::Person, 'c1', Person::class);
-        $this->assertSame('Amber Sample', $amber->name);
+        $this->assertSame('Amber Sample', $amber->display_name);
         $this->assertSame($this->day(-12000), $amber->date_of_birth);
         $this->assertSame("amber-{$tail}@example.org", $this->app->make(PersonRecords::class)->email($amber)?->value);
         $this->assertSame('+1 555 0100 0001', $this->app->make(PersonRecords::class)->phone($amber)?->value);
@@ -154,7 +155,25 @@ final class ImportEngineTest extends ImportsTestCase
         $renamed = $this->importFrom($source);
 
         $this->assertSame([0, 1, 0], [$renamed->madeCount, $renamed->changedCount, $renamed->unchangedCount]);
-        $this->assertSame('A New Name', $this->stored(Person::class)->whereKey($onRecord->id)->sole()->name);
+        $this->assertSame('A New Name', $this->stored(Person::class)->whereKey($onRecord->id)->sole()->display_name);
+    }
+
+    public function test_the_source_s_one_name_is_the_legal_name_and_a_display_name_the_person_chose_stays(): void
+    {
+        $source = $this->source();
+        $email = 'lark-'.$this->tail().'@example.org';
+        $this->held->hold($source->name(), self::personRecord('n1', 'Lark Sample', [ImportFields::EMAIL => $email]));
+        $this->importFrom($source);
+        $lark = $this->linked($source->recordId, ImportLinkType::Person, 'n1', Person::class);
+        $this->assertSame(['Lark Sample', 'Lark Sample'], [$lark->legal_name, $lark->display_name], 'Made, both names are the source\'s one name.');
+        $this->app->make(PersonRecords::class)->changeDetails($lark, new DetailsChange(displayName: 'Larkspur'));
+
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('n1', 'Lark Renamed', [ImportFields::EMAIL => $email]));
+        $this->importFrom($source);
+
+        $stored = $this->stored(Person::class)->whereKey($lark->id)->sole();
+        $this->assertSame(['Lark Renamed', 'Larkspur'], [$stored->legal_name, $stored->display_name], 'The import brings the legal name and leaves the display name the person chose.');
     }
 
     public function test_nothing_is_announced_by_an_import(): void
@@ -239,7 +258,7 @@ final class ImportEngineTest extends ImportsTestCase
         $email = 'shared-'.$this->tail().'@example.org';
         $records = $this->app->make(PersonRecords::class);
         foreach ([1, 2] as $n) {
-            $records->create(new NewPerson(name: "Shared Sample {$n}", email: $email));
+            $records->create(new NewPerson(legalName: "Shared Sample {$n}", email: $email));
         }
         $this->held->hold($source->name(), self::personRecord('a1', 'Shared Sample', [ImportFields::EMAIL => $email]));
         $people = $this->rows('people');
@@ -263,7 +282,7 @@ final class ImportEngineTest extends ImportsTestCase
         $spans = $this->stored(MembershipPeriod::class)->where('membership_id', $ours->id)->count();
         $this->held->hold(
             $source->name(),
-            self::personRecord('o1', $holder->name, [ImportFields::EMAIL => $email]),
+            self::personRecord('o1', $holder->display_name, [ImportFields::EMAIL => $email]),
             self::membershipRecord('o1', 'o1', 'level-1', $this->day(-400), $this->day(-300)),
         );
 
@@ -285,7 +304,7 @@ final class ImportEngineTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([0, 0, 1], [$run->madeCount, $run->changedCount, $run->refusedCount]);
-        $this->assertSame($person->name, $this->stored(Person::class)->whereKey($person->id)->sole()->name);
+        $this->assertSame($person->display_name, $this->stored(Person::class)->whereKey($person->id)->sole()->display_name);
         $this->assertSame($person->id, $this->linked($source->recordId, ImportLinkType::Person, 's1', Person::class)->id, 'They are linked, so their memberships can be placed.');
     }
 
@@ -483,8 +502,8 @@ final class ImportEngineTest extends ImportsTestCase
 
         $this->assertSame($iris->id, $refresh->personId);
         $this->assertSame([1, 1], [$refresh->madeCount, $refresh->changedCount], 'The name is changed and her membership made.');
-        $this->assertSame('Iris Renamed', $this->stored(Person::class)->whereKey($iris->id)->sole()->name);
-        $this->assertSame('Jade Sample', $this->linked($source->recordId, ImportLinkType::Person, 'f2', Person::class)->name);
+        $this->assertSame('Iris Renamed', $this->stored(Person::class)->whereKey($iris->id)->sole()->display_name);
+        $this->assertSame('Jade Sample', $this->linked($source->recordId, ImportLinkType::Person, 'f2', Person::class)->display_name);
         $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', 'membership')->where('source_reference', 'f2')->first());
         $this->assertSame([['people', 1, 1], ['households', 0, 0], ['memberships', 1, 1]], array_slice($this->comparison($refresh), 0, 3));
     }

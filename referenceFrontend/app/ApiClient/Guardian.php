@@ -15,7 +15,7 @@ final readonly class Guardian
      * The fields, as the contract names them.
      *
      * @param  string  $id  The guardian's id (SSO-12).
-     * @param  string  $name  Their name.
+     * @param  string  $name  Their display name.
      * @param  string|null  $email  The address messages to them go to.
      * @param  string|null  $phone  Their phone number.
      */

@@ -107,7 +107,7 @@ final readonly class BillingNotices
         }
         [$payer, $parameters] = $values;
         $parameters = [
-            'name' => $payer->name,
+            'name' => $payer->display_name,
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'renewsOn' => $renewsOn,
             'subjectId' => $subjectId,

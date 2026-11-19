@@ -54,7 +54,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
 
         $values = $this->valuesAbout($minor, $this->signedIn($guardian));
 
-        $this->assertSame($minor->name, $values['person']['name']);
+        $this->assertSame($minor->display_name, $values['person']['name']);
         $this->assertNull($values['person']['dateOfBirth'], 'A guardian does not see the age class.');
         $this->assertStringStartsWith('+1555', (string) $values['contactPoint']['value'], 'A phone number, changed by someone else, is the child\'s and is read by who sees their profile.');
         $this->assertSame(0, $this->readingsOf($minor));
@@ -67,7 +67,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
 
         $values = $this->valuesAbout($person, $this->signedIn($person));
 
-        $this->assertSame($person->name, $values['person']['name']);
+        $this->assertSame($person->display_name, $values['person']['name']);
         $this->assertSame($person->date_of_birth, $values['person']['dateOfBirth']);
         $this->assertNotNull($values['contactPoint']['value']);
         $this->assertSame(0, $this->readingsOf($person));
@@ -80,7 +80,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
 
         $values = $this->valuesAbout($adult, $this->signedIn($payer));
 
-        $this->assertSame($adult->name, $values['person']['name']);
+        $this->assertSame($adult->display_name, $values['person']['name']);
         $this->assertNull($values['person']['dateOfBirth']);
         $this->assertNull($values['contactPoint']['value'] ?? null, 'A payer does not see another adult\'s profile.');
         $this->assertSame(0, $this->readingsOf($adult));
@@ -130,7 +130,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $unseen = $this->valuesAbout($other, $without);
 
         $this->assertSame($other->date_of_birth, $seen['person']['dateOfBirth']);
-        $this->assertSame($other->name, $seen['person']['name']);
+        $this->assertSame($other->display_name, $seen['person']['name']);
         $this->assertNull($unseen['person']['dateOfBirth']);
         $this->assertNull($unseen['person']['name']);
         $this->assertSame(1, $this->readingsOf($other), 'A key that saw nothing of the person read nothing of theirs.');

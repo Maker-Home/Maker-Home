@@ -19,7 +19,7 @@ final readonly class CalendarInstructor
 {
     /**
      * @param  PublicId  $id  The person's id.
-     * @param  string  $name  Their name.
+     * @param  string  $name  Their display name.
      * @param  bool  $hasPhoto  Whether they gave a photo, the one the event's page shows of them.
      */
     public function __construct(
@@ -36,6 +36,6 @@ final readonly class CalendarInstructor
      */
     public static function of(Person $person, bool $hasPhoto): self
     {
-        return new self($person->publicId(), $person->name, $hasPhoto);
+        return new self($person->publicId(), $person->display_name, $hasPhoto);
     }
 }

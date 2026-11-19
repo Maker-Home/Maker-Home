@@ -30,7 +30,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
 {
     /** The fields of every class a person sees of themselves: all but what admins record. */
     private const array OWN_FIELDS = [
-        'id', 'name', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf',
+        'id', 'displayName', 'legalName', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf',
         'inChargeElsewhere', 'importedAt', 'dateOfBirth', 'signInAddress', 'secondFactorSetUp', 'householdId', 'suspended', 'standing',
         'plan', 'paidThrough', 'registrationBlockedUntil', 'untiedChatAccounts', 'nameFields', 'profileFields', 'mayBeTexted', 'household', 'memberships', 'roles', 'noShowWarning', 'balance',
     ];
@@ -42,7 +42,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $response = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($person))->assertStatus(200);
 
         $this->assertSame(self::OWN_FIELDS, array_keys((array) $response->json()));
-        $this->assertSame($person->name, $response->json('name'));
+        $this->assertSame([$person->display_name, $person->legal_name], [$response->json('displayName'), $response->json('legalName')]);
         $this->assertSame($person->date_of_birth, $response->json('dateOfBirth'));
         $this->assertSame(['channel' => 'email', 'pluginId' => null, 'pluginName' => null, 'address' => $response->json('email'), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], $response->json('contactPoints.0'));
         $this->assertSame(['name' => $person->emergency_contact_name, 'phone' => $person->emergency_contact_phone, 'relationship' => 'Friend'], $response->json('emergencyContact'));
@@ -77,7 +77,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $seen = $read(Level::View);
         $atEdit = $read(Level::Edit);
 
-        foreach (['name', 'email', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'signInAddress', 'secondFactorSetUp', 'suspension', 'createdAt', 'householdId', 'standing'] as $field) {
+        foreach (['displayName', 'legalName', 'email', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'signInAddress', 'secondFactorSetUp', 'suspension', 'createdAt', 'householdId', 'standing'] as $field) {
             $this->assertArrayHasKey($field, $seen, "{$field} is seen by every admin who can look the person up.");
         }
         $this->assertArrayNotHasKey('dateOfBirth', $seen, 'The date of birth keeps a permission of its own.');
@@ -92,9 +92,9 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $byPayer = $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $this->signedIn($payer))->assertStatus(200);
         $byAdult = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $this->signedIn($adult))->assertStatus(200);
 
-        $this->assertSame(['id', 'name', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'nameFields', 'household', 'memberships', 'noShowWarning', 'balance'], array_keys((array) $byPayer->json()));
+        $this->assertSame(['id', 'displayName', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'nameFields', 'household', 'memberships', 'noShowWarning', 'balance'], array_keys((array) $byPayer->json()));
         $this->assertSame($household->public_id, $byPayer->json('householdId'));
-        $this->assertSame(['id', 'name', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'nameFields', 'household', 'memberships', 'noShowWarning', 'balance'], array_keys((array) $byAdult->json()));
+        $this->assertSame(['id', 'displayName', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'nameFields', 'household', 'memberships', 'noShowWarning', 'balance'], array_keys((array) $byAdult->json()));
     }
 
     public function test_a_guardian_reads_their_child_s_profile_and_stops_on_the_child_s_eighteenth_birthday(): void
@@ -106,8 +106,8 @@ final class ReadPersonTest extends PeopleOperationsTestCase
 
         $this->travelTo($birthday->subDay());
         $child = $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $as)->assertStatus(200);
-        $this->assertSame(['id', 'name', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf', 'inChargeElsewhere', 'importedAt', 'nameFields', 'profileFields', 'mayBeTexted'], array_keys((array) $child->json()));
-        $this->assertSame([['id' => $guardian->public_id, 'name' => $guardian->name, 'email' => $this->emailOf($guardian), 'phone' => null]], $child->json('guardians'));
+        $this->assertSame(['id', 'displayName', 'legalName', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf', 'inChargeElsewhere', 'importedAt', 'nameFields', 'profileFields', 'mayBeTexted'], array_keys((array) $child->json()));
+        $this->assertSame([['id' => $guardian->public_id, 'name' => $guardian->display_name, 'email' => $this->emailOf($guardian), 'phone' => null]], $child->json('guardians'));
 
         $this->travelTo($birthday);
         $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
@@ -118,9 +118,9 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor());
 
         $this->callOperation('GET', '/api/v1/people/'.$guardian->public_id, headers: $this->signedIn($guardian))
-            ->assertStatus(200)->assertJsonPath('guardianOf', [['id' => $minor->public_id, 'name' => $minor->name]]);
+            ->assertStatus(200)->assertJsonPath('guardianOf', [['id' => $minor->public_id, 'name' => $minor->display_name]]);
         $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($minor))
-            ->assertStatus(200)->assertJsonPath('guardians', [['id' => $guardian->public_id, 'name' => $guardian->name, 'email' => $this->emailOf($guardian), 'phone' => null]]);
+            ->assertStatus(200)->assertJsonPath('guardians', [['id' => $guardian->public_id, 'name' => $guardian->display_name, 'email' => $this->emailOf($guardian), 'phone' => null]]);
         $this->callOperation('GET', '/api/v1/people/'.$guardian->public_id, headers: $this->signedIn($minor))->assertStatus(404);
         $secondGuardian = $this->person(45);
         $this->asSomeone(fn (): true|Refusal => $this->app->make(Guardianships::class)->add($secondGuardian, $minor));

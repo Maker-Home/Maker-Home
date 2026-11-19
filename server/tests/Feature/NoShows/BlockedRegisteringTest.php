@@ -62,7 +62,7 @@ final class BlockedRegisteringTest extends BlockedRegisteringTestCase
 
         $refused = $this->callOperation('POST', '/api/v1/people/'.$child->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
 
-        $this->assertBlocked($refused, "{$child->name} can't register for classes until {$this->dayOf($childBlock)}.", $childBlock, ['personId' => 'Blocked from registering.']);
+        $this->assertBlocked($refused, "{$child->display_name} can't register for classes until {$this->dayOf($childBlock)}.", $childBlock, ['personId' => 'Blocked from registering.']);
         $this->block($guardian);
         $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
         $this->assertSame(1, $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $other->id)->count());
@@ -77,7 +77,7 @@ final class BlockedRegisteringTest extends BlockedRegisteringTestCase
 
         $refused = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'Asked at the front desk.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value]);
 
-        $this->assertBlocked($refused, "{$member->name} can't register for classes until {$this->dayOf($block)}. End their block first, then register them.", $block, ['personId' => 'Blocked from registering.']);
+        $this->assertBlocked($refused, "{$member->display_name} can't register for classes until {$this->dayOf($block)}. End their block first, then register them.", $block, ['personId' => 'Blocked from registering.']);
     }
 
     public function test_an_event_walk_in_code_lifts_no_block_at_its_read_its_registration_or_its_purchase(): void

@@ -43,11 +43,11 @@ final class MoneyReportsThroughEngineTest extends ReportsTestCase
         $this->assertAnswersAsDeclared($refused);
         $this->assertNotContains($payer->public_id, array_column((array) $refused->json('result.rows'), 'personId'));
         $this->assertSame([], array_values(array_filter((array) $refused->json('result.totals'), static fn (array $total): bool => $total['column'] === 'amount')), 'A total over a row the caller is not given is withheld.');
-        $this->assertStringNotContainsString($payer->name, (string) $refused->getContent());
+        $this->assertStringNotContainsString($payer->display_name, (string) $refused->getContent());
 
         $runId = (string) $refused->json('id');
         $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $blind)->assertStatus(200)->streamedContent();
-        $this->assertStringNotContainsString($payer->name, $csv);
+        $this->assertStringNotContainsString($payer->display_name, $csv);
         $this->assertStringNotContainsString($payer->public_id, $csv);
         $this->assertSame(1, $this->stored(Export::class)->where('report_run', $runId)->where('path', ExportPath::PersonalDownload->value)->count(), 'The export is recorded.');
     }

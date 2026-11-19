@@ -15,8 +15,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Likely duplicates (docs/design.md MEM-14): a read that answers candidates and decides nothing.
  *
- * Names compare trimmed and ignoring case, and only with a date of birth on both, since a shared name
- * alone is common. Email addresses compare ignoring case, but an address nobody confirmed never matches
+ * Names compare trimmed and ignoring case, either name of one person with either of the other (MEM-13),
+ * and only with a date of birth on both, since a shared name alone is common. Email addresses compare ignoring case, but an address nobody confirmed never matches
  * another person's sign-in address, either way round, so nobody puts themselves among a person's likely
  * duplicates by typing that person's sign-in address as their own. Phone numbers compare by their digits alone,
  * the last ten of a number that has ten or more, so one written with its country code and one without
@@ -75,8 +75,10 @@ final readonly class PossibleDuplicateFinder implements PossibleDuplicates
         };
 
         if ($person->date_of_birth !== null) {
-            $add(Person::query()->whereRaw('lower(btrim(name)) = lower(btrim(?))', [$person->name])
-                ->where('date_of_birth', $person->date_of_birth)->pluck('id'), DuplicateReason::NameAndDateOfBirth);
+            $names = [$person->display_name, $person->legal_name];
+            $add(Person::query()->where('date_of_birth', $person->date_of_birth)
+                ->whereRaw('(lower(btrim(display_name)) IN (lower(btrim(?)), lower(btrim(?))) OR lower(btrim(legal_name)) IN (lower(btrim(?)), lower(btrim(?))))', [...$names, ...$names])
+                ->pluck('id'), DuplicateReason::NameAndDateOfBirth);
         }
         // One statement for all the email addresses and one for all the phone keys, however many the
         // person has: an address used to sign in matches one known to be its owner's, one not confirmed
@@ -124,7 +126,7 @@ final readonly class PossibleDuplicateFinder implements PossibleDuplicates
 
         $candidates = [];
         $people = Person::query()->whereKey(array_keys($reasons))->whereNull('merged_into_person_id')
-            ->orderBy('name')->orderBy('id')->limit($limit)->get();
+            ->orderBy('display_name')->orderBy('id')->limit($limit)->get();
         foreach ($people as $candidate) {
             $candidates[] = new PossibleDuplicate($candidate, $reasons[$candidate->id]);
         }

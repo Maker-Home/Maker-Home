@@ -85,7 +85,7 @@ final class RolesOperationsTest extends PermissionsTestCase
 
         $mine = array_values(array_filter($items, static fn (array $item): bool => $item['person']['id'] === $holder->public_id));
         $this->assertCount(1, $mine);
-        $this->assertSame(['id' => $holder->public_id, 'name' => $holder->name], $mine[0]['person']);
+        $this->assertSame(['id' => $holder->public_id, 'name' => $holder->display_name], $mine[0]['person']);
         $this->assertSame([$viewing->public_id, $editing->public_id], array_column($mine[0]['roles'], 'id'));
         $this->callOperation('GET', '/api/v1/permissions/members.person.nothing/holders', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }

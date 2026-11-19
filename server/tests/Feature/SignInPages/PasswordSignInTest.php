@@ -48,7 +48,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
         $sessions = $this->openSessionsOf($person);
         $this->assertCount(1, $sessions);
         $this->assertNotNull($sessions[0]->password_proven_at);
-        $this->follow($signedIn)->assertStatus(200)->assertSee($person->name);
+        $this->follow($signedIn)->assertStatus(200)->assertSee($person->display_name);
     }
 
     public function test_a_finished_sign_in_returns_a_code_to_the_client_and_its_token_names_the_sign_in_session(): void

@@ -54,7 +54,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(self::ADMIN_FIELDS, array_keys((array) $response->json()));
-        $response->assertJsonPath('person.id', $holder->public_id)->assertJsonPath('person.name', $holder->name)
+        $response->assertJsonPath('person.id', $holder->public_id)->assertJsonPath('person.name', $holder->display_name)
             ->assertJsonPath('plan.id', $plan->public_id)->assertJsonPath('standing', 'good')
             ->assertJsonPath('startedOn', $this->fixture->day(0))->assertJsonPath('paidThrough', $this->fixture->day(60))
             ->assertJsonPath('endsOn', $this->fixture->day(60))->assertJsonPath('assignedWithoutCharge', true)

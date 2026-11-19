@@ -208,7 +208,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->assertCount(1, $seen, 'A payer\'s declines are on no public form, so only the payer is listed.');
         $this->assertSame('payer', $seen[0]['source']);
         $this->assertNull($seen[0]['subject']);
-        $this->assertSame(['id' => $payer->public_id, 'name' => $payer->name], $seen[0]['payer']);
+        $this->assertSame(['id' => $payer->public_id, 'name' => $payer->display_name], $seen[0]['payer']);
         $this->assertSame(5, $seen[0]['declines']);
         $this->assertCount(1, $unseen);
         $this->assertNull($unseen[0]['payer'], 'Not named to a caller who may not see the person.');

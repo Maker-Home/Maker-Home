@@ -50,8 +50,8 @@ final readonly class ReadPersonNeighbors
         if ($may !== true) {
             return $may;
         }
-        $neighbors = $this->listing->neighbors($request->filter($this->sight->searchesEmail($caller)), $personId);
+        $neighbors = $this->listing->neighbors($request->filter($this->sight->searchesProfile($caller)), $personId);
 
-        return ListNeighbors::of($neighbors->map(static fn (Person $person): ListNeighbor => new ListNeighbor($person->publicId(), $person->name)));
+        return ListNeighbors::of($neighbors->map(static fn (Person $person): ListNeighbor => new ListNeighbor($person->publicId(), $person->display_name)));
     }
 }

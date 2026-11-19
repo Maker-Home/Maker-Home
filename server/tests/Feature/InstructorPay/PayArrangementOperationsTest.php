@@ -108,7 +108,7 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         $share = static fn (Person $person, int $percent): array => ['personId' => $person->public_id, 'percent' => $percent];
 
         $answer = $this->setEvent($event, $flat, $as)->assertStatus(200)->assertJsonPath('sharesEqual', true)->json('shares');
-        $this->assertSame([['personId' => $first->public_id, 'name' => $first->name, 'percent' => 50], ['personId' => $second->public_id, 'name' => $second->name, 'percent' => 50]], $answer);
+        $this->assertSame([['personId' => $first->public_id, 'name' => $first->display_name, 'percent' => 50], ['personId' => $second->public_id, 'name' => $second->display_name, 'percent' => 50]], $answer);
         $this->assertSame(0, $this->stored(EventPayShare::class)->where('event_id', $event->id)->count(), 'Equal parts are worked out, never stored.');
 
         $this->setEvent($event, [...$flat, 'shares' => [$share($second, 30), $share($first, 70)]], $as)->assertStatus(200)
@@ -136,7 +136,7 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
 
         // One taken off: equal parts, the one left with the whole.
         $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$second]));
-        $this->managed($event, $as)->assertJsonPath('payArrangement.sharesEqual', true)->assertJsonPath('payArrangement.shares', [['personId' => $second->public_id, 'name' => $second->name, 'percent' => 100]]);
+        $this->managed($event, $as)->assertJsonPath('payArrangement.sharesEqual', true)->assertJsonPath('payArrangement.shares', [['personId' => $second->public_id, 'name' => $second->display_name, 'percent' => 100]]);
         $this->setEvent($event, [...$flat, 'shares' => [$share($second, 100)]], $as)->assertStatus(200)->assertJsonPath('sharesEqual', false)->assertJsonPath('shares.0.percent', 100);
         $this->assertSame([$second->id], array_map(intval(...), $this->stored(EventPayShare::class)->where('event_id', $event->id)->pluck('person_id')->all()), 'The share of the one taken off is removed once the shares are sent again.');
 

@@ -33,11 +33,13 @@ use Psr\Clock\ClockInterface;
  * What the people part offers search (docs/design.md ADM-13, D212): the group People, found by an admin
  * who may list everyone, as the list of people decides.
  *
- * A document holds the person's name and, where recorded, the email address and the phone number messages
- * go to: the name class and the contact class, recorded facts all, and nothing else of the person. A
- * merged person has none. The ask is made only for a caller who may list people and see everyone's name,
- * and matches the email address and the phone number only for a caller who sees everyone's contact
- * details, as the list of people searches the email address only for them. The lines are the final
+ * A document holds the person's two names and, where recorded, the email address and the phone number
+ * messages go to: the name class and the contact class, recorded facts all, and nothing else of the
+ * person. A merged person has none. The ask is made only for a caller who may list people and see
+ * everyone's name, and matches the legal name, the email address and the phone number only for a caller
+ * who sees everyone's contact details, as the list of people searches the legal name and the email
+ * address only for them; the two names weigh alike (MEM-13). A line says the display name, and the legal
+ * name in brackets beside it where it differs and the caller may search it. The lines are the final
  * check: each person is read again, a merged one gives none, and the plan, the standing and whether the
  * person is suspended are worked out now, shown only to a caller who sees everyone's membership.
  */
@@ -73,13 +75,14 @@ final readonly class PeopleSearchSource implements SearchSource
     }
 
     /**
-     * The name, which forgives a mistake, and the email address and phone number, which do not.
+     * The two names, which forgive a mistake, and the email address and phone number, which do not.
      */
     #[\Override]
     public function collection(): SearchCollection
     {
         return new SearchCollection(self::COLLECTION, [
-            SearchField::searchedText('name'),
+            SearchField::searchedText('displayName'),
+            SearchField::searchedText('legalName'),
             SearchField::searchedText('email', false),
             SearchField::searchedText('phone', false),
         ]);
@@ -138,7 +141,7 @@ final readonly class PeopleSearchSource implements SearchSource
     }
 
     /**
-     * Each person not merged, by name, and by the email address and phone number messages go to.
+     * Each person not merged, by both names, and by the email address and phone number messages go to.
      *
      * @param  list<string>  $ids  The ids.
      * @return list<SearchDocument>
@@ -157,15 +160,15 @@ final readonly class PeopleSearchSource implements SearchSource
         }
         $documents = [];
         foreach ($people as $person) {
-            $documents[] = new SearchDocument($person->public_id, ['name' => (string) $person->name, ...($points[$person->id] ?? [])]);
+            $documents[] = new SearchDocument($person->public_id, ['displayName' => $person->display_name, 'legalName' => $person->legal_name, ...($points[$person->id] ?? [])]);
         }
 
         return $documents;
     }
 
     /**
-     * The name, and the email address and phone number for a caller who sees everyone's, for a caller who
-     * may list people and see everyone's name; null for anyone else.
+     * The display name, and the legal name, the email address and the phone number for a caller who sees
+     * everyone's, for a caller who may list people and see everyone's name; null for anyone else.
      *
      * @param  Caller  $caller  Who asked.
      * @param  string  $words  The words.
@@ -178,8 +181,9 @@ final readonly class PeopleSearchSource implements SearchSource
         if (! $this->listsEveryone($caller)) {
             return null;
         }
-        $weights = [new SearchWeight('name', 2)];
-        if ($this->sight->searchesEmail($caller)) {
+        $weights = [new SearchWeight('displayName', 2)];
+        if ($this->sight->searchesProfile($caller)) {
+            $weights[] = new SearchWeight('legalName', 2);
             $weights[] = new SearchWeight('email');
             $weights[] = new SearchWeight('phone');
         }
@@ -188,8 +192,9 @@ final readonly class PeopleSearchSource implements SearchSource
     }
 
     /**
-     * A line for each person found who is not merged: the name, and for a caller who sees everyone's
-     * membership the plan, the standing and the mark of a suspension.
+     * A line for each person found who is not merged: the display name, with the legal name in brackets
+     * where it differs and the caller may search it, and for a caller who sees everyone's membership the
+     * plan, the standing and the mark of a suspension.
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
@@ -205,13 +210,16 @@ final readonly class PeopleSearchSource implements SearchSource
         foreach ($this->standingPeople(array_map(static fn (SearchHit $hit): string => $hit->id, $hits)) as $person) {
             $people[$person->public_id] = $person;
         }
+        $legal = $this->sight->searchesProfile($caller);
         $details = $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Account->seenWith()) === true ? $this->details(array_values($people)) : [];
         $lines = [];
         foreach ($hits as $hit) {
             $person = $people[$hit->id] ?? null;
             if ($person !== null) {
                 $detail = $details[$person->id] ?? null;
-                $lines[] = new SearchResult($hit->id, MarkedText::marking((string) $person->name, $hit->matched['name'] ?? []), $detail === null ? null : new MarkedText($detail));
+                $title = $legal && $person->legal_name !== $person->display_name ? "{$person->display_name} ({$person->legal_name})" : $person->display_name;
+                $matched = [...($hit->matched['displayName'] ?? []), ...($legal ? $hit->matched['legalName'] ?? [] : [])];
+                $lines[] = new SearchResult($hit->id, MarkedText::marking($title, $matched), $detail === null ? null : new MarkedText($detail));
             }
         }
 

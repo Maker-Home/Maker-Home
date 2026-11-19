@@ -49,7 +49,7 @@ final readonly class ResetToSystemAdmins implements NotificationReceivers
         }
         $targets = [];
         foreach ($this->holdings->holders(Permission::SystemGlobalAdmin) as $holding) {
-            $targets[] = new NotificationTarget(Recipient::person($holding->person), [...$this->values->of($holding->person, $hook), 'person' => $person->name]);
+            $targets[] = new NotificationTarget(Recipient::person($holding->person), [...$this->values->of($holding->person, $hook), 'person' => $person->display_name]);
         }
 
         return $targets;

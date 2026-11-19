@@ -13,8 +13,13 @@ final readonly class ChangePersonRequest
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  string|Omitted  $displayName  The name other people see.
+     * @param  string|Omitted  $legalName  The name as the person's government ID shows it. The display name changes with it while the two are the same. Refused while the import source is in charge of the person's details.
      */
     public function __construct(
+        public string|Omitted $displayName = Omitted::Field,
+        public string|Omitted $legalName = Omitted::Field,
         public string|null|Omitted $email = Omitted::Field,
         public string|null|Omitted $phone = Omitted::Field,
         public PostalAddressInput|null|Omitted $postalAddress = Omitted::Field,
@@ -31,6 +36,8 @@ final readonly class ChangePersonRequest
     public static function fromArray(array $data): self
     {
         return new self(
+            displayName: array_key_exists('displayName', $data) ? (Decode::asString($data['displayName'])) : Omitted::Field,
+            legalName: array_key_exists('legalName', $data) ? (Decode::asString($data['legalName'])) : Omitted::Field,
             email: array_key_exists('email', $data) ? (($data['email']) === null ? null : Decode::asString($data['email'])) : Omitted::Field,
             phone: array_key_exists('phone', $data) ? (($data['phone']) === null ? null : Decode::asString($data['phone'])) : Omitted::Field,
             postalAddress: array_key_exists('postalAddress', $data) ? (($data['postalAddress']) === null ? null : PostalAddressInput::fromArray(Decode::asObject($data['postalAddress']))) : Omitted::Field,
@@ -46,6 +53,12 @@ final readonly class ChangePersonRequest
     public function toArray(): array
     {
         $fields = [];
+        if ($this->displayName !== Omitted::Field) {
+            $fields['displayName'] = $this->displayName;
+        }
+        if ($this->legalName !== Omitted::Field) {
+            $fields['legalName'] = $this->legalName;
+        }
         if ($this->email !== Omitted::Field) {
             $fields['email'] = $this->email;
         }

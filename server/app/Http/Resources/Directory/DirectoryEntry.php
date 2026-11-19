@@ -21,7 +21,7 @@ final readonly class DirectoryEntry
 {
     /**
      * @param  PublicId  $personId  The person.
-     * @param  string  $name  Their name.
+     * @param  string  $name  Their display name.
      * @param  bool  $hasPhoto  Whether their photo shows, read by its own operation.
      * @param  list<DirectoryEntryField>  $fields  The values they chose to show, in the fields' key order.
      * @param  ?list<CourseSummary>  $completedCourses  The courses they have completed, by name. Given by the read of the entry alone. Empty while completing a course is not recorded.
@@ -43,7 +43,7 @@ final readonly class DirectoryEntry
      */
     public static function of(ShownEntry $entry): self
     {
-        return new self($entry->person->publicId(), $entry->person->name, $entry->photo, array_map(DirectoryEntryField::of(...), $entry->fields), []);
+        return new self($entry->person->publicId(), $entry->person->display_name, $entry->photo, array_map(DirectoryEntryField::of(...), $entry->fields), []);
     }
 
     /**
@@ -54,6 +54,6 @@ final readonly class DirectoryEntry
      */
     public static function row(ShownEntry $entry): self
     {
-        return new self($entry->person->publicId(), $entry->person->name, $entry->photo, array_map(DirectoryEntryField::of(...), $entry->fields), null);
+        return new self($entry->person->publicId(), $entry->person->display_name, $entry->photo, array_map(DirectoryEntryField::of(...), $entry->fields), null);
     }
 }

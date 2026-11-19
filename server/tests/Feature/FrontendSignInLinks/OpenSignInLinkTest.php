@@ -34,7 +34,7 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
         $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', $openingId, 'An opening is named by a public id.');
         $this->assertSame([
             'type' => 'signIn',
-            'name' => $person->name,
+            'name' => $person->display_name,
             'signInAddress' => $this->addressOf($person),
             'replaces' => null,
             'minPasswordLength' => null,
@@ -60,7 +60,7 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
 
         $response->assertStatus(200)
             ->assertJsonPath('type', 'passwordReset')
-            ->assertJsonPath('name', $person->name)
+            ->assertJsonPath('name', $person->display_name)
             ->assertJsonPath('minPasswordLength', $passwords->minPasswordLength($person))
             ->assertJsonPath('suggestedPasswordLength', $passwords->suggestedPasswordLength($person))
             ->assertJsonPath('secondFactorFirst', false);
@@ -75,7 +75,7 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
 
         $this->pass('openedLinks', ['secret' => self::secretOf($issued->address)], $handle)
-            ->assertStatus(200)->assertJsonPath('name', $person->name)->assertJsonPath('replaces', $signedIn->name);
+            ->assertStatus(200)->assertJsonPath('name', $person->display_name)->assertJsonPath('replaces', $signedIn->display_name);
     }
 
     public function test_a_secret_that_opens_nothing_and_a_link_of_another_type_are_refused_alike(): void

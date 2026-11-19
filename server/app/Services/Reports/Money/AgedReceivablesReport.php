@@ -212,7 +212,7 @@ final readonly class AgedReceivablesReport implements ReportDefinition
             if (! $person instanceof Person) {
                 continue;
             }
-            $cells = ['payer' => $person->name];
+            $cells = ['payer' => $person->display_name];
             foreach ([...array_keys(self::BANDS), 'total'] as $column) {
                 $cells[$column] = new Money($payer[$column], $payer['currency']);
             }

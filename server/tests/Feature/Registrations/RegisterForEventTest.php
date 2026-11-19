@@ -143,7 +143,7 @@ final class RegisterForEventTest extends RegistrationsTestCase
         $this->assertStringStartsWith('Seat at ', $words[0]);
         $this->assertSame('Materials for '.substr($words[0], strlen('Seat at ')), $words[1]);
         foreach ($words as $said) {
-            $this->assertStringNotContainsString($member->name, $said, 'A line names no person, as a purchase\'s lines do, so a receipt reads the same however it is paid.');
+            $this->assertStringNotContainsString($member->display_name, $said, 'A line names no person, as a purchase\'s lines do, so a receipt reads the same however it is paid.');
             $this->assertStringNotContainsString(', for ', $said);
         }
         $this->assertSame(3800, $made->charge?->amount);

@@ -41,6 +41,6 @@ final class ScriptedSequenceReceivers implements SequenceReceivers
             throw new \RuntimeException('The record could not be read.');
         }
 
-        return array_map(static fn (Person $person): NotificationTarget => new NotificationTarget(Recipient::person($person), ['name' => $person->name]), $this->people[$subjectId->value] ?? []);
+        return array_map(static fn (Person $person): NotificationTarget => new NotificationTarget(Recipient::person($person), ['name' => $person->display_name]), $this->people[$subjectId->value] ?? []);
     }
 }

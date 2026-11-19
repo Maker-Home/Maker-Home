@@ -80,7 +80,7 @@ final class ItemReportWords
     public static function holdingRow(RecurringItemView $view, RecurringItemState $state, array $more = []): ReportRowValues
     {
         return new ReportRowValues($view->holder->publicId(), [
-            'holder' => $view->holder->name,
+            'holder' => $view->holder->display_name,
             'item' => $view->item->name,
             'unit' => $view->unit?->number,
             'term' => $view->term->term->value,

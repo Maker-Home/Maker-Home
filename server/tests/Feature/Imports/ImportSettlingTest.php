@@ -41,7 +41,7 @@ final class ImportSettlingTest extends ImportsTestCase
         $source = $this->source();
         [$adminId, $as] = $this->signedIn([Permission::SystemImportRun, Permission::SystemImportView]);
         $email = 'unconfirmed-'.$this->tail().'@example.org';
-        $person = $this->app->make(PersonRecords::class)->create(new NewPerson(name: 'Sedge Sample', email: $email));
+        $person = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sedge Sample', email: $email));
         $this->permissions->reach($adminId, $person->public_id);
         $this->held->hold($source->name(), self::personRecord('h1', 'Sedge Sample', [ImportFields::EMAIL => $email]));
         $run = $this->importFrom($source);
@@ -118,7 +118,7 @@ final class ImportSettlingTest extends ImportsTestCase
         $source = $this->source();
         $tail = $this->tail();
         $name = "Rush {$tail}";
-        $this->app->make(PersonRecords::class)->create(new NewPerson(name: $name, dateOfBirth: new \DateTimeImmutable($this->day(-12000))));
+        $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: $name, dateOfBirth: new \DateTimeImmutable($this->day(-12000))));
         $this->held->hold($source->name(), self::personRecord('d1', $name, [ImportFields::EMAIL => "rush-{$tail}@example.org", ImportFields::DATE_OF_BIRTH => $this->day(-12000)]));
 
         $run = $this->importFrom($source);
@@ -193,7 +193,7 @@ final class ImportSettlingTest extends ImportsTestCase
     private function typedAddress(): string
     {
         $email = 'typed-'.$this->tail().'@example.org';
-        $this->app->make(PersonRecords::class)->create(new NewPerson(name: 'Other Sample', email: $email));
+        $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Other Sample', email: $email));
 
         return $email;
     }

@@ -65,7 +65,7 @@ final class JoinOnlineTest extends JoiningTestCase
         $people = $this->peopleAt($body['email']);
         $this->assertCount(1, $people, 'One person is made.');
         $person = $people[0];
-        $this->assertSame('Sample Joiner', $person->name);
+        $this->assertSame(['Sample Joiner', 'Sample Joiner'], [$person->legal_name, $person->display_name], 'Left out, the display name is a copy of the legal name.');
         $signIn = $this->app->make(SignInAddresses::class)->of($person);
         $this->assertNotNull($signIn);
         $this->assertSame($body['email'], $signIn->value);
@@ -231,12 +231,23 @@ final class JoinOnlineTest extends JoiningTestCase
         $this->joined($this->fixture->plan(), $body);
     }
 
+    public function test_a_display_name_typed_beside_the_legal_name_is_kept_until_the_person_is_made(): void
+    {
+        $body = $this->visitor(['displayName' => 'Sam J']);
+        [$purchaseId, $secret] = $this->joined($this->fixture->plan(), $body);
+        $this->signAll($purchaseId, $secret);
+        $this->payFor($purchaseId, $secret);
+
+        $person = $this->peopleAt($body['email'])[0];
+        $this->assertSame(['Sample Joiner', 'Sam J'], [$person->legal_name, $person->display_name]);
+    }
+
     public function test_the_input_is_held_to_what_the_operation_declares(): void
     {
         $plan = $this->fixture->plan();
 
         $this->join($plan, $this->visitor(['extra' => 'x']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->join($plan, ['name' => 'Sample Joiner'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->join($plan, ['legalName' => 'Sample Joiner'])->assertStatus(400)->assertJsonPath('error.code', 'malformed')
             ->assertJsonPath('error.fields.email', 'This is asked of a person who is not on record.');
         $this->callOperation('POST', '/api/v1/plans/'.$this->unknownId()->value.'/purchases', $this->visitor())->assertStatus(404);
     }

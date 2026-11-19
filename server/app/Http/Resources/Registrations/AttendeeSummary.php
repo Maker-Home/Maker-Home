@@ -25,7 +25,7 @@ final readonly class AttendeeSummary implements ReachedPersonAnswer
 {
     /**
      * @param  PublicId  $id  The person's id.
-     * @param  string  $name  Their name.
+     * @param  string  $name  Their display name.
      * @param  PublicId  $registrationId  The registration of the roster that names them, never written in the answer.
      */
     public function __construct(
@@ -42,7 +42,7 @@ final readonly class AttendeeSummary implements ReachedPersonAnswer
      */
     public static function of(Person $person, Registration $registration): self
     {
-        return new self($person->publicId(), $person->name, $registration->publicId());
+        return new self($person->publicId(), $person->display_name, $registration->publicId());
     }
 
     /**

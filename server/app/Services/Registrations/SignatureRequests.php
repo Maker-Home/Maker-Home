@@ -209,7 +209,7 @@ final readonly class SignatureRequests
         }
         $meeting = EventMeeting::query()->whereKey($stored->event_meeting_id)->firstOrFail();
         if ($version === null || $stored->checked_in_at !== null || ! $this->onTheMeetingsDay($meeting) || $this->checkIns->waiverCurrent($event, $person) !== false) {
-            return new Refusal(RefusalCode::NotWaiting, "{$person->name} isn't waiting on the waiver.", 'The check-in is not waiting on the waiver: it is checked in, or the event asks none.');
+            return new Refusal(RefusalCode::NotWaiting, "{$person->display_name} isn't waiting on the waiver.", 'The check-in is not waiting on the waiver: it is checked in, or the event asks none.');
         }
 
         return new WaitingCheckIn($event, $stored, $person);

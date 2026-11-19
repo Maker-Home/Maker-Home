@@ -156,7 +156,7 @@ final readonly class AttendanceSubmissions
         foreach ($shown as $registration) {
             $person = $people->get($registration->person_id);
             if ($person instanceof Person) {
-                $named[] = ['id' => $registration->public_id, 'person' => ['id' => $person->public_id, 'name' => $person->name]];
+                $named[] = ['id' => $registration->public_id, 'person' => ['id' => $person->public_id, 'name' => $person->display_name]];
             }
         }
 

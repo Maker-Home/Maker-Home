@@ -20,7 +20,7 @@ use App\Models\People\SignInAddressCheck;
  * personal data receives exactly what an unmarked one does, and a subscriber reads the record again for
  * the values. The payloads:
  *
- * - `person.created`: `personId`; changed, the fields the record starts with (`name`, and each of
+ * - `person.created`: `personId`; changed, the fields the record starts with (`displayName`, `legalName`, and each of
  *   `dateOfBirth`, `email`, `phone`, `postalAddress` and `emergencyContact` that was given).
  * - `person.updated`: `personId`; changed, the fields that changed. A change that changes nothing is
  *   not announced.
@@ -36,7 +36,8 @@ final readonly class PeopleAnnouncements
 {
     /** @var array<string, string> The person's columns, each with the API field it is part of. */
     public const array FIELDS_OF_COLUMNS = [
-        'name' => 'name',
+        'display_name' => 'displayName',
+        'legal_name' => 'legalName',
         'date_of_birth' => 'dateOfBirth',
         'postal_line_1' => 'postalAddress',
         'postal_line_2' => 'postalAddress',

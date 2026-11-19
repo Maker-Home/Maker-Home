@@ -49,7 +49,7 @@ final class SetPasswordFromLinkTest extends FrontendSignInLinksTestCase
         $opened = $this->pass('openedLinks', ['secret' => $shownLink]);
         $shownOpening = (string) $opened->json('openingId');
         $later = $this->pass('openedLinks', ['secret' => $otherLink], $this->handleOf($opened));
-        $later->assertStatus(200)->assertJsonPath('name', $other->name);
+        $later->assertStatus(200)->assertJsonPath('name', $other->display_name);
 
         $refused = $this->pass('newPasswords', ['password' => 'chosen on the page of the link shown', 'openingId' => $shownOpening], $this->handleOf($later));
 

@@ -29,7 +29,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         $response = $this->callOperation('POST', $this->checksOf($person), ['documentType' => 'passport'], $this->signedIn($admin));
 
         $response->assertStatus(201)->assertJsonPath('personId', $person->public_id)->assertJsonPath('documentType', 'passport')
-            ->assertJsonPath('checkedBy.id', $admin->public_id)->assertJsonPath('checkedBy.name', $admin->name);
+            ->assertJsonPath('checkedBy.id', $admin->public_id)->assertJsonPath('checkedBy.name', $admin->display_name);
         $this->assertSame(['id', 'personId', 'documentType', 'checkedBy', 'checkedAt'], array_keys((array) $response->json()));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $stored = $this->stored(IdentityCheck::class)->where('public_id', $response->json('id'))->sole();
@@ -125,7 +125,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
         $first->assertStatus(200)->assertJsonPath('items.0.id', $newer->public_id)->assertJsonPath('items.0.documentType', 'proofOfAddress');
         $next->assertStatus(200)->assertJsonPath('items.0.id', $older->public_id)->assertJsonPath('items.0.documentType', 'drivingLicense')->assertJsonPath('nextCursor', null);
         $this->assertSame(['id', 'personId', 'documentType', 'checkedAt'], array_keys((array) $first->json('items.0')), 'Who checked is left out for a caller who may not see their name.');
-        $this->assertStringNotContainsString($admin->name, (string) $first->getContent());
+        $this->assertStringNotContainsString($admin->display_name, (string) $first->getContent());
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
     }
 
@@ -137,7 +137,7 @@ final class IdentityCheckOperationsTest extends IdentityChecksTestCase
 
         $this->callOperation('GET', $this->checksOf($person), headers: $this->signedIn($this->staff(Level::View)))
             ->assertStatus(200)->assertJsonPath('items.0.id', $check->public_id)->assertJsonPath('items.0.personId', $person->public_id)
-            ->assertJsonPath('items.0.checkedBy.id', $checker->public_id)->assertJsonPath('items.0.checkedBy.name', $checker->name)
+            ->assertJsonPath('items.0.checkedBy.id', $checker->public_id)->assertJsonPath('items.0.checkedBy.name', $checker->display_name)
             ->assertJsonPath('nextCursor', null);
     }
 

@@ -42,7 +42,7 @@ final class ImportMergeTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('g1', 'Quartz Renamed'));
         $again = $this->importFrom($source);
         $this->assertSame([0, 1], [$again->madeCount, $again->changedCount]);
-        $this->assertSame('Quartz Renamed', $this->stored(Person::class)->whereKey($kept->id)->sole()->name);
+        $this->assertSame('Quartz Renamed', $this->stored(Person::class)->whereKey($kept->id)->sole()->display_name);
     }
 
     public function test_two_records_of_one_source_merged_into_one_person_are_not_written_over_each_other(): void
@@ -70,7 +70,7 @@ final class ImportMergeTest extends ImportsTestCase
         $this->assertSame([0, 0, 1, 1], [$second->madeCount, $second->changedCount, $second->unchangedCount, $second->refusedCount]);
         $this->assertSame(0, DB::table('audit_entries')->where('id', '>', $after)->whereIn('record_type', ['person', 'contactPoint'])->count(), 'The second run writes nothing.');
         $person = $this->stored(Person::class)->whereKey($kept->id)->sole();
-        $this->assertSame('Sorrel Sample', $person->name);
+        $this->assertSame('Sorrel Sample', $person->display_name);
         $this->assertSame("sorrel-{$tail}@example.org", $records->email($person)?->value);
         $this->assertSame('+1 555 0100 0007', $records->phone($person)?->value);
     }

@@ -49,7 +49,7 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
         $this->assertMatchesRegularExpression('/^mhk_[0-9A-Za-z]{12}_[0-9A-Za-z]{32}$/', $key);
         $this->assertStringStartsWith(KeyText::PREFIX.$shortId.'_', $key);
         $this->assertSame([
-            'Door program', ['system.integrationKey.view', 'system.job.view'], null, ['id' => $admin['personId'], 'name' => $admin['person']->name], null, 3600, false, null,
+            'Door program', ['system.integrationKey.view', 'system.job.view'], null, ['id' => $admin['personId'], 'name' => $admin['person']->display_name], null, 3600, false, null,
         ], [
             $response->json('integrationKey.name'), $response->json('integrationKey.permissions'), $response->json('integrationKey.expiresAt'),
             $response->json('integrationKey.madeBy'), $response->json('integrationKey.lastUsedAt'),

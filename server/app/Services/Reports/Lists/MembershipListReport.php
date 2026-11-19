@@ -268,7 +268,7 @@ final readonly class MembershipListReport implements ListReport, SortedReport
                     continue;
                 }
                 $rows[] = new ReportRowValues($holder->publicId(), [
-                    'holder' => $holder->name,
+                    'holder' => $holder->display_name,
                     'plan' => $plans[$planKeys[$membership->id]] ?? null,
                     'standing' => $standing?->value,
                     'endsOn' => $membership->ends_on,

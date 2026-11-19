@@ -236,7 +236,7 @@ final readonly class AccountingExportReport implements ReportDefinition
             $payout = $payout instanceof CreditPayoutOrder ? $payout : null;
             $rows[] = new ReportRowValues($person->publicId(), [
                 'day' => $movement->day,
-                'payer' => $person->name,
+                'payer' => $person->display_name,
                 'method' => $payment !== null ? MoneyReportWords::method($payment->method) : ($payout === null ? null : MoneyReportWords::method($payout->method)),
                 'company' => $payment?->plugin === null ? null : ($plugins[$payment->plugin] ?? null),
                 'reference' => $refund !== null ? $refund->reference : ($payment !== null ? $payment->reference : $payout?->public_id),

@@ -93,9 +93,9 @@ final class VotingRollReportTest extends ReportsTestCase
         $sixMonths = $this->rowsOf($this->callOperation('POST', '/api/v1/reports/votingRoll/runs', ['on' => $on], $admin));
         $twoMonths = $this->rowsOf($this->callOperation('POST', '/api/v1/reports/votingRoll/runs', ['on' => $on, 'parameters' => ['months' => '2']], $admin));
 
-        $this->assertSame([$long->name, true, true, $this->fixture->day(-400)], $this->cellsOf($sixMonths, $long));
-        $this->assertSame([$short->name, true, false, $this->fixture->day(-100)], $this->cellsOf($sixMonths, $short), 'Under six months, they may vote and not stand.');
-        $this->assertSame([$short->name, true, true, $this->fixture->day(-100)], $this->cellsOf($twoMonths, $short), 'Two months is enough where the run asks two.');
+        $this->assertSame([$long->display_name, true, true, $this->fixture->day(-400)], $this->cellsOf($sixMonths, $long));
+        $this->assertSame([$short->display_name, true, false, $this->fixture->day(-100)], $this->cellsOf($sixMonths, $short), 'Under six months, they may vote and not stand.');
+        $this->assertSame([$short->display_name, true, true, $this->fixture->day(-100)], $this->cellsOf($twoMonths, $short), 'Two months is enough where the run asks two.');
         $this->assertArrayNotHasKey($lapsedSince->public_id, $sixMonths, 'A person no membership covers on the day is not on the roll.');
         $this->callOperation('POST', '/api/v1/reports/votingRoll/runs', ['on' => $on, 'parameters' => ['months' => '0']], $admin)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');

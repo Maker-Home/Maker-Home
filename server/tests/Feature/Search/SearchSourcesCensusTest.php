@@ -64,7 +64,7 @@ final class SearchSourcesCensusTest extends MembershipsTestCase
 
         $fields = array_keys($documents['people'][0]->fields ?? []);
         sort($fields, SORT_STRING);
-        $this->assertSame(['email', 'name', 'phone'], $fields, 'A person\'s document holds the name and the contact details alone.');
+        $this->assertSame(['displayName', 'email', 'legalName', 'phone'], $fields, 'A person\'s document holds the two names and the contact details alone.');
         foreach (['events', 'courses'] as $group) {
             $this->assertCount(1, $documents[$group] ?? [], "The {$group} have a document of their record.");
         }
@@ -81,11 +81,11 @@ final class SearchSourcesCensusTest extends MembershipsTestCase
         $stored = $this->stored(Person::class)->whereKey($person->id)->sole();
         $values = [];
         foreach ($stored->getAttributes() as $column => $value) {
-            if (! in_array($column, ['id', 'public_id', 'name', 'created_at', 'updated_at'], true) && is_string($value) && strlen($value) > 3) {
+            if (! in_array($column, ['id', 'public_id', 'display_name', 'legal_name', 'created_at', 'updated_at'], true) && is_string($value) && strlen($value) > 3) {
                 $values[] = $value;
             }
         }
-        $this->assertNotSame([], $values, 'The person holds details beyond the name.');
+        $this->assertNotSame([], $values, 'The person holds details beyond the names.');
 
         return $values;
     }

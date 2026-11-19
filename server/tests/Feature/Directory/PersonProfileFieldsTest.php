@@ -135,7 +135,7 @@ final class PersonProfileFieldsTest extends DirectoryTestCase
         $this->setValue($person, $this->field(ProfileFieldVisibility::Name), 'they');
 
         $this->assertContains($this->call('GET', $this->personPath($person, 'profileFields'), [], [], [], $this->transformHeadersToServerVars($as))->getStatusCode(), [404, 405]);
-        $row = $this->callOperation('GET', '/api/v1/people?search='.urlencode($person->name), headers: $as)->assertStatus(200)->json('items.0');
+        $row = $this->callOperation('GET', '/api/v1/people?search='.urlencode($person->display_name), headers: $as)->assertStatus(200)->json('items.0');
 
         $this->assertIsArray($row);
         $this->assertSame($person->public_id, $row['id']);

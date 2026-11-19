@@ -19,7 +19,7 @@ final class ShownEntryTest extends TestCase
     public function test_every_word_must_be_in_the_name_or_a_value_shown(): void
     {
         $person = new Person;
-        $person->name = 'Sample Person';
+        $person->display_name = 'Sample Person';
         $entry = new ShownEntry($person, false, [new ShownField('skills', 'Skills', 'Laser cutting, Welding')]);
 
         $this->assertTrue($entry->matches([]));

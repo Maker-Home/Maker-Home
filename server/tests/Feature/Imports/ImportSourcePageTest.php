@@ -138,7 +138,7 @@ final class ImportSourcePageTest extends ImportsTestCase
     private function typedEmail(string $name): string
     {
         $records = $this->app->make(PersonRecords::class);
-        $person = $records->create(new NewPerson(name: $name, email: 'typed-'.$this->tail().'@example.org'));
+        $person = $records->create(new NewPerson(legalName: $name, email: 'typed-'.$this->tail().'@example.org'));
 
         return (string) $records->email($person)?->value;
     }

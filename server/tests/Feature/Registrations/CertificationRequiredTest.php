@@ -84,7 +84,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $this->hold($guardian, $safety);
 
         $this->buy($event, ['attends' => false, 'childIds' => [$child->public_id]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
-            ->assertJsonPath('error.message', "Wood shop safety is required before registering for this class, and {$child->name} does not hold it.")
+            ->assertJsonPath('error.message', "Wood shop safety is required before registering for this class, and {$child->display_name} does not hold it.")
             ->assertJsonPath('error.fields', ['personId' => 'Does not hold Wood shop safety.']);
 
         $this->hold($child, $safety);
@@ -211,7 +211,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $this->hold($guardian, $safety);
 
         $this->register($guardian, $event, $as, ['childIds' => [$child->public_id]])->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
-            ->assertJsonPath('error.message', "Wood shop safety is required before registering for this class, and {$child->name} does not hold it.")
+            ->assertJsonPath('error.message', "Wood shop safety is required before registering for this class, and {$child->display_name} does not hold it.")
             ->assertJsonPath('error.fields', ['childIds.0' => 'Does not hold Wood shop safety.']);
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'Nothing is made.');
 

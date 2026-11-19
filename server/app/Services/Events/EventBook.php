@@ -279,7 +279,7 @@ final readonly class EventBook
         }
         $course = $this->courses->byKeys([$courseKey])[$courseKey] ?? throw new \LogicException('A course given to an event is on record.');
         $nameable = $mayName !== null && array_filter($off, static fn (Person $person): bool => ! $mayName($person)) === [];
-        $names = array_map(static fn (Person $person): string => $person->name, $off);
+        $names = array_map(static fn (Person $person): string => $person->display_name, $off);
         $last = array_pop($names);
         $message = match (true) {
             ! $nameable => "An instructor of this event is not an instructor of {$course->name}.",

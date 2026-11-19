@@ -199,7 +199,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $this->assertInstanceOf(TextConsent::class, $consent);
 
         $this->read($person, $lookUp)->assertStatus(200)->assertJsonPath('mayBeTexted', true);
-        $this->assertSame([true], array_column((array) $this->callOperation('GET', '/api/v1/people?search='.urlencode($person->name), headers: $lookUp)->assertStatus(200)->json('items'), 'mayBeTexted'), 'A row carries it too.');
+        $this->assertSame([true], array_column((array) $this->callOperation('GET', '/api/v1/people?search='.urlencode($person->display_name), headers: $lookUp)->assertStatus(200)->json('items'), 'mayBeTexted'), 'A row carries it too.');
     }
 
     public function test_a_row_of_the_list_of_people_carries_no_field_read_alone_and_reads_nothing_for_them(): void

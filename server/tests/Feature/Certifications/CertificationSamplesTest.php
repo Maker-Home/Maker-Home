@@ -145,7 +145,7 @@ final class CertificationSamplesTest extends ApiTestCase
             AccessBenchFixture::LAPSED => [false, [AccessReason::MembershipLapsed], null],
         ];
         foreach ($expected as $code => $answer) {
-            $person = (new Person)->newQuery()->where('name', AccessBenchFixture::PEOPLE[$code][0])->sole();
+            $person = (new Person)->newQuery()->where('display_name', AccessBenchFixture::PEOPLE[$code][0])->sole();
             $given = $ask($person, $building);
             $this->assertSame($answer, [$given->allowed, $given->reasons, $given->notice], AccessBenchFixture::PEOPLE[$code][0].' answers as before at the bench reader\'s place.');
         }
@@ -161,7 +161,7 @@ final class CertificationSamplesTest extends ApiTestCase
         $actors = $this->app->make(ActorContext::class);
         $member = $actors->actingAs($system, fn (): Person => $this->app->make(AccessCheckFixture::class)->inGoodStanding());
         $refused = $ask($member, $building);
-        $lines = AccessWords::of($refused, $member->name);
+        $lines = AccessWords::of($refused, $member->display_name);
         $this->assertSame([[AccessReason::CertificationMissing], 'Not certified', 'Orientation'], [$refused->reasons, $lines->line1, $lines->line2]);
         $orientation = (new Certification)->newQuery()->where('name', 'Orientation')->sole();
         // The sample orientation requires an ID check, so it is recorded first (CERT-15).

@@ -97,11 +97,20 @@ final readonly class SamplePerson
     ) {}
 
     /**
-     * Their name: the first name and the family name every sample person has.
+     * Their name: the first name and the family name every sample person has. It is their legal name.
      */
     public function name(): string
     {
         return $this->firstName.' '.SampleSetWords::FAMILY_NAME;
+    }
+
+    /**
+     * The name others see where it differs from their legal name: the first name alone, for one person in
+     * five (MEM-13); null for the rest, whose display name is a copy of the legal name.
+     */
+    public function displayName(): ?string
+    {
+        return $this->number % 5 === 4 ? $this->firstName : null;
     }
 
     /**

@@ -38,7 +38,7 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
         $response = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/givenRoles', ['roleId' => $role->public_id, 'endsAt' => $endsAt->format('Y-m-d\TH:i:sP')], $as);
 
         $response->assertStatus(201)
-            ->assertJsonPath('person', ['id' => $person->public_id, 'name' => $person->name])
+            ->assertJsonPath('person', ['id' => $person->public_id, 'name' => $person->display_name])
             ->assertJsonPath('role', ['id' => $role->public_id, 'name' => $role->name])
             ->assertJsonPath('givenByPersonId', $admin->public_id)
             ->assertJsonPath('endsAt', $endsAt->utc()->format('Y-m-d\TH:i:s\Z'))

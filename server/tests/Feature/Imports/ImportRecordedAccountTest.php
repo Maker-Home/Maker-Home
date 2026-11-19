@@ -127,7 +127,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
             $this->assertSame(0, $run->refusedCount);
         }
         $ada = $this->personOf($source, (string) $payer);
-        $this->assertSame('Ada Sample', $ada->name);
+        $this->assertSame('Ada Sample', $ada->display_name);
         $membership = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkType::Membership, $payer.':'.self::LEVEL)->localId())->sole();
         $this->assertSame($plan->id, $membership->plan_id);
         $this->assertSame(Standing::Good, $this->standingNow($membership));

@@ -15,7 +15,7 @@ final readonly class DirectoryEntry
      * The fields, as the contract names them.
      *
      * @param  string  $personId  The person.
-     * @param  string  $name  Their name.
+     * @param  string  $name  Their display name.
      * @param  bool  $hasPhoto  Whether their photo shows, read by its own operation.
      * @param  list<DirectoryEntryField>  $fields  The values they chose to show, in the fields' key order.
      * @param  list<CourseSummary>|null  $completedCourses  The courses they have completed, by name. Given by the read of the entry alone. Empty while completing a course is not recorded.

@@ -76,7 +76,7 @@ final class SearchGroupsTest extends SearchTestCase
         $this->rebuilt();
 
         foreach ($people as $person) {
-            $words = (string) $person->name;
+            $words = (string) $person->display_name;
             $this->assertSame([$person->public_id], array_column((array) $this->search($words, $admin)->json('items.0.results.items'), 'id'), 'The copy holds the very words.');
             $this->assertSame(['items' => []], $this->search($words, $member)->assertStatus(200)->json(), "A member finds nobody by {$words}.");
             $this->assertSame(['items' => [], 'nextCursor' => null], $this->lines(SearchGroup::People, $words, $member)->assertStatus(200)->json());
@@ -98,7 +98,7 @@ final class SearchGroupsTest extends SearchTestCase
         $this->assertIsString($email);
         $this->assertStringEndsWith('@example.org', $email);
 
-        $byName = $this->search((string) $suspended->name, $names)->assertStatus(200);
+        $byName = $this->search((string) $suspended->display_name, $names)->assertStatus(200);
 
         $this->assertSame('Suspended', $byName->json('items.0.results.items.0.detail.text'));
         $this->assertSame(['items' => []], $this->search($email, $names)->assertStatus(200)->json(), 'No email address is searched for an admin who does not see everyone\'s.');

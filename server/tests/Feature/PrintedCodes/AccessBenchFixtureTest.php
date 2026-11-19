@@ -95,7 +95,7 @@ final class AccessBenchFixtureTest extends PrintedCodesTestCase
                 $holder = $this->holderOf($code);
                 $this->assertNotNull($holder, "{$code} resolves.");
                 $person = $this->stored(Person::class)->where('public_id', $holder)->sole();
-                $this->assertSame(AccessBenchFixture::PEOPLE[$code][0], $person->name);
+                $this->assertSame(AccessBenchFixture::PEOPLE[$code][0], $person->display_name);
                 $this->assertSame($standing, $standings->personAt($person, now()->toDateTimeImmutable())->standing, AccessBenchFixture::PEOPLE[$code][1]." stands so {$daysOn} days on.");
             }
             $this->assertNull($this->holderOf(AccessBenchFixture::REVOKED), 'The revoked code resolves to nobody.');

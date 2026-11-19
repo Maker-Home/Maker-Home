@@ -6,8 +6,8 @@ namespace App\Support\People;
 
 /**
  * A change to the details a person keeps up to date themselves (docs/design.md MEM-13): only the
- * details marked as sent are changed, and a detail sent as null is removed. The name and the date of
- * birth are not here: they are corrected under a role (MEM-1, AGE-1).
+ * details marked as sent are changed, and a detail sent as null is removed. The two names are changed
+ * here too, where sent; the date of birth is not: it is corrected under a role (MEM-1, AGE-1).
  */
 final readonly class DetailsChange
 {
@@ -22,6 +22,9 @@ final readonly class DetailsChange
      * @param  ?EmergencyContact  $emergencyContact  The new contact; null removes it.
      * @param  bool  $emailConfirmed  Whether a new address counts as confirmed, as one an import brought
      *                                does; one typed here is confirmed by a link sent to it.
+     * @param  ?string  $displayName  The new display name; null leaves it as it is.
+     * @param  ?string  $legalName  The new legal name; null leaves it as it is. The display name follows
+     *                              it while the two were the same, unless a display name is sent too.
      */
     public function __construct(
         public bool $changesEmail = false,
@@ -33,5 +36,7 @@ final readonly class DetailsChange
         public bool $changesEmergencyContact = false,
         public ?EmergencyContact $emergencyContact = null,
         public bool $emailConfirmed = false,
+        public ?string $displayName = null,
+        public ?string $legalName = null,
     ) {}
 }

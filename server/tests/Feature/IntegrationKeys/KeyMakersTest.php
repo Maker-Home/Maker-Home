@@ -156,7 +156,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
 
         $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replacements', headers: $other['headers']);
 
-        $replaced->assertStatus(201)->assertJsonPath('integrationKey.madeBy', ['id' => $other['personId'], 'name' => $other['person']->name])->assertJsonPath('integrationKey.permissions', ['system.job.view']);
+        $replaced->assertStatus(201)->assertJsonPath('integrationKey.madeBy', ['id' => $other['personId'], 'name' => $other['person']->display_name])->assertJsonPath('integrationKey.permissions', ['system.job.view']);
         $this->assertSame([['integrationKeyId' => $made['id'], 'readsPersonalData' => false, 'madeByPersonId' => $other['personId']]], $this->announced(HookName::IntegrationKeyReplaced));
     }
 
@@ -242,7 +242,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
             ->assertStatus(200)->assertJsonPath('madeBy', null);
         $viewer = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::View]);
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $viewer['headers'])
-            ->assertStatus(200)->assertJsonPath('madeBy', ['id' => $kept->public_id, 'name' => $kept->name]);
+            ->assertStatus(200)->assertJsonPath('madeBy', ['id' => $kept->public_id, 'name' => $kept->display_name]);
         $this->assertNotContains($made['id'], $this->outliving());
     }
 

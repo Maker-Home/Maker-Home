@@ -254,9 +254,9 @@ final readonly class SignInFlows
 
         return new LinkFacts(
             $link->type,
-            $person->name,
+            $person->display_name,
             $this->signInAddresses->of($person)?->value,
-            $current !== null && $current->person_id !== $person->id ? $current->signedInPerson()->name : null,
+            $current !== null && $current->person_id !== $person->id ? $current->signedInPerson()->display_name : null,
             $this->passwords->minPasswordLength($person),
             $this->passwords->suggestedPasswordLength($person),
             self::setsPassword($link) ? $this->secondFactor->forLink($link) : null,

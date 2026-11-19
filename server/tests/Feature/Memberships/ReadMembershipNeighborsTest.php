@@ -47,7 +47,7 @@ final class ReadMembershipNeighborsTest extends MembershipsTestCase
             }
         }
         $newest = $this->callOperation('GET', "/api/v1/memberships/{$made[2]->public_id}/neighbors?{$filter}", headers: $as);
-        $this->assertSame($this->holderOf($made[3])->name, $newest->json('previous.name'), 'A neighbor is named by its holder.');
+        $this->assertSame($this->holderOf($made[3])->display_name, $newest->json('previous.name'), 'A neighbor is named by its holder.');
     }
 
     public function test_the_memberships_of_one_standing_answer_their_neighbors_and_no_place(): void

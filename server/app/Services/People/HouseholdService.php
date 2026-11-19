@@ -300,7 +300,7 @@ final readonly class HouseholdService implements Households
     {
         $ids = HouseholdMember::query()->where('household_id', $household->id)->whereNull('last_day')->pluck('person_id')->all();
 
-        return array_values(Person::query()->whereKey($ids)->orderBy('name')->orderBy('id')->get()->all());
+        return array_values(Person::query()->whereKey($ids)->orderBy('display_name')->orderBy('id')->get()->all());
     }
 
     /**
@@ -315,7 +315,7 @@ final readonly class HouseholdService implements Households
     {
         $ids = self::placesOn($day)->where('household_id', $household->id)->pluck('person_id')->all();
 
-        return array_values(Person::query()->whereKey($ids)->orderBy('name')->orderBy('id')->get()->all());
+        return array_values(Person::query()->whereKey($ids)->orderBy('display_name')->orderBy('id')->get()->all());
     }
 
     /**

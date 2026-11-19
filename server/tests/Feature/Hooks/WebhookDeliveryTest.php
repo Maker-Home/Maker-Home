@@ -96,7 +96,7 @@ final class WebhookDeliveryTest extends HooksTestCase
             $people = $this->app->make(PersonRecords::class);
             $person = $this->app->make(PersonFixture::class)->person();
             $people->changeDetails($person, new DetailsChange(changesPhone: true, phone: '+1 555 010 4000', changesEmergencyContact: true, emergencyContact: new EmergencyContact('Contact Name', '+1 555 010 3000', 'Sibling')));
-            $people->correctName($person, 'Corrected Name');
+            $people->setLegalName($person, 'Corrected Name');
 
             return true;
         });

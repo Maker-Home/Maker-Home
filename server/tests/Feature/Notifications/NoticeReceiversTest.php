@@ -78,7 +78,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
 
         $this->assertCount(1, $this->outbox->to($intruders));
         $this->assertCount(1, $this->outbox->to($signIn), 'The sign-in address hears of it as well.');
-        $this->assertStringContainsString('Hello '.$person->name.'.', $this->outbox->to($signIn)[0]->text, 'The sign-in address is the person\'s, so it carries their name.');
+        $this->assertStringContainsString('Hello '.$person->display_name.'.', $this->outbox->to($signIn)[0]->text, 'The sign-in address is the person\'s, so it carries their name.');
         $this->assertStringContainsString('Hello there.', $this->outbox->to($intruders)[0]->text, 'An address nobody confirmed carries nothing a person typed.');
     }
 
@@ -439,7 +439,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->listen($this->hook(HookName::RoleGranted, ['personId' => $merged->public_id, 'roleId' => $this->ids->next()->value, 'carriesGlobalAdmin' => true]));
 
         $this->assertCount(1, $this->boardMessages($boardMember));
-        $this->assertStringContainsString($kept->name.' was given the role', $this->outbox->to($this->emailOf($boardMember))[0]->text);
+        $this->assertStringContainsString($kept->display_name.' was given the role', $this->outbox->to($this->emailOf($boardMember))[0]->text);
     }
 
     public function test_a_board_notice_about_a_person_nobody_can_find_still_goes_and_names_nobody(): void

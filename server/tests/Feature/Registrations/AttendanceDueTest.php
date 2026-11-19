@@ -79,7 +79,7 @@ final class AttendanceDueTest extends AttendanceTestCase
         $targets = $this->app->make(InstructorsOfAttendanceDue::class)->targets($entry, $this->hook($class));
         $names = array_map(static fn (NotificationTarget $target): string => $target->parameters['name'], $targets);
         sort($names);
-        $expected = array_map(static fn (Person $person): string => $person->name, $teachers);
+        $expected = array_map(static fn (Person $person): string => $person->display_name, $teachers);
         sort($expected);
         $this->assertSame($expected, $names, 'Each instructor is told.');
         $first = $this->meetings($class)[0];

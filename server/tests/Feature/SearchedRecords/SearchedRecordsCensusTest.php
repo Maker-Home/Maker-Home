@@ -108,7 +108,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
             foreach ([...$details, ...$secrets] as $value) {
                 $this->assertStringNotContainsString(mb_strtolower($value), $text, "A document of {$group->value} holds nothing but what is searched.");
             }
-            $this->assertStringNotContainsString(mb_strtolower($person->name), $text, "No document of {$group->value} carries anything of a person.");
+            $this->assertStringNotContainsString(mb_strtolower($person->display_name), $text, "No document of {$group->value} carries anything of a person.");
         }
     }
 

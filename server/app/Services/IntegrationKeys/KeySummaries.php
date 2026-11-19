@@ -160,7 +160,7 @@ final readonly class KeySummaries
                 continue;
             }
             try {
-                $this->notifier->send(self::NOTIFICATION_KEY, new NotificationTarget(Recipient::person($admin), ['name' => $admin->name, ...$parameters]), 'integrationKeysSummary.'.$from->format('Y-m-d'));
+                $this->notifier->send(self::NOTIFICATION_KEY, new NotificationTarget(Recipient::person($admin), ['name' => $admin->display_name, ...$parameters]), 'integrationKeysSummary.'.$from->format('Y-m-d'));
                 $handed++;
             } catch (MessageNotYetSent) {
                 $this->log->warning('An admin could not be handed the summary of keys now; it waits for the next run', ['notificationKey' => self::NOTIFICATION_KEY, 'personId' => $admin->public_id]);

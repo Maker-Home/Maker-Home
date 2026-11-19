@@ -193,7 +193,7 @@ final readonly class RegistrationNotices
         }
         $secrets = $key === self::REGISTERED ? [ClassPassSentences::PARAMETER => $this->passes->issued([$registration]), self::CONFIRM => $this->confirmWords($registration)] : [];
         foreach ($told as $each) {
-            $named = ['name' => $each->name, 'person' => $each->id === $person->id ? 'you' : $person->name, ...$parameters];
+            $named = ['name' => $each->display_name, 'person' => $each->id === $person->id ? 'you' : $person->display_name, ...$parameters];
             $this->notifier->send($key, new NotificationTarget(Recipient::person($each), $named, $secrets), $key.'.'.$registration->public_id.($cause === null ? '' : '.'.$cause));
         }
 

@@ -248,7 +248,7 @@ final readonly class SecondFactorService implements SecondFactorStates
     public function newAuthenticator(Person $person): NewAuthenticator
     {
         $secret = Base32::encodeUpperUnpadded($this->random->bytes(self::SECRET_BYTES));
-        $address = (string) $this->codes->qrCodeUrl($this->settings->text(SystemSettings::ORGANIZATION_NAME), $person->name, $secret);
+        $address = (string) $this->codes->qrCodeUrl($this->settings->text(SystemSettings::ORGANIZATION_NAME), $person->display_name, $secret);
 
         return new NewAuthenticator($secret, $address);
     }

@@ -40,7 +40,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
         }
         $search = 'search='.urlencode($word);
 
-        foreach (['name', '-name', 'createdAt', '-createdAt'] as $sort) {
+        foreach (['displayName', '-displayName', 'legalName', '-legalName', 'createdAt', '-createdAt'] as $sort) {
             $listed = $this->listedIds("/api/v1/people?{$search}&sort={$sort}", $as);
             $this->assertCount(5, $listed, $sort);
             foreach ($listed as $place => $id) {

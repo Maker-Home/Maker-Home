@@ -90,7 +90,7 @@ final class RecurringItemLifecycleTest extends RecurringItemsTestCase
             ->assertStatus(201)->json('key');
 
         $this->callOperation('GET', '/api/v1/itemUnits/'.$unit->public_id, headers: $viewer)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('holding.holder.id', $member->public_id)->assertJsonPath('holding.holder.name', $member->name)->assertJsonPath('paid', true);
+            ->assertJsonPath('holding.holder.id', $member->public_id)->assertJsonPath('holding.holder.name', $member->display_name)->assertJsonPath('paid', true);
         $this->callOperation('GET', '/api/v1/itemUnits/'.$unit->public_id, headers: ['MH-Integration-Key' => (string) $key])->assertStatus(200)
             ->assertJsonPath('holding', null)->assertJsonPath('unit.held', true);
         $this->callOperation('GET', '/api/v1/itemUnits/'.$this->unknownId()->value, headers: $viewer)->assertStatus(404);

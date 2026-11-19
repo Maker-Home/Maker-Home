@@ -52,14 +52,14 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
     {
         [$maker, $owner] = $this->signedIn(self::OPENS_PEOPLE);
         [$other, $as] = $this->signedIn(self::READS_PEOPLE);
-        $viewId = $this->made($owner, 'Shared with the list', ['standing' => 'good'], sort: '-name');
+        $viewId = $this->made($owner, 'Shared with the list', ['standing' => 'good'], sort: '-displayName');
         $before = $this->stored(SavedView::class)->where('public_id', $viewId)->firstOrFail()->toArray();
         $audited = DB::table('audit_entries')->count();
 
         $this->assertAnswersAsDeclared($this->callOperation('GET', '/api/v1/savedViews', null, $as)->assertStatus(200));
         $theirs = $this->given($as)[$viewId];
-        $this->assertSame([true, ['standing' => 'good'], '-name', false], [$theirs['shared'], $theirs['parameters'], $theirs['sort'], $theirs['yours']['mayChange']]);
-        $this->assertSame(['id' => $maker->public_id, 'name' => $maker->name], $theirs['madeBy'], 'Its maker is named whole to one who may see their name.');
+        $this->assertSame([true, ['standing' => 'good'], '-displayName', false], [$theirs['shared'], $theirs['parameters'], $theirs['sort'], $theirs['yours']['mayChange']]);
+        $this->assertSame(['id' => $maker->public_id, 'name' => $maker->display_name], $theirs['madeBy'], 'Its maker is named whole to one who may see their name.');
         $this->assertArrayNotHasKey($viewId, $this->given($as, mine: true), 'Asked for their own alone, a reader is not given it.');
         $this->assertTrue($this->given($owner)[$viewId]['yours']['mayChange']);
 
@@ -178,7 +178,7 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
     public function test_a_parameter_or_an_order_the_report_no_longer_declares_is_given_to_nobody(): void
     {
         [, $owner] = $this->signedIn(self::READS_PEOPLE);
-        $viewId = $this->made($owner, 'Good', ['standing' => 'good'], sort: 'name');
+        $viewId = $this->made($owner, 'Good', ['standing' => 'good'], sort: 'displayName');
         $view = $this->stored(SavedView::class)->where('public_id', $viewId)->firstOrFail();
         DB::transaction(static fn (): bool => $view->forceFill(['parameters' => ['standing' => 'good', 'retired' => 'yes'], 'sort' => 'retired'])->save());
 

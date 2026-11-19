@@ -85,7 +85,7 @@ final readonly class PlanPeopleReader
                 };
                 $views[] = new PlanPersonView($person, $place->added_as_age_band, $state, $belongsTo);
             }
-            usort($views, static fn (PlanPersonView $a, PlanPersonView $b): int => [$a->person->name, $a->person->id] <=> [$b->person->name, $b->person->id]);
+            usort($views, static fn (PlanPersonView $a, PlanPersonView $b): int => [$a->person->display_name, $a->person->id] <=> [$b->person->display_name, $b->person->id]);
             $invitations = [];
             foreach ($latest[$membership->id] ?? [] as $invitation) {
                 $invitations[] = new InvitationView($invitation, $membership->publicId(), $payer, $plans[$membership->id], $invitation->stateAt($now));

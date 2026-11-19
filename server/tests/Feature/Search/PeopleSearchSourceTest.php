@@ -12,6 +12,7 @@ use App\Enums\Catalogue\SearchGroup;
 use App\Models\People\Person;
 use App\Services\People\PeopleSearchSource;
 use App\Services\People\PersonListSight;
+use App\Support\People\DetailsChange;
 use App\Support\PublicId;
 use Tests\Support\Search\ContactDetailsHidden;
 
@@ -31,7 +32,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $this->drain();
 
         foreach ($people as $person) {
-            $words = (string) $person->name;
+            $words = (string) $person->display_name;
             $this->assertSame([$person->public_id], $this->foundIn($words, $admin, SearchGroup::People), 'The copy holds the very words.');
             $this->assertSame(['items' => []], $this->search($words, $member)->assertStatus(200)->json(), "A member finds nobody by {$words}.");
             $this->assertFindsNothing($words, $member, SearchGroup::People);
@@ -54,6 +55,21 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $this->assertStringEndsWith(' · In good standing', (string) ($byId[$holder->public_id]['detail']['text'] ?? ''));
         $this->assertStringStartsWith('Sample Plan ', (string) ($byId[$holder->public_id]['detail']['text'] ?? ''));
         $this->assertSame(['text' => "Marlow {$word}", 'marks' => [['start' => 7, 'length' => mb_strlen($word)]]], $byId[$holder->public_id]['title']);
+    }
+
+    public function test_an_admin_finds_a_person_by_either_name_and_the_line_gives_the_legal_name_in_brackets_where_it_differs(): void
+    {
+        [, $admin] = $this->signedIn([Permission::MembersPersonList]);
+        $word = $this->word();
+        $people = $this->app->make(PersonRecords::class);
+        $differs = $people->setLegalName($people->changeDetails($this->people->person(), new DetailsChange(displayName: "Ash {$word}")), "Ashley {$word}legal");
+        $same = $this->renamed($this->people->person(), "Birch {$word}");
+        $this->drain();
+
+        $this->assertSame([$differs->public_id], $this->foundIn("{$word}legal", $admin, SearchGroup::People), 'The legal name is searched.');
+        $lines = array_column((array) $this->search($word, $admin)->assertStatus(200)->json('items.0.results.items'), 'title', 'id');
+        $this->assertSame("Ash {$word} (Ashley {$word}legal)", $lines[$differs->public_id]['text'] ?? null);
+        $this->assertSame("Birch {$word}", $lines[$same->public_id]['text'] ?? null, 'Where the two are the same, the line gives the name once.');
     }
 
     public function test_email_addresses_and_phone_numbers_are_searched_only_for_an_admin_who_sees_everyone_s(): void
@@ -160,6 +176,6 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
      */
     private function renamed(Person $person, string $name): Person
     {
-        return $this->app->make(PersonRecords::class)->correctName($person, $name);
+        return $this->app->make(PersonRecords::class)->setLegalName($person, $name);
     }
 }

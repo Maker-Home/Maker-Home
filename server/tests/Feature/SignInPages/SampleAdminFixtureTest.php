@@ -33,7 +33,7 @@ final class SampleAdminFixtureTest extends SignInPagesTestCase
         $admin = $this->app->make(SampleAdminFixture::class)->signingInWith($address);
 
         $this->assertSame($admin->id, $this->app->make(SignInAccounts::class)->byAddress($address)?->id);
-        $this->assertSame(SampleAdmin::NAME, $admin->name);
+        $this->assertSame(SampleAdmin::NAME, $admin->display_name);
         $this->assertIsAdminWithTheSamplePassword($admin);
         $this->assertSame(0, DB::table('sign_in_links')->where('person_id', $admin->id)->count(), 'No set-up link is made or kept.');
     }

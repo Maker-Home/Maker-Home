@@ -75,9 +75,9 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
         $key = $this->key(['members.person.create']);
         $name = 'Made '.$this->ids->next()->value;
 
-        $this->callOperation('POST', '/api/v1/people', ['name' => $name], $this->withKey($key['key']))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('POST', '/api/v1/people', ['legalName' => $name], $this->withKey($key['key']))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
-        $this->assertSame(0, DB::table('people')->where('name', $name)->count(), 'The write behind an answer not given is rolled back, so a retry makes nobody twice.');
+        $this->assertSame(0, DB::table('people')->where('display_name', $name)->count(), 'The write behind an answer not given is rolled back, so a retry makes nobody twice.');
         $this->assertSame(0, DB::table('audit_entries')->where('record_type', 'person')->where('actor_integration_key_id', $key['id'])->count());
     }
 
@@ -86,9 +86,9 @@ final class PersonNamedWholeTest extends IntegrationKeysTestCase
         $key = $this->key(['members.person.create', 'members.person.view']);
         $name = 'Made '.$this->ids->next()->value;
         $email = 'made-'.strtolower($this->ids->next()->value).'@example.org';
-        $first = $this->callOperation('POST', '/api/v1/people', ['name' => $name, 'email' => $email], $this->withKey($key['key']))->assertStatus(201);
+        $first = $this->callOperation('POST', '/api/v1/people', ['legalName' => $name, 'email' => $email], $this->withKey($key['key']))->assertStatus(201);
 
-        $again = $this->callOperation('POST', '/api/v1/people', ['name' => 'Another '.$name, 'email' => $email], $this->withKey($key['key']))->assertStatus(201);
+        $again = $this->callOperation('POST', '/api/v1/people', ['legalName' => 'Another '.$name, 'email' => $email], $this->withKey($key['key']))->assertStatus(201);
 
         $this->assertSame([['id' => $first->json('person.id'), 'name' => $name]], $again->json('possibleDuplicates'), 'The person with the same address is listed whole.');
     }

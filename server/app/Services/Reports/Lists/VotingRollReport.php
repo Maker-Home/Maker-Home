@@ -211,7 +211,7 @@ final readonly class VotingRollReport implements ReportDefinition
             ?? throw new \LogicException("{$day} is not a day written Y-m-d.");
         $dayBefore = MembershipFacts::addDays($day, -1);
         $rows = [];
-        foreach (Person::query()->whereIn('id', array_keys($covered))->whereNull('merged_into_person_id')->orderBy('name')->orderBy('id')->lazy(500)->chunk(500) as $chunk) {
+        foreach (Person::query()->whereIn('id', array_keys($covered))->whereNull('merged_into_person_id')->orderBy('display_name')->orderBy('id')->lazy(500)->chunk(500) as $chunk) {
             /** @var list<Person> $people */
             $people = array_values($chunk->all());
             $keys = array_map(static fn (Person $person): int => $person->id, $people);
@@ -220,7 +220,7 @@ final readonly class VotingRollReport implements ReportDefinition
             foreach ($people as $person) {
                 $before = $sinceBefore[$person->id] ?? null;
                 $rows[] = new ReportRowValues($person->publicId(), [
-                    'name' => $person->name,
+                    'name' => $person->display_name,
                     'plan' => ($plans[$covered[$person->id]->id] ?? null)?->name,
                     'mayVote' => ($since[$person->id] ?? null) !== null,
                     'mayStand' => $before !== null && $before <= $from,

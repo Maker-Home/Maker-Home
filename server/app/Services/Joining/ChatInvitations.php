@@ -129,7 +129,7 @@ final readonly class ChatInvitations
             ]);
         }
         $values = [
-            'name' => $person->name,
+            'name' => $person->display_name,
             'chatService' => $plugin->name(),
             'emailAddress' => $email,
             'link' => $this->link($person),

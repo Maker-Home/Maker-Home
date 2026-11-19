@@ -89,7 +89,7 @@ final class DirectoryNotShownTest extends DirectoryTestCase
         $this->assertSame($unknown->getContent(), $hidden->getContent(), "{$who} is answered in the words of nobody.");
         $content = (string) $hidden->getContent();
         $this->assertStringNotContainsString($person->public_id, $content);
-        $this->assertStringNotContainsString($person->name, $content);
+        $this->assertStringNotContainsString($person->display_name, $content);
         $this->assertSame([$before + 1, $afterHidden + 1], [$afterHidden, $this->refusals($searcher)], "{$who} counts one refusal, as an unknown id does.");
     }
 

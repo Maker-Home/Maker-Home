@@ -22,7 +22,7 @@ final readonly class Guardian implements PersonRecordAnswer
 {
     /**
      * @param  PublicId  $id  The guardian's id (SSO-12).
-     * @param  string  $name  Their name.
+     * @param  string  $name  Their display name.
      * @param  ?string  $email  The address messages to them go to.
      * @param  ?string  $phone  Their phone number.
      */
@@ -40,7 +40,7 @@ final readonly class Guardian implements PersonRecordAnswer
      */
     public static function of(GuardianView $view): self
     {
-        return new self($view->person->publicId(), $view->person->name, $view->email, $view->phone);
+        return new self($view->person->publicId(), $view->person->display_name, $view->email, $view->phone);
     }
 
     /**

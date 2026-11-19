@@ -16,8 +16,8 @@ use App\Enums\People\SavedMethodFilter;
 final readonly class PersonFilter
 {
     /**
-     * @param  list<string>  $words  Words each found in the name, or in the email address where it may be searched.
-     * @param  bool  $searchesEmail  Whether a word may be found in the address messages go to.
+     * @param  list<string>  $words  Words each found in the display name, or in the legal name or the email address where they may be searched.
+     * @param  bool  $searchesProfile  Whether a word may be found in the legal name and the address messages go to.
      * @param  ?Standing  $standing  Only people who stand so now.
      * @param  ?string  $planId  Only people who hold a membership on this plan, by its public id.
      * @param  ?bool  $suspended  Only people who are, or are not, suspended now.
@@ -28,13 +28,13 @@ final readonly class PersonFilter
      */
     public function __construct(
         public array $words = [],
-        public bool $searchesEmail = false,
+        public bool $searchesProfile = false,
         public ?Standing $standing = null,
         public ?string $planId = null,
         public ?bool $suspended = null,
         public ?bool $hasSignIn = null,
         public ?bool $hasChatAccount = null,
-        public PersonSort $sort = PersonSort::Name,
+        public PersonSort $sort = PersonSort::DisplayName,
         public ?SavedMethodFilter $savedMethod = null,
     ) {}
 }

@@ -197,7 +197,7 @@ final readonly class PaymentSearchSource implements SearchSource
             }
             $payment = $summary->payment;
             $detail = LedgerAmounts::words(new Money($payment->amount, $payment->currency)).', received on '.(new \DateTimeImmutable($payment->received_on))->format(self::DAY).', '.self::how($payment->method);
-            $lines[] = new SearchResult($hit->id, new MarkedText($summary->payer->name), new MarkedText($detail), $summary->refundedWhole());
+            $lines[] = new SearchResult($hit->id, new MarkedText($summary->payer->display_name), new MarkedText($detail), $summary->refundedWhole());
         }
 
         return $lines;

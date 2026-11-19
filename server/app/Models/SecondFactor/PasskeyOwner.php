@@ -42,7 +42,7 @@ final class PasskeyOwner extends Model implements PasskeyUser
     public static function of(Person $person, #[\SensitiveParameter] string $handleKey): self
     {
         $owner = new self;
-        $owner->setRawAttributes(['id' => $person->id, 'public_id' => $person->public_id, 'name' => $person->name], true);
+        $owner->setRawAttributes(['id' => $person->id, 'public_id' => $person->public_id, 'name' => $person->display_name], true);
         $owner->exists = true;
         $owner->handleKey = $handleKey;
 

@@ -48,6 +48,6 @@ final readonly class RefundReauthenticationWords
             return null;
         }
 
-        return 'A refund of '.LedgerAmounts::words(new Money($order->amount, $order->currency))." to {$payer->name}";
+        return 'A refund of '.LedgerAmounts::words(new Money($order->amount, $order->currency))." to {$payer->display_name}";
     }
 }

@@ -42,12 +42,12 @@ final class JoinAsYourselfTest extends JoiningTestCase
         $plan = $this->fixture->plan();
         $peopleBefore = $this->stored(Person::class)->count();
 
-        $this->join($plan, ['name' => 'Someone Else'], $headers)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->join($plan, ['legalName' => 'Someone Else'], $headers)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $started = $this->join($plan, [], $headers)->assertStatus(201)->assertJsonPath('purchase.agreements.0.agreementKey', $this->agreement->key)
             ->assertJsonPath('purchase.agreements.0.signed', false);
         $purchaseId = (string) $started->json('purchase.id');
         $secret = (string) $started->json('secret');
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/agreementSignatures', ['agreementKey' => $this->agreement->key, 'versionNumber' => 1, 'nameAsSigned' => $person->name], $headers)->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/agreementSignatures', ['agreementKey' => $this->agreement->key, 'versionNumber' => 1, 'nameAsSigned' => $person->display_name], $headers)->assertStatus(201);
         $this->callOperation('GET', '/api/v1/purchases/'.$purchaseId.'?secret='.urlencode($secret))->assertJsonPath('agreements.0.signed', true);
         $this->payFor($purchaseId, $secret);
 
@@ -72,7 +72,7 @@ final class JoinAsYourselfTest extends JoiningTestCase
         $this->assertSame(Standing::Lapsed, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
         [, $lapsedHeaders] = $this->signedIn(person: $holder);
         [$lapsedPurchaseId, $lapsedSecret] = $this->joined($this->fixture->plan(), [], $lapsedHeaders);
-        $this->callOperation('POST', '/api/v1/people/'.$holder->public_id.'/agreementSignatures', ['agreementKey' => $this->agreement->key, 'versionNumber' => 1, 'nameAsSigned' => $holder->name], $lapsedHeaders)->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people/'.$holder->public_id.'/agreementSignatures', ['agreementKey' => $this->agreement->key, 'versionNumber' => 1, 'nameAsSigned' => $holder->display_name], $lapsedHeaders)->assertStatus(201);
         $this->payFor($lapsedPurchaseId, $lapsedSecret);
 
         $again = $this->stored(Membership::class)->where('person_id', $holder->id)->whereKeyNot($lapsed->id)->sole();
@@ -89,7 +89,7 @@ final class JoinAsYourselfTest extends JoiningTestCase
         $this->assertSame(Standing::Ended, $this->app->make(MembershipStandings::class)->personNow($endedHolder)->standing);
         [, $endedHeaders] = $this->signedIn(person: $endedHolder);
         [$purchaseId, $secret] = $this->joined($this->fixture->plan(), [], $endedHeaders);
-        $this->callOperation('POST', '/api/v1/people/'.$endedHolder->public_id.'/agreementSignatures', ['agreementKey' => $this->agreement->key, 'versionNumber' => 1, 'nameAsSigned' => $endedHolder->name], $endedHeaders)->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people/'.$endedHolder->public_id.'/agreementSignatures', ['agreementKey' => $this->agreement->key, 'versionNumber' => 1, 'nameAsSigned' => $endedHolder->display_name], $endedHeaders)->assertStatus(201);
         $this->payFor($purchaseId, $secret);
 
         $new = $this->stored(Membership::class)->where('person_id', $endedHolder->id)->whereKeyNot($ended->id)->sole();

@@ -500,7 +500,7 @@ final readonly class CertificationHoldings
         $query = CertificationHolding::query()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
             ->join('people', 'people.id', '=', 'certification_holdings.person_id')
-            ->select(['certification_holdings.*', 'people.name']);
+            ->select(['certification_holdings.*', 'people.display_name']);
         if ($reach !== null) {
             $reach->keep($query->getQuery(), 'certifications');
         }
@@ -514,7 +514,7 @@ final readonly class CertificationHoldings
         $holders = Person::query()->whereIn('id', (clone $query)->getQuery()->reorder()->select('certification_holdings.person_id'))->orderBy('id')->get()->all();
         $query->whereIn('certification_holdings.person_id', array_map(static fn (Person $holder): int => $holder->id, $shown(array_values($holders))));
         /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $query->orderBy('people.name')->orderBy('certification_holdings.id');
+        $ordered = $query->orderBy('people.display_name')->orderBy('certification_holdings.id');
 
         /** @var Page<CertificationHolding>|Refusal */
         return $this->pager->page($ordered, $page);

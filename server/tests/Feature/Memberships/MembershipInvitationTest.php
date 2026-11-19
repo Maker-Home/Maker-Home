@@ -37,7 +37,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $link = $this->linkToken($id);
 
         $read = $this->callOperation('GET', $this->invitationPath($id), headers: $link)->assertStatus(200)
-            ->assertJsonPath('id', $id)->assertJsonPath('membershipId', $membership->public_id)->assertJsonPath('payer.name', $payer->name)
+            ->assertJsonPath('id', $id)->assertJsonPath('membershipId', $membership->public_id)->assertJsonPath('payer.name', $payer->display_name)
             ->assertJsonPath('state', 'pending')->assertJsonPath('email', $email)->assertJsonPath('firstName', 'Robin')->assertJsonPath('ageBand', 18);
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $link)->assertStatus(403);
@@ -85,7 +85,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
 
         $invitation = $this->invitation($id);
         $person = $this->stored(Person::class)->whereKey($invitation->person_id)->sole();
-        $this->assertSame(['Robin Example', $born], [$person->name, $person->date_of_birth]);
+        $this->assertSame(['Robin Example', $born], [$person->display_name, $person->date_of_birth]);
         $address = $this->app->make(SignInAddresses::class)->of($person);
         $this->assertSame($email, $address?->value);
         $this->assertNotNull($address->confirmed_at, 'The invitation\'s link proved the address.');

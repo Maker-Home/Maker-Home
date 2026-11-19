@@ -169,7 +169,7 @@ final class ImportOperationsTest extends ImportsTestCase
         $response->assertStatus(202)->assertJsonPath('personId', $nova->public_id)->assertJsonPath('dryRun', false)->assertJsonPath('state', 'waiting');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->app->make(ImportEngine::class)->run((string) $response->json('id'));
-        $this->assertSame('Nova Renamed', $this->stored(Person::class)->whereKey($nova->id)->sole()->name);
+        $this->assertSame('Nova Renamed', $this->stored(Person::class)->whereKey($nova->id)->sole()->display_name);
         $this->callOperation('POST', '/api/v1/people/'.$nova->public_id.'/importRefreshes', null, $as)->assertStatus(202);
         $this->callOperation('POST', '/api/v1/people/'.$nova->public_id.'/importRefreshes', null, $as)->assertStatus(409)->assertJsonPath('error.code', 'runInProgress');
 

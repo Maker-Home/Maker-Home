@@ -15,6 +15,7 @@ use App\Models\People\Person;
 use App\Services\People\AgeBandNotices;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTarget;
+use App\Support\People\DetailsChange;
 use App\Support\People\NewPerson;
 use App\Support\People\PeopleSettings;
 use App\Support\Scheduling\SchedulableJobs;
@@ -50,6 +51,9 @@ final class AgeBandNoticesTest extends PeopleTestCase
         $other = $this->fixture->person(47);
         $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $minor));
         $this->assertTrue($this->app->make(Guardianships::class)->add($other, $minor));
+        $records = $this->app->make(PersonRecords::class);
+        $records->changeDetails($guardian, new DetailsChange(displayName: 'Guardian Shown'));
+        $records->changeDetails($minor, new DetailsChange(displayName: 'Minor Shown'));
 
         $this->announce();
         $this->announce();
@@ -65,7 +69,7 @@ final class AgeBandNoticesTest extends PeopleTestCase
         $this->assertSame($minor->id, $told[0], 'The person first.');
         $this->assertEqualsCanonicalizing([$minor->id, $guardian->id, $other->id], $told);
         $parameters = $sent[(int) array_search($guardian->id, $told, true)]['target']->parameters;
-        $this->assertSame([$guardian->name, $minor->name, '16', '16 to 17', ''], [$parameters['name'], $parameters['person'], $parameters['age'], $parameters['band'], $parameters['waiver']]);
+        $this->assertSame(['Guardian Shown', 'Minor Shown', '16', '16 to 17', ''], [$parameters['name'], $parameters['person'], $parameters['age'], $parameters['band'], $parameters['waiver']]);
         $this->assertSame(CarbonImmutable::instance($this->app->make(PersonAges::class)->today())->addDays(30)->format('l j F'), $parameters['day']);
         $this->assertSame(1, count(array_unique(array_map(static fn (array $one): string => $one['origin'], $sent))), 'One cause for the change of band.');
     }
@@ -78,7 +82,7 @@ final class AgeBandNoticesTest extends PeopleTestCase
         $today = $this->turning(16, 0);
         $noBand = $this->turning(17, 10);
         $adult = $this->turning(40, 5);
-        $noBirthDate = $this->app->make(PersonRecords::class)->create(new NewPerson(name: 'Sample Person nobirth'.bin2hex(random_bytes(3)), dateOfBirth: null, email: 'nobirth-'.bin2hex(random_bytes(4)).'@example.org'));
+        $noBirthDate = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person nobirth'.bin2hex(random_bytes(3)), dateOfBirth: null, email: 'nobirth-'.bin2hex(random_bytes(4)).'@example.org'));
 
         $this->announce();
 
@@ -185,7 +189,7 @@ final class AgeBandNoticesTest extends PeopleTestCase
     {
         $tail = bin2hex(random_bytes(4));
 
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(name: "Sample Person {$tail}", dateOfBirth: $born, email: "person-{$tail}@example.org"));
+        return $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: "Sample Person {$tail}", dateOfBirth: $born, email: "person-{$tail}@example.org"));
     }
 
     /**

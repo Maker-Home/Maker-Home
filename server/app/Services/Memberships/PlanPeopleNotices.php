@@ -137,7 +137,7 @@ final readonly class PlanPeopleNotices
         if ($answered === null || $payer === null) {
             return false;
         }
-        $parameters['name'] = $payer->name;
+        $parameters['name'] = $payer->display_name;
         $parameters['person'] = trim($invitation->first_name.' '.$invitation->last_name);
         $this->notifier->send($key, new NotificationTarget(Recipient::person($payer), $parameters), $key.'.'.$invitation->public_id);
 
@@ -160,7 +160,7 @@ final readonly class PlanPeopleNotices
             return false;
         }
         $parameters['plan'] = $this->plans->now($membership)->name;
-        $parameters['name'] = $person->name;
+        $parameters['name'] = $person->display_name;
         $this->notifier->send(self::REMOVED, new NotificationTarget(Recipient::person($person), $parameters), self::REMOVED.'.'.$membershipId.'.'.$cause);
 
         return true;

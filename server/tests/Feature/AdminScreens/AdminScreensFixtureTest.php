@@ -39,6 +39,6 @@ final class AdminScreensFixtureTest extends QueuesTestCase
         $this->assertTrue($this->app->make(SecondFactorService::class)->isSetUp($admin['person']));
         $this->assertCount(10, $admin['recoveryCodes']);
         $this->assertInstanceOf(Plan::class, $fixture->plan());
-        $this->assertSame('Named Sample', $fixture->personNamed('Named Sample')->name);
+        $this->assertSame('Named Sample', $fixture->personNamed('Named Sample')->display_name);
     }
 }

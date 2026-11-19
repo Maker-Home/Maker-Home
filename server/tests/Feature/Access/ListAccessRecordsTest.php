@@ -53,7 +53,7 @@ final class ListAccessRecordsTest extends AreasTestCase
         [$refused, $allowed] = $items;
         $this->assertSame([false, 'credentialUnknown', null, null, null], [$refused['allowed'], $refused['reason'], $refused['credentialType'], $refused['person'], $refused['tool']]);
         $this->assertSame([$areaId, $atArea['id']], [$refused['area']['id'], $refused['hardware']['id']]);
-        $this->assertSame([true, null, 'printedCode', $person->public_id, $person->name], [$allowed['allowed'], $allowed['reason'], $allowed['credentialType'], $allowed['person']['id'], $allowed['person']['name']]);
+        $this->assertSame([true, null, 'printedCode', $person->public_id, $person->display_name], [$allowed['allowed'], $allowed['reason'], $allowed['credentialType'], $allowed['person']['id'], $allowed['person']['name']]);
         $this->assertSame([$toolId, null, $atTool['id']], [$allowed['tool']['id'], $allowed['area'], $allowed['hardware']['id']]);
         $this->assertGreaterThanOrEqual($allowed['checkedAt'], $refused['checkedAt'], 'Newest first.');
         $this->assertNull($response->json('nextCursor'));

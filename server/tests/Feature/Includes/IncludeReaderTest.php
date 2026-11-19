@@ -170,8 +170,8 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
 
         $this->assertSame(['first'], array_keys($included->values), 'It is given what it answered.');
         $this->assertSame(1, $level, 'The call\'s own transaction is where it was.');
-        $this->assertSame(0, $this->stored(Person::class)->where('name', $written)->count(), 'Nothing either include wrote is kept.');
-        $this->assertSame(1, $this->stored(Person::class)->where('name', $own)->count(), 'What the call wrote itself is kept.');
+        $this->assertSame(0, $this->stored(Person::class)->where('display_name', $written)->count(), 'Nothing either include wrote is kept.');
+        $this->assertSame(1, $this->stored(Person::class)->where('display_name', $own)->count(), 'What the call wrote itself is kept.');
     }
 
     /**
