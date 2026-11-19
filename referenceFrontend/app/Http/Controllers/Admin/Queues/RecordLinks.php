@@ -27,7 +27,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * the Offers tab; an instructor application to its row of the Applications tab; a block from registering
  * to its page, and an appeal of a no-show to its page; a line of what an instructor earned to its row of
  * the Waiting tab of instructor pay while it waits for approval, and of the Approved tab once approved;
- * a paid line to the Paid tab, filtered to its instructor where the item names them.
+ * a paid line to the Paid tab, filtered to its instructor where the item names them; and a line whose
+ * instructor's question waits for an answer to its row of the Questions tab, whatever its status.
  * The one map from a type of record to its screen is here.
  */
 final readonly class RecordLinks
@@ -56,6 +57,7 @@ final readonly class RecordLinks
         'instructorEarning' => ['admin.instructorPay.index', PermissionKey::MoneyInstructorPayView, 'The instructor\'s pay'],
         'instructorEarningApproved' => ['admin.instructorPay.approved', PermissionKey::MoneyInstructorPayView, 'The instructor\'s pay'],
         'instructorEarningPaid' => ['admin.instructorPay.paid', PermissionKey::MoneyInstructorPayView, 'The instructor\'s payments'],
+        'instructorEarningQuestioned' => ['admin.instructorPay.questions', PermissionKey::MoneyInstructorPayView, 'The question'],
     ];
 
     /**
@@ -96,6 +98,7 @@ final readonly class RecordLinks
             $type === 'course' && $queue === QueueKey::ClassDemand->value => 'courseNotMeetingDemand',
             $type === 'course' && $queue === QueueKey::NeedsTeacher->value => 'courseNeedsTeacher',
             $type === 'event' && $queue === QueueKey::NeedsTeacher->value => 'classNeedsTeacher',
+            $type === 'instructorEarning' && $item->instructorEarning?->questioned === true => 'instructorEarningQuestioned',
             $type === 'instructorEarning' && $item->instructorEarning?->status === InstructorEarningStatus::Approved => 'instructorEarningApproved',
             $type === 'instructorEarning' && $item->instructorEarning?->status === InstructorEarningStatus::Paid => 'instructorEarningPaid',
             default => $type,
@@ -128,7 +131,7 @@ final readonly class RecordLinks
         $anchor = match ($screen) {
             'teachingOffer' => '#offer-'.$id,
             'instructorApplication' => '#application-'.$id,
-            'instructorEarning', 'instructorEarningApproved' => '#earning-'.$id,
+            'instructorEarning', 'instructorEarningApproved', 'instructorEarningQuestioned' => '#earning-'.$id,
             default => '',
         };
 

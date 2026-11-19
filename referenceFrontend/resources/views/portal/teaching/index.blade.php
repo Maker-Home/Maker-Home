@@ -6,7 +6,8 @@
     line that says so, and its roster drawn disabled, never followed. With none, "No classes to teach". A refusal of the list
     ($refused) is shown in its place. The sentence of attendance just submitted is drawn at the top.
     Schedule a class opens its form ($schedule) in a modal, drawn only for a person who may schedule one;
-    its save goes on to the new class's roster, a page of its own (data-mh-page).
+    its save goes on to the new class's roster, a page of its own (data-mh-page). Your pay ($pay, INS-7)
+    is a link in the head to a page of its own, drawn for a teacher.
 
     The practice class ($practice, its card's address, POR-21) is the first row, in the primary color, and
     the only one where the person teaches nothing, so the empty state is then not drawn. It is not drawn
@@ -42,6 +43,9 @@
     @endif
     <x-page-header :title="ShowTeaching::TITLE">
         <x-slot:actions>
+            @if ($pay !== null)
+                <a class="btn btn-outline-primary" href="{{ $pay }}" data-testid="yourPay">Your pay</a>
+            @endif
             @if ($schedule !== null)
                 <a class="btn btn-primary" href="{{ $schedule }}" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a>
             @endif

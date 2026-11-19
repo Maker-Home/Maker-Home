@@ -17,7 +17,7 @@ use Tests\Support\InPlace;
 
 /**
  * The instructor's cards on the Teaching page (docs/design.md POR-12, EVT-18, CERT-11), with the client
- * faked: the cards' order under the practice class, each card drawn and not, a requested course with how
+ * faked: the head's link to Your pay, the cards' order under the practice class, each card drawn and not, a requested course with how
  * many want it, a coming class of a course taught kept and one of another dropped, an open offer with
  * Withdraw, Offer to teach for a course and for a class with each call's body and key, the first date
  * required and a refusal kept on the form, the page with script off, Mark active and Mark not active, a
@@ -197,6 +197,14 @@ final class TeachingBoardTest extends PortalTestCase
     private function assertSeeEmptyNeeds(TestResponse $page): void
     {
         $this->assertStringContainsString('No classes need a teacher', self::cardOf($page, 'needTeacher'));
+    }
+
+    public function test_the_head_links_a_teacher_to_their_pay(): void
+    {
+        $this->signInTeaching();
+        $this->scriptBoard([self::course('wood', 'Woodshop basics')]);
+
+        $this->get('/portal/teaching')->assertOk()->assertSee('<a class="btn btn-outline-primary" href="http://localhost/portal/teaching/pay" data-testid="yourPay">Your pay</a>', false);
     }
 
     public function test_the_page_leaves_out_no_control_for_want_of_a_permission(): void

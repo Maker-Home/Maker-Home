@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * The tabs of the treasurer's page of instructor pay (docs/design.md INS-5, INS-6): Waiting, Approved and
- * Paid, each a page of its own, and the permission each one's list asks for. A tab whose permission the person does not hold is
+ * Paid, and Questions (INS-7), each a page of its own, and the permission each one's list asks for. A tab whose permission the person does not hold is
  * drawn disabled and says so (docs/codingStandards.md, Pages). The page opens on Waiting.
  */
 final readonly class InstructorPayTabs
@@ -25,6 +25,7 @@ final readonly class InstructorPayTabs
         'admin.instructorPay.index' => 'Waiting',
         'admin.instructorPay.approved' => 'Approved',
         'admin.instructorPay.paid' => 'Paid',
+        'admin.instructorPay.questions' => 'Questions',
     ];
 
     /** @var array<string, PermissionKey> The permission each tab's list asks for, by its route. */
@@ -32,6 +33,7 @@ final readonly class InstructorPayTabs
         'admin.instructorPay.index' => PermissionKey::MoneyInstructorPayView,
         'admin.instructorPay.approved' => PermissionKey::MoneyInstructorPayView,
         'admin.instructorPay.paid' => PermissionKey::MoneyInstructorPayView,
+        'admin.instructorPay.questions' => PermissionKey::MoneyInstructorPayView,
     ];
 
     /**

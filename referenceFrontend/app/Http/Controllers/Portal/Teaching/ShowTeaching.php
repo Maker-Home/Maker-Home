@@ -21,7 +21,8 @@ use Illuminate\Http\Response;
  * title, when its next meeting is (or its last, where all are over), where, and how many are registered
  * and checked in. With none, it says so. Once attendance is submitted the roster comes back here, which
  * says so once. To a person who may schedule a class of a course they teach, the page offers Schedule a
- * class ({@see ShowScheduleClass}, EVT-11). Reading it drops the secret of an event walk-in code kept past
+ * class ({@see ShowScheduleClass}, EVT-11). To a teacher its head links to Your pay ({@see Pay\ShowPay},
+ * INS-7). Reading it drops the secret of an event walk-in code kept past
  * the moment it runs out ({@see TeachingWalkIns::dropRunOut()}).
  *
  * To a person the Teaching entry is offered to, where the list was read, the practice class
@@ -89,6 +90,7 @@ final readonly class ShowTeaching
             'classes' => is_array($classes) ? $classes : [],
             'refused' => is_array($classes) ? null : $classes,
             'schedule' => TeachingClasses::schedules($this->person) ? $this->urls->route('portal.teaching.schedule') : null,
+            'pay' => $teacher ? $this->urls->route('portal.teaching.pay') : null,
             'faults' => $faults,
             'pressRefused' => $faults->refusalFor(WithdrawTeachingOffer::FORM) ?? $faults->refusalFor(ChangeActive::FORM) ?? $faults->refusalFor(WithdrawInstructorApplication::FORM),
             'teacher' => $teacher,
