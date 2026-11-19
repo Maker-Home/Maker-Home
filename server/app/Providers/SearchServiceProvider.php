@@ -16,6 +16,7 @@ use App\Services\Search\KeepSearchCurrent;
 use App\Services\Search\NoSearchEngine;
 use App\Services\Search\SearchCircuitBreaker;
 use App\Services\Search\SearchGroupPathResolver;
+use App\Services\Search\SearchResultPathResolver;
 use App\Services\Search\TypesenseSearchEngine;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\ChangedRecordsListeners;
@@ -34,8 +35,8 @@ use Psr\Log\LoggerInterface;
 /**
  * The search part (docs/design.md ADM-13, D212, D261): the registry of what can be searched, which each
  * part that offers a type adds its source to from its own service provider, the search engine, the
- * settings of search, the groups a path names, the listener that keeps the engine's copy in step after
- * each change, and the hourly catch-up. The search part names no other part.
+ * settings of search, the groups and the results a path names, the listener that keeps the engine's copy
+ * in step after each change, and the hourly catch-up. The search part names no other part.
  */
 final class SearchServiceProvider extends ServiceProvider
 {
@@ -62,8 +63,8 @@ final class SearchServiceProvider extends ServiceProvider
 
     /**
      * Declare the settings: the limit on one search, and when search pauses before asking an engine
-     * that does not answer. Resolve a group a path names; listen to changed records; schedule the
-     * catch-up hourly.
+     * that does not answer. Resolve a group and a result a path names; listen to changed records;
+     * schedule the catch-up hourly.
      */
     public function boot(): void
     {
@@ -78,6 +79,7 @@ final class SearchServiceProvider extends ServiceProvider
 
         $this->app->make(PathRecords::class)->register('searchGroupKey', fn (): PathRecordResolver => $this->app->make(SearchGroupPathResolver::class));
         $this->app->make(PathParameterSchemas::class)->declare('searchGroupKey', 'The key of a group of search.', enum: SearchGroup::class);
+        $this->app->make(PathRecords::class)->register('resultId', fn (): PathRecordResolver => $this->app->make(SearchResultPathResolver::class));
         $this->app->make(ChangedRecordsListeners::class)->add(fn (): ChangedRecordsListener => $this->app->make(KeepSearchCurrent::class));
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(CatchUpSearch::class)->name(CatchUpSearch::key())->hourly();

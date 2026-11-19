@@ -34,13 +34,16 @@ use App\Support\Contract\ShownWith;
  * both reads a field and says a permission of its own, at a field or an order that a row does not carry,
  * at a field shown both by a visibility class and by a permission, at a request that declares filters
  * and answers no list, and at a neighbors read with no list beside it or with other filters than its
- * list's. It stops too at a range of days ({@see DayRange}) that names a field the request does not take,
+ * list's, the place its record's link carried ({@see PLACE}) aside. It stops too at a range of days ({@see DayRange}) that names a field the request does not take,
  * at one whose preset has no filter reading what its bounds read, and at a request with two ranges.
  */
 final readonly class ListFilterSchemas
 {
     /** The query field that says the order of a list. */
     public const string SORT = 'sort';
+
+    /** The query field of a neighbors read that carries the record's place in its list where the list keeps no order of its own to place it by, as a search does. */
+    public const string PLACE = 'at';
 
     /**
      * The operations with what each list's filters and orders ask written in, and the problems found.
@@ -145,7 +148,7 @@ final readonly class ListFilterSchemas
 
     /**
      * Where a neighbors read takes other filters than its list: the two take the same query fields, the
-     * page aside.
+     * page and the place a record's link carried aside.
      *
      * @param  array{method: string, path: string, tag: string, operationId: string, operation: array<string, mixed>, pathParameters: array<string, array<string, mixed>>}  $neighbors  The neighbors read.
      * @param  list<array{method: string, path: string, tag: string, operationId: string, operation: array<string, mixed>, pathParameters: array<string, array<string, mixed>>}>  $described  The operations.
@@ -157,7 +160,7 @@ final readonly class ListFilterSchemas
         foreach ($described as $operation) {
             if ($operation['method'] === 'get' && $operation['path'] === $list) {
                 $theirs = self::queryNames($operation['operation']);
-                $own = self::queryNames($neighbors['operation']);
+                $own = array_values(array_diff(self::queryNames($neighbors['operation']), [self::PLACE]));
                 if ($theirs !== $own) {
                     return ["{$neighbors['operationId']}: it takes the filters ".implode(', ', $own).", and its list {$operation['operationId']} takes ".implode(', ', $theirs)];
                 }

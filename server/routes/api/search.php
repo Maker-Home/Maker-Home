@@ -2,8 +2,8 @@
 
 /*
  * The operations of the search tag (docs/design.md ADM-13, D212, R602): every group's first lines at once,
- * one group's lines, how search stands for an admin, and ordering the copy rebuilt. Loaded under /api/v1
- * in the api group.
+ * one group's lines, a result's neighbors among them, how search stands for an admin, and ordering the
+ * copy rebuilt. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -15,6 +15,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Search\ListSearchGroups;
 use App\Http\Controllers\Api\Search\ListSearchResults;
+use App\Http\Controllers\Api\Search\ReadSearchNeighbors;
 use App\Http\Controllers\Api\Search\ReadSearchState;
 use App\Http\Controllers\Api\Search\StartSearchRebuild;
 use App\Http\Middleware\AnswerStatus;
@@ -36,6 +37,8 @@ $ownSearch = [
 
 Route::get('/searchGroups', [ListSearchGroups::class, '__invoke'])->middleware($ownSearch);
 Route::get('/searchGroups/{searchGroupKey}/results', [ListSearchResults::class, '__invoke'])->middleware($ownSearch);
+// A result's neighbors among the same lines, read as they are, so a record's page can step through a search (ADM-1).
+Route::get('/searchGroups/{searchGroupKey}/results/{resultId}/neighbors', [ReadSearchNeighbors::class, '__invoke'])->middleware($ownSearch);
 Route::get('/searchState', [ReadSearchState::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemSearchView),
     RateLimit::using(RateLimitClass::Admin),

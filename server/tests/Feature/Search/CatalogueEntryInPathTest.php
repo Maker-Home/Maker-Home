@@ -31,7 +31,9 @@ use Tests\Support\Search\RecordsAskedAbout;
 /**
  * An entry of a fixed catalogue that a path names (docs/design.md SEC-10, ADM-13): the step that asks
  * about a path's records passes it over, and still asks about a record the same path names beside it, so
- * a record that is not the caller's is answered as not found.
+ * a record that is not the caller's is answered as not found. A search's result, which its operation reads
+ * for the caller, is passed over the same way, and an operation on the caller's own records alone still
+ * asks about a record its path names.
  */
 final class CatalogueEntryInPathTest extends ApiTestCase
 {
@@ -62,5 +64,33 @@ final class CatalogueEntryInPathTest extends ApiTestCase
         $this->assertSame([Person::class], $refusing->asked, 'The person is asked about, and the group is not.');
         $this->assertSame([Person::class], $reaching->asked);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/sampleSearch/nothing', headers: ['Authorization' => 'Bearer member'])->assertStatus(404);
+    }
+
+    public function test_an_operation_on_own_records_alone_still_asks_about_a_record_its_path_names_and_not_about_a_search_result(): void
+    {
+        $ids = $this->app->make(PublicIdGenerator::class);
+        $callers = new ScriptedCallerIdentifier;
+        $callers->accept('member', new Caller(CredentialType::Token, $ids->next(), $ids->next(), [TokenScope::Everything]));
+        $this->app->instance(CallerIdentifier::class, $callers);
+        $person = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
+        Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
+            Routes::get('/people/{personId}/sampleOwnSearch/{searchGroupKey}/{resultId}', ReadSampleStatus::class)->middleware([
+                CheckPermission::ownRecords(Permission::SystemSearchOwn),
+                RateLimit::using(RateLimitClass::SignedInMember),
+                CheckReauthentication::using(Reauthentication::None),
+                CheckScope::using(TokenScope::Everything),
+            ]);
+        });
+        $path = '/api/v1/people/'.$person->public_id.'/sampleOwnSearch/events/'.$ids->next()->value;
+
+        $refusing = new RecordsAskedAbout(false);
+        $this->app->instance(PermissionAnswer::class, $refusing);
+        $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $reaching = new RecordsAskedAbout(true);
+        $this->app->instance(PermissionAnswer::class, $reaching);
+        $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(200);
+
+        $this->assertSame([Person::class], $refusing->asked, 'The person is asked about, and the result is not.');
+        $this->assertSame([Person::class], $reaching->asked);
     }
 }

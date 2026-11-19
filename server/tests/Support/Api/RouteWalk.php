@@ -437,7 +437,7 @@ final readonly class RouteWalk
 
     /**
      * Every list and neighbors read among some routes, by its operation's id: the filters its request
-     * takes, the page's fields and `sort` aside, those of them it declares with {@see Filter}, and
+     * takes, the page's fields, `sort` and, for a neighbors read, its place aside, those of them it declares with {@see Filter}, and
      * whether it takes `sort`. A list answers `items`, a page of them or every one; a neighbors read
      * answers {@see ListNeighbors}.
      *
@@ -470,8 +470,9 @@ final readonly class RouteWalk
             }
             $reflection = new \ReflectionClass($request);
             $rules = $reflection->newInstanceWithoutConstructor()->rules();
+            $setAside = [...ContractFrame::PAGE_PARAMETERS, ListFilterSchemas::SORT, ...(self::answersNeighbors($invoke) ? [ListFilterSchemas::PLACE] : [])];
             $fields = array_values(array_filter(array_map('strval', array_keys($rules)),
-                static fn (string $field): bool => ! str_contains($field, '.') && ! in_array($field, [...ContractFrame::PAGE_PARAMETERS, ListFilterSchemas::SORT], true)));
+                static fn (string $field): bool => ! str_contains($field, '.') && ! in_array($field, $setAside, true)));
             $lists[$declared->operationId] = [
                 'filters' => $fields,
                 'declared' => array_map(static fn (\ReflectionAttribute $filter): string => $filter->newInstance()->field, $reflection->getAttributes(Filter::class)),
@@ -481,6 +482,24 @@ final readonly class RouteWalk
         ksort($lists, SORT_STRING);
 
         return $lists;
+    }
+
+    /**
+     * Whether an operation answers a record's neighbors: {@see ListNeighbors}.
+     *
+     * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
+     */
+    private static function answersNeighbors(\ReflectionMethod $invoke): bool
+    {
+        $returned = $invoke->getReturnType();
+        $types = $returned instanceof \ReflectionUnionType ? $returned->getTypes() : [$returned];
+        foreach ($types as $type) {
+            if ($type instanceof \ReflectionNamedType && $type->getName() === ListNeighbors::class) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

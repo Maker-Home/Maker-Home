@@ -575,6 +575,7 @@ final class OperationReauthentications
         'listPersonTaughtEvents' => Reauthentication::None,
         'listSearchGroups' => Reauthentication::None,
         'listSearchResults' => Reauthentication::None,
+        'readSearchNeighbors' => Reauthentication::None,
         'startSearchRebuild' => Reauthentication::None,
         'readSearchState' => Reauthentication::None,
         'listPersonActivity' => Reauthentication::None,

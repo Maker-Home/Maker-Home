@@ -13359,6 +13359,31 @@ final readonly class ApiClient
     }
 
     /**
+     * Read where a result stands among its group's lines of a search.
+     *
+     * `GET /api/v1/searchGroups/{searchGroupKey}/results/{resultId}/neighbors`, permission system.search.own.
+     *
+     * @param  SearchGroup  $searchGroupKey  The key of a group of search.
+     * @param  string  $resultId  The result's id.
+     * @param  string  $search  The words to find, one to eight with spaces between, as given for the group's lines.
+     * @param  int  $at  The result's place among the group's lines, from 1, as its link carried it. A result no longer among them keeps that place.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readSearchNeighbors(SearchGroup $searchGroupKey, string $resultId, string $search, int $at): ListNeighbors|Refusal
+    {
+        $query = [];
+        $query['search'] = $search;
+        $query['at'] = (string) $at;
+        $response = $this->transport->send('GET', strtr('/api/v1/searchGroups/{searchGroupKey}/results/{resultId}/neighbors', ['{searchGroupKey}' => rawurlencode((string) $searchGroupKey->value), '{resultId}' => rawurlencode((string) $resultId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Order the search copy rebuilt from the records.
      *
      * `POST /api/v1/searchRebuilds`, permission system.search.manage.
