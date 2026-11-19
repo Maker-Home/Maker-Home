@@ -16,18 +16,22 @@ use App\Support\Refusal;
  * An event publisher whose behaviour a test scripts ({@see PluginScript}), for the guard's tests: each call
  * throws, answers nonsense, takes too long or refuses as the script says, and otherwise posts a listing whose
  * id is made of its key. Each call it was asked is kept in the script, as its action and the listing's key,
- * so a test reads whether it was asked.
+ * with the listing it was handed, so a test reads whether it was asked and with what.
  */
 final readonly class ScriptedEventPublisher implements EventPublisherInterface
 {
     /**
      * @param  PluginContext  $context  Its name, settings and store.
-     * @param  PluginScript  $script  What the test says it does.
+     * @param  PluginScript  $script  What the test says it does, its making included.
+     *
+     * @throws \RuntimeException When the script says its making throws.
      */
     public function __construct(
         private PluginContext $context,
         private PluginScript $script,
-    ) {}
+    ) {
+        $this->script->before($this->context->name, 'make');
+    }
 
     /**
      * It always passes.
@@ -86,6 +90,7 @@ final readonly class ScriptedEventPublisher implements EventPublisherInterface
     private function asked(string $action, EventListingRequest $listing): ?Refusal
     {
         $this->script->processed[$this->context->name][] = $action.':'.$listing->idempotencyKey;
+        $this->script->listings[$this->context->name][] = $listing;
         $this->script->before($this->context->name, $action);
         if ($this->script->refuses($this->context->name, $action)) {
             return new Refusal(RefusalCode::PermissionMissing, 'The account at the listing site may not post events.', 'The scripted publisher was told to refuse.');

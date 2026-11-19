@@ -189,7 +189,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     public function test_the_queues_item_names_the_appeal_and_leads_to_its_page(): void
     {
         $this->holding(...self::EVERY);
-        $item = ['queueKey' => 'noShows', 'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null];
+        $item = ['queueKey' => 'noShows', 'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null];
         $this->api->answer('GET', '/api/v1/queues/noShows/items', 200, A::list([
             ['id' => self::APPEAL, 'record' => ['type' => 'noShowAppeal', 'id' => self::APPEAL], 'person' => ['id' => self::PERSON, 'name' => 'Sample Appealing'], ...$item],
             ['id' => 'AppealAppealAppealAp02', 'record' => ['type' => 'noShowAppeal', 'id' => 'AppealAppealAppealAp02'], 'person' => null, ...$item],

@@ -10687,6 +10687,54 @@ final readonly class ApiClient
     }
 
     /**
+     * List the places an event can be posted to now, by name.
+     *
+     * `GET /api/v1/eventPublishers`, permission events.event.viewAll.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listEventPublishers(?string $cursor = null, ?int $limit = null): EventPublisherList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/eventPublishers', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventPublisherList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Mark a listing that waits as posted by hand.
+     *
+     * `PUT /api/v1/events/{eventId}/listings/{publisherId}/posting`, permission events.event.manage.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string  $publisherId  The publisher's id.
+     * @param  MarkEventListingPostedRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function markEventListingPosted(string $eventId, string $publisherId, MarkEventListingPostedRequest $body): EventListing|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/listings/{publisherId}/posting', ['{eventId}' => rawurlencode((string) $eventId), '{publisherId}' => rawurlencode((string) $publisherId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return EventListing::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read the photo an instructor of an event gave, as the file.
      *
      * `GET /api/v1/events/{eventId}/instructors/{personId}/photo`, public.

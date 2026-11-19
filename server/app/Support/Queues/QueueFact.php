@@ -14,8 +14,8 @@ use App\Support\PublicId;
  * a person to where the matter is worked where the record alone does not: the counts a security event
  * holds, the plugin a fault was at, whether a line of the log is the backup watch's report, what a
  * leaving person still holds, what an offer to teach is for, the course an instructor application is
- * for, what is owed back of a payment whose refund for a canceled event was not made, and what a line of
- * an instructor's earnings is. It is computed when asked and never stored. The record's id is also the item's id within its queue.
+ * for, what is owed back of a payment whose refund for a canceled event was not made, what a line of
+ * an instructor's earnings is, and the event, the place and what is due of a listing to post by hand. It is computed when asked and never stored. The record's id is also the item's id within its queue.
  */
 final readonly class QueueFact
 {
@@ -32,6 +32,7 @@ final readonly class QueueFact
      * @param  ?InstructorApplicationFacts  $instructorApplication  What an instructor application is for (EVT-41); null for any other item.
      * @param  ?RefundNotMadeFacts  $refundNotMade  What is owed back of a payment whose refund for a canceled event was not made (EVT-8); null for any other item.
      * @param  ?InstructorEarningFacts  $instructorEarning  What a line of an instructor's earnings is (INS-5, INS-6); null for any other item.
+     * @param  ?EventListingFacts  $eventListing  The event, the place and what is due of a listing to post by hand (EVT-38); null for any other item.
      */
     public function __construct(
         public QueueRecordType $type,
@@ -46,5 +47,6 @@ final readonly class QueueFact
         public ?InstructorApplicationFacts $instructorApplication = null,
         public ?RefundNotMadeFacts $refundNotMade = null,
         public ?InstructorEarningFacts $instructorEarning = null,
+        public ?EventListingFacts $eventListing = null,
     ) {}
 }

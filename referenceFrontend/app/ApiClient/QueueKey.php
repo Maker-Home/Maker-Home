@@ -31,4 +31,5 @@ enum QueueKey: string
     case TeachingOffers = 'teachingOffers';
     case InstructorApplications = 'instructorApplications';
     case InstructorPay = 'instructorPay';
+    case ListingsToPost = 'listingsToPost';
 }

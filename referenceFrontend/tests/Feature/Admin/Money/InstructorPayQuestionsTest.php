@@ -200,6 +200,7 @@ final class InstructorPayQuestionsTest extends AdminScreenTestCase
             'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null,
             'instructorEarning' => ['eventId' => A::id('laser'), 'eventTitle' => 'Laser cutter basics', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => 'paid', 'questioned' => true],
+            'eventListing' => null,
         ]]));
 
         $page = $this->get('/admin/queues/instructorPay');

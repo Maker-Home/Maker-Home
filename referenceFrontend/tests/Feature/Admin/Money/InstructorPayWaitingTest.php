@@ -257,7 +257,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/queues/instructorPay/items', 200, A::list([[
             'id' => A::id('item'), 'queueKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id('pay')],
             'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
-            'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null,
+            'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null,
         ]]));
 
         $page = $this->get('/admin/queues/instructorPay');

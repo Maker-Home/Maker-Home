@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
+use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\PluginNonsense;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,9 @@ final class PluginScript
 
     /** @var array<string, list<array{idempotencyKey: ?string, headers: array<string, string>}>> What each plugin was handed with each call it processed. */
     public array $handed = [];
+
+    /** @var array<string, list<EventListingRequest>> Each listing an event publisher was handed, by plugin, in order. */
+    public array $listings = [];
 
     /** How many seconds a slow call takes. */
     public const int SLOW_SECONDS = 120;

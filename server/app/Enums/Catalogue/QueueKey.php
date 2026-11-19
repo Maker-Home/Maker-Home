@@ -102,6 +102,11 @@ enum QueueKey: string
     /** A line of what an instructor earned for a class, waiting for the treasurer's approval (INS-5). */
     case InstructorPay = 'instructorPay';
 
+    // The event listings part.
+
+    /** A listing of an event at a place that takes it only by hand, with a post, a change or a cancel due (EVT-38). */
+    case ListingsToPost = 'listingsToPost';
+
     /**
      * The visibility classes of a person's fields that an item of the queue tells of the person it is
      * about (SEC-10, R106): a caller who may not see all of them for that person is not given the item.
@@ -143,6 +148,8 @@ enum QueueKey: string
             self::InstructorApplications => [VisibilityClass::Name],
             // The instructor pay part.
             self::InstructorPay => [VisibilityClass::Name, VisibilityClass::Money],
+            // The event listings part.
+            self::ListingsToPost => [],
         };
     }
 
@@ -185,6 +192,8 @@ enum QueueKey: string
             self::InstructorApplications => 'Events',
             // The instructor pay part.
             self::InstructorPay => 'Treasurer',
+            // The event listings part.
+            self::ListingsToPost => 'Events',
         };
     }
 }

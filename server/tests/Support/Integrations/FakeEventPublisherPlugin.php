@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PostedEventListing;
 use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Enums\Catalogue\RefusalCode;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
@@ -17,7 +18,8 @@ use App\Support\Refusal;
  * A working event publisher in memory (docs/design.md INT-5, EVT-13): it keeps each listing it posted by
  * its own id, with what the listing says now and whether it is canceled. A post asked again with the same
  * idempotency key answers the listing the first one posted, as a place that takes a key does. A listing it
- * never posted is not found.
+ * never posted is not found. Made for a place posted by hand, it refuses every call, as a place that gives a
+ * program no way in does, so each listing waits for a person.
  */
 final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginFactReporter
 {
@@ -29,6 +31,11 @@ final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginF
 
     /** @var array<string, string> Its own id for each listing, by the key it was posted with. */
     private array $byKey = [];
+
+    /**
+     * @param  bool  $byHand  Whether it stands for a place that takes listings only by hand.
+     */
+    public function __construct(private readonly bool $byHand = false) {}
 
     /**
      * It always passes.
@@ -45,8 +52,11 @@ final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginF
      * @param  EventListingRequest  $listing  What the listing says.
      */
     #[\Override]
-    public function post(EventListingRequest $listing): PostedEventListing
+    public function post(EventListingRequest $listing): PostedEventListing|Refusal
     {
+        if ($this->byHand) {
+            return self::onlyByHand();
+        }
         $id = $this->byKey[$listing->idempotencyKey] ?? 'listing-'.(count($this->held) + 1);
         if (! isset($this->held[$id])) {
             $this->byKey[$listing->idempotencyKey] = $id;
@@ -65,6 +75,9 @@ final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginF
     #[\Override]
     public function change(string $outsideId, EventListingRequest $listing): true|Refusal
     {
+        if ($this->byHand) {
+            return self::onlyByHand();
+        }
         if (! isset($this->held[$outsideId])) {
             return StandardRefusals::notFound();
         }
@@ -82,12 +95,23 @@ final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginF
     #[\Override]
     public function cancel(string $outsideId, EventListingRequest $listing): true|Refusal
     {
+        if ($this->byHand) {
+            return self::onlyByHand();
+        }
         if (! isset($this->held[$outsideId])) {
             return StandardRefusals::notFound();
         }
         $this->held[$outsideId] = ['listing' => $listing, 'canceled' => true];
 
         return true;
+    }
+
+    /**
+     * The refusal of a place that gives a program no way in.
+     */
+    private static function onlyByHand(): Refusal
+    {
+        return new Refusal(RefusalCode::PermissionMissing, 'This place takes no listing from a program. Post it there by hand, then mark it posted.', 'The fake place is made to be posted by hand.');
     }
 
     /**
