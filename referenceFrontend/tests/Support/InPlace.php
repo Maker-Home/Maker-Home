@@ -91,15 +91,16 @@ final class InPlace
      *
      * @param  string  $part  The part, whole.
      * @param  string  $testid  The control's data-testid.
+     * @param  string  $words  What it says: the kit's sentence, or the page's own.
      */
-    public static function assertDisabledIn(string $part, string $testid): void
+    public static function assertDisabledIn(string $part, string $testid, string $words = NoPermission::WORDS): void
     {
         $controls = HTMLDocument::createFromString('<!doctype html><body>'.$part, LIBXML_NOERROR)->querySelectorAll('[data-testid="'.$testid.'"]');
         Assert::assertGreaterThan(0, count($controls), 'The part draws '.$testid.'.');
         foreach ($controls as $control) {
             Assert::assertSame('BUTTON', $control->tagName, $testid.' is drawn as a disabled button.');
             Assert::assertTrue($control->hasAttribute('disabled'), $testid.' is disabled.');
-            Assert::assertSame(NoPermission::WORDS, $control->getAttribute('title'), $testid.' says the person does not have permission for it.');
+            Assert::assertSame($words, $control->getAttribute('title'), $testid.' says the person does not have permission for it.');
         }
     }
 

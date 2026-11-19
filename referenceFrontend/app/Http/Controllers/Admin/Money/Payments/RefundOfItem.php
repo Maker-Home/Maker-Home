@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Payments;
 
+use App\ApiClient\ApiClient;
 use App\ApiClient\LedgerPaidLine;
 use App\ApiClient\LedgerPayment;
 use App\ApiClient\Money;
 use App\ApiClient\QueueItemRefundNotMade;
+use App\ApiClient\QueueKey;
+use App\ApiClient\QueueRecordType;
+use App\ApiClient\Refusal;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\MoneyWords;
+use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
@@ -21,12 +26,27 @@ use Illuminate\Http\Request;
  * choose the lines. The item gives what is owed on each line; it opens the form with those lines and their
  * amounts in the address's query ({@see query()}), the form carries them as hidden fields ({@see FIELD}), and
  * its save sends each line with its own amount, or, for less than all of it, takes the amount from the lines
- * in their order, each up to what is owed on it ({@see lines()}).
+ * in their order, each up to what is owed on it ({@see lines()}). Since an address can be edited, the form's
+ * page reads the payment's item again and keeps only the lines it names, each at no more than it says is
+ * owed ({@see of()}). An order made from the item goes on to the order's page marked as from the queue
+ * ({@see orderPage()}), so the order's page goes back to the queue ({@see backToQueue()}).
  */
 final class RefundOfItem
 {
     /** The query's field of the item's lines: what is owed on each, in minor units, by the line's id. */
     public const string LINES = 'lines';
+
+    /** The query's field that marks the order's page as opened from the queue, so it goes back there. */
+    public const string FROM = 'from';
+
+    /** The value of {@see FROM} for the queue. */
+    public const string QUEUE = 'queue';
+
+    /** The notice where the address names the item's lines and none is still owed. */
+    public const string GONE = 'This refund is no longer waiting. Check the payment before refunding.';
+
+    /** How many of the queue's items one read asks for. */
+    private const int PAGE = 100;
 
     /** The form's hidden field of the item's lines: what is owed on each, in minor units, by the line's id. */
     public const string FIELD = 'itemLines';
@@ -48,32 +68,71 @@ final class RefundOfItem
     }
 
     /**
-     * What the form opened from the item holds: what is owed in all, and each of the item's lines with what
-     * is owed on it, in the item's order; null where the address names no item's lines, names one the
-     * payment did not pay, or an amount that is not above nothing, so the form is drawn as from the
-     * payment's page.
+     * Whether the form's address names an item's lines, as a form opened from the item does: the form's
+     * page then reads the item ({@see owedOf()}) before it draws.
+     *
+     * @param  Request  $request  The form's page.
+     */
+    public static function named(Request $request): bool
+    {
+        return $request->query->has(self::LINES);
+    }
+
+    /**
+     * What the payment's item of the queue says is owed back, read from the queue's items, page by page;
+     * null where the payment has no such item now, or the queue cannot be read.
+     *
+     * @param  ApiClient  $api  The API.
+     * @param  string  $paymentId  The payment's id.
+     */
+    public static function owedOf(ApiClient $api, string $paymentId): ?QueueItemRefundNotMade
+    {
+        $cursor = null;
+        do {
+            $page = $api->listQueueItems(QueueKey::PaymentsWithNoMember, cursor: $cursor, limit: self::PAGE);
+            if ($page instanceof Refusal) {
+                return null;
+            }
+            foreach ($page->items as $item) {
+                if ($item->record->type === QueueRecordType::Payment && $item->record->id === $paymentId && $item->refundNotMade !== null) {
+                    return $item->refundNotMade;
+                }
+            }
+            $cursor = $page->nextCursor;
+        } while ($cursor !== null);
+
+        return null;
+    }
+
+    /**
+     * What the form opened from the item holds: what is owed in all, and each line the item itself names
+     * with what is owed on it, in the item's order. Of the address only the item's lines are kept, each at
+     * no more than the item says is owed on it: a line the item does not name (a live registration's of
+     * the same payment, another payment's) is dropped. Null where nothing is left, or the address names no
+     * line, so the form is drawn as from the payment's page.
      *
      * @param  Request  $request  The form's page, with the item's query.
      * @param  LedgerPayment  $payment  The payment.
+     * @param  ?QueueItemRefundNotMade  $owed  What the payment's item says is owed back; null where it has none.
      * @return ?array{owed: Money, lines: array<string, int>}
      */
-    public static function of(Request $request, LedgerPayment $payment): ?array
+    public static function of(Request $request, LedgerPayment $payment, ?QueueItemRefundNotMade $owed): ?array
     {
         $named = $request->query(self::LINES);
-        if (! is_array($named) || $named === []) {
+        if ($owed === null || ! is_array($named) || $named === []) {
             return null;
         }
         $paid = array_map(static fn (LedgerPaidLine $line): string => $line->lineId, $payment->paidLines);
         $lines = [];
-        foreach ($named as $lineId => $typed) {
+        foreach ($owed->lines as $line) {
+            $typed = $named[$line->lineId] ?? null;
             $amount = is_string($typed) ? FormInput::wholeNumberOf($typed) : null;
-            if ($amount === null || $amount <= 0 || ! in_array((string) $lineId, $paid, true)) {
-                return null;
+            if ($amount !== null && $amount > 0 && in_array($line->lineId, $paid, true)) {
+                $lines[$line->lineId] = min($amount, $line->owed->amount);
             }
-            $lines[(string) $lineId] = $amount;
         }
 
-        return ['owed' => new Money(array_sum($lines), $payment->amount->currency), 'lines' => $lines];
+        return $lines === [] ? null : ['owed' => new Money(array_sum($lines), $payment->amount->currency), 'lines' => $lines];
     }
 
     /**
@@ -153,5 +212,46 @@ final class RefundOfItem
         $lines = self::sent($request);
 
         return $lines === [] ? $urls->route($route, ['paymentId' => $paymentId]) : $urls->route($route, ['paymentId' => $paymentId, self::LINES => $lines]);
+    }
+
+    /**
+     * The queue the item is on.
+     *
+     * @param  UrlGenerator  $urls  The queue's page.
+     */
+    public static function queue(UrlGenerator $urls): string
+    {
+        return $urls->route('admin.queues.show', ['queueKey' => QueueKey::PaymentsWithNoMember->value]);
+    }
+
+    /**
+     * The order's page an order goes on to: marked as from the queue where the form was sent from the
+     * queue, as the request's Referer says ({@see RefererPage}), so the page goes back there.
+     *
+     * @param  Request  $request  The form that ordered it.
+     * @param  UrlGenerator  $urls  The order's page and the queue's.
+     * @param  string  $refundOrderId  The order's id.
+     */
+    public static function orderPage(Request $request, UrlGenerator $urls, string $refundOrderId): string
+    {
+        $page = ['refundOrderId' => $refundOrderId];
+
+        return $urls->route('admin.refundOrders.show', RefererPage::at($request, self::queue($urls)) === null ? $page : [...$page, self::FROM => self::QUEUE]);
+    }
+
+    /**
+     * Whether a press on the order's page was made on the page opened from the queue, as the request's
+     * Referer says ({@see RefererPage}), so its answer goes back to the queue.
+     *
+     * @param  Request  $request  The press.
+     * @param  UrlGenerator  $urls  The order's page.
+     * @param  string  $refundOrderId  The order's id.
+     */
+    public static function backToQueue(Request $request, UrlGenerator $urls, string $refundOrderId): bool
+    {
+        $from = RefererPage::at($request, $urls->route('admin.refundOrders.show', ['refundOrderId' => $refundOrderId]));
+        parse_str((string) parse_url((string) $from, PHP_URL_QUERY), $query);
+
+        return ($query[self::FROM] ?? null) === self::QUEUE;
     }
 }

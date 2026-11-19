@@ -20,8 +20,8 @@
 // A panel an answer reveals stands with its top below the page's fixed header, and holds the focus.
 // Beside a part that reads itself every second, twenty presses in a row each say their notice, since a
 // part's read never uses up what a press flashed. A part's read answered as stopped (the person has been
-// away) stops every read of the page and says so once; a press answered in place starts the reads again;
-// and a wait that meets the stop loads the page whole.
+// away) stops every read of the page and says so once; a press answered in place starts the reads again
+// and takes the notice away, and a second stop says it once again; and a wait that meets the stop loads the page whole.
 // With script off each press draws the page whole.
 
 import { NARROWEST, openPage } from '../../helpers/pages.js';
@@ -437,7 +437,7 @@ test('after a read answered as stopped no part reads again, and the page says so
     expect(await notLoaded(page)).toBe(true);
 });
 
-test('a press answered in place after the stop starts the reads again', async ({ page }) => {
+test('a press answered in place after the stop starts the reads again and takes the notice away, and a second stop says it once', async ({ page }) => {
     let stopping = false;
     const reads = await stopReads(page, () => stopping);
     await page.clock.install();
@@ -451,9 +451,13 @@ test('a press answered in place after the stop starts the reads again', async ({
 
     await page.getByTestId('inPlaceCounted').getByTestId('inPlaceCountPress').click();
     await expect(notice(page, 'Counted 1.')).toBeVisible();
+    await expect(notice(page, AWAY), 'the notice goes when the stop clears').toHaveCount(0);
     await page.clock.resume();
 
     await expect.poll(() => reads.length, { timeout: 8000 }).toBeGreaterThan(stoppedAt);
+    stopping = true;
+    await expect(notice(page, AWAY)).toBeVisible({ timeout: 8000 });
+    await expect(notice(page, AWAY), 'a second stop says it once').toHaveCount(1);
     expect(await notLoaded(page)).toBe(true);
 });
 

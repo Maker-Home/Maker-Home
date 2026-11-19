@@ -28,7 +28,7 @@
 // which is checked before anything else of the answer. A wait meeting it loads the page whole, as at any
 // answer that is not this page; every other part of the page stops reading, and AWAY is said once in a
 // notice that stays. While the page is stopped no part starts reading again, until a press or a list is
-// answered in place, which clears the stop. A part that is a wait for one thing to settle (a charge, a report's
+// answered in place, which clears the stop and removes the notice. A part that is a wait for one thing to settle (a charge, a report's
 // run) also names it in data-mh-read-again-for: it is a polite live region, so a screen reader hears what
 // came of it; it is read at most MOST_READS times for that thing, counted in the tab's session storage,
 // and then its link is left to be pressed by hand. An answer that no longer draws the part as a wait is
@@ -196,6 +196,9 @@
 
     /** Whether the parts that are not waits stopped reading themselves again, at an answer MH-Read-Stopped. */
     let stopped = false;
+
+    /** The notice that says AWAY while the page is stopped; null while it is not. */
+    let awayNotice = null;
 
     /**
      * Whether an address is the frontend's own.
@@ -648,6 +651,10 @@
         const whole = parts.length === ids.length;
         if (!how.quiet) {
             stopped = false;
+            if (awayNotice !== null) {
+                dismiss(awayNotice);
+                awayNotice = null;
+            }
             noticesIn(page).forEach(say);
             if (!whole) {
                 say({ text: PART_MISSING, error: true });
@@ -1256,6 +1263,7 @@
             }
         }
         say({ text: AWAY, error: true });
+        awayNotice = notices instanceof HTMLElement ? notices.lastElementChild : null;
     };
 
     /**

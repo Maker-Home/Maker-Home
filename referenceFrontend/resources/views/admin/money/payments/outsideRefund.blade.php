@@ -6,7 +6,9 @@
     credit is given back first, then what it paid of its lines. It is a form's own page (<x-modal-page>),
     carrying $idempotencyKey and the currency; the API asks a recent reauthentication. Opened from an
     item of the treasurer's queue ($fromItem, App\Http\Controllers\Admin\Money\Payments\RefundOfItem), it
-    holds the amount owed and carries the item's lines, so the amount comes off those lines alone.
+    holds the amount owed and carries the item's lines, so the amount comes off those lines alone. Where
+    the address named the item's lines and the item no longer owes any of them ($itemGone), it is the plain
+    form with a notice.
 --}}
 @use('App\Http\Controllers\Admin\Money\MoneyForms')
 @use('App\Http\Controllers\Admin\Money\Payments\RefundOfItem')
@@ -23,6 +25,9 @@
     <x-modal-page :title="$title" id="outsideRefund" testid="outsideRefundForm" save="Record the refund" :back="route('admin.payments.show', ['paymentId' => $payment->id])"
                   :action="route('admin.payments.recordOutsideRefund', ['paymentId' => $payment->id])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>Money of payment {{ $payment->reference }} that was refunded to {{ $payment->payer->name }} outside this system: cash handed back, a refund made in the payment company's own pages, or a chargeback. Nothing is sent to anyone.</x-slot:line>
+        @if ($itemGone)
+            <div class="alert alert-warning" role="status" data-testid="itemGone">{{ RefundOfItem::GONE }}</div>
+        @endif
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $upTo->currency }}">
         @if ($fromItem !== null)

@@ -23,7 +23,9 @@ use Illuminate\Http\Response;
  *
  * Opened from an item of the treasurer's queue for a refund of a canceled event that was not made, it
  * holds the amount owed and the item's lines, which it sends as the refund's lines, so the amount comes
- * off those lines alone ({@see RefundOfItem}).
+ * off those lines alone ({@see RefundOfItem}). It reads the payment's item first and keeps only the lines
+ * the item names; where none is left it is the payment's plain form, with a notice that the refund is no
+ * longer waiting.
  */
 final readonly class ShowOutsideRefundForm
 {
@@ -56,10 +58,14 @@ final readonly class ShowOutsideRefundForm
             return $this->pages->refusedPage($payment, 'readPayment', 'Record a refund made outside');
         }
 
+        $named = RefundOfItem::named($request);
+        $fromItem = $named ? RefundOfItem::of($request, $payment, RefundOfItem::owedOf($this->api, $paymentId)) : null;
+
         return new Response($this->views->make('admin.money.payments.outsideRefund', [
             'payment' => $payment,
             'upTo' => ShowPayment::leftToGiveBack($payment),
-            'fromItem' => RefundOfItem::of($request, $payment),
+            'fromItem' => $fromItem,
+            'itemGone' => $named && $fromItem === null,
             'disputes' => ShowPayment::disputesStoppingRefunds($payment),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
         ])->render());

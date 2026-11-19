@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Money;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Money\Payments\RefundOfItem;
+use App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder;
 use App\Http\Controllers\Admin\Queues\ShowQueue;
 use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\Reauthentications;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
@@ -18,7 +21,10 @@ use Tests\Support\InPlace;
  * payment's own Refund, not for a payment made outside this site, and Record a refund made outside. Each
  * opens the payment's form in a modal holding the amount owed and the item's lines, sends the amount as
  * those lines, and a refund recorded outside redraws the queue's items in place with a notice; a refusal is
- * drawn in the modal. Both are drawn disabled for a person who may not refund.
+ * drawn in the modal. Both are drawn disabled for a person who may not refund. Each form reads the item
+ * again and keeps only its lines, at no more than it owes, whatever the address was edited to name. An
+ * order made from the item goes on to its page marked as from the queue, which goes back to the queue,
+ * and its confirmation does too; one from the payment's page goes back to the payment.
  */
 final class RefundNotMadeScreensTest extends AdminScreenTestCase
 {
@@ -27,6 +33,12 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
 
     /** The queue's page. */
     private const string QUEUE = 'http://localhost/admin/queues/paymentsWithNoMember';
+
+    /** The two forms opened from the item, by their page's last step. */
+    private const array FORMS = ['refund', 'outsideRefund'];
+
+    /** The order's page, opened from the queue. */
+    private const string ORDER_FROM_QUEUE = 'http://localhost/admin/refundOrders/orderxxxxxxxxxxxxxxxxx?from=queue';
 
     /** The queue's items, as the API lists them. */
     private const string ITEMS = '/api/v1/queues/paymentsWithNoMember/items';
@@ -67,10 +79,12 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('outside'), 200, self::payment('outside'));
+        $this->api->answer('GET', self::ITEMS, 200, A::list([self::item('outside', 'paidOutside')]));
         $form = (string) $this->get('/admin/payments/'.A::id('outside').'/outsideRefund?lines['.A::id('line').']=2500')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/name="amount"[^>]*value="25\.00"/', $form);
         $this->assertStringContainsString('name="itemLines['.A::id('line').']" value="2500"', $form);
         $this->assertStringContainsString('At most $25.00, what is owed back for the canceled event.', $form);
+        $this->api->forgetAnswers();
         $path = '/api/v1/payments/'.A::id('outside').'/outsideRefunds';
         $this->api->answer('POST', $path, 201, M::refund('refund', 2500));
         $this->api->answer('GET', self::ITEMS, 200, A::list([]));
@@ -100,6 +114,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
             'itemLines' => [A::id('line') => '2500'],
         ], [], [], InPlace::fromModal(self::QUEUE))->assertRedirect($form);
 
+        $this->api->answer('GET', self::ITEMS, 200, A::list([self::item('outside', 'paidOutside')]));
         $page = (string) $this->get($form)->assertOk()->getContent();
         $this->assertStringContainsString('That is more than is left of the payment to refund.', $page);
         $this->assertStringContainsString('data-mh-modal-body', $page);
@@ -110,6 +125,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('failed'), 200, self::payment('failed'));
+        $this->api->answer('GET', self::ITEMS, 200, A::list([self::item('failed', 'refundFailed')]));
         $form = (string) $this->get('/admin/payments/'.A::id('failed').'/refund?lines['.A::id('line').']=2500')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/name="amount"[^>]*value="25\.00"/', $form);
         $this->assertStringContainsString('name="itemLines['.A::id('line').']" value="2500"', $form);
@@ -120,7 +136,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', [
             'amount' => '25.00', 'reason' => 'The event was canceled.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('n', 32),
             'itemLines' => [A::id('line') => '2500'], 'lines' => [A::id('live') => '15.00'],
-        ], [], [], InPlace::fromModal(self::QUEUE))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/refundOrders/'.A::id('order'));
+        ], [], [], InPlace::fromModal(self::QUEUE))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::ORDER_FROM_QUEUE);
 
         $this->assertSame(['amount' => ['amount' => 2500, 'currency' => 'USD'], 'reason' => 'The event was canceled.', 'lines' => [['lineId' => A::id('line'), 'amount' => 2500]]], $this->api->callsTo('POST', $path)[0]['body']);
     }
@@ -147,6 +163,156 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
 
         $this->assertSame($wanted, $this->api->callsTo('POST', '/api/v1/payments/'.A::id('failed').'/refundOrders')[0]['body']['lines'] ?? null);
         $this->assertSame($wanted, $this->api->callsTo('POST', '/api/v1/payments/'.A::id('failed').'/outsideRefunds')[0]['body']['lines'] ?? null);
+    }
+
+    public function test_the_order_s_page_opened_from_the_queue_goes_back_to_it_and_its_confirmation_redraws_the_queue_with_a_notice(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->fallback('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['paymentId' => A::id('failed')]));
+        $this->api->fallback('GET', '/api/v1/payments/'.A::id('failed'), 200, self::payment('failed'));
+
+        $page = (string) $this->get(self::ORDER_FROM_QUEUE)->assertOk()->getContent();
+        $this->assertStringContainsString('href="'.self::QUEUE.'"', InPlace::part($page, 'refundHead'), 'The order\'s page goes back to the queue.');
+        $this->assertStringNotContainsString('href="http://localhost/admin/payments/'.A::id('failed').'"', InPlace::part($page, 'refundHead'));
+        $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirmations', 202, M::refundOrder('order', ['state' => 'ordered']));
+        $this->api->answer('GET', self::ITEMS, 200, A::list([]));
+
+        $this->call('POST', '/admin/refundOrders/'.A::id('order').'/confirmation', ['idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowRefundOrder::ACTS, self::ORDER_FROM_QUEUE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::QUEUE);
+
+        $html = (string) $this->get(self::QUEUE)->assertOk()->getContent();
+        $this->assertStringContainsString('Nothing is in this list now.', InPlace::part($html, ShowQueue::ITEMS));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The refund is confirmed. The payment company now refunds the money.</div>', $html);
+    }
+
+    public function test_a_confirmation_from_the_queue_given_its_reauthentication_goes_back_to_the_queue(): void
+    {
+        $this->signInHolding(self::TREASURER);
+
+        $path = '/api/v1/refundOrders/'.A::id('order').'/confirmations';
+        $this->api->answer('POST', $path, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', $path, 202, M::refundOrder('order', ['state' => 'ordered']));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+        $confirm = '/admin/refundOrders/'.A::id('order').'/confirmation';
+        $this->call('POST', $confirm, ['idempotencyKey' => str_repeat('d', 32)], [], [], ['HTTP_REFERER' => self::ORDER_FROM_QUEUE])->assertRedirect(self::ORDER_FROM_QUEUE);
+        $dialog = session(Reauthentications::DIALOG_KEY);
+        $this->assertIsArray($dialog);
+        $state = $dialog['state'];
+        $this->assertIsString($state);
+
+        $this->call('POST', $confirm, [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'], [], [], ['HTTP_REFERER' => self::ORDER_FROM_QUEUE])
+            ->assertRedirect(self::QUEUE);
+        $this->assertCount(2, $this->api->callsTo('POST', $path));
+    }
+
+    public function test_a_refund_ordered_from_the_payment_s_page_still_goes_back_to_the_payment(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $payment = 'http://localhost/admin/payments/'.A::id('failed');
+        $this->api->answer('POST', '/api/v1/payments/'.A::id('failed').'/refundOrders', 201, M::refundOrder('order'));
+        $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', ['amount' => '15.00', 'reason' => 'Asked.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('o', 32)], [], [], InPlace::fromModal($payment))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/refundOrders/'.A::id('order'));
+        $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirmations', 202, M::refundOrder('order', ['state' => 'ordered']));
+
+        $this->call('POST', '/admin/refundOrders/'.A::id('order').'/confirmation', ['idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowRefundOrder::ACTS, 'http://localhost/admin/refundOrders/'.A::id('order')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/refundOrders/'.A::id('order'));
+    }
+
+    public function test_an_edited_address_naming_a_live_registration_s_line_keeps_only_the_item_s_line(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        foreach (self::FORMS as $form) {
+            $this->scriptEdited();
+            $beside = (string) $this->get('/admin/payments/'.A::id('failed').'/'.$form.'?lines['.A::id('line').']=2500&lines['.A::id('live').']=1500')->assertOk()->getContent();
+            $this->assertHoldsTheItemsLine($beside, 2500);
+            $this->scriptEdited();
+            $alone = (string) $this->get('/admin/payments/'.A::id('failed').'/'.$form.'?lines['.A::id('live').']=1500')->assertOk()->getContent();
+            $this->assertPlainWithTheNotice($alone);
+        }
+    }
+
+    public function test_an_edited_address_naming_another_payment_s_line_keeps_only_the_item_s_line(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        foreach (self::FORMS as $form) {
+            $this->scriptEdited();
+            $beside = (string) $this->get('/admin/payments/'.A::id('failed').'/'.$form.'?lines['.A::id('line').']=2500&lines['.A::id('elsewhere').']=900')->assertOk()->getContent();
+            $this->assertHoldsTheItemsLine($beside, 2500);
+            $this->assertStringNotContainsString(A::id('elsewhere'), $beside);
+            $this->scriptEdited();
+            $alone = (string) $this->get('/admin/payments/'.A::id('failed').'/'.$form.'?lines['.A::id('elsewhere').']=900')->assertOk()->getContent();
+            $this->assertPlainWithTheNotice($alone);
+        }
+    }
+
+    public function test_an_edited_address_naming_more_than_the_item_owes_holds_what_it_owes(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        foreach (self::FORMS as $form) {
+            $this->scriptEdited();
+            $html = (string) $this->get('/admin/payments/'.A::id('failed').'/'.$form.'?lines['.A::id('line').']=9900')->assertOk()->getContent();
+            $this->assertHoldsTheItemsLine($html, 2500);
+        }
+    }
+
+    public function test_an_edited_address_naming_no_line_is_the_payment_s_plain_form(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        foreach (self::FORMS as $form) {
+            $this->scriptEdited();
+            $empty = (string) $this->get('/admin/payments/'.A::id('failed').'/'.$form.'?lines=')->assertOk()->getContent();
+            $this->assertPlainWithTheNotice($empty);
+            $this->scriptEdited();
+            $none = (string) $this->get('/admin/payments/'.A::id('failed').'/'.$form.'?owed=2500')->assertOk()->getContent();
+            $this->assertStringNotContainsString('name="itemLines[', $none);
+            $this->assertStringNotContainsString('data-testid="itemGone"', $none, 'An address that names no item is the payment\'s own form.');
+        }
+    }
+
+    public function test_the_item_s_lines_of_a_refund_no_longer_waiting_open_the_plain_form_with_the_notice(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        foreach (self::FORMS as $form) {
+            $this->api->fallback('GET', '/api/v1/payments/'.A::id('failed'), 200, self::payment('failed'));
+            $this->api->answer('GET', self::ITEMS, 200, A::list([]));
+            $html = (string) $this->get('/admin/payments/'.A::id('failed').'/'.$form.'?lines['.A::id('line').']=2500')->assertOk()->getContent();
+            $this->assertPlainWithTheNotice($html);
+        }
+    }
+
+    /** Script the payment and its item for a form opened from an edited address. */
+    private function scriptEdited(): void
+    {
+        $this->api->fallback('GET', '/api/v1/payments/'.A::id('failed'), 200, self::payment('failed'));
+        $this->api->answer('GET', self::ITEMS, 200, A::list([self::item('failed', 'refundFailed')]));
+    }
+
+    /**
+     * Assert that a form holds the item's line alone, at what is given, and no other line.
+     *
+     * @param  string  $html  The form's page.
+     * @param  int  $owed  What it holds of the line, in minor units.
+     */
+    private function assertHoldsTheItemsLine(string $html, int $owed): void
+    {
+        $this->assertStringContainsString('name="itemLines['.A::id('line').']" value="'.$owed.'"', $html);
+        $this->assertSame(1, substr_count($html, 'name="itemLines['), 'The item\'s line alone.');
+        $this->assertStringNotContainsString('name="itemLines['.A::id('live').']"', $html);
+        $this->assertMatchesRegularExpression('/name="amount"[^>]*value="'.preg_quote(number_format($owed / 100, 2), '/').'"/', $html);
+        $this->assertStringNotContainsString('data-testid="itemGone"', $html);
+    }
+
+    /**
+     * Assert that a form is the payment's plain form, holding no item's line, with the notice that the
+     * refund is no longer waiting.
+     *
+     * @param  string  $html  The form's page.
+     */
+    private function assertPlainWithTheNotice(string $html): void
+    {
+        $this->assertStringNotContainsString('name="itemLines[', $html);
+        $this->assertStringContainsString('data-testid="itemGone">'.RefundOfItem::GONE.'</div>', $html);
     }
 
     /**

@@ -5,7 +5,8 @@
     the day it holds until, in the organization's time zone ($zone). A block that waits offers Approve,
     behind the confirm box that says until which day the person cannot register, sending $approveKey, and
     Decline, a box that asks the reason, sending $declineKey; one that holds offers End block. Each is drawn
-    disabled where the person may not decide blocks ($mayDecide). Under them, the person's no-shows
+    disabled where the person may not decide blocks ($mayDecide), saying so in the words the appeal's page
+    uses (ShowAppeal::NO_PERMISSION). Under them, the person's no-shows
     ($noShows) and blocks ($blocks), each or its refusal (admin.noShows.tables), the row of the no-show that
     called for this block marked. Each act acts in place (public/assets/parts.js): Approve, Decline and
     End block redraw the head, the facts and the history (ShowBlock::WHOLE), and a refusal of one is drawn
@@ -13,6 +14,7 @@
 --}}
 @use('App\ApiClient\RegistrationBlockStatus')
 @use('App\Http\Controllers\Admin\NoShows\NoShowForms')
+@use('App\Http\Controllers\Admin\NoShows\ShowAppeal')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\NoShowWords')
 @php
@@ -26,7 +28,7 @@
             <div class="btn-list">
                 @if ($block->status === RegistrationBlockStatus::Pending)
                     @php($approve = $block->days === null ? 'Approve block' : 'Approve '.$block->days.'-day block')
-                    <x-permitted-action :when="$mayDecide" :label="$approve" testid="approveBlock">
+                    <x-permitted-action :when="$mayDecide" :label="$approve" testid="approveBlock" :words="ShowAppeal::NO_PERMISSION">
                         <x-confirm-action id="approveBlock" testid="approveBlock" :label="$approve" tone="primary" title="Approve this block?" :confirm="$approve"
                                           :action="route('admin.noShows.approval', ['registrationBlockId' => $block->id])"
                                           :target="\App\Http\Controllers\Admin\NoShows\ShowBlock::WHOLE">
@@ -34,7 +36,7 @@
                             <p class="mb-0" data-testid="approveWords">{{ $block->person->name }} can't register for classes until {{ $until }}.</p>
                         </x-confirm-action>
                     </x-permitted-action>
-                    <x-permitted-action :when="$mayDecide" label="Decline" testid="declineBlock">
+                    <x-permitted-action :when="$mayDecide" label="Decline" testid="declineBlock" :words="ShowAppeal::NO_PERMISSION">
                         <x-confirm-action id="declineBlock" testid="declineBlock" label="Decline" title="Decline this block?" confirm="Decline"
                                           :action="route('admin.noShows.decline', ['registrationBlockId' => $block->id])"
                                           :target="\App\Http\Controllers\Admin\NoShows\ShowBlock::WHOLE">
@@ -46,7 +48,7 @@
                         </x-confirm-action>
                     </x-permitted-action>
                 @elseif ($block->status === RegistrationBlockStatus::Active)
-                    @include('admin.noShows.endBlock', ['ended' => $block, 'id' => 'endBlock', 'small' => false, 'from' => $from])
+                    @include('admin.noShows.endBlock', ['ended' => $block, 'id' => 'endBlock', 'small' => false, 'from' => $from, 'words' => ShowAppeal::NO_PERMISSION])
                 @endif
             </div>
         </x-slot:actions>

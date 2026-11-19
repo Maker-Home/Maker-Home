@@ -9,7 +9,8 @@
     (<x-modal-page>), carrying $idempotencyKey and the currency the amounts are typed in. Opened from an
     item of the treasurer's queue ($fromItem, App\Http\Controllers\Admin\Money\Payments\RefundOfItem), it
     holds the amount owed and carries the item's lines, and asks neither what goes back of each line nor
-    about the paid-through day.
+    about the paid-through day. Where the address named the item's lines and the item no longer owes any
+    of them ($itemGone), it is the plain form with a notice.
 --}}
 @use('App\Http\Controllers\Admin\Money\MoneyForms')
 @use('App\Http\Controllers\Admin\Money\Payments\OrderRefund')
@@ -28,6 +29,9 @@
     <x-modal-page :title="$title" id="refund" testid="refundForm" save="Order the refund" :back="route('admin.payments.show', ['paymentId' => $payment->id])"
                   :action="route('admin.payments.orderRefund', ['paymentId' => $payment->id])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>Refunded to {{ $payment->payer->name }}, through the payment company that charged it. Nothing is refunded yet: the next page names the amount and the person, and you confirm it there.</x-slot:line>
+        @if ($itemGone)
+            <div class="alert alert-warning" role="status" data-testid="itemGone">{{ RefundOfItem::GONE }}</div>
+        @endif
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $upTo->currency }}">
         @if ($fromItem !== null)

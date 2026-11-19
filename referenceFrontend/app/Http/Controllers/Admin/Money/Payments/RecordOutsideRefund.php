@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Omitted;
-use App\ApiClient\QueueKey;
 use App\ApiClient\RecordOutsideRefundRequest;
 use App\ApiClient\RecordOutsideRefundRequestAmount;
 use App\ApiClient\RecordOutsideRefundRequestLines;
@@ -80,8 +79,6 @@ final readonly class RecordOutsideRefund
             return $this->outcome->refused($request, $recorded, 'recordOutsideRefund', ShowOutsideRefundForm::FORM, $backTo, ['paymentId' => $paymentId]);
         }
 
-        $queue = $this->urls->route('admin.queues.show', ['queueKey' => QueueKey::PaymentsWithNoMember->value]);
-
-        return $this->outcome->done($request, RefererPage::at($request, $queue) ?? $this->urls->route('admin.payments.show', ['paymentId' => $paymentId]), 'The refund made outside the system is recorded.');
+        return $this->outcome->done($request, RefererPage::at($request, RefundOfItem::queue($this->urls)) ?? $this->urls->route('admin.payments.show', ['paymentId' => $paymentId]), 'The refund made outside the system is recorded.');
     }
 }

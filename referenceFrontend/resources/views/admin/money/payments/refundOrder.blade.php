@@ -6,7 +6,8 @@
     and button carry the amount and the person, with $confirmKey; until then nothing moves. Once
     confirmed it says where the refund stands, and why it failed where it did. A refund stuck at the
     payment company says so, and it, or one a later report contradicts, offers Settle by hand ($needsSettling), its form in a modal.
-    Both are drawn disabled for a person who may not refund ($mayRefund).
+    Both are drawn disabled for a person who may not refund ($mayRefund). Opened from the treasurer's
+    queue ($fromQueue), it goes back to the queue, and Confirm the refund goes back there too.
 
     Every press acts in place (public/assets/parts.js). The page's parts, each drawn always: the head
     (#refundHead), where the refund stands (#refundActs) and the summary with its lines (#refundFacts). A
@@ -15,17 +16,19 @@
     a reauthentication of loads the page with the dialog that confirms it is you, as before.
 --}}
 @use('App\ApiClient\PaymentReportsRefundState')
+@use('App\ApiClient\QueueKey')
 @use('App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
+@use('App\Support\Admin\QueueWords')
 @php
     $amount = MoneyWords::money($order->amount);
     $waiting = $order->state === PaymentReportsRefundState::AwaitingConfirmation;
 @endphp
 <x-layouts.admin :title="'Refund of '.$amount">
     <div id="refundHead" data-mh-part>
-        <x-page-header :title="'Refund of '.$amount.' to '.$order->payer->name" :back="route('admin.payments.show', ['paymentId' => $order->paymentId])" :back-label="'Payment '.$payment->reference">
+        <x-page-header :title="'Refund of '.$amount.' to '.$order->payer->name" :back="$fromQueue ? route('admin.queues.show', ['queueKey' => QueueKey::PaymentsWithNoMember->value]) : route('admin.payments.show', ['paymentId' => $order->paymentId])" :back-label="$fromQueue ? QueueWords::title(QueueKey::PaymentsWithNoMember, 2) : 'Payment '.$payment->reference">
             <span @class(['badge', 'bg-warning-lt' => $waiting, 'bg-success-lt' => $order->state === PaymentReportsRefundState::Succeeded, 'bg-danger-lt' => $order->state === PaymentReportsRefundState::Failed, 'bg-secondary-lt' => ! $waiting && $order->state !== PaymentReportsRefundState::Succeeded && $order->state !== PaymentReportsRefundState::Failed]) data-testid="refundState">{{ MoneyWords::refundState($order->state) }}</span>
             @if ($needsSettling)
                 <x-slot:actions>

@@ -25,7 +25,9 @@ use Illuminate\Http\Request;
  * admin typed it, and the paid-through day is sent as moving back only for a yes. An amount that cannot
  * be read is marked on its field and nothing is sent; a refusal goes back to the form in the API's
  * words, with what was typed put back. A form opened from an item of the treasurer's queue sends the
- * amount as the item's lines alone ({@see RefundOfItem}), and goes back to the form from the item.
+ * amount as the item's lines alone ({@see RefundOfItem}), and goes back to the form from the item. Sent
+ * from the queue, as the request's Referer says, it goes on to the order's page marked as from the queue,
+ * so that page goes back to the queue ({@see RefundOfItem::orderPage()}).
  */
 final readonly class OrderRefund
 {
@@ -96,7 +98,7 @@ final readonly class OrderRefund
             return $this->outcome->refused($request, $ordered, 'orderRefund', ShowRefundForm::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.refundOrders.show', ['refundOrderId' => $ordered->id]),
+        return $this->outcome->done($request, RefundOfItem::orderPage($request, $this->urls, $ordered->id),
             'The refund is ordered. Nothing is refunded until you confirm it below.');
     }
 }

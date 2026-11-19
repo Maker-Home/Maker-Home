@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\NoShows\NoShowHistory;
+use App\Http\Controllers\Admin\NoShows\ShowAppeal;
 use App\Http\Controllers\Admin\NoShows\ShowBlock;
 use App\Http\Middleware\AnswerModal;
 use App\Support\Kit\NoPermission;
@@ -460,14 +461,17 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->get($form)->assertOk()->assertSee('data-testid="refusal"', false)->assertSee('Sample Blocked can&#039;t register for classes until Friday, December 18. End their block first, then register them.', false);
     }
 
-    public function test_without_the_permission_to_decide_each_act_is_drawn_disabled(): void
+    public function test_without_the_permission_to_decide_each_act_is_drawn_disabled_the_blocks_own_in_the_pages_words(): void
     {
         $this->holding(PermissionKey::EventsRegistrationBlockView);
         $this->scriptBlock(self::block());
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        foreach (['approveBlock' => 'Approve 30-day block', 'declineBlock' => 'Decline', 'excuseNoShow' => 'Excuse', 'clearExcuse' => 'Clear excuse'] as $testid => $label) {
+        foreach (['approveBlock' => 'Approve 30-day block', 'declineBlock' => 'Decline'] as $testid => $label) {
+            $page->assertSee('title="'.ShowAppeal::NO_PERMISSION.'" data-testid="'.$testid.'">'.$label.'<span class="visually-hidden">, '.ShowAppeal::NO_PERMISSION.'</span>', false);
+        }
+        foreach (['excuseNoShow' => 'Excuse', 'clearExcuse' => 'Clear excuse'] as $testid => $label) {
             $page->assertSee('title="'.NoPermission::WORDS.'" data-testid="'.$testid.'">'.$label.'<span', false);
         }
         $page->assertDontSee('/approval"', false)->assertDontSee('/excuse"', false)->assertDontSee('<details class="mh-confirm-action"', false);
@@ -582,7 +586,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowBlock::WHOLE))->assertOk()->getContent();
 
-        InPlace::assertDisabledIn(InPlace::part($html, 'blockHead'), 'endBlock');
+        InPlace::assertDisabledIn(InPlace::part($html, 'blockHead'), 'endBlock', ShowAppeal::NO_PERMISSION);
         InPlace::assertDisabledIn(InPlace::part($html, NoShowHistory::PART), 'excuseNoShow');
     }
 

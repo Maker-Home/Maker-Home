@@ -22,7 +22,8 @@ use Illuminate\Http\Response;
  * asks a reauthentication; until then nothing moves. Once confirmed it says where the refund stands at
  * the payment company. One sent or pending with no answer, or one a later report of the company
  * contradicts, is settled by hand ({@see ShowSettleRefund}). It makes two calls: the order, and its
- * payment, which names each line's words and the payment's reference.
+ * payment, which names each line's words and the payment's reference. Opened from the treasurer's queue
+ * ({@see RefundOfItem::orderPage()}), it goes back to the queue, and its confirmation does too.
  */
 final readonly class ShowRefundOrder
 {
@@ -75,6 +76,7 @@ final readonly class ShowRefundOrder
             'order' => $order,
             'payment' => $payment,
             'lineWords' => $words,
+            'fromQueue' => $request->query(RefundOfItem::FROM) === RefundOfItem::QUEUE,
             'needsSettling' => $order->stuck || $order->reportedOutcome !== null,
             'mayRefund' => $this->access->holds(PermissionKey::MoneyPaymentRefund),
             'confirmKey' => $this->keys->forForm($request, self::CONFIRM_FORM),

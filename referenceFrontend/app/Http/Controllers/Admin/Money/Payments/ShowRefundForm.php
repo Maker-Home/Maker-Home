@@ -29,7 +29,9 @@ use Illuminate\Http\Response;
  *
  * Opened from an item of the treasurer's queue for a refund of a canceled event that was not made, it
  * holds the amount owed and the item's lines, which it sends as the refund's lines, and asks neither
- * what goes back of each line nor about a paid-through day ({@see RefundOfItem}).
+ * what goes back of each line nor about a paid-through day ({@see RefundOfItem}). It reads the payment's
+ * item first and keeps only the lines the item names; where none is left it is the payment's plain form,
+ * with a notice that the refund is no longer waiting.
  */
 final readonly class ShowRefundForm
 {
@@ -62,12 +64,14 @@ final readonly class ShowRefundForm
             return $this->pages->refusedPage($payment, 'readPayment', 'Refund');
         }
 
-        $fromItem = $payment->awaitingDecision ? null : RefundOfItem::of($request, $payment);
+        $named = ! $payment->awaitingDecision && RefundOfItem::named($request);
+        $fromItem = $named ? RefundOfItem::of($request, $payment, RefundOfItem::owedOf($this->api, $paymentId)) : null;
 
         return new Response($this->views->make('admin.money.payments.refund', [
             'payment' => $payment,
             'upTo' => self::upTo($payment),
             'fromItem' => $fromItem,
+            'itemGone' => $named && $fromItem === null,
             'dues' => $payment->awaitingDecision || $fromItem !== null ? [] : self::duesLines($payment),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
         ])->render());
