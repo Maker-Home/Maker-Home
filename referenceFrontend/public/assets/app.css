@@ -1429,6 +1429,28 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     font-weight: 600;
 }
 
+/* The small gear beside a built-in view in the Views menu; its hover text says what a built-in view is. */
+.mh-bar__builtIn {
+    display: inline-flex;
+    margin-left: 0.4rem;
+    color: var(--tblr-secondary);
+    vertical-align: middle;
+}
+
+.mh-bar__builtIn svg {
+    width: 0.85rem;
+    height: 0.85rem;
+}
+
+/* The tour's "?" button, wherever a page draws it: as wide as it is tall, so it is never a thin strip to press. */
+.mh-tour-help {
+    font-weight: 700;
+}
+
+.mh-portal .mh-tour-help {
+    min-width: 2.75rem;
+}
+
 .mh-bar__group + .mh-bar__group {
     margin-top: 0.35rem;
     padding-top: 0.35rem;

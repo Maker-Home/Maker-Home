@@ -3,7 +3,7 @@
 // notice offers the tour on the practice class, and nothing is dimmed and no library is loaded there.
 // Take the tour opens the practice class set for the tour, where it starts at once and shows all fourteen
 // steps in the card's order, each popover at most 300 pixels wide and each lit control scrolled into
-// view; Done ends it. The real card then offers it no more and keeps the small link Take the tour in its
+// view; Done ends it. The real card then offers it no more and keeps the small "?" link in its
 // head, and the practice class does not start it by itself again. Not now ends the offer the same way.
 // The watch fails any breach of the content security policy.
 

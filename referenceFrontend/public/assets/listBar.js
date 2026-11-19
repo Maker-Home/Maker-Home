@@ -122,6 +122,7 @@
 
     /**
      * Write a pill's words into its summary, keeping the summary's icon, and give it the look they ask.
+     * Sort, drawn as a button and not a pill, keeps its button's look.
      *
      * @param {HTMLElement} pill The pill's <details> element.
      */
@@ -137,7 +138,9 @@
         } else {
             summary.prepend(document.createTextNode(text));
         }
-        summary.classList.toggle('mh-pill--set', set);
+        if (summary.classList.contains('mh-pill')) {
+            summary.classList.toggle('mh-pill--set', set);
+        }
         if (set) {
             summary.setAttribute('aria-current', 'true');
         } else {

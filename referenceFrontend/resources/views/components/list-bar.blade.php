@@ -2,7 +2,8 @@
     The bar over an admin list (docs/design.md ADM-1), the same for every list, drawn from what the list
     declares and its address (`bar`, an App\Support\Admin\Lists\ListBar). One row, which wraps: Views; then
     the bar's one form, a GET to the list, which holds the search field, a pill for each filter shown from
-    the start and for each other filter that is set, the Sort pill, Add filter, and Apply; then Clear all,
+    the start and for each other filter that is set, Add filter, Apply, and after Apply the Sort button, in the
+    secondary color; then Clear all,
     a link to the list with no filter and no search, its order kept, while a filter, the search or a view
     is set. A list that offers nothing to set, no search, no filter with a pill and no order, draws no form.
 
@@ -19,7 +20,9 @@
     id, or a built-in view's key), which filters nothing, and each filter another page set, which has no
     pill and which the list's page says in a line of its own.
 
-    Views sits outside the form, since its rows hold forms of their own. Its menu: the built-in views, then
+    Views sits outside the form, since its rows hold forms of their own. Its menu: the built-in views, each marked
+    with a small gear whose hover text says what a built-in view is, read to a screen reader as the link's
+    description, then
     a rule, then the person's own saved views and those others share in one list by name, the open one
     ticked; "No saved views yet" where there is none. A row of the person's own carries Share or Unshare,
     one press each, and "×", behind the kit's confirm box (<x-confirm-action>). Another person's reads
@@ -31,7 +34,7 @@
     assets/menu.js closes an open menu on Escape or a press elsewhere. On a phone the pills fold under
     "Filters", a link to their own id, which the stylesheet shows as the address's target; while a filter
     is set they are drawn open. `label` names the list, for the search field and the form.
-    Last in the row stands Take the tour (<x-tour.start>), and under the row the bar's guided tour
+    Last in the row stands the tour's "?" button (<x-tour.start>), and under the row the bar's guided tour
     (<x-tour auto>, App\Support\Admin\Lists\ListBarTour), the same for every list with the bar, so it
     starts by itself the first time a person opens any of them. Each control the tour lights says so with
     `data-mh-tour-target`; a step whose control is not drawn, or not shown, is left out, and a list with no
@@ -52,6 +55,7 @@
     $from = \App\Support\Admin\Lists\ListAddress::FIELD;
     $form = 'listBarForm';
     $applies = $target === \App\Support\Admin\Lists\ListBar::TARGET && $bar->export !== null ? $target.' '.\App\Support\Admin\Lists\ListBar::EXPORT : $target;
+    $builtIn = 'Built-in view. It comes with the system and can\'t be changed or deleted. To make your own, open it and save it as a new view.';
 @endphp
 <div {{ $attributes->class(['mh-bar']) }} data-testid="listBar" id="{{ \App\Support\Admin\Lists\ListBar::PART }}" data-mh-part data-mh-list-bar>
     <div class="mh-bar__row">
@@ -59,8 +63,11 @@
             <details class="mh-bar__menu" data-testid="views" data-mh-tour-target="barViews">
                 <summary class="btn btn-outline-secondary">{{ $bar->viewButton }}<x-icon name="chevron-down" /></summary>
                 <div class="mh-bar__list">
+                    @if ($bar->views !== [])
+                        <p class="visually-hidden" id="listBarBuiltIn">{{ $builtIn }}</p>
+                    @endif
                     @foreach ($bar->views as $view)
-                        <a class="mh-bar__choice" href="{{ $view->href }}" data-mh-target="{{ $applies }}" @if ($view->current) aria-current="true" @endif>{{ $view->label }}</a>
+                        <a class="mh-bar__choice" href="{{ $view->href }}" data-mh-target="{{ $applies }}" aria-describedby="listBarBuiltIn" @if ($view->current) aria-current="true" @endif>{{ $view->label }}<span class="mh-bar__builtIn" title="{{ $builtIn }}" data-testid="builtInView"><x-icon name="settings" /><span class="visually-hidden">Built-in view</span></span></a>
                     @endforeach
                     @if ($bar->saveAsNew !== null)
                         @if ($bar->views !== [])
@@ -118,7 +125,7 @@
                         <input type="search" class="form-control" id="bar-{{ $bar->search->name }}" name="{{ $bar->search->name }}" value="{{ $bar->search->value }}" placeholder="{{ $bar->search->label }}" autocomplete="off">
                     </div>
                 @endif
-                @if ($bar->pills !== [] || $bar->more !== [] || $bar->sort !== null)
+                @if ($bar->pills !== [] || $bar->more !== [])
                     <div @class(['mh-bar__filters', 'mh-bar__filters--open' => $bar->set > 0]) id="listBarFilters">
                         <a class="mh-bar__open btn btn-outline-secondary" href="#listBarFilters" data-testid="filtersOpen" data-mh-tour-target="barFilters">
                             <x-icon name="filter" />
@@ -131,9 +138,6 @@
                             @foreach ($bar->pills as $pill)
                                 <x-list-bar.pill :pill="$pill" :tour-target="$loop->first ? 'barFilter' : null" />
                             @endforeach
-                            @if ($bar->sort !== null)
-                                <x-list-bar.pill :pill="$bar->sort" testid="sort" tour-target="barSort" />
-                            @endif
                             @if ($bar->more !== [] || array_filter($bar->pills, static fn ($pill): bool => $pill->removable) !== [])
                                 <details class="mh-bar__menu" data-testid="addFilter" data-mh-tour-target="barAddFilter" data-mh-add-menu>
                                     <summary class="mh-pill mh-pill--add">Add filter<x-icon name="chevron-down" /></summary>
@@ -156,6 +160,9 @@
                     </div>
                 @endif
                 <button type="submit" class="btn btn-primary" data-testid="apply" data-mh-tour-target="barApply">Apply</button>
+                @if ($bar->sort !== null)
+                    <x-list-bar.pill :pill="$bar->sort" testid="sort" tour-target="barSort" secondary />
+                @endif
             </form>
         @endif
         @if ($bar->clear !== null)

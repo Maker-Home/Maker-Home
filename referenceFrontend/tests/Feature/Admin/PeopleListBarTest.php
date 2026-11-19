@@ -61,9 +61,11 @@ final class PeopleListBarTest extends AdminTestCase
             $this->assertStringContainsString('data-testid="'.$part.'"', $form, $part.' is in the form.');
         }
         $this->assertStringNotContainsString('data-testid="views"', $form, 'Views stands outside the form, as its rows hold forms of their own.');
-        $this->assertLessThan(strpos($bar, 'data-testid="sort"'), strpos($bar, 'data-testid="pill-hasSignIn"'), 'The pills, then Sort, then Add filter, then Apply.');
-        $this->assertLessThan(strpos($bar, 'data-testid="addFilter"'), strpos($bar, 'data-testid="sort"'));
+        $this->assertLessThan(strpos($bar, 'data-testid="addFilter"'), strpos($bar, 'data-testid="pill-hasSignIn"'), 'The pills, then Add filter, then Apply, then Sort.');
         $this->assertLessThan(strpos($bar, 'data-testid="apply"'), strpos($bar, 'data-testid="addFilter"'));
+        $this->assertLessThan(strpos($bar, 'data-testid="sort"'), strpos($bar, 'data-testid="apply"'));
+        $this->assertStringNotContainsString('data-testid="sort"', self::between($bar, 'data-mh-pills>', 'data-testid="apply"'), 'Sort is not among the filters.');
+        $this->assertMatchesRegularExpression('#data-testid="apply" data-mh-tour-target="barApply">Apply</button>\s*<details class="mh-bar__menu" data-testid="sort" data-mh-tour-target="barSort" data-mh-pill data-field="sort" data-label="Sort">\s*<summary class="btn btn-secondary" >Sort<#', $form, 'Sort stands just after Apply, inside the form, in the secondary color.');
         $this->assertStringNotContainsString('data-testid="clearAll"', $page);
         $this->assertStringContainsString('<script src="/assets/listBar.js?v=', $page);
     }
@@ -162,8 +164,8 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertStringContainsString('data-testid="pill-hasSignIn"', $page);
         $this->assertStringContainsString('data-testid="listSearch"', $page);
         $views = self::views($page);
-        $this->assertStringContainsString('>No sign-in</a>', $views);
-        $this->assertStringNotContainsString('>Lapsed</a>', $views, 'A view on a field the caller is not shown is left out.');
+        $this->assertStringContainsString('>No sign-in<span class="mh-bar__builtIn"', $views);
+        $this->assertStringNotContainsString('>Lapsed<', $views, 'A view on a field the caller is not shown is left out.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'));
     }
 
@@ -213,12 +215,12 @@ final class PeopleListBarTest extends AdminTestCase
 
         $bare = (string) $this->get('/admin/people')->assertOk()->getContent();
 
-        foreach (['data-testid="listSearch"', 'data-testid="sort"', 'data-testid="pill-', 'data-testid="addFilter"', '>No sign-in</a>'] as $part) {
+        foreach (['data-testid="listSearch"', 'data-testid="sort"', 'data-testid="pill-', 'data-testid="addFilter"', '>No sign-in<'] as $part) {
             $this->assertStringNotContainsString($part, $bare);
         }
     }
 
-    public function test_sort_is_a_standing_pill_of_radios_saying_the_order_chosen(): void
+    public function test_sort_is_a_standing_secondary_button_of_radios_saying_the_order_chosen(): void
     {
         $this->holding(...self::SEES_ALL);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
@@ -227,12 +229,12 @@ final class PeopleListBarTest extends AdminTestCase
         $sorted = self::menu((string) $this->get('/admin/people?standing=good&sort=-createdAt')->assertOk()->getContent(), 'sort');
         $plain = self::menu((string) $this->get('/admin/people')->assertOk()->getContent(), 'sort');
 
-        $this->assertStringContainsString('<summary class="mh-pill mh-pill--set"  aria-current="true" >Sort: Newest record first', $sorted);
+        $this->assertStringContainsString('<summary class="btn btn-secondary"  aria-current="true" >Sort: Newest record first', $sorted);
         $this->assertMatchesRegularExpression('#name="sort" value=""\s*>\s*<span>Default</span>#', $sorted);
         $this->assertMatchesRegularExpression('#name="sort" value="displayName"\s*>\s*<span>Display name, A to Z</span>#', $sorted);
         $this->assertMatchesRegularExpression('#name="sort" value="-createdAt"\s*checked>\s*<span>Newest record first</span>#', $sorted);
         $this->assertStringNotContainsString('Remove filter', $sorted);
-        $this->assertStringContainsString('<summary class="mh-pill" >Sort<', $plain);
+        $this->assertStringContainsString('<summary class="btn btn-secondary" >Sort<', $plain);
         $this->assertMatchesRegularExpression('#name="sort" value=""\s*checked>#', $plain);
     }
 
@@ -246,10 +248,13 @@ final class PeopleListBarTest extends AdminTestCase
         $sorted = self::views((string) $this->get('/admin/people?standing=lapsed&sort=displayName')->assertOk()->getContent());
 
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Lapsed', $lapsed, 'The page is no part of a view.');
-        $this->assertStringNotContainsString('Built-in', $lapsed, 'The built-in views have no heading.');
-        foreach (['?standing=good&amp;view=built-in-good-standing" data-mh-target="listBar listResults listExport" >Good standing', '?standing=grace&amp;view=built-in-in-grace" data-mh-target="listBar listResults listExport" >In grace', '?standing=lapsed&amp;view=built-in-lapsed" data-mh-target="listBar listResults listExport"  aria-current="true" >Lapsed', '?suspended=yes&amp;view=built-in-suspended" data-mh-target="listBar listResults listExport" >Suspended', '?hasSignIn=no&amp;view=built-in-no-sign-in" data-mh-target="listBar listResults listExport" >No sign-in'] as $view) {
-            $this->assertStringContainsString('<a class="mh-bar__choice" href="'.self::LIST.$view.'</a>', $lapsed);
+        $this->assertStringNotContainsString('>Built-in views<', $lapsed, 'The built-in views have no heading.');
+        foreach (['?standing=good&amp;view=built-in-good-standing" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >Good standing', '?standing=grace&amp;view=built-in-in-grace" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >In grace', '?standing=lapsed&amp;view=built-in-lapsed" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn"  aria-current="true" >Lapsed', '?suspended=yes&amp;view=built-in-suspended" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >Suspended', '?hasSignIn=no&amp;view=built-in-no-sign-in" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >No sign-in'] as $view) {
+            $this->assertStringContainsString('<a class="mh-bar__choice" href="'.self::LIST.$view.'<span class="mh-bar__builtIn" title="Built-in view.', $lapsed);
         }
+        $this->assertSame(5, substr_count($lapsed, 'data-testid="builtInView"'), 'Each built-in view carries the gear.');
+        $this->assertMatchesRegularExpression('#>Good standing<span class="mh-bar__builtIn" title="Built-in view\. It comes with the system and can&\#039;t be changed or deleted\. To make your own, open it and save it as a new view\." data-testid="builtInView"><svg aria-hidden="true" focusable="false"[^>]*icon-tabler-settings.*?</svg>\s*<span class="visually-hidden">Built-in view</span></span></a>#s', $lapsed, 'A small gear, with its hover text and the words a screen reader reads.');
+        $this->assertStringContainsString('<p class="visually-hidden" id="listBarBuiltIn">Built-in view. It comes with the system and can&#039;t be changed or deleted. To make your own, open it and save it as a new view.</p>', $lapsed, 'A screen reader reads the hover text as each built-in view\'s description.');
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $sorted, 'An order beside the view is another list.');
         $this->assertStringNotContainsString('aria-current', $sorted);
     }

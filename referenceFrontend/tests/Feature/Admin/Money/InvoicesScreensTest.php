@@ -118,8 +118,8 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
         $views = self::between($plain, 'data-testid="views"', '</details>');
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
-        foreach (['?state=open&amp;view=built-in-unpaid" data-mh-target="listBar listResults listExport" >Unpaid', '?state=partPaid&amp;view=built-in-partially-paid" data-mh-target="listBar listResults listExport" >Partially paid', '?overdue=yes&amp;view=built-in-overdue" data-mh-target="listBar listResults listExport" >Overdue'] as $view) {
-            $this->assertStringContainsString('<a class="mh-bar__choice" href="http://localhost/admin/invoices'.$view.'</a>', $views);
+        foreach (['?state=open&amp;view=built-in-unpaid" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >Unpaid', '?state=partPaid&amp;view=built-in-partially-paid" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >Partially paid', '?overdue=yes&amp;view=built-in-overdue" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >Overdue'] as $view) {
+            $this->assertStringContainsString('<a class="mh-bar__choice" href="http://localhost/admin/invoices'.$view.'<span class="mh-bar__builtIn" title="Built-in view.', $views);
         }
         $this->assertLessThan(strpos($views, '>Partially paid<'), strpos($views, '>Unpaid<'));
         $this->assertLessThan(strpos($views, '>Overdue<'), strpos($views, '>Partially paid<'));
@@ -147,7 +147,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/invoices')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-testid="pill-', $html, 'Every filter asks to see accounts.');
-        $this->assertStringNotContainsString('>Unpaid</a>', $html, 'So does every built-in view.');
+        $this->assertStringNotContainsString('>Unpaid<', $html, 'So does every built-in view.');
         $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/invoices'), 'query'));
     }
 

@@ -4,11 +4,12 @@
     belong to the bar's form and are sent by Apply. A filter that was added and is set carries "Remove
     filter", a link to the list's address without it. `testid` names it for the tests, `pill-` and its
     field unless given. `tourTarget`, where given, names it as a control of the bar's guided tour
-    (App\Support\Admin\Lists\ListBarTour).
+    (App\Support\Admin\Lists\ListBarTour). `secondary` draws its summary as a button of the secondary color in
+    place of a pill: the bar's Sort, which stands after Apply.
 --}}
-@props(['pill', 'testid' => null, 'tourTarget' => null])
+@props(['pill', 'testid' => null, 'tourTarget' => null, 'secondary' => false])
 <details class="mh-bar__menu" data-testid="{{ $testid ?? 'pill-'.$pill->field }}"@if ($tourTarget !== null) data-mh-tour-target="{{ $tourTarget }}"@endif data-mh-pill data-field="{{ $pill->field }}" data-label="{{ $pill->label }}">
-    <summary @class(['mh-pill', 'mh-pill--set' => $pill->set]) @if ($pill->set) aria-current="true" @endif>{{ $pill->text }}<x-icon name="chevron-down" /></summary>
+    <summary @class(['mh-pill' => ! $secondary, 'mh-pill--set' => $pill->set && ! $secondary, 'btn btn-secondary' => $secondary]) @if ($pill->set) aria-current="true" @endif>{{ $pill->text }}<x-icon name="chevron-down" /></summary>
     <div class="mh-bar__list">
         <x-list-bar.choices :pill="$pill" />
         @if ($pill->remove !== null)

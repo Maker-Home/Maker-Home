@@ -39,11 +39,11 @@ final readonly class ListBarTour
         return new Tour(self::NAME, self::VERSION, [
             $views,
             new TourStep('barSearch', 'Search', 'Type what to find. Enter is the same as Apply.'),
-            new TourStep('barFilters', 'Filters', 'On a phone the filters and Sort are under Filters.'),
+            new TourStep('barFilters', 'Filters', 'On a phone the filters are under Filters.'),
             new TourStep('barFilter', 'A filter', 'Each filter is a menu. Pick a choice, or Any for no filter.'),
             new TourStep('barAddFilter', 'Add filter', 'The filters not on the bar are here. Pick one to add it.'),
-            new TourStep('barSort', 'Sort', 'Choose the order of the list.'),
             new TourStep('barApply', 'Apply', 'Nothing changes until you press Apply. It sends the search, the filters and the order together.'),
+            new TourStep('barSort', 'Sort', 'Choose the order of the list, then press Apply.'),
             new TourStep('barClearAll', 'Clear all', 'Removes every filter and the search. The order stays.'),
             ...$saving,
         ]);

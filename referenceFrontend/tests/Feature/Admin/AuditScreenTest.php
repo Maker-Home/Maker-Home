@@ -177,8 +177,8 @@ final class AuditScreenTest extends AdminScreenTestCase
         $views = self::between($plain, 'data-testid="views"', '</details>');
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
         $at = 0;
-        foreach (['?type=signIn&amp;view=built-in-sign-ins" data-mh-target="listBar listResults listExport" >Sign-ins', '?type=security&amp;view=built-in-security-alerts" data-mh-target="listBar listResults listExport" >Security alerts', '?type=sensitiveRead&amp;view=built-in-sensitive-details-viewed" data-mh-target="listBar listResults listExport" >Sensitive details viewed'] as $view) {
-            $here = strpos($views, '<a class="mh-bar__choice" href="http://localhost/admin/audit'.$view.'</a>');
+        foreach (['?type=signIn&amp;view=built-in-sign-ins" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >Sign-ins', '?type=security&amp;view=built-in-security-alerts" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >Security alerts', '?type=sensitiveRead&amp;view=built-in-sensitive-details-viewed" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >Sensitive details viewed'] as $view) {
+            $here = strpos($views, '<a class="mh-bar__choice" href="http://localhost/admin/audit'.$view.'<span class="mh-bar__builtIn" title="Built-in view.');
             $this->assertNotFalse($here, $view);
             $this->assertGreaterThan($at, $here);
             $at = $here;

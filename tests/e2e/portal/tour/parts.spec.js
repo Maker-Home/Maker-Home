@@ -4,7 +4,7 @@
 // fails on. It shows four of its six steps, since one names a control the page does not draw and one a
 // control drawn hidden. The lit control cannot be pressed, and a press on the dimmed page does nothing.
 // The arrow keys step and Escape closes. That it was taken is kept in the browser by its name and version: it does not start again,
-// Take the tour starts it, and a browser that took an earlier version is shown it again. The component
+// the "?" button starts it, and a browser that took an earlier version is shown it again. The component
 // page offers it until Not now is pressed.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
@@ -133,7 +133,7 @@ test('the arrow keys step through the tour and Escape closes it', async ({ page 
     await expect(open).toBeHidden();
 });
 
-test('a tour taken is not started again, Take the tour starts it, and a raised version starts it by itself', async ({ page }) => {
+test('a tour taken is not started again, the "?" button starts it, and a raised version starts it by itself', async ({ page }) => {
     await openPage(page, PAGE);
     await expect(popover(page)).toBeVisible();
     await page.keyboard.press('Escape');

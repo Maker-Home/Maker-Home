@@ -16,7 +16,7 @@ use Tests\Support\CalendarAnswers as C;
  * The guided tour of the instructor's card (docs/design.md POR-21, POR-12), with the client faked: its
  * fourteen steps in the card's order; Take the tour, which sets the practice class in the one state in
  * which every step's control is on the card and starts the tour on the card it comes back to; the
- * practice card's banner with Take the tour, and the tour drawn to start by itself; a real class's card,
+ * practice card's banner with the "?" button that starts it, and the tour drawn to start by itself; a real class's card,
  * which draws the notice that offers the tour and the small link kept after it, and nothing else of the
  * tour; and every part of it drawn hidden, so with script off nothing of it shows.
  */
@@ -95,13 +95,13 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-tour-auto data-mh-tour-prepare="'.self::TOUR.'" data-testid="tour"', $again);
     }
 
-    public function test_the_practice_banner_has_take_the_tour_before_start_over(): void
+    public function test_the_practice_banner_has_the_question_mark_before_start_over(): void
     {
         $this->signInTeaching();
 
         $html = (string) $this->get(self::PRACTICE)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="practiceBanner">.*?<button type="button" class="btn mh-btn--soft btn-sm" data-mh-tour-start hidden data-testid="tourStart">Take the tour</button>\s*<form method="post" action="'.preg_quote(self::PRACTICE, '#').'" data-testid="practiceStartOver" data-mh-page>#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="practiceBanner">.*?<button type="button" class="btn btn-icon mh-btn--soft mh-tour-help btn-sm" data-mh-tour-start hidden aria-label="Take the tour" title="Take the tour" data-testid="tourStart">\?</button>\s*<form method="post" action="'.preg_quote(self::PRACTICE, '#').'" data-testid="practiceStartOver" data-mh-page>#s', $html);
         $this->assertStringNotContainsString('data-mh-tour-now', $html, 'Opened plainly, the card starts the tour by itself only the first time, by way of Take the tour.');
         $this->assertStringNotContainsString('data-testid="tourOffer"', $html);
         $this->assertStringNotContainsString('data-testid="tourAgain"', $html);
@@ -116,7 +116,7 @@ final class TeachingCardTourTest extends PortalTestCase
 
         $this->assertMatchesRegularExpression('#<div class="alert alert-info mh-tour-offer mb-3" hidden data-mh-tour-offer="teachingCard" data-mh-tour-version="1" data-testid="tourOffer">\s*<p class="mh-tour-offer__line">First time here\? Take the tour on a practice class\.</p>\s*<div class="mh-tour-offer__actions">\s*<a class="btn btn-primary" href="'.preg_quote(self::TOUR, '#').'" data-testid="tourOfferTake">Take the tour</a>\s*<button type="button" class="btn mh-btn--soft" data-mh-tour-dismiss data-testid="tourOfferDismiss">Not now</button>#', $html);
         $this->assertLessThan(strpos($html, 'class="mh-page-header"'), strpos($html, 'data-testid="tourOffer"'), 'The offer is at the top.');
-        $this->assertMatchesRegularExpression('#<div class="mh-page-header__actions"><a class="btn btn-sm btn-ghost-primary" href="'.preg_quote(self::TOUR, '#').'" hidden data-mh-tour-again="teachingCard" data-mh-tour-version="1" data-testid="tourAgain">Take the tour</a>#', $html);
+        $this->assertMatchesRegularExpression('#<div class="mh-page-header__actions"><a class="btn btn-sm btn-icon btn-ghost-primary mh-tour-help" href="'.preg_quote(self::TOUR, '#').'" hidden aria-label="Take the tour" title="Take the tour" data-mh-tour-again="teachingCard" data-mh-tour-version="1" data-testid="tourAgain">\?</a>#', $html);
         $this->assertSame(1, substr_count($html, 'src="/assets/tour.js?v='));
         foreach (['driver.js', 'driver.css', '<ol class="mh-tour"', 'data-mh-tour-start', 'practiceBanner'] as $absent) {
             $this->assertStringNotContainsString($absent, $html, $absent.' is not on a real class.');

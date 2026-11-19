@@ -1,6 +1,6 @@
 {{--
-    The guided tour's parts (App\Http\Controllers\Kit\ShowTourParts), in the member's layout: Take the
-    tour in the page's head, and the kit's sample form, whose name, choice and Save each say they are a
+    The guided tour's parts (App\Http\Controllers\Kit\ShowTourParts), in the member's layout: the tour's
+    "?" button in the page's head, and the kit's sample form, whose name, choice and Save each say they are a
     target of the sample tour. The tour's step for notes names a target this page does not draw, and its
     step for Reset a control drawn hidden, so both are left out. $tour is the sample tour, $action where the form sends (the kit's sample form, which keeps
     nothing), and $components the component page in the member's layout. The form is sent as a page of

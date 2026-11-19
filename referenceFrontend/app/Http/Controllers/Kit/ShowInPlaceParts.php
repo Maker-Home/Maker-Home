@@ -10,6 +10,7 @@ use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\BarChoice;
 use App\Support\Admin\Lists\BarField;
+use App\Support\Admin\Lists\BarLink;
 use App\Support\Admin\Lists\BarPill;
 use App\Support\Admin\Lists\ListBar;
 use App\Support\Admin\Lists\ListBars;
@@ -167,6 +168,8 @@ final readonly class ShowInPlaceParts
 
     /**
      * The sample list as its address asks: its bar, the rows of its page and the addresses of its pages.
+     * Its bar offers one built-in view, Here, the people checked in, open while the address is exactly its
+     * own, and no saved views.
      *
      * @param  Request  $request  The page's address.
      * @param  list<array{number: int, name: string, here: bool, key: string}>  $people  The sample people.
@@ -196,12 +199,14 @@ final readonly class ShowInPlaceParts
         $joinedPill = ListBars::rangePill($joined, $range, null, $today);
         $at = static fn (array $fields): string => $path.($fields === [] ? '' : '?'.http_build_query($fields));
         $set = ($search !== '' ? 1 : 0) + ($status !== '' ? 1 : 0) + ($joinedPill->set ? 1 : 0);
+        $here = [self::STATUS => 'here'];
+        $hereOpen = $kept === $here;
 
         $bar = new ListBar(
             action: $path,
             search: new BarField(self::SEARCH, 'Search the sample people', $search, 'search'),
-            viewButton: 'Views',
-            views: [],
+            viewButton: $hereOpen ? 'View: Here' : 'Views',
+            views: [new BarLink('Here', $at($here), $hereOpen)],
             saved: [],
             openView: null,
             saveView: null,

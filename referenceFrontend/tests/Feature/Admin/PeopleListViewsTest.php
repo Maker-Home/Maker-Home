@@ -49,7 +49,7 @@ final class PeopleListViewsTest extends AdminTestCase
 
         $this->assertSame([['reportKey' => 'peopleList', 'mine' => 'false', 'limit' => '200']], array_column($this->api->callsTo('GET', self::VIEWS), 'query'), 'The person\'s own and the shared views of the list\'s report.');
         $this->assertStringNotContainsString('mh-bar__heading', $views, 'No group has a heading.');
-        $this->assertLessThan(strpos($views, '<hr class="mh-bar__divider">'), strpos($views, '>No sign-in</a>'), 'The built-in views, then a rule.');
+        $this->assertLessThan(strpos($views, '<hr class="mh-bar__divider">'), strpos($views, '>No sign-in<span class="mh-bar__builtIn"'), 'The built-in views, then a rule.');
         $this->assertLessThan(strpos($views, 'My lapsed'), strpos($views, 'Anonymous'), 'One list by name, the person\'s own among the shared.');
         $this->assertLessThan(strpos($views, 'Their suspended'), strpos($views, 'My lapsed'));
         $this->assertStringContainsString('href="'.self::LIST.'?standing=lapsed&amp;suspended=no&amp;sort=-displayName&amp;view='.self::MINE.'" data-mh-target="listBar listResults listExport" >My lapsed</a>', $views, 'A view\'s link carries its filters as the list writes them, its order and its id.');
@@ -60,6 +60,8 @@ final class PeopleListViewsTest extends AdminTestCase
         $mine = self::between($views, 'data-testid="view-'.self::MINE.'"', 'data-testid="view-'.self::THEIRS.'"');
         $this->assertStringContainsString('action="http://localhost/admin/listViews/'.self::MINE.'/sharing"', $mine);
         $this->assertStringContainsString('<input type="hidden" name="shared" value="0">', $mine);
+        $this->assertStringNotContainsString('data-testid="builtInView"', $mine.$their, 'A saved view carries no gear: only a built-in view does.');
+        $this->assertStringNotContainsString('aria-describedby', $mine.$their);
         $this->assertStringContainsString('>Unshare</button>', $mine, 'A shared view of the person\'s own offers Unshare.');
         $this->assertMatchesRegularExpression('#<summary class="btn btn-outline-danger btn-sm">×</summary>#', $mine);
         $this->assertStringContainsString('Delete this view?', $mine);

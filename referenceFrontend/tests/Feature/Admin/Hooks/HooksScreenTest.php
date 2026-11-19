@@ -332,8 +332,8 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $views = self::between($plain, 'data-testid="views"', '</details>');
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
         $at = 0;
-        foreach (['?state=waiting&amp;view=built-in-waiting" data-mh-target="listBar listResults" >Waiting', '?state=delivered&amp;view=built-in-delivered" data-mh-target="listBar listResults" >Delivered', '?state=failed&amp;view=built-in-failed" data-mh-target="listBar listResults" >Failed'] as $view) {
-            $here = strpos($views, '<a class="mh-bar__choice" href="http://localhost/admin/webhookDeliveries'.$view.'</a>');
+        foreach (['?state=waiting&amp;view=built-in-waiting" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Waiting', '?state=delivered&amp;view=built-in-delivered" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Delivered', '?state=failed&amp;view=built-in-failed" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Failed'] as $view) {
+            $here = strpos($views, '<a class="mh-bar__choice" href="http://localhost/admin/webhookDeliveries'.$view.'<span class="mh-bar__builtIn" title="Built-in view.');
             $this->assertNotFalse($here, $view);
             $this->assertGreaterThan($at, $here);
             $at = $here;
@@ -514,7 +514,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $views = self::between($html, 'data-testid="views"', '</details>');
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Rejected<', $views);
         foreach (['waiting' => 'Waiting', 'processed' => 'Processed', 'failed' => 'Failed', 'refused' => 'Rejected'] as $state => $name) {
-            $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="http://localhost/admin/incomingWebhooks\?state='.$state.'&amp;view=built-in-'.strtolower($name).'" data-mh-target="listBar listResults"\s+(aria-current="true"\s*)?>'.$name.'</a>#', $views);
+            $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="http://localhost/admin/incomingWebhooks\?state='.$state.'&amp;view=built-in-'.strtolower($name).'" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn"\s+(aria-current="true"\s*)?>'.$name.'<span class="mh-bar__builtIn" title="Built-in view\.#', $views);
         }
         foreach (['incomingFilters', 'data-testid="chips"', '>Show all<', 'data-testid="saveAsNewView"'] as $none) {
             $this->assertStringNotContainsString($none, $html, 'Nothing of the old filters.');

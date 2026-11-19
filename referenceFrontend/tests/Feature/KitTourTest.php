@@ -17,8 +17,8 @@ use Tests\TestCase;
 
 /**
  * A guided tour's parts (docs/design.md POR-21): a tour declared in PHP (App\Support\Tours) and drawn by
- * <x-tour> as a hidden list with the library and public/assets/tour.js; Take the tour (<x-tour.start>)
- * and the offer of a tour on another page (<x-tour.offer>), both drawn hidden; the library committed
+ * <x-tour> as a hidden list with the library and public/assets/tour.js; the "?" button that starts it
+ * (<x-tour.start>), named Take the tour, and the offer of a tour on another page (<x-tour.offer>), both drawn hidden; the library committed
  * with its licence and integrity value; and the kit's page with the sample tour (/components/tour).
  */
 final class KitTourTest extends TestCase
@@ -45,14 +45,14 @@ final class KitTourTest extends TestCase
         $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/assets/vendor/driver\.js/driver\.css\?v=\d+">\s*<script src="/assets/vendor/driver\.js/driver\.js\.iife\.js\?v=\d+" defer></script>\s*<script src="/assets/tour\.js\?v=\d+" defer></script>#', $html, 'The library loads before the script, both from the frontend.');
     }
 
-    public function test_take_the_tour_and_the_offer_are_drawn_hidden_and_the_offer_loads_the_script_alone(): void
+    public function test_the_question_mark_and_the_offer_are_drawn_hidden_and_the_offer_loads_the_script_alone(): void
     {
         $tour = ShowTourParts::tour();
 
         $start = (string) $this->blade('<x-tour.start />');
         $offer = (string) $this->blade('<x-tour.offer :tour="$tour" href="/elsewhere">First time here?</x-tour.offer>', ['tour' => $tour]);
 
-        $this->assertSame('<button type="button" class="btn mh-btn--soft" data-mh-tour-start hidden data-testid="tourStart">Take the tour</button>', trim($start));
+        $this->assertSame('<button type="button" class="btn btn-icon mh-btn--soft mh-tour-help" data-mh-tour-start hidden aria-label="Take the tour" title="Take the tour" data-testid="tourStart">?</button>', trim($start), 'It reads "?", named Take the tour for a screen reader and on hover.');
         $this->assertStringContainsString('<div class="alert alert-info mh-tour-offer" hidden data-mh-tour-offer="kitSample" data-mh-tour-version="2" data-testid="tourOffer">', $offer);
         $this->assertStringContainsString('<p class="mh-tour-offer__line">First time here?</p>', $offer);
         $this->assertStringContainsString('<a class="btn btn-primary" href="/elsewhere" data-testid="tourOfferTake">Take the tour</a>', $offer);
@@ -92,7 +92,7 @@ final class KitTourTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
         $this->assertDoesNotMatchRegularExpression('/<style\b/i', $html, 'No style element.');
         $this->assertSame(1, substr_count($html, '<h1'));
-        $this->assertStringContainsString('data-mh-tour-start hidden data-testid="tourStart">Take the tour</button>', $html);
+        $this->assertStringContainsString('data-mh-tour-start hidden aria-label="Take the tour" title="Take the tour" data-testid="tourStart">?</button>', $html);
         $this->assertStringContainsString('data-mh-tour="kitSample" data-mh-tour-version="2" data-mh-tour-auto', $html);
         $this->assertSame(6, substr_count($html, '<li data-mh-tour-step'));
         foreach (['sampleName', 'sampleKept', 'sampleSave'] as $target) {

@@ -66,7 +66,7 @@
 
     The practice class (App\Http\Controllers\Portal\Teaching\Practice\ShowPracticeCard, POR-21) is drawn
     by this view with made-up values and $practice given: at the top a one-line banner that says so
-    ($practice['banner']), with Take the tour (<x-tour.start>) and Start over at its end, a form to
+    ($practice['banner']), with the tour's "?" button (<x-tour.start>) and Start over at its end, a form to
     $practice['startOver']; the scan panel shown, with no camera; public/assets/portal/scan.js not loaded;
     and the guided tour of the card ($practice['tour'], App\Support\Portal\TeachingCardTour, <x-tour>),
     to start by itself the first time, which first opens $practice['tourAddress'] to set the class for it
@@ -74,7 +74,7 @@
     itself with `data-mh-tour-target`. $practice is not given for a real class.
 
     A real class's card draws nothing of the tour but, at the top, the notice that offers it on the practice
-    class (<x-tour.offer>), shown once in a browser, and in the head the small link Take the tour
+    class (<x-tour.offer>), shown once in a browser, and in the head the small "?" link
     (<x-tour.again>), shown once the offer has ended; both lead to the practice class set for the tour, and
     load public/assets/tour.js alone, never the library.
 --}}
