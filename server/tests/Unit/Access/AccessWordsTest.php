@@ -91,13 +91,16 @@ final class AccessWordsTest extends TestCase
         $this->assertGreaterThanOrEqual(19, mb_strlen($cases[5][1]), 'The longest a line of it can be is tried.');
     }
 
-    public function test_a_canceled_class_and_a_canceled_seat_each_say_which(): void
+    public function test_a_canceled_class_a_canceled_seat_and_a_refunded_seat_each_say_which(): void
     {
         $class = AccessWords::of(AccessAnswer::registrationCanceled(true), 'Sample Member One');
         $seat = AccessWords::of(AccessAnswer::registrationCanceled(false), 'Sample Member One');
+        $refunded = AccessWords::of(AccessAnswer::registrationRefunded(), 'Sample Member One');
 
         $this->assertSame(['Pass not valid', 'Class was canceled'], [$class->line1, $class->line2]);
         $this->assertSame(['Pass not valid', 'Seat was canceled'], [$seat->line1, $seat->line2]);
+        $this->assertSame(['Pass not valid', 'Seat was refunded'], [$refunded->line1, $refunded->line2]);
+        $this->assertSame(AccessReason::RegistrationCanceled, AccessAnswer::registrationRefunded()->reason(), 'The record keeps the one reason.');
     }
 
     public function test_a_next_window_is_never_worded_without_the_moment_of_the_check(): void

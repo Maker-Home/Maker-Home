@@ -5,17 +5,21 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Access\AccessRegistrations;
+use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Models\Ledger\InvoiceLine;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
 use App\Services\Access\AccessDecision;
 use App\Services\Events\EventBook;
+use App\Services\Ledger\LedgerReader;
 use App\Support\Access\RegistrationAccess;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\MeetingSpan;
+use App\Support\Ledger\LineFigures;
 use App\Support\PublicId;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
@@ -27,15 +31,17 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * each pass is for. A registration's address is proven by the press of the button in its confirmation,
  * where the purchase that made it was started by a person signed in, or where the person or their
  * guardian registered signed in, and by nothing else: a registration an admin made for a person is
- * proven by the press alone (EVT-4, EVT-34). It decides
- * nothing, which {@see AccessDecision} does, and writes nothing.
+ * proven by the press alone (EVT-4, EVT-34). A registration is refunded where everything paid for its
+ * lines went back, by a refund on the ledger or by a void into credit, worked out when asked (EVT-35, P6).
+ * It decides nothing, which {@see AccessDecision} does, and writes nothing.
  */
 final readonly class RegistrationAccessReader implements AccessRegistrations
 {
     /**
      * @param  EventBook  $events  The events, what they open and their meetings.
+     * @param  LedgerReader  $ledger  What was paid of a registration's lines and given back.
      */
-    public function __construct(private EventBook $events) {}
+    public function __construct(private EventBook $events, private LedgerReader $ledger) {}
 
     /**
      * The registration a class pass is for, whatever state it is in.
@@ -122,8 +128,8 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
     }
 
     /**
-     * Some registrations as access reads them, their events, what those open and their meetings read in
-     * a fixed number of statements for all of them.
+     * Some registrations as access reads them, their events, what those open, their meetings and whether
+     * each is refunded read in a fixed number of statements for all of them.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @return list<RegistrationAccess> In the order given; one whose event is not on file is left out.
@@ -142,6 +148,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
         $meetings = $this->events->meetingsOf($events);
         $purchaseKeys = array_values(array_unique(array_filter(array_map(static fn (Registration $registration): ?int => $registration->purchase_id, $registrations), static fn (?int $key): bool => $key !== null)));
         $signedIn = $purchaseKeys === [] ? [] : array_values(array_map(static fn (mixed $key): int => (int) (is_numeric($key) ? $key : 0), Purchase::query()->whereKey($purchaseKeys)->whereNotNull('started_by_person_id')->pluck('id')->all()));
+        $refunded = $this->refundedOf($registrations);
         $answers = [];
         foreach ($registrations as $registration) {
             $event = $byKey[$registration->event_id] ?? null;
@@ -152,6 +159,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
                 $registration->id,
                 $registration->state(),
                 $event->canceled_at !== null,
+                isset($refunded[$registration->id]),
                 self::addressProven($registration, $signedIn),
                 $access[$event->id],
                 array_map(static fn (EventMeeting $meeting): MeetingSpan => new MeetingSpan($meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $meetings[$event->id] ?? []),
@@ -159,6 +167,57 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
         }
 
         return $answers;
+    }
+
+    /**
+     * Which of some registrations are refunded: everything paid for their lines, as the registrations part
+     * finds them (the registration's invoice, the line's record and the types of a registration's line),
+     * has gone back. A line has gone back where something was paid of it and the ledger's refunds gave back
+     * at least that, or where the ledger's reader finds it paid in full and then given back whole with a
+     * void among what gave it back, as a void that returns the money as credit does
+     * ({@see LedgerReader::givenBackWhole()}). A registration is refunded where a line of it went back and
+     * nothing paid is left on any. A refund confirmed and not yet settled, or one that failed, is not on the
+     * ledger, so it counts for nothing; a line never paid (free, priced at nothing, or waived) never went
+     * back. Read in two statements however many there are, and in a fixed number more where a line among
+     * them was voided with nothing paid left on it.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, true> By the registration's row key; one not refunded is left out.
+     */
+    private function refundedOf(array $registrations): array
+    {
+        $invoiced = array_values(array_filter($registrations, static fn (Registration $registration): bool => $registration->invoice_id !== null));
+        if ($invoiced === []) {
+            return [];
+        }
+        $types = array_map(static fn (InvoiceLineType $type): string => $type->value, RegistrationReader::LINE_TYPES);
+        $linesOf = [];
+        foreach (InvoiceLine::query()->whereIn('invoice_id', array_values(array_unique(array_map(static fn (Registration $registration): ?int => $registration->invoice_id, $invoiced))))
+            ->whereIn('for_record', array_map(static fn (Registration $registration): string => $registration->public_id, $invoiced))
+            ->whereIn('type', $types)->get(['id', 'invoice_id', 'for_record']) as $line) {
+            $linesOf[$line->invoice_id.':'.$line->for_record][] = $line->id;
+        }
+        $figures = $this->ledger->figures(array_merge([], ...array_values($linesOf)));
+        $voided = array_keys(array_filter($figures, static fn (LineFigures $line): bool => $line->total > 0 && $line->voided > 0 && $line->paid - $line->refunded <= 0));
+        $givenBackWhole = $voided === [] ? [] : $this->ledger->givenBackWhole($voided);
+        $refunded = [];
+        foreach ($invoiced as $registration) {
+            $wentBack = false;
+            $held = false;
+            foreach ($linesOf[$registration->invoice_id.':'.$registration->public_id] ?? [] as $key) {
+                $line = $figures[$key] ?? null;
+                if ($line === null) {
+                    continue;
+                }
+                $held = $held || $line->paid - $line->refunded > 0;
+                $wentBack = $wentBack || isset($givenBackWhole[$key]) || ($line->paid > 0 && $line->refunded >= $line->paid);
+            }
+            if ($wentBack && ! $held) {
+                $refunded[$registration->id] = true;
+            }
+        }
+
+        return $refunded;
     }
 
     /**

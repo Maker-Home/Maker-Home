@@ -31,7 +31,7 @@ use Tests\Support\Access\ScriptedStepsFiveAndSix;
  * by; the window's edges, a meeting's start less the time before it and its end with the time after it,
  * the second not included, and between two meetings; a pass that reads its own registration and never a
  * membership; and a badge of a member whose membership refuses, let in by a registration at the same
- * place and time, never asked for the address.
+ * place and time, never asked for the address; and a registration refunded whole, which lets in neither.
  */
 final class ClassPassDecisionTest extends TestCase
 {
@@ -105,6 +105,9 @@ final class ClassPassDecisionTest extends TestCase
         $cases = [
             'canceled seat' => [$this->registration(state: RegistrationState::Canceled), $this->elsewhere, $early, AccessAnswer::registrationCanceled(false)],
             'seat not paid' => [$this->registration(state: RegistrationState::AwaitingPayment), $this->inner, $this->start, AccessAnswer::registrationCanceled(false)],
+            'refunded whole' => [$this->registration(refunded: true), $this->elsewhere, $early, AccessAnswer::registrationRefunded()],
+            'refunded whole, of a seat canceled' => [$this->registration(state: RegistrationState::Canceled, refunded: true), $this->inner, $this->start, AccessAnswer::registrationCanceled(false)],
+            'refunded whole, of a class canceled' => [$this->registration(eventCanceled: true, refunded: true), $this->inner, $this->start, AccessAnswer::registrationCanceled(true)],
             'class canceled' => [$this->registration(state: RegistrationState::Canceled, eventCanceled: true), $this->elsewhere, $early, AccessAnswer::registrationCanceled(true)],
             'not named' => [$this->registration(addressProven: false), $this->elsewhere, $early, AccessAnswer::refused(AccessReason::PassNotValidHere)],
             'a tool not named' => [$this->registration(), $this->saw, $this->start, AccessAnswer::refused(AccessReason::PassNotValidHere)],
@@ -204,6 +207,23 @@ final class ClassPassDecisionTest extends TestCase
         $this->assertSame([AccessReason::MembershipLapsed], $this->badge($this->inner, $this->start)->reasons, 'Neither a canceled seat nor a canceled class lets anyone in.');
     }
 
+    public function test_a_registration_refunded_whole_lets_in_neither_its_pass_nor_its_members_badge(): void
+    {
+        $this->standings->standing = Standing::Lapsed;
+        $this->registrations->passes[self::PASS] = $this->registration(refunded: true);
+        $this->registrations->confirmed = [$this->registration(refunded: true)];
+
+        $this->assertEquals(AccessAnswer::registrationRefunded(), $this->pass($this->inner, $this->start), 'At a door.');
+        $this->assertEquals(AccessAnswer::registrationRefunded(), $this->pass($this->lathe, $this->start), 'At a tool.');
+        $this->assertSame([AccessReason::MembershipLapsed], $this->badge($this->inner, $this->start)->reasons, 'The badge has the membership\'s reason.');
+        $this->assertSame([AccessReason::MembershipLapsed], $this->badge($this->lathe, $this->start)->reasons);
+
+        $this->registrations->confirmed = [$this->registration(refunded: true), $this->registration()];
+        $this->assertTrue($this->badge($this->inner, $this->start)->allowed, 'Another registration that holds still lets the member in.');
+        $this->registrations->passes[self::PASS] = $this->registration();
+        $this->assertTrue($this->pass($this->inner, $this->start)->allowed, 'Not refunded, the same pass lets in.');
+    }
+
     public function test_a_registration_lifts_no_suspension_no_mark_out_of_service_and_no_refusal_of_the_badge_itself(): void
     {
         $this->registrations->confirmed = [$this->registration()];
@@ -285,10 +305,11 @@ final class ClassPassDecisionTest extends TestCase
      * @param  RegistrationState  $state  Where it stands.
      * @param  bool  $eventCanceled  Whether the class is canceled.
      * @param  bool  $addressProven  Whether its address is proven.
+     * @param  bool  $refunded  Whether everything paid for it has gone back.
      */
-    private function registration(array $areas = [2], array $tools = [11 => false], int $before = 900, int $after = 900, bool $outsideWaits = true, ?array $meetings = null, RegistrationState $state = RegistrationState::Confirmed, bool $eventCanceled = false, bool $addressProven = true): RegistrationAccess
+    private function registration(array $areas = [2], array $tools = [11 => false], int $before = 900, int $after = 900, bool $outsideWaits = true, ?array $meetings = null, RegistrationState $state = RegistrationState::Confirmed, bool $eventCanceled = false, bool $addressProven = true, bool $refunded = false): RegistrationAccess
     {
-        return new RegistrationAccess(1, $state, $eventCanceled, $addressProven, new EventAccess($areas, $tools, $before, $after, $outsideWaits), $meetings ?? [new MeetingSpan($this->start, $this->start->modify('+2 hours'))]);
+        return new RegistrationAccess(1, $state, $eventCanceled, $refunded, $addressProven, new EventAccess($areas, $tools, $before, $after, $outsideWaits), $meetings ?? [new MeetingSpan($this->start, $this->start->modify('+2 hours'))]);
     }
 
     /**

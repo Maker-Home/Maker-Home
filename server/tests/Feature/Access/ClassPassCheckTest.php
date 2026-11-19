@@ -20,6 +20,9 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\Imports\ImportLink;
 use App\Models\Integrations\PluginRecord;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\Payment;
+use App\Models\Ledger\Refund;
 use App\Models\People\Person;
 use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
@@ -28,6 +31,7 @@ use App\Services\Badges\BadgeEnrollments;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Ledger\Ledger;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationAddressConfirmations;
@@ -37,6 +41,8 @@ use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\SeatsTaken;
+use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\Registrations\ClassPassText;
 use App\Support\Registrations\RegistrationSettings;
@@ -45,6 +51,7 @@ use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\CourseFixture;
 use Database\Fixtures\EventCategoryFixture;
 use Database\Fixtures\EventFixture;
+use Database\Fixtures\LedgerFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\RegistrationFixture;
@@ -66,7 +73,9 @@ use Tests\Support\TableText;
  * SEC-10, SEC-36): a pass opens the area and the tool its class names inside the window, and reads "Not
  * valid here" elsewhere and "Not valid yet" with when the window opens before it; each check is recorded
  * with the pass, and the event's access record lists them with their registration; a moved class moves
- * the window, and a canceled seat or class stops the pass with nothing revoked; an outside door is the way
+ * the window, and a canceled seat or class stops the pass with nothing revoked; a registration refunded
+ * whole on its payments stops its pass and its member's badge, while a part refund stops neither, and
+ * its seat stays; an outside door is the way
  * into the outermost area with a reader; a door waits for a proven address, which no admin's act gives;
  * the event's record shows no more than its registrations and asks a recent reauthentication; a member
  * registered for the class comes in by their own badge; the pass's text is in no record, log or answer; and any text costs
@@ -408,6 +417,49 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->app->make(SettingFixture::class)->set(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, '');
     }
 
+    public function test_a_registration_refunded_whole_stops_its_pass_and_its_members_badge_and_a_part_refund_stops_neither(): void
+    {
+        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $door = $this->area($admin['headers'], $this->area($admin['headers']));
+        $toolId = $this->tool($admin['headers'], $door);
+        $atDoor = $this->readerAt($admin['headers'], 'area', $door);
+        $atTool = $this->readerAt($admin['headers'], 'tool', $toolId);
+        $access = new EventAccess([$this->areaKey($door)], [$this->toolKey($toolId) => false], 900, 900, false);
+        $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
+        [$event, $registration, $text] = $this->classWithPass($access, $start, price: 4000);
+        [, $twoPaid, $twoPaidText] = $this->classWithPass($access, $start, price: 4000, payments: 2);
+        [, , $freeText] = $this->classWithPass($access, $start);
+        $member = $this->app->make(AccessCheckFixture::class)->lapsed();
+        [, $members] = $this->classWithPass($access, $start, $member, price: 4000);
+        $phone = PhoneKey::make();
+        $enrollment = $this->app->make(BadgeEnrollments::class)->enroll($member, $phone->publicKey(), 'Sample phone');
+        $this->assertInstanceOf(BadgeEnrollment::class, $enrollment);
+        $seats = $this->app->make(SeatsTaken::class)->of([$event->id]);
+
+        $this->travelTo($start);
+        $this->refund($this->paymentsOf($registration)[0], 1000);
+        $this->assertSame([true, true], [$this->scan($text, $atDoor['key'])->json('allowed'), $this->scan($text, $atTool['key'])->json('allowed')], 'A part refund stops nothing.');
+        $this->refund($this->paymentsOf($registration)[0], 3000);
+        foreach ([$atDoor, $atTool] as $reader) {
+            $refused = $this->scan($text, $reader['key']);
+            $this->assertSame([false, 'registrationCanceled', 'Seat was refunded'], [$refused->json('allowed'), $refused->json('reason'), $refused->json('line2')], 'Everything paid went back.');
+        }
+        $this->refund($this->paymentsOf($twoPaid)[0], 2000);
+        $this->assertSame([true, true], [$this->scan($twoPaidText, $atDoor['key'])->json('allowed'), $this->scan($twoPaidText, $atTool['key'])->json('allowed')], 'One of its two payments refunded is a part.');
+        $this->assertSame([true, true], [$this->scan($freeText, $atDoor['key'])->json('allowed'), $this->scan($freeText, $atTool['key'])->json('allowed')], 'A free registration paid nothing to give back.');
+        $this->assertTrue($this->scan($this->badge($phone, $member, $enrollment), $atDoor['key'])->json('allowed'), 'The member comes in by the registration.');
+        $this->refund($this->paymentsOf($members)[0], 4000);
+        $this->travelTo($start->addSeconds(5));
+        $this->assertSame('membershipLapsed', $this->scan($this->badge($phone, $member, $enrollment), $atDoor['key'])->json('reason'), 'Refunded whole, the registration lets the badge in no more.');
+        $this->travelTo($start->addSeconds(10));
+        $this->assertSame('membershipLapsed', $this->scan($this->badge($phone, $member, $enrollment), $atTool['key'])->json('reason'));
+
+        $kept = $this->stored(Registration::class)->whereKey($registration->id)->sole();
+        $this->assertSame([true, null], [$kept->confirmed_at !== null, $kept->canceled_at], 'The registration stays confirmed until an admin cancels it.');
+        $this->assertSame($seats, $this->app->make(SeatsTaken::class)->of([$event->id]), 'Its seat stays taken.');
+        $this->assertSame(1, $this->stored(ClassPass::class)->where('event_registration_id', $registration->id)->whereNull('replaced_at')->count(), 'Nothing was revoked.');
+    }
+
     public function test_a_member_registered_for_a_class_comes_in_by_their_own_badge_and_the_record_names_no_pass(): void
     {
         $admin = $this->admin([Area::Access->value => Level::Manage]);
@@ -490,17 +542,20 @@ final class ClassPassCheckTest extends AreasTestCase
      * A class made through the events part, named "Sample class", held elsewhere, free, with one meeting of
      * two hours, given its access, and a person registered for it by an admin; a nonmember is given a pass
      * of a text of this test's own. The person registered is current in the waiver unless told otherwise.
+     * A class with a price is the same price for everyone, and its invoice is paid in full before the pass.
      *
      * @param  EventAccess  $access  What its registrations open.
      * @param  CarbonImmutable  $start  Its meeting's start.
      * @param  ?Person  $person  Who is registered; a new nonmember where none is given.
      * @param  bool  $proven  Whether the registration's address is then proven, as the press of its button proves it.
      * @param  bool  $signs  Whether the person registered is made current in the waiver.
+     * @param  int  $price  Its price, in minor units; free at nothing.
+     * @param  int  $payments  How many payments of equal parts pay its invoice.
      * @return array{0: Event, 1: Registration, 2: string} The class, the registration, and the pass's text, empty for a member's.
      */
-    private function classWithPass(EventAccess $access, CarbonImmutable $start, ?Person $person = null, bool $proven = true, bool $signs = true): array
+    private function classWithPass(EventAccess $access, CarbonImmutable $start, ?Person $person = null, bool $proven = true, bool $signs = true, int $price = 0, int $payments = 1): array
     {
-        $course = $this->app->make(CourseFixture::class)->withTwoPrices(0, 0, 0, 8);
+        $course = $this->app->make(CourseFixture::class)->withTwoPrices($price, $price, 0, 8);
         $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
         $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'waiverAsked' => false]);
         $set = $this->app->make(EventBook::class)->setAccess($event, $access);
@@ -510,7 +565,15 @@ final class ClassPassCheckTest extends AreasTestCase
         if ($signs) {
             $this->app->make(WaiverFixture::class)->current($registrant);
         }
-        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $registrant, $people->person());
+        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $registrant, $people->person(), withoutCharge: $price === 0);
+        if ($price > 0) {
+            $invoice = $this->stored(Invoice::class)->whereKey($registration->invoice_id)->firstOrFail();
+            for ($paid = 0; $paid < $payments; $paid++) {
+                DB::transaction(fn (): Payment => $this->app->make(LedgerFixture::class)->pay($invoice, intdiv($price, $payments)));
+            }
+            $registration = $this->stored(Registration::class)->whereKey($registration->id)->firstOrFail();
+            $this->assertNotNull($registration->confirmed_at, 'Paid in full, it is confirmed.');
+        }
         if ($proven) {
             $this->app->make(RegistrationAddressConfirmations::class)->press($registration);
         }
@@ -521,6 +584,31 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->app->make(ClassPasses::class)->issueKnown($registration, $text);
 
         return [$event, $registration, $text->text()];
+    }
+
+    /**
+     * The payments of a registration's invoice, the first first.
+     *
+     * @param  Registration  $registration  The registration, paid.
+     * @return list<Payment>
+     */
+    private function paymentsOf(Registration $registration): array
+    {
+        return array_values($this->stored(Payment::class)->whereIn('id', DB::table('payment_allocations')->select('payment_id')
+            ->whereIn('invoice_line_id', DB::table('invoice_lines')->select('id')->where('invoice_id', $registration->invoice_id)))->orderBy('id')->get()->all());
+    }
+
+    /**
+     * Record money of a payment given back, as an admin records a refund on the ledger.
+     *
+     * @param  Payment  $payment  The payment.
+     * @param  int  $amount  How much, in minor units.
+     */
+    private function refund(Payment $payment, int $amount): void
+    {
+        $ledger = $this->app->make(LedgerFixture::class);
+        $refund = DB::transaction(fn (): Refund|Refusal => $this->app->make(Ledger::class)->recordOutsideRefund($payment, new Money($amount, $payment->currency), $ledger->day(0), 'Given back.', null, $this->app->make(PersonFixture::class)->person()));
+        $this->assertNotInstanceOf(Refusal::class, $refund);
     }
 
     /**

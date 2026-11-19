@@ -234,7 +234,7 @@ final class CertificationDecisionTest extends TestCase
      */
     private function registration(): RegistrationAccess
     {
-        return new RegistrationAccess(1, RegistrationState::Confirmed, false, true, new EventAccess([], [11 => false], 900, 900, false), [new MeetingSpan($this->at, $this->at->modify('+2 hours'))]);
+        return new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([], [11 => false], 900, 900, false), [new MeetingSpan($this->at, $this->at->modify('+2 hours'))]);
     }
 
     /**

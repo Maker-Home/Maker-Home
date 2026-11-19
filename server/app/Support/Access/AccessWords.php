@@ -58,7 +58,7 @@ final readonly class AccessWords
     public static function of(AccessAnswer $answer, string $name, string $outOfServiceReason = '', ?AccessNotice $credentialNotice = null, ?\DateTimeImmutable $now = null): AccessLines
     {
         if (! $answer->allowed) {
-            return self::refusal($answer->reason(), $outOfServiceReason, $answer->opensAt, $now, $answer->eventCanceled, $answer->shortfalls[0] ?? null, $answer->waiverNotSetUp, $answer->birthDateMissing, $answer->oldEnoughFrom, $answer->noGuardianOnRecord || $answer->noReaderToScan);
+            return self::refusal($answer->reason(), $outOfServiceReason, $answer->opensAt, $now, $answer->eventCanceled, $answer->shortfalls[0] ?? null, $answer->waiverNotSetUp, $answer->birthDateMissing, $answer->oldEnoughFrom, $answer->noGuardianOnRecord || $answer->noReaderToScan, $answer->registrationRefunded);
         }
 
         return new AccessLines(self::shortName($name), match ($credentialNotice ?? $answer->notice) {
@@ -84,10 +84,11 @@ final readonly class AccessWords
      * @param  bool  $birthDateMissing  Whether the date of birth is not on record, read only for `ageLimit`.
      * @param  ?int  $oldEnoughFrom  From what age the place lets people in, read only for `ageLimit`; null where it is not known.
      * @param  bool  $noGuardianOnRecord  Whether no guardian is on record, or there is nowhere for one to scan in, read only for `guardianRequired`.
+     * @param  bool  $registrationRefunded  Whether everything paid for the registration went back, read only for `registrationCanceled` of a class not canceled.
      *
      * @throws \LogicException For the empty reason, which no refusal has; and for a next window with no moment of the check.
      */
-    public static function refusal(AccessReason $reason, string $outOfServiceReason = '', ?\DateTimeImmutable $opensAt = null, ?\DateTimeImmutable $now = null, bool $eventCanceled = false, ?CertificationShortfall $shortfall = null, bool $waiverNotSetUp = false, bool $birthDateMissing = false, ?int $oldEnoughFrom = null, bool $noGuardianOnRecord = false): AccessLines
+    public static function refusal(AccessReason $reason, string $outOfServiceReason = '', ?\DateTimeImmutable $opensAt = null, ?\DateTimeImmutable $now = null, bool $eventCanceled = false, ?CertificationShortfall $shortfall = null, bool $waiverNotSetUp = false, bool $birthDateMissing = false, ?int $oldEnoughFrom = null, bool $noGuardianOnRecord = false, bool $registrationRefunded = false): AccessLines
     {
         $why = mb_substr(trim($outOfServiceReason), 0, self::LONGEST);
 
@@ -106,7 +107,11 @@ final readonly class AccessWords
                 ? new AccessLines('Pass has ended', 'The class is over')
                 : new AccessLines('Not valid yet', self::from($opensAt, $now ?? throw new \LogicException('The next window is worded against the moment of the check.'))),
             AccessReason::PassNotValidHere => new AccessLines('Not valid here', 'Ask your instructor'),
-            AccessReason::RegistrationCanceled => new AccessLines('Pass not valid', $eventCanceled ? 'Class was canceled' : 'Seat was canceled'),
+            AccessReason::RegistrationCanceled => new AccessLines('Pass not valid', match (true) {
+                $eventCanceled => 'Class was canceled',
+                $registrationRefunded => 'Seat was refunded',
+                default => 'Seat was canceled',
+            }),
             AccessReason::AddressNotConfirmed => new AccessLines('Email not confirmed', 'Use button in email'),
             AccessReason::InstructorNotPresent => new AccessLines('Not open yet', 'Wait for instructor'),
             AccessReason::AgreementMissing => $waiverNotSetUp ? new AccessLines('Waiver not set up', 'Ask an admin') : new AccessLines('Waiver not signed', 'Sign on your phone'),

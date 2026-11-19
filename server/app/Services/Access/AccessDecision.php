@@ -51,6 +51,8 @@ use App\Support\Areas\AreaChain;
  * person, so a fixed code never carries a membership's access (D303), through {@see AccessRegistrations},
  * which the registrations part implements. In this order: the registration is confirmed and not
  * canceled, and its class is not canceled, else `registrationCanceled`, saying whether it was the class;
+ * it is not refunded, everything paid for it having gone back by a refund or by a void into credit
+ * (EVT-35), else `registrationCanceled` saying it was refunded;
  * the tool or the area the reader is located at is on the class's list, exactly, else `passNotValidHere`;
  * the moment is inside the window of one of the class's meetings, from so long before it starts up to,
  * but not including, so long after it ends, else `passNotValidNow`, with when the next window opens or
@@ -419,6 +421,7 @@ final readonly class AccessDecision
             $age !== null && $age->noGuardianOnRecord,
             false,
             $age !== null && $age->noReaderToScan,
+            $outOfService === [] && $entry->registrationRefunded,
         );
     }
 
@@ -451,6 +454,9 @@ final readonly class AccessDecision
         if ($registration->eventCanceled || $registration->state !== RegistrationState::Confirmed) {
             return AccessAnswer::registrationCanceled($registration->eventCanceled);
         }
+        if ($registration->refunded) {
+            return AccessAnswer::registrationRefunded();
+        }
         if (! self::names($registration, $question->place)) {
             return AccessAnswer::refused(AccessReason::PassNotValidHere);
         }
@@ -469,7 +475,7 @@ final readonly class AccessDecision
 
     /**
      * Step 4 for any other credential, where the membership does not allow: a confirmed registration of the
-     * person for a class at this place and in its window.
+     * person, not refunded, for a class at this place and in its window.
      *
      * @param  Person  $person  The person.
      * @param  AccessQuestion  $question  The question.
@@ -479,7 +485,7 @@ final readonly class AccessDecision
     {
         $waits = false;
         foreach ($this->registrations->confirmedAround($person, $question->at) as $registration) {
-            if ($registration->eventCanceled || $registration->state !== RegistrationState::Confirmed
+            if ($registration->eventCanceled || $registration->state !== RegistrationState::Confirmed || $registration->refunded
                 || ! self::names($registration, $question->place) || ! self::inWindow($registration, $question->at)) {
                 continue;
             }

@@ -124,6 +124,8 @@ final class AccessDecisionTest extends TestCase
         $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [], null), \InvalidArgumentException::class);
         $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::None], null), \InvalidArgumentException::class);
         $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::Suspended], AccessNotice::PaymentOverdue), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::Suspended], null, registrationRefunded: true), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::RegistrationCanceled], null, eventCanceled: true, registrationRefunded: true), \InvalidArgumentException::class);
     }
 
     /**

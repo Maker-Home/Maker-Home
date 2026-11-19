@@ -12,7 +12,8 @@ use App\Enums\Access\AccessReason;
  * in the order of ACC-2's steps, and what an allowed answer also tells the person. An answer that allows
  * holds no reason; one that refuses holds at least one, and no notice. A class pass refused for its time
  * also says when its next window opens, or that none is left, and one refused for its registration says
- * whether it was the class that was canceled, so a reader can say which (EVT-34, EVT-35). One refused for
+ * whether it was the class that was canceled, or the seat that was refunded whole, so a reader can say
+ * which (EVT-34, EVT-35). One refused for
  * certifications says what lacks of each, so a reader and the portal can say what to do (CERT-2, P11). One
  * refused for the waiver says whether none is set up; one refused for age, whether the date of birth is
  * missing or from what age the place lets people in; one refused for a guardian, whether none is on record
@@ -45,6 +46,9 @@ final readonly class AccessAnswer
      *                                has a reader, so the guardian has nowhere to scan in; false for every other answer.
      * @param  bool  $waiverNotAsked  Whether the waiver was not asked, of a member who came from the import,
      *                                in good standing, before the day such members are asked for it (MIG-24).
+     * @param  bool  $registrationRefunded  For a first reason `registrationCanceled`, whether it is because
+     *                                      everything paid for the registration went back, the registration
+     *                                      and its class standing; false for every other answer.
      *
      * @throws \InvalidArgumentException When the facts do not fit together.
      */
@@ -61,6 +65,7 @@ final readonly class AccessAnswer
         public bool $noGuardianOnRecord = false,
         public bool $waiverNotAsked = false,
         public bool $noReaderToScan = false,
+        public bool $registrationRefunded = false,
     ) {
         if ($allowed !== ($reasons === []) || in_array(AccessReason::None, $reasons, true)) {
             throw new \InvalidArgumentException('An answer that allows holds no reason, and one that refuses holds a reason that is not empty.');
@@ -73,6 +78,9 @@ final readonly class AccessAnswer
         }
         if ($eventCanceled && $this->reason() !== AccessReason::RegistrationCanceled) {
             throw new \InvalidArgumentException('Only a pass refused for its registration says the class was canceled.');
+        }
+        if ($registrationRefunded && ($eventCanceled || $this->reason() !== AccessReason::RegistrationCanceled)) {
+            throw new \InvalidArgumentException('Only a pass refused for its registration, of a class not canceled, says it was refunded.');
         }
         if ($waiverNotSetUp && ! in_array(AccessReason::AgreementMissing, $reasons, true)) {
             throw new \InvalidArgumentException('Only a refusal for the waiver says it is not set up.');
@@ -140,6 +148,15 @@ final readonly class AccessAnswer
     }
 
     /**
+     * A class pass refused because everything paid for its registration went back, the registration still
+     * confirmed and its class not canceled (EVT-35).
+     */
+    public static function registrationRefunded(): self
+    {
+        return new self(false, [AccessReason::RegistrationCanceled], null, registrationRefunded: true);
+    }
+
+    /**
      * A refusal at step 5, the waiver (AGR-4).
      *
      * @param  bool  $notSetUp  Whether no agreement is set up as the waiver; false where the person is not current in it.
@@ -176,7 +193,7 @@ final readonly class AccessAnswer
      */
     public function withWaiverNotAsked(): self
     {
-        return new self($this->allowed, $this->reasons, $this->notice, $this->opensAt, $this->eventCanceled, $this->shortfalls, $this->waiverNotSetUp, $this->birthDateMissing, $this->oldEnoughFrom, $this->noGuardianOnRecord, true, $this->noReaderToScan);
+        return new self($this->allowed, $this->reasons, $this->notice, $this->opensAt, $this->eventCanceled, $this->shortfalls, $this->waiverNotSetUp, $this->birthDateMissing, $this->oldEnoughFrom, $this->noGuardianOnRecord, true, $this->noReaderToScan, $this->registrationRefunded);
     }
 
     /**
