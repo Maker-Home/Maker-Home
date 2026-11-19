@@ -44,9 +44,9 @@ final class PersonNoShowsTest extends RegistrationBlocksTestCase
         $this->assertSame('Was in hospital that week.', $items[1]['noShowExcuse']['reason']);
         $this->assertNotNull($items[1]['noShow']['excusedAt']);
         $this->assertSame(
-            [null, 'withdrawn', 'active', null],
+            [null, null, 'active', null],
             array_map(static fn (array $item): ?string => $item['block']['status'] ?? null, $items),
-            'The excused one called for a block once the first was approved, and the excuse withdrew it.',
+            'The excused one ended more than the window before now, so it never got a block of its own.',
         );
         $this->assertSame($block, $items[2]['block']['id']);
     }

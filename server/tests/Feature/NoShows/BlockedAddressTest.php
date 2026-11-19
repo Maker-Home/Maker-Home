@@ -4,15 +4,26 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NoShows;
 
+use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\RateLimits\TargetLimit;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Imports\ImportLinkType;
+use App\Enums\Integrations\PluginState;
+use App\Models\Imports\ImportLink;
+use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\NoShows\BlockedRegistrationNotices;
+use App\Services\Registrations\RegistrationChecks;
+use App\Services\Registrations\WaitlistLinks;
+use App\Services\Registrations\WaitlistNotices;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Notifications\NotificationTarget;
+use App\Support\People\NewPerson;
 use App\Support\RateLimits\RateLimitTarget;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\NoShows\CountingTargets;
@@ -21,8 +32,10 @@ use Tests\Support\NoShows\CountingTargets;
  * The address a caller nobody signed in types, where it is on file for a person blocked from registering
  * (docs/design.md EVT-4, EVT-21, SEC-14): buying seats, with an event walk-in code as without, and joining
  * a waitlist are refused in the same words and nothing more, nothing is written, the address is counted
- * still, and the worker emails the blocked person at that address once a day. An address on file and not
- * blocked, and one on file for nobody, register as ever, and no email goes where nothing was refused.
+ * still, and the worker emails the blocked person at that address once a day; taking an offer by the
+ * place's link meets the same check. An address on file and not
+ * blocked, and one on file for nobody, register as ever, and no email goes where nothing was refused. The
+ * check runs as many statements whatever the address is on file for.
  */
 final class BlockedAddressTest extends BlockedRegisteringTestCase
 {
@@ -85,7 +98,54 @@ final class BlockedAddressTest extends BlockedRegisteringTestCase
         $this->assertSame([], $this->sentTo($member));
     }
 
+    public function test_taking_an_offer_without_signing_in_where_the_places_address_is_a_blocked_persons_is_refused_as_the_form_is(): void
+    {
+        [$event, [$registration]] = $this->fullClass();
+        $member = $this->member();
+        $address = $this->addressOf($member);
+        $id = (string) $this->join($event, ['email' => $address, 'quantity' => 1])->assertStatus(201)->json('id');
+        $this->block($member);
+        $this->cancelOne($registration);
+        $this->offerSeats();
+        $this->sendNotices();
+        $token = $this->exchanged($this->secretIn(implode(' ', $this->notifier->to(WaitlistNotices::OFFERED, $address)[0]->values()), WaitlistLinks::PATH));
+
+        $taken = $this->callOperation('POST', '/api/v1/eventWaitlistEntries/'.$id.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]);
+
+        $this->assertRefused($taken);
+        $this->assertNull($this->entry($id)->ended_at, 'The place stays as it was.');
+        $this->assertSame(0, $this->stored(Purchase::class)->where('subject_reference', $event->public_id)->count(), 'Nothing is held.');
+    }
+
+    public function test_the_check_of_an_address_runs_the_same_statements_whatever_is_on_file(): void
+    {
+        $blocked = $this->member();
+        $this->block($blocked);
+        $brought = 'brought-'.bin2hex(random_bytes(5)).'@example.org';
+        $this->brought($brought);
+        $event = $this->openClass(seats: 5);
+        $checks = $this->app->make(RegistrationChecks::class);
+        $addresses = ['nobody' => 'nobody-'.bin2hex(random_bytes(5)).'@example.org', 'notBlocked' => $this->addressOf($this->member()), 'blocked' => $this->addressOf($blocked), 'brought' => $brought];
+        $checks->joinRefusal($event, null, 1, $addresses['nobody']);
+
+        $counts = [];
+        foreach ($addresses as $on => $address) {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $refusal = $checks->joinRefusal($event, null, 1, $address);
+            DB::disableQueryLog();
+            $this->assertSame($on === 'blocked', $refusal?->code === RefusalCode::EmailRefused, $on);
+            $statements = array_map(static fn (array $query): string => (string) $query['query'], DB::getQueryLog());
+            $last = array_key_first(array_filter($statements, static fn (string $sql): bool => str_contains($sql, 'registration_blocks')));
+            $this->assertNotNull($last, $on.': the blocks are asked of whomever it is on file for.');
+            $counts[$on] = $last + 1;
+        }
+
+        $this->assertCount(1, array_unique($counts), 'The check runs as many statements for each: '.json_encode($counts));
+    }
+
     /**
+     * Hold an answer to the refusal of an address    /**
      * Hold an answer to the refusal of an address: 422 with these words and nothing more.
      *
      * @param  TestResponse<Response>  $response  The answer.
@@ -107,6 +167,26 @@ final class BlockedAddressTest extends BlockedRegisteringTestCase
         $this->assertIsString($address);
 
         return $address;
+    }
+
+    /**
+     * A person the move brought from the old system, who signs in with no address and holds this one
+     * confirmed, linked from an import source of the test's own.
+     *
+     * @param  string  $address  The address.
+     */
+    private function brought(string $address): Person
+    {
+        $records = $this->app->make(PersonRecords::class);
+
+        return DB::transaction(static function () use ($records, $address): Person {
+            $person = $records->create(new NewPerson('Sample Brought', email: $address, emailConfirmed: true));
+            $source = new PluginRecord(['name' => 'Source'.bin2hex(random_bytes(4)), 'state' => PluginState::InUse, 'manifest_version' => '1.0.0', 'manifest_hash' => str_repeat('a', 64)]);
+            $source->save();
+            (new ImportLink(['plugin_id' => $source->id, 'type' => ImportLinkType::Person, 'source_reference' => 'p-'.bin2hex(random_bytes(5)), 'person_id' => $person->id]))->save();
+
+            return $person;
+        });
     }
 
     /**

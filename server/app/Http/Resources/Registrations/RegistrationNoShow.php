@@ -4,27 +4,34 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
+use App\Enums\Catalogue\Permission;
 use App\Models\Registrations\Registration;
+use App\Support\Contract\ShownForRecord;
+use App\Support\Contract\ShownWith;
 use App\Support\NoShows\NoShow;
 
 /**
  * A registration that is a no-show, on the ladder of the no-show policy (docs/design.md EVT-21): whether
  * it counts and its step, both worked out when read and never stored, and when it was acknowledged and
- * excused.
+ * excused. Whether it counts and its step tell of the person's other missed classes, so they are given to
+ * the person, a guardian reading for them, and a caller who reads blocks from registering for that person,
+ * and left out for anyone else who reads the registration, who still sees that it is a no-show.
  */
-final readonly class RegistrationNoShow
+final readonly class RegistrationNoShow implements ShownForRecord
 {
     /**
      * @param  bool  $counts  Whether it counts: it is not excused, and its event has a seat limit or the policy counts one without.
      * @param  ?int  $step  Its step, 1 or more: one more than the person's other counted no-shows whose class ended in the policy's window before its own; step 1 is a warning, and a later step calls for a block that an admin decides. Null where it does not count.
      * @param  ?\DateTimeInterface  $acknowledgedAt  When its person, or their guardian, acknowledged it as a warning (acknowledgeNoShow); null for one not acknowledged.
      * @param  ?\DateTimeInterface  $excusedAt  When an admin excused it, so it counts for nothing; null for one not excused.
+     * @param  ?Registration  $record  The registration the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      */
     public function __construct(
-        public bool $counts,
-        public ?int $step,
+        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister)] public bool $counts,
+        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister)] public ?int $step,
         public ?\DateTimeInterface $acknowledgedAt,
         public ?\DateTimeInterface $excusedAt,
+        private ?Registration $record = null,
     ) {}
 
     /**
@@ -36,6 +43,15 @@ final readonly class RegistrationNoShow
      */
     public static function of(Registration $registration, ?NoShow $noShow): self
     {
-        return new self($noShow !== null && $noShow->counts, $noShow?->step, $registration->no_show_acknowledged_at, $registration->no_show_excused_at);
+        return new self($noShow !== null && $noShow->counts, $noShow?->step, $registration->no_show_acknowledged_at, $registration->no_show_excused_at, $registration);
+    }
+
+    /**
+     * The registration whether it counts and its step are asked of.
+     */
+    #[\Override]
+    public function shownFor(): ?Registration
+    {
+        return $this->record;
     }
 }

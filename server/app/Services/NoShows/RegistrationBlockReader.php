@@ -22,7 +22,8 @@ final readonly class RegistrationBlockReader implements RegistrationBlocks
 
     /**
      * For each of some people, the approved block that holds at a moment, the one ending last where
-     * several do.
+     * several do. The one statement is run for no people too, so a caller that asks about whoever an
+     * address is on file for runs the same statements whether anyone is.
      *
      * @param  list<int>  $personKeys  The people's row keys.
      * @param  \DateTimeImmutable  $at  The moment.
@@ -31,7 +32,7 @@ final readonly class RegistrationBlockReader implements RegistrationBlocks
     #[\Override]
     public function holdingOf(array $personKeys, \DateTimeImmutable $at): array
     {
-        if ($personKeys === [] || ! $this->table->isThere()) {
+        if (! $this->table->isThere()) {
             return [];
         }
         $moment = $at->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s.uP');

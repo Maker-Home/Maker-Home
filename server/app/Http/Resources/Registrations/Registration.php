@@ -12,8 +12,10 @@ use App\Enums\EventGround\RegistrationState;
 use App\Enums\Events\EventPriceFor;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Registrations\Registration as RegistrationRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
@@ -24,7 +26,7 @@ use App\Support\PublicId;
  * caller who may see that person's name (SEC-10); the price and the invoice only to one who may see their
  * money, and who registered them only to one who may see that person.
  */
-final readonly class Registration implements PersonRecordAnswer
+final readonly class Registration implements PersonRecordAnswer, ShownForRecord
 {
     /**
      * @param  PublicId  $id  The registration's id.
@@ -54,8 +56,9 @@ final readonly class Registration implements PersonRecordAnswer
      * @param  list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration that gives it (CERT-5); empty where it rests on nothing.
      * @param  list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, and that a person's cancel of it cancels too, down the chain (CERT-5, EVT-7); empty where none does.
      * @param  ?RegistrationNoShow  $noShow  Where it stands on the no-show policy's ladder (EVT-21): whether it counts, its step, and when it was acknowledged and excused. Null unless attendance is noShow.
-     * @param  ?NoShowExcuse  $noShowExcuse  Why an admin excused it as a no-show, and who did; null where it is not excused. Given to a caller who sees who is registered for every event.
+     * @param  ?NoShowExcuse  $noShowExcuse  Why an admin excused it as a no-show, and who did; null where it is not excused. Given to its person, a guardian reading for them, and a caller who reads blocks from registering for that person.
      * @param  PublicId  $personId  Who is registered, whose record it is, whether named or not.
+     * @param  ?RegistrationRecord  $record  The registration the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
@@ -84,9 +87,19 @@ final readonly class Registration implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public array $restsOn,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public array $heldUp,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?RegistrationNoShow $noShow,
-        #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::EventsRegistrationViewAll)] public ?NoShowExcuse $noShowExcuse,
+        #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister)] public ?NoShowExcuse $noShowExcuse,
         private PublicId $personId,
+        private ?RegistrationRecord $record = null,
     ) {}
+
+    /**
+     * The registration a field shown with a permission is asked of.
+     */
+    #[\Override]
+    public function shownFor(): ?RegistrationRecord
+    {
+        return $this->record;
+    }
 
     /**
      * The person it belongs to: the person registered.

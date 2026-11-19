@@ -454,7 +454,9 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * Whether an email typed is on file for a person a block from registering holds for now (EVT-21).
+     * Whether an email typed is on file for a person a block from registering holds for now (EVT-21): the
+     * same statements run whatever is on file, for nobody, for a person blocked or not, or for one brought
+     * from the old system, so how long it takes tells nothing (SEC-16, D214).
      *
      * @param  string  $email  The address typed.
      */
@@ -462,7 +464,7 @@ final readonly class RegistrationChecks
     {
         $records = $this->onFile->recordsOf($email);
 
-        return $records !== [] && $this->blocks->holdingOf(array_map(static fn (Person $person): int => $person->id, $records), $this->days->now()) !== [];
+        return $this->blocks->holdingOf(array_map(static fn (Person $person): int => $person->id, $records), $this->days->now()) !== [];
     }
 
     /**

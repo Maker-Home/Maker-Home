@@ -15,7 +15,7 @@ final readonly class NoShowExcuse
      * The fields, as the contract names them.
      *
      * @param  string  $reason  Why, in the admin's words.
-     * @param  PersonSummary|null  $excusedBy  The admin who excused it; null where they are no longer on file.
+     * @param  PersonSummary|null  $excusedBy  The admin who excused it; null where they are no longer on file, or the caller may not see that admin's name.
      */
     public function __construct(
         public string $reason,

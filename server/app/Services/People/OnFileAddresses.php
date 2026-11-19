@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\People\AddressOnFile;
-use App\Contracts\People\SignInAddresses;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\People\ContactPointType;
 use App\Models\Imports\ImportLink;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\Imports\ImportLinkColumns;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 
 /**
  * Whether an email address is on file, and for whom (docs/design.md D224, MEM-4, MIG-4): the person who
@@ -22,16 +22,15 @@ use App\Services\Imports\ImportLinkColumns;
 final readonly class OnFileAddresses implements AddressOnFile
 {
     /**
-     * @param  SignInAddresses  $signInAddresses  Who signs in with an address.
      * @param  ImportLinkColumns  $links  Which links from an import source still lead to their records.
      */
     public function __construct(
-        private SignInAddresses $signInAddresses,
         private ImportLinkColumns $links,
     ) {}
 
     /**
-     * The records an address is on file for.
+     * The records an address is on file for, read in one statement whatever is on file, so how long the
+     * answer takes tells nothing of whom it finds (SEC-16, D214).
      *
      * @param  string  $email  The address typed.
      * @param  ?Person  $except  A person left out.
@@ -40,21 +39,33 @@ final readonly class OnFileAddresses implements AddressOnFile
     #[\Override]
     public function recordsOf(string $email, ?Person $except = null): array
     {
-        $holder = $this->signInAddresses->holderOf($email, $except);
+        $signingIn = ContactPoint::query()->where('for_sign_in', true)->whereRaw('lower(value) = lower(?)', [$email]);
+        if ($except !== null) {
+            $signingIn->where('person_id', '<>', $except->id);
+        }
+        $brought = $this->broughtHolding($email, $except);
 
-        return $holder !== null ? [$holder] : $this->broughtHolding($email, $except);
+        return array_values(Person::query()
+            ->where(static function (EloquentBuilder $records) use ($signingIn, $brought): void {
+                $records->whereIn('id', $signingIn->clone()->select('person_id'))
+                    ->orWhere(static function (EloquentBuilder $broughtRecords) use ($signingIn, $brought): void {
+                        $broughtRecords->whereNotExists($signingIn->clone()->select('id')->toBase())
+                            ->whereIn('id', $brought)->whereNull('merged_into_person_id');
+                    });
+            })
+            ->orderBy('id')->get()->all());
     }
 
     /**
-     * The people the move brought, by a link from an import source that still leads to them and not
-     * merged into another, who sign in with no address and hold this one confirmed, ignoring case, oldest
-     * first.
+     * Who the move brought, by a link from an import source that still leads to them, who sign in with no
+     * address and hold this one confirmed, ignoring case: the keys of their people, as a query to read
+     * them by. They are the records an address is on file for where nobody signs in with it.
      *
      * @param  string  $email  The address typed.
      * @param  ?Person  $except  A person left out.
-     * @return list<Person>
+     * @return EloquentBuilder<ContactPoint>
      */
-    private function broughtHolding(string $email, ?Person $except): array
+    private function broughtHolding(string $email, ?Person $except): EloquentBuilder
     {
         $brought = $this->links->live(ImportLink::query())->where('type', ImportLinkType::Person->value)->whereNotNull('person_id')->select('person_id');
         $holding = ContactPoint::query()->where('type', ContactPointType::Email->value)->whereNotNull('confirmed_at')
@@ -65,6 +76,6 @@ final readonly class OnFileAddresses implements AddressOnFile
             $holding->where('person_id', '<>', $except->id);
         }
 
-        return array_values(Person::query()->whereIn('id', $holding->select('person_id'))->whereNull('merged_into_person_id')->orderBy('id')->get()->all());
+        return $holding->select('person_id');
     }
 }

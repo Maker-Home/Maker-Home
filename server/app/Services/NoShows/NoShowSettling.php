@@ -7,11 +7,15 @@ namespace App\Services\NoShows;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\EventGround\Attendance;
+use App\Enums\WorkingTable;
 use App\Jobs\NoShows\SendNoShowNotice;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\Audit\WorkingStore;
+use App\Services\Events\EventDays;
 use App\Services\Registrations\AttendanceReader;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
 
@@ -21,10 +25,17 @@ use Illuminate\Database\ConnectionInterface;
  * asks. Each person is settled in a transaction of their own ({@see NoShowLadder::settle()}), and where
  * their registration is a no-show that counts, the same transaction announces `noShow.recorded`, with the
  * registration's, the event's and the person's ids and the step, and pushes its notice
- * ({@see SendNoShowNotice}). Nothing is done while the migration of the no-shows' records is pending.
+ * ({@see SendNoShowNotice}), once for a registration: the same transaction claims it in
+ * `no_show_announcements` first, so a run tried again after it failed part way, a check-in changed again
+ * and a repeat settling announce nothing more. Nothing is done while the migration of the no-shows'
+ * records is pending, and while only the claims' migration is, each is announced as it was before there
+ * were claims.
  */
 final readonly class NoShowSettling
 {
+    /** How a moment is given to the database. */
+    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
     /**
      * @param  ConnectionInterface  $database  The transaction of each person.
      * @param  NoShowLadder  $ladder  Settles them, and says which no-shows count at which step.
@@ -32,6 +43,9 @@ final readonly class NoShowSettling
      * @param  HookAnnouncer  $hooks  Announces each no-show that counts.
      * @param  Dispatcher  $jobs  Pushes each notice.
      * @param  NoShowsTable  $table  Whether the no-shows' records are there yet.
+     * @param  WorkingStore  $store  The claims of the no-shows announced.
+     * @param  NoShowAnnouncementsTable  $claims  Whether the claims are there yet.
+     * @param  EventDays  $days  The moment a claim is written.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -40,6 +54,9 @@ final readonly class NoShowSettling
         private HookAnnouncer $hooks,
         private Dispatcher $jobs,
         private NoShowsTable $table,
+        private WorkingStore $store,
+        private NoShowAnnouncementsTable $claims,
+        private EventDays $days,
     ) {}
 
     /**
@@ -81,7 +98,7 @@ final readonly class NoShowSettling
                 }
                 foreach ($theirs as $registration) {
                     $step = $steps[$registration->id] ?? null;
-                    if ($step === null) {
+                    if ($step === null || ! $this->claim($registration)) {
                         continue;
                     }
                     $this->hooks->announce(HookName::NoShowRecorded, [
@@ -94,5 +111,24 @@ final readonly class NoShowSettling
                 }
             });
         }
+    }
+
+    /**
+     * Claim a registration's announcement, inside the transaction that announces it.
+     *
+     * @param  Registration  $registration  The registration, a no-show that counts.
+     * @return bool Whether it is to be announced now: false where it was before.
+     */
+    private function claim(Registration $registration): bool
+    {
+        if (! $this->claims->isThere()) {
+            return true;
+        }
+
+        return $this->store->statement(
+            WorkingTable::NoShowAnnouncements,
+            'INSERT INTO no_show_announcements (event_registration_id, announced_at) VALUES (?, ?::timestamptz) ON CONFLICT DO NOTHING',
+            [$registration->id, CarbonImmutable::instance($this->days->now())->utc()->format(self::MOMENT_FORMAT)],
+        ) === 1;
     }
 }

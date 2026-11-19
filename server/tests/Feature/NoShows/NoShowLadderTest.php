@@ -9,8 +9,11 @@ use App\Enums\NoShows\RegistrationBlockState;
 use App\Models\Events\Event;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\Registrations\EventCheckIn;
+use App\Services\Audit\MigrationWindow;
+use App\Services\NoShows\NoShowAnnouncementsTable;
 use App\Services\NoShows\NoShowLadder;
 use App\Services\NoShows\NoShowNotices;
+use App\Services\NoShows\NoShowSettling;
 use App\Support\NoShows\NoShowSettings;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +21,8 @@ use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * The ladder of no-shows, one test for each behavior (docs/design.md EVT-21): what counts; the step and
- * the window; submitting tells the person once, a guardian too, and announces the hook; one block waits
+ * the window; submitting tells the person once, a guardian too, and announces the hook, once however
+ * often the person is settled; one block waits
  * at the second counted no-show and none more at the third; a waiting block withdrawn when an admin
  * checks the person in afterwards or the no-show is excused; a declined no-show asks no block again and
  * the next asks one; and the record of a block passes the census.
@@ -74,6 +78,33 @@ final class NoShowLadderTest extends NoShowsTestCase
         $this->callOperation('POST', '/api/v1/events/'.$class->public_id.'/attendanceSubmission', headers: $this->admin())->assertStatus(200);
         $this->assertSame(0, $this->workNoShows(), 'A repeat submission pushes nothing.');
         $this->assertSame(1, $this->hooksOf('noShow.recorded', $registration->public_id));
+    }
+
+    public function test_settling_again_announces_a_no_show_once_and_as_before_while_the_claims_migration_is_pending(): void
+    {
+        $class = $this->aClass(3);
+        $registration = $this->registered($class, $this->member());
+        $this->submit($class);
+        $settling = $this->app->make(NoShowSettling::class);
+
+        $settling->settle($class->public_id, null);
+        $settling->settle($class->public_id, $registration->public_id);
+
+        $this->assertSame(1, $this->hooksOf('noShow.recorded', $registration->public_id), 'A run tried again announces nothing more.');
+        $this->assertSame(0, $this->workNoShows(), 'Nor pushes its notice again.');
+
+        DB::beginTransaction();
+        try {
+            $this->app->make(MigrationWindow::class)->during(static function (): void {
+                DB::statement('DROP TABLE no_show_announcements');
+            });
+            $this->app->instance(NoShowAnnouncementsTable::class, new NoShowAnnouncementsTable(DB::connection()));
+            $this->app->forgetInstance(NoShowSettling::class);
+            $this->app->make(NoShowSettling::class)->settle($class->public_id, null);
+            $this->assertSame(2, $this->hooksOf('noShow.recorded', $registration->public_id), 'Announced as before there were claims.');
+        } finally {
+            DB::rollBack();
+        }
     }
 
     public function test_the_second_counted_no_show_makes_one_block_wait_and_the_third_makes_none_more(): void

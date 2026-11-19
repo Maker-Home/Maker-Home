@@ -40,7 +40,7 @@ final readonly class Registration
      * @param  list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration that gives it (CERT-5); empty where it rests on nothing.
      * @param  list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, and that a person's cancel of it cancels too, down the chain (CERT-5, EVT-7); empty where none does.
      * @param  RegistrationNoShow|null  $noShow  Where it stands on the no-show policy's ladder (EVT-21): whether it counts, its step, and when it was acknowledged and excused. Null unless attendance is noShow.
-     * @param  NoShowExcuse|null  $noShowExcuse  Why an admin excused it as a no-show, and who did; null where it is not excused. Given to a caller who sees who is registered for every event.
+     * @param  NoShowExcuse|null  $noShowExcuse  Why an admin excused it as a no-show, and who did; null where it is not excused. Given to its person, a guardian reading for them, and a caller who reads blocks from registering for that person.
      */
     public function __construct(
         public string $id,

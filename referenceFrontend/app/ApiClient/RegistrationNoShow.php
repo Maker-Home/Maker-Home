@@ -14,13 +14,13 @@ final readonly class RegistrationNoShow
     /**
      * The fields, as the contract names them.
      *
-     * @param  bool  $counts  Whether it counts: it is not excused, and its event has a seat limit or the policy counts one without.
+     * @param  bool|null  $counts  Whether it counts: it is not excused, and its event has a seat limit or the policy counts one without.
      * @param  int|null  $step  Its step, 1 or more: one more than the person's other counted no-shows whose class ended in the policy's window before its own; step 1 is a warning, and a later step calls for a block that an admin decides. Null where it does not count.
      * @param  \DateTimeImmutable|null  $acknowledgedAt  When its person, or their guardian, acknowledged it as a warning (acknowledgeNoShow); null for one not acknowledged.
      * @param  \DateTimeImmutable|null  $excusedAt  When an admin excused it, so it counts for nothing; null for one not excused.
      */
     public function __construct(
-        public bool $counts,
+        public ?bool $counts,
         public ?int $step,
         public ?\DateTimeImmutable $acknowledgedAt,
         public ?\DateTimeImmutable $excusedAt,
@@ -36,8 +36,8 @@ final readonly class RegistrationNoShow
     public static function fromArray(array $data): self
     {
         return new self(
-            counts: Decode::asBool(Decode::field($data, 'counts')),
-            step: (Decode::field($data, 'step')) === null ? null : Decode::asInt(Decode::field($data, 'step')),
+            counts: ($data['counts'] ?? null) === null ? null : Decode::asBool($data['counts'] ?? null),
+            step: ($data['step'] ?? null) === null ? null : Decode::asInt($data['step'] ?? null),
             acknowledgedAt: (Decode::field($data, 'acknowledgedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'acknowledgedAt')),
             excusedAt: (Decode::field($data, 'excusedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'excusedAt')),
         );

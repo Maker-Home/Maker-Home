@@ -34,7 +34,9 @@ use Illuminate\Database\ConnectionInterface;
  *
  * Settling a person makes or withdraws their waiting block: a pending block whose no-show no longer calls
  * for one is withdrawn, and where none then waits, the no-show that calls for one and has none, its class
- * ended first, gets one, pending. One waits at a time. The ladder writes a block only as pending or
+ * ended first, gets one, pending, where its class ended inside the window's days before now: an older one
+ * still counts toward a later one's step and never gets a block of its own, so a setting changed or an
+ * excuse cleared never proposes a block for a class missed long ago. One waits at a time. The ladder writes a block only as pending or
  * withdrawn, and never changes one approved or declined.
  */
 final readonly class NoShowLadder implements NoShows
@@ -170,8 +172,9 @@ final readonly class NoShowLadder implements NoShows
             if ($waiting) {
                 return;
             }
+            $recent = CarbonImmutable::instance($this->days->now())->modify('-'.$this->settings->integer(NoShowSettings::WINDOW_DAYS).' days');
             foreach ($calling as $key => $noShow) {
-                if (! isset($taken[$key])) {
+                if (! isset($taken[$key]) && $noShow->classEndedAt >= $recent) {
                     (new RegistrationBlock([
                         'person_id' => $person->id,
                         'event_registration_id' => $key,

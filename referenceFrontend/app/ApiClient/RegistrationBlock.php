@@ -22,10 +22,10 @@ final readonly class RegistrationBlock
      * @param  int|null  $days  How many days it runs: while it waits, what an approval would write now; once approved, what was written; null where declined or withdrawn, and while it waits where its no-show no longer calls for a block.
      * @param  \DateTimeImmutable|null  $startsAt  When it starts: while it waits, now; once approved, when it was approved; null where declined or withdrawn.
      * @param  \DateTimeImmutable|null  $endsAt  When it ends, the start of a day where the organization is, the moment itself counting as over: while it waits, what an approval would write now; once approved, what was written, or when an admin ended it early; null where declined or withdrawn.
-     * @param  PersonSummary|null  $decidedBy  Who approved or declined it; null while it waits and where the system withdrew it.
+     * @param  PersonSummary|null  $decidedBy  Who approved or declined it; null while it waits and where the system withdrew it. Left out for a caller who may not see that admin's name, as who registered a registration is.
      * @param  \DateTimeImmutable|null  $decidedAt  When it was decided or withdrawn; null while it waits.
      * @param  string|null  $declineReason  Why it was declined, in the admin's words; null for any other.
-     * @param  PersonSummary|null  $endedBy  Who ended it early; null for one not ended early.
+     * @param  PersonSummary|null  $endedBy  Who ended it early; null for one not ended early. Left out for a caller who may not see that admin's name.
      * @param  string|null  $endReason  Why it was ended early, in the admin's words; null for one not ended early.
      */
     public function __construct(
@@ -62,10 +62,10 @@ final readonly class RegistrationBlock
             days: (Decode::field($data, 'days')) === null ? null : Decode::asInt(Decode::field($data, 'days')),
             startsAt: (Decode::field($data, 'startsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'startsAt')),
             endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
-            decidedBy: (Decode::field($data, 'decidedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'decidedBy'))),
+            decidedBy: ($data['decidedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['decidedBy'] ?? null)),
             decidedAt: (Decode::field($data, 'decidedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'decidedAt')),
             declineReason: (Decode::field($data, 'declineReason')) === null ? null : Decode::asString(Decode::field($data, 'declineReason')),
-            endedBy: (Decode::field($data, 'endedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'endedBy'))),
+            endedBy: ($data['endedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['endedBy'] ?? null)),
             endReason: (Decode::field($data, 'endReason')) === null ? null : Decode::asString(Decode::field($data, 'endReason')),
         );
     }

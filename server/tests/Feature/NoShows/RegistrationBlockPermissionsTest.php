@@ -20,7 +20,8 @@ use Illuminate\Testing\TestResponse;
  * events, so the events role reads and decides nothing; deciding stands apart from the levels, given to
  * the board's role, and to the system admin through every permission; it is for a person only, so a key
  * reads and decides nothing, and a decision names who made it. A block is its person's record: one whose
- * person the caller may not name is answered not found and is on no page of the list.
+ * person the caller may not name is answered not found, decided or ended by nobody, and is on no page of
+ * the list; who decided and ended it are left out for a caller who may not name that admin.
  */
 final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
 {
@@ -117,13 +118,32 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
         $this->assertSame([[], null], [$page->json('items'), $page->json('nextCursor')], 'Left out before the page is cut, so no page tells of them.');
         $this->assertEquals($before, $this->fresh($block)->updated_at);
         $this->assertSame('pending', $this->fresh($block)->state->value);
+        $this->decline($block, $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->approve($block, $this->decider())->assertStatus(200);
+        $this->end($block, $blind)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->assertSame([null, null], [$this->fresh($block)->decline_reason, $this->fresh($block)->ended_by_person_id]);
 
         $seen = $this->read($block, $this->reader())->assertStatus(200)->assertJsonPath('person.id', $person->public_id);
         $this->assertStringContainsString('no-store', (string) $seen->headers->get('Cache-Control'));
         $this->assertSame([$block->public_id], $this->listed('personId='.$person->public_id, $this->reader()));
     }
 
+    public function test_who_decided_and_who_ended_a_block_are_left_out_for_a_caller_who_may_not_see_that_admin(): void
+    {
+        [$person, $block] = $this->waitingBlock();
+        $this->approve($block, $this->decider())->assertStatus(200);
+        $this->end($block, $this->decider())->assertStatus(200);
+        [, $ownReader] = $this->signedIn([Permission::EventsRegistrationBlockView], person: $person);
+
+        $read = $this->read($block, $ownReader)->assertStatus(200)->assertJsonPath('status', 'ended')->assertJsonPath('person.id', $person->public_id);
+
+        $read->assertJsonMissingPath('decidedBy')->assertJsonMissingPath('endedBy');
+        $this->assertIsString($read->json('decidedAt'), 'The rest of the block is answered.');
+        $this->assertIsString($this->read($block, $this->reader())->json('decidedBy.id'), 'A caller who sees every person is told who.');
+    }
+
     /**
+     * The body of making an integration key.    /**
      * The body of making an integration key.
      *
      * @param  list<string>  $permissions  What it is given.

@@ -154,6 +154,7 @@ final readonly class RegistrationAnswers
                 $attended[$registration->id]->attendance === Attendance::NoShow ? RegistrationNoShow::of($registration, $ladder[$registration->id] ?? null) : null,
                 NoShowExcuse::of($registration, $people),
                 $person->publicId(),
+                $registration,
             );
         }, $registrations);
     }

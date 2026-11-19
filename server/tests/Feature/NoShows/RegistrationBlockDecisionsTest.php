@@ -13,6 +13,7 @@ use App\Services\Events\EventDays;
 use App\Services\NoShows\NoShowsQueue;
 use App\Services\NoShows\RegistrationBlockEndAnnouncements;
 use App\Services\NoShows\RegistrationBlockNotices;
+use App\Support\NoShows\NoShowSettings;
 use App\Support\Queues\QueueDeclarations;
 use Carbon\CarbonImmutable;
 
@@ -22,7 +23,8 @@ use Carbon\CarbonImmutable;
  * and keeps the registrations held; a second approval, a decline after one, and an approval after its
  * no-show was excused are refused; a decline tells nobody and lets the next no-show wait; only a block
  * that holds is ended, once; an excuse withdraws the waiting block, clearing it brings one back, and
- * neither ends one approved; the queue holds a waiting block; and the daily job tells of a block that ran
+ * neither ends one approved; an approval refused because its no-show stopped counting leaves the block
+ * withdrawn and off the queue; a no-show older than the window gets no block; the queue holds a waiting block; and the daily job tells of a block that ran
  * out once.
  */
 final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
@@ -71,6 +73,25 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         $this->approve($other, $this->decider())->assertStatus(409)->assertJsonPath('error.code', 'registrationBlockDecided');
         $this->assertNull($this->fresh($other)->days, 'Nothing of an approval is written.');
         $this->assertNotSame('approved', $this->fresh($other)->state->value);
+    }
+
+    public function test_an_approval_refused_because_the_no_show_stopped_counting_leaves_the_block_withdrawn_off_the_queue(): void
+    {
+        [, $block] = $this->waitingBlock();
+        $this->settings->set(NoShowSettings::WINDOW_DAYS, 1);
+
+        $this->approve($block, $this->decider())->assertStatus(409)->assertJsonPath('error.code', 'registrationBlockDecided');
+        $this->workNoShows();
+
+        $this->assertSame('withdrawn', $this->fresh($block)->state->value, 'The withdrawal the approval found stands.');
+        $this->assertSame('withdrawn', $this->read($block, $this->reader())->assertStatus(200)->json('status'));
+        $this->assertNull($this->app->make(NoShowsQueue::class)->find($block->publicId()));
+        $before = $this->fresh($block)->updated_at;
+
+        $this->approve($block, $this->decider())->assertStatus(409)->assertJsonPath('error.code', 'registrationBlockDecided');
+        $this->assertSame(0, $this->workNoShows(), 'A block withdrawn before the call leaves nothing to settle.');
+        $this->assertEquals($before, $this->fresh($block)->updated_at);
+        $this->assertSame([null, null], [$this->fresh($block)->days, $this->fresh($block)->decided_by_person_id]);
     }
 
     public function test_a_decline_keeps_its_reason_tells_nobody_and_lets_the_next_no_show_wait(): void
@@ -136,6 +157,25 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         $this->excuseThrough($attended, $as)->assertStatus(422)->assertJsonPath('error.code', 'notANoShow')
             ->assertJsonPath('error.message', 'You can\'t excuse this registration, because it isn\'t a no-show.');
         $this->assertNull($this->stored(Registration::class)->whereKey($attended->id)->sole()->no_show_excused_at);
+    }
+
+    public function test_an_excuse_cleared_on_a_no_show_older_than_the_window_makes_no_block_and_a_recent_one_at_step_two_still_does(): void
+    {
+        $this->settings->set(NoShowSettings::WINDOW_DAYS, 12);
+        [$person, , $missed] = $this->waitingBlock();
+        $this->excuseThrough($missed[1], $this->decider())->assertStatus(200);
+        $this->travel(14)->days();
+
+        $this->clearThrough($missed[1], $this->decider())->assertStatus(200);
+
+        $this->assertSame([$missed[1]->id, true, 2], $this->steps($person)[1], 'It counts again, at its own step.');
+        $this->assertSame([[$missed[1]->id, 'withdrawn']], $this->blocksOf($person), 'Its class ended before the window, so it gets no block.');
+
+        $recent = [$this->registered($this->aClass(3), $person), $this->registered($this->aClass(10), $person)];
+        $this->submit($this->classOf($recent[0]));
+        $this->submit($this->classOf($recent[1]));
+
+        $this->assertSame([[$missed[1]->id, 'withdrawn'], [$recent[1]->id, 'pending']], $this->blocksOf($person));
     }
 
     public function test_the_boards_queue_holds_a_waiting_block_with_its_person_until_it_is_decided(): void
