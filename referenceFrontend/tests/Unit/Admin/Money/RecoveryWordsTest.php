@@ -12,19 +12,11 @@ use App\Support\Admin\RecoveryWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The words of the payments board and a recovery case's page: the status filter and the standings it
- * asks for, the days overdue from the due day, the next step, and a message's notification, channel and
+ * The words of the payments board and a recovery case's page: the days overdue from the due day, the next step, and a message's notification, channel and
  * status.
  */
 final class RecoveryWordsTest extends TestCase
 {
-    public function test_the_status_filter_offers_open_first_and_open_asks_for_every_open_standing(): void
-    {
-        $this->assertSame(['open' => 'Open', 'withAdmins' => 'With admins', 'waitingOnMember' => 'Waiting on member', 'retrying' => 'Retrying', 'recovered' => 'Recovered', 'ended' => 'Ended'], RecoveryWords::statusChoices());
-        $this->assertSame('retrying,waitingOnMember,withAdmins', RecoveryWords::standingsFor(RecoveryWords::OPEN));
-        $this->assertSame('recovered', RecoveryWords::standingsFor('recovered'));
-    }
-
     public function test_days_overdue_count_whole_days_from_the_due_day_and_never_go_below_nothing(): void
     {
         $this->assertSame(12, RecoveryWords::daysOverdue('2030-01-08', '2030-01-20'));

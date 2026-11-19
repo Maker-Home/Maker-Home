@@ -57,8 +57,8 @@ final class ListRegistry
     /**
      * The list an address names, read, where the address is one of this site's registered lists: a path
      * with no scheme and no host, of at most {@see ListAddress::LENGTH} characters, whose path is that of a
-     * registered list. Its query is then read by that list's reader. A form of the list's bar carries its
-     * address so, and a record's page is given it so.
+     * registered list whose route takes no parameters. Its query is then read by that list's reader. A form
+     * of the list's bar carries its address so, and a record's page is given it so.
      *
      * @param  ?string  $address  The text a page or a form was given, which nothing trusts.
      * @param  UrlGenerator  $urls  The site's routes, which give each list's path.
@@ -75,7 +75,7 @@ final class ListRegistry
             return null;
         }
         foreach ($this->lists as $list) {
-            if (($parts['path'] ?? '') === $urls->route($list->routeName, [], false)) {
+            if ($list->routeParameters === [] && ($parts['path'] ?? '') === $urls->route($list->routeName, [], false)) {
                 parse_str($parts['query'] ?? '', $query);
 
                 return new ListAddress($list, ListReader::read($list, $query), $address);

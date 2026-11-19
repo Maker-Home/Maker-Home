@@ -18,8 +18,8 @@ use Illuminate\Http\Response;
  * payer of a case (docs/design.md PAY-26, PAY-35, addRecoveryCaseNote), a form's own page that opens in
  * a modal from the case's page or a row of the payments board. It takes a note of what was said, which
  * is kept as a note that records a contact, and says that the case then leaves the queue of payments to
- * recover. With `return=board` the form goes back to the board. It makes one call, the case, to name the
- * payer.
+ * recover. With `return=board` the form goes back to the board's Open view. It makes one call, the case,
+ * to name the payer.
  */
 final readonly class ShowLogContact
 {
@@ -30,12 +30,14 @@ final readonly class ShowLogContact
      * @param  ApiClient  $api  The API.
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  RecoveryCaseList  $board  The board's Open view, the way back from a row of it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
+        private RecoveryCaseList $board,
         private Factory $views,
     ) {}
 
@@ -55,6 +57,7 @@ final readonly class ShowLogContact
         return new Response($this->views->make('admin.money.recovery.contact', [
             'case' => $case,
             'toBoard' => FormInput::query($request, CaseForms::RETURN) === CaseForms::BOARD,
+            'board' => $this->board->openAddress(),
             'key' => $this->keys->forForm($request, self::FORM),
         ])->render());
     }

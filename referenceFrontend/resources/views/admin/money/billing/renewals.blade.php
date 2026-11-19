@@ -1,15 +1,20 @@
 {{--
     The Upcoming renewals page (App\Http\Controllers\Admin\Money\Billing\ListUpcomingRenewals, PAY-6,
-    PAY-33, MIG-27): $renewals the API's list, or its refusal, drawn in place of the list; $from and $to the
-    days it covers, which the filters change. Each row is one payer on one day: the day, the payer, leading
-    to their billing page where the caller may be given them, each thing that falls due with its type and
-    term, and the total at list price. A renewal on hold is not in the list, and the page says where it is
-    found.
+    PAY-33, MIG-27, ADM-1): $renewals the API's list, or null where the API refused, with $refusal then,
+    shown above the rows; $from and $until the days it covers. Over it stands the list's bar
+    (<x-list-bar>, $bar), drawn from what the list declares
+    (App\Http\Controllers\Admin\Money\Billing\UpcomingRenewalList): one form with Due, sent by its one
+    Apply, then Clear all. Where the address sets no day ($byDefault), a line under the bar says which days
+    are shown. Each row is one payer on one day: the day, the payer, leading to their billing page where
+    the caller may be given them, each thing that falls due with its type and term, and the total at list
+    price. A renewal on hold is not in the list, and the page says where it is found.
 --}}
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
-@use('App\Support\Api\ShownRefusal')
 <x-layouts.admin title="Upcoming renewals">
+    <x-slot:scripts>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header title="Upcoming renewals">
         What falls due for each payer, at list price before any discount or tax, as things stand now.
         <x-slot:actions>
@@ -17,24 +22,19 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    <x-filters :action="route('admin.billing.renewals')" id="renewalFilters" :active="0" label="Filter the renewals" data-testid="renewalFilters">
-        <div>
-            <label class="form-label" for="from">From</label>
-            <input type="date" class="form-control" id="from" name="from" value="{{ $from }}">
-        </div>
-        <div>
-            <label class="form-label" for="to">To</label>
-            <input type="date" class="form-control" id="to" name="to" value="{{ $to }}">
-        </div>
-    </x-filters>
+
+    <x-list-bar :bar="$bar" label="Upcoming renewals" class="mb-3" />
+    @if ($byDefault)
+        <p class="text-secondary" data-testid="daysShown">Showing what falls due from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($until) }}.</p>
+    @endif
     <div class="alert alert-info" role="status" data-testid="heldNote">
         A renewal on hold is not listed here. The billing runs list it as skipped on the day it fell due, with why, and the payer's billing page offers to resume it.
     </div>
     <x-card title="Upcoming renewals" id="renewalsTitle" flush testid="upcomingRenewals">
-        @if ($renewals instanceof ShownRefusal)
-            <div class="card-body"><x-refusal :refusal="$renewals" /></div>
+        @if ($refusal !== null)
+            <div class="card-body"><x-refusal :refusal="$refusal" /></div>
         @elseif ($renewals->items === [])
-            <x-empty testid="noRenewals">Nothing falls due from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($to) }}.</x-empty>
+            <x-empty testid="noRenewals">Nothing falls due from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($until) }}.</x-empty>
         @else
             <x-table label="Upcoming renewals" :headings="['Day', 'Payer', 'What falls due', 'Amount']">
                 @foreach ($renewals->items as $renewal)

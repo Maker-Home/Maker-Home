@@ -8,50 +8,18 @@ use App\ApiClient\Channel;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\MessageState;
 use App\ApiClient\RecoveryCaseNextStep;
-use App\ApiClient\RecoveryCaseStanding;
 use App\ApiClient\RecoveryNextStepType;
 
 /**
  * The words of the payments board and of a recovery case's page (docs/design.md PAY-26, PAY-35, ADM-12):
- * the board's status filter, the types a case is for, the days a case is overdue from the day its first
- * line was due, the next step with its day, and a message sent to the payer, by its notification, its
- * channel and its status. A value a newer server sends that this frontend does not know is read as its
+ * the types a case is for, the days a case is overdue from the day its first line was due, the next step
+ * with its day, and a message sent to the payer, by its notification, its channel and its status. A value a newer server sends that this frontend does not know is read as its
  * key in words ({@see Words::of()}).
  */
 final class RecoveryWords
 {
-    /** The status filter's value for every open case, the board's default. */
-    public const string OPEN = 'open';
-
     /** The types a case can be for: a membership or a service (PAY-35). */
     public const array TYPES = [InvoiceLineType::MembershipTerm, InvoiceLineType::ItemTerm];
-
-    /**
-     * The status filter's choices, each value with its words, in the order the chips draw them.
-     *
-     * @return array<string, string>
-     */
-    public static function statusChoices(): array
-    {
-        $choices = [self::OPEN => 'Open'];
-        foreach ([RecoveryCaseStanding::WithAdmins, RecoveryCaseStanding::WaitingOnMember, RecoveryCaseStanding::Retrying, RecoveryCaseStanding::Recovered, RecoveryCaseStanding::Ended] as $standing) {
-            $choices[$standing->value] = BillingWords::caseStanding($standing);
-        }
-
-        return $choices;
-    }
-
-    /**
-     * The standings the API is asked for under one value of the status filter, with a comma between.
-     *
-     * @param  string  $status  A key of {@see statusChoices()}.
-     */
-    public static function standingsFor(string $status): string
-    {
-        return $status === self::OPEN
-            ? implode(',', [RecoveryCaseStanding::Retrying->value, RecoveryCaseStanding::WaitingOnMember->value, RecoveryCaseStanding::WithAdmins->value])
-            : $status;
-    }
 
     /**
      * The whole days from the day a case's first line was due to today, never below nothing.

@@ -4,24 +4,34 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\BillingSwitch;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/billingSwitch/shadowBilling`: the Shadow billing page (docs/design.md MIG-15, MIG-40,
+ * `GET /admin/billingSwitch/shadowBilling`: the Shadow billing page (docs/design.md MIG-15, MIG-40, ADM-1,
  * listShadowCharges): each term of a membership the source still bills, what this system would have
  * charged for it beside what the source charged, and how the two differ, the newest first, a page of the
- * API's list at a time. The filters choose the first and the last day and a difference
- * ({@see ShadowChargeFilters}). A refusal is drawn in place of the list, under the filters. The page links
- * to the report `shadowBilling`, drawn disabled for a person who may not run reports, and a row's invoice
- * for one who may view invoices, whose name is plain words for anyone else. It makes one call.
+ * API's list at a time. It is drawn from what the list declares ({@see ShadowChargeList}): its address is
+ * read by the list's reader, and the API is asked with that, paged by its cursor. Over the rows stands the
+ * list's bar ({@see ListBars}): one form with Day and Difference, sent by its one Apply, then Clear all.
+ * An address the reader had to mend is answered with a redirect to the address as mended before anything
+ * is read. A refusal is shown above the rows in the API's words, on a page answered with the status that
+ * refusal has on every screen ({@see AdminAnswers::statusOf()}). The page links to the report
+ * `shadowBilling`, drawn disabled for a person who may not run reports, and a row's invoice for one who may
+ * view invoices, whose name is plain words for anyone else. It makes one call.
  */
 final readonly class ListShadowCharges
 {
@@ -32,14 +42,18 @@ final readonly class ListShadowCharges
     public const string REPORT = 'shadowBilling';
 
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  ShadowChargeList  $charges  The list's calls to the API.
+     * @param  ListRegistry  $lists  The registered lists, this one among them.
+     * @param  ListBars  $bars  The list's bar.
      * @param  CurrentPerson  $person  Who is calling, for the links they may follow.
      * @param  RefusalsForPeople  $refusals  A refused list, as the page shows it.
      * @param  UrlGenerator  $urls  Each invoice's address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private ShadowChargeList $charges,
+        private ListRegistry $lists,
+        private ListBars $bars,
         private CurrentPerson $person,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
@@ -49,12 +63,24 @@ final readonly class ListShadowCharges
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with `from`, `until`, `difference` and the page's cursor.
+     * @param  Request  $request  The request, with `from`, `until`, `differences` and the page's cursor.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
-        $filters = ShadowChargeFilters::fromQuery($request->query());
-        $rows = $this->api->listShadowCharges($filters->from, $filters->until, $filters->differences(), null, $filters->cursor);
+        $list = $this->lists->named(ShadowChargeList::ROUTE);
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
+        $asked = FormInput::query($request, ListDeclaration::VIEW);
+        $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
+        $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
+        if ($mended !== null) {
+            return new RedirectResponse($mended, 303);
+        }
+        $bar = $this->bars->bar($list, $query, $view);
+        if ($bar->openView !== $view) {
+            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+        }
+        $rows = $this->charges->page($query);
+        $refusal = $rows instanceof Refusal ? $this->refusals->forPerson($rows, 'listShadowCharges') : null;
 
         $invoiceLinks = [];
         if (! $rows instanceof Refusal && $this->person->holds(PermissionKey::MoneyInvoiceView)) {
@@ -64,12 +90,17 @@ final readonly class ListShadowCharges
                 }
             }
         }
+        $filters = $query->withoutPage();
 
         return new Response($this->views->make('admin.billingSwitch.shadowBilling', [
-            'rows' => $rows instanceof Refusal ? $this->refusals->forPerson($rows, 'listShadowCharges') : $rows,
-            'filters' => $filters,
+            'rows' => $rows instanceof Refusal ? null : $rows,
+            'refusal' => $refusal,
+            'bar' => $bar,
+            'filtered' => $filters !== [],
+            'cursor' => $query->get(ListDeclaration::CURSOR),
+            'kept' => $filters,
             'mayRunReports' => $this->person->holds(PermissionKey::ReportsReportRun),
             'invoiceLinks' => $invoiceLinks,
-        ])->render());
+        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }
 }

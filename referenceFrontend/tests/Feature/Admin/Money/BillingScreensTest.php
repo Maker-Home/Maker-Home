@@ -5,14 +5,19 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Money;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Money\Billing\BillingRunList;
+use App\Http\Controllers\Admin\Money\Billing\UpcomingRenewalList;
+use App\Support\Admin\Lists\ListFilter;
+use App\Support\Admin\Lists\ListRegistry;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
 
 /**
- * The admin's billing (docs/design.md PAY-6, PAY-33, MIG-27, R636), with the client faked: the billing
- * runs over the days the filters choose, the upcoming renewals, and one payer's renewals, where a
+ * The admin's billing (docs/design.md PAY-6, PAY-33, MIG-27, R636, ADM-1), with the client faked: the
+ * billing runs and the upcoming renewals on the list's bar, each over the days its one filter sets or,
+ * where none is set, today's default range, which a line says, and one payer's renewals, where a
  * membership is billed by invoice or charged to the saved method again, and a renewal held for a term
  * given back is resumed through a reauthentication.
  */
@@ -40,19 +45,48 @@ final class BillingScreensTest extends AdminScreenTestCase
             'Not shown to you', 'Failed', 'The price could not be worked out.', 'None', 'None', 'Charged, and the card was declined.', 'Failed']);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/billing"', false)
             ->assertSee('href="http://localhost/admin/charges/'.A::id('charge').'"', false)
-            ->assertSee('href="http://localhost/admin/billing/runs?from=2030-01-09&amp;to=2030-01-15&amp;cursor=nextRuns"', false);
+            ->assertSee('href="http://localhost/admin/billing/runs?cursor=nextRuns"', false);
+        $page->assertSee('<p class="text-secondary" data-testid="daysShown">Showing the runs from 9 Jan 2030 to 15 Jan 2030.</p>', false);
+        $this->assertMatchesRegularExpression('#data-testid="pill-from".*?<summary class="mh-pill" >Ran<#s', (string) $page->getContent(), 'Ran is shown, not set.');
+        $page->assertSee('<label class="form-label" for="bar-until">Until</label>', false)->assertDontSee('data-testid="runFilters"', false);
     }
 
-    public function test_the_billing_runs_take_the_days_of_the_filters_and_show_a_refusal_of_them_in_place_of_the_list(): void
+    public function test_the_billing_runs_take_the_days_set_with_no_line_and_show_a_refusal_of_them_above_the_rows(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/billingRuns', 400, A::refusal('malformed', 'The last day is at most 92 days after the first.'));
 
-        $page = $this->get('/admin/billing/runs?from=2030-01-01&to=2030-12-31');
+        $page = $this->get('/admin/billing/runs?from=2030-01-01&until=2030-12-31');
 
-        self::assertAdminPage($page);
+        self::assertAdminPage($page, 400);
         $this->assertSame(['from' => '2030-01-01', 'until' => '2030-12-31'], $this->api->callsTo('GET', '/api/v1/billingRuns')[0]['query']);
-        $page->assertSee('The last day is at most 92 days after the first.')->assertSee('value="2030-12-31"', false);
+        $html = (string) $page->getContent();
+        $this->assertStringContainsString('>Ran: from 1 Jan 2030, until 31 Dec 2030<', $html);
+        $this->assertLessThan(strpos($html, 'The last day is at most 92 days after the first.'), strpos($html, 'data-testid="listBar"'), 'The bar stays above, to change the days.');
+        $page->assertDontSee('data-testid="daysShown"', false)->assertDontSee('data-testid="noRuns"', false);
+    }
+
+    public function test_billing_and_its_two_lists_declare_a_range_of_days_through_its_last_day(): void
+    {
+        $lists = app(ListRegistry::class);
+
+        foreach ([[UpcomingRenewalList::declaration(), 'listUpcomingRenewals', 'Due'], [BillingRunList::declaration(), 'listBillingRuns', 'Ran']] as [$declaration, $operation, $label]) {
+            $list = $lists->named($declaration->routeName);
+            $this->assertEquals($declaration, $list);
+            $this->assertSame([$operation, null, null, null, [], []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders, $list->views]);
+            $this->assertSame([['from', 'until', $label, true, true, []]], array_map(static fn (ListFilter $filter): array => [...$filter->fields(), $filter->label, $filter->shown, $filter->lastDayIncluded, $filter->shownWith], $list->filters));
+        }
+    }
+
+    public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
+    {
+        $this->signInHolding(self::TREASURER);
+
+        $this->get('/admin/billing/runs?from=2030-01-01&to=2030-01-31')->assertStatus(303)->assertRedirect('http://localhost/admin/billing/runs?from=2030-01-01');
+        $this->get('/admin/billing/renewals?until=notADay&bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/billing/renewals');
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/billingRuns'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/upcomingRenewals'));
     }
 
     public function test_the_billing_runs_are_refused_in_the_apis_words_and_absent_from_the_menu_without_the_permission(): void
@@ -78,14 +112,21 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->assertSame(['from' => M::DAY, 'until' => '2030-02-14'], $this->api->callsTo('GET', '/api/v1/upcomingRenewals')[0]['query']);
         $page->assertSeeInOrder(['Day', 'Payer', 'What falls due', 'Amount', 'The payer', 'Sample Plan dues', 'Membership dues', '$50.00', '$50.00', 'Not shown to you']);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/billing"', false)->assertSee('A renewal on hold is not listed here.');
+        $page->assertSee('<p class="text-secondary" data-testid="daysShown">Showing what falls due from 15 Jan 2030 to 14 Feb 2030.</p>', false);
+        $this->assertMatchesRegularExpression('#data-testid="pill-from".*?<summary class="mh-pill" >Due<#s', (string) $page->getContent(), 'Due is shown, not set.');
+        $page->assertDontSee('data-testid="renewalFilters"', false)->assertDontSee('data-testid="pager"', false);
     }
 
-    public function test_no_renewal_coming_says_so(): void
+    public function test_no_renewal_coming_on_the_days_set_says_so_and_draws_the_days_as_a_pill(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/upcomingRenewals', 200, ['items' => []]);
 
-        $this->get('/admin/billing/renewals?from=2030-01-01&to=2030-01-31')->assertSee('Nothing falls due from');
+        $page = $this->get('/admin/billing/renewals?from=2030-01-01&until=2030-01-31');
+
+        $this->assertSame(['from' => '2030-01-01', 'until' => '2030-01-31'], $this->api->callsTo('GET', '/api/v1/upcomingRenewals')[0]['query']);
+        $page->assertSee('Nothing falls due from 1 Jan 2030 to 31 Jan 2030.')->assertSee('>Due: from 1 Jan 2030, until 31 Jan 2030<', false);
+        $page->assertDontSee('data-testid="daysShown"', false)->assertSee('href="http://localhost/admin/billing/renewals" data-testid="clearAll"', false);
     }
 
     public function test_a_payers_billing_page_shows_each_thing_and_offers_the_acts_of_a_membership(): void

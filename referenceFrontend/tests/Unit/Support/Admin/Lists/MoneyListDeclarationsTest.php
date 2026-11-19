@@ -6,8 +6,13 @@ namespace Tests\Unit\Support\Admin\Lists;
 
 use App\ApiClient\PermissionKey;
 use App\Enums\ListFilterType;
+use App\Http\Controllers\Admin\BillingSwitch\ShadowChargeList;
+use App\Http\Controllers\Admin\Money\Billing\BillingRunList;
+use App\Http\Controllers\Admin\Money\Billing\UpcomingRenewalList;
+use App\Http\Controllers\Admin\Money\DiscountCodes\DiscountCodeClaimList;
 use App\Http\Controllers\Admin\Money\Invoices\InvoiceList;
 use App\Http\Controllers\Admin\Money\Payments\PaymentList;
+use App\Http\Controllers\Admin\Money\Recovery\RecoveryCaseList;
 use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
@@ -20,7 +25,9 @@ use PHPUnit\Framework\TestCase;
  * the list has one, a choice offers the values its enum holds, a range of days taken as moments is of
  * moments in the contract, and each names the permissions the contract says show its field
  * (`x-shownWith`). Neither has a search or an order, since neither operation takes one; the payer is set
- * elsewhere; and the invoices' built-in views are Unpaid, Partially paid and Overdue.
+ * elsewhere; and the invoices' built-in views are Unpaid, Partially paid and Overdue. Shadow billing, the
+ * upcoming renewals, the billing runs, a discount code's claims and the payments board agree with their
+ * operations too, each choice a value its field's pattern takes where the field is a list of values.
  */
 final class MoneyListDeclarationsTest extends TestCase
 {
@@ -55,6 +62,26 @@ final class MoneyListDeclarationsTest extends TestCase
         $this->assertTrue($list->filters[0]->elsewhere);
     }
 
+    public function test_shadow_billing_the_two_billing_lists_the_claims_and_the_payments_board_agree_with_their_operations(): void
+    {
+        $lists = [
+            [ShadowChargeList::declaration(), '/api/v1/shadowCharges', 'listShadowCharges'],
+            [UpcomingRenewalList::declaration(), '/api/v1/upcomingRenewals', 'listUpcomingRenewals'],
+            [BillingRunList::declaration(), '/api/v1/billingRuns', 'listBillingRuns'],
+            [DiscountCodeClaimList::declaration(), '/api/v1/discountCodes/{discountCodeId}/claims', 'listDiscountCodeClaims'],
+            [RecoveryCaseList::declaration(), '/api/v1/recoveryCases', 'listRecoveryCases'],
+        ];
+
+        foreach ($lists as [$list, $path, $operation]) {
+            $this->assertSame($operation, $list->operation);
+            $this->assertSame([null, null, null, []], [$list->neighbors, $list->report, $list->search, $list->orders], $operation.' has no stepping, report, search or order.');
+            self::assertAgrees($list, self::parameters($path, $operation), $operation);
+            foreach ($list->filters as $filter) {
+                $this->assertTrue($filter->shown, $operation.': '.$filter->label.' is shown from the start.');
+            }
+        }
+    }
+
     /**
      * Assert that each filter of a list is a query field of the operation, with the permissions that
      * show it, the values of its enum for a choice, and moments for a range taken as moments.
@@ -74,7 +101,12 @@ final class MoneyListDeclarationsTest extends TestCase
                     self::assertSame($filter->moments ? 'date-time' : 'date', $declared['schema']['format'] ?? null, $field.' is taken as the contract says.');
                 }
             }
-            if ($filter->type === ListFilterType::Choice) {
+            $pattern = $parameters[$filter->field]['schema']['pattern'] ?? null;
+            if ($filter->type === ListFilterType::Choice && is_string($pattern)) {
+                foreach (array_keys($filter->choices) as $choice) {
+                    self::assertMatchesRegularExpression('/'.$pattern.'/', (string) $choice, $filter->field.' offers only what its field takes.');
+                }
+            } elseif ($filter->type === ListFilterType::Choice) {
                 self::assertSame(self::enum($parameters[$filter->field]), array_keys($filter->choices), $filter->field.' offers every value of its enum.');
             }
         }

@@ -1,25 +1,24 @@
 {{--
-    The Shadow billing page (App\Http\Controllers\Admin\BillingSwitch\ListShadowCharges, MIG-15, MIG-40):
-    $rows a page of the API's list, or its refusal, drawn in place of the list; $filters the first and the
-    last day and the difference chosen; $mayRunReports whether the header's link to the report works, and
-    it is drawn disabled where not; $invoiceLinks the address of each invoice the person may open, by its
-    id, where a row's invoice is a link, and plain words otherwise. Each row is one term: its day, who pays,
-    what this system would have charged, what the source charged, with tax as its own amount, and how the
-    two differ. A row with nothing expected, or nothing charged yet, says so. On a phone the table is a
-    stack of blocks.
+    The Shadow billing page (App\Http\Controllers\Admin\BillingSwitch\ListShadowCharges, MIG-15, MIG-40,
+    ADM-1): $rows a page of the API's list, or null where the API refused, with $refusal then, shown above
+    the rows; $cursor the page's cursor, and $kept the address's filters, for the pager. Over it stands the
+    list's bar (<x-list-bar>, $bar), drawn from what the list declares
+    (App\Http\Controllers\Admin\BillingSwitch\ShadowChargeList): one form with Day and Difference, sent by
+    its one Apply, then Clear all. $filtered says whether a filter is set. $mayRunReports says whether the
+    header's link to the report works, and it is drawn disabled where not; $invoiceLinks the address of
+    each invoice the person may open, by its id, where a row's invoice is a link, and plain words
+    otherwise. Each row is one term: its day, who pays, what this system would have charged, what the
+    source charged, with tax as its own amount, and how the two differ. A row with nothing expected, or
+    nothing charged yet, says so. On a phone the table is a stack of blocks.
 --}}
-@use('App\ApiClient\ShadowChargeDifference')
 @use('App\Http\Controllers\Admin\BillingSwitch\ListShadowCharges')
-@use('App\Http\Controllers\Admin\BillingSwitch\ShadowChargeFilters')
 @use('App\Http\Controllers\Admin\BillingSwitch\ShadowChargeWords')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
-@use('App\Support\Api\ShownRefusal')
-@php
-    $kept = $filters->query();
-    $chosen = $filters->difference instanceof ShadowChargeDifference ? $filters->difference->value : $filters->difference;
-@endphp
 <x-layouts.admin :title="ListShadowCharges::TITLE">
+    <x-slot:scripts>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header :title="ListShadowCharges::TITLE">
         What this system would have charged for each membership the source still bills, beside what the source charged. Nothing is charged here.
         <x-slot:actions>
@@ -28,31 +27,14 @@
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
-    <x-filters :action="route('admin.billingSwitch.shadowBilling')" id="shadowFilters" :active="$filters->active()" label="Filter the shadow billing" data-testid="shadowFilters">
-        <div>
-            <label class="form-label" for="from">From</label>
-            <input type="date" class="form-control" id="from" name="from" value="{{ $filters->from ?? '' }}">
-        </div>
-        <div>
-            <label class="form-label" for="until">Until</label>
-            <input type="date" class="form-control" id="until" name="until" value="{{ $filters->until ?? '' }}">
-        </div>
-        <div>
-            <label class="form-label" for="difference">Difference</label>
-            <select class="form-select" id="difference" name="difference">
-                <option value="">All rows</option>
-                <option value="{{ ShadowChargeFilters::ANY }}" @selected($chosen === ShadowChargeFilters::ANY)>Any difference</option>
-                @foreach (ShadowChargeDifference::cases() as $difference)
-                    <option value="{{ $difference->value }}" @selected($chosen === $difference->value)>{{ ShadowChargeWords::difference($difference) }}</option>
-                @endforeach
-            </select>
-        </div>
-    </x-filters>
+
+    <x-list-bar :bar="$bar" label="Shadow billing" class="mb-3" />
+
     <x-card :title="ListShadowCharges::TITLE" id="shadowTitle" flush testid="shadowCharges">
-        @if ($rows instanceof ShownRefusal)
-            <div class="card-body"><x-refusal :refusal="$rows" /></div>
+        @if ($refusal !== null)
+            <div class="card-body"><x-refusal :refusal="$refusal" /></div>
         @elseif ($rows->items === [])
-            <x-empty testid="noShadowCharges">{{ $filters->active() > 0 ? 'No row fits these filters.' : 'Shadow billing has nothing to compare yet.' }}</x-empty>
+            <x-empty testid="noShadowCharges">{{ $filtered ? 'No row fits these filters.' : 'Shadow billing has nothing to compare yet.' }}</x-empty>
         @else
             <x-table label="Shadow billing" :headings="['Day', 'Member', 'Expected', 'Charged at the source', 'Difference']">
                 @foreach ($rows->items as $row)
@@ -94,9 +76,7 @@
                 @endforeach
             </x-table>
         @endif
-        @if (! $rows instanceof ShownRefusal)
-            <x-admin.pager footer :first="$filters->cursor !== null ? route('admin.billingSwitch.shadowBilling', $kept) : null"
-                           :next="$rows->nextCursor !== null ? route('admin.billingSwitch.shadowBilling', [...$kept, 'cursor' => $rows->nextCursor]) : null" label="Pages of the shadow billing" />
-        @endif
+        <x-admin.pager footer :first="$cursor !== null ? route('admin.billingSwitch.shadowBilling', $kept) : null"
+                       :next="$rows !== null && $rows->nextCursor !== null ? route('admin.billingSwitch.shadowBilling', [...$kept, 'cursor' => $rows->nextCursor]) : null" label="Pages of the shadow billing" />
     </x-card>
 </x-layouts.admin>

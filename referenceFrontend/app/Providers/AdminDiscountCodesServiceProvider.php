@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Money\DiscountCodes\DiscountCodeClaimList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -17,8 +19,9 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin's discount codes (docs/design.md PAY-17), in routes/web/adminDiscountCodes.php: the list,
  * one code with its claims, a claim released, and a code created, edited or ended. The menu offers
- * Discount codes in the Money group, after the upcoming renewals, to a person who may view them. Each
- * page is given what its last form left ({@see FormFaults}).
+ * Discount codes in the Money group, after the upcoming renewals, to a person who may view them. A code's
+ * claims register their list's declaration ({@see DiscountCodeClaimList}), so its bar is drawn from it.
+ * Each page is given what its last form left ({@see FormFaults}).
  */
 final class AdminDiscountCodesServiceProvider extends ServiceProvider
 {
@@ -26,13 +29,16 @@ final class AdminDiscountCodesServiceProvider extends ServiceProvider
     public const int POSITION = 50;
 
     /**
-     * Add the discount codes to the menu.
+     * Add the discount codes to the menu, and a code's claims to the registered lists.
      */
     #[\Override]
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('Discount codes', 'admin.discountCodes.index', 30, PermissionKey::MoneyDiscountCodeView))->in(AdminMenuGroup::SetUp));
+        });
+        $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
+            $lists->add(DiscountCodeClaimList::declaration());
         });
     }
 

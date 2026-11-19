@@ -5,22 +5,35 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Money;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Money\Recovery\RecoveryCaseList;
+use App\Support\Admin\Lists\BuiltInView;
+use App\Support\Admin\Lists\ListFilter;
+use App\Support\Admin\Lists\ListRegistry;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The payments board and the work on a recovery case (docs/design.md PAY-26, PAY-35, ADM-12), with the
- * client faked: the board's columns, filters and row actions, the case's messages and notes, and adding a
+ * The payments board and the work on a recovery case (docs/design.md PAY-26, PAY-35, ADM-12, ADM-1), with
+ * the client faked: the board's columns and row actions, its list's bar (the declaration, every filter
+ * shown from the start, each left out without the permission that shows it, the built-in views, the bare
+ * address listing every case, each way in opening the Open view, a mended address and a refusal above the
+ * rows), the case's messages and notes, and adding a
  * note, logging a contact, sending a reminder, holding a case and releasing it.
  */
 final class RecoveryCaseWorkTest extends AdminScreenTestCase
 {
     /** Everything an admin who works cases holds. */
-    private const array WORKS = ['money.recovery.list', 'money.recovery.view', 'money.recovery.work', 'members.person.view'];
+    private const array WORKS = ['money.recovery.list', 'money.recovery.view', 'money.recovery.work', 'members.person.view', 'money.account.view'];
 
-    /** The standings of an open case, as the board asks for them by default. */
+    /** The standings of an open case, as the board's Open view asks for them. */
     private const string OPEN = 'retrying,waitingOnMember,withAdmins';
+
+    /** The board's address. */
+    private const string BOARD = 'http://localhost/admin/recoveryCases';
+
+    /** The address of the board's Open view, where each way in leads. */
+    private const string OPEN_VIEW = self::BOARD.'?standing=retrying%2CwaitingOnMember%2CwithAdmins&view=built-in-open';
 
     /**
      * A case as an admin reads it, with what comes next, the last message, link and contact.
@@ -70,18 +83,19 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
             self::workedCase('held', ['hold' => ['reason' => 'Promised to pay', 'heldAt' => A::MOMENT, 'heldBy' => null, 'expectedPaymentOn' => '2030-01-25'], 'nextStep' => ['type' => 'expectedPayment', 'on' => '2030-01-25']]),
         ], 'nextCases'));
 
-        $page = $this->get('/admin/recoveryCases');
+        $page = $this->get(self::OPEN_VIEW);
 
         self::assertAdminPage($page);
         $page->assertDontSee('<span class="nav-link-title">Payments board</span>', false);
         $this->assertSame(['standing' => self::OPEN], $this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']);
+        $page->assertSee('<summary class="btn btn-outline-secondary">View: Open<', false)->assertSee('>Status: Open<', false);
         $page->assertSeeInOrder(['Payer', 'For', 'Owed', 'Days overdue', 'Status', 'Last message', 'Link opened', 'Last contact', 'Next step']);
         $page->assertSeeInOrder(['Sample Payer', 'Sample Plan dues', '$50.00', '12', 'With admins', 'Contact the payer, 22 Jan 2030', 'Log a contact', 'Send a reminder']);
         $page->assertSeeInOrder(['On hold', 'Payment expected, 25 Jan 2030']);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'"', false)
             ->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'" data-testid="caseLink"', false)
             ->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'/contact?return=board"', false)
-            ->assertSee('href="http://localhost/admin/recoveryCases?cursor=nextCases"', false);
+            ->assertSee('href="http://localhost/admin/recoveryCases?standing=retrying%2CwaitingOnMember%2CwithAdmins&amp;cursor=nextCases"', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="sendReminder"'), 'A held case is offered no reminder.');
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="logContact"'));
     }
@@ -89,8 +103,10 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
     public function test_the_board_says_nobody_is_behind(): void
     {
         $this->signInHolding(self::WORKS);
-        $this->api->answer('GET', '/api/v1/recoveryCases', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/recoveryCases', 200, A::list([]));
         $this->get('/admin/recoveryCases')->assertSee('Nobody is behind.');
+        $this->get(self::OPEN_VIEW)->assertSee('Nobody is behind.');
+        $this->get('/admin/recoveryCases?standing=recovered')->assertSee('No case is in this list.');
     }
 
     public function test_the_board_is_refused_in_the_apis_words_and_left_out_of_the_menu_for_a_person_who_may_not_list(): void
@@ -102,18 +118,126 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $refused->assertDontSee('<span class="nav-link-title">Payments board</span>', false);
     }
 
-    public function test_the_boards_filters_are_sent_as_the_api_takes_them_and_values_it_does_not_take_are_dropped(): void
+    public function test_the_board_declares_every_filter_from_the_start_with_the_permission_that_shows_it_and_a_view_for_each_status(): void
     {
-        $this->travelTo(new \DateTimeImmutable('2030-03-10T12:00:00Z'));
+        $list = app(ListRegistry::class)->named(RecoveryCaseList::ROUTE);
+
+        $this->assertEquals(RecoveryCaseList::declaration(), $list);
+        $this->assertSame(['listRecoveryCases', null, null, null, []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders]);
+        $this->assertSame([
+            ['standing', 'Status', true, ['money.account.view']], ['type', 'Type', true, ['money.account.view']], ['from', 'First due', true, ['money.account.view']],
+            ['contacted', 'Contact logged', true, ['members.person.view']], ['held', 'On hold', true, ['money.account.view']],
+        ], array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, array_map(static fn (PermissionKey $key): string => $key->value, $filter->shownWith)], $list->filters));
+        $this->assertSame([self::OPEN => 'Open', 'withAdmins' => 'With admins', 'waitingOnMember' => 'Waiting on member', 'retrying' => 'Retrying', 'recovered' => 'Recovered', 'ended' => 'Ended'], $list->filters[0]->choices);
+        $this->assertSame(['membershipTerm' => 'Membership dues', 'itemTerm' => 'Recurring item'], $list->filters[1]->choices);
+        $this->assertTrue($list->filters[2]->lastDayIncluded);
+        $this->assertSame(
+            ['Open' => ['standing' => self::OPEN], 'With admins' => ['standing' => 'withAdmins'], 'Waiting on member' => ['standing' => 'waitingOnMember'], 'Retrying' => ['standing' => 'retrying'], 'Recovered' => ['standing' => 'recovered'], 'Ended' => ['standing' => 'ended']],
+            array_combine(array_map(static fn (BuiltInView $view): string => $view->name, $list->views), array_map(static fn (BuiltInView $view): array => $view->query, $list->views)),
+        );
+        $this->assertSame(self::OPEN_VIEW, app(RecoveryCaseList::class)->openAddress());
+    }
+
+    public function test_the_bare_address_lists_every_case_with_every_filter_shown_not_set(): void
+    {
+        $this->signInHolding(self::WORKS);
+        $this->api->answer('GET', '/api/v1/recoveryCases', 200, A::list([]));
+
+        $html = (string) $this->get('/admin/recoveryCases')->assertOk()->getContent();
+
+        $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/recoveryCases'), 'query'), 'Nothing narrows the list that its address does not say.');
+        $form = self::between($html, '<form method="get" action="'.self::BOARD.'"', '</form>');
+        $at = 0;
+        foreach (['standing' => 'Status', 'type' => 'Type', 'from' => 'First due', 'contacted' => 'Contact logged', 'held' => 'On hold'] as $field => $label) {
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+            $this->assertGreaterThan($at, strpos($form, 'pill-'.$field));
+            $at = (int) strpos($form, 'pill-'.$field);
+        }
+        $this->assertMatchesRegularExpression('#name="standing" value="'.self::OPEN.'"\s*>\s*<span>Open</span>#', $form);
+        $this->assertStringContainsString('<label class="form-label" for="bar-until">Until</label>', $form);
+        foreach (['data-testid="statusChips"', 'data-testid="caseFilters"', 'Overdue more than', 'data-testid="clearAll"'] as $none) {
+            $this->assertStringNotContainsString($none, $html, 'None of the old chips and filters, and nothing to clear.');
+        }
+        $this->assertStringContainsString('<script src="/assets/listBar.js?v=', $html);
+    }
+
+    public function test_the_boards_filters_are_sent_as_the_api_takes_them_and_drawn_as_pills(): void
+    {
+        $this->signInHolding(self::WORKS);
+        $this->api->answer('GET', '/api/v1/recoveryCases', 200, A::list([], 'nextCases'));
+
+        $html = (string) $this->get('/admin/recoveryCases?standing=recovered&type=itemTerm&until=2030-02-07&contacted=no&held=yes')->assertOk()->getContent();
+
+        $this->assertSame(['standing' => 'recovered', 'type' => 'itemTerm', 'until' => '2030-02-07', 'contacted' => 'false', 'held' => 'true'], $this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']);
+        foreach (['Status: Recovered', 'Type: Recurring item', 'First due: until 7 Feb 2030', 'Contact logged: No', 'On hold: Yes'] as $pill) {
+            $this->assertStringContainsString('>'.$pill.'<', $html);
+        }
+        $this->assertStringContainsString('5 on', $html);
+        $this->assertStringContainsString('No case is in this list.', $html);
+        $this->assertStringContainsString('href="'.self::BOARD.'?standing=recovered&amp;type=itemTerm&amp;until=2030-02-07&amp;contacted=no&amp;held=yes&amp;cursor=nextCases"', $html, 'The next page keeps the filters.');
+        $this->assertStringContainsString('href="'.self::BOARD.'" data-testid="clearAll"', $html);
+    }
+
+    public function test_each_built_in_view_is_a_link_and_the_button_names_the_view_open(): void
+    {
         $this->signInHolding(self::WORKS);
         $this->api->fallback('GET', '/api/v1/recoveryCases', 200, A::list([]));
 
-        $page = $this->get('/admin/recoveryCases?status=recovered&type=itemTerm&overdue=30&contacted=no&held=yes');
-        $this->assertSame(['standing' => 'recovered', 'type' => 'itemTerm', 'until' => '2030-02-07', 'contacted' => 'false', 'held' => 'true'], $this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']);
-        $page->assertSee('No case is in this list.')->assertSee('4 on');
+        $plain = (string) $this->get('/admin/recoveryCases')->assertOk()->getContent();
+        $waiting = (string) $this->get('/admin/recoveryCases?standing=waitingOnMember')->assertOk()->getContent();
 
-        $this->get('/admin/recoveryCases?status=everything&type=donation&overdue=-3&contacted=maybe');
-        $this->assertSame(['standing' => self::OPEN], $this->api->callsTo('GET', '/api/v1/recoveryCases')[1]['query']);
+        $views = self::between($plain, 'data-testid="views"', '</details>');
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
+        $at = 0;
+        foreach (['?standing=retrying%2CwaitingOnMember%2CwithAdmins&amp;view=built-in-open" >Open', '?standing=withAdmins&amp;view=built-in-with-admins" >With admins', '?standing=waitingOnMember&amp;view=built-in-waiting-on-member" >Waiting on member', '?standing=retrying&amp;view=built-in-retrying" >Retrying', '?standing=recovered&amp;view=built-in-recovered" >Recovered', '?standing=ended&amp;view=built-in-ended" >Ended'] as $view) {
+            $here = strpos($views, '<a class="mh-bar__choice" href="'.self::BOARD.$view.'</a>');
+            $this->assertNotFalse($here, $view);
+            $this->assertGreaterThan($at, $here, 'In the order declared.');
+            $at = $here;
+        }
+        foreach (['mh-bar__divider', 'saveAsNewView', 'Export'] as $none) {
+            $this->assertStringNotContainsString($none, $plain, 'The board has no saved views and no Export.');
+        }
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Waiting on member<', $waiting);
+    }
+
+    public function test_filters_and_views_are_left_out_for_a_person_not_shown_their_fields(): void
+    {
+        $this->signInHolding(['money.recovery.list', 'members.person.view']);
+        $this->api->fallback('GET', '/api/v1/recoveryCases', 200, A::list([]));
+
+        $html = (string) $this->get('/admin/recoveryCases')->assertOk()->getContent();
+        $this->get(self::OPEN_VIEW)->assertStatus(303)->assertRedirect(self::BOARD);
+
+        $this->assertStringContainsString('data-testid="pill-contacted"', $html);
+        foreach (['pill-standing', 'pill-type', 'pill-from', 'pill-held', 'data-testid="views"'] as $none) {
+            $this->assertStringNotContainsString($none, $html, 'Each field the person is not shown is left out: '.$none);
+        }
+        $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/recoveryCases'), 'query'));
+    }
+
+    public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
+    {
+        $this->signInHolding(self::WORKS);
+
+        $this->get('/admin/recoveryCases?status=recovered&overdue=30&type=donation&contacted=maybe&held=')->assertStatus(303)->assertRedirect(self::BOARD);
+        $this->get('/admin/recoveryCases?standing=ended&cursor=')->assertStatus(303)->assertRedirect(self::BOARD.'?standing=ended');
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/recoveryCases'));
+    }
+
+    public function test_a_refusal_of_the_board_is_shown_above_the_rows_under_the_bar(): void
+    {
+        $this->signInHolding(self::WORKS);
+        $this->api->answer('GET', '/api/v1/recoveryCases', 400, A::refusal('malformed', 'The last day is on or after the first.'));
+
+        $page = $this->get('/admin/recoveryCases?from=2030-02-01&until=2030-01-01');
+
+        self::assertAdminPage($page, 400);
+        $html = (string) $page->getContent();
+        $this->assertLessThan(strpos($html, 'The last day is on or after the first.'), strpos($html, 'data-testid="listBar"'));
+        $this->assertLessThan(strpos($html, 'The last day is on or after the first.'), strpos($html, 'data-testid="recoveryCases"'));
+        $page->assertDontSee('data-testid="noCases"', false)->assertDontSee('data-testid="caseRow"', false);
     }
 
     public function test_a_person_who_may_only_list_is_drawn_each_act_on_the_board_disabled(): void
@@ -128,7 +252,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         self::assertControlDisabled($page, 'sendReminder');
         $this->assertControlsDisabledNotLeftOut('/admin/recoveryCases', [PermissionKey::MoneyRecoveryList], function (): void {
             $this->api->answer('GET', '/api/v1/recoveryCases', 200, A::list([self::workedCase('case')]));
-        }, ['caseLink']);
+        }, ['caseLink', 'listForm', 'filtersOpen', 'apply']);
     }
 
     public function test_a_case_shows_its_messages_its_link_its_notes_as_plain_text_and_the_note_form(): void
@@ -233,10 +357,10 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $form = $this->get('/admin/recoveryCases/'.A::id('case').'/contact?return=board');
         self::assertAdminPage($form);
         $form->assertSee('Log a contact with Sample Payer')->assertSee('Log the contact')->assertSee('name="return" value="board"', false)
-            ->assertSee('href="http://localhost/admin/recoveryCases"', false);
+            ->assertSee('href="'.e(self::OPEN_VIEW).'"', false);
 
         $this->post('/admin/recoveryCases/'.A::id('case').'/notes', ['form' => 'logContact', 'return' => 'board', 'words' => 'Texted them.', 'idempotencyKey' => str_repeat('c', 32)])
-            ->assertRedirect('http://localhost/admin/recoveryCases');
+            ->assertRedirect(self::OPEN_VIEW);
         $this->assertSame(['words' => 'Texted them.', 'contact' => true], $this->api->callsTo('POST', $path)[0]['body']);
 
         $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/notes', ['form' => 'logContact', 'return' => 'board', 'words' => 'Again.', 'idempotencyKey' => str_repeat('d', 32)]),
@@ -270,7 +394,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('s', 32)]),
             'http://localhost/admin/recoveryCases/'.A::id('case'), 'This case is on hold. Release it first.');
         $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('t', 32), 'return' => 'board']),
-            'http://localhost/admin/recoveryCases', 'This case is recovered.');
+            self::OPEN_VIEW, 'This case is recovered.');
     }
 
     public function test_a_case_is_held_with_its_reason_and_day_and_a_form_that_cannot_be_sent_sends_nothing(): void
@@ -317,5 +441,22 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
 
         $this->assertBackWithRefusal($this->delete('/admin/recoveryCases/'.A::id('case').'/hold'),
             'http://localhost/admin/recoveryCases/'.A::id('case'), 'This case is ended, so it has no hold to release.');
+    }
+
+    /**
+     * The part of a page from one text to the next text after it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $from  Where the part begins.
+     * @param  string  $to  Where it ends.
+     */
+    private static function between(string $html, string $from, string $to): string
+    {
+        $start = strpos($html, $from);
+        self::assertNotFalse($start, 'The page draws '.$from.'.');
+        $end = strpos($html, $to, $start + strlen($from));
+        self::assertNotFalse($end, 'The page draws '.$to.' after '.$from.'.');
+
+        return substr($html, $start, $end - $start);
     }
 }

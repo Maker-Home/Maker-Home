@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\BillingSwitch;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\BillingSwitch\ShadowChargeList;
+use App\Support\Admin\Lists\ListFilter;
+use App\Support\Admin\Lists\ListRegistry;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
@@ -12,8 +15,10 @@ use Tests\Support\Admin\MoneyAnswers as M;
 /**
  * The Shadow billing page (docs/design.md MIG-15, MIG-40), with the client faked: the menu's entry in
  * the Billing switch group, each term beside what the source charged with tax as its own amount, the
- * words of each difference, a row with nothing expected or nothing charged yet, each filter as the
- * operation takes it, the link to the report, and a refusal drawn in place of the list.
+ * words of each difference, a row with nothing expected or nothing charged yet, the link to the report,
+ * and the list's bar (docs/design.md ADM-1): its declaration, Day and Difference shown from the start and
+ * sent as the operation takes them, Any difference sent as every difference, a mended address, and a
+ * refusal shown above the rows.
  */
 final class ShadowBillingScreenTest extends AdminScreenTestCase
 {
@@ -86,51 +91,91 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
         $this->get(self::PAGE)->assertSeeInOrder(['Waiting Payer', '$50.00', 'Not charged yet', 'None yet'])->assertDontSee('Matches');
     }
 
-    public function test_the_days_and_one_difference_are_asked_of_the_operation_and_kept_on_the_next_page(): void
+    public function test_the_screen_registers_its_lists_declaration_with_day_and_difference_from_the_start(): void
+    {
+        $list = app(ListRegistry::class)->named(ShadowChargeList::ROUTE);
+
+        $this->assertEquals(ShadowChargeList::declaration(), $list);
+        $this->assertSame(['listShadowCharges', null, null, null, [], []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders, $list->views]);
+        $this->assertSame(
+            [['from', 'Day', true, true, []], ['differences', 'Difference', true, false, []]],
+            array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, $filter->lastDayIncluded, $filter->shownWith], $list->filters),
+        );
+        $this->assertSame(['from', 'until', 'differences'], $list->filterFields());
+        $this->assertSame([
+            'amount,tax,day,notCharged,notExpected' => 'Any difference', 'amount' => 'Amount differs', 'tax' => 'Tax differs',
+            'day' => 'Charged on another day', 'notCharged' => 'Not charged at the source', 'notExpected' => 'Not expected here',
+        ], $list->filters[1]->choices);
+    }
+
+    public function test_day_and_difference_are_on_the_bar_from_the_start_not_set(): void
+    {
+        $this->signInHolding(['money.switch.view']);
+        $this->api->answer('GET', self::LIST, 200, A::list([]));
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $form = self::between($html, '<form method="get" action="http://localhost'.self::PAGE.'"', '</form>');
+        foreach (['from' => 'Day', 'differences' => 'Difference'] as $field => $label) {
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+        }
+        $this->assertStringContainsString('<label class="form-label" for="bar-until">Until</label>', $form, 'The last day is included.');
+        $this->assertMatchesRegularExpression('#name="differences" value="amount,tax,day,notCharged,notExpected"\s*>\s*<span>Any difference</span>#', $form);
+        $this->assertMatchesRegularExpression('#name="differences" value="day"\s*>\s*<span>Charged on another day</span>#', $form);
+        foreach (['data-testid="views"', 'data-testid="addFilter"', 'data-testid="clearAll"', 'data-testid="shadowFilters"', 'Export'] as $none) {
+            $this->assertStringNotContainsString($none, $html, 'No views, nothing else to add, nothing to clear, no Export, and none of the old filters.');
+        }
+        $this->assertStringContainsString('<script src="/assets/listBar.js?v=', $html);
+    }
+
+    public function test_the_days_and_one_difference_are_asked_of_the_operation_drawn_as_pills_and_kept_on_the_next_page(): void
     {
         $this->signInHolding(['money.switch.view']);
         $this->api->answer('GET', self::LIST, 200, A::list([self::row('day', 'Day Payer', expected: [5000, 0], charged: [5000, 0, 5000], differences: ['day'])], 'nextRows'));
 
-        $page = $this->get(self::PAGE.'?from=2030-01-01&until=2030-01-31&difference=day');
+        $html = (string) $this->get(self::PAGE.'?from=2030-01-01&until=2030-01-31&differences=day')->assertOk()->getContent();
 
         $this->assertSame(['from' => '2030-01-01', 'until' => '2030-01-31', 'differences' => 'day'], $this->api->callsTo('GET', self::LIST)[0]['query']);
-        $page->assertSee('<option value="day" selected>Charged on another day</option>', false);
-        $page->assertSee('value="2030-01-01"', false)->assertSee('value="2030-01-31"', false)->assertSee('3 on');
-        $page->assertSee('href="http://localhost/admin/billingSwitch/shadowBilling?from=2030-01-01&amp;until=2030-01-31&amp;difference=day&amp;cursor=nextRows"', false);
+        $this->assertStringContainsString('>Day: from 1 Jan 2030, until 31 Jan 2030<', $html);
+        $this->assertStringContainsString('>Difference: Charged on another day<', $html);
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'?from=2030-01-01&amp;until=2030-01-31&amp;differences=day&amp;cursor=nextRows"', $html);
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'" data-testid="clearAll"', $html);
     }
 
-    public function test_any_difference_asks_for_every_difference(): void
+    public function test_any_difference_asks_for_every_difference_with_commas_between(): void
     {
         $this->signInHolding(['money.switch.view']);
         $this->api->answer('GET', self::LIST, 200, A::list([]));
 
-        $page = $this->get(self::PAGE.'?difference=any');
+        $html = (string) $this->get(self::PAGE.'?differences=amount,tax,day,notCharged,notExpected')->assertOk()->getContent();
 
         $this->assertSame(['differences' => 'amount,tax,day,notCharged,notExpected'], $this->api->callsTo('GET', self::LIST)[0]['query']);
-        $page->assertSee('<option value="any" selected>Any difference</option>', false);
-        $page->assertSee('No row fits these filters.');
+        $this->assertStringContainsString('>Difference: Any difference<', $html);
+        $this->assertStringContainsString('No row fits these filters.', $html);
     }
 
-    public function test_a_filter_the_list_does_not_take_is_dropped(): void
+    public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
     {
         $this->signInHolding(['money.switch.view']);
-        $this->api->answer('GET', self::LIST, 200, A::list([]));
 
-        $page = $this->get(self::PAGE.'?from=yesterday&until=2030-02-30&difference=everything');
+        $this->get(self::PAGE.'?from=yesterday&until=2030-02-30&differences=everything&difference=day')->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE);
+        $this->get(self::PAGE.'?differences=tax&cursor=')->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE.'?differences=tax');
 
-        $this->assertSame([], $this->api->callsTo('GET', self::LIST)[0]['query']);
-        $page->assertSee('Shadow billing has nothing to compare yet.');
+        $this->assertSame([], $this->api->callsTo('GET', self::LIST));
     }
 
-    public function test_a_refusal_is_drawn_in_place_of_the_list(): void
+    public function test_a_refusal_is_shown_above_the_rows_under_the_bar(): void
     {
         $this->signInHolding(['money.switch.view']);
         $this->api->answer('GET', self::LIST, 400, A::refusal('malformed', 'The last day is on or after the first.'));
 
         $page = $this->get(self::PAGE.'?from=2030-02-01&until=2030-01-01');
 
-        self::assertAdminPage($page);
-        $page->assertSee('The last day is on or after the first.')->assertDontSee('data-testid="shadowRow"', false);
+        self::assertAdminPage($page, 400);
+        $html = (string) $page->getContent();
+        $this->assertLessThan(strpos($html, 'The last day is on or after the first.'), strpos($html, 'data-testid="listBar"'), 'The bar stays above, to change the days.');
+        $this->assertLessThan(strpos($html, 'The last day is on or after the first.'), strpos($html, 'data-testid="shadowCharges"'));
+        $page->assertDontSee('data-testid="shadowRow"', false)->assertDontSee('data-testid="noShadowCharges"', false);
     }
 
     public function test_the_menu_offers_shadow_billing_only_to_a_caller_who_may_view_the_switch(): void
@@ -168,5 +213,22 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
             ],
             'differences' => $differences,
         ];
+    }
+
+    /**
+     * The part of a page from one text to the next text after it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $from  Where the part begins.
+     * @param  string  $to  Where it ends.
+     */
+    private static function between(string $html, string $from, string $to): string
+    {
+        $start = strpos($html, $from);
+        self::assertNotFalse($start, 'The page draws '.$from.'.');
+        $end = strpos($html, $to, $start + strlen($from));
+        self::assertNotFalse($end, 'The page draws '.$to.' after '.$from.'.');
+
+        return substr($html, $start, $end - $start);
     }
 }

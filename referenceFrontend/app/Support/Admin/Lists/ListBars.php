@@ -26,7 +26,9 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * only where its pill is drawn. A filter another page set has no pill: the form carries it in a hidden
  * field, a built-in view's link and Clear all keep it, and a built-in view is open by equality with it
  * left out. A day of a range taken as moments goes to the report as the moment it begins in the
- * organization's time zone, and comes back from a saved view as its day.
+ * organization's time zone, and comes back from a saved view as its day. A list of one record's, as a
+ * discount code's claims, has a route that takes the record's id: its page gives the bar the route's
+ * parameters, and every address the bar builds carries them.
  */
 final readonly class ListBars
 {
@@ -64,10 +66,14 @@ final readonly class ListBars
      * @param  ListQuery  $query  Its query, as its reader kept it.
      * @param  ?string  $view  The open view the address names (`view`), as the address gives it: a saved
      *                         view's id or a built-in view's key; null for none.
+     * @param  array<string, string>  $routeParameters  The parameters the list's route takes, the id of the
+     *                                                  record whose list it is (a discount code's claims);
+     *                                                  every address the bar builds carries them.
      */
-    public function bar(ListDeclaration $list, ListQuery $query, ?string $view = null): ListBar
+    public function bar(ListDeclaration $list, ListQuery $query, ?string $view = null, array $routeParameters = []): ListBar
     {
         $zone = $this->time->zone();
+        $route = fn (array $fields, bool $absolute = true): string => $this->urls->route($list->routeName, [...$routeParameters, ...$fields], $absolute);
         $saved = $this->saved($list);
         $named = null;
         foreach ($saved as $one) {
@@ -82,7 +88,7 @@ final readonly class ListBars
             $namedBuiltIn !== null => [ListDeclaration::VIEW => $namedBuiltIn->key()],
             default => [],
         };
-        $address = fn (array $changes): string => $this->urls->route($list->routeName, [...$query->with($changes), ...$hint]);
+        $address = fn (array $changes): string => $route([...$query->with($changes), ...$hint]);
         $pills = [];
         $more = [];
         $set = 0;
@@ -107,7 +113,7 @@ final readonly class ListBars
                 $more[] = $pill;
             }
         }
-        $here = $this->urls->route($list->routeName, [...$query->withoutPage(), ...$hint], false);
+        $here = $route([...$query->withoutPage(), ...$hint], false);
         $openName = $named->name ?? $namedBuiltIn?->name;
         $open = $named?->id;
         $keptElsewhere = [];
@@ -119,7 +125,7 @@ final readonly class ListBars
             if ($this->viewShown($list, $builtInView)) {
                 $current = $builtInView === $namedBuiltIn || ($openName === null && $query->without(array_keys($keptElsewhere))->equals($builtInView->query));
                 $openName = $current ? $builtInView->name : $openName;
-                $builtIn[] = new BarLink($builtInView->name, $this->urls->route($list->routeName, [...$builtInView->query, ...$keptElsewhere, ListDeclaration::VIEW => $builtInView->key()]), $current);
+                $builtIn[] = new BarLink($builtInView->name, $route([...$builtInView->query, ...$keptElsewhere, ListDeclaration::VIEW => $builtInView->key()]), $current);
             }
         }
         $queries = [];
@@ -143,7 +149,7 @@ final readonly class ListBars
             $rows[] = new BarView(
                 $one->id,
                 $one->name,
-                $this->urls->route($list->routeName, [...$queries[$one->id], ListDeclaration::VIEW => $one->id]),
+                $route([...$queries[$one->id], ListDeclaration::VIEW => $one->id]),
                 $one->id === $open,
                 $mine,
                 $one->shared,
@@ -153,10 +159,10 @@ final readonly class ListBars
             );
         }
         $search = $list->search !== null && $this->shown($list->search->shownWith) ? $list->search : null;
-        $from = $this->urls->route($list->routeName, [...$query->values, ...$hint], false);
+        $from = $route([...$query->values, ...$hint], false);
 
         return new ListBar(
-            $this->urls->route($list->routeName),
+            $route([]),
             $search === null ? null : new BarField($search->field, $search->label, $query->get($search->field) ?? '', 'search'),
             $openName === null ? self::VIEWS : 'View: '.$openName,
             $builtIn,
@@ -164,12 +170,12 @@ final readonly class ListBars
             $hint[ListDeclaration::VIEW] ?? null,
             $openOwn === null ? null : $this->urls->route('admin.listViews.update', ['savedViewId' => $openOwn->id]),
             $list->report === null ? null : $this->urls->route('admin.listViews.create', [ListAddress::FIELD => $here]),
-            $list->report === null ? null : new BarExport($list->report, $list->reportParameters($query, $zone), $query->get(ListDeclaration::SORT), $this->urls->route($list->routeName, [], false)),
+            $list->report === null ? null : new BarExport($list->report, $list->reportParameters($query, $zone), $query->get(ListDeclaration::SORT), $route([], false)),
             $this->sortPill($list, $query),
             $pills,
             $more,
             $set,
-            array_diff_key($query->withoutPage(), [ListDeclaration::SORT => true], $keptElsewhere) !== [] || $hint !== [] ? $this->urls->route($list->routeName, [...$keptElsewhere, ...($query->get(ListDeclaration::SORT) === null ? [] : [ListDeclaration::SORT => $query->get(ListDeclaration::SORT)])]) : null,
+            array_diff_key($query->withoutPage(), [ListDeclaration::SORT => true], $keptElsewhere) !== [] || $hint !== [] ? $route([...$keptElsewhere, ...($query->get(ListDeclaration::SORT) === null ? [] : [ListDeclaration::SORT => $query->get(ListDeclaration::SORT)])]) : null,
             strlen($from) <= ListAddress::LENGTH ? [ListAddress::FIELD => $from] : [],
             $here,
             $elsewhere,
@@ -230,16 +236,17 @@ final readonly class ListBars
      * @param  array<array-key, mixed>  $asked  The address's query as the request gives it.
      * @param  ListQuery  $query  The query as kept, its fields the person is not shown dropped.
      * @param  ?string  $view  The open view's id or key kept from the address; null for none.
+     * @param  array<string, string>  $routeParameters  The parameters the list's route takes, which the mended address carries.
      * @return ?string The mended address; null where the address needs no mending.
      */
-    public function mended(ListDeclaration $list, array $asked, ListQuery $query, ?string $view): ?string
+    public function mended(ListDeclaration $list, array $asked, ListQuery $query, ?string $view, array $routeParameters = []): ?string
     {
         $kept = self::kept($query, $view);
         $sorted = $kept;
         ksort($sorted);
         ksort($asked);
 
-        return $asked === $sorted ? null : $this->urls->route($list->routeName, $kept);
+        return $asked === $sorted ? null : $this->urls->route($list->routeName, [...$routeParameters, ...$kept]);
     }
 
     /**
@@ -248,10 +255,11 @@ final readonly class ListBars
      * @param  ListDeclaration  $list  The list.
      * @param  ListQuery  $query  The query as kept.
      * @param  ?string  $view  The open view's id or key; null for none.
+     * @param  array<string, string>  $routeParameters  The parameters the list's route takes, which the address carries.
      */
-    public function address(ListDeclaration $list, ListQuery $query, ?string $view): string
+    public function address(ListDeclaration $list, ListQuery $query, ?string $view, array $routeParameters = []): string
     {
-        return $this->urls->route($list->routeName, self::kept($query, $view));
+        return $this->urls->route($list->routeName, [...$routeParameters, ...self::kept($query, $view)]);
     }
 
     /**

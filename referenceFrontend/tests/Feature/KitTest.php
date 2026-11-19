@@ -209,6 +209,14 @@ final class KitTest extends TestCase
         $this->assertStringContainsString('<a href="'.route('admin.jobs.runs').'"  aria-current="page" >Runs</a>', $html);
     }
 
+    public function test_a_tabs_link_carries_the_query_given_for_its_route(): void
+    {
+        $html = (string) $this->blade('<x-tabs label="Show" :tabs="[\'admin.payments.index\' => \'All payments\', \'admin.recoveryCases.index\' => \'To recover\']" :queries="[\'admin.recoveryCases.index\' => [\'standing\' => \'withAdmins\', \'view\' => \'built-in-with-admins\']]" current="admin.payments.index" />');
+
+        $this->assertStringContainsString('<a href="'.route('admin.payments.index').'"  aria-current="page" >All payments</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.recoveryCases.index').'?standing=withAdmins&amp;view=built-in-with-admins" >To recover</a>', $html);
+    }
+
     public function test_tabs_for_one_record_pass_its_id_to_each_page_and_flag_the_one_that_needs_attention(): void
     {
         $html = (string) $this->blade(

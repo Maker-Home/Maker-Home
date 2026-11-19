@@ -1,20 +1,22 @@
 {{--
     The Billing runs page (App\Http\Controllers\Admin\Money\Billing\ListBillingRuns, PAY-6, PAY-33,
-    R636): $runs a page of the API's list, or its refusal, drawn in place of the list; $from and $to the
-    days it covers, which the filters change; $cursor the page's cursor. Each row is one payer on one day:
-    what the run did, as a badge, why, the payer where the caller may be given them, the invoice it raised
-    and the charge it ordered, with where that charge stands now. On a phone the table is a stack of
-    blocks.
+    R636, ADM-1): $runs a page of the API's list, or null where the API refused, with $refusal then, shown
+    above the rows; $from and $until the days it covers; $cursor the page's cursor and $kept the address's
+    filters, for the pager. Over it stands the list's bar (<x-list-bar>, $bar), drawn from what the list
+    declares (App\Http\Controllers\Admin\Money\Billing\BillingRunList): one form with Ran, sent by its
+    one Apply, then Clear all. Where the address sets no day ($byDefault), a line under the bar says which
+    days are shown. Each row is one payer on one day: what the run did, as a badge, why, the payer where the
+    caller may be given them, the invoice it raised and the charge it ordered, with where that charge
+    stands now. On a phone the table is a stack of blocks.
 --}}
 @use('App\ApiClient\PaymentsChargeState')
 @use('App\Support\Admin\BillingWords')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
-@use('App\Support\Api\ShownRefusal')
-@php
-    $kept = ['from' => $from, 'to' => $to];
-@endphp
 <x-layouts.admin title="Billing runs">
+    <x-slot:scripts>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header title="Billing runs">
         What each day's billing did for each payer: charged, invoiced, skipped or failed, and why.
         <x-slot:actions>
@@ -22,21 +24,16 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    <x-filters :action="route('admin.billing.runs')" id="runFilters" :active="0" label="Filter the billing runs" data-testid="runFilters">
-        <div>
-            <label class="form-label" for="from">From</label>
-            <input type="date" class="form-control" id="from" name="from" value="{{ $from }}">
-        </div>
-        <div>
-            <label class="form-label" for="to">To</label>
-            <input type="date" class="form-control" id="to" name="to" value="{{ $to }}">
-        </div>
-    </x-filters>
+
+    <x-list-bar :bar="$bar" label="Billing runs" class="mb-3" />
+    @if ($byDefault)
+        <p class="text-secondary" data-testid="daysShown">Showing the runs from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($until) }}.</p>
+    @endif
     <x-card title="Billing runs" id="runsTitle" flush testid="billingRuns">
-        @if ($runs instanceof ShownRefusal)
-            <div class="card-body"><x-refusal :refusal="$runs" /></div>
+        @if ($refusal !== null)
+            <div class="card-body"><x-refusal :refusal="$refusal" /></div>
         @elseif ($runs->items === [])
-            <x-empty testid="noRuns">No billing ran for anyone from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($to) }}.</x-empty>
+            <x-empty testid="noRuns">No billing ran for anyone from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($until) }}.</x-empty>
         @else
             <x-table label="Billing runs" :headings="['Day', 'Payer', 'Result', 'Why', 'Invoice', 'Charge']">
                 @foreach ($runs->items as $run)
@@ -69,9 +66,7 @@
                 @endforeach
             </x-table>
         @endif
-        @if (! $runs instanceof ShownRefusal)
-            <x-admin.pager footer :first="$cursor !== null ? route('admin.billing.runs', $kept) : null"
-                           :next="$runs->nextCursor !== null ? route('admin.billing.runs', [...$kept, 'cursor' => $runs->nextCursor]) : null" label="Pages of the billing runs" />
-        @endif
+        <x-admin.pager footer :first="$cursor !== null ? route('admin.billing.runs', $kept) : null"
+                       :next="$runs !== null && $runs->nextCursor !== null ? route('admin.billing.runs', [...$kept, 'cursor' => $runs->nextCursor]) : null" label="Pages of the billing runs" />
     </x-card>
 </x-layouts.admin>

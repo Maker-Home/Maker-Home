@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\ClassDemand\ClassDemandList;
+use App\Support\Admin\Lists\ListFilter;
+use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * Class demand on the admin's side (docs/design.md EVT-17, EVT-18, EVT-20, EVT-41, REP-10, QUE-3), with
- * the client faked: each tab drawn with its rows and empty; the Demand tab's filters as asked of the API;
+ * the client faked: each tab drawn with its rows and empty; the Demand tab on the list's bar (ADM-1): its
+ * declaration, its two filters shown from the start and asked of the API, a queue's link drawing its
+ * pill, the mend after the tab and role checks, and a refusal above the rows;
  * Close, Set course, Accept for a class and for a course with a double booking's second press, Decline,
  * and Accept and Decline of an instructor application, each as the call it sends; a refusal kept on its
  * form; each control drawn disabled for a person without its permission, the menu's entry among them;
@@ -211,19 +216,78 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->get('/admin/classDemand')->assertOk()->assertSee('data-testid="noDemand"', false)->assertSeeText('No courses yet.');
     }
 
-    public function test_each_filter_of_the_demand_tab_is_asked_of_the_api(): void
+    public function test_the_demand_tab_registers_its_lists_declaration_with_two_filters_from_the_start(): void
+    {
+        $list = app(ListRegistry::class)->named(ClassDemandList::ROUTE);
+
+        $this->assertEquals(ClassDemandList::declaration(), $list);
+        $this->assertSame(['listCourses', null, null, null, [], []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders, $list->views]);
+        $this->assertSame(
+            [['needsTeacher', 'Needs a teacher', true, ['events.demand.view']], ['notMeetingDemand', 'Not meeting demand', true, ['events.demand.view']]],
+            array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, array_map(static fn (PermissionKey $key): string => $key->value, $filter->shownWith)], $list->filters),
+        );
+    }
+
+    public function test_the_demand_tab_draws_its_two_filters_on_the_bar_from_the_start_and_asks_only_the_courses(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
 
-        $this->get('/admin/classDemand?needsTeacher=yes')->assertOk()->assertSeeText('No results.');
+        $html = (string) $this->get('/admin/classDemand')->assertOk()->getContent();
+
+        $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/courses'), 'query'), 'Nothing narrows the list that its address does not say.');
+        foreach (['needsTeacher' => 'Needs a teacher', 'notMeetingDemand' => 'Not meeting demand'] as $field => $label) {
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $html, $label.' is shown, not set.');
+        }
+        foreach (['data-testid="demandFilters"', 'data-testid="views"', 'data-testid="clearAll"'] as $none) {
+            $this->assertStringNotContainsString($none, $html);
+        }
+        $this->assertLessThan(strpos($html, 'data-testid="listBar"'), strpos($html, 'aria-label="Class demand"'), 'The head and its tabs stand over the bar.');
+    }
+
+    public function test_each_filter_of_the_demand_tab_is_asked_of_the_api_and_a_queues_link_draws_its_pill(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([], 'nextCourses'));
+
+        $teacher = (string) $this->get('/admin/classDemand?needsTeacher=yes')->assertOk()->assertSeeText('No results.')->getContent();
+        $demand = (string) $this->get('/admin/classDemand?notMeetingDemand=yes')->assertOk()->getContent();
         $this->get('/admin/classDemand?notMeetingDemand=no')->assertOk();
 
-        $calls = $this->api->callsTo('GET', '/api/v1/courses');
-        $this->assertSame('true', $calls[0]['query']['needsTeacher'] ?? null);
-        $this->assertArrayNotHasKey('notMeetingDemand', $calls[0]['query']);
-        $this->assertSame('false', $calls[1]['query']['notMeetingDemand'] ?? null);
-        $this->assertArrayNotHasKey('needsTeacher', $calls[1]['query']);
+        $this->assertSame([['needsTeacher' => 'true', 'limit' => '50'], ['notMeetingDemand' => 'true', 'limit' => '50'], ['notMeetingDemand' => 'false', 'limit' => '50']], array_map(static fn (array $call): array => [...$call['query'], 'limit' => $call['query']['limit'] ?? '50'], $this->api->callsTo('GET', '/api/v1/courses')));
+        $this->assertStringContainsString('>Needs a teacher: Yes<', $teacher);
+        $this->assertStringContainsString('>Not meeting demand: Yes<', $demand);
+        $this->assertStringContainsString('href="http://localhost/admin/classDemand?needsTeacher=yes&amp;cursor=nextCourses"', $teacher, 'The next page keeps the filter.');
+        $this->assertStringContainsString('href="http://localhost/admin/classDemand" data-testid="clearAll"', $teacher);
+    }
+
+    public function test_the_tab_the_person_is_led_to_and_the_role_check_come_before_an_address_is_mended(): void
+    {
+        $this->holding(PermissionKey::EventsTeachingOfferView);
+
+        $this->get('/admin/classDemand?needsTeacher=maybe')->assertStatus(302)->assertRedirect('http://localhost/admin/classDemand/offers');
+    }
+
+    public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
+    {
+        $this->holding(...self::EVERY);
+
+        $this->get('/admin/classDemand?needsTeacher=maybe&notMeetingDemand=yes&bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/classDemand?notMeetingDemand=yes');
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses'), 'Nothing is read before the address is mended.');
+    }
+
+    public function test_a_refusal_of_the_courses_is_shown_above_the_rows_under_the_bar(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/courses', 400, A::refusal('malformed', 'Check the filters.'));
+
+        $page = $this->get('/admin/classDemand?needsTeacher=yes');
+
+        $page->assertStatus(400);
+        $html = (string) $page->getContent();
+        $this->assertLessThan(strpos($html, 'Check the filters.'), strpos($html, 'data-testid="listBar"'));
+        $page->assertDontSee('data-testid="noDemand"', false)->assertDontSee('data-testid="demandRow"', false);
     }
 
     public function test_the_requests_tab_draws_each_open_request_for_the_course_asked(): void

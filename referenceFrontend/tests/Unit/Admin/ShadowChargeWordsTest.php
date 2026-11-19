@@ -9,13 +9,12 @@ use App\ApiClient\PersonSummary;
 use App\ApiClient\ShadowCharge;
 use App\ApiClient\ShadowChargeCharged;
 use App\ApiClient\ShadowChargeDifference;
-use App\Http\Controllers\Admin\BillingSwitch\ShadowChargeFilters;
 use App\Http\Controllers\Admin\BillingSwitch\ShadowChargeWords;
 use PHPUnit\Framework\TestCase;
 
 /**
- * What the Shadow billing page says of each difference and of a row with none, and what its filters ask
- * of listShadowCharges (App\Http\Controllers\Admin\BillingSwitch).
+ * What the Shadow billing page says of each difference and of a row with none
+ * (App\Http\Controllers\Admin\BillingSwitch).
  */
 final class ShadowChargeWordsTest extends TestCase
 {
@@ -44,29 +43,5 @@ final class ShadowChargeWordsTest extends TestCase
 
         $this->assertSame('Matches', ShadowChargeWords::noDifference(new ShadowCharge('row', '2030-01-15', $payer, 'membership', null, $charged, [])));
         $this->assertSame('None yet', ShadowChargeWords::noDifference(new ShadowCharge('row', '2030-01-15', $payer, 'membership', null, null, [])));
-    }
-
-    public function test_the_filters_read_the_days_and_one_difference_and_drop_what_the_list_does_not_take(): void
-    {
-        $filters = ShadowChargeFilters::fromQuery(['from' => '2030-01-01', 'until' => '2030-01-31', 'difference' => 'tax', 'cursor' => 'next']);
-
-        $this->assertSame('tax', $filters->differences());
-        $this->assertSame(['from' => '2030-01-01', 'until' => '2030-01-31', 'difference' => 'tax'], $filters->query());
-        $this->assertSame(3, $filters->active());
-        $this->assertSame('next', $filters->cursor);
-
-        $dropped = ShadowChargeFilters::fromQuery(['from' => 'today', 'until' => '2030-02-30', 'difference' => 'everything', 'cursor' => ['x']]);
-        $this->assertSame([], $dropped->query());
-        $this->assertNull($dropped->differences());
-        $this->assertSame(0, $dropped->active());
-        $this->assertNull($dropped->cursor);
-    }
-
-    public function test_any_difference_asks_for_every_difference(): void
-    {
-        $filters = ShadowChargeFilters::fromQuery(['difference' => ShadowChargeFilters::ANY]);
-
-        $this->assertSame('amount,tax,day,notCharged,notExpected', $filters->differences());
-        $this->assertSame(['difference' => 'any'], $filters->query());
     }
 }

@@ -1,25 +1,29 @@
 {{--
     Every claim of a discount code (App\Http\Controllers\Admin\Money\DiscountCodes\ListDiscountCodeClaims,
-    PAY-17): $claims a page of the API's list, released ones included, the newest first, $cursor its cursor,
-    $orderReference the one order shown where the filter is on, and $mayManage whether a claim that counts
-    offers Release.
+    PAY-17, ADM-1): $claims a page of the API's list, released ones included, the newest first, or null
+    where the API refused, with $refusal then, shown above the rows; $cursor its cursor, $kept the code's id
+    and the address's filters, for the pager; and $mayManage whether a claim that counts offers Release.
+    Over it stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
+    (App\Http\Controllers\Admin\Money\DiscountCodes\DiscountCodeClaimList), every address of it carrying
+    the code's id: one form with Order, sent by its one Apply, then Clear all.
 --}}
 @use('App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode')
-@php($kept = array_filter(['discountCodeId' => $discountCodeId, 'orderReference' => $orderReference]))
 <x-layouts.admin title="Claims of the discount code">
+    <x-slot:scripts>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header title="Claims of the discount code" :back="route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId])" back-label="The discount code">
         Every use an order claimed, released ones included, the newest first.
     </x-page-header>
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => ShowDiscountCode::RELEASE_FORM])
-    <x-filters :action="route('admin.discountCodes.claims', ['discountCodeId' => $discountCodeId])" id="claimFilters" :active="$orderReference !== null ? 1 : 0" label="Filter the claims" data-testid="claimFilters">
-        <div>
-            <label class="form-label" for="orderReference">Order</label>
-            <input type="text" class="form-control" id="orderReference" name="orderReference" value="{{ $orderReference ?? '' }}" autocomplete="off">
-        </div>
-    </x-filters>
+
+    <x-list-bar :bar="$bar" label="Claims" class="mb-3" />
+
     <x-card title="Claims" id="claimsTitle" flush testid="claims">
-        @if ($claims->items === [])
+        @if ($refusal !== null)
+            <div class="card-body"><x-refusal :refusal="$refusal" /></div>
+        @elseif ($claims->items === [])
             <x-empty testid="noClaims">No claim is in this list.</x-empty>
         @else
             <x-table label="Claims" :headings="['Claimed', 'Payer', 'Order', 'Status', '']" actions>
@@ -27,6 +31,6 @@
             </x-table>
         @endif
         <x-admin.pager footer :first="$cursor !== null ? route('admin.discountCodes.claims', $kept) : null"
-                       :next="$claims->nextCursor !== null ? route('admin.discountCodes.claims', [...$kept, 'cursor' => $claims->nextCursor]) : null" label="Pages of the claims" />
+                       :next="$claims !== null && $claims->nextCursor !== null ? route('admin.discountCodes.claims', [...$kept, 'cursor' => $claims->nextCursor]) : null" label="Pages of the claims" />
     </x-card>
 </x-layouts.admin>

@@ -33,7 +33,7 @@ final readonly class ListDeclaration
     private const array REPORT_YES_OR_NO = ['yes' => 'true', 'no' => 'false'];
 
     /**
-     * @param  string  $routeName  The named route of the list's page, which takes no parameters.
+     * @param  string  $routeName  The named route of the list's page, which takes the parameters {@see $routeParameters} names.
      * @param  string  $operation  The operation that answers the list, by its id in the contract.
      * @param  ?class-string<NeighborsRead>  $neighbors  The read of a record's neighbors; null where the list offers no stepping.
      * @param  ?string  $report  The key of the list's report, where it has one.
@@ -41,6 +41,10 @@ final readonly class ListDeclaration
      * @param  list<ListFilter>  $filters  Its filters, in the order the bar draws them.
      * @param  list<ListOrder>  $orders  Its orders, in the order the Sort menu offers them.
      * @param  list<BuiltInView>  $views  Its built-in views, in the order the Views menu offers them.
+     * @param  list<string>  $routeParameters  The parameters its route takes, the id of the record whose list it
+     *                                         is (a discount code's claims); none for most lists. Its page gives
+     *                                         their values to the bar ({@see ListBars::bar()}), and no record's
+     *                                         page steps through it or saves a view of it.
      */
     public function __construct(
         public string $routeName,
@@ -51,6 +55,7 @@ final readonly class ListDeclaration
         public array $filters = [],
         public array $orders = [],
         public array $views = [],
+        public array $routeParameters = [],
     ) {}
 
     /**

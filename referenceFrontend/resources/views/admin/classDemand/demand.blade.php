@@ -1,26 +1,31 @@
 {{--
-    The Demand tab of Class demand (App\Http\Controllers\Admin\ClassDemand\ShowDemand, EVT-20, REP-10):
-    the filters Needs a teacher and Not meeting demand ($filters, each `yes` or `no` where it is on), and
-    a table of the courses ($courses, paged by the API's cursor) with their demand in numbers: the people
+    The Demand tab of Class demand (App\Http\Controllers\Admin\ClassDemand\ShowDemand, EVT-20, REP-10,
+    ADM-1): over the courses stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
+    (App\Http\Controllers\Admin\ClassDemand\ClassDemandList): one form with Needs a teacher and Not meeting
+    demand, sent by its one Apply, then Clear all; $filtered says whether one is set. Then a table of the
+    courses ($courses, paged by the API's cursor, $cursor and $kept for the pager; null where the API
+    refused, with $refusal then, shown above the rows) with their demand in numbers: the people
     interested, the holders whose certification it refreshes are due or expired, as "Certifications
     expiring" and only while the setting that counts them is on ($expiring, ExpiringDemand), the places on
-    the waiting lists, how many of its recent classes had a waitlist, when it was last taught, its next class and its
-    status. A course's name leads to its page where $courseLinks has its address, and the next class to
-    its page where $classLinks has its (ClassDemandLinks), and is plain words where not.
+    the waiting lists, how many of its recent classes had a waitlist, when it was last taught, its next
+    class and its status. A course's name leads to its page where $courseLinks has its address, and the
+    next class to its page where $classLinks has its (ClassDemandLinks), and is plain words where not.
 --}}
 @use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
 @use('App\Http\Controllers\Admin\ClassDemand\ExpiringDemand')
-@use('App\Http\Controllers\Admin\ClassDemand\ShowDemand')
 <x-layouts.admin title="Class demand">
+    <x-slot:scripts>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+    </x-slot:scripts>
     @include('admin.classDemand.head')
-    <x-filters :action="route('admin.classDemand.index')" id="demandFilters" :active="count($filters)" label="Filter the courses" data-testid="demandFilters">
-        @foreach (ShowDemand::FILTERS as $name => $label)
-            <x-choices :name="$name" :label="$label" :choices="['' => 'All', 'yes' => 'Yes', 'no' => 'No']" :value="$filters[$name] ?? ''" />
-        @endforeach
-    </x-filters>
+
+    <x-list-bar :bar="$bar" label="Courses" class="mb-3" />
+
     <x-card title="Demand" id="demandTitle" flush testid="demand">
-        @if ($courses->items === [])
-            <x-empty icon="calendar-event" testid="noDemand">{{ $filters === [] ? 'No courses yet.' : 'No results.' }}</x-empty>
+        @if ($refusal !== null)
+            <div class="card-body"><x-refusal :refusal="$refusal" /></div>
+        @elseif ($courses->items === [])
+            <x-empty icon="calendar-event" testid="noDemand">{{ $filtered ? 'No results.' : 'No courses yet.' }}</x-empty>
         @else
             <x-table label="The demand for each course" :headings="['Course', 'Interested', ...($expiring ? [ExpiringDemand::LABEL] : []), 'Waitlist', 'Recent classes', 'Last taught', 'Next class', 'Status']">
                 @foreach ($courses->items as $course)
@@ -67,6 +72,7 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :cursor="$courses->nextCursor" :filters="array_keys(ShowDemand::FILTERS)" label="Pages of the courses" footer />
+        <x-admin.pager footer :first="$cursor !== null ? route('admin.classDemand.index', $kept) : null"
+                       :next="$courses !== null && $courses->nextCursor !== null ? route('admin.classDemand.index', [...$kept, 'cursor' => $courses->nextCursor]) : null" label="Pages of the courses" />
     </x-card>
 </x-layouts.admin>
