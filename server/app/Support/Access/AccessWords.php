@@ -11,9 +11,10 @@ use App\Services\Access\AccessDecision;
 /**
  * The words a reader shows for an answer of {@see AccessDecision} (docs/design.md ACC-3, ACC-8, PAY-23):
  * the one place they are written. They are read by whoever stands at the door, so they are plain words,
- * and a refusal says nothing of who the person is. An allowed answer's first line is the person's first
- * name and the first letter of their last, worked out from the one text a name is kept as and cut to
- * fit; its second says to go ahead, that the payment is overdue, or, at the first accepted scan of a
+ * and a refusal says nothing of who the person is. An allowed answer's first line is the person's display
+ * name, never split into a first and a last name: white space within it made one space, shown whole where
+ * it fits a line, otherwise cut between whole characters as a person reads them and ended with `…`, and
+ * `Welcome` for a name with no word in it; its second says to go ahead, that the payment is overdue, or, at the first accepted scan of a
  * newly enrolled phone, that it is: the phone's notice comes first, since it is told once and a payment
  * overdue is told at every scan. A refusal at a place out of service
  * says so, with the reason given with the mark as its second line, cut to fit. A class pass shown before
@@ -36,11 +37,14 @@ final readonly class AccessWords
     /** The first line of an answer that allows a person whose name holds no word. */
     private const string NO_NAME = 'Welcome';
 
+    /** The mark that ends a name cut to fit a line. */
+    private const string MORE = '…';
+
     /**
      * The two lines of an answer.
      *
      * @param  AccessAnswer  $answer  The decider's answer.
-     * @param  string  $name  The name of the person it is about, as kept; read only when it allows.
+     * @param  string  $name  The display name of the person it is about; read only when it allows.
      * @param  string  $outOfServiceReason  The reason given with the mark of the place; read only for a refusal that it is out of service.
      * @param  ?AccessNotice  $credentialNotice  What using the credential also tells, read only when it allows; null for nothing.
      * @param  ?\DateTimeImmutable  $now  The moment of the check on the organization's clock, read only for a
@@ -164,21 +168,31 @@ final readonly class AccessWords
     }
 
     /**
-     * A name as a reader shows it: the first word and the first letter of the last, `Sam R.`, or the one
-     * word of a name of one word, the first word cut so the whole fits a line.
+     * A display name as a reader shows it: trimmed, each run of white space or control characters made one
+     * space, shown whole where it fits a line, otherwise the whole characters as a person reads them that fit
+     * with the mark `…` after them, spaces before the mark removed; `Welcome` where nothing is left. It is
+     * never split into a first and a last name, and no word of it is dropped or moved.
      *
-     * @param  string  $name  The name as kept, one text.
+     * @param  string  $name  The display name.
      */
     public static function shortName(string $name): string
     {
-        $words = preg_split('/\s+/u', trim($name), -1, PREG_SPLIT_NO_EMPTY);
-        if ($words === false || $words === []) {
+        $name = trim((string) preg_replace('/[\s\p{Z}\p{Cc}]+/u', ' ', $name));
+        if ($name === '') {
             return self::NO_NAME;
         }
-        $first = $words[0];
-        $last = count($words) > 1 ? $words[count($words) - 1] : null;
-        $initial = $last === null ? '' : ' '.mb_substr($last, 0, 1).'.';
+        if (mb_strlen($name) <= self::LONGEST) {
+            return $name;
+        }
+        preg_match_all('/\X/u', $name, $characters);
+        $taken = '';
+        foreach ($characters[0] as $character) {
+            if (mb_strlen($taken.$character) + mb_strlen(self::MORE) > self::LONGEST) {
+                break;
+            }
+            $taken .= $character;
+        }
 
-        return mb_substr($first, 0, self::LONGEST - mb_strlen($initial)).$initial;
+        return rtrim($taken, ' ').self::MORE;
     }
 }

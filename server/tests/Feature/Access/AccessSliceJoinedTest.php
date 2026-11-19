@@ -33,8 +33,8 @@ final class AccessSliceJoinedTest extends AccessTestCase
 
     /** Each bench code's answer, all six fields, as section 3.2 of the reader's contract writes them. */
     private const array BENCH_ANSWERS = [
-        AccessBenchFixture::GOOD_STANDING => ['allowed' => true, 'reason' => '', 'line1' => 'Ansel S.', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0],
-        AccessBenchFixture::IN_GRACE => ['allowed' => true, 'reason' => '', 'line1' => 'Bruno S.', 'line2' => 'Payment overdue', 'sessionId' => '', 'seconds' => 0],
+        AccessBenchFixture::GOOD_STANDING => ['allowed' => true, 'reason' => '', 'line1' => 'Ansel Sample', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0],
+        AccessBenchFixture::IN_GRACE => ['allowed' => true, 'reason' => '', 'line1' => 'Bruno Sample', 'line2' => 'Payment overdue', 'sessionId' => '', 'seconds' => 0],
         AccessBenchFixture::SUSPENDED => ['allowed' => false, 'reason' => 'suspended', 'line1' => 'Access suspended', 'line2' => 'Ask an admin', 'sessionId' => '', 'seconds' => 0],
         AccessBenchFixture::NO_MEMBERSHIP => ['allowed' => false, 'reason' => 'noMembership', 'line1' => 'No membership', 'line2' => 'Join to use this', 'sessionId' => '', 'seconds' => 0],
         AccessBenchFixture::NOT_JOINED_YET => ['allowed' => false, 'reason' => 'membershipPending', 'line1' => 'Not a member yet', 'line2' => 'Finish joining', 'sessionId' => '', 'seconds' => 0],
@@ -81,7 +81,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $member = $this->states->inGoodStanding('Sample Made Member');
         $made = $this->makeCode($member, $admin['headers']);
         $texts[] = $made['code'];
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample M.', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($made['code'], $bench)->json());
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Made Member', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($made['code'], $bench)->json());
         $this->callOperation('DELETE', $this->codesPath($member).'/'.$made['id'], headers: $admin['headers'])->assertStatus(200);
         $this->assertSame(self::UNKNOWN, $this->check($made['code'], $bench)->assertStatus(200)->json(), 'Revoked, it is nobody\'s.');
 
@@ -89,9 +89,9 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $kept = $this->states->inGoodStanding('Sample Kept Person');
         $mergedCode = $this->makeCode($merged, $admin['headers'])['code'];
         $texts[] = $mergedCode;
-        $this->assertSame('Sample M.', $this->check($mergedCode, $bench)->json('line1'));
+        $this->assertSame('Sample Merged Member', $this->check($mergedCode, $bench)->json('line1'));
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample P.', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($mergedCode, $bench)->json(), 'It answers for the person kept.');
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Kept Person', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($mergedCode, $bench)->json(), 'It answers for the person kept.');
 
         $suspended = $this->states->inGoodStanding('Sample Suspended Member');
         $suspendedCode = $this->makeCode($suspended, $admin['headers'])['code'];
@@ -100,7 +100,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $this->assertInstanceOf(Suspension::class, DB::transaction(static fn (): mixed => $suspensions->suspend($suspended, 'Sample suspension.', $admin['person'])));
         $this->assertSame(self::BENCH_ANSWERS[AccessBenchFixture::SUSPENDED], $this->check($suspendedCode, $bench)->json());
         $this->assertTrue(DB::transaction(static fn (): bool => $suspensions->reinstate($suspended, $admin['person'])));
-        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample M.', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($suspendedCode, $bench)->json(), 'Allowed again once reinstated.');
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample Suspended Me…', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($suspendedCode, $bench)->json(), 'Allowed again once reinstated.');
 
         /** @var list<string> $tables */
         $tables = DB::table('information_schema.tables')->where('table_schema', DB::raw('current_schema()'))->where('table_type', 'BASE TABLE')->orderBy('table_name')->pluck('table_name')->all();

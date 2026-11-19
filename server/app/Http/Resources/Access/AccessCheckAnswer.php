@@ -11,10 +11,10 @@ use App\Support\Contract\Example;
 /**
  * The answer of the access check (docs/design.md ACC-8, API-11): one small flat answer, every field
  * always present, for every decision, allowed or refused. A caller branches on whether it was allowed
- * alone, and may show the two lines. It never holds the credential sent, a person's id, whole name,
+ * alone, and may show the two lines. It never holds the credential sent, a person's id, legal name,
  * contact details or plan, or anything of another person; a refusal never names the person.
  */
-#[Example(['allowed' => true, 'reason' => '', 'line1' => 'Sample M.', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0])]
+#[Example(['allowed' => true, 'reason' => '', 'line1' => 'Sample Person', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0])]
 final readonly class AccessCheckAnswer
 {
     /**
@@ -23,8 +23,8 @@ final readonly class AccessCheckAnswer
      *                                that does not know a code treats it as any refusal and shows the
      *                                two lines.
      * @param  string  $line1  The first line to show, never empty, at most 20 characters: for an
-     *                         allowed answer the person's first name and the first letter of their
-     *                         last; for a refusal what is wrong, naming nobody.
+     *                         allowed answer the person's display name, cut to fit with … at its
+     *                         end; for a refusal what is wrong, naming nobody.
      * @param  string  $line2  The second line to show, at most 20 characters: what to do next, or a
      *                         notice such as a payment overdue.
      * @param  string  $sessionId  The id of the session the check opened; empty where none was opened,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Contracts\People\PersonMerger;
+use App\Contracts\People\PersonRecords;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Models\Access\AccessRecord;
@@ -13,6 +14,7 @@ use App\Models\People\Person;
 use App\Services\Access\AccessDecision;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Access\AccessQuestion;
+use App\Support\People\DetailsChange;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -20,9 +22,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * The access check (docs/design.md ACC-1, ACC-2, ACC-3, ACC-8, ACC-13, MEM-6, PAY-23, SEC-10): each
  * state a person can be in is answered with its two lines word for word, in all six fields, always 200;
- * a name is shortened to fit; nobody's credential is one answer, whichever way it is nobody's; every
- * check is one record, a second scan included; and one check makes a fixed number of statements however
- * many people are on record.
+ * the display name is shown, cut to fit, and never the legal name; nobody's credential is one answer,
+ * whichever way it is nobody's; every check is one record, a second scan included; and one check makes a
+ * fixed number of statements however many people are on record.
  */
 final class CheckAccessTest extends AccessTestCase
 {
@@ -40,8 +42,8 @@ final class CheckAccessTest extends AccessTestCase
         $reader = $this->reader();
         /** @var list<array{0: ?Person, 1: bool, 2: string, 3: string, 4: string}> $rows */
         $rows = [
-            [$this->states->inGoodStanding('Sample Member One'), true, '', 'Sample O.', 'Go ahead'],
-            [$this->states->inGrace('Sample Member Two'), true, '', 'Sample T.', 'Payment overdue'],
+            [$this->states->inGoodStanding('Sample Member One'), true, '', 'Sample Member One', 'Go ahead'],
+            [$this->states->inGrace('Sample Member Two'), true, '', 'Sample Member Two', 'Payment overdue'],
             [null, false, 'credentialUnknown', 'Code not known', 'Ask for a new one'],
             [$this->states->suspended('Sample Member Three'), false, 'suspended', 'Access suspended', 'Ask an admin'],
             [$this->states->nonmember('Sample Member Four'), false, 'noMembership', 'No membership', 'Join to use this'],
@@ -77,9 +79,21 @@ final class CheckAccessTest extends AccessTestCase
         $long = $this->states->inGoodStanding('Samplewithaveryverylongfirstname Middle Lastname');
         $one = $this->states->inGrace('Singlewordnamethatgoesonandon');
 
-        $this->check($this->codeOf($long), $reader)->assertStatus(200)->assertJsonPath('line1', 'Samplewithaveryve L.')->assertJsonPath('line2', 'Go ahead');
-        $this->check($this->codeOf($one), $reader)->assertStatus(200)->assertJsonPath('line1', 'Singlewordnamethatgo')->assertJsonPath('line2', 'Payment overdue');
-        $this->assertSame(20, mb_strlen('Samplewithaveryve L.'));
+        $this->check($this->codeOf($long), $reader)->assertStatus(200)->assertJsonPath('line1', 'Samplewithaveryvery…')->assertJsonPath('line2', 'Go ahead');
+        $this->check($this->codeOf($one), $reader)->assertStatus(200)->assertJsonPath('line1', 'Singlewordnamethatg…')->assertJsonPath('line2', 'Payment overdue');
+        $this->assertSame(20, mb_strlen('Samplewithaveryvery…'));
+    }
+
+    public function test_an_allowed_answer_shows_the_display_name_and_nothing_of_the_legal_name(): void
+    {
+        $reader = $this->reader();
+        $person = $this->states->inGoodStanding('Legalfirst Legallast');
+        $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(displayName: 'Shown Name'));
+
+        $response = $this->check($this->codeOf($person), $reader)->assertStatus(200);
+
+        $this->assertSame(['Shown Name', 'Go ahead'], [$response->json('line1'), $response->json('line2')]);
+        $this->assertStringNotContainsString('Legal', (string) $response->getContent());
     }
 
     public function test_a_second_scan_is_answered_as_the_first_and_recorded_again(): void

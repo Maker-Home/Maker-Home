@@ -16,7 +16,7 @@ final readonly class AccessCheckAnswer
      *
      * @param  bool  $allowed  The decision: whether the person may come in. A latch follows this alone.
      * @param  AccessReason|string  $reason  Empty when allowed; otherwise why not, one fixed code. A caller that does not know a code treats it as any refusal and shows the two lines.
-     * @param  string  $line1  The first line to show, never empty, at most 20 characters: for an allowed answer the person's first name and the first letter of their last; for a refusal what is wrong, naming nobody.
+     * @param  string  $line1  The first line to show, never empty, at most 20 characters: for an allowed answer the person's display name, cut to fit with … at its end; for a refusal what is wrong, naming nobody.
      * @param  string  $line2  The second line to show, at most 20 characters: what to do next, or a notice such as a payment overdue.
      * @param  string  $sessionId  The id of the session the check opened; empty where none was opened, and a caller ends no session for an empty id.
      * @param  int  $seconds  How long the session runs, in seconds; 0 where none was opened, and the caller then holds its latch for the time in its own settings.

@@ -88,8 +88,8 @@ final class CertificationDecisionTest extends TestCase
         $this->certifications->asked = new PlaceCertifications([$this->sawCertification], [$this->level($this->shop, [], [2])]);
         $expected = [
             [null, false, [AccessReason::CertificationMissing], null, ['Not certified', 'Take Saw 101']],
-            [CertificationState::Current, true, [], null, ['Sam R.', 'Go ahead']],
-            [CertificationState::DueForRenewal, true, [], AccessNotice::CertificationExpiresSoon, ['Sam R.', 'Cert expires soon']],
+            [CertificationState::Current, true, [], null, ['Sam Rivera', 'Go ahead']],
+            [CertificationState::DueForRenewal, true, [], AccessNotice::CertificationExpiresSoon, ['Sam Rivera', 'Cert expires soon']],
             [CertificationState::Expired, false, [AccessReason::CertificationExpired], null, ['Cert expired', 'Take Saw again']],
             [CertificationState::Lapsed, false, [AccessReason::CertificationMissing], null, ['Not certified', 'Take Saw 101']],
             [CertificationState::Revoked, false, [AccessReason::CertificationMissing], null, ['Not certified', 'Take Saw 101']],

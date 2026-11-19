@@ -61,7 +61,7 @@ final class CheckDuringDemonstrationTest extends AccessTestCase
 
         $this->travel(6)->minutes();
 
-        $this->check($member, $reader['headers'])->assertStatus(200)->assertJsonPath('allowed', true)->assertJsonPath('line1', 'Sample T.');
+        $this->check($member, $reader['headers'])->assertStatus(200)->assertJsonPath('allowed', true)->assertJsonPath('line1', 'Sample Member Two');
         $this->demonstrate($reader['id'], ['name' => 'laserFree'], $admin['headers'])->assertStatus(200);
         $this->check($member, $reader['headers'])->assertStatus(200)->assertJsonPath('reason', 'keyInDemonstration');
         $this->callOperation('DELETE', '/api/v1/hardware/'.$reader['id'].'/demonstration', headers: $admin['headers'])->assertStatus(200);

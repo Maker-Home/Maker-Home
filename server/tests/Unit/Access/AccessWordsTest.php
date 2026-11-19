@@ -13,8 +13,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * The words a reader shows (docs/design.md ACC-3, ACC-8, PAY-23, EVT-34): each refusal's two lines word
  * for word, naming nobody; a class pass before its window says when the next opens on the organization's
- * clock, and a canceled class says so; an allowed answer's first line the first name and the first letter
- * of the last, cut to fit; and no line over twenty characters, whatever the name or the moment.
+ * clock, and a canceled class says so; an allowed answer's first line the display name, never split,
+ * cut to fit with a mark at its end; and no line over twenty characters, whatever the name or the moment.
  */
 final class AccessWordsTest extends TestCase
 {
@@ -109,8 +109,8 @@ final class AccessWordsTest extends TestCase
         $good = AccessWords::of(AccessAnswer::allowed(), 'Sample Member One');
         $grace = AccessWords::of(AccessAnswer::allowed(AccessNotice::PaymentOverdue), 'Sample Member One');
 
-        $this->assertSame(['Sample O.', 'Go ahead'], [$good->line1, $good->line2]);
-        $this->assertSame(['Sample O.', 'Payment overdue'], [$grace->line1, $grace->line2]);
+        $this->assertSame(['Sample Member One', 'Go ahead'], [$good->line1, $good->line2]);
+        $this->assertSame(['Sample Member One', 'Payment overdue'], [$grace->line1, $grace->line2]);
     }
 
     public function test_a_newly_enrolled_phone_is_told_on_the_second_line_before_a_payment_overdue(): void
@@ -119,19 +119,33 @@ final class AccessWordsTest extends TestCase
         $grace = AccessWords::of(AccessAnswer::allowed(AccessNotice::PaymentOverdue), 'Sample Member One', '', AccessNotice::NewPhoneEnrolled);
         $refused = AccessWords::of(AccessAnswer::refused(AccessReason::MembershipLapsed), 'Sample Member One', '', AccessNotice::NewPhoneEnrolled);
 
-        $this->assertSame(['Sample O.', 'New phone enrolled'], [$good->line1, $good->line2]);
-        $this->assertSame(['Sample O.', 'New phone enrolled'], [$grace->line1, $grace->line2]);
+        $this->assertSame(['Sample Member One', 'New phone enrolled'], [$good->line1, $good->line2]);
+        $this->assertSame(['Sample Member One', 'New phone enrolled'], [$grace->line1, $grace->line2]);
         $this->assertSame(['Dues not paid', 'Pay to use this'], [$refused->line1, $refused->line2], 'A refusal tells nothing of the phone.');
     }
 
-    public function test_a_name_is_cut_to_fit_a_line_whatever_its_length_and_its_words(): void
+    public function test_a_name_is_shown_whole_where_it_fits_and_never_split_into_first_and_last(): void
     {
-        $this->assertSame('Sample O.', AccessWords::shortName("  Sample \t Member\nOne  "));
-        $this->assertSame('Sample', AccessWords::shortName('Sample'));
-        $this->assertSame('Welcome', AccessWords::shortName('   '));
-        $this->assertSame(str_repeat('É', 17).' Ö.', AccessWords::shortName(str_repeat('É', 40).' Östlich'));
-        $this->assertSame(str_repeat('a', 20), AccessWords::shortName(str_repeat('a', 40)));
-        foreach (['A', 'A B', str_repeat('Long', 30).' '.str_repeat('Name', 30), str_repeat('x', 19).' Y', str_repeat('名', 30).' 字'] as $name) {
+        $this->assertSame('Ana María Souza', AccessWords::shortName('Ana María Souza'));
+        $this->assertSame('Sample Member One', AccessWords::shortName("  Sample \t Member\nOne  "));
+        $this->assertSame('J', AccessWords::shortName('J'));
+        $this->assertSame('Welcome', AccessWords::shortName(" \t\n "));
+        $this->assertSame(str_repeat('a', 20), AccessWords::shortName(str_repeat('a', 20)));
+    }
+
+    public function test_a_long_name_is_cut_between_whole_characters_with_the_mark_at_its_end(): void
+    {
+        $this->assertSame('Alexandria Montgome…', AccessWords::shortName('Alexandria Montgomery-Okafor'));
+        $this->assertSame(str_repeat('a', 19).'…', AccessWords::shortName(str_repeat('a', 21)));
+        $this->assertSame('Sample Member Long…', AccessWords::shortName('Sample Member Long Name'), 'The space before the mark is removed.');
+
+        // An accent written as its own character after its letter stays with it: "e" and U+0301 make one character a person reads.
+        $accented = str_repeat('a', 17)."e\u{0301}xyz";
+        $this->assertSame(str_repeat('a', 17)."e\u{0301}…", AccessWords::shortName($accented));
+        $split = str_repeat('a', 18)."e\u{0301}xyz";
+        $this->assertSame(str_repeat('a', 18).'…', AccessWords::shortName($split), 'The letter is not kept without its accent.');
+
+        foreach (['A', 'A B', str_repeat('Long', 30).' '.str_repeat('Name', 30), str_repeat('x', 19).' Y', str_repeat('名', 30), str_repeat("e\u{0301}", 30)] as $name) {
             $short = AccessWords::shortName($name);
             $this->assertNotSame('', $short);
             $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($short), $name);
