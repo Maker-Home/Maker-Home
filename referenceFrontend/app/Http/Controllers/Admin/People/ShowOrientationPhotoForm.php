@@ -19,9 +19,6 @@ final readonly class ShowOrientationPhotoForm
     /** The page's title. */
     public const string TITLE = 'Orientation photo';
 
-    /** What the card's Replace and Add a photo say where the caller may not set the photo. */
-    public const string NO_PERMISSION = 'You do not have permission for this.';
-
     /**
      * @param  UrlGenerator  $urls  The person's page and the form's address.
      * @param  Factory  $views  Blade.

@@ -43,12 +43,12 @@
             @foreach ($adminMenu as $section)
                 @if ($section->group === null)
                     @foreach ($section->entries as $entry)
-                        <x-menu.entry :href="route($entry->routeName)" :label="$entry->label" :current="request()->routeIs($entry->routeName)" :disabled="$entry->disabled" :title="$entry->disabled ? \App\Support\Admin\AdminMenuEntry::NO_PERMISSION : null" />
+                        <x-menu.entry :href="route($entry->routeName)" :label="$entry->label" :current="request()->routeIs($entry->routeName)" :no-permission="$entry->disabled" />
                     @endforeach
                 @else
                     <x-menu.group :label="(string) $section->group->label()" :open="$section->open" data-testid="menuGroup-{{ $section->group->value }}">
                         @foreach ($section->entries as $entry)
-                            <x-menu.entry :href="route($entry->routeName)" :label="$entry->label" :current="request()->routeIs($entry->routeName)" :disabled="$entry->disabled" :title="$entry->disabled ? \App\Support\Admin\AdminMenuEntry::NO_PERMISSION : null" />
+                            <x-menu.entry :href="route($entry->routeName)" :label="$entry->label" :current="request()->routeIs($entry->routeName)" :no-permission="$entry->disabled" />
                         @endforeach
                     </x-menu.group>
                 @endif

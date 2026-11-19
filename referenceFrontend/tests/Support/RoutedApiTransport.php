@@ -131,6 +131,15 @@ final class RoutedApiTransport implements ApiTransport
     }
 
     /**
+     * Forget every answer scripted and not yet given, keeping the answers given to a route nothing is
+     * scripted for: a test that draws a page a second time scripts its answers again from the start.
+     */
+    public function forgetAnswers(): void
+    {
+        $this->answers = [];
+    }
+
+    /**
      * Give a route this answer whenever the test scripts nothing for it: what every page reads, such as
      * the organization, which a test scripts itself only to say something else.
      *

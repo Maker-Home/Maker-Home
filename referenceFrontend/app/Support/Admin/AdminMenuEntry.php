@@ -15,9 +15,6 @@ use App\ApiClient\PermissionKey;
  */
 final readonly class AdminMenuEntry
 {
-    /** What an entry drawn disabled says of itself, in a few words. */
-    public const string NO_PERMISSION = 'You do not have permission for this page.';
-
     /** @var list<PermissionKey> The entry is offered to a person who holds any of these; empty, to every signed-in person. */
     public array $permissions;
 

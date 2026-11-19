@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\AdminFeedback;
-use App\Support\Admin\Lists\ListBars;
+use App\Support\Kit\NoPermission;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -283,7 +283,7 @@ final class PeopleListViewsTest extends AdminTestCase
 
         $page = (string) $this->get('/admin/people')->assertOk()->getContent();
 
-        $this->assertStringContainsString('disabled title="'.ListBars::NO_PERMISSION.'" data-testid="exportForm">Export', $page);
+        $this->assertStringContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="exportForm">Export', $page);
         $this->assertStringNotContainsString('action="http://localhost/admin/reports/peopleList/export"', $page);
     }
 

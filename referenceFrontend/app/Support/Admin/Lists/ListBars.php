@@ -38,9 +38,6 @@ final readonly class ListBars
     /** The shape of an id the API gives. */
     private const string ID = '/^[A-Za-z0-9]{22,64}$/';
 
-    /** What a control of a list says where the person lacks the permission for it, drawn disabled. */
-    public const string NO_PERMISSION = 'You do not have permission for this.';
-
     /**
      * @param  CurrentPerson  $access  What the person is shown.
      * @param  UrlGenerator  $urls  The list's address.

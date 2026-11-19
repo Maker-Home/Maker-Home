@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\ClassDemand;
 
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\CurrentPerson;
+use App\Support\Kit\NoPermission;
 
 /**
  * The four tabs of Class demand (docs/design.md EVT-17, EVT-18, EVT-20, REP-10): Demand, Interested,
@@ -17,9 +18,6 @@ final readonly class ClassDemandTabs
 {
     /** The page's title, which every tab shares. */
     public const string TITLE = 'Class demand';
-
-    /** What a tab or a button the person may not use says of itself. */
-    public const string NO_PERMISSION = 'You do not have permission for this.';
 
     /** @var array<string, string> Each tab's route, and what it says, in order. */
     public const array TABS = [
@@ -55,14 +53,12 @@ final readonly class ClassDemandTabs
      */
     public function disabled(): array
     {
-        $disabled = [];
+        $permissions = [];
         foreach (array_keys(self::TABS) as $route) {
-            if (! $this->access->holds(self::permission($route))) {
-                $disabled[$route] = self::NO_PERMISSION;
-            }
+            $permissions[$route] = self::permission($route);
         }
 
-        return $disabled;
+        return NoPermission::tabs($permissions, $this->access->holds(...));
     }
 
     /**

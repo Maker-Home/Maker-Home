@@ -14,7 +14,7 @@
 @inject('access', 'App\Services\Admin\CurrentPerson')
 @php
     $given = array_filter($parameters, static fn (?string $value): bool => $value !== null && $value !== '');
-    $noPermission = \App\Support\Admin\Lists\ListBars::NO_PERMISSION;
+    $noPermission = \App\Support\Kit\NoPermission::WORDS;
 @endphp
 @if ($access->holds(\App\ApiClient\PermissionKey::ReportsReportRun))
     <form method="post" action="{{ route('admin.reports.lists.export', ['reportKey' => $report]) }}" data-testid="exportForm">

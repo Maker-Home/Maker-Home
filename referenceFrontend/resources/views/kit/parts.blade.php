@@ -313,6 +313,33 @@
     </div>
 </section>
 
+<section class="mh-kit-part" aria-labelledby="noPermissionTitle" data-testid="noPermission">
+    <h2 class="mh-kit-part__title" id="noPermissionTitle">No permission</h2>
+    <p class="mh-kit-part__line">A control the person lacks the permission for is drawn disabled and says so, and is never left out.</p>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <x-permitted-action :when="true" label="Close" testid="samplePermitted"><a class="btn btn-primary" href="{{ $here }}" data-testid="samplePermitted">Close</a></x-permitted-action>
+        <x-permitted-action :when="false" label="Close" testid="sampleNotPermitted"><a class="btn btn-primary" href="{{ $here }}">Close</a></x-permitted-action>
+        <x-permitted-action :when="false" label="Remove" testid="sampleNotPermittedSmall" small><a class="btn btn-sm btn-outline-secondary" href="{{ $here }}">Remove</a></x-permitted-action>
+    </div>
+    <x-menu variant="side" id="sampleNoPermissionMenu" label="Sample menu with an entry the person may not open">
+        <x-menu.entry :href="$here" label="People" current />
+        <x-menu.entry :href="$here" label="Audit trail" no-permission />
+    </x-menu>
+    <x-tabs label="Sample pages with one the person may not open" class="my-3" :tabs="['admin.classDemand.index' => 'Demand', 'admin.classDemand.offers' => 'Offers']" current="admin.classDemand.index"
+            :disabled="\App\Support\Kit\NoPermission::tabs(['admin.classDemand.index' => \App\ApiClient\PermissionKey::EventsDemandView, 'admin.classDemand.offers' => \App\ApiClient\PermissionKey::EventsTeachingOfferView], static fn (\App\ApiClient\PermissionKey $key): bool => $key === \App\ApiClient\PermissionKey::EventsDemandView)" />
+    @include('admin.shared.field', ['form' => 'sampleNoPermissionField', 'faults' => new \App\Support\Admin\FormFaults(), 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'value' => 'Sample Person', 'hint' => 'As it should appear on the badge.', 'noPermission' => true])
+    <form method="post" action="{{ $here }}" data-testid="sampleNoPermissionForm">
+        @csrf
+        <fieldset disabled>
+            <div class="mb-3">
+                <label class="form-label" for="sampleNoPermissionNote">Note</label>
+                <input type="text" class="form-control" id="sampleNoPermissionNote" name="note" value="Bring safety glasses.">
+            </div>
+            <x-permitted-action :when="false" label="Save the note" testid="sampleNoPermissionSave"><button type="submit" class="btn btn-primary">Save the note</button></x-permitted-action>
+        </fieldset>
+    </form>
+</section>
+
 <section class="mh-kit-part" aria-labelledby="stackingTitle" data-testid="stackingTable">
     <h2 class="mh-kit-part__title" id="stackingTitle">A table that stacks on a phone</h2>
     <div class="card">

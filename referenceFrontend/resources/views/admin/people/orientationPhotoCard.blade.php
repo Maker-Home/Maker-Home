@@ -6,7 +6,7 @@
     the caller may set it ($maySet); for a caller who may not, each is drawn disabled and says so in a few
     words. Nothing removes the photo, so no Remove is drawn.
 --}}
-@use('App\Http\Controllers\Admin\People\ShowOrientationPhotoForm')
+@use('App\Support\Kit\NoPermission')
 @use('App\Support\Api\ShownRefusal')
 @if ($photo !== null)
     <section class="card" aria-labelledby="orientationPhotoTitle" data-testid="orientationPhoto">
@@ -17,7 +17,7 @@
                     @if ($maySet)
                         <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.orientationPhoto.edit', ['personId' => $person->id]) }}" data-mh-modal data-testid="replaceOrientationPhoto">Replace</a>
                     @else
-                        <button type="button" class="btn btn-outline-secondary btn-sm" disabled title="{{ ShowOrientationPhotoForm::NO_PERMISSION }}" data-testid="replaceOrientationPhoto">Replace<span class="visually-hidden">, {{ ShowOrientationPhotoForm::NO_PERMISSION }}</span></button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" disabled title="{{ NoPermission::WORDS }}" data-testid="replaceOrientationPhoto">Replace<span class="visually-hidden">, {{ NoPermission::WORDS }}</span></button>
                     @endif
                 </div>
             @endif
@@ -35,7 +35,7 @@
                     @if ($maySet)
                         <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.orientationPhoto.edit', ['personId' => $person->id]) }}" data-mh-modal data-testid="addOrientationPhoto">Add a photo</a>
                     @else
-                        <button type="button" class="btn btn-outline-secondary btn-sm" disabled title="{{ ShowOrientationPhotoForm::NO_PERMISSION }}" data-testid="addOrientationPhoto">Add a photo<span class="visually-hidden">, {{ ShowOrientationPhotoForm::NO_PERMISSION }}</span></button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" disabled title="{{ NoPermission::WORDS }}" data-testid="addOrientationPhoto">Add a photo<span class="visually-hidden">, {{ NoPermission::WORDS }}</span></button>
                     @endif
                 </x-slot:action>
             </x-empty>

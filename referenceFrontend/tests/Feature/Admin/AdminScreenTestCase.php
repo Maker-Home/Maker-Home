@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\ApiTransport;
+use App\ApiClient\PermissionKey;
 use App\Contracts\RandomSource;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
@@ -109,6 +110,58 @@ abstract class AdminScreenTestCase extends TestCase
         foreach ($forms[1] as $form) {
             self::assertStringContainsString('name="_token"', $form, 'Every form carries the forgery token.');
         }
+    }
+
+    /**
+     * Assert that a page draws every control a person lacks the permission for, disabled, in place of
+     * leaving it out (docs/codingStandards.md, Pages). The page is drawn twice, from answers the test
+     * scripts afresh before each: for a person who holds every permission there is, then for one who
+     * holds the page's view permissions alone. Each control the first drawing names by its `data-testid`
+     * is in the second too, but those that go with a record or a field the person is not shown (SEC-10).
+     *
+     * @param  string  $address  The page's address.
+     * @param  list<PermissionKey>  $viewPermissions  The permissions that open the page.
+     * @param  \Closure(): void  $script  Scripts the API's answers for one drawing of the page.
+     * @param  list<string>  $leftOutWithTheirRecord  The `data-testid`s of the controls left out with their record or field.
+     */
+    protected function assertControlsDisabledNotLeftOut(string $address, array $viewPermissions, \Closure $script, array $leftOutWithTheirRecord = []): void
+    {
+        $pages = [];
+        foreach ([PermissionKey::cases(), $viewPermissions] as $permissions) {
+            $this->api->forgetAnswers();
+            $this->app->forgetScopedInstances();
+            $this->signInHolding(array_map(static fn (PermissionKey $key): string => $key->value, $permissions));
+            $script();
+            $pages[] = (string) $this->get($address)->assertOk()->getContent();
+        }
+
+        self::assertSame([], self::controlsLeftOut($pages[0], $pages[1], $leftOutWithTheirRecord), 'Each of these is left out for want of a permission, where it should be drawn disabled.');
+    }
+
+    /**
+     * The controls a page drawn for a person who holds every permission names by their `data-testid`,
+     * which the page drawn for a person who holds fewer has no element of.
+     *
+     * @param  string  $everything  The page drawn for a person who holds every permission.
+     * @param  string  $fewer  The same page drawn for a person who holds fewer.
+     * @param  list<string>  $leftOutWithTheirRecord  The `data-testid`s that may be missing, since their record or field is not shown.
+     * @return list<string> The `data-testid`s left out, once each, in the order the first page draws them.
+     */
+    public static function controlsLeftOut(string $everything, string $fewer, array $leftOutWithTheirRecord = []): array
+    {
+        $drawn = [];
+        foreach (HTMLDocument::createFromString($everything, LIBXML_NOERROR)->querySelectorAll('a[data-testid], button[data-testid], input[data-testid], select[data-testid], textarea[data-testid], summary[data-testid], form[data-testid]') as $control) {
+            $drawn[] = (string) $control->getAttribute('data-testid');
+        }
+        $kept = [];
+        foreach (HTMLDocument::createFromString($fewer, LIBXML_NOERROR)->querySelectorAll('[data-testid]') as $element) {
+            $kept[(string) $element->getAttribute('data-testid')] = true;
+        }
+
+        return array_values(array_unique(array_filter(
+            $drawn,
+            static fn (string $testid): bool => ! isset($kept[$testid]) && ! in_array($testid, $leftOutWithTheirRecord, true),
+        )));
     }
 
     /**

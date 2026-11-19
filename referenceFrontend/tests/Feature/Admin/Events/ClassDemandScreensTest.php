@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
+use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -425,7 +426,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         $page = $this->get('/admin')->assertOk();
 
-        $page->assertSee('title="You do not have permission for this page." aria-disabled="true"><span class="nav-link-title">Class demand</span></span>', false);
+        $page->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Class demand</span><span class="visually-hidden">, '.NoPermission::WORDS.'</span></span>', false);
         $page->assertDontSee('href="http://localhost/admin/classDemand"', false);
         $this->get('/admin/classDemand')->assertForbidden();
     }

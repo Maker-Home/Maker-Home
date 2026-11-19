@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Enums\EnvironmentName;
+use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 
@@ -276,7 +277,7 @@ final class HomeTest extends AdminTestCase
         $html = (string) $this->get('/admin')->getContent();
 
         $this->assertSame(5, preg_match_all('/<span class="nav-link-title">/', $html), 'Class demand is drawn too, disabled.');
-        $this->assertStringContainsString('aria-disabled="true"><span class="nav-link-title">Class demand</span>', $html);
+        $this->assertStringContainsString('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Class demand</span>', $html);
         $this->assertStringContainsString('<span class="nav-link-title">Home</span>', $html);
         $this->assertStringContainsString('<span class="nav-link-title">API documentation</span>', $html, 'The API documentation is open to everyone signed in.');
         $this->assertStringNotContainsString('<span class="nav-link-title">Sign-in sessions</span>', $html, 'Their own sessions are not an admin screen.');
