@@ -18,10 +18,10 @@ use Illuminate\Http\Response;
  * `GET /admin/pages/{pageId}`: one page as it stands, whoever it is for (docs/design.md CNT-1, CNT-3,
  * CNT-4, readManagedDocument): who can see it, the version it stands at, its text drawn as members see it
  * from the server's marks into markup of the frontend's own, so nothing its writer typed becomes markup
- * (SEC-19), and its files, each a link that saves it, with the mark that puts it in the text. For a
- * person who may manage pages, and while the page is not deleted: Edit and Add file, each a form that
- * opens in a modal, Remove on each file and Delete, each behind a box that asks first. Versions leads to
- * every version of it.
+ * (SEC-19), and its files, each a link that saves it, with the mark that puts it in the text. While the
+ * page is not deleted: Edit and Add file, each a form that opens in a modal, Remove on each file and
+ * Delete, each behind a box that asks first, and each drawn disabled for a person who may not manage
+ * pages. Versions leads to every version of it.
  */
 final readonly class ShowPage
 {
@@ -60,7 +60,7 @@ final readonly class ShowPage
             'names' => $this->audiences->names([$page->audience]),
             'blocks' => PageMarks::blocks($page->body, array_map(static fn (DocumentFile $file): string => $file->id, $page->files)),
             'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $page->files), 'file', 'id'),
-            'mayManage' => $this->access->holds(PermissionKey::MessagesDocumentManage) && $page->retiredAt === null,
+            'mayManage' => $this->access->holds(PermissionKey::MessagesDocumentManage),
         ])->render());
     }
 }

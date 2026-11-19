@@ -4,8 +4,7 @@
     and an empty or hidden one as a dash; for a run grouped by a column, how many rows each group holds;
     then a Total row with each column that is added up, a money column's totals one for each currency; and,
     where the period before was asked, its totals in a row of their own. A run cut short says so and that
-    it must be narrowed to export it; a report of personal data that the person may not export says what
-    exporting it needs.
+    it must be narrowed to export it.
 --}}
 @use('App\Http\Controllers\Admin\Reports\ReportWords')
 @php
@@ -36,8 +35,6 @@
     <p class="mb-0" data-testid="rowCount">{{ $result->rowCount === 1 ? '1 row' : number_format($result->rowCount).' rows' }}</p>
     @if ($result->truncated)
         <div class="alert alert-warning mt-2 mb-0" role="status" data-testid="runTruncated">This run found more rows than one run keeps, so not every row is shown. Narrow the report to export it.</div>
-    @elseif (! $mayExport)
-        <p class="text-secondary mt-2 mb-0" data-testid="exportNeedsPermission">Exporting this report needs the permission to export personal data.</p>
     @endif
 </div>
 @if ($result->rows === [])

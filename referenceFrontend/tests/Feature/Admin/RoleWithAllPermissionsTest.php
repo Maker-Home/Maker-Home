@@ -41,7 +41,7 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles/'.$roleId);
 
         $page->assertSee('data-testid="roleHasAll"', false)->assertSee('This role has all permissions, including any added later, because it has the global admin permission.');
-        $page->assertDontSee('data-testid="roleLevelsRead"', false)->assertDontSee('data-testid="roleForm"', false);
+        $page->assertSee('data-testid="roleForm"', false)->assertSee('<fieldset disabled>', false)->assertDontSee('data-testid="roleLevels"', false);
     }
 
     public function test_a_role_without_the_global_admin_permission_offers_its_levels_as_before(): void

@@ -2,8 +2,9 @@
     The Agreements page (App\Http\Controllers\Admin\Agreements\ListAgreements, AGR-1, AGR-3): $agreements
     is a page of the API's list and $cursor the page's cursor. Each row names the agreement, the version
     people sign now with when it took effect and a link to its text, how long a signature counts and
-    whether it holds memberships (AgreementWords). $mayManage draws Add agreement, and on each row Change
-    and Publish a new version, each opening its form in a modal. On a phone the table is a stack of blocks.
+    whether it holds memberships (AgreementWords). Add agreement, and on each row Edit and Publish a new
+    version, each open its form in a modal, and are drawn disabled where the person may not manage
+    agreements ($mayManage). On a phone the table is a stack of blocks.
 --}}
 @use('App\Support\Admin\AgreementWords')
 <x-layouts.admin title="Agreements">
@@ -12,18 +13,18 @@
     </x-slot:scripts>
     <x-page-header title="Agreements">
         What people sign, such as the liability waiver. A change of wording is a new version, and everyone who signed an earlier one stays current.
-        @if ($mayManage)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-permitted-action :when="$mayManage" label="Add agreement" testid="addAgreement">
                 <a class="btn btn-primary" href="{{ route('admin.agreements.new') }}" data-mh-modal data-testid="addAgreement">Add agreement</a>
-            </x-slot:actions>
-        @endif
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     <x-card title="Agreements" id="agreementsTitle" flush testid="agreements">
         @if ($agreements->items === [])
             <x-empty testid="noAgreements">No agreement yet. Nobody is asked to sign anything.</x-empty>
         @else
-            <x-table label="Agreements" :headings="['Name', 'Version', 'A signature counts', 'Holds memberships']" :actions="$mayManage">
+            <x-table label="Agreements" :headings="['Name', 'Version', 'A signature counts', 'Holds memberships']" actions>
                 @foreach ($agreements->items as $agreement)
                     <tr data-testid="agreementRow">
                         <td>{{ $agreement->name }}</td>
@@ -33,14 +34,16 @@
                         </td>
                         <td>{{ AgreementWords::lifetime($agreement->signatureLifetimeDays) }}</td>
                         <td>{{ AgreementWords::holds($agreement->holdsMembershipsFrom) }}</td>
-                        @if ($mayManage)
-                            <td>
-                                <div class="btn-list">
+                        <td>
+                            <div class="btn-list">
+                                <x-permitted-action :when="$mayManage" label="Edit" testid="changeAgreement" small>
                                     <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.agreements.edit', ['agreementKey' => $agreement->key]) }}" data-mh-modal data-testid="changeAgreement">Edit<span class="visually-hidden"> {{ $agreement->name }}</span></a>
+                                </x-permitted-action>
+                                <x-permitted-action :when="$mayManage" label="Publish a new version" testid="publishVersion" small>
                                     <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.agreements.newVersion', ['agreementKey' => $agreement->key]) }}" data-mh-modal data-testid="publishVersion">Publish a new version<span class="visually-hidden"> of {{ $agreement->name }}</span></a>
-                                </div>
-                            </td>
-                        @endif
+                                </x-permitted-action>
+                            </div>
+                        </td>
                     </tr>
                 @endforeach
             </x-table>

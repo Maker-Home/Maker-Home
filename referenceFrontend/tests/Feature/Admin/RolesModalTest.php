@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
@@ -262,21 +263,30 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->assertStringContainsString('Nobody has a role.', $holdings);
     }
 
-    public function test_a_person_who_may_view_roles_and_not_change_them_is_offered_no_change_anywhere(): void
+    public function test_a_person_who_may_view_roles_and_not_change_them_is_shown_each_change_disabled(): void
     {
-        $this->signInHolding(['system.role.view']);
         $roleId = A::id('front');
-        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
-        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['money' => 'view'], ['members.secondFactor.reset']));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+        $script = function () use ($roleId): void {
+            $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
+            $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Employee', ['money' => 'view'], ['members.secondFactor.reset']));
+            $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+            $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+        };
+        $this->signInHolding(['system.role.view']);
+        $script();
 
         $list = $this->get('/admin/roles')->assertOk();
-        $list->assertDontSee('data-testid="newRole"', false)->assertDontSee('href="http://localhost/admin/roles/people"', false);
+        self::assertControlDisabled($list, 'newRole');
+        self::assertControlDisabled($list, 'giveARole');
+        $list->assertDontSee('href="http://localhost/admin/roles/people"', false);
         $role = $this->get('/admin/roles/'.$roleId)->assertOk();
 
-        $role->assertDontSee('data-testid="roleForm"', false)->assertDontSee('data-testid="retireRole"', false)->assertDontSee('name="levels[', false);
-        $role->assertSeeInOrder(['data-testid="roleLevelsRead"', 'Money', 'View', 'Extra permissions', 'Reset another person&#039;s second factor.'], false);
+        self::assertControlDisabled($role, 'retireRole');
+        self::assertControlDisabled($role, 'reviewRoleChange');
+        $this->assertMatchesRegularExpression('#data-testid="roleForm" id="roleForm">\s*<input type="hidden" name="_token"[^>]*>\s*<fieldset disabled>#', (string) $role->getContent(), 'The role is drawn in a disabled form.');
+        $role->assertSeeInOrder(['data-testid="roleLevels"', 'Money', 'name="levels[money]" value="view" checked', 'Extra permissions', 'value="members.secondFactor.reset" checked'], false);
         $role->assertSee('Nobody has this role.');
+        $this->assertControlsDisabledNotLeftOut('/admin/roles', [PermissionKey::SystemRoleView], $script);
+        $this->assertControlsDisabledNotLeftOut('/admin/roles/'.$roleId, [PermissionKey::SystemRoleView], $script);
     }
 }

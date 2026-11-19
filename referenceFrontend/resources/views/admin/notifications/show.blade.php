@@ -4,7 +4,9 @@
     of each version sent to the person alone. It is a detail page: what the notification is, and the
     test, stand in the side column, which comes first on a phone; the wording is the main column. The
     notification and its trigger are named in words, as the catalogue names them; its key is shown once,
-    under what it is, as the name it is found by.
+    under what it is, as the name it is found by. Where the person may not manage notifications
+    ($mayManage), the form is drawn inside a disabled fieldset, and its Preview and Save, and each test,
+    are drawn disabled.
 --}}
 @php
     use App\ApiClient\WordingVersion;
@@ -54,7 +56,7 @@
                 </div>
             </section>
 
-            @if ($mayManage && $versions !== [])
+            @if ($versions !== [])
                 <section class="card mt-3" aria-labelledby="testTitle">
                     <div class="card-header"><h2 class="card-title" id="testTitle">Send yourself a test</h2></div>
                     <div class="card-body">
@@ -65,7 +67,9 @@
                                     @csrf
                                     <input type="hidden" name="version" value="{{ $shown['version']->value }}">
                                     <input type="hidden" name="idempotencyKey" value="{{ $testKeys[$shown['version']->value] }}">
-                                    <button type="submit" class="btn btn-outline-secondary">Send a test of the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</button>
+                                    <x-permitted-action :when="$mayManage" :label="'Send a test of the '.mb_strtolower(NotificationVersions::name($shown['version']))" :testid="'sendTest-'.$shown['version']->value">
+                                        <button type="submit" class="btn btn-outline-secondary" data-testid="sendTest-{{ $shown['version']->value }}">Send a test of the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</button>
+                                    </x-permitted-action>
                                 </form>
                             @endforeach
                         </div>
@@ -77,9 +81,9 @@
             <section class="card" aria-labelledby="wordingTitle">
                 <div class="card-header"><h2 class="card-title" id="wordingTitle">Text</h2></div>
                 <div class="card-body">
-                    @if ($mayManage)
-                        <form method="post" action="{{ route('admin.notifications.change', ['notificationKey' => $notification->key]) }}" data-testid="wordingForm" novalidate>
-                            @csrf
+                    <form method="post" action="{{ route('admin.notifications.change', ['notificationKey' => $notification->key]) }}" data-testid="wordingForm" novalidate>
+                        @csrf
+                        <fieldset {{ $mayManage ? '' : 'disabled' }}>
                             @foreach ($versions as $shown)
                                 @php
                                     $field = NotificationVersions::field($shown['version']);
@@ -113,7 +117,9 @@
                                             <div class="invalid-feedback" id="body{{ $loop->index }}Error">{{ $bodyMessage }}</div>
                                         @endif
                                     </div>
-                                    <button type="submit" class="btn btn-outline-primary" formaction="{{ route('admin.notifications.preview', ['notificationKey' => $notification->key]) }}" name="previewVersion" value="{{ $shown['version']->value }}">Preview the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</button>
+                                    <x-permitted-action :when="$mayManage" :label="'Preview the '.mb_strtolower(NotificationVersions::name($shown['version']))" :testid="'preview-'.$shown['version']->value">
+                                        <button type="submit" class="btn btn-outline-primary" formaction="{{ route('admin.notifications.preview', ['notificationKey' => $notification->key]) }}" name="previewVersion" value="{{ $shown['version']->value }}" data-testid="preview-{{ $shown['version']->value }}">Preview the {{ mb_strtolower(NotificationVersions::name($shown['version'])) }}</button>
+                                    </x-permitted-action>
                                 </fieldset>
                             @endforeach
 
@@ -177,18 +183,11 @@
                             @endif
 
                             <p class="text-secondary">You may be asked to confirm it is you.</p>
-                            <button type="submit" class="btn btn-primary">Save the text</button>
-                        </form>
-                    @else
-                        @foreach ($versions as $shown)
-                            <h3 class="h4">{{ NotificationVersions::name($shown['version']) }}</h3>
-                            <p class="text-secondary">{{ NotificationVersions::carriedBy($shown['channels']) }}</p>
-                            @if ($shown['subject'] !== null)
-                                <p><strong>{{ $shown['subject'] }}</strong></p>
-                            @endif
-                            <pre class="mb-3" tabindex="0">{{ $shown['body'] }}</pre>
-                        @endforeach
-                    @endif
+                            <x-permitted-action :when="$mayManage" label="Save the text" testid="saveText">
+                                <button type="submit" class="btn btn-primary" data-testid="saveText">Save the text</button>
+                            </x-permitted-action>
+                        </fieldset>
+                    </form>
                 </div>
             </section>
 

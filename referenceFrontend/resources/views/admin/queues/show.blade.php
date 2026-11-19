@@ -6,8 +6,8 @@
     as far as the API gives it to the person. An item about a registration says its class, its first day
     and what it needs ($notEarned, by item: App\Http\Controllers\Admin\Queues\NotEarnedItems). Which items are shown is chosen with plain choices that are
     links, and the items stand as cards in columns that add themselves on a wide screen. $personId is the
-    signed-in person's, to offer what they took; $mayManage whether they may change the queue's settings,
-    which open in a modal. Every form carries the filter and the page it was sent from, a note's form its
+    signed-in person's, to offer what they took. List settings opens the queue's settings in a modal, and
+    is drawn disabled where the person may not change them ($mayManage). Every form carries the filter and the page it was sent from, a note's form its
     idempotency key (App\Support\Admin\IdempotencyKeys), and an answer about an item no longer on this
     page is shown above the list.
 --}}
@@ -28,11 +28,11 @@
 @endphp
 <x-layouts.admin :title="QueueWords::title($queue, 2)">
     <x-page-header :title="QueueWords::title($queue, 2)" :back="route('admin.home')" back-label="Needs Attention">
-        @if ($mayManage)
-            <x-slot:actions>
-                <a class="btn btn-outline-secondary" href="{{ route('admin.queues.settings', ['queueKey' => $queue->value]) }}" data-mh-modal>List settings</a>
-            </x-slot:actions>
-        @endif
+        <x-slot:actions>
+            <x-permitted-action :when="$mayManage" label="List settings" testid="listSettings">
+                <a class="btn btn-outline-secondary" href="{{ route('admin.queues.settings', ['queueKey' => $queue->value]) }}" data-mh-modal data-testid="listSettings">List settings</a>
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     <x-chips label="Which items" :chips="$chips" class="mb-3" />
 

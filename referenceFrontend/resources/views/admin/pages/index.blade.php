@@ -3,8 +3,8 @@
     API's list of every page, the first made first, and $cursor the page's cursor. Each row names the
     page, a link to it; who can see it, with the names of the plans and roles ($names, by id); the version
     it stands at; when that was saved; and its status: shown, shown to nobody because the plan or role
-    it is for is gone, or deleted. $mayManage draws Create page, which opens its form in a modal. On a
-    phone the table is a stack of blocks.
+    it is for is gone, or deleted. Create page opens its form in a modal, and is drawn disabled where the
+    person may not manage pages ($mayManage). On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Pages\ListPages')
 @use('App\Http\Controllers\Admin\Pages\PageWords')
@@ -14,20 +14,22 @@
     </x-slot:scripts>
     <x-page-header :title="ListPages::TITLE">
         Pages of text and files for members or for everyone: how things work, and documents to keep. Every change is kept as a version.
-        @if ($mayManage)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-permitted-action :when="$mayManage" label="Create page" testid="createPage">
                 <a class="btn btn-primary" href="{{ route('admin.pages.create') }}" data-mh-modal data-testid="createPage">Create page</a>
-            </x-slot:actions>
-        @endif
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     <x-card title="Every page" id="pagesTitle" flush testid="pages">
         @if ($list->items === [])
             <x-empty testid="noPages">
                 No page yet.
-                @if ($mayManage)
-                    <x-slot:action><a class="btn btn-outline-primary" href="{{ route('admin.pages.create') }}" data-mh-modal>Create page</a></x-slot:action>
-                @endif
+                <x-slot:action>
+                    <x-permitted-action :when="$mayManage" label="Create page" testid="createFirstPage">
+                        <a class="btn btn-outline-primary" href="{{ route('admin.pages.create') }}" data-mh-modal data-testid="createFirstPage">Create page</a>
+                    </x-permitted-action>
+                </x-slot:action>
             </x-empty>
         @else
             <x-table label="Every page" :headings="['Title', 'Who can see it', 'Version', 'Last updated', 'Status']">

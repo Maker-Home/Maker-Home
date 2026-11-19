@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
  * with a link to it, who can see it, the version it stands at and when that was saved, and whether it is
  * shown, shown to nobody because the plan or role it is for is gone, or deleted. The names of the plans
  * and roles the rows name are read only where a row names one ({@see PageAudiences}). Create page, which
- * opens its form in a modal, is drawn for a person who may manage pages.
+ * opens its form in a modal, is drawn disabled for a person who may not manage pages.
  */
 final readonly class ListPages
 {

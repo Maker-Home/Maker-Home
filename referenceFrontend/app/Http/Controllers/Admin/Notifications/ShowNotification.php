@@ -25,10 +25,10 @@ use Illuminate\Http\Response;
  * One notification of the catalogue (docs/design.md NTF-1, SLK-5, D201), by `readNotification`: what
  * triggers it, who is told, its channels and timing, and its long and its short version, each where the
  * notification has it, with the channels that carry it said in words. A channel carries one version as a
- * fact of the channel, so the page never asks which. A person the API says may manage notifications is
- * offered the form that changes either version and the shared places it is posted to, a preview of each
- * version with the wording in the form, saved or not, and a test of each version sent to themselves
- * alone. Each version's test form carries an idempotency key of its own ({@see IdempotencyKeys}): a
+ * fact of the channel, so the page never asks which. The page draws the form that changes either version
+ * and the shared places it is posted to, a preview of each version with the wording in the form, saved or
+ * not, and a test of each version sent to the person alone: each disabled where the API says the person
+ * may not manage notifications. Each version's test form carries an idempotency key of its own ({@see IdempotencyKeys}): a
  * new one each time the page is drawn, but after a test of that version whose outcome is not known,
  * where it is the one that was sent, so a test sent twice is sent once (API-4). A shared place's
  * transport is chosen by name from the message transports, by `listPlugins`, where the person may list

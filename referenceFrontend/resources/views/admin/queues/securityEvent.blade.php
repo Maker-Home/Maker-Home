@@ -1,7 +1,7 @@
 {{--
     One item of the security events queue (App\Http\Controllers\Admin\Queues\ShowSecurityEvent, SEC-28):
-    $event is readSecurityEvent's answer; $mayBlock whether the person may block an address, so is led to
-    the blocked addresses from the page's head.
+    $event is readSecurityEvent's answer. The page's head leads to the blocked addresses, drawn disabled
+    where the person may not block an address ($mayBlock).
 --}}
 @use('App\Support\Admin\Words')
 @php
@@ -9,11 +9,11 @@
 @endphp
 <x-layouts.admin :title="$word('event', $event->type)">
     <x-page-header :title="$word('event', $event->type)" :back="route('admin.queues.show', ['queueKey' => 'securityEvents'])" back-label="Security events">
-        @if ($mayBlock)
-            <x-slot:actions>
-                <a class="btn btn-outline-primary" href="{{ route('admin.limits.blocked') }}">Blocked IP addresses</a>
-            </x-slot:actions>
-        @endif
+        <x-slot:actions>
+            <x-permitted-action :when="$mayBlock" label="Blocked IP addresses" testid="blockedAddresses">
+                <a class="btn btn-outline-primary" href="{{ route('admin.limits.blocked') }}" data-testid="blockedAddresses">Blocked IP addresses</a>
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     <section class="card" aria-labelledby="eventTitle" data-testid="securityEvent">
         <div class="card-header">

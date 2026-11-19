@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
  * was made from, how often, to which role or shared place, who made it, and whether it still sends, which
  * the API derives. The report, the view, the role and the transport are named from their own lists
  * ({@see ScheduleChoices}); the API names the maker by id alone, so the page says You, or links to the
- * person's page. New schedule opens its form in a modal; Delete asks first.
+ * person's page where the person may open it (`makerLinks`, by schedule, null where it leads nowhere). New schedule opens its form in a modal; Delete asks first.
  */
 final readonly class ListReportSchedules
 {
@@ -66,9 +66,28 @@ final readonly class ListReportSchedules
             'roles' => $this->choices->roles(),
             'transports' => $this->choices->transports(),
             'me' => $this->access->id(),
-            'seesPeople' => $this->access->holds(PermissionKey::MembersPersonView),
+            'makerLinks' => $this->makerLinks($schedules->items),
             'next' => $schedules->nextCursor === null ? null : $this->urls->route('admin.reports.schedules.index', ['cursor' => $schedules->nextCursor]),
             'first' => $cursor === null ? null : $this->urls->route('admin.reports.schedules.index'),
         ])->render());
+    }
+
+    /**
+     * The page of each schedule's maker, where the signed-in person may open people's pages.
+     *
+     * @param  list<ReportSchedule>  $schedules  The schedules of this page.
+     * @return array<string, ?string> Each schedule's id, with its maker's page, or null where it leads nowhere.
+     */
+    private function makerLinks(array $schedules): array
+    {
+        $opens = $this->access->holds(PermissionKey::MembersPersonView);
+        $links = [];
+        foreach ($schedules as $schedule) {
+            $links[$schedule->id] = $opens && $schedule->madeBy !== null
+                ? $this->urls->route('admin.people.show', ['personId' => $schedule->madeBy])
+                : null;
+        }
+
+        return $links;
     }
 }

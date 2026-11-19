@@ -26,7 +26,8 @@ use Illuminate\Http\Response;
  * its definitions, its parameters and its columns; the caller's saved views of it (`listSavedViews`),
  * which every person who may open the report keeps; and the run the address names (`readReportRun`). The form is filled from that
  * run, or from the view, or left empty. A run still being worked is read again by the page, as a pending
- * charge is; a run cut short cannot be exported. A run of another report is shown at its own report's
+ * charge is; a run cut short cannot be exported, and Export of a report that holds personal data is drawn
+ * disabled for a person who may not export personal data. A run of another report is shown at its own report's
  * address.
  */
 final readonly class ShowReport
@@ -88,7 +89,6 @@ final readonly class ShowReport
             default => new ReportChoices,
         };
         $done = $run instanceof ReportRun && $run->state === ReportRunState::Done && $run->result !== null;
-        $exportsPersonalData = $report->holdsPersonalData;
 
         return new Response($this->pages->make('admin.reports.show', [
             'report' => $report,
@@ -98,7 +98,7 @@ final readonly class ShowReport
             'run' => $run,
             'done' => $done,
             'choices' => $choices,
-            'mayExport' => ! $exportsPersonalData || $this->access->holds(PermissionKey::ReportsPersonalDataExport),
+            'mayExportPersonalData' => $this->access->holds(PermissionKey::ReportsPersonalDataExport),
             'checkAgainSeconds' => self::CHECK_AGAIN_SECONDS,
             'here' => $this->here($reportKey, $view, $run),
             'viewQuery' => $choices->query(),

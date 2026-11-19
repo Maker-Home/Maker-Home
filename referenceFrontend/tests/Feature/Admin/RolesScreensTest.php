@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -246,21 +247,29 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertSame('Sample', $this->api->callsTo('GET', '/api/v1/people')[0]['query']['search']);
     }
 
-    public function test_a_person_shows_their_roles_and_what_they_may_do_and_a_person_who_may_not_change_roles_is_offered_no_change(): void
+    public function test_a_person_shows_their_roles_and_what_they_may_do_and_a_person_who_may_not_change_roles_is_shown_each_change_disabled(): void
     {
-        $this->signInHolding(['system.role.view']);
         $personId = A::id('sam');
-        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, [...A::person('sam', 'Sample Holder'), 'roles' => [A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee', endsAt: '2030-03-01T18:30:00Z')]]);
-        $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([A::personPermission('members.person.list'), A::personPermission('members.unknown.thing')]));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $script = function () use ($personId): void {
+            $this->api->answer('GET', '/api/v1/people/'.$personId, 200, [...A::person('sam', 'Sample Holder'), 'roles' => [A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee', endsAt: '2030-03-01T18:30:00Z')]]);
+            $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([A::personPermission('members.person.list'), A::personPermission('members.unknown.thing')]));
+            $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        };
+        $this->signInHolding(['system.role.view']);
+        $script();
 
         $page = $this->get('/admin/roles/people/'.$personId);
 
         self::assertAdminPage($page);
-        $page->assertSee('Sample Holder&#039;s roles', false)->assertSee('Ends 1 Mar 2030, 18:30 UTC');
+        $page->assertSee('Sample Holder&#039;s roles', false);
+        $this->assertMatchesRegularExpression('#<fieldset class="row g-2 align-items-end" disabled>.*?name="endsAt" value="2030-03-01T18:30"#s', (string) $page->getContent(), 'The end is drawn disabled with its value.');
         $page->assertSee('List people.')->assertDontSee('members.person.list')->assertSee('members.unknown.thing', false);
-        $page->assertDontSee('data-testid="giveRole"', false)->assertDontSee('Change the end')->assertDontSee('data-mh-confirm-action', false);
+        foreach (['giveRole', 'changeRoleEnd', 'endRole'] as $testid) {
+            self::assertControlDisabled($page, $testid);
+        }
+        $page->assertDontSee('data-mh-confirm-action', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/roles'), 'The form that gives a role is a page of its own.');
+        $this->assertControlsDisabledNotLeftOut('/admin/roles/people/'.$personId, [PermissionKey::SystemRoleView], $script);
     }
 
     public function test_giving_a_role_reads_its_end_in_the_organizations_zone_and_asks_for_a_reauthentication(): void
@@ -435,7 +444,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('/<form method="post" action="http:\/\/localhost\/admin\/roles\/'.$roleId.'\/review"[^>]*id="roleForm">/', $html);
-        $this->assertStringContainsString('<button type="submit" class="btn btn-primary">Review the change</button>', $html);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-primary" data-testid="reviewRoleChange">Review the change</button>', $html);
         $this->assertStringNotContainsString('confirmRoleChange', $html);
         $this->assertStringNotContainsString('name="_method" value="PATCH"', $html);
     }
@@ -645,16 +654,26 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/shellAccessPersonIds'));
     }
 
-    public function test_a_person_who_may_read_but_not_change_the_settings_sees_the_shell_list_and_no_save(): void
+    public function test_a_person_who_may_read_but_not_change_the_settings_sees_the_shell_list_and_its_save_disabled(): void
     {
+        $script = function (): void {
+            $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+            $this->api->answer('GET', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([]));
+            $this->api->answer('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([['person' => A::personSummary('sam', 'Sample Holder'), 'roles' => [], 'limitedTo' => []]]));
+        };
         $this->signInHolding(['system.role.view', 'system.setting.view']);
-        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([]));
-        $this->api->answer('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([['person' => A::personSummary('sam', 'Sample Holder'), 'roles' => [], 'limitedTo' => []]]));
+        $script();
 
         $page = $this->get('/admin/roles/holdings');
 
-        $page->assertSee('data-testid="shellAccess"', false)->assertSee('Sample Holder')->assertDontSee('Save the list')->assertSee('disabled', false);
+        $page->assertSee('data-testid="shellAccess"', false)->assertSee('Sample Holder');
+        $page->assertSee('<fieldset class="card-body" disabled>', false);
+        self::assertControlDisabled($page, 'saveShellAccess');
+        $this->assertControlsDisabledNotLeftOut('/admin/roles/holdings', [PermissionKey::SystemRoleView, PermissionKey::SystemSettingView], function () use ($script): void {
+            $script();
+            $this->api->fallback('GET', '/api/v1/integrationKeys', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/webhookSubscriptions', 200, A::list([]));
+        });
     }
 
     public function test_a_refused_read_of_the_shell_list_is_shown_in_its_card_and_the_report_stands(): void
@@ -748,7 +767,12 @@ final class RolesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('You may not read the settings.')->assertSee('members.person.view')->assertDontSee('href="http://localhost/admin/settings/ageBands"', false);
+        self::assertControlDisabled($page, 'editAgeGroups');
         self::assertMenuOffers($page, 'Roles');
+        $this->assertControlsDisabledNotLeftOut('/admin/roles/ageBands', [PermissionKey::SystemRoleView], function (): void {
+            $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+            $this->api->answer('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => [0, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
+        });
     }
 
     public function test_the_age_bands_are_not_shown_to_a_person_the_api_says_may_not_read_the_catalogue(): void

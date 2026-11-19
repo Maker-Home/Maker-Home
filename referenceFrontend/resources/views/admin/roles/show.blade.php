@@ -1,51 +1,27 @@
 {{--
-    One role (App\Http\Controllers\Admin\Roles\ShowRole): who holds it, and, where $mayChange says the
-    person may, the form that changes it, sent first to the step that shows the change against the role
-    as stored and whose powers it reaches (ReviewRoleChange), and retiring it, which leads the page behind
-    an "are you sure" box. Anyone else reads the role's levels and extra permissions, or, for a role with
-    the global admin permission, that it has all permissions.
+    One role (App\Http\Controllers\Admin\Roles\ShowRole): who holds it, the form that changes it, sent
+    first to the step that shows the change against the role as stored and whose powers it reaches
+    (ReviewRoleChange), and retiring it, which leads the page behind an "are you sure" box. Where the
+    person may not change roles ($mayChange), the form is drawn in a disabled fieldset, and its submit
+    and Delete the role are drawn disabled.
 --}}
-@use('App\ApiClient\Area')
-@use('App\Support\Admin\Roles\RoleForm')
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin :title="$role->name">
     <x-page-header :title="$role->name" :back="route('admin.roles.index')" back-label="Roles">
         Created {{ $moments->show($role->createdAt) }}. Last updated {{ $moments->show($role->updatedAt) }}.
-        @if ($mayChange)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-permitted-action :when="$mayChange" label="Delete the role" testid="retireRole">
                 <x-confirm-action id="retireRole" testid="retireRole" label="Delete the role" :title="'Delete '.$role->name.'?'" confirm="Delete" :action="route('admin.roles.retire', ['roleId' => $role->id])" method="delete">
                     <p class="mb-0">It is kept in the history and can no longer be given to anyone. A role that someone still has cannot be deleted: end it for each person first. You may be asked to confirm it is you.</p>
                 </x-confirm-action>
-            </x-slot:actions>
-        @endif
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
     <div class="row row-cards">
         <div class="col-12 col-xl-7">
             <x-card title="Permissions" id="changeRoleTitle">
-                @if ($mayChange)
-                    @include('admin.roles.form', ['role' => $role, 'apart' => $apart])
-                @elseif (RoleForm::hasAllPermissions($role->permissionsApart))
-                    <p class="mb-0" data-testid="roleHasAll">This role has all permissions, including any added later, because it has the global admin permission.</p>
-                @else
-                    <dl class="row mb-0" data-testid="roleLevelsRead">
-                        @foreach (Area::cases() as $area)
-                            <dt class="col-6 col-sm-4">{{ ucfirst($area->value) }}</dt>
-                            <dd class="col-6 col-sm-8">{{ ucfirst(RoleForm::levelIn($role->levels, $area)) }}</dd>
-                        @endforeach
-                    </dl>
-                    <h3 class="h4 mt-3">Extra permissions</h3>
-                    @php($given = array_values(array_filter($apart, static fn (\App\ApiClient\Permission $permission): bool => in_array($permission->key, $role->permissionsApart, true))))
-                    @if ($given === [])
-                        <p class="mb-0">None.</p>
-                    @else
-                        <ul class="mb-0">
-                            @foreach ($given as $permission)
-                                <li>{{ $permission->meaning }}</li>
-                            @endforeach
-                        </ul>
-                    @endif
-                @endif
+                @include('admin.roles.form', ['role' => $role, 'apart' => $apart, 'mayChange' => $mayChange])
             </x-card>
         </div>
         <div class="col-12 col-xl-5">

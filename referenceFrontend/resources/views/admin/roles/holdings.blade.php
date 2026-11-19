@@ -1,10 +1,11 @@
 {{--
     The report of every holding of a role (App\Http\Controllers\Admin\Roles\ListGivenRoles), with when
     each ends and was last used, so powers nobody uses can be taken back; and, where $shell is given, who
-    has a shell on the server: a ShellAccess, or the refusal of a read it is made from. $mayChangeShell
-    offers the ticks and their Save. Where they are given, the keys that read personal data
-    ($readingKeys), the keys that have outlived their maker ($outlivingKeys) and the subscriptions that
-    carry personal data ($carryingSubscriptions), each a page of the API's list or the refusal of its read.
+    has a shell on the server: a ShellAccess, or the refusal of a read it is made from. The ticks and
+    their Save are drawn disabled where the person may not change the list ($mayChangeShell). Where they
+    are given, the keys that read personal data ($readingKeys), the keys that have outlived their maker
+    ($outlivingKeys) and the subscriptions that carry personal data ($carryingSubscriptions), each a page
+    of the API's list or the refusal of its read.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin title="Who has which role">
@@ -70,11 +71,11 @@
                     @foreach ($shell->listed() as $personId)
                         <input type="hidden" name="{{ \App\Support\Admin\Roles\ShellAccess::LISTED_FIELD }}[]" value="{{ $personId }}">
                     @endforeach
-                    <div class="card-body">
+                    <fieldset class="card-body" {{ $mayChangeShell ? '' : 'disabled' }}>
                         <p class="text-secondary">Tick each system admin who has command-line access to the server. This list is only a record: ticking a name gives nobody access.</p>
                         @forelse ($shell->admins as $admin)
                             <label class="form-check">
-                                <input class="form-check-input" type="checkbox" name="{{ \App\Support\Admin\Roles\ShellAccess::FIELD }}[]" value="{{ $admin['id'] }}" @checked($admin['listed']) @disabled(! $mayChangeShell)>
+                                <input class="form-check-input" type="checkbox" name="{{ \App\Support\Admin\Roles\ShellAccess::FIELD }}[]" value="{{ $admin['id'] }}" @checked($admin['listed'])>
                                 <span class="form-check-label">{{ $admin['name'] }}</span>
                             </label>
                         @empty
@@ -85,7 +86,7 @@
                             <p class="text-secondary">Untick each one once their access to the server is removed.</p>
                             @foreach ($shell->noLonger as $personId)
                                 <label class="form-check" data-testid="shellAccessNoLonger">
-                                    <input class="form-check-input" type="checkbox" name="{{ \App\Support\Admin\Roles\ShellAccess::FIELD }}[]" value="{{ $personId }}" checked @disabled(! $mayChangeShell)>
+                                    <input class="form-check-input" type="checkbox" name="{{ \App\Support\Admin\Roles\ShellAccess::FIELD }}[]" value="{{ $personId }}" checked>
                                     <span class="form-check-label"><a href="{{ route('admin.people.show', ['personId' => $personId]) }}"><code>{{ $personId }}</code></a></span>
                                 </label>
                             @endforeach
@@ -95,18 +96,18 @@
                             <p class="text-secondary">You may not see whether these people are still system admins. Ask someone who can before you untick anyone.</p>
                             @foreach ($shell->unseen as $personId)
                                 <label class="form-check" data-testid="shellAccessUnseen">
-                                    <input class="form-check-input" type="checkbox" name="{{ \App\Support\Admin\Roles\ShellAccess::FIELD }}[]" value="{{ $personId }}" checked @disabled(! $mayChangeShell)>
+                                    <input class="form-check-input" type="checkbox" name="{{ \App\Support\Admin\Roles\ShellAccess::FIELD }}[]" value="{{ $personId }}" checked>
                                     <span class="form-check-label">A person you may not see, id {{ $personId }}</span>
                                 </label>
                             @endforeach
                         @endif
+                    </fieldset>
+                    <div class="card-footer">
+                        <p class="form-hint">You may be asked to confirm it is you.</p>
+                        <x-permitted-action :when="$mayChangeShell" label="Save the list" testid="saveShellAccess">
+                            <button type="submit" class="btn btn-primary" data-testid="saveShellAccess">Save the list</button>
+                        </x-permitted-action>
                     </div>
-                    @if ($mayChangeShell)
-                        <div class="card-footer">
-                            <p class="form-hint">You may be asked to confirm it is you.</p>
-                            <button type="submit" class="btn btn-primary">Save the list</button>
-                        </div>
-                    @endif
                 </form>
             @endif
         </x-card>

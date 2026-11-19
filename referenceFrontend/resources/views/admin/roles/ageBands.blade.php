@@ -1,17 +1,17 @@
 {{--
     The age bands, read only (App\Http\Controllers\Admin\Roles\ShowAgeBands): $ageBands (an AgeBands),
-    $settingRefusal (the refused read of the setting, or null) and $maySeeSetting, which links to where
-    the bands are changed.
+    $settingRefusal (the refused read of the setting, or null), and a link to where the bands are
+    changed, drawn disabled where the person may not read the settings ($maySeeSetting).
 --}}
 @use('App\Support\Admin\Roles\AgeBands')
 <x-layouts.admin title="Age groups">
     <x-page-header title="Age groups">
         A person's age group comes from their date of birth. Each device, area and course says what each age group may do there. Age also decides the permissions listed below.
-        @if ($maySeeSetting)
-            <x-slot:actions>
-                <a class="btn btn-outline-primary" href="{{ route('admin.settings.show', ['settingKey' => AgeBands::SETTING]) }}">Edit the age groups in Settings</a>
-            </x-slot:actions>
-        @endif
+        <x-slot:actions>
+            <x-permitted-action :when="$maySeeSetting" label="Edit the age groups in Settings" testid="editAgeGroups">
+                <a class="btn btn-outline-primary" href="{{ route('admin.settings.show', ['settingKey' => AgeBands::SETTING]) }}" data-testid="editAgeGroups">Edit the age groups in Settings</a>
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.roles.tabs')
     <div class="row row-cards">

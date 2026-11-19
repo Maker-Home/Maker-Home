@@ -11,8 +11,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  * with each agreement's version, how long a signature counts and whether it holds memberships; the form
  * that makes one with its first text, asking whether signatures expire with "no" chosen; the form that
  * changes one; publishing a new version, which asks the same question and changes the agreement only
- * where the answer changed; a version shown whole; and the menu entry, which a role without the
- * permission is not shown.
+ * where the answer changed; a version shown whole; and the menu entry and each change, which a role
+ * without the permission is shown disabled.
  */
 final class AgreementsScreensTest extends AdminScreenTestCase
 {
@@ -36,7 +36,7 @@ final class AgreementsScreensTest extends AdminScreenTestCase
         $page->assertSee('/assets/formFits.js', false);
     }
 
-    public function test_a_person_who_may_not_manage_is_shown_no_entry_and_offered_nothing_to_change(): void
+    public function test_a_person_who_may_not_manage_is_shown_the_entry_and_each_change_disabled(): void
     {
         $this->signInHolding(['members.person.list']);
         $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('liabilityWaiver', 'Liability waiver', 1)]));
@@ -46,8 +46,12 @@ final class AgreementsScreensTest extends AdminScreenTestCase
         self::assertMenuDisables($page, 'Agreements');
         $page->assertSee('Liability waiver');
         foreach (['addAgreement', 'changeAgreement', 'publishVersion'] as $testid) {
-            $page->assertDontSee('data-testid="'.$testid.'"', false);
+            self::assertControlDisabled($page, $testid);
         }
+        $page->assertDontSee('href="http://localhost/admin/agreements/new"', false);
+        $this->assertControlsDisabledNotLeftOut('/admin/agreements', [], function (): void {
+            $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('liabilityWaiver', 'Liability waiver', 1)]));
+        });
     }
 
     public function test_a_refused_list_is_shown_in_the_apis_words(): void

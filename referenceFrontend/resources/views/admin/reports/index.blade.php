@@ -1,17 +1,17 @@
 {{--
     The catalogue of reports (App\Http\Controllers\Admin\Reports\ListReports, REP-4): the reports the
     person may run, under the area of each one's permission ($areas, each a heading and its reports), each
-    by its name, a link to its page, and what it shows. Schedules leads to the list of schedules for a
-    person who may manage them ($maySchedule).
+    by its name, a link to its page, and what it shows. Schedules leads to the list of schedules, drawn
+    disabled for a person who may not manage them ($maySchedule).
 --}}
 <x-layouts.admin :title="\App\Http\Controllers\Admin\Reports\ListReports::TITLE">
     <x-page-header :title="\App\Http\Controllers\Admin\Reports\ListReports::TITLE">
         Run a report for today or for a past day, export it, save the filters you use as a view, and have it sent on a schedule. Each report says how every number it shows is counted.
-        @if ($maySchedule)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-permitted-action :when="$maySchedule" label="Schedules" testid="schedulesLink">
                 <a class="btn btn-outline-primary" href="{{ route('admin.reports.schedules.index') }}" data-testid="schedulesLink">Schedules</a>
-            </x-slot:actions>
-        @endif
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     @forelse ($areas as $area)

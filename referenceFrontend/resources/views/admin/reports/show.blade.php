@@ -4,8 +4,9 @@
 
     The header leads with the actions: Saved views, which opens
     the list of their views of it in a modal, and Save view, whose form keeps the group and the parameters
-    shown now; with a view open ($view), Update view and Delete view; and Export, for a run that is done,
-    whole, and that the person may export ($mayExport). A run cut short says to narrow it instead.
+    shown now; with a view open ($view), Update view and Delete view; and Export, for a run that is done
+    and whole, drawn disabled for a report that holds personal data where the person may not export
+    personal data ($mayExportPersonalData). A run cut short says to narrow it instead.
 
     Then the form, filled from $choices (the run shown, the view open, or nothing; what was typed after a
     refusal): On for a report of one day, or From and To for a report of a period; each of its own
@@ -61,11 +62,13 @@
                     <p class="mb-0">The view "{{ $view->name }}" is deleted. A schedule made from it goes on sending what it copied when it was made.</p>
                 </x-confirm-action>
             @endif
-            @if ($result !== null && ! $result->truncated && $mayExport)
-                <form method="post" action="{{ route('admin.reports.runs.export', ['reportKey' => $report->key, 'reportRunId' => $run->id]) }}" data-testid="exportForm">
-                    @csrf
-                    <button type="submit" class="btn btn-primary">Export</button>
-                </form>
+            @if ($result !== null && ! $result->truncated)
+                <x-permitted-action :when="! $report->holdsPersonalData || $mayExportPersonalData" label="Export" testid="exportForm">
+                    <form method="post" action="{{ route('admin.reports.runs.export', ['reportKey' => $report->key, 'reportRunId' => $run->id]) }}" data-testid="exportForm">
+                        @csrf
+                        <button type="submit" class="btn btn-primary">Export</button>
+                    </form>
+                </x-permitted-action>
             @endif
         </x-slot:actions>
     </x-page-header>
@@ -176,7 +179,7 @@
                     <div class="alert alert-danger mb-0" role="alert" data-testid="runFailed">The report could not be run. Run it again, or narrow it.</div>
                 </div>
             @else
-                @include('admin.reports.result', ['result' => $result, 'run' => $run, 'mayExport' => $mayExport, 'holdsPersonalData' => $report->holdsPersonalData])
+                @include('admin.reports.result', ['result' => $result, 'run' => $run, 'holdsPersonalData' => $report->holdsPersonalData])
             @endif
         </section>
     @endif

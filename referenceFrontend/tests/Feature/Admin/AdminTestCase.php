@@ -7,8 +7,11 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\ApiTransport;
 use App\ApiClient\PermissionKey;
 use App\Services\SignIn\SessionSignInStore;
+use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
+use Dom\HTMLDocument;
+use Illuminate\Routing\Router;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\ScriptedApi;
@@ -42,6 +45,15 @@ abstract class AdminTestCase extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->freshApi();
+    }
+
+    /**
+     * Fake the API afresh, with nothing scripted but what every page reads: the organization, the three
+     * people's orientation photos, which none has, and the person's saved views, of which there are none.
+     */
+    private function freshApi(): void
+    {
         $this->api = new ScriptedApi;
         $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
         foreach ([self::ME, self::OTHER, self::THIRD] as $personId) {
@@ -50,6 +62,37 @@ abstract class AdminTestCase extends TestCase
         // Every person keeps saved views of what they may open, so a list or a report reads them.
         $this->api->always('GET', '/api/v1/savedViews', 200, self::page([]));
         $this->app->instance(ApiTransport::class, $this->api);
+    }
+
+    /**
+     * Assert that a page draws every control a person lacks the permission for, disabled, in place of
+     * leaving it out (docs/codingStandards.md, Pages), as {@see AdminScreenTestCase::assertControlsDisabledNotLeftOut()}
+     * does for the screens scripted that way: the page is drawn twice, from answers scripted afresh
+     * before each, for a person who holds every permission there is and then for one who holds the
+     * page's view permissions alone, each drawing with its controllers made afresh. Each control the
+     * first drawing names by its `data-testid` is in the second too, but those that go with a record or a
+     * field the person is not shown (SEC-10).
+     *
+     * @param  string  $address  The page's address.
+     * @param  list<PermissionKey>  $viewPermissions  The permissions that open the page.
+     * @param  \Closure(): void  $script  Scripts the API's answers for one drawing of the page.
+     * @param  list<string>  $leftOutWithTheirRecord  The `data-testid`s of the controls left out with their record or field.
+     */
+    protected function assertControlsDisabledNotLeftOut(string $address, array $viewPermissions, \Closure $script, array $leftOutWithTheirRecord = []): void
+    {
+        $pages = [];
+        foreach ([PermissionKey::cases(), $viewPermissions] as $permissions) {
+            $this->freshApi();
+            $this->app->forgetScopedInstances();
+            foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
+                $route->flushController();
+            }
+            $this->holding(...$permissions);
+            $script();
+            $pages[] = (string) $this->get($address)->assertOk()->getContent();
+        }
+
+        self::assertSame([], AdminScreenTestCase::controlsLeftOut($pages[0], $pages[1], $leftOutWithTheirRecord), 'Each of these is left out for want of a permission, where it should be drawn disabled.');
     }
 
     /**
@@ -79,6 +122,25 @@ abstract class AdminTestCase extends TestCase
             'onFamilyAccount' => false, 'member' => false,
         ]);
         $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
+    }
+
+    /**
+     * Assert that a page draws a control disabled for want of a permission, as `<x-permitted-action>`
+     * draws it (docs/codingStandards.md, Pages): every element of its `data-testid` is a button that
+     * cannot be pressed, with the kit's sentence as its title, so no working control of it is drawn.
+     *
+     * @param  TestResponse<Response>  $response  The page.
+     * @param  string  $testid  The control's `data-testid`.
+     */
+    protected static function assertControlDisabled(TestResponse $response, string $testid): void
+    {
+        $controls = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR)->querySelectorAll('[data-testid="'.$testid.'"]');
+        self::assertGreaterThan(0, count($controls), 'The page draws '.$testid.'.');
+        foreach ($controls as $control) {
+            self::assertSame('BUTTON', $control->tagName, $testid.' is drawn as a disabled button.');
+            self::assertTrue($control->hasAttribute('disabled'), $testid.' is disabled.');
+            self::assertSame(NoPermission::WORDS, $control->getAttribute('title'), $testid.' says the person does not have permission for it.');
+        }
     }
 
     /**

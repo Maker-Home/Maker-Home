@@ -5,7 +5,10 @@
     its own with script off. $queue is readQueue's answer;
     $roles the roles to choose from, a refusal, or null where the person may not list roles; $transports
     the message transports a shared place can be at, the same. A role or a transport the queue names and
-    the lists do not is shown by its id and kept. The form also carries the values it was drawn with.
+    the lists do not is shown by its id and kept. Where the person may not list roles, the roles' boxes
+    are drawn disabled with the kit's sentence, and where they may not list plugins, so is each chat
+    service: each sends what the queue holds, so a save keeps it. The form also carries the values it
+    was drawn with.
 --}}
 @use('App\ApiClient\PostingMode')
 @use('App\Http\Controllers\Admin\Queues\ChangeQueue')
@@ -68,17 +71,24 @@
             @if ($roles instanceof ShownRefusal)
                 <x-refusal :refusal="$roles" />
             @elseif ($roles === null)
-                <p class="text-secondary">You do not have permission to see the roles, so you cannot choose them here.</p>
+                <p class="form-hint" id="rolesNoPermission">{{ \App\Support\Kit\NoPermission::WORDS }}</p>
             @endif
             @foreach ($roleList as $role)
                 <label class="form-check">
-                    <input class="form-check-input" type="checkbox" name="roleIds[]" value="{{ $role->id }}" @checked(in_array($role->id, $ticked, true))>
+                    <input class="form-check-input" type="checkbox" name="roleIds[]" value="{{ $role->id }}" @checked(in_array($role->id, $ticked, true)) data-testid="queueRole">
                     <span class="form-check-label">{{ $role->name }}</span>
                 </label>
             @endforeach
             @foreach ($otherRoles as $roleId)
                 <label class="form-check">
-                    <input class="form-check-input" type="checkbox" name="roleIds[]" value="{{ $roleId }}" @checked(in_array($roleId, $ticked, true))>
+                    @if ($roles === null)
+                        <input class="form-check-input" type="checkbox" value="{{ $roleId }}" @checked(in_array($roleId, $ticked, true)) disabled aria-describedby="rolesNoPermission" data-testid="queueRole">
+                        @if (in_array($roleId, $ticked, true))
+                            <input type="hidden" name="roleIds[]" value="{{ $roleId }}">
+                        @endif
+                    @else
+                        <input class="form-check-input" type="checkbox" name="roleIds[]" value="{{ $roleId }}" @checked(in_array($roleId, $ticked, true)) data-testid="queueRole">
+                    @endif
                     <span class="form-check-label">A role this page cannot name</span>
                 </label>
             @endforeach
@@ -107,19 +117,29 @@
             @if ($transports instanceof ShownRefusal)
                 <x-refusal :refusal="$transports" />
             @elseif ($transports === null)
-                <p class="text-secondary">You do not have permission to see the plugins, so you cannot choose a chat service here.</p>
+                <p class="form-hint" id="transportsNoPermission">{{ \App\Support\Kit\NoPermission::WORDS }}</p>
             @endif
             @foreach ($rows as $index => $row)
                 @php($placeFault = $faults->fieldFor($form, 'posting.sharedPlaces.'.$index.'.place') ?? $faults->fieldFor($form, 'posting.sharedPlaces.'.$index.'.pluginId'))
                 <div class="row g-2 mb-2" data-testid="sharedPlace">
                     <div class="col-12 col-md-5">
                         <label class="form-label" for="place-{{ $index }}-pluginId">Chat service {{ $index + 1 }}</label>
-                        <select @class(['form-select', 'is-invalid' => $placeFault !== null]) id="place-{{ $index }}-pluginId" name="places[{{ $index }}][pluginId]">
-                            <option value="">None</option>
-                            @foreach ($transportNames as $pluginId => $name)
-                                <option value="{{ $pluginId }}" @selected($row['pluginId'] === $pluginId)>{{ $name }}</option>
-                            @endforeach
-                        </select>
+                        @if ($transports === null)
+                            <select @class(['form-select', 'is-invalid' => $placeFault !== null]) id="place-{{ $index }}-pluginId" disabled aria-describedby="transportsNoPermission" data-testid="placePlugin">
+                                <option value="">None</option>
+                                @foreach ($transportNames as $pluginId => $name)
+                                    <option value="{{ $pluginId }}" @selected($row['pluginId'] === $pluginId)>{{ $name }}</option>
+                                @endforeach
+                            </select>
+                            <input type="hidden" name="places[{{ $index }}][pluginId]" value="{{ $row['pluginId'] }}">
+                        @else
+                            <select @class(['form-select', 'is-invalid' => $placeFault !== null]) id="place-{{ $index }}-pluginId" name="places[{{ $index }}][pluginId]" data-testid="placePlugin">
+                                <option value="">None</option>
+                                @foreach ($transportNames as $pluginId => $name)
+                                    <option value="{{ $pluginId }}" @selected($row['pluginId'] === $pluginId)>{{ $name }}</option>
+                                @endforeach
+                            </select>
+                        @endif
                     </div>
                     <div class="col-12 col-md-7">
                         <label class="form-label" for="place-{{ $index }}-place">Channel {{ $index + 1 }}</label>

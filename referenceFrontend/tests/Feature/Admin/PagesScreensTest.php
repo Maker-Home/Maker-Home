@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -133,7 +134,7 @@ final class PagesScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/roles'));
     }
 
-    public function test_a_person_who_may_only_see_pages_is_offered_nothing_to_change(): void
+    public function test_a_person_who_may_only_see_pages_is_shown_each_change_disabled(): void
     {
         $this->signInHolding(['messages.document.viewAll']);
         $this->api->answer('GET', '/api/v1/managedDocuments', 200, A::list([]));
@@ -143,11 +144,19 @@ final class PagesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/pages/'.A::id('page'));
 
         self::assertMenuOffers($list, 'Pages');
-        $list->assertSee('No page yet.')->assertDontSee('data-testid="createPage"', false);
+        $list->assertSee('No page yet.');
+        self::assertControlDisabled($list, 'createPage');
+        self::assertControlDisabled($list, 'createFirstPage');
         foreach (['editPage', 'addFile', 'retirePage', 'removeFile'] as $testid) {
-            $page->assertDontSee('data-testid="'.$testid.'"', false);
+            self::assertControlDisabled($page, $testid);
         }
         $page->assertSee('data-testid="versions"', false);
+        $this->assertControlsDisabledNotLeftOut('/admin/pages', [PermissionKey::MessagesDocumentViewAll], function (): void {
+            $this->api->answer('GET', '/api/v1/managedDocuments', 200, A::list([]));
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/pages/'.A::id('page'), [PermissionKey::MessagesDocumentViewAll], function (): void {
+            $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        });
     }
 
     public function test_a_person_who_may_not_see_pages_is_not_offered_them_and_is_refused_in_the_apis_words(): void

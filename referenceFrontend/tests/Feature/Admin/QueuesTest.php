@@ -379,6 +379,24 @@ final class QueuesTest extends AdminTestCase
         $gone->assertNotFound()->assertSee('There is no such security event.');
     }
 
+    public function test_a_security_event_draws_the_blocked_addresses_disabled_for_a_person_who_may_not_block(): void
+    {
+        $event = [
+            'id' => 'EventEventEventEvent01', 'type' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'subject' => '192.0.2.10',
+            'count' => 14, 'firstCountedAt' => self::at('-3 hours'), 'lastCountedAt' => self::at('-1 hour'),
+        ];
+        $this->holding(PermissionKey::SystemRateLimitView);
+        $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, $event);
+
+        $page = $this->get('/admin/queues/securityEvents/events/EventEventEventEvent01')->assertOk();
+
+        self::assertControlDisabled($page, 'blockedAddresses');
+        $page->assertDontSee('href="http://localhost/admin/limits/blocked"', false);
+        $this->assertControlsDisabledNotLeftOut('/admin/queues/securityEvents/events/EventEventEventEvent01', [PermissionKey::SystemRateLimitView], function () use ($event): void {
+            $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, $event);
+        });
+    }
+
     public function test_a_holder_of_the_queues_settings_is_led_to_them_from_the_queue(): void
     {
         $this->holding(PermissionKey::SystemQueueManage);
@@ -392,7 +410,11 @@ final class QueuesTest extends AdminTestCase
         $this->holding(PermissionKey::SystemQueueWork);
         $this->api->answer('GET', self::ITEMS, 200, self::page([]));
 
-        $this->get('/admin/queues/guardianMissing')->assertOk()->assertDontSee('/settings"', false)->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Needs Attention lists</span>', false);
+        $page = $this->get('/admin/queues/guardianMissing')->assertOk()->assertDontSee('/settings"', false)->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Needs Attention lists</span>', false);
+        self::assertControlDisabled($page, 'listSettings');
+        $this->assertControlsDisabledNotLeftOut('/admin/queues/guardianMissing', [PermissionKey::SystemQueueWork], function (): void {
+            $this->api->answer('GET', self::ITEMS, 200, self::page([]));
+        });
     }
 
     public function test_every_queues_settings_are_listed_from_the_catalogue_for_a_holder_who_works_none(): void
@@ -441,6 +463,32 @@ final class QueuesTest extends AdminTestCase
         self::assertNothingInline($page);
     }
 
+    public function test_a_queues_settings_draw_the_roles_and_chat_services_disabled_where_they_may_not_be_listed_and_a_save_keeps_them(): void
+    {
+        $path = '/api/v1/queues/guardianMissing';
+        $queue = self::queue('guardianMissing', ['roleIds' => ['RoleRoleRoleRoleRole01'], 'posting' => ['mode' => 'eachItem', 'sharedPlaces' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel']]]]);
+        $this->holding(PermissionKey::SystemQueueManage);
+        $this->api->always('GET', $path, 200, $queue);
+
+        $page = $this->get('/admin/queues/guardianMissing/settings')->assertOk();
+
+        $html = (string) $page->getContent();
+        $this->assertMatchesRegularExpression('#type="checkbox" value="RoleRoleRoleRoleRole01"\s+checked\s+disabled#', $html, 'The role is drawn ticked and disabled.');
+        $this->assertMatchesRegularExpression('#id="place-0-pluginId" disabled aria-describedby="transportsNoPermission"#', $html, 'The chat service is drawn disabled.');
+        $page->assertSee('<p class="form-hint" id="transportsNoPermission">'.NoPermission::WORDS.'</p>', false);
+        $page->assertSee('<input type="hidden" name="places[0][pluginId]" value="ChatChatChatChatChat01">', false);
+        $this->post('/admin/queues/guardianMissing/settings', [
+            'roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'eachItem', 'places' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel'], ['pluginId' => '', 'place' => '']],
+            'drawn' => ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'eachItem', 'places' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel']]],
+        ])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->assertCount(0, $this->api->callsTo('PATCH', $path));
+        $this->assertControlsDisabledNotLeftOut('/admin/queues/guardianMissing/settings', [PermissionKey::SystemQueueManage], function () use ($path, $queue): void {
+            $this->api->always('GET', $path, 200, $queue);
+            $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role('RoleRoleRoleRoleRole01', 'Membership')]));
+            $this->api->answer('GET', '/api/v1/plugins', 200, self::page([self::transport('ChatChatChatChatChat01', 'Sample chat')]));
+        });
+    }
+
     public function test_a_queues_settings_change_the_api_refuses_comes_back_in_its_words_with_what_was_chosen(): void
     {
         $this->holding(PermissionKey::SystemQueueManage);
@@ -454,7 +502,9 @@ final class QueuesTest extends AdminTestCase
         $this->assertSame(['roleIds' => ['NoRoleNoRoleNoRoleNo01', 'RoleRoleRoleRoleRole01'], 'posting' => ['mode' => 'eachItem', 'sharedPlaces' => []]], $this->api->callsTo('PATCH', $path)[0]['body']);
         $page->assertSee('One of the roles is not on record.')->assertSee('data-code="unknownReference"', false);
         $this->assertMatchesRegularExpression('#value="eachItem"\s+required\s+checked#', (string) $page->getContent());
-        $page->assertSee('You do not have permission to see the roles, so you cannot choose them here.');
+        $page->assertSee('<p class="form-hint" id="rolesNoPermission">'.NoPermission::WORDS.'</p>', false);
+        $this->assertMatchesRegularExpression('#<input class="form-check-input" type="checkbox" value="RoleRoleRoleRoleRole01"\s+checked\s+disabled#', (string) $page->getContent(), 'A role the person may not see is drawn disabled.');
+        $page->assertSee('<input type="hidden" name="roleIds[]" value="RoleRoleRoleRoleRole01">', false);
         $page->assertSee('data-mh-modal-refusal', false);
         $this->post('/admin/queues/unreachable/settings', ['mode' => 'often'])->assertSessionHas('admin.refusal.fields', ['posting.mode' => 'Choose what the list sends to chat.']);
         $this->assertCount(1, $this->api->callsTo('PATCH', $path));

@@ -2,8 +2,8 @@
     The reports sent on a schedule (App\Http\Controllers\Admin\Reports\ListReportSchedules, REP-5), the
     oldest first, paged by the API's cursor. Each row names its report from $reports, its saved view from
     the person's own views ($views), how often, the role ($roles) or the chat channel at its transport
-    ($transports) it goes to, who made it ($me is the person signed in; a maker no longer on file is said
-    so), and its status: Active, or not sending because its maker can no longer send it. What a list could
+    ($transports) it goes to, who made it ($me is the person signed in; another maker links to their page
+    where $makerLinks gives one; a maker no longer on file is said so), and its status: Active, or not sending because its maker can no longer send it. What a list could
     not be read for is named as the page cannot name it. New schedule opens its form in a modal; Delete
     asks first.
 --}}
@@ -57,8 +57,8 @@
                                 No longer on file
                             @elseif ($schedule->madeBy === $me)
                                 You
-                            @elseif ($seesPeople)
-                                <a href="{{ route('admin.people.show', ['personId' => $schedule->madeBy]) }}">Another admin</a>
+                            @elseif ($makerLinks[$schedule->id] !== null)
+                                <a href="{{ $makerLinks[$schedule->id] }}">Another admin</a>
                             @else
                                 Another admin
                             @endif

@@ -17,8 +17,8 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/reports`: the catalogue of reports (docs/design.md REP-4, REP-1), as `listReports` answers
  * it for the caller: only the reports they may run. Each is listed by its name and what it shows, under
- * the area of its own permission, in the order of the areas, and leads to its page. A person who manages
- * schedules is offered the list of schedules.
+ * the area of its own permission, in the order of the areas, and leads to its page. Schedules leads to
+ * the list of schedules, drawn disabled for a person who may not manage schedules.
  */
 final readonly class ListReports
 {

@@ -3,8 +3,9 @@
     own page (<x-modal-page>), which the list of schedules opens in a modal. The report, from those the
     person may run ($reports); one of their saved views ($views), or none; Daily, Weekly or Monthly; and
     a role ($roles) or a chat channel at a message transport in use ($transports) to send it to, the fields
-    of the one not chosen hidden by public/assets/formFits.js. A list the person may not read, or that the
-    API refused, is said so in place of its field. Making a schedule asks the person to confirm it is them.
+    of the one not chosen hidden by public/assets/formFits.js. Where the person may not read the roles or
+    the transports, that field is drawn disabled with the kit's sentence; a list the API refused is said
+    so in place of its field. Making a schedule asks the person to confirm it is them.
     $idempotencyKey is the key the form sends, so a second press makes no second schedule.
 --}}
 @use('App\Http\Controllers\Admin\Reports\CreateReportSchedule')
@@ -79,11 +80,14 @@
         <div class="mb-3" data-mh-shown-when="sendTo:{{ CreateReportSchedule::TO_ROLE }}" data-testid="scheduleRole">
             <label class="form-label" for="schedule-roleId">Role</label>
             @if ($roles === null)
-                <p class="text-secondary mb-0">Choosing a role needs the permission to view roles.</p>
+                <select class="form-select" id="schedule-roleId" disabled aria-describedby="schedule-roleId-hint" data-testid="scheduleRoleId">
+                    <option value="">Choose a role</option>
+                </select>
+                <div class="form-hint" id="schedule-roleId-hint">{{ \App\Support\Kit\NoPermission::WORDS }}</div>
             @elseif ($roles instanceof ShownRefusal)
                 <x-refusal :refusal="$roles" />
             @else
-                <select @class(['form-select', 'is-invalid' => $fault('roleId') !== null]) id="schedule-roleId" name="roleId" aria-describedby="schedule-roleId-hint">
+                <select @class(['form-select', 'is-invalid' => $fault('roleId') !== null]) id="schedule-roleId" name="roleId" aria-describedby="schedule-roleId-hint" data-testid="scheduleRoleId">
                     <option value="" @selected($roleId === '')>Choose a role</option>
                     @foreach ($roles as $role)
                         <option value="{{ $role->id }}" @selected($roleId === $role->id)>{{ $role->name }}</option>
@@ -97,7 +101,15 @@
         </div>
         <div data-mh-shown-when="sendTo:{{ CreateReportSchedule::TO_PLACE }}" data-testid="schedulePlace">
             @if ($transports === null)
-                <p class="text-secondary">Choosing a chat channel needs the permission to view plugins.</p>
+                <div class="mb-3">
+                    <label class="form-label" for="schedule-pluginId">Chat service</label>
+                    <select class="form-select" id="schedule-pluginId" disabled aria-describedby="schedule-pluginId-hint" data-testid="schedulePluginId"></select>
+                    <div class="form-hint" id="schedule-pluginId-hint">{{ \App\Support\Kit\NoPermission::WORDS }}</div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="schedule-place">Channel</label>
+                    <input type="text" class="form-control" id="schedule-place" disabled data-testid="scheduleChannel">
+                </div>
             @elseif ($transports instanceof ShownRefusal)
                 <x-refusal :refusal="$transports" />
             @elseif ($transports === [])
@@ -106,7 +118,7 @@
                 @php($placeFault = $fault('place.place') ?? $fault('place.pluginId') ?? $fault('place'))
                 <div class="mb-3">
                     <label class="form-label" for="schedule-pluginId">Chat service</label>
-                    <select @class(['form-select', 'is-invalid' => $placeFault !== null]) id="schedule-pluginId" name="pluginId">
+                    <select @class(['form-select', 'is-invalid' => $placeFault !== null]) id="schedule-pluginId" name="pluginId" data-testid="schedulePluginId">
                         @foreach ($transports as $transport)
                             <option value="{{ $transport->id }}" @selected($pluginId === $transport->id)>{{ $transport->name }}</option>
                         @endforeach
@@ -114,7 +126,7 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="schedule-place">Channel</label>
-                    <input type="text" @class(['form-control', 'is-invalid' => $placeFault !== null]) id="schedule-place" name="place" value="{{ $was('place', '') }}" maxlength="200" autocomplete="off" aria-describedby="schedule-place-hint">
+                    <input type="text" @class(['form-control', 'is-invalid' => $placeFault !== null]) id="schedule-place" name="place" data-testid="scheduleChannel" value="{{ $was('place', '') }}" maxlength="200" autocomplete="off" aria-describedby="schedule-place-hint">
                     <div class="form-hint" id="schedule-place-hint">Only the report's name and its day are posted. The number of rows is posted only for a report that holds no personal data.</div>
                     @if ($placeFault !== null)
                         <div class="invalid-feedback">{{ $placeFault }}</div>

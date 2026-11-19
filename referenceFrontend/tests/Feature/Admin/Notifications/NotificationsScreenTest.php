@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Notifications;
 
 use App\ApiClient\PermissionKey;
+use App\Support\Kit\NoPermission;
+use Dom\HTMLDocument;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
 use Tests\Support\PluginAnswers;
 
@@ -13,7 +15,7 @@ use Tests\Support\PluginAnswers;
  * one notification read with its long and its short version and the channels that carry each, either
  * version and the shared places changed, a version previewed with wording saved or not, and a test of a
  * version sent to the person alone; the reauthentication the change asks for; each refusal in the API's words;
- * and nothing offered to a person without the permission, and no channel ever asked for.
+ * and each change drawn disabled for a person without the permission, and no channel ever asked for.
  */
 final class NotificationsScreenTest extends IntegrationScreenTestCase
 {
@@ -122,7 +124,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('name="shortVersion[body]"', false);
     }
 
-    public function test_a_person_who_may_only_read_sees_the_wording_and_no_form(): void
+    public function test_a_person_who_may_only_read_sees_the_wording_in_a_disabled_form_and_each_act_disabled(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView);
         $this->api->answer('GET', self::PATH, 200, self::notification());
@@ -130,7 +132,19 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/notifications/'.self::KEY);
 
         $response->assertOk()->assertSee('Your membership has lapsed')->assertSeeInOrder(['Short version', 'Sent by chat direct message.', 'Your membership lapsed.']);
-        $response->assertDontSee('data-testid="wordingForm"', false)->assertDontSee('data-testid="testForm"', false);
+        $page = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
+        $this->assertNotNull($page->querySelector('form[data-testid="wordingForm"] > fieldset[disabled]'), 'The text is drawn in a disabled form.');
+        foreach (['sendTest-long', 'sendTest-short', 'preview-long', 'preview-short', 'saveText'] as $testid) {
+            $control = $page->querySelector('[data-testid="'.$testid.'"]');
+            $this->assertNotNull($control, $testid.' is drawn.');
+            $this->assertSame('BUTTON', $control->tagName);
+            $this->assertTrue($control->hasAttribute('disabled'), $testid.' is disabled.');
+            $this->assertSame(NoPermission::WORDS, $control->getAttribute('title'));
+            $this->assertSame('button', $control->getAttribute('type'), $testid.' sends nothing.');
+        }
+        $this->assertControlsDisabledNotLeftOut('/admin/notifications/'.self::KEY, [PermissionKey::MessagesNotificationView], function (): void {
+            $this->api->answer('GET', self::PATH, 200, self::notification());
+        });
     }
 
     public function test_saving_sends_only_the_version_whose_wording_changed_and_nothing_when_none_did(): void
