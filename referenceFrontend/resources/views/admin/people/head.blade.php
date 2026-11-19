@@ -11,12 +11,19 @@
     the list of people, $steps (an App\Support\Admin\Lists\Steps) draws Back with the way to step
     through it; otherwise Back alone leads to People with nothing set. It reads nothing but $person, the
     record the page already read, and $steps where the page gave them.
+
+    The header is a part of the page, personHead, drawn on every tab, with the refusal of Suspend and of
+    Reinstate under it. On the Overview tab each act acts in place (public/assets/parts.js) and names the
+    parts of that page that show the same fact (App\Http\Controllers\Admin\People\ShowPerson); on
+    another tab those parts are not there, so the act is sent as a form and the Overview tab is drawn,
+    as its answer sends it there. Each keeps its box and the dialog that confirms it is you.
 --}}
 @php
     $steps ??= \App\Support\Admin\Lists\Steps::backAlone(route('admin.people.index'));
     $paidThrough = $person->paidThrough === null ? null : (\DateTimeImmutable::createFromFormat('!Y-m-d', $person->paidThrough)?->format('j M Y') ?? $person->paidThrough);
 @endphp
 <x-stepping :steps="$steps" class="mb-2" />
+<div id="personHead" data-mh-part>
 <x-page-header :title="$person->displayName">
     @if ($person->legalName !== null && $person->legalName !== $person->displayName)
         <span class="d-block" data-testid="legalNameLine">Legal name: {{ $person->legalName }}@if ($person->legalNameLocked === true) <span class="badge bg-success-lt" data-testid="legalNameChecked">ID checked</span>@endif</span>
@@ -38,7 +45,8 @@
             <x-permitted-action :when="$maySuspend" label="Reinstate" testid="reinstate">
                 <x-confirm-action id="reinstate" testid="reinstate" label="Reinstate" tone="primary" confirm="Reinstate"
                                   :title="'Reinstate '.$person->displayName.'?'"
-                                  :action="route('admin.people.reinstate', ['personId' => $person->id])">
+                                  :action="route('admin.people.reinstate', ['personId' => $person->id])"
+                                  :target="\App\Http\Controllers\Admin\People\ShowPerson::STANDING">
                     <p class="mb-0">Their standing returns to what their payments give.</p>
                 </x-confirm-action>
             </x-permitted-action>
@@ -47,6 +55,7 @@
                 <x-confirm-action id="suspend" testid="suspend" label="Suspend" confirm="Suspend"
                                   :title="'Suspend '.$person->displayName.'?'"
                                   :action="route('admin.people.suspend', ['personId' => $person->id])"
+                                  :target="\App\Http\Controllers\Admin\People\ShowPerson::STANDING"
                                   :open="$faults->form === 'suspend'">
                     <p>They lose access now and are signed out everywhere.</p>
                     @include('admin.shared.field', ['form' => 'suspend', 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])
@@ -60,13 +69,17 @@
             <x-permitted-action :when="$mayReset" label="Reset second factor" testid="resetSecondFactor">
                 <x-confirm-action id="resetSecondFactor" testid="resetSecondFactor" label="Reset second factor" confirm="Reset"
                                   :title="'Reset '.$person->displayName.'\'s second factor?'"
-                                  :action="route('admin.sessions.reset', ['personId' => $person->id])">
+                                  :action="route('admin.sessions.reset', ['personId' => $person->id])"
+                                  :target="\App\Http\Controllers\Admin\People\ShowPerson::SECOND_FACTOR">
                     <p class="mb-0">They are signed out everywhere and set up a new one at their next sign-in.</p>
                 </x-confirm-action>
             </x-permitted-action>
         @endif
     </x-slot:actions>
 </x-page-header>
+@include('admin.shared.formRefusal', ['form' => 'suspend'])
+@include('admin.shared.formRefusal', ['form' => 'reinstate'])
+</div>
 @if ($tabs->drawn())
     <x-tabs :label="'Pages of '.$person->displayName" class="mb-3" :tabs="$tabs->tabs" :parameters="$tabs->parameters" :flags="$tabs->flags" :disabled="$tabs->disabled" />
 @endif

@@ -2,7 +2,7 @@
     The roles (App\Http\Controllers\Admin\Roles\ListRoles): each with its level in every area, a page at a
     time, and how many extra permissions it has: all, for a role with the global admin permission. The table cannot stack on a phone, since each row reads across the areas, so it scrolls sideways
     in its own box with the role's name kept in view, and never pushes the page sideways. New role opens
-    its form in a modal; it and Give a role are drawn disabled where the person may not change roles
+    its form in a modal, whose save leads to the new role's page; it and Give a role are drawn disabled where the person may not change roles
     ($mayChange).
 --}}
 @use('App\ApiClient\Area')
@@ -18,7 +18,7 @@
     <x-page-header title="Roles">
         <x-slot:actions>
             <x-permitted-action :when="$mayChange" label="New role" testid="newRole">
-                <a class="btn btn-primary" href="{{ route('admin.roles.new') }}" data-mh-modal data-testid="newRole">New role</a>
+                <a class="btn btn-primary" href="{{ route('admin.roles.new') }}" data-mh-modal data-mh-page data-testid="newRole">New role</a>
             </x-permitted-action>
             <x-permitted-action :when="$mayChange" label="Give a role" testid="giveARole">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.roles.people') }}" data-testid="giveARole">Give a role</a>

@@ -4,7 +4,8 @@
     App\Http\Controllers\Admin\NoShows\NoShowHistory gives them, each or its refusal, or null where the
     admin may not read blocks, which draws nothing. It holds the two tables (admin.noShows.tables), with
     End block on a block that holds, or "None" where the person has no no-show and no block. Each form goes
-    back to this page ($personId). A refusal of a form is shown at the card's top in the server's words.
+    back to this page ($personId), and redraws the history in place (NoShowHistory::PART), where a refusal of
+    a form is shown at its top in the server's words; with nothing to show the part holds "None".
     $mayDecide draws each act working or disabled, and $zone is the organization's time zone.
 --}}
 @use('App\Http\Controllers\Admin\NoShows\NoShowForms')
@@ -14,9 +15,11 @@
         $isEmpty = static fn (object $read): bool => ! $read instanceof ShownRefusal && $read->items === [];
     @endphp
     <x-card title="No-shows" id="personNoShowsTitle" testid="personNoShows">
-        @include('admin.noShows.refused')
         @if ($isEmpty($history['noShows']) && $isEmpty($history['blocks']))
-            <x-empty testid="noNoShows">None</x-empty>
+            <div id="noShowHistory" data-mh-part>
+                @include('admin.noShows.refused')
+                <x-empty testid="noNoShows">None</x-empty>
+            </div>
         @else
             @include('admin.noShows.tables', ['noShows' => $history['noShows'], 'blocks' => $history['blocks'], 'tableId' => 'person', 'endOnRows' => true, 'current' => null, 'from' => [NoShowForms::FROM_PERSON => $personId]])
         @endif

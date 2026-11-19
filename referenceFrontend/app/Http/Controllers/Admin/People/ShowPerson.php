@@ -66,6 +66,46 @@ final readonly class ShowPerson
     public const array ALL_MEMBERSHIPS = ['memberships' => 'all'];
 
     /**
+     * The parts of the page a press redraws in place (public/assets/parts.js), each drawn always, empty
+     * where it shows nothing. Each set names, the part the press is made in first, every part that shows
+     * the same fact. Suspend and Reinstate change the standing, in the head and on the memberships.
+     */
+    public const string STANDING = 'personHead membershipsList';
+
+    /** Reset second factor: the head's button and the Sign-in card's line. */
+    public const string SECOND_FACTOR = 'personHead personSignIn';
+
+    /** Edit details: the Details card and the names in the head. */
+    public const string DETAILS = 'personDetails personHead';
+
+    /** Resend confirmation email: the Details card, which says whether the email address is confirmed. */
+    public const string EMAIL = 'personDetails';
+
+    /** Check ID: the ID check card and the legal name in the head, which a check accepts. */
+    public const string IDENTITY = 'identityChecks personHead';
+
+    /** Add a photo and Replace: the Orientation photo card. */
+    public const string PHOTO = 'personOrientationPhoto';
+
+    /** Record a paper waiver and Attach the scan: the Agreements card. */
+    public const string AGREEMENTS = 'personAgreements';
+
+    /** Add sign-in email and Change sign-in email: the Sign-in card. */
+    public const string SIGN_IN = 'personSignIn';
+
+    /** Remove a guardian: the Guardians card. */
+    public const string GUARDIANS = 'personGuardians';
+
+    /** Import now: the Import card, which shows the run it started. */
+    public const string IMPORT = 'personImport';
+
+    /**
+     * The paged parts of the page, the memberships and the no-shows, which each of its pagers redraws
+     * together, so the address describes the screen.
+     */
+    public const string PAGED = 'membershipsList noShowHistory';
+
+    /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal.

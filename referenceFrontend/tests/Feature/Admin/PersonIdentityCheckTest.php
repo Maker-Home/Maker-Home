@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\People\ShowPerson;
+use App\Http\Middleware\AnswerModal;
 use App\Support\Kit\NoPermission;
+use Tests\Support\InPlace;
 
 /**
  * A person's ID checks on their admin page (docs/design.md MEM-13, MEM-18): the ID check card, read with
@@ -26,6 +29,22 @@ final class PersonIdentityCheckTest extends AdminTestCase
     private const string CHECKER = 'CheckerCheckerChecke01';
 
     private const string LOCKED_HINT = 'An earlier ID check accepted this name. An admin who may correct names changes it.';
+
+    public function test_an_id_check_saved_from_the_modal_redraws_the_card_and_the_head_in_place(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersIdentityCheckRecord);
+        $this->api->answer('POST', self::PERSON.'/identityChecks', 201, self::check('drivingLicense', '-1 minute'));
+        $this->api->answer('GET', self::PERSON, 200, self::withChecks([self::check('drivingLicense', '-1 minute')], ['legalName' => 'Samira Sample', 'legalNameLocked' => true]));
+
+        $this->call('POST', self::PAGE.'/identityChecks', ['documentType' => 'drivingLicense', 'legalName' => 'Samira Sample', 'drawn' => ['legalName' => 'Samira Sample'], 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::IDENTITY))->assertOk()->getContent();
+        $parts = InPlace::parts($html, ShowPerson::IDENTITY);
+
+        $this->assertStringContainsString('data-testid="newestCheck">Driving license', $parts['identityChecks']);
+        $this->assertStringContainsString('data-testid="legalNameChecked">ID checked</span>', $parts['personHead']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">ID check recorded.</div>', $html);
+    }
 
     /**
      * The person's read, with their ID checks included.
@@ -110,7 +129,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
         $this->assertStringContainsString('<h2 class="card-title" id="identityChecksTitle">ID check</h2>', $card);
         $this->assertStringContainsString('Not checked.', $card);
-        $this->assertStringContainsString('href="http://localhost'.self::FORM.'" data-mh-modal data-testid="checkIdentity" id="checkIdentityOpen">Check ID</a>', $card);
+        $this->assertStringContainsString('href="http://localhost'.self::FORM.'" data-mh-modal data-mh-target="'.ShowPerson::IDENTITY.'" data-testid="checkIdentity" id="checkIdentityOpen">Check ID</a>', $card);
         $this->assertSame(['include' => 'agreements,identityChecks'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The checks are read with the person, in the one call.');
     }
 

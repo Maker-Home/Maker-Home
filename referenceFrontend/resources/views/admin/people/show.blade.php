@@ -16,10 +16,14 @@
     $emailLinkKey the idempotency key of the button that sends the confirming link again; $looksLike the
     people a person just made looks like. The page loads public/assets/camera.js for the orientation photo's
     form, which it opens in a modal.
+
+    Each card is a part of the page, drawn always, empty where it shows nothing, and each press and each
+    modal's opener names the parts it changes, so it acts in place (public/assets/parts.js): the sets are
+    constants of ShowPerson. Merge, Add guardian, Assign membership and a row's link lead to another page.
 --}}
 @use('App\Support\Admin\PersonTabs')
 {{-- Every paged part of the page, which each pager redraws together, so the address describes the screen. --}}
-@php($pagedParts = 'membershipsList personNoShowsList')
+@php($pagedParts = \App\Http\Controllers\Admin\People\ShowPerson::PAGED)
 <x-layouts.admin :title="$person->displayName">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
@@ -30,8 +34,6 @@
     ])
 
     @include('admin.shared.done')
-    @include('admin.shared.formRefusal', ['form' => 'suspend'])
-    @include('admin.shared.formRefusal', ['form' => 'reinstate'])
     @if ($looksLike !== [])
         <div class="alert alert-warning" role="status" data-testid="looksLike">
             <h2 class="alert-title h4">This person looks like someone already on record</h2>

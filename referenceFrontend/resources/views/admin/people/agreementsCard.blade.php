@@ -8,7 +8,9 @@
     scan to download; an agreement never signed says so. A signature is never changed or removed, so no
     row offers either. Record a paper waiver opens its form in a modal, and, for a paper signature without
     its scan, Attach the scan opens its own; each is drawn disabled without $mayRecord. A scan the API refused when the paper was recorded
-    is shown here, in its words. $zone is the organization's time zone, which the days are in.
+    is shown here, in its words. $zone is the organization's time zone, which the days are in. The card
+    is the part personAgreements, drawn empty and hidden where there is no card, and each save redraws it
+    (ShowPerson::AGREEMENTS).
 --}}
 @use('App\ApiClient\AgreementSigningPlace')
 @use('App\Http\Controllers\Admin\People\RecordPaperSignature')
@@ -26,10 +28,10 @@
     $scanRefused = $faults->refusalFor(RecordPaperSignature::CARD);
 @endphp
 @if ($shown)
-    <section class="card" aria-labelledby="agreementsTitle" data-testid="agreements">
+    <section id="personAgreements" data-mh-part class="card" aria-labelledby="agreementsTitle" data-testid="agreements">
         <div class="card-header">
             <h2 class="card-title" id="agreementsTitle">Agreements</h2>
-            <div class="card-actions"><x-permitted-action :when="$mayRecord" label="Record a paper waiver" testid="recordPaper"><a class="btn btn-outline-primary" href="{{ route('admin.people.paperSignatures.create', ['personId' => $personId]) }}" data-mh-modal data-testid="recordPaper">Record a paper waiver</a></x-permitted-action></div>
+            <div class="card-actions"><x-permitted-action :when="$mayRecord" label="Record a paper waiver" testid="recordPaper"><a class="btn btn-outline-primary" href="{{ route('admin.people.paperSignatures.create', ['personId' => $personId]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::AGREEMENTS }}" data-testid="recordPaper">Record a paper waiver</a></x-permitted-action></div>
         </div>
         @if ($scanRefused !== null)
             <div class="card-body" data-testid="scanNotAttached">
@@ -62,7 +64,7 @@
                                 @if ($signature->hasScan)
                                     <a href="{{ route('admin.people.signatureScan', ['personId' => $personId, 'agreementSignatureId' => $signature->id]) }}" data-testid="downloadScan">Download</a>
                                 @elseif ($signature->place === AgreementSigningPlace::Paper)
-                                    <x-permitted-action :when="$mayRecord" label="Attach the scan" testid="attachScan" small><a href="{{ route('admin.people.signatureScan.create', ['personId' => $personId, 'agreementSignatureId' => $signature->id]) }}" data-mh-modal data-testid="attachScan">Attach the scan</a></x-permitted-action>
+                                    <x-permitted-action :when="$mayRecord" label="Attach the scan" testid="attachScan" small><a href="{{ route('admin.people.signatureScan.create', ['personId' => $personId, 'agreementSignatureId' => $signature->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::AGREEMENTS }}" data-testid="attachScan">Attach the scan</a></x-permitted-action>
                                 @else
                                     —
                                 @endif
@@ -82,4 +84,6 @@
             </x-table>
         @endif
     </section>
+@else
+    <div id="personAgreements" data-mh-part hidden></div>
 @endif

@@ -2,7 +2,8 @@
 // read, and each opens its own form; a change made in Edit details shows in the history the History card
 // leads to; a sign-in address is given from the Sign-in card's form after a photo ID is checked, through a
 // reauthentication given in the dialog over the page, with the check read back from the audit trail; the
-// link that confirms an email address is sent again from the Details card; and the Messages tab shows the
+// link that confirms an email address is sent again from the Details card, Edit details and the link each
+// acting in place, with no load of the page; and the Messages tab shows the
 // person's channels.
 
 import { runFixture } from '../../helpers/fixtures.js';
@@ -25,8 +26,12 @@ test('a change made in edit details shows in the history the history card leads 
     await address.getByLabel('State or region').fill('FL');
     await address.getByLabel('Postal code').fill('33601');
     await address.getByLabel('Country').fill('US');
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
     await form.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByTestId('done')).toHaveText('The details were saved.');
+    await expect(page.getByTestId('notice').filter({ hasText: 'The details were saved.' })).toBeVisible();
+    expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
     await expect(page.getByTestId('details').getByTestId('postalAddress')).toContainText(`1 ${name} Street`);
 
     await page.getByTestId('history').getByRole('link', { name: 'Changes to this person' }).click();
@@ -63,9 +68,13 @@ test('the link that confirms an email address not yet confirmed is sent again fr
     await openPage(page, `/admin/people/${person.publicId}`);
     const details = page.getByTestId('details');
     await expect(details.getByTestId('emailNotConfirmed')).toBeVisible();
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
     await details.getByRole('button', { name: 'Resend confirmation email' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('A confirmation link is on its way, if the address can get one. An earlier link still works.');
+    await expect(page.getByTestId('notice').filter({ hasText: 'A confirmation link is on its way, if the address can get one. An earlier link still works.' })).toBeVisible();
+    expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
     await expect(page.getByTestId('refusal')).toHaveCount(0);
     await expect(page.getByTestId('emailNotConfirmed')).toBeVisible();
 });

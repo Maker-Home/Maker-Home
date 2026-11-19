@@ -7,7 +7,9 @@
     Decline, a box that asks the reason, sending $declineKey; one that holds offers End block. Each is drawn
     disabled where the person may not decide blocks ($mayDecide). Under them, the person's no-shows
     ($noShows) and blocks ($blocks), each or its refusal (admin.noShows.tables), the row of the no-show that
-    called for this block marked. A refusal of a form is shown at the top in the server's words.
+    called for this block marked. Each act acts in place (public/assets/parts.js): Approve, Decline and
+    End block redraw the head, the facts and the history (ShowBlock::WHOLE), and a refusal of one is drawn
+    under the head in the server's words; a row's act redraws the history, its refusal at its top.
 --}}
 @use('App\ApiClient\RegistrationBlockStatus')
 @use('App\Http\Controllers\Admin\NoShows\NoShowForms')
@@ -18,6 +20,7 @@
     $until = NoShowWords::day($block->endsAt, $zone);
 @endphp
 <x-layouts.admin :title="$block->person->name">
+    <div id="blockHead" data-mh-part>
     <x-page-header :title="$block->person->name" :back="route('admin.noShows.index')" back-label="No-shows">
         <x-slot:actions>
             <div class="btn-list">
@@ -25,14 +28,16 @@
                     @php($approve = $block->days === null ? 'Approve block' : 'Approve '.$block->days.'-day block')
                     <x-permitted-action :when="$mayDecide" :label="$approve" testid="approveBlock">
                         <x-confirm-action id="approveBlock" testid="approveBlock" :label="$approve" tone="primary" title="Approve this block?" :confirm="$approve"
-                                          :action="route('admin.noShows.approval', ['registrationBlockId' => $block->id])">
+                                          :action="route('admin.noShows.approval', ['registrationBlockId' => $block->id])"
+                                          :target="\App\Http\Controllers\Admin\NoShows\ShowBlock::WHOLE">
                             <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $approveKey }}"></x-slot:fields>
                             <p class="mb-0" data-testid="approveWords">{{ $block->person->name }} can't register for classes until {{ $until }}.</p>
                         </x-confirm-action>
                     </x-permitted-action>
                     <x-permitted-action :when="$mayDecide" label="Decline" testid="declineBlock">
                         <x-confirm-action id="declineBlock" testid="declineBlock" label="Decline" title="Decline this block?" confirm="Decline"
-                                          :action="route('admin.noShows.decline', ['registrationBlockId' => $block->id])">
+                                          :action="route('admin.noShows.decline', ['registrationBlockId' => $block->id])"
+                                          :target="\App\Http\Controllers\Admin\NoShows\ShowBlock::WHOLE">
                             <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $declineKey }}"></x-slot:fields>
                             <div class="mb-0">
                                 <label class="form-label required" for="declineBlock-reason">Reason</label>
@@ -46,9 +51,11 @@
             </div>
         </x-slot:actions>
     </x-page-header>
+    @include('admin.noShows.refused', ['forms' => 'approveBlock|declineBlock|endBlock-'])
+    </div>
     @include('admin.shared.done')
-    @include('admin.noShows.refused')
 
+    <div id="blockFacts" data-mh-part>
     <x-facts class="mb-3" testid="blockFacts">
         <div class="mh-fact">
             <dt class="mh-fact__label">Person</dt>
@@ -59,6 +66,7 @@
         <x-facts.fact label="Length" :value="NoShowWords::length($block)" />
         <x-facts.fact label="Until" :value="$until" />
     </x-facts>
+    </div>
 
     <x-card title="History" id="blockHistoryTitle" testid="blockHistory">
         @include('admin.noShows.tables', ['tableId' => 'block', 'endOnRows' => false, 'current' => $block->id])

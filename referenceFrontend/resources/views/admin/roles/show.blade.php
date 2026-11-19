@@ -3,7 +3,8 @@
     first to the step that shows the change against the role as stored and whose powers it reaches
     (ReviewRoleChange), and retiring it, which leads the page behind an "are you sure" box. Where the
     person may not change roles ($mayChange), the form is drawn in a disabled fieldset, and its submit
-    and Delete the role are drawn disabled.
+    and Delete the role are drawn disabled. The change's form leads to its step, and Delete the role to
+    the roles, so each is a page of its own.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin :title="$role->name">
@@ -11,7 +12,7 @@
         Created {{ $moments->show($role->createdAt) }}. Last updated {{ $moments->show($role->updatedAt) }}.
         <x-slot:actions>
             <x-permitted-action :when="$mayChange" label="Delete the role" testid="retireRole">
-                <x-confirm-action id="retireRole" testid="retireRole" label="Delete the role" :title="'Delete '.$role->name.'?'" confirm="Delete" :action="route('admin.roles.retire', ['roleId' => $role->id])" method="delete">
+                <x-confirm-action id="retireRole" testid="retireRole" label="Delete the role" :title="'Delete '.$role->name.'?'" confirm="Delete" :action="route('admin.roles.retire', ['roleId' => $role->id])" method="delete" page>
                     <p class="mb-0">It is kept in the history and can no longer be given to anyone. A role that someone still has cannot be deleted: end it for each person first. You may be asked to confirm it is you.</p>
                 </x-confirm-action>
             </x-permitted-action>

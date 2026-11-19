@@ -6,7 +6,7 @@
     $mayChange: where the person may not change roles, the fields are drawn in a disabled fieldset and
     the submit is drawn disabled.
 --}}
-<form method="post" action="{{ route('admin.roles.review', ['roleId' => $role->id]) }}" novalidate data-testid="roleForm" id="roleForm">
+<form method="post" action="{{ route('admin.roles.review', ['roleId' => $role->id]) }}" novalidate data-mh-page data-testid="roleForm" id="roleForm">
     @csrf
     <fieldset {{ $mayChange ? '' : 'disabled' }}>
         @include('admin.roles.fields', ['role' => $role, 'apart' => $apart])

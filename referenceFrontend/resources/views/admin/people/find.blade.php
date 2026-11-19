@@ -5,7 +5,8 @@
     with their email address where the API answers it, so two people of one name are told apart, and the
     act ($act): Add, which makes them the person's guardian, or Review, which opens the page that compares
     and merges the two records. The person themselves is not offered. A refused search is shown under the
-    box, in the server's words, and so is a refused Add.
+    box, in the server's words, and a refused Add in the results, which Add names (public/assets/parts.js):
+    a refusal is drawn there in place, and a guardian added leads to the person's page.
 --}}
 @use('App\Http\Controllers\Admin\People\FindGuardian')
 @use('App\Http\Controllers\Admin\People\PersonSearch')
@@ -23,9 +24,13 @@
     @if ($refusal !== null)
         <x-refusal :refusal="$refusal" />
     @endif
-    @include('admin.shared.formRefusal', ['form' => 'guardians'])
-    @if ($found !== null)
+    @if ($found === null)
+        @include('admin.shared.formRefusal', ['form' => 'guardians', 'asNotice' => true])
+    @else
         <x-card title="Results" id="foundTitle" part="foundList" testid="found" flush>
+            @if ($faults->refusalFor('guardians') !== null)
+                <div class="card-body">@include('admin.shared.formRefusal', ['form' => 'guardians'])</div>
+            @endif
             @if ($found->items === [])
                 <x-empty icon="user">No results.</x-empty>
             @else
@@ -40,7 +45,7 @@
                                 @endif
                             </span>
                             @if ($act === FindGuardian::ACT)
-                                <form method="post" action="{{ route('admin.people.guardians.add', ['personId' => $person->id]) }}">
+                                <form method="post" action="{{ route('admin.people.guardians.add', ['personId' => $person->id]) }}" data-mh-target="foundList">
                                     @csrf
                                     <input type="hidden" name="guardianPersonId" value="{{ $other->id }}">
                                     <input type="hidden" name="{{ PersonSearch::FIND }}" value="{{ $find }}">

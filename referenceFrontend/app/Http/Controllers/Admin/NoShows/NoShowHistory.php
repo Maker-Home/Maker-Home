@@ -23,6 +23,13 @@ final readonly class NoShowHistory
     public const string CURSOR = 'noShowsCursor';
 
     /**
+     * The part that holds the history, both tables with the refusal of a row's form, which a row's
+     * Excuse, Clear excuse and End block redraw in place (public/assets/parts.js), and the no-shows'
+     * pager with it. A page draws one history, so the id is the same on both.
+     */
+    public const string PART = 'noShowHistory';
+
+    /**
      * @param  ApiClient  $api  The API.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
      */

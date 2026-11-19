@@ -30,6 +30,12 @@ final readonly class ShowBlock
     public const string TITLE = 'Block';
 
     /**
+     * The parts Approve, Decline and End block redraw in place (public/assets/parts.js): the head with its
+     * acts and their refusal, the block's facts, and the history, whose Blocks table shows the block.
+     */
+    public const string WHOLE = 'blockHead blockFacts '.NoShowHistory::PART;
+
+    /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.

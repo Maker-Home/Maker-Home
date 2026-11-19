@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\NoShows\NoShowHistory;
+use App\Http\Controllers\Admin\NoShows\ShowBlock;
+use App\Http\Middleware\AnswerModal;
 use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers;
+use Tests\Support\InPlace;
 
 /**
  * The admin's pages of no-shows (docs/design.md EVT-21, QUE-3), with the client faked: the list of blocks
@@ -368,7 +372,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
             ->assertSee('href="http://localhost'.self::PAGE.'?noShowsCursor=NextNoShows" rel="next"', false);
 
         $this->scriptBlock(self::block());
-        $this->get(self::PAGE.'?noShowsCursor=NextNoShows')->assertOk()->assertSee('href="http://localhost'.self::PAGE.'" data-mh-target="blockNoShowsList">First page</a>', false);
+        $this->get(self::PAGE.'?noShowsCursor=NextNoShows')->assertOk()->assertSee('href="http://localhost'.self::PAGE.'" data-mh-target="noShowHistory">First page</a>', false);
         $this->assertSame(['cursor' => 'NextNoShows'], $this->api->callsTo('GET', self::API_NO_SHOWS)[1]['query']);
     }
 
@@ -493,6 +497,93 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
         self::assertMenuDisables($page, 'No-shows');
         $page->assertDontSee('href="http://localhost/admin/noShows"', false);
+    }
+
+    public function test_approve_and_decline_act_in_place_redrawing_the_head_the_facts_and_the_history_with_a_refusal_under_the_head(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->scriptBlock(self::block());
+        $this->api->answer('POST', self::API_BLOCK.'/approval', 200, self::block('active'));
+        $this->scriptBlock(self::block('active'), [self::block('active'), self::older()]);
+        $this->api->answer('POST', self::API_BLOCK.'/decline', 409, self::refused('registrationBlockDecided', 'This block was already decided.'));
+        $this->scriptBlock(self::block('active'), [self::block('active'), self::older()]);
+        $from = 'http://localhost'.self::PAGE;
+
+        $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'blockHead');
+        $this->call('POST', self::PAGE.'/approval', ['idempotencyKey' => str_repeat('a', 32), 'registrationBlockId' => self::BLOCK], [], [], InPlace::pressed(ShowBlock::WHOLE, $from))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowBlock::WHOLE))->assertOk()->getContent();
+        $parts = InPlace::parts($html, ShowBlock::WHOLE);
+        $this->call('POST', self::PAGE.'/decline', ['idempotencyKey' => str_repeat('d', 32), 'reason' => 'Late.', 'registrationBlockId' => self::BLOCK], [], [], InPlace::pressed(ShowBlock::WHOLE, $from))
+            ->assertRedirect($from);
+        $refused = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowBlock::WHOLE))->assertOk()->getContent(), 'blockHead');
+
+        $this->assertSame(2, substr_count($head, 'data-mh-target="'.ShowBlock::WHOLE.'"'), 'Approve and Decline name the head, the facts and the history.');
+        $this->assertStringContainsString('data-testid="endBlock"', $parts['blockHead']);
+        $this->assertStringContainsString('Active', $parts['blockFacts']);
+        $this->assertStringContainsString('data-testid="blockHistoryRow"', $parts[NoShowHistory::PART]);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Block approved', $html);
+        $this->assertStringContainsString('This block was already decided.', $refused, 'The refusal is drawn under the head, beside the press.');
+        $this->assertCount(1, $this->api->callsTo('POST', self::API_BLOCK.'/approval'), 'Approved once.');
+        $this->assertCount(1, $this->api->callsTo('POST', self::API_BLOCK.'/decline'), 'Declined once.');
+    }
+
+    public function test_end_block_on_the_block_page_acts_in_place(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('PUT', self::API_BLOCK.'/end', 200, self::block('ended'));
+        $this->scriptBlock(self::block('ended'), [self::block('ended'), self::older()]);
+        $from = 'http://localhost'.self::PAGE;
+
+        $this->call('PUT', self::PAGE.'/end', ['reason' => 'Talked it over.', 'registrationBlockId' => self::BLOCK], [], [], InPlace::pressed(ShowBlock::WHOLE, $from))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowBlock::WHOLE))->assertOk()->getContent();
+        $parts = InPlace::parts($html, ShowBlock::WHOLE);
+
+        $this->assertStringNotContainsString('data-testid="endBlock"', $parts['blockHead']);
+        $this->assertStringContainsString('Ended', $parts['blockFacts']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Block ended', $html);
+        $this->assertCount(1, $this->api->callsTo('PUT', self::API_BLOCK.'/end'), 'Ended once.');
+    }
+
+    public function test_a_rows_excuse_clear_excuse_and_end_block_act_in_place_redrawing_the_history_with_a_refusal_in_it(): void
+    {
+        $this->holding(...self::EVERY);
+        $person = 'http://localhost/admin/people/'.self::PERSON;
+        $path = '/api/v1/eventRegistrations/'.self::NO_SHOW.'/noShowExcuse';
+        $this->api->answer('PUT', $path, 200, self::registration());
+        $this->scriptPerson([self::block('active')], [self::noShow(noShow: ['counts' => false, 'step' => null, 'excusedAt' => self::at('-1 hour')], excuse: ['reason' => 'Their car broke down.', 'excusedBy' => null], block: null)]);
+        $this->api->answer('DELETE', $path, 200, self::registration());
+        $this->scriptPerson([self::block('active')], [self::noShow(block: null)]);
+        $this->api->answer('PUT', self::API_BLOCK.'/end', 409, self::refused('registrationBlockDecided', 'This block has already ended.'));
+        $this->scriptPerson([self::block('active')], [self::noShow(block: null)]);
+
+        $this->call('PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['reason' => 'Their car broke down.', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $person);
+        $excused = (string) $this->get($person, InPlace::read(NoShowHistory::PART))->assertOk()->getContent();
+        $this->call('DELETE', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $person);
+        $cleared = (string) $this->get($person, InPlace::read(NoShowHistory::PART))->assertOk()->getContent();
+        $this->call('PUT', self::PAGE.'/end', ['reason' => 'Again.', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))->assertRedirect($person);
+        $refused = InPlace::part((string) $this->get($person, InPlace::read(NoShowHistory::PART))->assertOk()->getContent(), NoShowHistory::PART);
+
+        $this->assertStringContainsString('data-testid="clearExcuse"', InPlace::part($excused, NoShowHistory::PART));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">No-show excused</div>', $excused);
+        $this->assertStringContainsString('data-testid="excuseNoShow"', InPlace::part($cleared, NoShowHistory::PART));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Excuse cleared', $cleared);
+        $this->assertStringContainsString('data-testid="noShowRefused"', $refused);
+        $this->assertStringContainsString('This block has already ended.', $refused);
+    }
+
+    public function test_a_redrawn_history_draws_each_act_disabled_without_the_permission_to_decide(): void
+    {
+        $this->holding(PermissionKey::EventsRegistrationBlockView);
+        $this->scriptBlock(self::block('active'));
+
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowBlock::WHOLE))->assertOk()->getContent();
+
+        InPlace::assertDisabledIn(InPlace::part($html, 'blockHead'), 'endBlock');
+        InPlace::assertDisabledIn(InPlace::part($html, NoShowHistory::PART), 'excuseNoShow');
     }
 
     /**

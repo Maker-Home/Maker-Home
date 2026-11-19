@@ -7,7 +7,8 @@
     them, Edit details, in a modal, for a caller who may change the details or correct the name and date of
     birth ($mayEdit). Beside an email address not confirmed, one button sends the confirming link again,
     with the idempotency key $emailLinkKey (SEC-14), for a caller who may change the details ($mayUpdate).
-    Each is drawn disabled for a caller without its permission.
+    Each is drawn disabled for a caller without its permission. The card is the part personDetails, and
+    each acts in place (ShowPerson::DETAILS, ShowPerson::EMAIL), its refusal drawn in the card.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MembershipWords')
@@ -17,10 +18,10 @@
     $address = $person->postalAddress;
     $contact = $person->emergencyContact;
 @endphp
-<section class="card" aria-labelledby="detailsTitle" data-testid="details">
+<section id="personDetails" data-mh-part class="card" aria-labelledby="detailsTitle" data-testid="details">
     <div class="card-header">
         <h2 class="card-title" id="detailsTitle">Details</h2>
-        <div class="card-actions"><x-permitted-action :when="$mayEdit" label="Edit" testid="editDetails"><a class="btn btn-outline-primary" href="{{ route('admin.people.details.edit', ['personId' => $person->id]) }}" data-mh-modal data-testid="editDetails">Edit</a></x-permitted-action></div>
+        <div class="card-actions"><x-permitted-action :when="$mayEdit" label="Edit" testid="editDetails"><a class="btn btn-outline-primary" href="{{ route('admin.people.details.edit', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::DETAILS }}" data-testid="editDetails">Edit</a></x-permitted-action></div>
     </div>
     <div class="card-body">
         @include('admin.shared.formRefusal', ['form' => 'emailLink'])
@@ -40,7 +41,7 @@
                     @if ($person->email !== null && $person->emailConfirmed === false)
                         <div class="mt-2">
                             <x-permitted-action :when="$mayUpdate" label="Resend confirmation email" testid="emailLink" small>
-                                <form method="post" action="{{ route('admin.people.emailLink', ['personId' => $person->id]) }}" data-testid="emailLink">
+                                <form method="post" action="{{ route('admin.people.emailLink', ['personId' => $person->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::EMAIL }}" data-testid="emailLink">
                                     @csrf
                                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emailLinkKey }}">
                                     <button type="submit" class="btn btn-outline-primary btn-sm">Resend confirmation email</button>

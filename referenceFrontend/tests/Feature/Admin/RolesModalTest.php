@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Roles\ShowPersonRoles;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
@@ -67,7 +68,7 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
-        $this->get('/admin/roles')->assertOk()->assertSee('href="http://localhost/admin/roles/new" data-mh-modal data-testid="newRole">New role</a>', false);
+        $this->get('/admin/roles')->assertOk()->assertSee('href="http://localhost/admin/roles/new" data-mh-modal data-mh-page data-testid="newRole">New role</a>', false);
         $page = $this->get('/admin/roles/new', self::FROM_MODAL)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
         $body = self::bodyOf($page);
@@ -156,7 +157,7 @@ final class RolesModalTest extends AdminScreenTestCase
         $this->giveFormReads($personId);
 
         $person = $this->get('/admin/roles/people/'.$personId)->assertOk();
-        $person->assertSee('href="http://localhost/admin/roles/people/'.$personId.'/give" data-mh-modal data-testid="giveRole">Give a role</a>', false);
+        $person->assertSee('href="http://localhost/admin/roles/people/'.$personId.'/give" data-mh-modal data-mh-target="'.ShowPersonRoles::HELD.'" data-testid="giveRole">Give a role</a>', false);
         $person->assertDontSee('data-testid="giveRoleForm"', false)->assertDontSee('data-bs-toggle', false);
         $person->assertSee('<summary class="btn btn-outline-danger">End it</summary>', false)->assertSee('name="_method" value="DELETE"', false)->assertSee('>Cancel</a>', false);
         $page = $this->get('/admin/roles/people/'.$personId.'/give', self::FROM_MODAL)->assertOk()->assertHeader('Cache-Control', 'no-store, private');

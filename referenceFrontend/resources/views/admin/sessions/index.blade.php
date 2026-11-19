@@ -3,7 +3,11 @@
     each list a page at a time. Signing out everywhere leads, in the page's header, behind an "are you
     sure". Each session is ended from its row, and each token revoked from its row behind an "are you
     sure"; making a token is a form beside the tokens, whose answer is the page that shows the token once.
-    On a phone the table stacks.
+    On a phone the table stacks. Signing out another device redraws the sign-ins in place, and revoking a
+    token the tokens (public/assets/parts.js), each with its box where it has one and the dialog that
+    confirms it is you. Sign out everywhere and Sign out here sign this browser out, so each is marked a
+    sign-out (data-mh-sign-out), which forgets what this device keeps and names its badge to revoke, and
+    is a page of its own; making a token shows its secret once, so it is a page of its own too.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -13,7 +17,7 @@
 <x-layouts.admin title="Your sign-ins">
     <x-page-header title="Your sign-ins">Where you are signed in, and the personal access tokens you created.
         <x-slot:actions>
-            <x-confirm-action id="endAll" testid="endAll" label="Sign out everywhere" title="Sign out everywhere?" confirm="Sign out everywhere" :action="route('admin.sessions.endAll')" method="delete">
+            <x-confirm-action id="endAll" testid="endAll" label="Sign out everywhere" title="Sign out everywhere?" confirm="Sign out everywhere" :action="route('admin.sessions.endAll')" method="delete" sign-out>
                 <p class="mb-0">You are signed out on every browser and device, this one included. Your personal access tokens keep working. Revoke each one separately.</p>
             </x-confirm-action>
         </x-slot:actions>
@@ -28,11 +32,19 @@
                     <td>{{ $moments->show($signInSession->firstSeenAt) }}</td>
                     <td>{{ $moments->show($signInSession->lastUsedAt) }}</td>
                     <td>
-                        <form method="post" action="{{ route('admin.sessions.end', ['signInSessionId' => $signInSession->id]) }}">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-outline-danger btn-sm">{{ $signInSession->current ? 'Sign out here' : 'Sign out' }}<span class="visually-hidden"> on {{ $signInSession->device }}</span></button>
-                        </form>
+                        @if ($signInSession->current)
+                            <form method="post" action="{{ route('admin.sessions.end', ['signInSessionId' => $signInSession->id]) }}" data-mh-sign-out>
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Sign out here<span class="visually-hidden"> on {{ $signInSession->device }}</span></button>
+                            </form>
+                        @else
+                            <form method="post" action="{{ route('admin.sessions.end', ['signInSessionId' => $signInSession->id]) }}" data-mh-target="sessionsList">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Sign out<span class="visually-hidden"> on {{ $signInSession->device }}</span></button>
+                            </form>
+                        @endif
                     </td>
                 </tr>
             @endforeach
@@ -52,7 +64,7 @@
                             <td>{{ $moments->show($personalToken->lastUsedAt, 'Not used yet') }}</td>
                             <td>{{ $moments->show($personalToken->expiresAt, 'No expiration') }}</td>
                             <td>
-                                <x-confirm-action :id="'revoke-'.$personalToken->id" small label="Revoke" :title="'Revoke '.$personalToken->name.'?'" confirm="Revoke it" :action="route('admin.sessions.revokeToken', ['personalTokenId' => $personalToken->id])" method="delete" :level="3">
+                                <x-confirm-action :id="'revoke-'.$personalToken->id" small label="Revoke" :title="'Revoke '.$personalToken->name.'?'" confirm="Revoke it" :action="route('admin.sessions.revokeToken', ['personalTokenId' => $personalToken->id])" method="delete" :level="3" target="tokensList">
                                     <p class="mb-0">It stops working immediately.</p>
                                 </x-confirm-action>
                             </td>
@@ -63,7 +75,7 @@
             <x-admin.pager target="sessionsList tokensList" :cursor="$tokens->nextCursor" name="tokensCursor" label="Pages of the personal access tokens" footer />
         </x-card>
         <x-card title="Create a personal access token" id="makeTokenTitle">
-            <form method="post" action="{{ route('admin.sessions.makeToken') }}" novalidate data-testid="makeTokenForm">
+            <form method="post" action="{{ route('admin.sessions.makeToken') }}" novalidate data-mh-shown-once data-testid="makeTokenForm">
                 @csrf
                 <div class="mb-3">
                     <label class="form-label required" for="tokenName">Name</label>

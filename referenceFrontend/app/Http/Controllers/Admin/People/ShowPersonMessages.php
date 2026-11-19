@@ -31,6 +31,9 @@ final readonly class ShowPersonMessages
     /** The query's name of the messages' cursor. */
     public const string CURSOR = 'messagesCursor';
 
+    /** The part Link chat account's save and Unlink redraw in place (public/assets/parts.js): the Channels card. */
+    public const string CHANNELS = 'personChannels';
+
     /** How many messages a page shows, as the include gives them. */
     private const int PAGE = 10;
 

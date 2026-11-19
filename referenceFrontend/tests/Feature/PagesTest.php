@@ -33,6 +33,12 @@ use Tests\TestCase;
  */
 final class PagesTest extends TestCase
 {
+    /** The routes whose form always signs this browser out: the sign-out, and signing out everywhere on either face. */
+    private const array SIGNS_OUT_EVERY_TIME = ['signOut', 'admin.sessions.endAll', 'portal.security.endAll'];
+
+    /** The routes that end one session, which signs this browser out where the session is its own, so its row's form is marked. */
+    private const array SIGNS_OUT_ITS_OWN = ['admin.sessions.end', 'portal.security.end'];
+
     /**
      * Every page a browser can open now, and whether it needs a person signed in.
      *
@@ -114,6 +120,47 @@ final class PagesTest extends TestCase
         foreach ($found[0] as $form) {
             $this->assertStringContainsString('data-mh-sign-out', $form);
         }
+    }
+
+    public function test_every_form_in_every_view_that_signs_this_browser_out_is_marked_so_what_the_portal_keeps_is_forgotten(): void
+    {
+        $found = [];
+        $unmarked = [];
+        $views = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'), \FilesystemIterator::SKIP_DOTS));
+        foreach ($views as $file) {
+            if (! $file instanceof \SplFileInfo || ! str_ends_with($file->getFilename(), '.blade.php')) {
+                continue;
+            }
+            // Comments are dropped, and PHP's arrows, so a tag is read to its own end.
+            $source = str_replace(['->', '=>'], ['-.', '=.'], (string) preg_replace('/\{\{--.*?--\}\}/s', '', (string) file_get_contents($file->getPathname())));
+            $view = substr($file->getPathname(), strlen(resource_path('views')) + 1);
+            preg_match_all('/<(?:form|x-confirm-action)\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/', $source, $tags);
+            foreach (self::SIGNS_OUT_EVERY_TIME as $route) {
+                foreach ($tags[0] as $tag) {
+                    if (str_contains($tag, "route('".$route."'")) {
+                        $found[] = $view.' '.$route;
+                        if (preg_match('/\sdata-mh-sign-out\b|\s:?sign-out\b/', $tag) !== 1) {
+                            $unmarked[] = $view.': '.$tag;
+                        }
+                    }
+                }
+            }
+            foreach (self::SIGNS_OUT_ITS_OWN as $route) {
+                $forms = array_filter($tags[0], static fn (string $tag): bool => str_contains($tag, "route('".$route."'"));
+                if ($forms === []) {
+                    continue;
+                }
+                $found[] = $view.' '.$route;
+                if (array_filter($forms, static fn (string $tag): bool => str_contains($tag, 'data-mh-sign-out')) === []) {
+                    $unmarked[] = $view.': no form of '.$route.' is marked for the session of this browser';
+                }
+            }
+        }
+
+        foreach (['components/account-menu.blade.php signOut', 'admin/sessions/index.blade.php admin.sessions.endAll', 'admin/sessions/index.blade.php admin.sessions.end', 'portal/security/show.blade.php portal.security.endAll', 'portal/security/show.blade.php portal.security.end'] as $expected) {
+            $this->assertContains($expected, $found, 'The walk finds '.$expected.'.');
+        }
+        $this->assertSame([], $unmarked, 'Every form that signs this browser out is marked data-mh-sign-out (a box by `sign-out`).');
     }
 
     public function test_the_frontend_sets_exactly_one_cookie_the_session_under_the_host_prefix(): void

@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\People\ShowPerson;
 use App\Http\Controllers\ConfirmLink\RequestReauthenticationLink;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\Reauthentications;
 use App\Services\ConfirmLink\ReauthenticationLinks;
 use App\Support\ConfirmLink\LandingOutcome;
 use App\Support\ConfirmLink\LinkLanding;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers;
+use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -426,6 +429,26 @@ final class ReauthenticationTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'));
         $this->assertNull(session(Reauthentications::SESSION_KEY));
         $this->assertStringNotContainsString('NeverKeptHere', serialize($this->app['session.store']->all()));
+    }
+
+    public function test_a_press_sent_in_place_that_needs_a_reauthentication_comes_back_as_the_page_with_the_dialog_and_one_answer_carries_it_out_once(): void
+    {
+        $this->asksAReauthentication();
+        $this->api->answer('PUT', self::SUSPENSION, 200, self::person(self::OTHER, ['suspended' => true]));
+        $this->api->answer('POST', self::ANSWERS, 204);
+
+        $this->call('POST', self::ACTION, ['reason' => 'Left the door propped open.'], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+        $page = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent();
+        $state = $this->stateDrawnIn($page);
+        $this->from(self::PAGE)->post(self::ACTION, $this->answer($state, '123456'))->assertSessionHas('admin.done');
+
+        $this->assertStringContainsString('data-testid="confirmDialog"', $page, 'The page the script reads draws the dialog, so the script opens that page whole.');
+        $this->assertStringNotContainsString('data-testid="confirmDialog"', InPlace::part($page, 'personHead'), 'The dialog is never drawn into a part.');
+        $sent = $this->api->callsTo('PUT', self::SUSPENSION);
+        $this->assertCount(2, $sent, 'Refused once for the reauthentication, then carried out once.');
+        $this->assertSame(['reason' => 'Left the door propped open.'], $sent[1]['body']);
+        $this->assertCount(1, $this->api->callsTo('POST', self::ANSWERS));
     }
 
     /**

@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\People\ShowPerson;
+use App\Http\Middleware\AnswerModal;
 use App\Support\Kit\NoPermission;
+use Tests\Support\InPlace;
 
 /**
  * The head of the admin's pages for one person and its tabs (docs/design.md ADM-2, PAY-32): the name, the
@@ -135,6 +138,87 @@ final class PersonHeadTest extends AdminTestCase
         foreach ([self::PAGE, self::PAGE.'/messages'] as $tab) {
             $this->assertMatchesRegularExpression('#<script src="/assets/formFits\.js\?v=\d+" defer></script>#', (string) $this->get($tab)->assertOk()->getContent(), $tab);
         }
+    }
+
+    public function test_suspend_acts_in_place_redrawing_the_head_and_the_memberships_and_a_refusal_is_drawn_in_the_head(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonSuspend, PermissionKey::MembersMembershipView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'memberships' => []]));
+        $this->api->answer('PUT', self::PERSON.'/suspension', 200, self::person(self::OTHER, ['suspended' => true]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
+            'suspended' => true, 'standing' => 'suspended', 'secondFactorSetUp' => true, 'memberships' => [],
+            'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-1 minute'), 'suspendedBy' => null],
+        ]));
+        $this->api->answer('PUT', self::PERSON.'/suspension', 409, self::refusal('alreadySuspended', 'This person is already suspended.'));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => []]));
+
+        $before = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personHead');
+        $this->call('POST', self::PAGE.'/suspension', ['reason' => 'Left the door propped open.'], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent();
+        $parts = InPlace::parts($html, ShowPerson::STANDING);
+        $this->call('POST', self::PAGE.'/suspension', ['reason' => 'Again.'], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))->assertRedirect('http://localhost'.self::PAGE);
+        $refused = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent(), 'personHead');
+
+        $this->assertStringContainsString('data-mh-target="'.ShowPerson::STANDING.'"', $before, 'Suspend names the parts that show the standing.');
+        $this->assertStringContainsString('data-testid="suspendedBadge"', $parts['personHead']);
+        $this->assertStringContainsString('Reinstate Sample Person?', $parts['personHead']);
+        InPlace::assertDisabledIn($parts['personHead'], 'resetSecondFactor');
+        $this->assertStringContainsString('data-testid="noMemberships"', $parts['membershipsList']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The person is suspended and has been signed out everywhere.</div>', $html);
+        $this->assertStringContainsString('This person is already suspended.', $refused, 'The refusal is drawn in the head, beside the box.');
+        $this->assertCount(2, $this->api->callsTo('PUT', self::PERSON.'/suspension'));
+    }
+
+    public function test_reinstate_acts_in_place_redrawing_the_head(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonSuspend);
+        $this->api->answer('DELETE', self::PERSON.'/suspension', 204);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['standing' => 'good']));
+
+        $this->call('POST', self::PAGE.'/reinstatement', [], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent();
+        $parts = InPlace::parts($html, ShowPerson::STANDING);
+
+        $this->assertStringNotContainsString('data-testid="suspendedBadge"', $parts['personHead']);
+        $this->assertStringContainsString('Suspend Sample Person?', $parts['personHead']);
+        $this->assertStringContainsString('hidden', $parts['membershipsList'], 'A card the caller may not see is drawn as an empty part.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The suspension was lifted.</div>', $html);
+        $this->assertCount(1, $this->api->callsTo('DELETE', self::PERSON.'/suspension'), 'The suspension is lifted once.');
+    }
+
+    public function test_reset_second_factor_acts_in_place_redrawing_the_head_and_the_sign_in_card(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersSecondFactorReset);
+        $this->api->answer('POST', self::PERSON.'/secondFactorResets', 204);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => false]));
+
+        $this->call('POST', '/admin/sessions/secondFactorResets/'.self::OTHER, [], [], [], InPlace::pressed(ShowPerson::SECOND_FACTOR, 'http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::SECOND_FACTOR))->assertOk()->getContent();
+        $parts = InPlace::parts($html, ShowPerson::SECOND_FACTOR);
+
+        $this->assertStringNotContainsString('Reset second factor', $parts['personHead']);
+        $this->assertStringContainsString('Not set up', $parts['personSignIn']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The second factor was reset.', $html);
+        $this->assertCount(1, $this->api->callsTo('POST', self::PERSON.'/secondFactorResets'), 'The second factor is reset once.');
+    }
+
+    public function test_suspend_on_the_messages_tab_names_parts_that_tab_does_not_draw_so_it_is_sent_once_as_a_page_to_the_overview(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonSuspend, PermissionKey::MembersMembershipView, PermissionKey::MembersSecondFactorReset);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'memberships' => []]));
+        $this->api->answer('PUT', self::PERSON.'/suspension', 200, self::person(self::OTHER, ['suspended' => true]));
+
+        $html = (string) $this->get(self::PAGE.'/messages')->assertOk()->getContent();
+        $this->post(self::PAGE.'/suspension', ['reason' => 'Left the door propped open.'])->assertRedirect('http://localhost'.self::PAGE);
+
+        $this->assertStringContainsString('data-mh-target="'.ShowPerson::STANDING.'"', InPlace::part($html, 'personHead'));
+        $this->assertStringContainsString('data-mh-target="'.ShowPerson::SECOND_FACTOR.'"', InPlace::part($html, 'personHead'));
+        $this->assertStringNotContainsString('id="membershipsList"', $html, 'The tab draws no memberships, so the script leaves Suspend and Reinstate to the browser.');
+        $this->assertStringNotContainsString('id="personSignIn"', $html, 'The tab draws no Sign-in card, so the script leaves Reset second factor to the browser.');
+        $this->assertCount(1, $this->api->callsTo('PUT', self::PERSON.'/suspension'), 'Sent once, as a page, and the Overview is drawn.');
     }
 
     /**

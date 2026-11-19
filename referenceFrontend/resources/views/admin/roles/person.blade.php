@@ -5,7 +5,9 @@
     Giving, changing and ending are drawn disabled where the person may not change roles ($mayChange):
     each holding's end is then drawn in a disabled fieldset. Each permission is
     named by $meanings, the catalogue's words by key, or by its key where the catalogue gave none. A refused change of one
-    holding's end is marked on that holding's form alone.
+    holding's end is marked on that holding's form alone. Giving, changing the end and ending redraw the
+    roles held and the permissions in place (ShowPersonRoles::HELD, public/assets/parts.js), each with its
+    box where it has one and the dialog that confirms it is you.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -21,14 +23,14 @@
     <x-page-header :title="$title" :back="route('admin.roles.people')" back-label="Find someone else">
         <x-slot:actions>
             <x-permitted-action :when="$mayChange" label="Give a role" testid="giveRole">
-                <a class="btn btn-primary" href="{{ route('admin.roles.giveForm', ['personId' => $personId]) }}" data-mh-modal data-testid="giveRole">Give a role</a>
+                <a class="btn btn-primary" href="{{ route('admin.roles.giveForm', ['personId' => $personId]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Roles\ShowPersonRoles::HELD }}" data-testid="giveRole">Give a role</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
     <div class="row row-cards">
         <div class="col-12 col-xl-7">
-            <x-card title="Their roles" id="heldTitle" testid="rolesHeld" flush>
+            <x-card title="Their roles" id="heldTitle" part="rolesHeld" testid="rolesHeld" flush>
                 @if ($held === [])
                     <x-empty icon="user">No roles.</x-empty>
                 @else
@@ -43,7 +45,7 @@
                                         <div class="text-secondary">Last used {{ $moments->show($holding->lastUsedAt, 'not used yet') }}</div>
                                     </div>
                                     <div class="col-12 col-md-auto">
-                                        <form method="post" action="{{ route('admin.roles.changeGiven', ['personId' => $personId, 'givenRoleId' => $holding->id]) }}">
+                                        <form method="post" action="{{ route('admin.roles.changeGiven', ['personId' => $personId, 'givenRoleId' => $holding->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Roles\ShowPersonRoles::HELD }}">
                                             @csrf
                                             @method('PATCH')
                                             <input type="hidden" name="holding" value="{{ $holding->id }}">
@@ -67,7 +69,7 @@
                                     </div>
                                     <div class="col-12 col-md-auto">
                                         <x-permitted-action :when="$mayChange" label="End it" testid="endRole">
-                                            <x-confirm-action :id="'end-'.$holding->id" testid="endRole" label="End it" :title="'End '.$holding->role->name.' for '.$holding->person->name.'?'" confirm="End the role" :action="route('admin.roles.endGiven', ['personId' => $personId, 'givenRoleId' => $holding->id])" method="delete">
+                                            <x-confirm-action :id="'end-'.$holding->id" testid="endRole" label="End it" :title="'End '.$holding->role->name.' for '.$holding->person->name.'?'" confirm="End the role" :action="route('admin.roles.endGiven', ['personId' => $personId, 'givenRoleId' => $holding->id])" method="delete" :target="\App\Http\Controllers\Admin\Roles\ShowPersonRoles::HELD">
                                                 <p class="mb-0">The person loses what this role lets them do right away. You may be asked to confirm it is you.</p>
                                             </x-confirm-action>
                                         </x-permitted-action>

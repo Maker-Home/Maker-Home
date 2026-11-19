@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\People\ShowPerson;
+use App\Http\Middleware\AnswerModal;
 use Illuminate\Http\UploadedFile;
+use Tests\Support\InPlace;
 
 /**
  * A person's orientation photo on their page (docs/design.md MEM-13, MEM-18): the card draws the photo
@@ -35,7 +38,7 @@ final class OrientationPhotoTest extends AdminTestCase
         $card = self::card((string) $page->getContent());
         $this->assertStringContainsString('<h2 class="card-title" id="orientationPhotoTitle">Orientation photo</h2>', $card);
         $this->assertStringContainsString('class="mh-orientation-photo" src="data:image/png;base64,'.base64_encode(self::PICTURE).'"', $card);
-        $this->assertStringContainsString('href="http://localhost'.self::FORM.'/edit" data-mh-modal data-testid="replaceOrientationPhoto">Replace</a>', $card);
+        $this->assertStringContainsString('href="http://localhost'.self::FORM.'/edit" data-mh-modal data-mh-target="'.ShowPerson::PHOTO.'" data-testid="replaceOrientationPhoto">Replace</a>', $card);
         $this->assertStringNotContainsString('Remove', $card);
         $this->assertStringNotContainsString('Add a photo', $card);
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/orientationPhoto'), 'The photo is read once, by the page.');
@@ -50,7 +53,7 @@ final class OrientationPhotoTest extends AdminTestCase
         $card = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
 
         $this->assertStringContainsString('No orientation photo', $card);
-        $this->assertStringContainsString('href="http://localhost'.self::FORM.'/edit" data-mh-modal data-testid="addOrientationPhoto">Add a photo</a>', $card);
+        $this->assertStringContainsString('href="http://localhost'.self::FORM.'/edit" data-mh-modal data-mh-target="'.ShowPerson::PHOTO.'" data-testid="addOrientationPhoto">Add a photo</a>', $card);
         $this->assertStringNotContainsString('<img', $card);
     }
 
@@ -111,6 +114,21 @@ final class OrientationPhotoTest extends AdminTestCase
         $this->assertCount(1, $this->api->callsTo('PUT', self::PERSON.'/orientationPhoto'), 'A form with no file reaches no address.');
     }
 
+    public function test_a_photo_saved_from_the_modal_redraws_its_card_in_place(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersOrientationPhotoSet);
+        $this->api->answer('PUT', self::PERSON.'/orientationPhoto', 200, ['personId' => self::OTHER, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => self::at('-1 minute')]);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answerFile('GET', self::PERSON.'/orientationPhoto', self::PICTURE, 'image/png', 'orientationPhoto.png');
+
+        $this->call('PUT', self::FORM, [], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::PHOTO))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="orientationPicture"', InPlace::part($html, ShowPerson::PHOTO));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The orientation photo was saved.</div>', $html);
+    }
+
     /**
      * The Orientation photo card, as the page draws it.
      *
@@ -118,7 +136,7 @@ final class OrientationPhotoTest extends AdminTestCase
      */
     private static function card(string $html): string
     {
-        self::assertSame(1, preg_match('#<section class="card" aria-labelledby="orientationPhotoTitle" data-testid="orientationPhoto">.*?</section>#s', $html, $found), 'The page draws the card.');
+        self::assertSame(1, preg_match('#<section id="personOrientationPhoto" data-mh-part class="card" aria-labelledby="orientationPhotoTitle" data-testid="orientationPhoto">.*?</section>#s', $html, $found), 'The page draws the card.');
 
         return $found[0] ?? '';
     }

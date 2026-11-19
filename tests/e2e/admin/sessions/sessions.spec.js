@@ -1,6 +1,6 @@
 // The admin screens for sign-in sessions, driven as a person does (docs/design.md SEC-21, API-18, D188,
 // SEC-61, D238): this browser listed among the sessions, a personal token made through a reauthentication and
-// shown once, revoking it, resetting another person's second factor from that person's page, no reset
+// shown once, revoking it in place with no load of the page, resetting another person's second factor from that person's page, no reset
 // offered for a person who has none, and signing out everywhere. Neither the person's own sessions nor
 // the reset is an entry of the admin menu: the account menu's "Sign-in and security" is the way to one's
 // own sessions from every area, and the page keeps its address.
@@ -23,9 +23,13 @@ test('this browser is listed, a token is made and shown once, and revoked', asyn
     expect(token.length).toBeGreaterThan(20);
     await page.getByRole('link', { name: 'I have copied it' }).click();
     expect(await page.content()).not.toContain(token);
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
     await page.getByTestId('personalTokens').getByRole('row').filter({ hasText: name }).locator('summary').click();
     await page.getByTestId('modalDialog').getByRole('button', { name: 'Revoke it' }).click();
-    await expect(page.getByTestId('done')).toHaveText('The token was revoked. It no longer works.');
+    await expect(page.getByTestId('notice').filter({ hasText: 'The token was revoked. It no longer works.' })).toBeVisible();
+    expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
     await expect(page.getByTestId('personalTokens')).not.toContainText(name);
 });
 

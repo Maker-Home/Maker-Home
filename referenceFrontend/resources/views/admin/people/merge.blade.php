@@ -2,6 +2,7 @@
     Two records side by side before one is merged into the other (App\Http\Controllers\Admin\People\ShowMerge,
     MEM-14). $kept stays and $merged is merged into it; both histories are kept. Where either has a
     sign-in the API's answer shows, the person chooses whose is kept, and a reauthentication is asked.
+    Merge is a page of its own: the merged record is gone, and its answer is the kept person's page.
 --}}
 @php
     $withSignIn = array_values(array_filter([$kept, $merged], static fn (\App\ApiClient\Person $record): bool => $record->signInAddress !== null));
@@ -37,7 +38,7 @@
         <div class="card-header"><h2 class="card-title" id="mergeTitle">The merge</h2></div>
         <div class="card-body">
             <p>{{ $merged->displayName }} will be merged into {{ $kept->displayName }}. Both histories are kept. Anything {{ $kept->displayName }}'s record is missing is filled in from the other.</p>
-            <form method="post" action="{{ route('admin.people.merges', ['personId' => $kept->id]) }}" data-testid="mergeForm">
+            <form method="post" action="{{ route('admin.people.merges', ['personId' => $kept->id]) }}" data-mh-page data-testid="mergeForm">
                 @csrf
                 <input type="hidden" name="mergedPersonId" value="{{ $merged->id }}">
                 @if ($withSignIn !== [])

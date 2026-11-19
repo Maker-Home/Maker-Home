@@ -32,8 +32,6 @@
     ])
 
     @include('admin.shared.done')
-    @include('admin.shared.formRefusal', ['form' => 'suspend'])
-    @include('admin.shared.formRefusal', ['form' => 'reinstate'])
     <x-split>
         <x-slot:side>
             <x-card title="Summary" id="summaryTitle" part="billingSummary" testid="summary">

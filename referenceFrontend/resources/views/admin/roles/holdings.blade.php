@@ -5,11 +5,12 @@
     their Save are drawn disabled where the person may not change the list ($mayChangeShell). Where they
     are given, the keys that read personal data ($readingKeys), the keys that have outlived their maker
     ($outlivingKeys) and the subscriptions that carry personal data ($carryingSubscriptions), each a page
-    of the API's list or the refusal of its read.
+    of the API's list or the refusal of its read. Save the list redraws its card in place
+    (ListGivenRoles::SHELL, public/assets/parts.js), with the dialog that confirms it is you.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 {{-- Every paged part of the page, which each pager redraws together, so the address describes the screen. --}}
-@php($pagedParts = 'holdingsList keysReadingPersonalDataList keysOutlivingMakerList subscriptionsCarryingList')
+@php($pagedParts = 'holdingsList keysReadingPersonalDataList keysOutlivingMakerList subscriptionsCarryingList shellAccess')
 <x-layouts.admin title="Who has which role">
     <x-page-header title="Who has which role">
         When each role ends and when it was last used, so a role nobody uses can be taken back.
@@ -63,11 +64,11 @@
         </x-card>
     @endif
     @if ($shell !== null)
-        <x-card title="Who has command-line access to the server" id="shellAccessTitle" testid="shellAccess" flush>
+        <x-card title="Who has command-line access to the server" id="shellAccessTitle" part="shellAccess" testid="shellAccess" flush>
             @if ($shell instanceof \App\Support\Api\ShownRefusal)
                 <div class="card-body"><x-refusal :refusal="$shell" /></div>
             @else
-                <form method="post" action="{{ route('admin.roles.shellAccess') }}">
+                <form method="post" action="{{ route('admin.roles.shellAccess') }}" data-mh-target="{{ \App\Http\Controllers\Admin\Roles\ListGivenRoles::SHELL }}">
                     @csrf
                     @method('PUT')
                     @foreach ($shell->listed() as $personId)

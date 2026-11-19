@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Portal\BadgeSignOut;
 use App\Services\SignIn\SessionSignInStore;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The admin screens for sign-in sessions (docs/design.md SEC-21, API-18, SEC-61, D188): the person's own
@@ -149,5 +152,58 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $this->get('/admin/memberships?standing=good')->assertNotFound();
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships'));
+    }
+
+    public function test_signing_out_another_device_and_revoking_a_token_act_in_place_and_what_signs_out_here_or_shows_a_secret_is_a_page(): void
+    {
+        $this->signInHolding([]);
+        $sessions = '/api/v1/people/'.$this->personId.'/signInSessions';
+        $tokens = '/api/v1/people/'.$this->personId.'/personalTokens';
+        $this->api->answer('GET', $sessions, 200, A::list([A::signInSession('thisBrowser', 'A browser on a laptop', current: true), A::signInSession('phone', 'A browser on a phone')]));
+        $this->api->answer('GET', $tokens, 200, A::list([A::personalToken('script', 'Calendar script')]));
+        $this->api->answer('DELETE', $sessions.'/'.A::id('phone'), 204);
+        $this->api->answer('GET', $sessions, 200, A::list([A::signInSession('thisBrowser', 'A browser on a laptop', current: true)]));
+        $this->api->answer('GET', $tokens, 200, A::list([A::personalToken('script', 'Calendar script')]));
+        $this->api->answer('DELETE', $tokens.'/'.A::id('script'), 204);
+        $this->api->answer('GET', $sessions, 200, A::list([A::signInSession('thisBrowser', 'A browser on a laptop', current: true)]));
+        $this->api->answer('GET', $tokens, 200, A::list([]));
+        $from = 'http://localhost/admin/sessions';
+
+        $page = (string) $this->get('/admin/sessions')->assertOk()->getContent();
+        $this->call('DELETE', '/admin/sessions/'.A::id('phone'), [], [], [], InPlace::pressed('sessionsList', $from))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+        $ended = (string) $this->get('/admin/sessions', InPlace::read('sessionsList'))->assertOk()->getContent();
+        $this->call('DELETE', '/admin/sessions/personalTokens/'.A::id('script'), [], [], [], InPlace::pressed('tokensList', $from))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
+        $revoked = (string) $this->get('/admin/sessions', InPlace::read('tokensList'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('action="http://localhost/admin/sessions/'.A::id('phone').'" data-mh-target="sessionsList">', $page);
+        $this->assertMatchesRegularExpression('#/admin/sessions/'.A::id('thisBrowser').'" data-mh-sign-out(="")?\s*>#', $page, 'Sign out here signs this browser out, so it is marked a sign-out.');
+        $this->assertMatchesRegularExpression('#action="http://localhost/admin/sessions"\s*data-mh-sign-out(="")?\s*>#', $page, 'Sign out everywhere is marked a sign-out.');
+        $this->assertMatchesRegularExpression('#novalidate(="")? data-mh-shown-once(="")? data-testid="makeTokenForm"#', $page, 'Making a token shows its secret once, on a page of its own.');
+        $this->assertStringNotContainsString('A browser on a phone', InPlace::part($ended, 'sessionsList'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">That device is signed out.</div>', $ended);
+        $this->assertStringContainsString('data-testid="noTokens"', InPlace::part($revoked, 'tokensList'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The token was revoked. It no longer works.</div>', $revoked);
+        $this->assertCount(1, $this->api->callsTo('DELETE', $sessions.'/'.A::id('phone')), 'The device is signed out once.');
+        $this->assertCount(1, $this->api->callsTo('DELETE', $tokens.'/'.A::id('script')), 'The token is revoked once.');
+    }
+
+    public function test_ending_this_browsers_session_from_the_admins_page_revokes_the_phones_badge_first_and_another_devices_does_not(): void
+    {
+        $this->signInHolding([]);
+        $phone = A::id('thisPhone');
+        $revoke = '/api/v1/people/'.$this->personId.'/badgeEnrollments/'.$phone;
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.A::id('phone'), 204);
+        $this->api->answer('DELETE', $revoke, 200, ['id' => $phone, 'name' => 'Phone', 'createdAt' => A::MOMENT, 'lastUsedAt' => null, 'revokedAt' => A::MOMENT]);
+        $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
+
+        $this->delete('/admin/sessions/'.A::id('phone'), [BadgeSignOut::FIELD => $phone])->assertRedirect('/admin/sessions');
+        $this->assertSame([], $this->api->callsTo('DELETE', $revoke), 'Another device signed out revokes no badge of this phone.');
+        $this->delete('/admin/sessions/'.$this->sessionId, [BadgeSignOut::FIELD => $phone])->assertRedirect('/');
+
+        $this->assertCount(1, $this->api->callsTo('DELETE', $revoke));
+        $last = $this->api->calls[array_key_last($this->api->calls) - 1];
+        $this->assertSame('DELETE '.$revoke, $last['method'].' '.$last['path'], 'It is revoked just before the session ends.');
     }
 }

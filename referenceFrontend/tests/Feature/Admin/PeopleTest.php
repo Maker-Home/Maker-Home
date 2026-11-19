@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\People\ShowPerson;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The list of people, a new person, a person's page with the forms its Details and Guardians cards open,
@@ -96,7 +98,7 @@ final class PeopleTest extends AdminTestCase
         $none = $this->get('/admin/people')->assertOk();
 
         $matching->assertSee('data-testid="noPeople"', false)->assertSee('No results.')->assertSee('href="http://localhost/admin/people">Show everyone</a>', false);
-        $none->assertSee('Nobody is on record yet.')->assertSee('href="http://localhost/admin/people/new" data-mh-modal data-testid="addFirstPerson">Add the first person</a>', false)->assertDontSee('Show everyone');
+        $none->assertSee('Nobody is on record yet.')->assertSee('href="http://localhost/admin/people/new" data-mh-modal data-mh-page data-testid="addFirstPerson">Add the first person</a>', false)->assertDontSee('Show everyone');
     }
 
     public function test_new_person_opens_in_a_modal_over_the_list_and_its_page_is_one_form_with_one_save(): void
@@ -107,7 +109,7 @@ final class PeopleTest extends AdminTestCase
         $list = $this->get('/admin/people')->assertOk();
         $form = $this->get('/admin/people/new', [AnswerModal::HEADER => '1'])->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
-        $list->assertSee('href="http://localhost/admin/people/new" data-mh-modal data-testid="newPerson">New person</a>', false);
+        $list->assertSee('href="http://localhost/admin/people/new" data-mh-modal data-mh-page data-testid="newPerson">New person</a>', false);
         $html = (string) $form->getContent();
         $this->assertSame(1, substr_count($html, 'data-mh-modal-body'));
         $this->assertSame(1, preg_match('#<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="New person".*?</section>#s', $html, $found));
@@ -308,7 +310,7 @@ final class PeopleTest extends AdminTestCase
 
         $page->assertSee('Left the door propped open.')->assertSee('The Payer')->assertSee('Sample front desk role');
         $page->assertSeeInOrder(['<dt>Email</dt>', 'sample@example.org', '<dt>Phone</dt>', '+15555550100', '<dt>Address</dt>', '1 Sample Street', 'Sampleton, SR 00000', '<dt>Date of birth</dt>', '<dt>Emergency contact</dt>', 'Kin Sample, +15555550199, Sister', '<dt>Created</dt>', '<dt>Updated</dt>'], false);
-        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/memberships/new" data-mh-modal data-testid="assignMembership">Assign membership</a>', false);
+        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/memberships/new" data-mh-modal data-mh-page data-testid="assignMembership">Assign membership</a>', false);
         $page->assertSee('Show ended memberships');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/households/HouseHouseHouseHouse01'), 'The household comes with the person\'s record.');
         $this->assertSame([], $this->api->callsTo('GET', $person.'/memberships'), 'So do the memberships not ended.');
@@ -566,5 +568,69 @@ final class PeopleTest extends AdminTestCase
         $sent = $this->api->callsTo('POST', $merges);
         $this->assertCount(2, $sent);
         $this->assertSame(['mergedPersonId' => self::THIRD, 'keepSignInOfPersonId' => self::THIRD], $sent[1]['body']);
+    }
+
+    public function test_edit_details_saved_from_the_modal_redraws_the_details_and_the_head_in_place(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
+        $path = self::PEOPLE.'/'.self::OTHER;
+        $page = '/admin/people/'.self::OTHER;
+        $this->api->answer('GET', $path, 200, self::person(self::OTHER));
+        $this->api->answer('PATCH', $path, 200, self::person(self::OTHER, ['displayName' => 'Sam', 'phone' => '+15555550123']));
+        $this->api->answer('GET', $path, 200, self::person(self::OTHER, ['displayName' => 'Sam', 'phone' => '+15555550123']));
+        $address = ['lines' => ['', ''], 'city' => '', 'region' => '', 'postalCode' => '', 'country' => ''];
+        $contact = ['name' => '', 'phone' => '', 'relationship' => ''];
+        $drawn = ['displayName' => 'Sample Person', 'email' => 'sample@example.org', 'phone' => '+15555550100', 'postalAddress' => $address, 'emergencyContact' => $contact];
+
+        $opener = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'personDetails');
+        $this->call('POST', $page.'/details', [...$drawn, 'displayName' => 'Sam', 'phone' => '+15555550123', 'drawn' => $drawn], [], [], InPlace::fromModal('http://localhost'.$page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.$page);
+        $html = (string) $this->get($page, InPlace::read(ShowPerson::DETAILS))->assertOk()->getContent();
+        $parts = InPlace::parts($html, ShowPerson::DETAILS);
+
+        $this->assertStringContainsString('data-mh-modal="" data-mh-target="'.ShowPerson::DETAILS.'" data-testid="editDetails">Edit</a>', $opener);
+        $this->assertStringContainsString('+15555550123', $parts['personDetails']);
+        $this->assertStringContainsString('<h1 class="page-title">Sam</h1>', $parts['personHead']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The details were saved.</div>', $html);
+    }
+
+    public function test_a_guardian_is_removed_in_place_and_added_from_the_search_whose_refusal_is_drawn_in_the_results(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonList, PermissionKey::MembersGuardianManage);
+        $path = self::PEOPLE.'/'.self::OTHER;
+        $page = '/admin/people/'.self::OTHER;
+        $find = $page.'/guardians/new';
+        $this->api->answer('DELETE', $path.'/guardians/'.self::THIRD, 204);
+        $this->api->answer('GET', $path, 200, self::person(self::OTHER, ['guardians' => []]));
+        $this->api->answer('PUT', $path.'/guardians/'.self::ME, 422, self::refusal('guardianNotAdult', 'A guardian is an adult on record.'));
+        $this->api->answer('GET', $path, 200, self::person(self::OTHER));
+        $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person(self::ME, ['displayName' => 'Found Adult'])]));
+        $this->api->answer('PUT', $path.'/guardians/'.self::ME, 204);
+
+        $this->call('POST', $page.'/guardians/'.self::THIRD.'/removal', [], [], [], InPlace::pressed(ShowPerson::GUARDIANS, 'http://localhost'.$page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.$page);
+        $html = (string) $this->get($page, InPlace::read(ShowPerson::GUARDIANS))->assertOk()->getContent();
+        $guardians = InPlace::part($html, ShowPerson::GUARDIANS);
+        $this->call('POST', $page.'/guardians', ['guardianPersonId' => self::ME, 'find' => 'found'], [], [], InPlace::pressed('foundList', 'http://localhost'.$find.'?find=found'))
+            ->assertRedirect('http://localhost'.$find.'?find=found');
+        $found = InPlace::part((string) $this->get($find.'?find=found', InPlace::read('foundList'))->assertOk()->getContent(), 'foundList');
+        $this->call('POST', $page.'/guardians', ['guardianPersonId' => self::ME, 'find' => 'found'], [], [], InPlace::pressed('foundList', 'http://localhost'.$find.'?find=found'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.$page);
+
+        $this->assertStringContainsString('data-testid="noGuardians"', $guardians);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The guardian was removed.</div>', $html);
+        $this->assertStringContainsString('A guardian is an adult on record.', $found, 'A refused Add is drawn in the results, beside the press.');
+        $this->assertStringContainsString('data-mh-target="foundList"', $found);
+        $this->assertCount(1, $this->api->callsTo('DELETE', $path.'/guardians/'.self::THIRD), 'The guardian is removed once.');
+    }
+
+    public function test_the_guardians_redrawn_for_an_admin_who_may_not_manage_guardians_draw_remove_disabled(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonList);
+        $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['guardians' => [['id' => self::THIRD, 'name' => 'Grown Up', 'email' => null, 'phone' => null]]]));
+
+        $html = (string) $this->get('/admin/people/'.self::OTHER, InPlace::read(ShowPerson::GUARDIANS))->assertOk()->getContent();
+
+        InPlace::assertDisabledIn(InPlace::part($html, ShowPerson::GUARDIANS), 'removeGuardian');
     }
 }

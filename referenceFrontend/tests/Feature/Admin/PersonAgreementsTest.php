@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\People\ShowPerson;
+use App\Http\Middleware\AnswerModal;
 use Illuminate\Http\UploadedFile;
+use Tests\Support\InPlace;
 
 /**
  * A person's agreements on their page, and a waiver signed on paper recorded there with its scan
@@ -219,6 +222,31 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->assertSame(self::PDF, $file->getContent());
         $this->assertStringContainsString('no-store', (string) $file->headers->get('Cache-Control'));
         $refused->assertSee('There is nothing here.');
+    }
+
+    public function test_a_paper_waiver_and_a_scan_saved_from_their_modals_redraw_the_card_in_place(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAgreementView, PermissionKey::MembersAgreementRecordPaper);
+        $kept = ['agreementSignatureId' => self::UNSCANNED, 'personId' => self::OTHER, 'type' => 'pdf', 'sizeBytes' => strlen(self::PDF), 'keptAt' => self::at('-1 minute')];
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiver', 'Liability waiver', false, [])])));
+        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day')));
+        $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, $kept);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiver', 'Liability waiver', true, [self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day'))])])));
+        $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, $kept);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiver', 'Liability waiver', true, [self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day'))])])));
+
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::AGREEMENTS);
+        $this->call('POST', self::PAGE.'/paperSignatures', [...self::typed(), 'idempotencyKey' => str_repeat('ab', 16)], [], ['scan' => UploadedFile::fake()->createWithContent('waiver.pdf', self::PDF)], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $recorded = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::AGREEMENTS))->assertOk()->getContent();
+        $this->call('PUT', self::PAGE.'/agreementSignatures/'.self::UNSCANNED.'/scan', [], [], ['scan' => UploadedFile::fake()->createWithContent('waiver.pdf', self::PDF)], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $attached = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::AGREEMENTS))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-mh-target="'.ShowPerson::AGREEMENTS.'" data-testid="recordPaper"', $card);
+        $this->assertStringContainsString('data-testid="downloadScan"', InPlace::part($recorded, ShowPerson::AGREEMENTS));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The paper waiver was recorded with its scan.</div>', $recorded);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The scan was attached.</div>', $attached);
     }
 
     /**

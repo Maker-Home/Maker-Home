@@ -31,6 +31,12 @@ use Illuminate\Http\Response;
 final readonly class ShowPersonRoles
 {
     /**
+     * The parts that giving a role, changing a holding's end and ending it redraw in place
+     * (public/assets/parts.js): the roles held, then what they let the person do.
+     */
+    public const string HELD = 'rolesHeld mayList';
+
+    /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  Factory  $views  Blade.

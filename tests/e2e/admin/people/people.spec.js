@@ -30,9 +30,13 @@ test('a person is found on the roll and their details are changed', async ({ pag
     const renamed = ownWord('Renamed');
     await form.locator('input[name="name"]').fill(renamed);
     await form.locator('input[name="phone"]').fill('+15555550142');
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
     await form.getByRole('button', { name: 'Save' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('The details were saved.');
+    await expect(page.getByTestId('notice').filter({ hasText: 'The details were saved.' })).toBeVisible();
+    expect(await page.evaluate(() => window.mhNotLoaded === true), 'no load of the page').toBe(true);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(renamed);
     await expect(page.getByTestId('details').getByTestId('phone')).toContainText('+15555550142');
 });

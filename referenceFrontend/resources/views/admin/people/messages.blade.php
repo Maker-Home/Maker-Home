@@ -14,8 +14,6 @@
     ])
 
     @include('admin.shared.done')
-    @include('admin.shared.formRefusal', ['form' => 'suspend'])
-    @include('admin.shared.formRefusal', ['form' => 'reinstate'])
 
     <div class="space-y">
         @include('admin.people.messagesCard')

@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Roles\ListGivenRoles;
+use App\Http\Controllers\Admin\Roles\ShowPersonRoles;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The admin screens for roles (docs/design.md PRM-3, PRM-7, PRM-8): what each page shows of what the API
@@ -489,7 +493,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertArrayNotHasKey('cursor', $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query'], 'The first page, whatever page the role\'s own page was on.');
         $this->assertSame($roleId, $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query']['roleId']);
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/roles/'.$roleId), 'Nothing is saved at the review.');
-        $this->assertMatchesRegularExpression('/<form method="post" action="http:\/\/localhost\/admin\/roles\/'.$roleId.'" class="mt-3" data-testid="roleChangeSend"> <input type="hidden" name="_token"[^>]*> <input type="hidden" name="_method" value="PATCH">/', $html);
+        $this->assertMatchesRegularExpression('/<form method="post" action="http:\/\/localhost\/admin\/roles\/'.$roleId.'" class="mt-3" data-mh-page data-testid="roleChangeSend"> <input type="hidden" name="_token"[^>]*> <input type="hidden" name="_method" value="PATCH">/', $html);
         $this->assertStringContainsString('<input type="hidden" name="name" value="Front of house">', $html);
         $this->assertStringContainsString('<input type="hidden" name="levels[members]" value="view">', $html);
         $this->assertStringContainsString('<input type="hidden" name="permissionsApart[]" value="system.backup.run">', $html);
@@ -716,6 +720,78 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/shellAccessPersonIds'));
     }
 
+    public function test_giving_changing_the_end_of_and_ending_a_role_act_in_place_redrawing_the_roles_held_and_the_permissions(): void
+    {
+        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
+        $personId = A::id('sam');
+        $givenRoleId = A::id('holding');
+        $path = '/api/v1/people/'.$personId.'/givenRoles';
+        $page = 'http://localhost/admin/roles/people/'.$personId;
+        $holding = A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee', endsAt: '2030-03-01T18:30:00Z');
+        $this->api->answer('POST', $path, 201, $holding);
+        $this->scriptHeld($personId, [$holding], [A::personPermission('members.person.list')]);
+        $this->api->answer('PATCH', $path.'/'.$givenRoleId, 200, A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee'));
+        $this->scriptHeld($personId, [A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee')], [A::personPermission('members.person.list')]);
+        $this->api->answer('DELETE', $path.'/'.$givenRoleId, 204);
+        $this->scriptHeld($personId, [], []);
+
+        $this->call('POST', '/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => ''], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $given = (string) $this->get($page, InPlace::read(ShowPersonRoles::HELD))->assertOk()->getContent();
+        $this->call('PATCH', '/admin/roles/people/'.$personId.'/'.$givenRoleId, ['holding' => $givenRoleId, 'endsAt' => ''], [], [], InPlace::pressed(ShowPersonRoles::HELD, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $changed = (string) $this->get($page, InPlace::read(ShowPersonRoles::HELD))->assertOk()->getContent();
+        $this->call('DELETE', '/admin/roles/people/'.$personId.'/'.$givenRoleId, [], [], [], InPlace::pressed(ShowPersonRoles::HELD, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $ended = (string) $this->get($page, InPlace::read(ShowPersonRoles::HELD))->assertOk()->getContent();
+
+        $parts = InPlace::parts($given, ShowPersonRoles::HELD);
+        $this->assertStringContainsString('Employee', $parts['rolesHeld']);
+        $this->assertStringContainsString('data-mh-target="'.ShowPersonRoles::HELD.'"', $parts['rolesHeld'], 'Change the end and End it name the same parts.');
+        $this->assertStringContainsString('List people.', $parts['mayList']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The role was given.</div>', $given);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The end date was saved.</div>', $changed);
+        $this->assertStringContainsString('No roles.', InPlace::part($ended, 'rolesHeld'));
+        $this->assertStringContainsString('No role gives them any permission.', InPlace::part($ended, 'mayList'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The role was ended.</div>', $ended);
+        $this->assertCount(1, $this->api->callsTo('POST', $path), 'The role is given once.');
+        $this->assertCount(1, $this->api->callsTo('PATCH', $path.'/'.$givenRoleId), 'Its end is changed once.');
+        $this->assertCount(1, $this->api->callsTo('DELETE', $path.'/'.$givenRoleId), 'It is ended once.');
+    }
+
+    public function test_the_roles_held_redrawn_for_an_admin_who_may_not_change_roles_draw_each_change_disabled(): void
+    {
+        $this->signInHolding(['system.role.view']);
+        $personId = A::id('sam');
+        $this->scriptHeld($personId, [A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee')], []);
+
+        $html = (string) $this->get('/admin/roles/people/'.$personId, InPlace::read(ShowPersonRoles::HELD))->assertOk()->getContent();
+
+        InPlace::assertDisabledIn(InPlace::part($html, 'rolesHeld'), 'endRole');
+        InPlace::assertDisabledIn(InPlace::part($html, 'rolesHeld'), 'changeRoleEnd');
+    }
+
+    public function test_saving_who_has_a_shell_acts_in_place_redrawing_its_card(): void
+    {
+        $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.manage']);
+        $this->api->answer('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam')]));
+        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam')]));
+        $this->api->answer('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([
+            ['person' => A::personSummary('sam', 'Sample Holder'), 'roles' => [A::roleSummary('admin', 'System admin')], 'limitedTo' => []],
+        ]));
+        $page = 'http://localhost/admin/roles/holdings';
+
+        $this->call('PUT', '/admin/roles/shellAccess', ['shellAccess' => [A::id('sam')], 'shellAccessListed' => []], [], [], InPlace::pressed(ListGivenRoles::SHELL, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ListGivenRoles::SHELL))->assertOk()->getContent();
+        $card = InPlace::part($html, ListGivenRoles::SHELL);
+
+        $this->assertStringContainsString('name="shellAccess[]" value="'.A::id('sam').'" checked', $card);
+        $this->assertStringContainsString('data-mh-target="'.ListGivenRoles::SHELL.'"', $card);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The list of who has access to the server was saved.</div>', $html);
+    }
+
     public function test_two_admins_saving_one_after_the_other_from_one_drawn_list_each_keep_their_change(): void
     {
         $this->signInHolding(['system.role.view', 'system.setting.manage']);
@@ -797,5 +873,20 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/permissions', 403, A::refusal('permissionMissing', 'You may not see the roles.'));
 
         self::assertAdminPage($this->get('/admin/roles/ageBands')->assertSee('You may not see the roles.'), 403);
+    }
+
+    /**
+     * Script a person's roles page as it is read after a press: their record with the roles they hold,
+     * what those roles let them do, and the catalogue.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  list<array<string, mixed>>  $held  The roles they hold.
+     * @param  list<array<string, mixed>>  $permissions  What those roles let them do.
+     */
+    private function scriptHeld(string $personId, array $held, array $permissions): void
+    {
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, [...A::person('sam', 'Sample Holder'), 'roles' => $held]);
+        $this->api->answer('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list($permissions));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
     }
 }

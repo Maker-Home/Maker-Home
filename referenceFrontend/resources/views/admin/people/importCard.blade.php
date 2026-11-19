@@ -3,7 +3,9 @@
     or a membership not ended: when the details were last imported, when
     each such membership was, and the state of the run a refresh just started ($refreshRun, read only where
     the page names it, a ShownRefusal where it was refused). Import now, in its head, starts a refresh; it
-    is drawn disabled for a caller who may not refresh people ($mayRefresh).
+    is drawn disabled for a caller who may not refresh people ($mayRefresh). The card is the part
+    personImport, drawn empty and hidden where there is no card; Import now redraws it in place with the
+    run it started (ShowPerson::IMPORT), its refusal in the card.
 --}}
 @use('App\ApiClient\ImportRunState')
 @use('App\Support\Admin\Words')
@@ -13,12 +15,12 @@
     $importedMemberships = array_values(array_filter($person->memberships ?? [], static fn ($membership): bool => $membership->inChargeElsewhere === true));
 @endphp
 @if ($imported || $importedMemberships !== [])
-    <section class="card" aria-labelledby="importTitle" data-testid="importRefresh">
+    <section id="personImport" data-mh-part class="card" aria-labelledby="importTitle" data-testid="importRefresh">
         <div class="card-header">
             <h2 class="card-title" id="importTitle">Import</h2>
             <div class="card-actions">
                 <x-permitted-action :when="$mayRefresh" label="Import now" testid="importNow" small>
-                    <form method="post" action="{{ route('admin.people.importRefresh', ['personId' => $person->id]) }}" data-testid="importNow">
+                    <form method="post" action="{{ route('admin.people.importRefresh', ['personId' => $person->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::IMPORT }}" data-testid="importNow">
                         @csrf
                         <button type="submit" class="btn btn-outline-primary btn-sm">Import now</button>
                     </form>
@@ -61,4 +63,6 @@
             </dl>
         </div>
     </section>
+@else
+    <div id="personImport" data-mh-part hidden></div>
 @endif

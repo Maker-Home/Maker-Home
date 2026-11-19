@@ -13,14 +13,17 @@
     that asks the reason. A refused read is shown in its table's place in the server's words. Each form
     carries $from, the page it goes back to, and $tableId makes each box's id unique on its page. Each act
     is drawn disabled where the person may not decide blocks ($mayDecide). $zone is the organization's
-    time zone, which a day is told in. The no-shows are a part of the page, `{$tableId}NoShowsList`, which
-    their pager redraws, with every other paged part of the page that $pagedParts names where given.
+    time zone, which a day is told in. Both tables are one part of the page, noShowHistory
+    (NoShowHistory::PART), with the refusal of a row's form at its top, which each row's press redraws in
+    place (public/assets/parts.js), and so does the no-shows' pager, with every other part of the page
+    that $pagedParts names where given.
 --}}
 @use('App\ApiClient\RegistrationBlockStatus')
 @use('App\Http\Controllers\Admin\NoShows\NoShowHistory')
 @use('App\Support\Admin\NoShowWords')
 @use('App\Support\Api\ShownRefusal')
-<div id="{{ $tableId }}NoShowsList" data-mh-part>
+<div id="noShowHistory" data-mh-part>
+    @include('admin.noShows.refused', ['forms' => $endOnRows ? 'excuseNoShow-|clearNoShowExcuse-|endBlock-' : 'excuseNoShow-|clearNoShowExcuse-'])
     <h3 class="h4 mt-3 mb-2">No-shows</h3>
     @if ($noShows instanceof ShownRefusal)
         <x-refusal :refusal="$noShows" />
@@ -71,7 +74,8 @@
                         @if (! $excused)
                             <x-permitted-action :when="$mayDecide" label="Excuse" testid="excuseNoShow" small>
                                 <x-confirm-action :id="'excuse-'.$tableId.'-'.$registration->id" testid="excuseNoShow" label="Excuse" small tone="primary" title="Excuse this no-show?" confirm="Excuse" method="put"
-                                                  :action="route('admin.noShows.excuse', ['eventRegistrationId' => $registration->id])">
+                                                  :action="route('admin.noShows.excuse', ['eventRegistrationId' => $registration->id])"
+                                                  :target="\App\Http\Controllers\Admin\NoShows\NoShowHistory::PART">
                                     <x-slot:fields>
                                         @foreach ($from as $field => $value)
                                             <input type="hidden" name="{{ $field }}" value="{{ $value }}">
@@ -86,7 +90,8 @@
                         @else
                             <x-permitted-action :when="$mayDecide" label="Clear excuse" testid="clearExcuse" small>
                                 <x-confirm-action :id="'clearExcuse-'.$tableId.'-'.$registration->id" testid="clearExcuse" label="Clear excuse" small title="Clear the excuse?" confirm="Clear excuse" method="delete"
-                                                  :action="route('admin.noShows.excuse.clear', ['eventRegistrationId' => $registration->id])">
+                                                  :action="route('admin.noShows.excuse.clear', ['eventRegistrationId' => $registration->id])"
+                                                  :target="\App\Http\Controllers\Admin\NoShows\NoShowHistory::PART">
                                     <x-slot:fields>
                                         @foreach ($from as $field => $value)
                                             <input type="hidden" name="{{ $field }}" value="{{ $value }}">
@@ -100,33 +105,33 @@
                 </tr>
             @endforeach
         </x-table>
-        <x-admin.pager :target="$pagedParts ?? $tableId.'NoShowsList'" :cursor="$noShows->nextCursor" :name="NoShowHistory::CURSOR" :filters="[]" label="Pages of the no-shows" />
+        <x-admin.pager :target="$pagedParts ?? \App\Http\Controllers\Admin\NoShows\NoShowHistory::PART" :cursor="$noShows->nextCursor" :name="NoShowHistory::CURSOR" :filters="[]" label="Pages of the no-shows" />
+    @endif
+
+    <h3 class="h4 mt-3 mb-2">Blocks</h3>
+    @if ($blocks instanceof ShownRefusal)
+        <x-refusal :refusal="$blocks" />
+    @elseif ($blocks->items === [])
+        <x-empty testid="noBlockRows">No blocks</x-empty>
+    @else
+        <x-table label="Blocks" :headings="$endOnRows ? ['From', 'Until', 'Status', 'Days', 'Decided by', 'Reason', 'Actions'] : ['From', 'Until', 'Status', 'Days', 'Decided by', 'Reason']" :actions="$endOnRows">
+            @foreach ($blocks->items as $listed)
+                <tr data-testid="blockHistoryRow">
+                    <td>{{ NoShowWords::day($listed->startsAt, $zone) }}</td>
+                    <td>{{ NoShowWords::day($listed->endsAt, $zone) }}</td>
+                    <td><span class="{{ NoShowWords::badge($listed->status) }}">{{ NoShowWords::status($listed->status) }}</span></td>
+                    <td>{{ $listed->days ?? '—' }}</td>
+                    <td>{{ $listed->decidedBy?->name ?? '—' }}</td>
+                    <td>{{ NoShowWords::reason($listed) }}</td>
+                    @if ($endOnRows)
+                        <td>
+                            @if ($listed->status === RegistrationBlockStatus::Active)
+                                @include('admin.noShows.endBlock', ['ended' => $listed, 'id' => 'endBlock-'.$tableId.'-'.$listed->id, 'small' => true])
+                            @endif
+                        </td>
+                    @endif
+                </tr>
+            @endforeach
+        </x-table>
     @endif
 </div>
-
-<h3 class="h4 mt-3 mb-2">Blocks</h3>
-@if ($blocks instanceof ShownRefusal)
-    <x-refusal :refusal="$blocks" />
-@elseif ($blocks->items === [])
-    <x-empty testid="noBlockRows">No blocks</x-empty>
-@else
-    <x-table label="Blocks" :headings="$endOnRows ? ['From', 'Until', 'Status', 'Days', 'Decided by', 'Reason', 'Actions'] : ['From', 'Until', 'Status', 'Days', 'Decided by', 'Reason']" :actions="$endOnRows">
-        @foreach ($blocks->items as $listed)
-            <tr data-testid="blockHistoryRow">
-                <td>{{ NoShowWords::day($listed->startsAt, $zone) }}</td>
-                <td>{{ NoShowWords::day($listed->endsAt, $zone) }}</td>
-                <td><span class="{{ NoShowWords::badge($listed->status) }}">{{ NoShowWords::status($listed->status) }}</span></td>
-                <td>{{ $listed->days ?? '—' }}</td>
-                <td>{{ $listed->decidedBy?->name ?? '—' }}</td>
-                <td>{{ NoShowWords::reason($listed) }}</td>
-                @if ($endOnRows)
-                    <td>
-                        @if ($listed->status === RegistrationBlockStatus::Active)
-                            @include('admin.noShows.endBlock', ['ended' => $listed, 'id' => 'endBlock-'.$tableId.'-'.$listed->id, 'small' => true])
-                        @endif
-                    </td>
-                @endif
-            </tr>
-        @endforeach
-    </x-table>
-@endif

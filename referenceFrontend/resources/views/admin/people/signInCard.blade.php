@@ -5,18 +5,20 @@
     Its button opens that form in a modal: Add sign-in email where the person has none, Change sign-in
     email otherwise, drawn disabled for a caller who may not give another person a sign-in address
     ($mayChangeSignIn). Resetting the
-    second factor is an act on the whole person, in the head.
+    second factor is an act on the whole person, in the head. The card is the part personSignIn, drawn
+    empty and hidden where there is no card, which the form's save and Reset second factor redraw
+    (ShowPerson::SIGN_IN, ShowPerson::SECOND_FACTOR).
 --}}
 @php
     $shown = $person->secondFactorSetUp !== null;
     $words = $shown && $person->signInAddress === null ? 'Add sign-in email' : 'Change sign-in email';
 @endphp
 @if ($signInShown)
-    <section class="card" aria-labelledby="signInTitle" data-testid="signIn">
+    <section id="personSignIn" data-mh-part class="card" aria-labelledby="signInTitle" data-testid="signIn">
         <div class="card-header">
             <h2 class="card-title" id="signInTitle">Sign-in</h2>
             <div class="card-actions">
-                <x-permitted-action :when="$mayChangeSignIn" :label="$words" testid="changeSignIn" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.signInAddress.edit', ['personId' => $person->id]) }}" data-mh-modal data-testid="changeSignIn">{{ $words }}</a></x-permitted-action>
+                <x-permitted-action :when="$mayChangeSignIn" :label="$words" testid="changeSignIn" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.signInAddress.edit', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::SIGN_IN }}" data-testid="changeSignIn">{{ $words }}</a></x-permitted-action>
             </div>
         </div>
         @if ($shown)
@@ -30,4 +32,6 @@
             </div>
         @endif
     </section>
+@else
+    <div id="personSignIn" data-mh-part hidden></div>
 @endif

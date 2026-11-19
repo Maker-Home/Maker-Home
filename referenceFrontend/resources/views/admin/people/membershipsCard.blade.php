@@ -6,7 +6,9 @@
     the membership, its standing and its days; under a plan another person pays, who pays it. Assign
     membership opens the assigned membership's form in a modal, drawn disabled for a caller who may not
     assign one ($mayAssignMembership). The foot shows the ended ones, drawn disabled for a caller who may
-    not list a person's memberships ($mayViewMemberships), or pages through them.
+    not list a person's memberships ($mayViewMemberships), or pages through them. The card is the part
+    membershipsList, drawn empty and hidden where there is no card. Assign membership leads to the
+    membership it makes, so its modal is a page's.
 --}}
 @use('App\Http\Controllers\Admin\People\ShowPerson')
 @use('App\Support\Admin\MembershipWords')
@@ -25,7 +27,7 @@
     <section id="membershipsList" data-mh-part class="card" aria-labelledby="membershipsTitle" data-testid="memberships">
         <div class="card-header">
             <h2 class="card-title" id="membershipsTitle">Memberships</h2>
-            <div class="card-actions"><x-permitted-action :when="$mayAssignMembership" label="Assign membership" testid="assignMembership"><a class="btn btn-outline-primary" href="{{ route('admin.people.memberships.create', ['personId' => $person->id]) }}" data-mh-modal data-testid="assignMembership">Assign membership</a></x-permitted-action></div>
+            <div class="card-actions"><x-permitted-action :when="$mayAssignMembership" label="Assign membership" testid="assignMembership"><a class="btn btn-outline-primary" href="{{ route('admin.people.memberships.create', ['personId' => $person->id]) }}" data-mh-modal data-mh-page data-testid="assignMembership">Assign membership</a></x-permitted-action></div>
         </div>
         @if ($memberships instanceof ShownRefusal)
             <div class="card-body"><x-refusal :refusal="$memberships" /></div>
@@ -55,4 +57,6 @@
             <div class="card-footer"><x-permitted-action :when="$mayViewMemberships" label="Show ended memberships" testid="endedMemberships" small><a href="{{ route('admin.people.show', ['personId' => $person->id, ...ShowPerson::ALL_MEMBERSHIPS]) }}" data-testid="endedMemberships">Show ended memberships</a></x-permitted-action></div>
         @endif
     </section>
+@else
+    <div id="membershipsList" data-mh-part hidden></div>
 @endif

@@ -6,9 +6,12 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\CreatePerson;
+use App\Http\Controllers\Admin\People\ShowPerson;
+use App\Http\Controllers\Admin\People\ShowPersonMessages;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
+use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers;
 
 /**
@@ -73,9 +76,9 @@ final class PersonPageTest extends AdminTestCase
         $html = (string) $page->getContent();
 
         $page->assertSeeInOrder(['class="mh-split"', 'data-testid="details"', 'data-testid="memberships"', 'data-testid="recurringItems"', 'data-testid="certifications"', 'data-testid="agreements"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="household"', 'data-testid="guardians"', 'data-testid="importRefresh"', 'data-testid="history"'], false);
-        $page->assertSee('href="http://localhost'.self::PAGE.'/details/edit" data-mh-modal data-testid="editDetails">Edit</a>', false);
-        $page->assertSee('data-mh-modal data-testid="assignMembership">Assign membership</a>', false);
-        $page->assertSee('href="http://localhost'.self::PAGE.'/signInAddress/edit" data-mh-modal data-testid="changeSignIn">Change sign-in email</a>', false);
+        $page->assertSee('href="http://localhost'.self::PAGE.'/details/edit" data-mh-modal data-mh-target="'.ShowPerson::DETAILS.'" data-testid="editDetails">Edit</a>', false);
+        $page->assertSee('data-mh-modal data-mh-page data-testid="assignMembership">Assign membership</a>', false);
+        $page->assertSee('href="http://localhost'.self::PAGE.'/signInAddress/edit" data-mh-modal data-mh-target="'.ShowPerson::SIGN_IN.'" data-testid="changeSignIn">Change sign-in email</a>', false);
         $page->assertSee('href="http://localhost/admin/roles/people/'.self::OTHER.'">Manage roles</a>', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/guardians/new" data-testid="addGuardian">Add guardian</a>', false);
         $page->assertSee('Import now')->assertSee('Changes to this person')->assertSee('Changes by this person');
@@ -282,7 +285,7 @@ final class PersonPageTest extends AdminTestCase
         $page->assertSee('messagesCursor=pageTwo', false)->assertDontSee('Sent by');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="testMessage"'));
         $page->assertSeeInOrder(['data-testid="channels"', 'Link chat account', 'Email: sample@example.org', 'Not working: bounced', 'Sample chat: U0SAMPLE01', 'Working', 'Linked by an admin', 'Unlink'], false);
-        $page->assertSee('href="http://localhost'.self::PAGE.'/chatAccounts/new" data-mh-modal data-testid="linkChatAccount"', false);
+        $page->assertSee('href="http://localhost'.self::PAGE.'/chatAccounts/new" data-mh-modal data-mh-target="'.ShowPersonMessages::CHANNELS.'" data-testid="linkChatAccount"', false);
         $page->assertSee('<details class="mh-confirm-action" id="untieChat-'.self::TRANSPORT.'"', false)->assertSee('Unlink U0SAMPLE01?');
         $page->assertSee('action="http://localhost'.self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal"', false);
         self::assertEveryFormCarriesTheToken($page);
@@ -677,6 +680,92 @@ final class PersonPageTest extends AdminTestCase
     private static function included(array $given): array
     {
         return ['included' => $given === [] ? new \stdClass : $given, 'includable' => ['messages', 'agreements'], 'includeWaiting' => []];
+    }
+
+    public function test_resend_confirmation_email_acts_in_place_redrawing_the_details(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['emailConfirmed' => false]));
+        $this->api->answer('POST', self::PERSON.'/emailConfirmationLinks', 202);
+
+        $this->call('POST', self::PAGE.'/emailConfirmationLinks', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowPerson::EMAIL, 'http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::EMAIL))->assertOk()->getContent();
+        $details = InPlace::part($html, ShowPerson::EMAIL);
+
+        $this->assertStringContainsString('data-mh-target="'.ShowPerson::EMAIL.'" data-testid="emailLink"', $details);
+        $this->assertStringContainsString('data-testid="emailNotConfirmed"', $details);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">A confirmation link is on its way', $html);
+    }
+
+    public function test_import_now_acts_in_place_redrawing_the_import_card_with_its_run_and_a_refusal_in_the_card(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonRefresh);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['inChargeElsewhere' => true, 'importedAt' => self::at('-2 hours')]));
+        $this->api->answer('POST', self::PERSON.'/importRefreshes', 202, self::importRun());
+        $this->api->answer('GET', self::PERSON.'/importRefreshes/RunRunRunRunRunRunRun01', 200, self::importRun());
+        $this->api->answer('POST', self::PERSON.'/importRefreshes', 409, self::refusal('runInProgress', 'A run of this source is already under way.'));
+
+        $this->call('POST', self::PAGE.'/importRefresh', [], [], [], InPlace::pressed(ShowPerson::IMPORT, 'http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE.'?refreshRun=RunRunRunRunRunRunRun01');
+        $html = (string) $this->get(self::PAGE.'?refreshRun=RunRunRunRunRunRunRun01', InPlace::read(ShowPerson::IMPORT))->assertOk()->getContent();
+        $import = InPlace::part($html, ShowPerson::IMPORT);
+        $this->call('POST', self::PAGE.'/importRefresh', [], [], [], InPlace::pressed(ShowPerson::IMPORT, 'http://localhost'.self::PAGE))->assertRedirect('http://localhost'.self::PAGE);
+        $refused = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowPerson::IMPORT))->assertOk()->getContent(), ShowPerson::IMPORT);
+
+        $this->assertStringContainsString('Waiting to start.', $import);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">This person is being imported again.', $html);
+        $this->assertStringContainsString('A run of this source is already under way.', $refused);
+    }
+
+    public function test_a_sign_in_address_saved_from_the_modal_redraws_the_sign_in_card_in_place(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersSignInAddressChangeForAnother);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 202);
+
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::SIGN_IN);
+        $this->call('POST', self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::SIGN_IN))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-mh-target="'.ShowPerson::SIGN_IN.'" data-testid="changeSignIn"', $card);
+        $this->assertStringContainsString('data-testid="signsInWith">None</dd>', InPlace::part($html, ShowPerson::SIGN_IN), 'The sign-in email changes only once the person confirms it.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">If the new email address can be used, a message was sent to it.', $html);
+    }
+
+    public function test_a_chat_account_linked_from_the_modal_and_unlinked_redraws_the_channels_in_place(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesChatAccountTie);
+        $this->api->answer('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
+        $this->api->answer('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 204);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+
+        $this->call('POST', self::PAGE.'/chatAccounts', ['pluginId' => self::TRANSPORT, 'account' => 'U0SAMPLE01'], [], [], InPlace::fromModal('http://localhost'.self::MESSAGES))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::MESSAGES);
+        $linked = (string) $this->get(self::MESSAGES, InPlace::read(ShowPersonMessages::CHANNELS))->assertOk()->getContent();
+        $channels = InPlace::part($linked, ShowPersonMessages::CHANNELS);
+        $this->call('POST', self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal', [], [], [], InPlace::pressed(ShowPersonMessages::CHANNELS, 'http://localhost'.self::MESSAGES))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::MESSAGES);
+        $unlinked = (string) $this->get(self::MESSAGES, InPlace::read(ShowPersonMessages::CHANNELS))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Sample chat: U0SAMPLE01', $channels);
+        $this->assertStringContainsString('data-mh-target="'.ShowPersonMessages::CHANNELS.'"', $channels, 'Unlink names the card.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The chat account was linked.</div>', $linked);
+        $this->assertStringNotContainsString('U0SAMPLE01', InPlace::part($unlinked, ShowPersonMessages::CHANNELS));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The chat account was unlinked.</div>', $unlinked);
+        $this->assertCount(1, $this->api->callsTo('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT), 'Unlinked once.');
+    }
+
+    public function test_the_channels_redrawn_for_an_admin_who_may_not_link_chat_accounts_draw_unlink_disabled(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
+
+        $html = (string) $this->get(self::MESSAGES, InPlace::read(ShowPersonMessages::CHANNELS))->assertOk()->getContent();
+
+        InPlace::assertDisabledIn(InPlace::part($html, ShowPersonMessages::CHANNELS), 'untieChat');
     }
 
     /**

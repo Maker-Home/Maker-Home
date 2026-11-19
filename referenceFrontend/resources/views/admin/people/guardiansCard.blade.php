@@ -4,10 +4,12 @@
     drawn where the API answered both lists (of the profile class). Add guardian leads to the search that
     finds one on the roll, for a caller who may manage guardians and list people ($mayAddGuardian), and
     each guardian's row has Remove, behind an "are you sure", for one who may manage guardians
-    ($mayRemoveGuardian). Each is drawn disabled for a caller without its permission.
+    ($mayRemoveGuardian). Each is drawn disabled for a caller without its permission. The card is the
+    part personGuardians, drawn empty and hidden where there is no card, which Remove redraws in place
+    (ShowPerson::GUARDIANS), its refusal in the card; Add guardian leads to the search, another page.
 --}}
 @if ($person->guardians !== null && $person->guardianOf !== null)
-    <section class="card" aria-labelledby="guardiansTitle" data-testid="guardians">
+    <section id="personGuardians" data-mh-part class="card" aria-labelledby="guardiansTitle" data-testid="guardians">
         <div class="card-header">
             <h2 class="card-title" id="guardiansTitle">Guardians</h2>
             <div class="card-actions"><x-permitted-action :when="$mayAddGuardian" label="Add guardian" testid="addGuardian" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.guardians.find', ['personId' => $person->id]) }}" data-testid="addGuardian">Add guardian</a></x-permitted-action></div>
@@ -30,7 +32,8 @@
                             <x-permitted-action :when="$mayRemoveGuardian" label="Remove" testid="removeGuardian" small>
                                 <x-confirm-action :id="'removeGuardian-'.$guardian->id" testid="removeGuardian" label="Remove" confirm="Remove" small level="3"
                                                   :title="'Remove '.$guardian->name.' as a guardian?'"
-                                                  :action="route('admin.people.guardians.remove', ['personId' => $person->id, 'guardianPersonId' => $guardian->id])">
+                                                  :action="route('admin.people.guardians.remove', ['personId' => $person->id, 'guardianPersonId' => $guardian->id])"
+                                                  :target="\App\Http\Controllers\Admin\People\ShowPerson::GUARDIANS">
                                     <p class="mb-0">{{ $guardian->name }} is no longer {{ $person->displayName }}'s guardian.</p>
                                 </x-confirm-action>
                             </x-permitted-action>
@@ -48,4 +51,6 @@
             @endif
         </div>
     </section>
+@else
+    <div id="personGuardians" data-mh-part hidden></div>
 @endif

@@ -1,7 +1,10 @@
 {{--
-    The refusal of a form of the no-shows (Approve, Decline, End block, Excuse, Clear excuse), shown at the
-    top of the page or card it was sent from, in the server's words.
+    The refusal of a form of the no-shows (Approve, Decline, End block, Excuse, Clear excuse), shown in the
+    part of the page the form was sent from, in the server's words. $forms names the forms whose refusal
+    is drawn here, as the start of their names (`excuseNoShow-|clearNoShowExcuse-`), every one where it is
+    not given.
 --}}
-@if ($faults->form !== null && preg_match('/^(approveBlock|declineBlock|endBlock-|excuseNoShow-|clearNoShowExcuse-)/', $faults->form) === 1 && $faults->refusal !== null)
+@php($forms ??= 'approveBlock|declineBlock|endBlock-|excuseNoShow-|clearNoShowExcuse-')
+@if ($faults->form !== null && preg_match('/^('.$forms.')/', $faults->form) === 1 && $faults->refusal !== null)
     <div class="mb-3" data-testid="noShowRefused"><x-refusal :refusal="$faults->refusal" /></div>
 @endif

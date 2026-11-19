@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Http\Middleware\AnswerModal;
+use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use PHPUnit\Framework\Assert;
 
@@ -82,6 +83,24 @@ final class InPlace
         }
 
         return $parts;
+    }
+
+    /**
+     * Assert that a part, as a press redraws it, draws a control the person lacks the permission for
+     * disabled: a button that cannot be pressed and says why.
+     *
+     * @param  string  $part  The part, whole.
+     * @param  string  $testid  The control's data-testid.
+     */
+    public static function assertDisabledIn(string $part, string $testid): void
+    {
+        $controls = HTMLDocument::createFromString('<!doctype html><body>'.$part, LIBXML_NOERROR)->querySelectorAll('[data-testid="'.$testid.'"]');
+        Assert::assertGreaterThan(0, count($controls), 'The part draws '.$testid.'.');
+        foreach ($controls as $control) {
+            Assert::assertSame('BUTTON', $control->tagName, $testid.' is drawn as a disabled button.');
+            Assert::assertTrue($control->hasAttribute('disabled'), $testid.' is disabled.');
+            Assert::assertSame(NoPermission::WORDS, $control->getAttribute('title'), $testid.' says the person does not have permission for it.');
+        }
     }
 
     /**

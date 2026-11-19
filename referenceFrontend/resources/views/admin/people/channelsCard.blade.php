@@ -3,7 +3,9 @@
     the API answered the contact points (of the profile class): the channel, or the chat service for a chat
     account, the address, Working or Not working with the reason, and how a chat account was linked. Link
     chat account opens its form in a modal, and each chat account's row has Unlink, behind an "are you
-    sure"; each is drawn disabled for a caller who may not link chat accounts ($mayLink).
+    sure"; each is drawn disabled for a caller who may not link chat accounts ($mayLink). The card is the
+    part personChannels, drawn empty and hidden where there is no card, which the link's save and Unlink
+    redraw in place (ShowPersonMessages::CHANNELS), a refusal in the card.
 --}}
 @use('App\ApiClient\TiedBy')
 @use('App\Support\Admin\Words')
@@ -21,10 +23,10 @@
     };
 @endphp
 @if ($person->contactPoints !== null)
-    <section class="card" aria-labelledby="channelsTitle" data-testid="channels">
+    <section id="personChannels" data-mh-part class="card" aria-labelledby="channelsTitle" data-testid="channels">
         <div class="card-header">
             <h2 class="card-title" id="channelsTitle">Channels</h2>
-            <div class="card-actions"><x-permitted-action :when="$mayLink" label="Link chat account" testid="linkChatAccount" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.chatAccounts.create', ['personId' => $person->id]) }}" data-mh-modal data-testid="linkChatAccount">Link chat account</a></x-permitted-action></div>
+            <div class="card-actions"><x-permitted-action :when="$mayLink" label="Link chat account" testid="linkChatAccount" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.chatAccounts.create', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPersonMessages::CHANNELS }}" data-testid="linkChatAccount">Link chat account</a></x-permitted-action></div>
         </div>
         @if ($faults->refusalFor('chatAccount') !== null)
             <div class="card-body">@include('admin.shared.formRefusal', ['form' => 'chatAccount'])</div>
@@ -48,7 +50,8 @@
                             <x-permitted-action :when="$mayLink" label="Unlink" testid="untieChat" small>
                                 <x-confirm-action :id="'untieChat-'.$point->pluginId" testid="untieChat" label="Unlink" confirm="Unlink" small level="3"
                                                   :title="'Unlink '.$point->address.'?'"
-                                                  :action="route('admin.people.chatAccounts.untie', ['personId' => $person->id, 'pluginId' => $point->pluginId])">
+                                                  :action="route('admin.people.chatAccounts.untie', ['personId' => $person->id, 'pluginId' => $point->pluginId])"
+                                                  :target="\App\Http\Controllers\Admin\People\ShowPersonMessages::CHANNELS">
                                     <p class="mb-0">{{ $person->displayName }} gets no messages on this chat account.</p>
                                 </x-confirm-action>
                             </x-permitted-action>
@@ -58,4 +61,6 @@
             </ul>
         @endif
     </section>
+@else
+    <div id="personChannels" data-mh-part hidden></div>
 @endif

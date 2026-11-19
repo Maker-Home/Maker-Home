@@ -62,6 +62,9 @@ final readonly class ListGivenRoles
     /** The query field of the cursor of the subscriptions that carry personal data. */
     public const string CARRYING_SUBSCRIPTIONS_CURSOR = 'carryingSubscriptionsCursor';
 
+    /** The part Save the list redraws in place (public/assets/parts.js): the card of who has a shell on the server. */
+    public const string SHELL = 'shellAccess';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
