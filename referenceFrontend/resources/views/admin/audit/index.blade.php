@@ -18,7 +18,8 @@
     Every value of the contract's lists is put in words here, the type of entry by
     App\Support\Admin\AuditWords as the bar's choices are, and with App\Support\Admin\Words for a value
     this page does not know. The API names a person, a key and a record by its id alone, so those are
-    shown as ids until it gives their names.
+    shown as ids until it gives their names. A database migration has no id and no page: it is named by
+    the name the trail keeps, as plain text with no link.
 --}}
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
@@ -133,6 +134,7 @@
         'discountRedemption' => 'Use of a discount code',
         'lineTypeTaxClass' => 'Tax class of a charge type',
         'tax' => 'Tax rate',
+        'databaseMigration' => 'Database migration',
         'service' => 'Extra service',
         'serviceTerm' => 'Term of an extra service',
         'serviceUnit' => 'Unit of an extra service',
@@ -232,7 +234,11 @@
                             @endif
                             <div @class(['small text-secondary' => $entry->operationId !== null])>
                                 {{ $recordWords($entry->record->type) }}
-                                <a href="{{ route('admin.audit', ['recordType' => $entry->record->type, 'recordId' => $entry->record->id]) }}"><code>{{ $entry->record->id }}</code></a>
+                                @if ($entry->record->id !== null)
+                                    <a href="{{ route('admin.audit', ['recordType' => $entry->record->type, 'recordId' => $entry->record->id]) }}"><code>{{ $entry->record->id }}</code></a>
+                                @elseif ($entry->record->name !== null)
+                                    <code data-testid="auditRecordName">{{ $entry->record->name }}</code>
+                                @endif
                             </div>
                         </td>
                         <td>

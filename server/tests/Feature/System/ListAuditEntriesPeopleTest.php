@@ -268,10 +268,10 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&aboutPersonId='.$kept->public_id, headers: $this->signedIn($reader))->assertStatus(200);
 
         $datesOfBirth = [];
-        /** @var list<array{record: array{type: string, id: string}, changes: list<array{field: string, after: mixed}>}> $items */
+        /** @var list<array{record: array{type: string, id: ?string, name: ?string}, changes: list<array{field: string, after: mixed}>}> $items */
         $items = (array) $response->json('items');
         foreach ($items as $entry) {
-            foreach ($entry['record'] === ['type' => 'person', 'id' => $merged->public_id] ? $entry['changes'] : [] as $change) {
+            foreach ($entry['record'] === ['type' => 'person', 'id' => $merged->public_id, 'name' => null] ? $entry['changes'] : [] as $change) {
                 if ($change['field'] === 'dateOfBirth') {
                     $datesOfBirth[] = $change['after'];
                 }

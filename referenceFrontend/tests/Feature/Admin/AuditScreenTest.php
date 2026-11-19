@@ -60,6 +60,19 @@ final class AuditScreenTest extends AdminScreenTestCase
         $response->assertSee('href="http://localhost/admin/audit?cursor=nextEntries"', false);
     }
 
+    public function test_a_database_migrations_entry_is_drawn_with_its_name_and_no_link(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $renamed = ['record' => ['type' => 'databaseMigration', 'id' => null, 'name' => '0001_01_01_000000_rename_pages_to_documents'], 'actor' => ['type' => 'system', 'personId' => null, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => 'migration'], 'operationId' => null];
+        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([[...self::entry(), ...$renamed, 'id' => A::id('renamed')], self::entry()]));
+
+        $response = $this->get('/admin/audit');
+
+        $response->assertOk()->assertSeeInOrder(['Database migration', '<code data-testid="auditRecordName">0001_01_01_000000_rename_pages_to_documents</code>'], false);
+        $response->assertDontSee('recordType=databaseMigration', false);
+        $response->assertSee('href="http://localhost/admin/audit?recordType=person&amp;recordId='.A::id('record').'"', false);
+    }
+
     public function test_entry_type_and_when_are_on_the_bar_from_the_start_not_set_and_the_rest_under_add_filter(): void
     {
         $this->signInHolding([self::VIEW]);
@@ -276,7 +289,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $entry['type'] = 'sensitiveRead';
         $entry['actor'] = ['type' => 'system', 'personId' => null, 'integrationKeyId' => null, 'forPersonId' => A::id('actor'), 'cause' => 'queuedJob:deliverWebhook'];
         $entry['credential'] = ['type' => 'link', 'scope' => 'payLink'];
-        $entry['record'] = ['type' => 'roleGrant', 'id' => A::id('record')];
+        $entry['record'] = ['type' => 'roleGrant', 'id' => A::id('record'), 'name' => null];
         $entry['operationId'] = null;
         $entry['changes'] = [['field' => 'active', 'auditClass' => 'ordinary', 'before' => true, 'after' => false]];
         $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
@@ -316,7 +329,7 @@ final class AuditScreenTest extends AdminScreenTestCase
             'actor' => ['type' => 'person', 'personId' => A::id('actor'), 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null],
             'credential' => ['type' => 'token', 'scope' => 'everything'],
             'operationId' => 'changePersonName',
-            'record' => ['type' => 'person', 'id' => A::id('record')],
+            'record' => ['type' => 'person', 'id' => A::id('record'), 'name' => null],
             'changes' => [
                 ['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'Old Name', 'after' => 'New Name'],
                 ['field' => 'secondFactor', 'auditClass' => 'secret', 'before' => null, 'after' => null],

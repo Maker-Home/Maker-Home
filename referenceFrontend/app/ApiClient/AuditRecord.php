@@ -15,11 +15,13 @@ final readonly class AuditRecord
      * The fields, as the contract names them.
      *
      * @param  string  $type  The type of record, such as person or membership.
-     * @param  string  $id  The record's id.
+     * @param  string|null  $id  The record's public id; null for a record that has none, which is a database migration alone.
+     * @param  string|null  $name  Null for a record with a public id; for a database migration, the migration's name as the trail keeps it.
      */
     public function __construct(
         public string $type,
-        public string $id,
+        public ?string $id,
+        public ?string $name,
     ) {}
 
     /**
@@ -33,7 +35,8 @@ final readonly class AuditRecord
     {
         return new self(
             type: Decode::asString(Decode::field($data, 'type')),
-            id: Decode::asString(Decode::field($data, 'id')),
+            id: (Decode::field($data, 'id')) === null ? null : Decode::asString(Decode::field($data, 'id')),
+            name: (Decode::field($data, 'name')) === null ? null : Decode::asString(Decode::field($data, 'name')),
         );
     }
 
@@ -47,6 +50,7 @@ final readonly class AuditRecord
         $fields = [];
         $fields['type'] = $this->type;
         $fields['id'] = $this->id;
+        $fields['name'] = $this->name;
 
         return $fields;
     }

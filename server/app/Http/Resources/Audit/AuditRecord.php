@@ -7,16 +7,18 @@ namespace App\Http\Resources\Audit;
 use App\Support\PublicId;
 
 /**
- * The record an audit entry is about (docs/design.md AUD-1).
+ * The record an audit entry is about (docs/design.md AUD-1, OPS-11).
  */
 final readonly class AuditRecord
 {
     /**
      * @param  string  $type  The type of record, such as person or membership.
-     * @param  PublicId  $id  The record's id.
+     * @param  ?PublicId  $id  The record's public id; null for a record that has none, which is a database migration alone.
+     * @param  ?string  $name  Null for a record with a public id; for a database migration, the migration's name as the trail keeps it.
      */
     public function __construct(
         public string $type,
-        public PublicId $id,
+        public ?PublicId $id,
+        public ?string $name,
     ) {}
 }

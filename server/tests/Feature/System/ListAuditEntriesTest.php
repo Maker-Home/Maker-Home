@@ -11,6 +11,8 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\SettingType;
 use App\Models\People\Person;
+use App\Services\Audit\AuditPath;
+use App\Services\Audit\MigrationWindow;
 use App\Support\Audit\Actor;
 use App\Support\PublicId;
 use Carbon\CarbonImmutable;
@@ -54,7 +56,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->assertSame(['type' => 'person', 'personId' => $adminId->value, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null], $newest['actor']);
         $this->assertSame(['type' => 'token', 'scope' => 'everything'], $newest['credential']);
         $this->assertSame('setSetting', $newest['operationId']);
-        $this->assertSame(['type' => 'setting', 'id' => $recordId], $newest['record']);
+        $this->assertSame(['type' => 'setting', 'id' => $recordId, 'name' => null], $newest['record']);
         $this->assertSame('none', $newest['from']['vouchedBy']);
         $this->assertNotNull($newest['requestId']);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
@@ -243,6 +245,33 @@ final class ListAuditEntriesTest extends SystemTestCase
         $records = array_map(static fn (array $entry): string => (string) ($entry['record']['id'] ?? ''), $ofKept);
         $this->assertContains($merged->public_id, $records, 'The merged record\'s history is the kept person\'s.');
         $this->assertContains($kept->public_id, $records);
+    }
+
+    public function test_a_database_migrations_rename_is_read_with_its_name_beside_the_entries_around_it(): void
+    {
+        $setting = $this->declareSetting(SettingType::Integer, 0);
+        [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemAuditView]);
+        $this->permissions->reachSetting($adminId, $setting->name);
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 1], $as)->assertStatus(200);
+        $migration = '9999_01_01_000000_a_sample_rename_'.strtolower($this->ids->next()->value);
+        $this->app->make(MigrationWindow::class)->during(fn (): bool => $this->app->make(ActorContext::class)->actingAs(
+            FakeActorContext::job('migration:'.$migration),
+            fn (): bool => DB::transaction(fn (): bool => $this->app->make(AuditPath::class)->recordRename($migration, ['table.old' => ['old', 'new']])),
+        ));
+        $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 2], $as)->assertStatus(200);
+        $settingId = (string) DB::table('settings')->where('name', $setting->name)->value('public_id');
+
+        $page = $this->callOperation('GET', '/api/v1/auditEntries?limit=3', headers: $as)->assertStatus(200);
+        $ofMigrations = $this->callOperation('GET', '/api/v1/auditEntries?recordType=databaseMigration&limit=200', headers: $as)->assertStatus(200);
+
+        $this->assertSame([
+            ['type' => 'setting', 'id' => $settingId, 'name' => null],
+            ['type' => 'databaseMigration', 'id' => null, 'name' => $migration],
+            ['type' => 'setting', 'id' => $settingId, 'name' => null],
+        ], array_column((array) $page->json('items'), 'record'));
+        $this->assertSame(['after' => 'new', 'auditClass' => 'ordinary', 'before' => 'old', 'field' => 'table.old'], self::change((array) $page->json('items.1'), 'table.old'));
+        $this->assertContains(['type' => 'databaseMigration', 'id' => null, 'name' => $migration], array_column((array) $ofMigrations->json('items'), 'record'));
+        $this->assertSame(['databaseMigration'], array_values(array_unique(array_column(array_column((array) $ofMigrations->json('items'), 'record'), 'type'))));
     }
 
     public function test_a_cursor_this_list_did_not_give_and_an_undeclared_field_are_refused(): void
