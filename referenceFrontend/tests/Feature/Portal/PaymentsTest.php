@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Payments\ShowCharge;
+use App\Http\Controllers\Portal\Payments\ShowPayments;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\CheckoutWait;
 use Carbon\CarbonImmutable;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CheckoutWayBack;
+use Tests\Support\InPlace;
 
 /**
  * The member's Billing page (docs/design.md POR-6, PAY-36, PAY-16, D222), with the client faked: what it
@@ -90,6 +93,24 @@ final class PaymentsTest extends CheckoutTestCase
     }
 
     /**
+     * The idempotency key each form carries, by the address it posts to.
+     *
+     * @param  string  $html  The page.
+     * @param  array<string, string>  $forms  Each form's address, by a name.
+     * @return array<string, string>
+     */
+    private static function keysOf(string $html, array $forms): array
+    {
+        $keys = [];
+        foreach ($forms as $name => $action) {
+            self::assertSame(1, preg_match('#action="'.preg_quote($action, '#').'".*?name="idempotencyKey" value="([0-9a-f]{32})"#s', $html, $found), $name.' carries a key.');
+            $keys[$name] = $found[1] ?? '';
+        }
+
+        return $keys;
+    }
+
+    /**
      * Script what the page reads.
      *
      * @param  bool  $withMethod  Whether a card is saved.
@@ -116,7 +137,9 @@ final class PaymentsTest extends CheckoutTestCase
         self::assertPortalPage($page);
         $this->assertStringContainsString('<span class="nav-link-title">Billing</span>', self::barOf($page), 'The member\'s menu offers the page.');
         $page->assertSee('Visa ending in 4242')->assertSee('Invoice INV-7Q2M: $25.00 owed')->assertSee('with your saved card')
-            ->assertSee('action="'.url('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges').'"', false)->assertDontSee('Also save the card');
+            ->assertSee('action="'.url('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges').'" data-testid="payWithSavedMethodForm" data-mh-page>', false)->assertDontSee('Also save the card')
+            ->assertSee('action="'.url('/portal/payments/invoices/'.$this->invoiceId.'/checkouts').'" data-testid="payWithNewCardForm" data-mh-page>', false)
+            ->assertSee('data-testid="replaceMethodForm" data-mh-page>', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="invoiceToPay"'), 'Only the invoice still owed on is offered to pay.');
         foreach (['/account', '/invoices', '/payments', '/paymentMethods'] as $read) {
             $this->assertCount(1, $this->api->callsTo('GET', $this->person().$read), $read.' is read once.');
@@ -163,6 +186,29 @@ final class PaymentsTest extends CheckoutTestCase
         $this->get('/portal/payments')->assertOk()->assertSee('Save a card')->assertSee('Also save the card for renewals')->assertDontSee('with your saved card');
     }
 
+    public function test_save_a_card_and_every_form_that_pays_are_pages_of_their_own_and_never_act_in_place(): void
+    {
+        $forms = [];
+        foreach ([false, true] as $withMethod) {
+            $this->drawAfresh();
+            $this->signInAsMember();
+            $this->scriptPage($withMethod);
+            $html = (string) $this->get('/portal/payments', InPlace::read(ShowPayments::METHOD))->assertOk()->getContent();
+            preg_match_all('#<form\b[^>]*>#', InPlace::part($html, 'toPay'), $found);
+            $forms = [...$forms, ...$found[0]];
+            if (! $withMethod) {
+                $this->assertSame(1, preg_match('#<form\b[^>]*data-testid="saveMethodForm"[^>]*>#', $html, $save));
+                $forms[] = $save[0] ?? '';
+            }
+        }
+
+        $this->assertCount(4, $forms, 'Pay with a new card with no card saved, Save a card, and both ways to pay with one saved.');
+        foreach ($forms as $form) {
+            $this->assertStringContainsString('data-mh-page', $form);
+            $this->assertStringNotContainsString('data-mh-target', $form, 'A form that pays never names a part.');
+        }
+    }
+
     public function test_saving_the_card_starts_ticked_only_where_the_invoice_pays_for_a_membership_term(): void
     {
         $this->signInAsMember();
@@ -173,6 +219,31 @@ final class PaymentsTest extends CheckoutTestCase
 
         $this->assertStringContainsString('name="saveMethod" value="1" id="saveMethod'.$this->invoiceId.'" checked>', $content, 'A membership\'s term saves the card unless the person unticks it.');
         $this->assertStringContainsString('name="saveMethod" value="1" id="saveMethod'.$fee.'" >', $content, 'Any other invoice leaves it unticked.');
+    }
+
+    public function test_each_form_that_pays_carries_a_key_of_its_own_and_an_unsure_refusal_gives_its_key_back_to_that_form_alone(): void
+    {
+        $other = A::id('otherinvoice');
+        $forms = [
+            'saved' => url('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges'),
+            'new' => url('/portal/payments/invoices/'.$this->invoiceId.'/checkouts'),
+            'otherSaved' => url('/portal/payments/invoices/'.$other.'/savedMethodCharges'),
+            'otherNew' => url('/portal/payments/invoices/'.$other.'/checkouts'),
+        ];
+        $this->signInAsMember();
+        $this->scriptPage(true, [$this->invoice(), $this->invoice(1000, 'fee', $other)]);
+        $first = self::keysOf((string) $this->get('/portal/payments')->assertOk()->getContent(), $forms);
+        $this->assertCount(4, array_unique($first), 'Four forms, four keys.');
+
+        $this->api->answer('POST', '/api/v1/invoices/'.$this->invoiceId.'/savedMethodCharges', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->post('/portal/payments/invoices/'.$this->invoiceId.'/savedMethodCharges', ['idempotencyKey' => $first['saved']])->assertRedirect('/portal/payments');
+        $this->drawAfresh();
+        $this->signInAsMember();
+        $this->scriptPage(true, [$this->invoice(), $this->invoice(1000, 'fee', $other)]);
+        $again = self::keysOf((string) $this->get('/portal/payments')->assertOk()->getContent(), $forms);
+
+        $this->assertSame($first['saved'], $again['saved'], 'The form refused gets its key back.');
+        $this->assertNotContains($first['saved'], [$again['new'], $again['otherSaved'], $again['otherNew']], 'No other form carries it.');
     }
 
     public function test_paying_with_the_saved_card_orders_the_charge_once_and_shows_what_came_of_it(): void
@@ -341,6 +412,23 @@ final class PaymentsTest extends CheckoutTestCase
 
         $this->get('/portal/payments')->assertSee('Your saved card was removed.');
         $this->assertCount(1, $this->api->callsTo('DELETE', $this->person().'/paymentMethods/'.$this->methodId));
+    }
+
+    public function test_remove_the_card_acts_in_place_redrawing_the_saved_card_and_the_ways_to_pay(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('DELETE', $this->person().'/paymentMethods/'.$this->methodId, 204, null);
+
+        $this->call('DELETE', '/portal/payments/methods/'.$this->methodId, [], [], [], InPlace::pressed(ShowPayments::METHOD, url('/portal/payments')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/portal/payments');
+        $this->scriptPage(false);
+        $html = (string) $this->get('/portal/payments', InPlace::read(ShowPayments::METHOD))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowPayments::METHOD);
+        $this->assertStringContainsString('data-testid="saveMethodForm"', $parts['savedCard']);
+        $this->assertStringContainsString('Also save the card for renewals', $parts['toPay']);
+        $this->assertStringNotContainsString('payWithSavedMethodForm', $parts['toPay']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Your saved card was removed.', $html);
     }
 
     public function test_the_page_asks_a_sign_in(): void

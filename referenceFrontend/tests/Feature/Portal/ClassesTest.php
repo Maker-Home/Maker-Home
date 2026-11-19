@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Classes\ShowClasses;
+use App\Http\Controllers\Portal\Classes\ShowCourse;
+use App\Http\Middleware\AnswerModal;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * A person asks for a class, on the member's side (docs/design.md EVT-17, POR-8), with the client faked:
  * the menu's entry; the page of classes with a course in each state of its line and with none; the side's
  * two cards with requests and with none; a course's page in each of its four sides; asking, with the days
  * and times sent as ticked and with none; withdrawing from each page; the form of a suggestion and its
- * call; a refusal on its form; and the three sentences said once.
+ * call; a refusal on its form; the three sentences said once; and each press acting in place.
  */
 final class ClassesTest extends PortalTestCase
 {
@@ -176,7 +180,7 @@ final class ClassesTest extends PortalTestCase
         ]);
         $html = (string) $page->getContent();
         $this->assertSame(3, substr_count($html, 'data-testid="course"'));
-        $this->assertStringContainsString('href="'.url('/portal/classes/'.A::id('coming')).'" data-mh-modal data-testid="course"', $html);
+        $this->assertStringContainsString('href="'.url('/portal/classes/'.A::id('coming')).'" data-mh-modal data-mh-target="'.ShowClasses::LISTS.'" data-testid="course"', $html);
         $page->assertSee('<span class="mh-seats" data-testid="courseLine">', false)
             ->assertSee('<span class="mh-seats mh-seats--few" data-testid="courseLine">You&#039;re interested</span>', false)
             ->assertSee('<span class="mh-seats mh-seats--none" data-testid="courseLine">Nothing scheduled</span>', false);
@@ -222,7 +226,7 @@ final class ClassesTest extends PortalTestCase
         self::assertPortalPage($page);
         $page->assertSee('data-testid="noCourses"', false)->assertSeeText('No classes to show')
             ->assertSee('data-testid="noClassRequests"', false)->assertSeeText('Nothing yet')
-            ->assertSee('href="'.url('/portal/classes/suggest').'" data-mh-modal data-testid="suggestClassOpen">Suggest a class</a>', false);
+            ->assertSee('href="'.url('/portal/classes/suggest').'" data-mh-modal data-mh-target="'.ShowClasses::LISTS.'" data-testid="suggestClassOpen">Suggest a class</a>', false);
     }
 
     public function test_your_requests_lists_each_open_request_with_its_days_and_times_and_withdraw(): void
@@ -253,7 +257,7 @@ final class ClassesTest extends PortalTestCase
             'Length', '2 hours', 'Member price', 'Free', 'Price', '$40.00', 'Who can come', 'Ages 16 and up',
             'I\'m interested!', 'Days that suit you', 'Monday', 'Sunday', 'Times that suit you', 'Morning', 'Afternoon', 'Evening', 'Submit',
             'You will be told first if it is scheduled.']);
-        $page->assertSee('action="'.url('/portal/classes/'.A::id('quiet').'/requests').'"', false)
+        $page->assertSee('action="'.url('/portal/classes/'.A::id('quiet').'/requests').'" data-testid="courseAskForm" data-mh-target="'.ShowCourse::SIDE.'"', false)
             ->assertSee('data-mh-modal-stays', false)
             ->assertSee('href="'.url('/portal/classes').'" data-mh-modal-close', false)
             ->assertDontSeeText('Next class');
@@ -285,8 +289,8 @@ final class ClassesTest extends PortalTestCase
         self::assertPortalPage($page);
         $day = $this->now->addDay()->format('D j F');
         $page->assertSeeTextInOrder(['Next class', $day, 'I\'m interested!', 'A class is scheduled', $day, 'Details']);
-        $page->assertSee('href="'.url('/events/'.A::id('nextClass')).'" data-mh-modal data-testid="courseNextClass">'.$day.'</a>', false)
-            ->assertSee('href="'.url('/events/'.A::id('nextClass')).'" data-mh-modal data-testid="courseScheduledDetails">Details</a>', false)
+        $page->assertSee('href="'.url('/events/'.A::id('nextClass')).'" data-mh-modal data-mh-page data-testid="courseNextClass">'.$day.'</a>', false)
+            ->assertSee('href="'.url('/events/'.A::id('nextClass')).'" data-mh-modal data-mh-page data-testid="courseScheduledDetails">Details</a>', false)
             ->assertDontSee('data-testid="courseAskForm"', false)
             ->assertDontSeeText('A class is coming. Register for it.');
     }
@@ -366,6 +370,22 @@ final class ClassesTest extends PortalTestCase
         $this->get('/portal/classes')->assertOk()->assertDontSeeText('Interest removed');
     }
 
+    public function test_withdraw_on_the_list_acts_in_place_redrawing_both_lists_and_saying_so(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('DELETE', '/api/v1/classRequests/'.A::id('mine'), 200, [...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
+
+        $this->call('DELETE', '/portal/classes/requests/'.A::id('mine'), [], [], [], InPlace::pressed(ShowClasses::LISTS, url('/portal/classes')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/classes'));
+        $this->scriptList([self::course('quiet', 'Welding basics')]);
+        $html = (string) $this->get('/portal/classes', InPlace::read(ShowClasses::LISTS))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowClasses::LISTS);
+        $this->assertStringContainsString('data-testid="noClassRequests"', $parts['classRequests']);
+        $this->assertStringContainsString('Welding basics', $parts['classCourses']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Interest removed</div>', $html);
+    }
+
     public function test_withdraw_on_a_course_page_comes_back_to_the_course_page(): void
     {
         $this->signInAsMember();
@@ -402,6 +422,37 @@ final class ClassesTest extends PortalTestCase
         $this->scriptList([], [self::request('suggested', null, ['sunday'])]);
         $this->get('/portal/classes')->assertOk()->assertSeeText('Suggestion sent')->assertSeeText('Sample suggested class');
         $this->get('/portal/classes')->assertOk()->assertDontSeeText('Suggestion sent');
+    }
+
+    public function test_a_suggestion_sent_from_the_modal_closes_it_and_redraws_your_requests_saying_so(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', $this->requestsPath(), 201, self::request('suggested', null, ['sunday']));
+
+        $this->call('POST', '/portal/classes/suggestions', ['idempotencyKey' => str_repeat('s', 32), 'suggestion' => ['name' => 'Sample suggested class', 'description' => 'Something new.']], [], [], InPlace::fromModal(url('/portal/classes')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/classes'));
+        $this->scriptList([], [self::request('suggested', null, ['sunday'])]);
+        $html = (string) $this->get('/portal/classes', InPlace::read(ShowClasses::LISTS))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Sample suggested class', InPlace::part($html, 'classRequests'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Suggestion sent</div>', $html);
+    }
+
+    public function test_on_a_course_page_of_its_own_submit_acts_in_place_redrawing_the_side_and_saying_so(): void
+    {
+        $this->signInAsMember();
+        $course = url('/portal/classes/'.A::id('quiet'));
+        $this->api->answer('POST', $this->requestsPath(), 201, self::request('mine', ['id' => A::id('quiet'), 'name' => 'Welding basics'], ['monday'], ['evening']));
+
+        $this->call('POST', '/portal/classes/'.A::id('quiet').'/requests', ['idempotencyKey' => str_repeat('k', 32), 'weekdays' => ['monday'], 'timesOfDay' => ['evening']], [], [], InPlace::pressed(ShowCourse::SIDE, $course))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $course);
+        $this->scriptCourse(self::course('quiet', 'Welding basics', ['yours' => self::yours(self::request('mine', ['id' => A::id('quiet'), 'name' => 'Welding basics'], ['monday'], ['evening']), false)]));
+        $html = (string) $this->get('/portal/classes/'.A::id('quiet'), InPlace::read(ShowCourse::SIDE))->assertOk()->getContent();
+
+        $side = InPlace::part($html, ShowCourse::SIDE);
+        $this->assertStringContainsString('data-testid="courseAsked"', $side);
+        $this->assertStringContainsString('data-mh-notice', $side);
+        $this->assertStringContainsString('Interest saved', $side);
     }
 
     public function test_a_suggestion_refused_goes_back_to_its_form_with_what_was_typed(): void

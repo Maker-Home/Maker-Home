@@ -51,7 +51,7 @@ final class CalendarFeedTest extends PortalTestCase
         $page->assertSeeInOrder([
             'Past and canceled',
             'data-testid="calendarFeed"', 'Your calendar',
-            'action="'.route('portal.registrations.makeCalendarFeedAddress').'"', 'name="_token"', 'class="btn mh-btn--soft">Get my calendar address</button>',
+            'action="'.route('portal.registrations.makeCalendarFeedAddress').'" novalidate data-testid="makeCalendarFeedAddressForm" aria-labelledby="calendarFeedTitle" data-mh-page>', 'name="_token"', 'class="btn mh-btn--soft">Get my calendar address</button>',
         ], false);
         $page->assertDontSee('data-testid="calendarFeedShownOnce"', false)->assertDontSee('This address is shown once.')->assertDontSee('/assets/copy.js', false);
         $this->assertCount(0, $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/calendarFeedAddresses'), 'Opening the page makes no address.');

@@ -50,11 +50,11 @@ final readonly class PayWithSavedMethod
         $backTo = $this->urls->route('portal.payments', [], false);
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::PAY_FORM, $backTo);
+            return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::savedMethodPayForm($invoiceId), $backTo);
         }
         $charge = $this->api->payInvoiceWithSavedMethod($invoiceId, PaymentForms::keyOf($request, $this->keys));
         if ($charge instanceof Refusal) {
-            return $this->outcome->refused($request, $charge, 'payInvoiceWithSavedMethod', ShowPayments::PAY_FORM, $backTo, ['invoiceId' => $invoiceId]);
+            return $this->outcome->refused($request, $charge, 'payInvoiceWithSavedMethod', ShowPayments::savedMethodPayForm($invoiceId), $backTo, ['invoiceId' => $invoiceId]);
         }
 
         return new RedirectResponse($this->urls->route('portal.payments.charge', ['chargeId' => $charge->id], false), 303);

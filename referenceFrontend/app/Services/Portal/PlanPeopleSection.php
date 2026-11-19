@@ -16,7 +16,8 @@ use Illuminate\Http\Request;
  * What the section of a plan's other people draws (docs/design.md MEM-2, D271), on the member's Billing page
  * and the admin's membership page: drawn only where the API gave the membership's people, which it gives to the
  * payer and to an admin who may add people, and then with how many people the plan covers (`readPlan`), the
- * organization's age groups (`readOrganization`, read once a request), and the key each of its forms sends.
+ * organization's age groups (`readOrganization`, read once a request), and the key each of its forms sends, each
+ * form's its own, so a key kept after an unsure refusal comes back to that form alone.
  */
 final readonly class PlanPeopleSection
 {
@@ -47,10 +48,10 @@ final readonly class PlanPeopleSection
         $plan = $this->api->readPlan($membership->plan->id);
         $keys = ['add' => $this->keys->forForm($request, PlanPeoplePages::FORM)];
         foreach ($membership->people as $person) {
-            $keys['person.'.$person->person->id] = $this->keys->forForm($request, PlanPeoplePages::FORM);
+            $keys['person.'.$person->person->id] = $this->keys->forForm($request, PlanPeoplePages::personForm($person->person->id));
         }
         foreach ($membership->invitations ?? [] as $invitation) {
-            $keys['invitation.'.$invitation->id] = $this->keys->forForm($request, PlanPeoplePages::FORM);
+            $keys['invitation.'.$invitation->id] = $this->keys->forForm($request, PlanPeoplePages::invitationForm($invitation->id));
         }
 
         return [

@@ -21,7 +21,8 @@ use Illuminate\Http\Response;
  * (docs/design.md MSG-3, MSG-5, POR-9, `listPersonSubscriptions`), one call. Each list with what it is
  * for, whether they get it, and one button that joins it or leaves it; a list the old member system still
  * keeps is shown and not offered to change. With no email address known to be theirs nothing is sent to
- * them and no list is shown, and the page says where to set one.
+ * them and no list is shown, and the page says where to set one. Join and Leave act in place
+ * (public/assets/parts.js), redrawing the card of lists ({@see self::LISTS}), with a refusal inside it.
  */
 final readonly class ShowMailingLists
 {
@@ -30,6 +31,9 @@ final readonly class ShowMailingLists
 
     /** The name of the forms that join or leave a list, for a refusal shown above the list. */
     public const string FORM = 'mailingList';
+
+    /** The part Join and Leave redraw: the card of lists, with the refusal of a press over them. */
+    public const string LISTS = 'yourLists';
 
     /**
      * @param  ApiClient  $api  The API.

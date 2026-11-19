@@ -29,11 +29,17 @@ use Illuminate\Http\Response;
  * interested behind the kit's "are you sure" ({@see WithdrawClassRequest}), or "Nothing yet"; and "Suggest a class", which opens its
  * form ({@see ShowSuggestClass}). Both lists are read whole ({@see ClassesReader}). A refusal of either is
  * drawn in its place, in the server's words.
+ *
+ * Every press acts in place (public/assets/parts.js): Not interested, the course's page and Suggest a
+ * class, each opened in the modal, redraw the two lists ({@see self::LISTS}).
  */
 final readonly class ShowClasses
 {
     /** The page's title, which is its entry in the member's menu. */
     public const string TITLE = 'Classes';
+
+    /** The parts a request made or withdrawn redraws: "You're interested in", with its refusal, and the courses, whose cards say whether the person is interested. */
+    public const string LISTS = 'classRequests classCourses';
 
     /**
      * @param  ClassesReader  $reader  The courses and the requests.

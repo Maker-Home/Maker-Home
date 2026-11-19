@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Profile\ShowChild;
+use App\Http\Controllers\Portal\Profile\ShowProfile;
 use App\Http\Middleware\AnswerModal;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The portal's profile (App\Http\Controllers\Portal\Profile): one's own contact details and emergency
  * contact as a page to read, with the form that changes them as a form's own page the profile opens in a
  * modal; a child's guardians; a guardian keeping each child's details the same way (docs/design.md
  * POR-9, D186, W-87); and one line for each agreement, the liability waiver among them: signed with the
- * day, or not signed with the link to the page that signs it (AGR-5).
+ * day, or not signed with the link to the page that signs it (AGR-5); each form's save closing its modal
+ * into the parts it changed, redrawn in place.
  */
 final class ProfileTest extends PortalTestCase
 {
@@ -67,7 +71,7 @@ final class ProfileTest extends PortalTestCase
         self::assertPortalPage($response);
         $response->assertSeeInOrder(['data-testid="details"', 'member@example.org', '+15555550100', '1 Sample Street', 'Sample City, Sample Region 00000', 'US'], false);
         $response->assertSeeInOrder(['data-testid="emergencyContact"', 'Sample Contact', 'href="tel:+15555550199"', 'Their relationship to you', 'Friend'], false);
-        $response->assertSee('<a class="btn btn-primary" href="http://localhost/portal/profile/edit" data-mh-modal data-testid="editDetails">Edit your details</a>', false);
+        $response->assertSee('<a class="btn btn-primary" href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact" data-testid="editDetails">Edit your details</a>', false);
         $response->assertDontSee('<form method="post" action="http://localhost/portal/profile"', false)->assertDontSee('data-testid="detailsForm"', false);
         $response->assertDontSee('data-testid="guardians"', false)->assertDontSee('data-testid="children"', false);
     }
@@ -147,6 +151,30 @@ final class ProfileTest extends PortalTestCase
 
         $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/profile')->assertHeaderMissing('Location');
         $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId));
+        $this->drawAfresh();
+        $this->signInAsMember(['phone' => '+15555550111']);
+        $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::DETAILS))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowProfile::DETAILS);
+        $this->assertStringContainsString('+15555550111', $parts['profileDetails']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Your details were saved.</div>', $html);
+    }
+
+    public function test_a_childs_details_saved_from_the_modal_close_it_and_redraw_the_head_and_the_details(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->api->answer('PATCH', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
+
+        $this->call('PATCH', '/portal/profile/children/'.$child, ['email' => '', 'phone' => '+15555550143'], [], [], InPlace::fromModal(url('/portal/profile/children/'.$child)))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile/children/'.$child));
+        $this->drawAfresh();
+        $child = $this->signInAsGuardian(['displayName' => 'Robin Child', 'phone' => '+15555550143']);
+        $html = (string) $this->get('/portal/profile/children/'.$child, InPlace::read(ShowChild::DETAILS))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowChild::DETAILS);
+        $this->assertStringContainsString('Robin Child', $parts['childHead']);
+        $this->assertStringContainsString('+15555550143', $parts['profileDetails']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Their details were saved.</div>', $html);
     }
 
     public function test_a_refusal_comes_back_to_the_forms_own_page_in_the_apis_words_with_the_field_marked(): void
@@ -177,7 +205,7 @@ final class ProfileTest extends PortalTestCase
         self::assertPortalPage($response);
         $response->assertSee('data-testid="detailsElsewhere"', false)->assertSee("Your legal name, date of birth, email and phone are still kept in the old member system, so they can't be changed here yet.", false);
         $response->assertSee('member@example.org')->assertSee('1 Sample Street')->assertSee('Sample Contact');
-        $response->assertSee('<a class="btn btn-primary" href="http://localhost/portal/profile/edit" data-mh-modal data-testid="editDetails">Edit your details</a>', false);
+        $response->assertSee('<a class="btn btn-primary" href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact" data-testid="editDetails">Edit your details</a>', false);
     }
 
     public function test_the_form_of_an_imported_record_draws_what_the_old_member_system_keeps_disabled_and_the_rest_open(): void
@@ -239,7 +267,7 @@ final class ProfileTest extends PortalTestCase
         $response = $this->get('/portal/profile');
 
         self::assertPortalPage($response);
-        $response->assertSeeInOrder(['data-testid="noEmergencyContact"', 'You have no emergency contact on record.', 'href="http://localhost/portal/profile/edit" data-mh-modal>Add one</a>'], false);
+        $response->assertSeeInOrder(['data-testid="noEmergencyContact"', 'You have no emergency contact on record.', 'href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact">Add one</a>'], false);
         $response->assertSeeInOrder(['data-testid="detailsPhone">None', 'data-testid="detailsAddress">', 'None'], false);
     }
 
@@ -270,7 +298,7 @@ final class ProfileTest extends PortalTestCase
         $page = $this->get('/portal/profile/children/'.$child);
         self::assertPortalPage($page);
         $page->assertSee('Sample Child')->assertSee('+15555550142')->assertSee('Their relationship to your child');
-        $page->assertSee('href="http://localhost/portal/profile/children/'.$child.'/edit" data-mh-modal data-testid="editDetails">Edit their details</a>', false);
+        $page->assertSee('href="http://localhost/portal/profile/children/'.$child.'/edit" data-mh-modal data-mh-target="childHead profileDetails profileContact" data-testid="editDetails">Edit their details</a>', false);
         $page->assertSee('href="http://localhost/portal/profile"', false)->assertDontSee('data-testid="childDetailsForm"', false);
 
         $form = $this->get('/portal/profile/children/'.$child.'/edit');
@@ -306,7 +334,7 @@ final class ProfileTest extends PortalTestCase
         $form = $this->get('/portal/profile/children/'.$child.'/edit');
 
         $page->assertSee('data-testid="detailsElsewhere"', false)->assertSee("Their legal name, date of birth, email and phone are still kept in the old member system, so they can't be changed here yet.", false);
-        $page->assertSee('href="http://localhost/portal/profile/children/'.$child.'/edit" data-mh-modal data-testid="editDetails">Edit their details</a>', false);
+        $page->assertSee('href="http://localhost/portal/profile/children/'.$child.'/edit" data-mh-modal data-mh-target="childHead profileDetails profileContact" data-testid="editDetails">Edit their details</a>', false);
         self::assertPortalPage($form);
         $html = self::bodyOf((string) $form->getContent());
         $this->assertMatchesRegularExpression('#name="phone"\s+value="\+15555550142"[^>]*disabled#', $html);
@@ -368,7 +396,7 @@ final class ProfileTest extends PortalTestCase
         $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiver', 'Liability waiver', true), $this->agreementLine('toolRules', 'Tool rules', false)]));
 
         $this->get('/portal/profile')->assertOk()
-            ->assertSeeInOrder(['Agreements', 'Liability waiver:', 'signed on 15 Jan 2030', 'Tool rules:', 'not signed.', 'href="/portal/agreements/toolRules/versions/2">Sign it</a>'], false);
+            ->assertSeeInOrder(['Agreements', 'Liability waiver:', 'signed on 15 Jan 2030', 'Tool rules:', 'not signed.', 'href="/portal/agreements/toolRules/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign it</a>'], false);
     }
 
     public function test_an_agreement_to_sign_again_by_a_day_says_the_day_while_current_and_sign_again_once_not_with_the_link_to_the_new_version(): void
@@ -383,8 +411,8 @@ final class ProfileTest extends PortalTestCase
         $html = (string) $page->getContent();
 
         $page->assertSeeInOrder([
-            'Liability waiver:', 'signed on 15 Jan 2030. Sign again by 1 Feb 2030.', 'href="/portal/agreements/liabilityWaiver/versions/2">Sign the new version</a>',
-            'Tool rules:', 'sign again.', 'href="/portal/agreements/toolRules/versions/2">Sign the new version</a>',
+            'Liability waiver:', 'signed on 15 Jan 2030. Sign again by 1 Feb 2030.', 'href="/portal/agreements/liabilityWaiver/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign the new version</a>',
+            'Tool rules:', 'sign again.', 'href="/portal/agreements/toolRules/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign the new version</a>',
             'Member agreement:', 'signed on 15 Jan 2030',
         ], false);
         $this->assertStringNotContainsString('memberAgreement/versions/2"', $html, 'A person current with no day to sign again by is offered no link.');
@@ -410,7 +438,7 @@ final class ProfileTest extends PortalTestCase
 
         $unsigned = (string) $this->get('/portal/profile')->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiver/versions/2">Sign it</a>', $unsigned);
+        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiver/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign it</a>', $unsigned);
         $this->assertStringNotContainsString('signed on', $unsigned);
     }
 

@@ -11,6 +11,10 @@
     saved, or that an agreement was signed, is shown here. The photo and the organization's own fields
     are two cards of their own (portal.profile.more). The page loads public/assets/camera.js, which takes
     a picture with the device's camera on the photo's form when that form opens in the modal here.
+
+    Every press acts in place (public/assets/parts.js): Edit your details redraws the two cards of details
+    (ShowProfile::DETAILS), and each way to sign an agreement opens its page in the modal and redraws the
+    card of agreements (ShowProfile::AGREEMENTS) once signed.
 --}}
 @php
     $edit = route('portal.profile.edit');
@@ -21,7 +25,7 @@
     </x-slot:scripts>
     <x-page-header title="Profile">
         <x-slot:actions>
-            <a class="btn btn-primary" href="{{ $edit }}" data-mh-modal data-testid="editDetails">Edit your details</a>
+            <a class="btn btn-primary" href="{{ $edit }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowProfile::DETAILS }}" data-testid="editDetails">Edit your details</a>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
@@ -29,7 +33,7 @@
         @include('portal.profile.details', ['own' => true])
         @include('portal.profile.more')
         @if ($agreements !== [] || $agreementsRefused !== null)
-            <x-card title="Agreements" id="agreementsTitle" testid="agreements" flush>
+            <x-card title="Agreements" id="agreementsTitle" part="profileAgreements" testid="agreements" flush>
                 @if ($agreementsRefused !== null)
                     <div class="card-body"><x-refusal :refusal="$agreementsRefused" /></div>
                 @else
@@ -40,11 +44,11 @@
                                 @if ($agreement['sign'] === null)
                                     {{ $agreement['signedOn'] === null ? 'signed' : 'signed on '.$agreement['signedOn'] }}
                                 @elseif ($agreement['signAgainBy'] !== null && $agreement['signedOn'] !== null)
-                                    signed on {{ $agreement['signedOn'] }}. Sign again by {{ $agreement['signAgainBy'] }}. <a href="{{ $agreement['sign'] }}">Sign the new version</a>
+                                    signed on {{ $agreement['signedOn'] }}. Sign again by {{ $agreement['signAgainBy'] }}. <a href="{{ $agreement['sign'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowProfile::AGREEMENTS }}">Sign the new version</a>
                                 @elseif ($agreement['signAgainBy'] !== null)
-                                    sign again. <a href="{{ $agreement['sign'] }}">Sign the new version</a>
+                                    sign again. <a href="{{ $agreement['sign'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowProfile::AGREEMENTS }}">Sign the new version</a>
                                 @else
-                                    not signed. <a href="{{ $agreement['sign'] }}">Sign it</a>
+                                    not signed. <a href="{{ $agreement['sign'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowProfile::AGREEMENTS }}">Sign it</a>
                                 @endif
                                 @if ($agreement['voided'])
                                     <div class="text-secondary" data-testid="agreementVoided">Not counted: signed before the email address was confirmed.</div>

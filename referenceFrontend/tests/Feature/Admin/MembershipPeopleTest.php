@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\Reauthentications;
+use App\Support\Portal\PlanPeoplePages;
+use Tests\Support\InPlace;
 
 /**
  * The people on a plan on the admin's membership page (docs/design.md MEM-2, D271), with the client faked: drawn
  * where the API gives the membership's people, with the payer's own presses, whose words speak of the person who
  * pays; Add a person asks for a recent reauthentication, then sends what was entered under its one key, and comes
- * back to the membership's page.
+ * back to the membership's page; a press of the card acts in place there, redrawing the card on the admin's page.
  */
 final class MembershipPeopleTest extends AdminTestCase
 {
@@ -35,6 +38,26 @@ final class MembershipPeopleTest extends AdminTestCase
             ->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/people"', false)
             ->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/people/'.self::CHILD.'/setUpLinks"', false);
         self::assertEveryFormCarriesTheToken($page);
+    }
+
+    public function test_a_press_of_the_card_acts_in_place_on_the_membership_s_page(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersHouseholdManage);
+        $family = self::membership(self::MEMBERSHIP, [
+            'people' => [['person' => ['id' => self::CHILD, 'name' => 'Robin Example'], 'ageBand' => 0, 'state' => 'linkSent']],
+            'invitations' => [],
+        ]);
+        $page = url('/admin/memberships/'.self::MEMBERSHIP);
+        $this->api->answer('POST', '/api/v1/memberships/'.self::MEMBERSHIP.'/people/'.self::CHILD.'/setUpLinks', 200, $family);
+
+        $this->call('POST', '/admin/memberships/'.self::MEMBERSHIP.'/people/'.self::CHILD.'/setUpLinks', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(PlanPeoplePages::PART, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->api->answer('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, $family);
+        $this->api->answer('GET', '/api/v1/plans/PlanPlanPlanPlanPlan01', 200, self::plan('PlanPlanPlanPlanPlan01', ['peopleCovered' => 4]));
+        $html = (string) $this->get('/admin/memberships/'.self::MEMBERSHIP, InPlace::read(PlanPeoplePages::PART))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Robin Example', InPlace::part($html, PlanPeoplePages::PART));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The link to set up their sign-in is sent.</div>', $html);
     }
 
     public function test_a_membership_the_api_gives_no_people_draws_none(): void

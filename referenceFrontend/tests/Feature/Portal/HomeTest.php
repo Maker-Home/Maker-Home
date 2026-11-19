@@ -6,6 +6,8 @@ namespace Tests\Feature\Portal;
 
 use App\ApiClient\PermissionKey;
 use App\Enums\PortalMenuPlace;
+use App\Http\Controllers\Portal\Home\ShowHome;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Portal\PortalPerson;
 use App\Support\Portal\PortalMenu;
 use App\Support\Portal\PortalMenuEntry;
@@ -14,6 +16,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\View;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The portal's home (App\Http\Controllers\Portal\Home\ShowHome): the person's name, their standing in
@@ -147,7 +150,7 @@ final class HomeTest extends PortalTestCase
 
         $page->assertSee('data-testid="endsOn">Ends on '.CarbonImmutable::now('UTC')->modify('+20 days')->format('j F Y').'</p>', false)->assertDontSee('data-testid="paidThrough"', false);
         $html = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="standingKeep">.*name="_method" value="DELETE".*name="from" value="home".*Keep membership</button>#s', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="standingKeep" data-mh-target="homeStanding">.*name="_method" value="DELETE".*name="from" value="home".*Keep membership</button>#s', $html);
     }
 
     public function test_keeping_from_the_home_sends_it_and_comes_back_to_the_home(): void
@@ -160,6 +163,24 @@ final class HomeTest extends PortalTestCase
 
         $this->assertCount(1, $this->api->callsTo('DELETE', $path));
         $this->get('/portal')->assertSeeText('Your membership is kept. It renews as before.');
+    }
+
+    public function test_keep_membership_acts_in_place_redrawing_the_membership_card_and_saying_so(): void
+    {
+        $this->signInAsMember([], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')]);
+        $path = '/api/v1/memberships/'.A::id('membershipgood').'/cancellation';
+        $this->api->answer('DELETE', $path, 200, self::membershipAnswer('good'));
+
+        $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['from' => 'home'], [], [], InPlace::pressed(ShowHome::STANDING, url('/portal')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
+        $this->drawAfresh();
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $html = (string) $this->get('/portal', InPlace::read(ShowHome::STANDING))->assertOk()->getContent();
+
+        $standing = InPlace::part($html, ShowHome::STANDING);
+        $this->assertStringContainsString('data-testid="standingWords"', $standing);
+        $this->assertStringNotContainsString('data-testid="standingKeep"', $standing);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Your membership is kept. It renews as before.</div>', $html);
     }
 
     public function test_a_block_from_registering_is_said_under_the_greeting_with_the_day_it_ends(): void
@@ -184,19 +205,24 @@ final class HomeTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="toFinish".*?<li class="list-group-item" data-testid="noShowWarning">\s*<p class="mb-2">You missed Sample laser class on '.$missed->format('l, F j').'. Missing another can block you from registering.</p>\s*<form method="post" action="http://localhost/portal/noShows/'.A::id('missed').'/acknowledgment">.*?name="_method" value="PUT".*?Acknowledge</button>.*?data-testid="confirmEmail"#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="toFinish".*?<li class="list-group-item" data-testid="noShowWarning">\s*<p class="mb-2">You missed Sample laser class on '.$missed->format('l, F j').'. Missing another can block you from registering.</p>\s*<form method="post" action="http://localhost/portal/noShows/'.A::id('missed').'/acknowledgment" data-mh-target="homeToFinish">.*?name="_method" value="PUT".*?Acknowledge</button>.*?data-testid="confirmEmail"#s', $html);
     }
 
-    public function test_acknowledge_sends_it_and_comes_back_to_the_home_with_no_done_line(): void
+    public function test_acknowledge_acts_in_place_redrawing_to_finish_without_the_warning_and_saying_so(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('good')]);
         $path = '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment';
         $this->api->answer('PUT', $path, 200, self::missedRegistration());
 
         $this->put('/portal/noShows/'.A::id('missed').'/acknowledgment')->assertStatus(303)->assertRedirect('/portal');
+        $this->get('/portal')->assertOk()->assertSee('data-testid="done">You acknowledged the missed class.</div>', false);
+        $this->call('PUT', '/portal/noShows/'.A::id('missed').'/acknowledgment', [], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
+        $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
 
-        $this->assertCount(1, $this->api->callsTo('PUT', $path));
-        $this->get('/portal')->assertOk()->assertDontSee('data-testid="done"', false)->assertDontSee('data-testid="noShowWarning"', false);
+        $this->assertCount(2, $this->api->callsTo('PUT', $path));
+        $this->assertStringNotContainsString('data-testid="noShowWarning"', InPlace::part($html, ShowHome::TO_FINISH));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">You acknowledged the missed class.</div>', $html);
     }
 
     public function test_a_refused_acknowledge_is_drawn_in_the_warnings_item_in_the_servers_words(): void
@@ -205,9 +231,10 @@ final class HomeTest extends PortalTestCase
         $this->signInAsMember(['noShowWarning' => self::warning($missed->format('Y-m-d'))], [self::membershipAnswer('good')]);
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment', 404, A::refusal('notFound', 'There is no such registration.'));
 
-        $this->put('/portal/noShows/'.A::id('missed').'/acknowledgment')->assertStatus(303)->assertRedirect('/portal');
+        $this->call('PUT', '/portal/noShows/'.A::id('missed').'/acknowledgment', [], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))->assertStatus(303)->assertRedirect('/portal');
 
-        $this->get('/portal')->assertOk()->assertSeeInOrder(['data-testid="toFinish"', 'data-testid="noShowWarning"', 'There is no such registration.', 'You missed Sample laser class', 'Acknowledge</button>'], false);
+        $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#data-testid="toFinish".*?data-testid="noShowWarning".*?There is no such registration\..*?You missed Sample laser class.*?Acknowledge</button>#s', InPlace::part($html, ShowHome::TO_FINISH));
     }
 
     public function test_a_refused_record_is_shown_in_the_apis_words_and_nothing_is_kept(): void

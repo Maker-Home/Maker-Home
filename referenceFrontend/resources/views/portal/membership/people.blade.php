@@ -12,6 +12,10 @@
     $planPeople holds: `own` (the payer reads it, or an admin), `routes` (the prefix of the presses' route names),
     `covers` (how many people the plan covers), `bands` (the age each group starts at) and `keys` (the idempotency
     key of each form, by its name).
+
+    Every press acts in place (public/assets/parts.js), on either page: Send again, Remove, behind its "are
+    you sure", and Add a person redraw the card, the part PlanPeoplePages::PART, with the refusal of a
+    press, or a field at fault, inside it.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\PersonNames')
@@ -26,10 +30,10 @@
         $routes = $planPeople['routes'];
         $bands = $planPeople['bands'];
         $groups = PlanPeopleWords::groups($bands);
-        $refusal = $faults->refusalFor(PlanPeoplePages::FORM);
+        $refusal = PlanPeoplePages::refusalOf($faults);
         $entered = static fn (string $field): string => $faults->form === PlanPeoplePages::FORM && is_string(old($field)) ? (string) old($field) : '';
     @endphp
-    <x-card :title="PlanPeopleWords::heading($membership, $planPeople['covers'])" id="planPeopleTitle" testid="planPeople">
+    <x-card :title="PlanPeopleWords::heading($membership, $planPeople['covers'])" id="planPeopleTitle" part="planPeople" testid="planPeople">
         @if ($refusal !== null)
             <x-refusal :refusal="$refusal" />
         @endif
@@ -51,7 +55,7 @@
                         @endif
                         <div class="d-flex flex-wrap align-items-end gap-2 mt-1">
                             @if (PlanPeopleWords::maySendAgain($person))
-                                <form method="post" action="{{ route($routes.'.people.sendAgain', ['membershipId' => $membership->id, 'personId' => $person->person->id]) }}" class="d-flex flex-wrap align-items-end gap-2" data-testid="sendAgainForm">
+                                <form method="post" action="{{ route($routes.'.people.sendAgain', ['membershipId' => $membership->id, 'personId' => $person->person->id]) }}" class="d-flex flex-wrap align-items-end gap-2" data-testid="sendAgainForm" data-mh-target="{{ \App\Support\Portal\PlanPeoplePages::PART }}">
                                     @csrf
                                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $planPeople['keys']['person.'.$person->person->id] ?? '' }}">
                                     @if ($person->state === MembershipPersonState::Added)
@@ -64,7 +68,7 @@
                                     <button type="submit" class="btn btn-outline-primary btn-sm">Send again</button>
                                 </form>
                             @endif
-                            <x-confirm-action :id="'removePerson'.$person->person->id" testid="removePerson" label="Remove" :title="'Remove '.$person->person->name.' from the plan?'" confirm="Remove" small
+                            <x-confirm-action :id="'removePerson'.$person->person->id" testid="removePerson" label="Remove" :title="'Remove '.$person->person->name.' from the plan?'" confirm="Remove" small :target="\App\Support\Portal\PlanPeoplePages::PART"
                                               :action="route($routes.'.people.remove', ['membershipId' => $membership->id, 'personId' => $person->person->id])">
                                 <p class="text-secondary">Today is their last day on the plan, and they are told. Nothing is refunded or charged.</p>
                             </x-confirm-action>
@@ -80,16 +84,17 @@
                             <span class="text-secondary small">{{ $invitation->email }}</span>
                         </div>
                         <div class="d-flex flex-wrap align-items-end gap-2 mt-1">
-                            <form method="post" action="{{ route($routes.'.people.add', ['membershipId' => $membership->id]) }}" data-testid="inviteAgainForm">
+                            <form method="post" action="{{ route($routes.'.people.add', ['membershipId' => $membership->id]) }}" data-testid="inviteAgainForm" data-mh-target="{{ \App\Support\Portal\PlanPeoplePages::PART }}">
                                 @csrf
                                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $planPeople['keys']['invitation.'.$invitation->id] ?? '' }}">
                                 <input type="hidden" name="legalName" value="{{ $invitation->legalName }}">
                                 <input type="hidden" name="email" value="{{ $invitation->email }}">
                                 <input type="hidden" name="ageBand" value="{{ $invitation->ageBand }}">
                                 <input type="hidden" name="again" value="1">
+                                <input type="hidden" name="{{ PlanPeoplePages::INVITATION_FIELD }}" value="{{ $invitation->id }}">
                                 <button type="submit" class="btn btn-outline-primary btn-sm">Send again</button>
                             </form>
-                            <x-confirm-action :id="'removeInvitation'.$invitation->id" testid="removeInvitation" label="Remove" :title="'Remove the invitation to '.$invitation->legalName.'?'" confirm="Remove" small
+                            <x-confirm-action :id="'removeInvitation'.$invitation->id" testid="removeInvitation" label="Remove" :title="'Remove the invitation to '.$invitation->legalName.'?'" confirm="Remove" small :target="\App\Support\Portal\PlanPeoplePages::PART"
                                               :action="route($routes.'.invitations.cancel', ['membershipId' => $membership->id, 'membershipInvitationId' => $invitation->id])">
                                 <p class="text-secondary">Its link stops working, and its place on the plan is free again.</p>
                             </x-confirm-action>
@@ -102,7 +107,7 @@
         <div class="row">
         <div class="col-lg-8 col-xl-6">
         <h3 class="h4">Add a person</h3>
-        <form method="post" action="{{ route($routes.'.people.add', ['membershipId' => $membership->id]) }}" autocomplete="off" data-testid="addPersonForm">
+        <form method="post" action="{{ route($routes.'.people.add', ['membershipId' => $membership->id]) }}" autocomplete="off" data-testid="addPersonForm" data-mh-target="{{ \App\Support\Portal\PlanPeoplePages::PART }}">
             @csrf
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $planPeople['keys']['add'] ?? '' }}">
             @include('admin.shared.field', ['form' => PlanPeoplePages::FORM, 'field' => 'legalName', 'name' => 'legalName', 'label' => PersonNames::LEGAL_LABEL, 'required' => true, 'maxlength' => PersonNames::MAX_LENGTH, 'hint' => PersonNames::LEGAL_HINT_OTHER])

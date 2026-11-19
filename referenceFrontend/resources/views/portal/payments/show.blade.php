@@ -7,9 +7,14 @@
     for renewals" ticked where the invoice pays for a membership's term; and the invoices and the payments, which
     are the receipts. A membership canceled ($canceled) is said to be charged no more, with
     the day it ends, and a change of plan scheduled for the next billing day ($scheduledPlan) is named with its
-    day. The sentence that says what was done, and the API's refusal of the forms that cancel or keep the
-    membership, are at the top. Every form works with script switched off; typing a card, on the checkout page
+    day. The sentence that says what was done is at the top, and the API's refusal of the forms that cancel or
+    keep the membership is in the membership's card. Every form works with script switched off; typing a card, on the checkout page
     the forms lead to, does not. A read the API refused says so in its place.
+
+    Remove the card acts in place (public/assets/parts.js), redrawing the saved card and To pay, the parts
+    ShowPayments::METHOD; Keep membership redraws the membership's card, with its refusal, and What you owe
+    (ShowPayments::MEMBERSHIP). Save a card, Replace the card, Pay with your saved card and Pay with a new card
+    each start a checkout or a charge, so each is marked a page of its own (data-mh-page).
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MembershipWords')
@@ -24,13 +29,10 @@
 <x-layouts.portal :title="ShowPayments::TITLE">
     <x-page-header :title="ShowPayments::TITLE" />
     @include('admin.shared.done')
-    @if ($faults->refusalFor(ShowPayments::MEMBERSHIP_FORM) !== null)
-        <x-refusal :refusal="$faults->refusalFor(ShowPayments::MEMBERSHIP_FORM)" />
-    @endif
 
     <x-grid>
         @include('portal.payments.membership')
-        <x-card title="What you owe" id="owedTitle" testid="paymentsOwed">
+        <x-card title="What you owe" id="owedTitle" part="paymentsOwedCard" testid="paymentsOwed">
             @if ($accountRefused !== null)
                 <x-refusal :refusal="$accountRefused" />
             @else
@@ -62,7 +64,7 @@
             @endif
         </x-card>
 
-        <x-card title="Your saved card" id="methodTitle" testid="paymentsMethod">
+        <x-card title="Your saved card" id="methodTitle" part="savedCard" testid="paymentsMethod">
             @if ($faults->refusalFor(ShowPayments::METHOD_FORM) !== null)
                 <x-refusal :refusal="$faults->refusalFor(ShowPayments::METHOD_FORM)" />
             @endif
@@ -70,7 +72,7 @@
                 <x-refusal :refusal="$methodsRefused" />
             @elseif ($method === null)
                 <p data-testid="paymentsNoMethod">No card is saved, so renewals are not charged by themselves. Save one to have them charged to it.</p>
-                <form method="post" action="{{ route('portal.payments.saveMethod') }}" data-testid="saveMethodForm">
+                <form method="post" action="{{ route('portal.payments.saveMethod') }}" data-testid="saveMethodForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $methodKey }}">
                     <button type="submit" class="btn btn-primary">Save a card</button>
@@ -84,13 +86,13 @@
                     <p class="text-warning" data-testid="paymentsMethodRunsOut">This card expires before your next renewal. Replace it so the renewal goes through.</p>
                 @endif
                 <div class="d-flex flex-wrap gap-2 mt-3">
-                    <form method="post" action="{{ route('portal.payments.replaceMethod') }}" data-testid="replaceMethodForm">
+                    <form method="post" action="{{ route('portal.payments.replaceMethod') }}" data-testid="replaceMethodForm" data-mh-page>
                         @csrf
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $methodKey }}">
                         <button type="submit" class="btn btn-primary">Replace the card</button>
                     </form>
                     <x-confirm-action id="removeMethod" testid="removeMethod" label="Remove the card" title="Remove your saved card?"
-                                      confirm="Remove the card" :action="route('portal.payments.removeMethod', ['paymentMethodId' => $method->id])" method="delete">
+                                      confirm="Remove the card" :action="route('portal.payments.removeMethod', ['paymentMethodId' => $method->id])" method="delete" :target="\App\Http\Controllers\Portal\Payments\ShowPayments::METHOD">
                         <p class="mb-0">Renewals will no longer be charged to it. You then pay each one here when it falls due.</p>
                     </x-confirm-action>
                 </div>
@@ -103,9 +105,9 @@
         @include('portal.membership.people', ['membership' => $membership, 'planPeople' => $planPeople])
     @endif
 
-    <x-card title="To pay" id="toPayTitle" testid="paymentsToPay" flush>
-        @if ($faults->refusalFor(ShowPayments::PAY_FORM) !== null)
-            <div class="card-body pb-0"><x-refusal :refusal="$faults->refusalFor(ShowPayments::PAY_FORM)" /></div>
+    <x-card title="To pay" id="toPayTitle" part="toPay" testid="paymentsToPay" flush>
+        @if (ShowPayments::payRefusal($faults) !== null)
+            <div class="card-body pb-0"><x-refusal :refusal="ShowPayments::payRefusal($faults)" /></div>
         @endif
         @if ($invoicesRefused !== null)
             <div class="card-body"><x-refusal :refusal="$invoicesRefused" /></div>
@@ -120,15 +122,15 @@
                         <p @class(['mb-2', 'text-danger' => $invoice->overdue, 'text-secondary' => ! $invoice->overdue])>{{ $invoice->overdue ? 'Overdue since' : 'Due' }} {{ MembershipWords::day($invoice->dueOn) }}</p>
                         <div class="d-flex flex-wrap gap-2">
                             @if ($method !== null)
-                                <form method="post" action="{{ route('portal.payments.payWithSavedMethod', ['invoiceId' => $invoice->id]) }}" data-testid="payWithSavedMethodForm">
+                                <form method="post" action="{{ route('portal.payments.payWithSavedMethod', ['invoiceId' => $invoice->id]) }}" data-testid="payWithSavedMethodForm" data-mh-page>
                                     @csrf
-                                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $payKey }}">
+                                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $payKeys[$invoice->id]['savedMethod'] ?? '' }}">
                                     <button type="submit" class="btn btn-primary">Pay {{ $money($invoice->owed) }} with your saved card<span class="visually-hidden">, invoice {{ $invoice->reference }}</span></button>
                                 </form>
                             @endif
-                            <form method="post" action="{{ route('portal.payments.payWithNewCard', ['invoiceId' => $invoice->id]) }}" data-testid="payWithNewCardForm">
+                            <form method="post" action="{{ route('portal.payments.payWithNewCard', ['invoiceId' => $invoice->id]) }}" data-testid="payWithNewCardForm" data-mh-page>
                                 @csrf
-                                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $payKey }}">
+                                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $payKeys[$invoice->id]['newCard'] ?? '' }}">
                                 @if ($method === null && $methodsRefused === null)
                                     <div class="form-check mb-2">
                                         <input class="form-check-input" type="checkbox" name="{{ PayWithNewCard::SAVE_FIELD }}" value="1" id="saveMethod{{ $invoice->id }}" @checked(MembershipChoices::paysMembershipTerm($invoice))>

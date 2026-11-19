@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\MailingLists\ShowMailingLists;
+use App\Http\Middleware\AnswerModal;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * A member's mailing lists (docs/design.md MSG-3, MSG-5, POR-9), with the client faked: the page with
  * each list, whether they get it and one button that joins or leaves it, from one call; a list the old
  * member system keeps offers no button; with no address known to be theirs no list is shown; and the
- * press, with its refusal in the server's words.
+ * press, in place, with its refusal in the server's words inside the card.
  */
 final class MailingListsTest extends PortalTestCase
 {
@@ -79,15 +82,30 @@ final class MailingListsTest extends PortalTestCase
         $this->get('/portal/lists')->assertSeeText('You joined Sample classes.');
     }
 
+    public function test_join_acts_in_place_redrawing_the_card_of_lists_and_saying_so(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('PUT', $this->lists().'/'.A::id('classes'), 200, self::option('classes', 'Sample classes', true));
+
+        $this->call('PUT', '/portal/lists/'.A::id('classes'), ['subscribed' => '1'], [], [], InPlace::pressed(ShowMailingLists::LISTS, url('/portal/lists')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/lists'));
+        $this->api->answer('GET', $this->lists(), 200, ['addressKnown' => true, 'unsubscribedFromEveryList' => false, 'lists' => [self::option('classes', 'Sample classes', true)]]);
+        $html = (string) $this->get('/portal/lists', InPlace::read(ShowMailingLists::LISTS))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="mailingListSubscribed"[^>]*>Yes</td>.*?name="subscribed" value="0">\s*<button[^>]*>Leave#s', InPlace::part($html, ShowMailingLists::LISTS));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">You joined Sample classes.</div>', $html);
+    }
+
     public function test_leaving_a_list_refused_shows_the_servers_words(): void
     {
         $this->signInAsMember();
         $this->api->answer('PUT', $this->lists().'/'.A::id('imported'), 422, A::refusal('inChargeElsewhere', 'This list is kept in the old member system for now.'));
 
-        $this->put('/portal/lists/'.A::id('imported'), ['subscribed' => '0'])->assertRedirect('/portal/lists');
+        $this->call('PUT', '/portal/lists/'.A::id('imported'), ['subscribed' => '0'], [], [], InPlace::pressed(ShowMailingLists::LISTS, url('/portal/lists')))->assertRedirect('/portal/lists');
 
         $this->assertSame(['subscribed' => false], $this->api->callsTo('PUT', $this->lists().'/'.A::id('imported'))[0]['body']);
         $this->api->answer('GET', $this->lists(), 200, ['addressKnown' => true, 'unsubscribedFromEveryList' => true, 'lists' => [self::option('imported', 'Sample imported list', true, false)]]);
-        $this->get('/portal/lists')->assertSeeText('This list is kept in the old member system for now.')->assertSeeText('You left every list.');
+        $html = (string) $this->get('/portal/lists', InPlace::read(ShowMailingLists::LISTS))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#data-testid="mailingListRefused">.*?This list is kept in the old member system for now\..*?You left every list\.#s', InPlace::part($html, ShowMailingLists::LISTS));
     }
 }

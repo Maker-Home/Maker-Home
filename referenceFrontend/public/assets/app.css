@@ -1660,8 +1660,15 @@ body:has(.mh-menu:target) .mh-menu-button--close {
 }
 
 .mh-calendar__first > .card,
+.mh-calendar__first > [data-mh-part] > .card,
 .mh-calendar__rest > .card {
     margin: 0;
+}
+
+/* A part of the cards beside the calendar that a press redraws (public/assets/parts.js) is drawn as its
+   contents, so the column's gaps are the same as without it, and a part that shows nothing takes no gap. */
+.mh-calendar__first > [data-mh-part] {
+    display: contents;
 }
 
 .mh-calendar__title {

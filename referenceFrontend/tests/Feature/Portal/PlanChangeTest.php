@@ -162,6 +162,7 @@ final class PlanChangeTest extends PortalTestCase
         $this->assertSame(['planId' => A::id('family')], $this->api->callsTo('POST', self::api().'/planChangePreviews')[0]['body']);
         $this->assertSame([], $this->api->callsTo('POST', self::api().'/planChanges'), 'Opening the review changes nothing.');
         $this->assertMatchesRegularExpression('#name="effectiveOn" value="'.self::day('+0 days').'"#', (string) $page->getContent());
+        $page->assertSee('data-testid="confirmPlanForm" data-mh-page>', false);
     }
 
     public function test_the_review_of_a_plan_of_the_same_price_says_nothing_is_charged(): void

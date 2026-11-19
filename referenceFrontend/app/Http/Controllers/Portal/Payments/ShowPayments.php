@@ -19,6 +19,7 @@ use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
 use App\Support\Portal\MembershipChoices;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\StandingWords;
@@ -41,21 +42,64 @@ use Illuminate\Http\Response;
  * membership that is canceled is said to be charged no more, with the day it ends (MEM-9), and a change of plan
  * scheduled for the next billing day is named, with its day, as the record gives it (MEM-7). Each list reads its
  * newest page. A read the API refuses says so where it would stand, and the rest is drawn. The sentence that
- * says what was done, or the API's refusal of a form, is drawn at the top.
+ * says what was done is drawn at the top, and the API's refusal of a form in the card of that form.
+ *
+ * Remove the card acts in place (public/assets/parts.js), redrawing the saved card and the invoices to pay,
+ * whose buttons follow it ({@see self::METHOD}); Keep membership redraws the membership's card and What you owe
+ * ({@see self::MEMBERSHIP}). Save a card, Replace the card and each way to pay start a
+ * checkout or a charge, so each is a page of its own and never acts in place. Each form that pays carries a key
+ * of its own ({@see self::savedMethodPayForm()}, {@see self::newCardPayForm()}), so the key kept after an unsure
+ * refusal comes back to that form alone.
  */
 final readonly class ShowPayments
 {
     /** The page's title. */
     public const string TITLE = 'Billing';
 
-    /** The name of the forms that pay an invoice, for a refusal shown above the list. */
+    /** The name the forms that pay an invoice begin with, for a refusal shown above the list. */
     public const string PAY_FORM = 'payInvoice';
 
-    /** The name of the forms that cancel and keep the membership, for a refusal shown at the top. */
+    /** The name of the forms that cancel and keep the membership, for a refusal shown in the membership's card. */
     public const string MEMBERSHIP_FORM = 'membership';
 
     /** The name of the forms of the saved card, for a refusal shown in its card. */
     public const string METHOD_FORM = 'paymentMethod';
+
+    /** The parts Remove the card redraws: the saved card, with its refusal, and the invoices to pay, whose ways to pay follow whether a card is saved. */
+    public const string METHOD = 'savedCard toPay';
+
+    /** The parts Keep membership redraws: the membership's card, with its refusal, and What you owe, which says when a canceled membership ends. */
+    public const string MEMBERSHIP = 'membershipCard paymentsOwedCard';
+
+    /**
+     * The name of one invoice's Pay with your saved card, as its refusal names it, so its idempotency key is its own.
+     *
+     * @param  string  $invoiceId  The invoice's id.
+     */
+    public static function savedMethodPayForm(string $invoiceId): string
+    {
+        return self::PAY_FORM.'-savedMethod-'.$invoiceId;
+    }
+
+    /**
+     * The name of one invoice's Pay with a new card, as its refusal names it, so its idempotency key is its own.
+     *
+     * @param  string  $invoiceId  The invoice's id.
+     */
+    public static function newCardPayForm(string $invoiceId): string
+    {
+        return self::PAY_FORM.'-newCard-'.$invoiceId;
+    }
+
+    /**
+     * The refusal of any form that pays an invoice, which To pay draws at its top.
+     *
+     * @param  FormFaults  $faults  What the last form left.
+     */
+    public static function payRefusal(FormFaults $faults): ?ShownRefusal
+    {
+        return $faults->form !== null && str_starts_with($faults->form, self::PAY_FORM.'-') ? $faults->refusal : null;
+    }
 
     /** How many invoices and payments are read. */
     public const int LIST_LIMIT = 50;
@@ -118,9 +162,26 @@ final readonly class ShowPayments
             'canceled' => $told !== null && MembershipChoices::isCanceled($told) ? $told : null,
             'scheduledPlan' => self::scheduledPlan($told),
             'faults' => FormFaults::fromSession($this->session),
-            'payKey' => $this->keys->forForm($request, self::PAY_FORM),
+            'payKeys' => $this->payKeys($request, array_values(array_filter($invoiceItems, self::owedOn(...)))),
             'methodKey' => $this->keys->forForm($request, self::METHOD_FORM),
         ])->render());
+    }
+
+    /**
+     * The idempotency key of each form that pays an invoice, its own, by the invoice's id.
+     *
+     * @param  Request  $request  The request, for the key of a form refused.
+     * @param  list<LedgerInvoice>  $toPay  The invoices still owed on.
+     * @return array<string, array{savedMethod: string, newCard: string}>
+     */
+    private function payKeys(Request $request, array $toPay): array
+    {
+        $keys = [];
+        foreach ($toPay as $invoice) {
+            $keys[$invoice->id] = ['savedMethod' => $this->keys->forForm($request, self::savedMethodPayForm($invoice->id)), 'newCard' => $this->keys->forForm($request, self::newCardPayForm($invoice->id))];
+        }
+
+        return $keys;
     }
 
     /**

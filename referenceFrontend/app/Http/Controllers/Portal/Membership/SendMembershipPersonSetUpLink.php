@@ -50,7 +50,7 @@ final readonly class SendMembershipPersonSetUpLink
         $key = $request->input(IdempotencyKeys::FIELD);
         $sent = $this->api->sendMembershipPersonSetUpLink($membershipId, $personId, new SendMembershipPersonSetUpLinkRequest($email === '' ? Omitted::Field : $email), is_string($key) && preg_match('/^[0-9a-f]{32}$/', $key) === 1 ? $key : null);
         if ($sent instanceof Refusal) {
-            return $this->outcome->refused($request, $sent, 'sendMembershipPersonSetUpLink', PlanPeoplePages::FORM, $backTo, ['membershipId' => $membershipId, 'personId' => $personId]);
+            return $this->outcome->refused($request, $sent, 'sendMembershipPersonSetUpLink', PlanPeoplePages::personForm($personId), $backTo, ['membershipId' => $membershipId, 'personId' => $personId]);
         }
         $person = array_values(array_filter($sent->people ?? [], static fn (MembershipPerson $person): bool => $person->person->id === $personId))[0] ?? null;
 

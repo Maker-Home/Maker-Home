@@ -12,7 +12,9 @@
     course so it comes back
     here ($asked); "A class is scheduled", its day, and Details, to the class's page; or what stops the
     person, in the server's words ($missing), and nothing to press. What the last press did, or the
-    refusal of its form, is drawn at the top of the side.
+    refusal of its form, is drawn at the top of the side, the done line marked as the notice. In the modal
+    the page draws the answers of its forms in itself; as a page of its own each press redraws the side,
+    the part ShowCourse::SIDE. Next class and Details open another record, so each is marked a page.
 --}}
 @use('App\Http\Controllers\Portal\Classes\RequestCourseClass')
 @use('App\Http\Controllers\Portal\Classes\ShowCourse')
@@ -36,7 +38,7 @@
                         <div class="mh-fact">
                             <dt class="mh-fact__label">Next class</dt>
                             <dd class="mh-fact__value">
-                                <a class="mh-fact__line" href="{{ $nextClass['href'] }}" data-mh-modal data-testid="courseNextClass">{{ $nextClass['day'] }}</a>
+                                <a class="mh-fact__line" href="{{ $nextClass['href'] }}" data-mh-modal data-mh-page data-testid="courseNextClass">{{ $nextClass['day'] }}</a>
                             </dd>
                         </div>
                     @endif
@@ -46,15 +48,15 @@
         <x-slot:sides>
             <x-register id="courseAsk" label="I'm interested!" testid="courseAsk" :signed-in="true">
                 <x-slot:member>
-                    <x-register.side id="courseAskTitle" title="I'm interested!" level="2">
+                    <x-register.side id="courseAskTitle" title="I'm interested!" level="2" part="courseAskSide">
                         @if ($faults->done !== null)
-                            <div class="alert alert-success" role="status" data-testid="done">{{ $faults->done }}</div>
+                            <div class="alert alert-success" role="status" data-mh-notice data-testid="done">{{ $faults->done }}</div>
                         @endif
                         @if ($refusal !== null)
                             <div data-testid="courseRefused"><x-refusal :refusal="$refusal" /></div>
                         @endif
                         @if ($side === ShowCourse::ASK)
-                            <form method="post" action="{{ $action }}" data-testid="courseAskForm">
+                            <form method="post" action="{{ $action }}" data-testid="courseAskForm" data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowCourse::SIDE }}">
                                 @csrf
                                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
                                 @include('portal.classes.times', ['form' => RequestCourseClass::FORM, 'prefix' => 'courseAsk'])
@@ -65,7 +67,7 @@
                             <p class="fw-bold mb-1" data-testid="courseAsked">You're interested</p>
                             <p class="text-secondary" data-testid="courseAskedWhen">{{ $asked['when'] }}</p>
                             <x-confirm-action id="withdrawCourseRequest" testid="withdrawClassRequest" label="Not interested" :title="'Remove your interest in '.$course->name.'?'" confirm="Remove"
-                                              method="delete" :action="$asked['withdraw']" small>
+                                              method="delete" :action="$asked['withdraw']" small :target="\App\Http\Controllers\Portal\Classes\ShowCourse::SIDE">
                                 <x-slot:fields>
                                     <input type="hidden" name="{{ WithdrawClassRequest::FROM_COURSE }}" value="{{ $course->id }}">
                                 </x-slot:fields>
@@ -73,7 +75,7 @@
                         @elseif ($side === ShowCourse::SCHEDULED && $nextClass !== null)
                             <p class="fw-bold mb-1" data-testid="courseScheduled">A class is scheduled</p>
                             <p class="text-secondary">{{ $nextClass['day'] }}</p>
-                            <a class="btn btn-primary" href="{{ $nextClass['href'] }}" data-mh-modal data-testid="courseScheduledDetails">Details</a>
+                            <a class="btn btn-primary" href="{{ $nextClass['href'] }}" data-mh-modal data-mh-page data-testid="courseScheduledDetails">Details</a>
                         @elseif ($missing !== null)
                             <p class="mb-0" data-testid="courseMissing">{{ $missing }}</p>
                         @endif

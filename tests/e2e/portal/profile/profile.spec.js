@@ -1,7 +1,8 @@
 // The portal's profile, on a phone (docs/design.md POR-9, D186, W-87): a page to read, whose Edit opens
 // the form in a modal over it; a member keeps their own contact details, a child sees their guardians
 // with how to reach each, and a guardian changes a child's phone number from the guardian's own sign-in.
-// With script off the same form is a page of its own.
+// Saving from the modal closes it into the cards redrawn in place: a mark set on the window before it
+// survives, so the page was not loaded again. With script off the same form is a page of its own.
 
 import { signIn } from '../../admin/adminSession.js';
 import { runFixture } from '../../helpers/fixtures.js';
@@ -13,6 +14,9 @@ test('a member changes their own phone number in the modal and the page shows it
     const phone = `+1555${String(Date.now()).slice(-7)}`;
 
     await openPortalPage(page, '/portal/profile');
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
     await page.getByRole('link', { name: 'Edit your details' }).click();
     const modal = page.getByTestId('modalDialog');
     await expect(modal).toBeVisible();
@@ -20,9 +24,10 @@ test('a member changes their own phone number in the modal and the page shows it
     await modal.getByTestId('detailsForm').getByLabel('Phone', { exact: true }).fill(phone);
     await modal.getByRole('button', { name: 'Save the details' }).click();
 
-    await expect(page.getByTestId('done')).toHaveText('Your details were saved.');
+    await expect(page.getByTestId('notice').filter({ hasText: 'Your details were saved.' })).toBeVisible();
     await expect(page.getByTestId('modalDialog')).not.toBeVisible();
     await expect(page.getByTestId('detailsPhone')).toHaveText(phone);
+    expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 });
 
 test('a refused change is drawn again in the modal with the server\'s words', async ({ page, request }) => {

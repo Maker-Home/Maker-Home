@@ -6,15 +6,18 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Agreements\ShowSignAgreement;
 use App\Http\Controllers\Portal\Agreements\SignAgreement;
+use App\Http\Controllers\Portal\Profile\ShowProfile;
+use App\Http\Middleware\AnswerModal;
 use App\Support\Portal\AgreementTick;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The page of its own that signs an agreement, the liability waiver among them (docs/design.md AGR-2,
  * AGR-5), and its form: the whole text as plain text, the line that says it is signed once and kept on
  * the profile, and the box ticked and the full name typed to sign it, the box required by the page and by
  * the form's handling; signing comes back to the event's panel it was opened from,
- * or to the profile; a refusal comes back to the page in the server's words with the name typed; a person
+ * or to the profile, and opened in the modal over the profile closes into its card of agreements redrawn; a refusal comes back to the page in the server's words with the name typed; a person
  * who has signed is told so with the day and offered no form, unless a newer version asks them to sign
  * again by a day, when the form is drawn with both days; a newer version opens in its place; and a
  * visitor is sent to sign in.
@@ -74,6 +77,23 @@ final class SignAgreementPageTest extends PortalTestCase
 
         $this->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('cd', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'])
             ->assertStatus(303)->assertRedirect('http://localhost/portal/profile');
+    }
+
+    public function test_signed_in_the_modal_over_the_profile_it_closes_and_the_card_of_agreements_is_redrawn(): void
+    {
+        $this->signInAsMember(self::agreementsIncluded([self::standing(false)]));
+        $profile = (string) $this->get('/portal/profile')->assertOk()->getContent();
+        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiver/versions/3" data-mh-modal data-mh-target="'.ShowProfile::AGREEMENTS.'">Sign it</a>', $profile);
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, self::signature());
+
+        $this->call('POST', self::PAGE.'/signature', ['idempotencyKey' => str_repeat('cd', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'], [], [], InPlace::fromModal(url('/portal/profile')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
+        $this->drawAfresh();
+        $this->signInAsMember(self::agreementsIncluded([self::standing(true)]));
+        $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::AGREEMENTS))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('Sign it', InPlace::part($html, ShowProfile::AGREEMENTS));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.e(SignAgreement::DONE).'</div>', $html);
     }
 
     public function test_opened_from_the_home_it_goes_back_there_and_signing_comes_back_home(): void

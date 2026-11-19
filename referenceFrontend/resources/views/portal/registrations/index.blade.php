@@ -10,9 +10,13 @@
     "No-show" (App\Support\Portal\AttendanceWords). Each registration says what it rests on and what
     depends on it (portal.registrations.onItsWay, from each row as the server lists it), and a cancel box whose registration
     others rest on warns that it cancels them too ($later, by id: portal.registrations.cancelLater).
-    $cancelKey is the idempotency key each cancel box carries. Between the two, where the person stands on a
+    $cancelKeys holds the idempotency key each cancel box carries, its own, by the registration's id. Between the two, where the person stands on a
     waiting list, the part "Waiting lists" (portal.registrations.waitlists). Then the card "Your calendar"
     (portal.registrations.calendarFeed), with $madeAddress where an address was just made.
+
+    A cancel acts in place (public/assets/parts.js): its box names what is coming up and the past and
+    canceled ones, the parts ShowRegistrations::CANCELED, and its refusal is drawn at the top of what is
+    coming up.
 --}}
 @use('App\Http\Controllers\Public\Events\Guests')
 @use('App\Http\Controllers\Portal\Registrations\CancelRegistration')
@@ -26,11 +30,11 @@
 <x-layouts.portal :title="ShowRegistrations::TITLE">
     <x-page-header :title="ShowRegistrations::TITLE" />
     @include('admin.shared.done')
-    @if ($faults->refusalFor(CancelRegistration::FORM) !== null)
-        <div data-testid="cancelRefused"><x-refusal :refusal="$faults->refusalFor(CancelRegistration::FORM)" /></div>
-    @endif
 
-    <x-card title="Upcoming" id="comingTitle" testid="comingRegistrations" class="mb-3" flush>
+    <x-card title="Upcoming" id="comingTitle" part="comingList" testid="comingRegistrations" class="mb-3" flush>
+        @if (CancelRegistration::refusalOf($faults) !== null)
+            <div class="card-body pb-0" data-testid="cancelRefused"><x-refusal :refusal="CancelRegistration::refusalOf($faults)" /></div>
+        @endif
         @if ($comingRefused !== null)
             <div class="card-body"><x-refusal :refusal="$comingRefused" /></div>
         @elseif ($coming === [])
@@ -60,9 +64,10 @@
                                 @php($rowLater = $later[$row['registrationId']] ?? ['later' => [], 'refused' => false])
                                 <x-confirm-action :id="'cancel'.$row['registrationId']" testid="cancelBox" label="Cancel my registration" :title="'Cancel your registration for '.$row['title'].'?'"
                                                   :confirm="$rowLater['later'] === [] ? 'Cancel my registration' : OnItsWayWords::button($rowLater['later'])" keep-label="Keep my registration" small
-                                                  :action="route('portal.registrations.cancel', ['eventRegistrationId' => $row['registrationId']])" :open="$rowLater['refused']">
+                                                  :action="route('portal.registrations.cancel', ['eventRegistrationId' => $row['registrationId']])" :open="$rowLater['refused']"
+                                                  :target="\App\Http\Controllers\Portal\Registrations\ShowRegistrations::CANCELED">
                                     <x-slot:fields>
-                                        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKey }}">
+                                        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKeys[$row['registrationId']] ?? '' }}">
                                     </x-slot:fields>
                                     <p class="mb-0" data-testid="givenBack">{{ $row['givenBack'] }}</p>
                                     @include('portal.registrations.cancelLater', ['later' => $rowLater['later']])

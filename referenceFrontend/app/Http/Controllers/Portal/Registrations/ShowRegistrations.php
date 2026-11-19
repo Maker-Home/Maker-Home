@@ -30,11 +30,17 @@ use Illuminate\Http\Response;
  * ({@see RegistrationsReader}); a part the server refused says so in its words, in its place. A
  * registration says what it rests on and what depends on it (CERT-5), as the list it comes from answers
  * it; the cancel box of one coming up then warns of the later ones it cancels too ({@see LaterCancels}).
+ * A cancel acts in place (public/assets/parts.js), redrawing what is coming up, with its refusal, and the
+ * past and canceled ones it joins ({@see self::CANCELED}). Making the calendar's address shows a secret
+ * once, so it is a page of its own.
  */
 final readonly class ShowRegistrations
 {
     /** The page's title, which is its entry in the menu. */
     public const string TITLE = 'My registrations';
+
+    /** The parts a cancel redraws: what is coming up, with the refusal of a cancel, and the past and canceled ones, which the registration joins. */
+    public const string CANCELED = 'comingList earlierList';
 
     /**
      * @param  RegistrationsReader  $reader  What the person is registered for.
@@ -88,7 +94,7 @@ final readonly class ShowRegistrations
             'nextCursor' => $all instanceof RegistrationList ? $all->nextCursor : null,
             'earlierRefused' => $all instanceof RegistrationList ? null : $all,
             'faults' => FormFaults::fromSession($this->session),
-            'cancelKey' => $this->keys->forForm($request, CancelRegistration::FORM),
+            'cancelKeys' => array_combine($comingIds, array_map(fn (string $id): string => $this->keys->forForm($request, CancelRegistration::form($id)), $comingIds)),
             'bringing' => $all instanceof RegistrationList ? array_column(array_map(static fn (Registration $registration): array => [$registration->id, Guests::words($registration->guestCount)], $all->items), 1, 0) : [],
             'madeAddress' => $madeAddress,
             'later' => $later,

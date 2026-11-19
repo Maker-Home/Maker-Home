@@ -13,6 +13,9 @@
     "Suggest a class", with the soft button that opens its form ($suggest) in the modal. A refusal of a
     list ($coursesRefused, $requestsRefused) is drawn in its place, and of Not interested in its card, in
     the server's words. What the last form did is drawn at the top.
+
+    Every press acts in place (public/assets/parts.js): Not interested, a course's page and Suggest a
+    class, each opened in the modal, redraw the two lists, the parts ShowClasses::LISTS.
 --}}
 @use('App\Http\Controllers\Portal\Classes\ShowClasses')
 @use('App\Http\Controllers\Portal\Classes\WithdrawClassRequest')
@@ -23,7 +26,7 @@
     <x-split>
         <x-slot:side>
             <div class="d-grid gap-3">
-                <x-card plain title="You're interested in" id="classRequestsTitle" testid="classRequests">
+                <x-card plain title="You're interested in" id="classRequestsTitle" part="classRequests" testid="classRequests">
                     @if ($faults->refusalFor(WithdrawClassRequest::FORM) !== null)
                         <x-refusal :refusal="$faults->refusalFor(WithdrawClassRequest::FORM)" />
                     @endif
@@ -38,7 +41,7 @@
                                     <span class="d-block fw-bold">{{ $request['name'] }}</span>
                                     <span class="d-block text-secondary mb-2" data-testid="classRequestWhen">{{ $request['when'] }}</span>
                                     <x-confirm-action :id="'withdrawClassRequest'.$loop->index" testid="withdrawClassRequest" label="Not interested" :title="'Remove your interest in '.$request['name'].'?'" confirm="Remove"
-                                                      method="delete" :action="$request['withdraw']" small />
+                                                      method="delete" :action="$request['withdraw']" small :target="\App\Http\Controllers\Portal\Classes\ShowClasses::LISTS" />
                                 </li>
                             @endforeach
                         </ul>
@@ -46,12 +49,13 @@
                 </x-card>
                 <x-card plain title="Suggest a class" id="suggestClassTitle" testid="suggestClass">
                     <x-slot:actions>
-                        <a class="btn mh-btn--soft" href="{{ $suggest }}" data-mh-modal data-testid="suggestClassOpen">Suggest a class</a>
+                        <a class="btn mh-btn--soft" href="{{ $suggest }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::LISTS }}" data-testid="suggestClassOpen">Suggest a class</a>
                     </x-slot:actions>
                 </x-card>
             </div>
         </x-slot:side>
 
+        <div id="classCourses" data-mh-part>
         @if ($coursesRefused !== null)
             <x-refusal :refusal="$coursesRefused" />
         @elseif ($cards === [])
@@ -60,7 +64,7 @@
             <ul class="list-unstyled d-grid gap-3 mb-0" aria-label="{{ ShowClasses::TITLE }}">
                 @foreach ($cards as $card)
                     <li>
-                        <a class="card card-link text-reset text-decoration-none" href="{{ $card->href }}" data-mh-modal data-testid="course">
+                        <a class="card card-link text-reset text-decoration-none" href="{{ $card->href }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::LISTS }}" data-testid="course">
                             <span class="card-body d-flex flex-wrap justify-content-between align-items-start gap-3">
                                 <span class="d-flex flex-column align-items-start gap-1">
                                     <span class="{{ \App\Enums\CalendarTone::Teaching->classes() }}">{{ $card->mark }}</span>
@@ -83,5 +87,6 @@
                 @endforeach
             </ul>
         @endif
+        </div>
     </x-split>
 </x-layouts.portal>

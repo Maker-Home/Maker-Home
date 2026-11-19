@@ -33,7 +33,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * is interested, and it says "You're interested" with the days and times and Not interested
  * ({@see WithdrawClassRequest}); a class is coming, and it names its day with Details, to the class's page; the person may ask, and it is the form
  * ({@see RequestCourseClass}); or anything else that stops them, in the server's words, and nothing to
- * press. What the last press did, or its refusal, is drawn at the top of the side.
+ * press. What the last press did, or its refusal, is drawn at the top of the side. In the modal the page
+ * draws the answers of its forms in itself; opened as a page of its own, each press redraws the side in
+ * place ({@see self::SIDE}).
  *
  * A course the server does not give this person is the not-found page; any other refusal is drawn in the
  * server's words.
@@ -51,6 +53,9 @@ final readonly class ShowCourse
 
     /** The side that says what stops the person, in the server's words. */
     public const string STOPPED = 'stopped';
+
+    /** The part a press of the side redraws (public/assets/parts.js): the side, with what the press did or its refusal. */
+    public const string SIDE = 'courseAskSide';
 
     /**
      * @param  ApiClient  $api  The API.

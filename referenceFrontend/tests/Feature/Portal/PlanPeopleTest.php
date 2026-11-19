@@ -4,15 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Middleware\AnswerModal;
 use App\Support\PersonNames;
+use App\Support\Portal\PlanPeoplePages;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The people on a plan on the member's Billing page (docs/design.md MEM-2, D271, D273), with the client
  * faked: the payer is shown each person and each invitation with an age group and a status, the count of places
  * taken of what the plan covers, and Add a person with the organization's age groups; a member the API gives no
  * people is shown none of it; each press sends its operation once and says what was done, or shows the API's
- * refusal above the form.
+ * refusal above the form, and acts in place, redrawing the card.
  */
 final class PlanPeopleTest extends PortalTestCase
 {
@@ -147,12 +150,16 @@ final class PlanPeopleTest extends PortalTestCase
         $this->signInAsMember([], [self::family()]);
         $this->api->answer('POST', self::people(), 409, A::refusal('householdFull', 'This plan has no place for another person. Take someone off, or change to a plan that covers more people.'));
 
-        $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Lee Example', 'email' => '', 'ageBand' => '16'])->assertRedirect('http://localhost/portal/payments');
+        $this->call('POST', '/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Lee Example', 'email' => '', 'ageBand' => '16'], [], [], InPlace::pressed(PlanPeoplePages::PART, url('/portal/payments')))
+            ->assertRedirect('http://localhost/portal/payments');
         $this->signInAsMember([], [self::family()]);
         $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
 
-        $page = $this->get('/portal/payments')->assertOk();
-        $page->assertSeeText('This plan has no place for another person.')->assertSee('value="Lee Example"', false)->assertSee('value="16" selected', false);
+        $html = (string) $this->get('/portal/payments', InPlace::read(PlanPeoplePages::PART))->assertOk()->getContent();
+        $card = InPlace::part($html, PlanPeoplePages::PART);
+        $this->assertStringContainsString('This plan has no place for another person.', $card);
+        $this->assertStringContainsString('value="Lee Example"', $card);
+        $this->assertMatchesRegularExpression('#value="16" selected#', $card);
     }
 
     public function test_send_again_remove_and_removing_an_invitation_each_send_their_operation(): void
@@ -171,5 +178,80 @@ final class PlanPeopleTest extends PortalTestCase
         $this->assertSame(['email' => 'robin@example.org'], $this->api->callsTo('POST', $person.'/setUpLinks')[0]['body']);
         $this->assertCount(1, $this->api->callsTo('DELETE', $person));
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation')));
+    }
+
+    public function test_each_form_carries_a_key_of_its_own_and_an_unsure_refusal_gives_its_key_back_to_that_form_alone(): void
+    {
+        $forms = ['sendAgainForm', 'inviteAgainForm', 'addPersonForm'];
+        $this->signInAsMember([], [self::family()]);
+        $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
+        $first = self::keysOf((string) $this->get('/portal/payments')->assertOk()->getContent(), $forms);
+        $this->assertCount(3, array_unique($first), 'Three forms, three keys.');
+
+        $this->api->answer('POST', self::people().'/'.A::id('child').'/setUpLinks', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->post('/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/setUpLinks', ['idempotencyKey' => $first['sendAgainForm']])->assertRedirect('http://localhost/portal/payments');
+        $this->drawAfresh();
+        $this->signInAsMember([], [self::family()]);
+        $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
+        $html = (string) $this->get('/portal/payments')->assertOk()->getContent();
+        $again = self::keysOf($html, $forms);
+
+        $this->assertSame($first['sendAgainForm'], $again['sendAgainForm'], 'The form refused gets its key back.');
+        $this->assertNotContains($first['sendAgainForm'], [$again['inviteAgainForm'], $again['addPersonForm']], 'No other form carries it.');
+        $this->assertStringContainsString('The system cannot answer just now.', InPlace::part($html, PlanPeoplePages::PART), 'Its refusal is drawn in the card.');
+    }
+
+    public function test_each_press_acts_in_place_redrawing_the_card_and_saying_so(): void
+    {
+        $base = '/portal/memberships/'.A::id('membershipgood');
+        $person = self::people().'/'.A::id('child');
+        $presses = [
+            'Add a person' => [$base.'/people', ['legalName' => 'Lee Example', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => str_repeat('ab', 16)], 'Lee Example is on the plan.'],
+            'Send again' => [$base.'/people/'.A::id('child').'/setUpLinks', ['email' => 'robin@example.org'], 'The link to set up their sign-in is sent.'],
+            'Remove' => [$base.'/people/'.A::id('child').'/remove', [], 'They are no longer on the plan. Today is their last day on it, and they have been told.'],
+            'Remove the invitation' => [$base.'/invitations/'.A::id('invitation').'/remove', [], 'The invitation is canceled, and its link no longer works.'],
+        ];
+        $added = self::family();
+        $added['people'][] = ['person' => A::personSummary('added', 'Lee Example'), 'ageBand' => 0, 'state' => 'added'];
+        foreach ($presses as $press => [$address, $fields, $done]) {
+            $this->drawAfresh();
+            $this->signInAsMember([], [self::family()]);
+            $this->api->answer('POST', self::people(), 200, $added);
+            $this->api->answer('POST', $person.'/setUpLinks', 200, self::family());
+            $this->api->answer('DELETE', $person, 200, self::family());
+            $this->api->answer('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);
+
+            $this->call('POST', $address, $fields, [], [], InPlace::pressed(PlanPeoplePages::PART, url('/portal/payments')))
+                ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/payments'));
+            $this->drawAfresh();
+            $this->signInAsMember([], [$press === 'Add a person' ? $added : self::family()]);
+            $this->api->answer('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
+            $html = (string) $this->get('/portal/payments', InPlace::read(PlanPeoplePages::PART))->assertOk()->getContent();
+
+            $card = InPlace::part($html, PlanPeoplePages::PART);
+            $this->assertStringContainsString('Robin Example', $card, $press);
+            if ($press === 'Add a person') {
+                $this->assertStringContainsString('Lee Example', $card, 'The card is drawn with the person added.');
+            }
+            $this->assertStringContainsString('data-mh-notice data-testid="done">'.e($done).'</div>', $html, $press);
+        }
+    }
+
+    /**
+     * The idempotency key each form of the card carries, by its test id.
+     *
+     * @param  string  $html  The page.
+     * @param  list<string>  $forms  The forms' test ids.
+     * @return array<string, string>
+     */
+    private static function keysOf(string $html, array $forms): array
+    {
+        $keys = [];
+        foreach ($forms as $form) {
+            self::assertSame(1, preg_match('#data-testid="'.$form.'".*?name="idempotencyKey" value="([0-9a-f]{32})"#s', $html, $found), $form.' carries a key.');
+            $keys[$form] = $found[1] ?? '';
+        }
+
+        return $keys;
     }
 }

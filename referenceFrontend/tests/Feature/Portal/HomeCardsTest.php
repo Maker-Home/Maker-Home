@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Portal\Agreements\SignAgreement;
 use App\Http\Controllers\Portal\Home\SendEmailConfirmationLink;
+use App\Http\Controllers\Portal\Home\ShowHome;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
+use App\Support\Portal\AgreementTick;
 use App\Support\Portal\PortalSlots;
 use Illuminate\Support\Facades\View;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The cards of the member's home (App\Http\Controllers\Portal\Home\ShowHome): the membership with its
@@ -148,7 +153,7 @@ final class HomeCardsTest extends PortalTestCase
 
         self::assertPortalPage($response);
         $response->assertSee('To finish')->assertSee('Confirm your address for messages, ada@example.org, with the link sent to it.');
-        $this->assertSame(1, preg_match('#data-testid="confirmEmail">.*?<form method="post" action="http://localhost/portal/emailConfirmationLinks">.*?name="_token".*?name="idempotencyKey" value="[0-9a-f]{32}".*?Send the link again#s', (string) $response->getContent()));
+        $this->assertSame(1, preg_match('#data-testid="confirmEmail">.*?<form method="post" action="http://localhost/portal/emailConfirmationLinks" data-mh-target="homeToFinish">.*?name="_token".*?name="idempotencyKey" value="[0-9a-f]{32}".*?Send the link again#s', (string) $response->getContent()));
     }
 
     public function test_the_link_is_sent_again_and_a_press_after_an_unsure_answer_repeats_the_first_sending(): void
@@ -171,6 +176,19 @@ final class HomeCardsTest extends PortalTestCase
         $done->assertSee(SendEmailConfirmationLink::DONE)->assertDontSee('value="'.$key.'"', false);
         $calls = $this->api->callsTo('POST', $this->path('emailConfirmationLinks'));
         $this->assertSame([$key, $key], array_map(static fn (array $call): string => $call['headers']['Idempotency-Key'] ?? '', $calls), 'One key, from the sending whose answer did not arrive to the press again.');
+    }
+
+    public function test_send_the_link_again_acts_in_place_redrawing_to_finish_and_saying_so(): void
+    {
+        $this->signInAsMember(['emailConfirmed' => false]);
+        $this->api->answer('POST', $this->path('emailConfirmationLinks'), 202);
+
+        $this->call('POST', '/portal/emailConfirmationLinks', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
+        $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="confirmEmail">.*?Send the link again</button>#s', InPlace::part($html, ShowHome::TO_FINISH));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.e(SendEmailConfirmationLink::DONE).'</div>', $html);
     }
 
     public function test_a_refused_link_is_told_in_the_card_in_the_apis_words(): void
@@ -249,6 +267,25 @@ final class HomeCardsTest extends PortalTestCase
             'You have not signed the current version of the liability waiver.', 'href="http://localhost/portal/agreements/liabilityWaiver/versions/4?from=home"', 'Sign now',
             'You have not signed the current version of the code of conduct.', 'href="http://localhost/portal/agreements/codeOfConduct/versions/', '?from=home"', 'Sign now',
         ], false);
+    }
+
+    public function test_sign_now_opens_the_signing_page_in_the_modal_and_signing_closes_it_into_to_finish_redrawn(): void
+    {
+        $this->signInAsMember(self::agreementsIncluded([self::agreementAnswer('codeOfConduct', 'the code of conduct', false)]));
+        $home = (string) $this->get('/portal')->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="agreementDueSign"', InPlace::part($home, ShowHome::TO_FINISH));
+        $this->assertStringContainsString('?from=home" data-mh-modal data-mh-target="'.ShowHome::TO_FINISH.'" data-testid="agreementDueSign">Sign now</a>', $home);
+        $page = '/portal/agreements/codeOfConduct/versions/1';
+        $this->api->answer('POST', $this->path('agreementSignatures'), 201, ['id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'codeOfConduct', 'versionNumber' => 1, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false]);
+
+        $this->call('POST', $page.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'from' => 'home'], [], [], InPlace::fromModal(url('/portal')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
+        $this->drawAfresh();
+        $this->signInAsMember(self::agreementsIncluded([self::agreementAnswer('codeOfConduct', 'the code of conduct', true)]));
+        $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
+
+        $this->assertSame('', trim(strip_tags(InPlace::part($html, ShowHome::TO_FINISH))), 'Nothing is left to finish, and the part is drawn empty.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.e(SignAgreement::DONE).'</div>', $html);
     }
 
     public function test_a_member_who_holds_only_what_their_standing_gives_is_told_of_no_role_and_shown_no_switch(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Routing\Router;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Admin\AdminScreenTestCase;
@@ -68,6 +69,20 @@ abstract class PortalTestCase extends AdminScreenTestCase
             'inCredit' => $money($inCredit),
             'awaitingDecision' => $money(0),
         ];
+    }
+
+    /**
+     * Forget what this test's application kept of the requests before (the answers not yet given, the
+     * person read, the controllers made), so the next page is drawn afresh from the answers scripted
+     * next, as a browser's next request is: for a test of a press that reads its page again after it.
+     */
+    protected function drawAfresh(): void
+    {
+        $this->api->forgetAnswers();
+        $this->app->forgetScopedInstances();
+        foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
+            $route->flushController();
+        }
     }
 
     /**

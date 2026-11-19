@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Payments\ShowPayments;
+use App\Http\Middleware\AnswerModal;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Response;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The member's membership (docs/design.md MEM-9, POR-6), with the client faked: the card on the Billing page
@@ -114,7 +117,7 @@ final class MembershipTest extends PortalTestCase
 
         $page->assertSeeText('Your membership is canceled. It ends on '.self::words('+20 days').', and you will not be charged again.')
             ->assertDontSee('data-testid="cancelMembershipLink"', false);
-        $this->assertMatchesRegularExpression('#action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="keepMembershipForm">.*value="DELETE".*Keep membership</button>#s', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('#action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="keepMembershipForm" data-mh-target="'.ShowPayments::MEMBERSHIP.'">.*value="DELETE".*Keep membership</button>#s', (string) $page->getContent());
     }
 
     public function test_a_sponsored_one_offers_nothing_and_has_no_cancel_page(): void
@@ -199,7 +202,7 @@ final class MembershipTest extends PortalTestCase
         $page->assertSeeText('Your membership will end on '.self::words('+20 days').'. You will not be charged again.')
             ->assertSeeText('Sample storage, T-12 at the sample rack')
             ->assertSee('<a class="btn btn-link" href="http://localhost/portal/payments" data-testid="keepMembershipLink">Keep membership</a>', false);
-        $this->assertMatchesRegularExpression('#action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="cancelMembershipForm">.*value="PUT".*Cancel membership</button>#s', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('#action="http://localhost/portal/memberships/'.A::id('membershipgood').'/cancellation" data-testid="cancelMembershipForm" data-mh-page>.*value="PUT".*Cancel membership</button>#s', (string) $page->getContent());
         $this->assertSame([], $this->api->callsTo('PUT', self::cancellation()), 'Opening the page cancels nothing.');
     }
 
@@ -228,11 +231,30 @@ final class MembershipTest extends PortalTestCase
         $this->signInAsMember([], [self::canceled()]);
         $this->api->answer('DELETE', self::cancellation(), 409, A::refusal('membershipEnded', 'This membership has ended, so it can no longer be kept. To come back, join again.'));
 
-        $this->delete('/portal/memberships/'.A::id('membershipgood').'/cancellation', ['from' => 'payments'])->assertRedirect('/portal/payments');
+        $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['from' => 'payments'], [], [], InPlace::pressed(ShowPayments::MEMBERSHIP, url('/portal/payments')))
+            ->assertRedirect('/portal/payments');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', self::cancellation()));
         $this->signInAsMember([], [self::canceled()]);
-        $this->get('/portal/payments')->assertSeeText('This membership has ended, so it can no longer be kept. To come back, join again.');
+        $html = (string) $this->get('/portal/payments', InPlace::read(ShowPayments::MEMBERSHIP))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#data-testid="membershipRefused">.*?This membership has ended, so it can no longer be kept\. To come back, join again\.#s', InPlace::part($html, 'membershipCard'));
+    }
+
+    public function test_keep_membership_on_billing_acts_in_place_redrawing_the_card_and_what_you_owe_saying_so(): void
+    {
+        $this->signInAsMember([], [self::canceled()]);
+        $this->api->answer('DELETE', self::cancellation(), 200, self::membershipAnswer('good'));
+
+        $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['from' => 'payments'], [], [], InPlace::pressed(ShowPayments::MEMBERSHIP, url('/portal/payments')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/payments'));
+        $this->drawAfresh();
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $html = (string) $this->get('/portal/payments', InPlace::read(ShowPayments::MEMBERSHIP))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowPayments::MEMBERSHIP);
+        $this->assertStringNotContainsString('data-testid="keepMembershipForm"', $parts['membershipCard']);
+        $this->assertStringNotContainsString('data-testid="paymentsCanceled"', $parts['paymentsOwedCard']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Your membership is kept. It renews as before.</div>', $html);
     }
 
     public function test_the_membership_has_no_page_of_its_own(): void

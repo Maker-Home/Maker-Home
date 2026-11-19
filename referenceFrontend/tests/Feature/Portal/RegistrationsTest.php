@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Registrations\Cancellations;
+use App\Http\Controllers\Portal\Registrations\ShowRegistrations;
 use App\Http\Controllers\Public\Events\MemberSide;
+use App\Http\Middleware\AnswerModal;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 
 /**
  * The member's page of their registrations and the card "Yours" on their home (docs/design.md POR-8,
@@ -18,7 +21,8 @@ use Tests\Support\CalendarAnswers as C;
  * page; and the card with the next two and the way to the page, drawn only where there is something.
  * A registration says what it rests on and what depends on it, and the cancel of one that others rest on
  * warns, names them, sends that they are canceled too, and comes back with the warning where the server
- * refuses a cancel that did not say so (CERT-5).
+ * refuses a cancel that did not say so (CERT-5). A cancel acts in place, redrawing what is coming up and
+ * the past and canceled ones, with its refusal inside what is coming up.
  */
 final class RegistrationsTest extends PortalTestCase
 {
@@ -173,15 +177,53 @@ final class RegistrationsTest extends PortalTestCase
         $this->assertSame(str_repeat('ab', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation')[0]['headers']['Idempotency-Key']);
     }
 
+    public function test_a_cancel_acts_in_place_redrawing_what_is_coming_and_the_past_and_canceled_saying_so(): void
+    {
+        $this->signInAsMember();
+        $id = A::id('coming');
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 200, ['registration' => self::registration('coming', 'Coming class', 'canceled'), 'givenBack' => null, 'refundOrderId' => null]);
+
+        $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/registrations'));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'canceled')]));
+        $html = (string) $this->get('/portal/registrations', InPlace::read(ShowRegistrations::CANCELED))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowRegistrations::CANCELED);
+        $this->assertStringContainsString('data-testid="nothingComing"', $parts['comingList']);
+        $this->assertStringContainsString('Coming class', $parts['earlierList']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.e(Cancellations::DONE).'</div>', $html);
+    }
+
+    public function test_each_cancel_box_carries_a_key_of_its_own_and_an_unsure_refusal_gives_its_key_back_to_that_box_alone(): void
+    {
+        $this->signInAsMember();
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->scriptComing(third: true);
+        $first = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+        $coming = self::keyOf($first, 'cancel'.A::id('coming'));
+        $third = self::keyOf($first, 'cancel'.A::id('third'));
+        $this->assertNotSame($coming, $third, 'Two boxes, two keys.');
+
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('coming').'/cancellation', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->post('/portal/registrations/'.A::id('coming').'/cancellation', ['idempotencyKey' => $coming])->assertStatus(303);
+        $this->scriptComing(third: true);
+        $again = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        $this->assertSame($coming, self::keyOf($again, 'cancel'.A::id('coming')), 'The box refused gets its key back.');
+        $this->assertNotSame($coming, self::keyOf($again, 'cancel'.A::id('third')), 'No other box carries it.');
+    }
+
     public function test_a_refused_cancel_is_drawn_on_the_page_in_the_servers_words(): void
     {
         $this->signInAsMember();
         $id = A::id('coming');
         $this->api->answer('POST', '/api/v1/eventRegistrations/'.$id.'/cancellation', 409, A::refusal('paymentUnderWay', 'Your payment is still going through. Cancel once it has.'));
-        $this->post('/portal/registrations/'.$id.'/cancellation', ['idempotencyKey' => str_repeat('cd', 16)])->assertStatus(303);
+        $this->call('POST', '/portal/registrations/'.$id.'/cancellation', ['idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))->assertStatus(303);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
 
-        $this->get('/portal/registrations')->assertOk()->assertSee('data-testid="cancelRefused"', false)->assertSee('Your payment is still going through. Cancel once it has.');
+        $html = (string) $this->get('/portal/registrations', InPlace::read(ShowRegistrations::CANCELED))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#data-testid="cancelRefused">.*?Your payment is still going through\. Cancel once it has\.#s', InPlace::part($html, 'comingList'));
     }
 
     public function test_a_registration_says_what_it_rests_on_and_what_depends_on_it_and_its_cancel_warns_and_cancels_both(): void
@@ -274,6 +316,19 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
 
         $this->get('/portal')->assertOk()->assertDontSee('data-testid="yoursCard"', false);
+    }
+
+    /**
+     * The idempotency key the form under an element carries, by the element's id.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $id  The element's id.
+     */
+    private static function keyOf(string $html, string $id): string
+    {
+        self::assertSame(1, preg_match('#id="'.preg_quote($id, '#').'".*?name="idempotencyKey" value="([0-9a-f]{32})"#s', $html, $found), $id.' carries a key.');
+
+        return $found[1] ?? '';
     }
 
     /**

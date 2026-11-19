@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Notifications\ShowNotifications;
+use App\Http\Middleware\AnswerModal;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * How a member is told (docs/design.md NTF-3, MSG-9, D94), with the client faked: the Notifications page
  * with each type of notice in words and the two calls it makes; the form that chooses a notice's
  * channels, which keeps the last channel of a notice that must reach the person and offers text only
  * with a consent; the change and its refusal in the server's words; and the consent to texts given,
- * refused and withdrawn.
+ * refused and withdrawn; and each press acting in place.
  */
 final class NotificationsTest extends PortalTestCase
 {
@@ -150,6 +153,26 @@ final class NotificationsTest extends PortalTestCase
         $this->get('/portal/notifications')->assertSeeText('Events: weekly summary now goes by email, then chat direct message.');
     }
 
+    public function test_a_change_saved_in_the_modal_closes_it_and_redraws_the_notifications_saying_so(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('PUT', $this->person().'/notificationPreferences/events.weeklySummary', 200, self::preference('events.weeklySummary', ['email', 'chatDirectMessage'], ['email']));
+        $this->scriptNotices();
+        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->assertMatchesRegularExpression('#/events\.weeklySummary/edit" data-mh-modal(="")? data-mh-target="'.ShowNotifications::CHOICES.'">Edit#', (string) $this->get('/portal/notifications')->getContent());
+
+        $this->call('PUT', '/portal/notifications/events.weeklySummary', ['channels' => ['email']], [], [], InPlace::fromModal(url('/portal/notifications')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/notifications'));
+        $this->drawAfresh();
+        $this->signInAsMember();
+        $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([self::preference('events.weeklySummary', ['email', 'chatDirectMessage'], ['email'])]));
+        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $html = (string) $this->get('/portal/notifications', InPlace::read(ShowNotifications::CHOICES))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="noticeChannels"[^>]*>Email</td>#', InPlace::part($html, ShowNotifications::CHOICES));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Events: weekly summary now goes by email.</div>', $html);
+    }
+
     public function test_none_ticked_switches_a_notice_off(): void
     {
         $this->signInAsMember();
@@ -191,6 +214,26 @@ final class NotificationsTest extends PortalTestCase
         $this->assertSame(['phone' => '+15555550100', 'wordingVersion' => '3'], $this->api->callsTo('PUT', $this->person().'/textConsent')[0]['body']);
     }
 
+    public function test_agreeing_in_the_modal_closes_it_and_redraws_the_card_of_texts_saying_so(): void
+    {
+        $this->signInAsMember();
+        $this->scriptNotices();
+        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $this->assertStringContainsString('data-mh-modal data-mh-target="'.ShowNotifications::TEXTS.'" data-testid="agreeToTexts"', (string) $this->get('/portal/notifications')->getContent());
+        $this->api->answer('PUT', $this->person().'/textConsent', 200, self::consent(true));
+
+        $this->call('PUT', '/portal/notifications/texts', ['phone' => '+15555550100', 'wordingVersion' => '3'], [], [], InPlace::fromModal(url('/portal/notifications')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/notifications'));
+        $this->drawAfresh();
+        $this->signInAsMember();
+        $this->scriptNotices();
+        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(true));
+        $html = (string) $this->get('/portal/notifications', InPlace::read(ShowNotifications::TEXTS))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="textConsentGiven">You agreed to texts at 15555550100.</p>', InPlace::part($html, ShowNotifications::TEXTS));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">You agreed to texts at 15555550100.</div>', $html);
+    }
+
     public function test_with_no_phone_number_the_consent_form_says_to_add_one_and_draws_no_button(): void
     {
         $this->signInAsMember(['phone' => null]);
@@ -222,5 +265,20 @@ final class NotificationsTest extends PortalTestCase
         $this->api->answer('GET', $this->person().'/notificationPreferences', 200, A::list([]));
         $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
         $this->get('/portal/notifications')->assertSeeText('You withdrew your consent to texts.');
+    }
+
+    public function test_withdraw_acts_in_place_redrawing_the_card_of_texts_saying_so(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('DELETE', $this->person().'/textConsent', 200, self::consent(false));
+
+        $this->call('DELETE', '/portal/notifications/texts', [], [], [], InPlace::pressed(ShowNotifications::TEXTS, url('/portal/notifications')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/notifications'));
+        $this->scriptNotices();
+        $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(false));
+        $html = (string) $this->get('/portal/notifications', InPlace::read(ShowNotifications::TEXTS))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="textConsentNone"', InPlace::part($html, ShowNotifications::TEXTS));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">You withdrew your consent to texts. No texts will be sent to you.</div>', $html);
     }
 }

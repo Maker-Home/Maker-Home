@@ -5,6 +5,7 @@
     the page that answers that press, and on no other, $madeAddress holds the address: the card draws it
     in a field to select, with Copy, which assets/copy.js shows and works (with script off it is not
     drawn), and says it is shown once. A refusal of the press is drawn in the card, in the server's words.
+    Its answer shows a secret once, so the press is a page of its own (data-mh-page).
 --}}
 @use('App\Http\Controllers\Portal\Registrations\MakeCalendarFeedAddress')
 @php
@@ -25,7 +26,7 @@
     @endif
     @if ($madeAddress === null)
         <x-slot:actions>
-            <form method="post" action="{{ route('portal.registrations.makeCalendarFeedAddress') }}" novalidate data-testid="makeCalendarFeedAddressForm" aria-labelledby="calendarFeedTitle">
+            <form method="post" action="{{ route('portal.registrations.makeCalendarFeedAddress') }}" novalidate data-testid="makeCalendarFeedAddressForm" aria-labelledby="calendarFeedTitle" data-mh-page>
                 @csrf
                 <button type="submit" class="btn mh-btn--soft">Get my calendar address</button>
             </form>

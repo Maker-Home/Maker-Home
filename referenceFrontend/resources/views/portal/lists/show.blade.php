@@ -3,7 +3,9 @@
     stacks on a phone, one row for each list that concerns them, with what it is for, whether they get it,
     and one button that joins it or leaves it; a list the old member system still keeps says so and has
     no button. With no email address known to be theirs it says that nothing is sent and where to set one.
-    The sentence that says what was done, or the API's refusal, is drawn above the lists.
+    The sentence that says what was done is drawn above the lists, and the API's refusal of a press inside
+    the card, over them. Join and Leave act in place (public/assets/parts.js), redrawing the card, the part
+    ShowMailingLists::LISTS.
 --}}
 @use('App\ApiClient\MailingListType')
 @use('App\Http\Controllers\Portal\MailingLists\ChangeMailingList')
@@ -11,11 +13,11 @@
 <x-layouts.portal :title="ShowMailingLists::TITLE">
     <x-page-header :title="ShowMailingLists::TITLE">The emails sent to many people at once, and which of them you get.</x-page-header>
     @include('admin.shared.done')
-    @if ($faults->refusalFor(ShowMailingLists::FORM) !== null)
-        <x-refusal :refusal="$faults->refusalFor(ShowMailingLists::FORM)" />
-    @endif
 
-    <x-card title="Your lists" id="listsTitle" testid="mailingLists" flush>
+    <x-card title="Your lists" id="listsTitle" part="yourLists" testid="mailingLists" flush>
+        @if ($faults->refusalFor(ShowMailingLists::FORM) !== null)
+            <div class="card-body pb-0" data-testid="mailingListRefused"><x-refusal :refusal="$faults->refusalFor(ShowMailingLists::FORM)" /></div>
+        @endif
         @if ($refused !== null)
             <div class="card-body"><x-refusal :refusal="$refused" /></div>
         @elseif (! $subscriptions->addressKnown)
@@ -46,7 +48,7 @@
                             @if (! $list->changeable)
                                 <span class="text-secondary" data-testid="mailingListElsewhere">Still kept in the old member system, so it cannot be changed here yet.</span>
                             @else
-                                <form method="post" action="{{ route('portal.lists.change', ['mailingListId' => $list->mailingListId]) }}" data-testid="mailingListForm">
+                                <form method="post" action="{{ route('portal.lists.change', ['mailingListId' => $list->mailingListId]) }}" data-testid="mailingListForm" data-mh-target="{{ \App\Http\Controllers\Portal\MailingLists\ShowMailingLists::LISTS }}">
                                     @csrf
                                     @method('PUT')
                                     <input type="hidden" name="{{ ChangeMailingList::SUBSCRIBED_FIELD }}" value="{{ $list->subscribed ? '0' : '1' }}">

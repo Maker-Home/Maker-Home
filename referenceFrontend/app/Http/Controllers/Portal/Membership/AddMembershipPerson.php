@@ -21,7 +21,9 @@ use Illuminate\Http\Request;
  * is on the plan at once; an adult is sent an invitation, and one sent before goes again with a new time. The
  * form sends its key once, so the same press made twice adds one person. The API asks an admin for a recent
  * reauthentication, so the first answer may draw the dialog that confirms it is you. Back to the page it came
- * from, which says what was done, or shows the API's refusal above the form with what was typed.
+ * from, which says what was done, or shows the API's refusal above the form with what was typed. Send again names
+ * its invitation ({@see PlanPeoplePages::INVITATION_FIELD}), so its refusal, and the key kept after an unsure
+ * one, are its own and not Add a person's.
  */
 final readonly class AddMembershipPerson
 {
@@ -55,7 +57,7 @@ final readonly class AddMembershipPerson
         $key = $request->input(IdempotencyKeys::FIELD);
         $added = $this->api->addMembershipPerson($membershipId, $body, is_string($key) && preg_match('/^[0-9a-f]{32}$/', $key) === 1 ? $key : null);
         if ($added instanceof Refusal) {
-            return $this->outcome->refused($request, $added, 'addMembershipPerson', PlanPeoplePages::FORM, $backTo, ['membershipId' => $membershipId]);
+            return $this->outcome->refused($request, $added, 'addMembershipPerson', PlanPeoplePages::addForm($request), $backTo, ['membershipId' => $membershipId]);
         }
         $invited = $email !== '' && in_array(strtolower($email), array_map(static fn (MembershipInvitation $invitation): string => strtolower($invitation->email), $added->invitations ?? []), true);
         $done = match (true) {

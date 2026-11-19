@@ -27,6 +27,12 @@
     while one holds; the warning under the greeting says it on a phone and wide alike. $noShowWarning is the
     warning for a missed class not yet acknowledged, first in To finish, and $noShowMissedOn the day its class
     ended, in words.
+
+    Every press acts in place (public/assets/parts.js). The membership's card is the part
+    ShowHome::STANDING, which Keep membership redraws; To finish is the part ShowHome::TO_FINISH, always
+    drawn and empty where nothing is left, which Acknowledge and Send the link again redraw, and Sign now,
+    which opens the signing page in the modal, redraws when it closes. Each part is drawn as its contents,
+    so the column's gaps are as before.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
@@ -58,6 +64,7 @@
             @if ($badgePage)
                 <x-badge-tile :href="route('portal.badge')" />
             @endif
+            <div id="homeStanding" data-mh-part>
             @if ($recordRefused !== null)
                 <x-refusal :refusal="$recordRefused" />
             @else
@@ -85,7 +92,7 @@
                         @if ($toKeep !== null || $membershipNotEnded)
                             <div class="d-flex flex-wrap gap-2 mt-3">
                                 @if ($toKeep !== null)
-                                    <form method="post" action="{{ route('portal.membership.keep', ['membershipId' => $toKeep->id]) }}" data-testid="standingKeep">
+                                    <form method="post" action="{{ route('portal.membership.keep', ['membershipId' => $toKeep->id]) }}" data-testid="standingKeep" data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::STANDING }}">
                                         @csrf
                                         @method('DELETE')
                                         <input type="hidden" name="{{ ReactivateMembership::FROM_FIELD }}" value="{{ ReactivateMembership::FROM_HOME }}">
@@ -100,7 +107,9 @@
                     </div>
                 </section>
             @endif
+            </div>
 
+            <div id="homeToFinish" data-mh-part>
             @if ($toFinish)
                 <x-card title="To finish" id="toFinishTitle" testid="toFinish" flush>
                     <ul class="list-group list-group-flush">
@@ -111,7 +120,7 @@
                                 @endif
                                 @if ($noShowWarning !== null)
                                     <p class="mb-2">You missed {{ $noShowWarning->eventTitle }} on {{ $noShowMissedOn }}. Missing another can block you from registering.</p>
-                                    <form method="post" action="{{ route('portal.home.noShowAcknowledgment', ['eventRegistrationId' => $noShowWarning->registrationId]) }}">
+                                    <form method="post" action="{{ route('portal.home.noShowAcknowledgment', ['eventRegistrationId' => $noShowWarning->registrationId]) }}" data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH }}">
                                         @csrf
                                         @method('PUT')
                                         <button type="submit" class="btn btn-sm btn-outline-primary">Acknowledge</button>
@@ -126,7 +135,7 @@
                                 @endif
                                 @if ($emailToConfirm !== null)
                                     <p class="mb-2">Confirm your address for messages, {{ $emailToConfirm }}, with the link sent to it. Until then, messages to it leave out what you typed.</p>
-                                    <form method="post" action="{{ route('portal.home.emailLink') }}">
+                                    <form method="post" action="{{ route('portal.home.emailLink') }}" data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH }}">
                                         @csrf
                                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emailLinkKey }}">
                                         <button type="submit" class="btn btn-sm btn-outline-primary">Send the link again</button>
@@ -148,12 +157,13 @@
                         @foreach ($agreementsDue as $agreement)
                             <li class="list-group-item" data-testid="agreementDue">
                                 <p class="mb-2">You have not signed the current version of {{ $agreement->name }}.</p>
-                                <a class="btn btn-sm btn-outline-primary" href="{{ route('portal.agreements.sign', ['agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->currentVersionNumber, AgreementReturn::FROM => AgreementReturn::FROM_HOME]) }}" data-testid="agreementDueSign">Sign now</a>
+                                <a class="btn btn-sm btn-outline-primary" href="{{ route('portal.agreements.sign', ['agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->currentVersionNumber, AgreementReturn::FROM => AgreementReturn::FROM_HOME]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH }}" data-testid="agreementDueSign">Sign now</a>
                             </li>
                         @endforeach
                     </ul>
                 </x-card>
             @endif
+            </div>
         </x-slot:first>
 
         @if ($balance !== null)

@@ -66,11 +66,21 @@ use Psr\Log\LoggerInterface;
  * The home is the shell every other page is reached from, so it always opens: what the API refused is
  * told in the API's own words in the card it would have filled. A figure no operation gives is never
  * worked out here.
+ *
+ * Every press acts in place (public/assets/parts.js): Keep membership redraws the membership's card
+ * ({@see self::STANDING}), and Acknowledge, Send the link again and the signing page, which opens in the
+ * modal, redraw To finish ({@see self::TO_FINISH}), each with its refusal inside it.
  */
 final readonly class ShowHome
 {
     /** How many queues are read: one page, as large as a list gives, which holds the whole catalogue. */
     public const int QUEUES_READ = 200;
+
+    /** The part Keep membership redraws: the membership's card, or the refusal of the person's record in its place. */
+    public const string STANDING = 'homeStanding';
+
+    /** The part a press of To finish, and the signing page opened from it, redraws: the card, drawn empty where nothing is left to finish. */
+    public const string TO_FINISH = 'homeToFinish';
 
     /** The name of the form that sends the confirming link again, as its refusal names it. */
     public const string EMAIL_LINK_FORM = 'emailLink';

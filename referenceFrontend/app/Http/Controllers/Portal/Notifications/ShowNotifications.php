@@ -23,7 +23,10 @@ use Illuminate\Http\Response;
  * type of notice, the channels it goes on now, in the order they are tried, or that it is off, whether it
  * must reach them, and a link to change it (`listPersonNotificationPreferences`, one page of them, with a
  * link to the next); and their consent to texts, with the way to give it or withdraw it
- * (`readPersonTextConsent`). Two calls. A part the API refuses says so where it would stand.
+ * (`readPersonTextConsent`). Two calls. A part the API refuses says so where it would stand. Every press
+ * acts in place (public/assets/parts.js): Edit, opened in the modal, redraws the notifications
+ * ({@see self::CHOICES}), and Agree to texts, in the modal, and Withdraw redraw the texts' card
+ * ({@see self::TEXTS}).
  */
 final readonly class ShowNotifications
 {
@@ -32,6 +35,12 @@ final readonly class ShowNotifications
 
     /** The name of the form that withdraws the consent to texts, for a refusal shown in its card. */
     public const string TEXT_FORM = 'textConsent';
+
+    /** The part a choice saved redraws: the card of notifications, with how each reaches the person. */
+    public const string CHOICES = 'noticeChoices';
+
+    /** The part the consent given or withdrawn redraws: the card of texts, with the refusal of Withdraw. */
+    public const string TEXTS = 'textConsentCard';
 
     /** How many notices one page lists. */
     public const int PAGE_SIZE = 100;

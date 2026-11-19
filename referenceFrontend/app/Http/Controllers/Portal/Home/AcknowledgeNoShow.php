@@ -14,14 +14,17 @@ use Illuminate\Http\Request;
 /**
  * `PUT /portal/noShows/{eventRegistrationId}/acknowledgment`: acknowledge the warning for a missed class
  * (docs/design.md EVT-21, acknowledgeNoShow), from the home's card of what is left to finish. Once taken,
- * the warning is gone from the home, which says nothing more. Acknowledging twice changes nothing, so the
+ * the warning is gone from the home, which says that it was acknowledged. Acknowledging twice changes nothing, so the
  * form carries no idempotency key. A refusal goes back to the warning's item in the API's own words.
  */
 final readonly class AcknowledgeNoShow
 {
+    /** What the home says once the warning is acknowledged. */
+    public const string DONE = 'You acknowledged the missed class.';
+
     /**
      * @param  ApiClient  $api  The API.
-     * @param  FormOutcome  $outcome  Where a refusal goes.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The home's address.
      */
     public function __construct(
@@ -44,6 +47,6 @@ final readonly class AcknowledgeNoShow
             return $this->outcome->refused($request, $acknowledged, 'acknowledgeNoShow', ShowHome::NO_SHOW_FORM, $backTo);
         }
 
-        return new RedirectResponse($backTo, 303);
+        return $this->outcome->done($request, $backTo, self::DONE);
     }
 }

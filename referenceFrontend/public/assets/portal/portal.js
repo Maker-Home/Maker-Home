@@ -124,11 +124,28 @@
         }
     }
 
-    document.addEventListener('DOMContentLoaded', function () {
+    /**
+     * Keep the name and standing the page draws now, where it draws them.
+     */
+    function keepDrawn() {
         var source = document.querySelector('[data-mh-keep]');
         if (source !== null) {
             keep(source.getAttribute('data-name') || '', source.getAttribute('data-standing') || '');
         }
+    }
+
+    // The membership's card is a part a press redraws in place (assets/parts.js), so the standing is
+    // kept again from the card as it is drawn after a press that redrew it, and after no other: a redraw
+    // of another part has not read the standing again.
+    document.addEventListener('mh:parts', function (event) {
+        var ids = event.detail && Array.isArray(event.detail.ids) ? event.detail.ids : [];
+        if (ids.indexOf('homeStanding') !== -1) {
+            keepDrawn();
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+        keepDrawn();
         var shell = document.querySelector('[data-mh-offline]');
         if (shell !== null) {
             fillOffline(shell);

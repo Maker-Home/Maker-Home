@@ -61,18 +61,18 @@ final readonly class PayWithNewCard
         $backTo = $this->urls->route('portal.payments', [], false);
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
-            return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::PAY_FORM, $backTo);
+            return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::newCardPayForm($invoiceId), $backTo);
         }
         $save = $request->request->get(self::SAVE_FIELD) === '1';
         $plugin = $this->starts->plugin($this->api, null, $save);
         if (! $plugin instanceof CheckoutsPlugin) {
-            return $this->outcome->refused($request, $plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', ShowPayments::PAY_FORM, $backTo);
+            return $this->outcome->refused($request, $plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', ShowPayments::newCardPayForm($invoiceId), $backTo);
         }
         $key = PaymentForms::keyOf($request, $this->keys);
         $redirect = $this->starts->redirectFor($plugin, $request, $key);
         $started = $this->api->startCheckout(new StartCheckoutRequest([$invoiceId], $plugin->id, $save ? true : Omitted::Field, $redirect), $key);
         if ($started instanceof Refusal) {
-            return $this->outcome->refused($request, $started, 'startCheckout', ShowPayments::PAY_FORM, $backTo);
+            return $this->outcome->refused($request, $started, 'startCheckout', ShowPayments::newCardPayForm($invoiceId), $backTo);
         }
 
         return new RedirectResponse($this->starts->keep($started, $redirect, $backTo, PaymentForms::BACK_LABEL), 303);

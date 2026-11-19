@@ -47,9 +47,26 @@ use Illuminate\Http\Response;
  * into the page alike with nothing to press (MEM-13, MEM-18); and their values of the fields the
  * organization defines for itself, as their record carries them (MEM-13), with Edit. Four calls, with the
  * read of the record that carries the agreements.
+ *
+ * Every press acts in place (public/assets/parts.js), and each form opens in the modal: Edit your details
+ * and Add one redraw the two cards of details ({@see self::DETAILS}), the photo's Change, Add and Remove
+ * its card ({@see self::PHOTO}), Edit and Add details the fields' card ({@see self::FIELDS}), and each
+ * signing page opened from Agreements that card ({@see self::AGREEMENTS}).
  */
 final readonly class ShowProfile
 {
+    /** The parts a change of the details redraws: the contact details and the emergency contact. */
+    public const string DETAILS = 'profileDetails profileContact';
+
+    /** The part a photo saved or removed redraws: the card of the photo, with the refusal of its forms. */
+    public const string PHOTO = 'profilePhoto';
+
+    /** The part the organization's fields saved redraw: their card. */
+    public const string FIELDS = 'profileFields';
+
+    /** The part an agreement signed from the profile redraws: the card of agreements. */
+    public const string AGREEMENTS = 'profileAgreements';
+
     /**
      * @param  ApiClient  $api  The API, for the two photos.
      * @param  PortalPerson  $person  Whose profile it is.

@@ -23,7 +23,7 @@
             </ul>
         @endif
         <div class="d-flex flex-wrap gap-2 mt-3">
-            <form method="post" action="{{ route('portal.membership.cancel', ['membershipId' => $membership->id]) }}" data-testid="cancelMembershipForm">
+            <form method="post" action="{{ route('portal.membership.cancel', ['membershipId' => $membership->id]) }}" data-testid="cancelMembershipForm" data-mh-page>
                 @csrf
                 @method('PUT')
                 <button type="submit" class="btn btn-danger">Cancel membership</button>

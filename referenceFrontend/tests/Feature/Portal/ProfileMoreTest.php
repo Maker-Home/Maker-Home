@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Profile\ShowProfile;
+use App\Http\Middleware\AnswerModal;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The profile's photo and the organization's own fields (docs/design.md MEM-13, DIR-1), with the client
  * faked: the profile draws the photo into the page, or offers to add one, and the values on record; the
  * photo is sent as the bytes chosen and removed, and its form offers the device's camera, which fills the
  * one field; and the fields' form starts from the values on record,
- * leaves out the fields admins keep, and sends every value, an empty one cleared.
+ * leaves out the fields admins keep, and sends every value, an empty one cleared; each press, and each
+ * modal's save, redrawing its card in place.
  */
 final class ProfileMoreTest extends PortalTestCase
 {
@@ -95,6 +99,23 @@ final class ProfileMoreTest extends PortalTestCase
         $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', $this->person().'/photo')[0]['body']);
     }
 
+    public function test_a_photo_saved_from_the_modal_closes_it_and_redraws_the_photos_card(): void
+    {
+        $this->signInAsMember();
+        $this->assertStringContainsString('data-mh-modal data-mh-target="'.ShowProfile::PHOTO.'">Add a photo</a>', (string) $this->get('/portal/profile')->getContent());
+        $this->api->answer('PUT', $this->person().'/photo', 200, ['personId' => $this->personId, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => A::MOMENT]);
+
+        $this->call('PUT', '/portal/profile/photo', [], [], ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)], InPlace::fromModal(url('/portal/profile')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
+        $this->drawAfresh();
+        $this->signInAsMember();
+        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
+        $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::PHOTO))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="ownPhoto"', InPlace::part($html, ShowProfile::PHOTO));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Your photo was saved.</div>', $html);
+    }
+
     public function test_the_photo_form_offers_the_camera_hidden_until_its_script_shows_it_and_the_picture_goes_into_the_one_field(): void
     {
         $this->signInAsMember();
@@ -151,6 +172,19 @@ final class ProfileMoreTest extends PortalTestCase
         $this->get('/portal/profile')->assertSeeText('Your photo was removed.');
     }
 
+    public function test_remove_the_photo_acts_in_place_redrawing_the_photos_card_and_saying_so(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('DELETE', $this->person().'/photo', 204);
+
+        $this->call('DELETE', '/portal/profile/photo', [], [], [], InPlace::pressed(ShowProfile::PHOTO, url('/portal/profile')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
+        $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::PHOTO))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="noPhoto"', InPlace::part($html, ShowProfile::PHOTO));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Your photo was removed.</div>', $html);
+    }
+
     public function test_the_fields_form_starts_from_the_values_on_record_and_leaves_out_the_admins_fields(): void
     {
         $this->signInAsMember(['profileFields' => [['fieldKey' => 'shirt', 'name' => 'Shirt size', 'value' => 'M']]]);
@@ -180,6 +214,21 @@ final class ProfileMoreTest extends PortalTestCase
 
         $this->assertSame(['values' => [['fieldKey' => 'skills', 'value' => 'Welding'], ['fieldKey' => 'shirt', 'value' => null]]],
             $this->api->callsTo('PUT', $this->person().'/profileFields')[0]['body']);
+    }
+
+    public function test_the_fields_saved_from_the_modal_close_it_and_redraw_their_card(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('PUT', $this->person().'/profileFields', 200, ['personId' => $this->personId, 'nameFields' => [], 'profileFields' => []]);
+
+        $this->call('PUT', '/portal/profile/fields', ['values' => ['skills' => 'Welding']], [], [], InPlace::fromModal(url('/portal/profile')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
+        $this->drawAfresh();
+        $this->signInAsMember(['nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']]]);
+        $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::FIELDS))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Welding', InPlace::part($html, ShowProfile::FIELDS));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Your details were saved.</div>', $html);
     }
 
     public function test_refused_fields_go_back_to_the_form_with_what_was_typed(): void

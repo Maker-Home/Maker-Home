@@ -33,7 +33,7 @@
             @endif
             <p data-testid="reviewRenewal">{{ PlanChangeWords::renewal($preview) }}</p>
             <div class="d-flex flex-wrap gap-2 mt-3">
-                <form method="post" action="{{ route('portal.membership.confirmPlan', ['membershipId' => $membership->id]) }}" data-testid="confirmPlanForm">
+                <form method="post" action="{{ route('portal.membership.confirmPlan', ['membershipId' => $membership->id]) }}" data-testid="confirmPlanForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $changeKey }}">
                     <input type="hidden" name="planId" value="{{ $planId }}">
