@@ -6,8 +6,8 @@ namespace Tests\Unit\Admin;
 
 use App\ApiClient\ChangeDocumentRequest;
 use App\ApiClient\CreateDocumentRequest;
+use App\ApiClient\Document;
 use App\ApiClient\DocumentAudience;
-use App\ApiClient\DocumentContent;
 use App\ApiClient\Omitted;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\PublishDocumentVersionRequest;
@@ -36,10 +36,10 @@ final class PageInputTest extends TestCase
      *
      * @param  ?array{set: string, recordId: ?string}  $audience  Its audience; null for everyone.
      */
-    private static function page(?array $audience): DocumentContent
+    private static function page(?array $audience): Document
     {
-        return DocumentContent::fromArray(['id' => 'PagePagePagePagePage01', 'title' => 'Rules', 'body' => "Line one.\nLine two.\n", 'audience' => $audience, 'inMenu' => true,
-            'version' => 4, 'changedAt' => ContractAnswers::MOMENT, 'retiredAt' => null, 'files' => []]);
+        return Document::fromArray(['id' => 'PagePagePagePagePage01', 'title' => 'Rules', 'body' => "Line one.\nLine two.\n", 'audience' => $audience, 'inMenu' => true,
+            'version' => 4, 'changedAt' => ContractAnswers::MOMENT, 'retiredAt' => null, 'yours' => ['mayChange' => true], 'files' => []]);
     }
 
     /**

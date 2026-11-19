@@ -1,6 +1,6 @@
 {{--
     The Pages screen (App\Http\Controllers\Admin\Pages\ListPages, CNT-1, CNT-4): $list is a page of the
-    API's list of every page, the first made first, and $cursor the page's cursor. Each row names the
+    API's list of every page, by title, and $cursor the page's cursor. Each row names the
     page, a link to it; who can see it, with the names of the plans and roles ($names, by id); the version
     it stands at; when that was saved; and its status: shown, shown to nobody because the plan or role
     it is for is gone, or deleted. Create page opens its form in a modal, and is drawn disabled where the
@@ -43,7 +43,7 @@
                         <td data-testid="pageStatus">
                             @if ($heading->retiredAt !== null)
                                 <span class="badge bg-secondary-lt">Deleted</span>
-                            @elseif (! $heading->audienceInUse)
+                            @elseif ($heading->audienceInUse === false)
                                 <span class="badge bg-warning-lt">Shown to nobody</span>
                                 <div class="text-secondary small">The plan or role it is for is gone. Edit it to choose who can see it.</div>
                             @else

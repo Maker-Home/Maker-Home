@@ -30,12 +30,12 @@ final class DocumentFileOfItsDocumentTest extends DocumentsTestCase
         $this->assertSame('notFound', $given->code->value);
     }
 
-    public function test_a_members_documents_file_is_not_found_at_an_open_documents_public_address(): void
+    public function test_a_members_documents_file_is_not_found_through_an_open_document(): void
     {
         $open = $this->documents->document();
         [$file] = $this->documents->file($this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding)));
 
-        $this->callOperation('GET', '/api/v1/publicDocuments/'.$open->public_id.'/files/'.$file->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/documents/'.$open->public_id.'/files/'.$file->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_removing_another_documents_file_through_a_document_is_not_found_and_the_file_stays(): void

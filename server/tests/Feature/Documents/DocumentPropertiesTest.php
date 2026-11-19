@@ -4,20 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Documents;
 
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Memberships\Membership;
-use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Permissions\RoleService;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\Permissions\AreaLevels;
-use App\Support\Permissions\RoleDefinition;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -135,42 +128,10 @@ final class DocumentPropertiesTest extends DocumentsTestCase
             $this->callOperation('PATCH', $path, ['audience' => null], $caller)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
         $this->callOperation('PATCH', $path, ['audience' => null], $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('GET', '/api/v1/publicDocuments/'.$document->public_id)->assertStatus(404);
+        $this->callOperation('GET', $path)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(200);
         $this->callOperation('PATCH', $path, ['audience' => null], $as)->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
 
         $this->assertNotNull(DB::table('documents')->where('id', $document->id)->value('audience_set'), 'The document is for members still.');
-    }
-
-    /**
-     * A role of this test's own that gives nothing.
-     */
-    private function role(): Role
-    {
-        $levels = [];
-        foreach (Area::cases() as $area) {
-            $levels[$area->value] = Level::None;
-        }
-
-        return $this->app->make(RoleService::class)->create(new RoleDefinition('Readers '.$this->ids->next()->value, new AreaLevels($levels), []));
-    }
-
-    /**
-     * An integration key given some permissions, made through the operation by an admin who holds them.
-     *
-     * @param  list<Permission>  $permissions  What it is given.
-     * @return array<string, string> The header that presents it.
-     */
-    private function key(array $permissions): array
-    {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
-            'name' => 'Key '.$this->ids->next()->value,
-            'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
-            'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-        ], $admin);
-        $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
-
-        return ['MH-Integration-Key' => (string) $made->json('key')];
     }
 }

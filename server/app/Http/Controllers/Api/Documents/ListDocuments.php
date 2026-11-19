@@ -4,56 +4,50 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Documents;
 
-use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Permission;
-use App\Http\Requests\PagedListRequest;
-use App\Http\Resources\Documents\DocumentHeadingList;
-use App\Models\Documents\Document;
+use App\Http\Requests\Documents\ListDocumentsRequest;
+use App\Http\Resources\Documents\Document;
 use App\Services\Documents\DocumentAnswers;
 use App\Services\Documents\DocumentBook;
 use App\Support\Api\Caller;
-use App\Support\Documents\DocumentForAudience;
+use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the documents for a set of people that the caller may see (docs/design.md CNT-1, CNT-2): the documents a
- * portal's navigation leads to, the first made first. A document is listed when the permission function says
- * the caller reaches it, which they do while they are in the set it is shown to; any other is left out, as
- * though it did not exist. The documents for everyone are listed by listPublicDocuments.
+ * List the documents (docs/design.md CNT-1, CNT-2, API-25): the portal's Documents list, which the main menu
+ * opens, and the admin's list of every document. By title, then the first made first.
+ *
+ * Anyone may call it, and it lists for each caller the documents they may read, as readDocument answers them:
+ * every document for everyone, and each document for a set of people the caller is in. A caller who holds the
+ * permission to read every document or to manage documents is given every one, retired ones included. Whether
+ * the caller is in a set is asked once for each set among them. A personal token or a link's lists the
+ * documents for everyone alone. The list is paged by title, so a document retitled between two pages may be
+ * listed twice or missed.
  */
 final readonly class ListDocuments
 {
     /**
      * @param  DocumentBook  $book  The documents.
      * @param  DocumentAnswers  $answers  The answer for each.
-     * @param  PermissionAnswer  $permissions  Says which documents the caller reaches.
      */
     public function __construct(
         private DocumentBook $book,
         private DocumentAnswers $answers,
-        private PermissionAnswer $permissions,
     ) {}
 
     /**
      * One page of the caller's documents.
      *
-     * @param  PagedListRequest  $request  The document.
-     * @return DocumentHeadingList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @param  ListDocumentsRequest  $request  The filter and the page.
+     * @return Page<Document>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function __invoke(PagedListRequest $request): DocumentHeadingList|Refusal
+    public function __invoke(ListDocumentsRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
-        // Whether the caller reaches a document for a set hangs on the set alone, so it is asked once for each.
-        $reached = [];
-        $list = $this->book->forAudiences($request->page(), function (DocumentForAudience $document) use ($caller, &$reached): bool {
-            $audience = $document->audience->key->value.'/'.$document->audience->recordId;
-
-            return $reached[$audience] ??= $this->permissions->forRecord($caller, Permission::MessagesDocumentRead, $document) === true;
-        });
+        $list = $this->book->readable($caller, $request->page(), $request->inMenu());
         if ($list instanceof Refusal) {
             return $list;
         }
 
-        return new DocumentHeadingList($this->answers->headings(array_map(static fn (DocumentForAudience $named): Document => $named->document, $list->items)), $list->nextCursor);
+        return new Page($this->answers->rows($caller, $list->items), $list->nextCursor);
     }
 }

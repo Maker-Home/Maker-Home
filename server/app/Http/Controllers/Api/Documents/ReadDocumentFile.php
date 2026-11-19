@@ -6,43 +6,58 @@ namespace App\Http\Controllers\Api\Documents;
 
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentFile;
+use App\Services\Documents\DocumentBook;
 use App\Services\Documents\DocumentFiles;
+use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Documents\DocumentFileForAudience;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
+use Illuminate\Http\Request;
 
 /**
- * Fetch a file of a document for a set of people (docs/design.md CNT-3; decision 51 of the plan): the file
- * itself, as an attachment that must not be stored and is never shown as a page. Files obey the document, so a
- * caller outside the set is refused with `audienceExcludes` as the document refuses them, and the file's
- * address holds its random id, which cannot be guessed.
+ * Fetch a file of a document (docs/design.md CNT-3): the file itself, as an attachment that must not be stored
+ * and is never shown as a page, where the body of a document a client draws names it.
+ *
+ * Anyone may call it. Files obey the document, so a caller who may not read the document is refused as the
+ * document refuses them, and a file of a retired document is not found to anyone. On a document for a set of
+ * people, an id that names no file of it is refused the same way to a caller outside the set, who learns
+ * nothing of which ids are its files. The file's address holds its random id, which cannot be guessed.
  */
 final readonly class ReadDocumentFile
 {
     /**
+     * @param  DocumentBook  $book  Whether the caller may read its document.
      * @param  DocumentFiles  $files  Gives the file.
      */
-    public function __construct(private DocumentFiles $files) {}
+    public function __construct(
+        private DocumentBook $book,
+        private DocumentFiles $files,
+    ) {}
 
     /**
      * The file.
      *
+     * @param  Request  $request  The request, which names the caller.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
      * @param  DocumentFile|DocumentFileForAudience  $documentFileId  The file of it the path names.
-     * @return StoredFileDownload|Refusal A refusal with code `notFound` for an id that names no file of the
-     *                                    document or a file of a retired document, or `unavailable` when the file
-     *                                    cannot be given now.
+     * @return StoredFileDownload|Refusal A refusal as {@see ReadDocument} refuses the document, with code
+     *                                    `notFound` for an id that names no file of the document or a file of a
+     *                                    retired document, or `unavailable` when the file cannot be given now.
      */
-    public function __invoke(Document|DocumentForAudience $documentId, DocumentFile|DocumentFileForAudience $documentFileId): StoredFileDownload|Refusal
+    public function __invoke(Request $request, Document|DocumentForAudience $documentId, DocumentFile|DocumentFileForAudience $documentFileId): StoredFileDownload|Refusal
     {
         $document = DocumentForAudience::documentOf($documentId);
-        $file = DocumentFileForAudience::fileOf($documentFileId);
-        if ($document->retired_at !== null || $file === null) {
+        if ($document->retired_at !== null) {
             return StandardRefusals::notFound();
         }
+        $refused = $this->book->refusalToRead(Caller::of($request), $document, $documentId instanceof DocumentForAudience ? $documentId->current : null);
+        if ($refused !== null) {
+            return $refused;
+        }
+        $file = DocumentFileForAudience::fileOf($documentFileId);
 
-        return $this->files->download($document, $file);
+        return $file === null ? StandardRefusals::notFound() : $this->files->download($document, $file);
     }
 }

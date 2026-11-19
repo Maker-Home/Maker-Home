@@ -68,11 +68,11 @@
             @if ($faults->refusalFor(RemovePageFile::FORM) !== null)
                 <div class="card-body pb-0">@include('admin.shared.formRefusal', ['form' => RemovePageFile::FORM])</div>
             @endif
-            @if ($page->files === [])
+            @if (($page->files ?? []) === [])
                 <x-empty testid="noFiles">{{ $page->retiredAt !== null ? 'A deleted page holds no files.' : 'No file yet.' }}</x-empty>
             @else
                 <x-table label="Files" :headings="['Name', 'Type', 'Size', 'Mark for the text', 'Actions']" actions>
-                    @foreach ($page->files as $file)
+                    @foreach ($page->files ?? [] as $file)
                         <tr data-testid="pageFile">
                             <td><a href="{{ $address($file->id) }}" download>{{ $file->name }}</a></td>
                             <td>{{ PageWords::type($file->type) }}</td>

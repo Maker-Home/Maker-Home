@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Pages;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\IdempotencyKeys;
@@ -12,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/pages/{pageId}/edit`: the form that changes a page (docs/design.md CNT-1, readManagedDocument),
+ * `GET /admin/pages/{pageId}/edit`: the form that changes a page (docs/design.md CNT-1, readDocument),
  * starting from the page as it stands, with its files listed, each with the mark that puts it in the
  * text ({@see PageForm}). It carries the version it was drawn from, so a change someone else saved
  * meanwhile is refused and not overwritten, and the idempotency key a new version is published under, so a
@@ -41,9 +42,14 @@ final readonly class ShowEditPage
      */
     public function __invoke(Request $request, string $pageId): Response
     {
-        $page = $this->api->readManagedDocument($pageId);
+        // The list and the reads answer anyone what they may read, so the screen opens only for a role that reads every page, live now.
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::MessagesDocumentViewAll, 'Edit the page');
+        if ($unopened !== null) {
+            return $unopened;
+        }
+        $page = $this->api->readDocument($pageId);
         if ($page instanceof Refusal) {
-            return $this->pages->refusedPage($page, 'readManagedDocument', 'Edit the page');
+            return $this->pages->refusedPage($page, 'readDocument', 'Edit the page');
         }
 
         return $this->form->draw($page, PageInput::fromPage($page), false, $this->keys->forForm($request, PageForm::FORM), $page->version);

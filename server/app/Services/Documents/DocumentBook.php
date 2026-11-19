@@ -4,10 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\PeopleSets\PeopleSetKey;
+use App\Http\Middleware\CheckScope;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
+use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
@@ -15,6 +21,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Documents\DocumentChange;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Documents\DocumentWriting;
+use App\Support\Notifications\RecordNames;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
@@ -23,13 +30,12 @@ use Closure;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
  * The documents and their versions (docs/design.md CNT-1, CNT-2, CNT-4, CNT-6, CNT-7): the one place a document
- * is made, published, changed, retired, found and listed. Who may do so is the permission function's; each
- * change is audited. The documents there were before are entered by hand through the same operations, since
+ * is made, published, changed, retired, found and listed, and the one place it is asked who may read one
+ * ({@see refusalToRead()}). Who may change one is the permission function's; each change is audited. The documents there were before are entered by hand through the same operations, since
  * the system they come from gives no way to read them (CNT-6).
  *
  * A document is made with its first version, so every document has one: the newest is the document as it stands. A
@@ -44,7 +50,7 @@ use Psr\Clock\ClockInterface;
  * is chosen; a document with no set is for everyone.
  *
  * Retiring a document removes its files and keeps the document and every version of it: it is shown to nobody
- * then but the admins who manage documents, and is changed no more. Where it held files, taking them off is a
+ * then but the admins who read every document, and is changed no more. Where it held files, taking them off is a
  * version of its own. A document retired already is answered as it is.
  */
 final readonly class DocumentBook
@@ -59,6 +65,8 @@ final readonly class DocumentBook
      * @param  DocumentFiles  $files  Removes a retired document's files, and lists a document's files for a version.
      * @param  DocumentVersions  $versions  Writes and reads the versions, and reads who may read a document.
      * @param  ClockInterface  $clock  The time a document is retired.
+     * @param  PermissionAnswer  $permissions  Whether a caller reads every document, or reaches one for a set.
+     * @param  RecordNames  $names  The names of the plans and roles a refusal names.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -67,6 +75,8 @@ final readonly class DocumentBook
         private DocumentFiles $files,
         private DocumentVersions $versions,
         private ClockInterface $clock,
+        private PermissionAnswer $permissions,
+        private RecordNames $names,
     ) {}
 
     /**
@@ -278,46 +288,136 @@ final readonly class DocumentBook
     }
 
     /**
-     * One page of every document, retired ones included, the first made first.
+     * Whether the caller reads every document, retired ones and those for any set included: they hold the
+     * permission to read every document, or to manage documents, for the operation, live now. A caller who may
+     * write a document reads it, since every write answers the document whole; a role that manages documents
+     * holds the permission to read every one by its levels, and a key that is given the one is given the other
+     * here.
      *
-     * @param  PageRequest  $request  The page of the list asked for.
-     * @return ListPage<Document>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @param  Caller  $caller  Who is calling.
      */
-    public function all(PageRequest $request): ListPage|Refusal
+    public function readsEvery(Caller $caller): bool
     {
-        /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = Document::query()->orderBy('id');
-
-        /** @var ListPage<Document>|Refusal */
-        return $this->pager->page($query, $request);
+        return $this->permissions->forOperation($caller, Permission::MessagesDocumentViewAll) === true
+            || $this->changesAny($caller);
     }
 
     /**
-     * One page of the documents for everyone that are shown, the first made first.
+     * Whether the caller may change documents: they hold the permission to manage them for the operation.
      *
-     * @param  PageRequest  $request  The page of the list asked for.
-     * @return ListPage<Document>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @param  Caller  $caller  Who is calling.
      */
-    public function forEveryone(PageRequest $request): ListPage|Refusal
+    public function changesAny(Caller $caller): bool
     {
-        /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->shownStanding(true)->orderBy('id');
-
-        /** @var ListPage<Document>|Refusal */
-        return $this->pager->page($query, $request);
+        return $this->permissions->forOperation($caller, Permission::MessagesDocumentManage) === true;
     }
 
     /**
-     * One page of the documents shown to a set of people that a caller may see, the first made first: each
-     * document for a set is read, and kept where it is one the caller may see, until the page of the list is
-     * full or a call has read as many as it may, when the cursor goes on from the last read.
+     * Why the caller may not read a document, asked in one order, the one place it is asked (docs/design.md
+     * CNT-1, CNT-2, CNT-3, API-18): null where they may.
+     *
+     * 1. A retired document is read by a caller who reads every document, and is not found to anyone else.
+     * 2. A document for everyone is read by every caller, with no credential, a personal token, a link's
+     *    token or any key.
+     * 3. A document for a set of people is read by a caller who reads every document. A token whose scope does
+     *    not reach every record of its person, a personal token's or a link's, is refused `scopeExcludes`: it
+     *    carries none of its person's roles. A caller whom the permission function reaches by the permission to
+     *    read documents, which it gives to the people in the set, reads it. Anyone else, a caller with no
+     *    credential included, is refused `audienceExcludes`, naming the set: a document is no person's record
+     *    and its being there is no secret, so the refusal is not counted as a permission refused.
+     *
+     * A file obeys its document, so it is asked of the file's document.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Document  $document  The document.
+     * @param  ?DocumentVersion  $current  The version it stands at, where the caller has it.
+     */
+    public function refusalToRead(Caller $caller, Document $document, ?DocumentVersion $current = null): ?Refusal
+    {
+        if ($document->retired_at !== null) {
+            return $this->readsEvery($caller) ? null : StandardRefusals::notFound();
+        }
+        $current ??= $this->versions->current($document);
+        $audience = $this->versions->audienceOf($document, $current);
+        if ($audience === null || $this->readsEvery($caller)) {
+            return null;
+        }
+        if (! CheckScope::admits($caller, [TokenScope::Everything])) {
+            return StandardRefusals::scopeExcludes();
+        }
+        $answer = $this->permissions->forRecord($caller, Permission::MessagesDocumentRead, new DocumentForAudience($document, $current, $audience));
+        if ($answer === true) {
+            return null;
+        }
+
+        return $answer->code === RefusalCode::AudienceExcludes ? $answer : $this->outside($audience);
+    }
+
+    /**
+     * One page of the documents the caller may read ({@see refusalToRead()}), by the title of the version each
+     * stands at, then by when it was made; the cursor carries both. A retired document is listed only to a
+     * caller who reads every document. Whether the caller reaches a document for a set hangs on the set alone,
+     * so the permission function is asked once for each set among them: each document is read in that order,
+     * and kept where the caller may read it, until the page is full or a call has read as many as it may,
+     * when the cursor goes on from the last read.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PageRequest  $request  The page of the list asked for.
+     * @param  ?bool  $inMenu  True for only the documents listed in the menu, false for only those that are
+     *                         not, a retired one among them; null for both.
+     * @return ListPage<Document>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function readable(Caller $caller, PageRequest $request, ?bool $inMenu): ListPage|Refusal
+    {
+        if ($this->readsEvery($caller)) {
+            return $this->every($request, $inMenu);
+        }
+        $query = $this->listed($inMenu);
+        $query->whereNull('documents.retired_at');
+        if (! CheckScope::admits($caller, [TokenScope::Everything])) {
+            $query->whereNull($this->versions->keptOnDocument() ? 'documents.audience_set' : 'document_versions.audience_set');
+
+            /** @var ListPage<Document>|Refusal */
+            return $this->pager->page($query, $request);
+        }
+        $reached = [];
+
+        return $this->pageKeptTo($query, $request, function (Document $document, DocumentVersion $current) use ($caller, &$reached): bool {
+            $audience = $this->versions->audienceOf($document, $current);
+            if ($audience === null) {
+                return true;
+            }
+
+            return $reached[$audience->key->value.'/'.$audience->recordId] ??= $this->permissions->forRecord($caller, Permission::MessagesDocumentRead, new DocumentForAudience($document, $current, $audience)) === true;
+        });
+    }
+
+    /**
+     * One page of every document, retired ones included, in the order of {@see readable()}: the list as a caller
+     * who reads every document is given it, and as the sample set reads it to find what it made before.
      *
      * @param  PageRequest  $request  The page of the list asked for.
-     * @param  Closure(DocumentForAudience): bool  $seen  Whether the caller may see a document.
-     * @return ListPage<DocumentForAudience>|Refusal A refusal with code `malformed` for a cursor this list did
-     *                                               not give.
+     * @param  ?bool  $inMenu  True for only the documents listed in the menu, false for only those that are
+     *                         not, a retired one among them; null for both.
+     * @return ListPage<Document>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function forAudiences(PageRequest $request, Closure $seen): ListPage|Refusal
+    public function every(PageRequest $request, ?bool $inMenu = null): ListPage|Refusal
+    {
+        /** @var ListPage<Document>|Refusal */
+        return $this->pager->page($this->listed($inMenu), $request);
+    }
+
+    /**
+     * One page of a list of documents kept to what a caller may read: each document is read in the list's
+     * order and kept where the caller may read it, until the page is full or a call has read as many as it
+     * may, when the cursor goes on from the last read.
+     *
+     * @param  Builder<Model>  $query  The list of documents, filtered and ordered.
+     * @param  PageRequest  $request  The page of the list asked for.
+     * @param  Closure(Document, DocumentVersion): bool  $kept  Whether the caller may read a document, standing at a version.
+     * @return ListPage<Document>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    private function pageKeptTo(Builder $query, PageRequest $request, Closure $kept): ListPage|Refusal
     {
         $cursor = null;
         if ($request->cursor !== null) {
@@ -326,8 +426,7 @@ final readonly class DocumentBook
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
-        $query = $this->shownStanding(false)->orderBy('id');
-        $kept = [];
+        $page = [];
         $read = 0;
         while (true) {
             $chunk = min(self::SCAN_LIMIT - $read, max($request->limit, 100));
@@ -341,27 +440,22 @@ final readonly class DocumentBook
             $read += count($rows);
             $current = $this->currentOf($rows);
             foreach ($rows as $index => $document) {
-                $audience = $this->versions->audienceOf($document, $current[$document->id]);
-                if ($audience === null) {
+                if (! $kept($document, $current[$document->id])) {
                     continue;
                 }
-                $named = new DocumentForAudience($document, $current[$document->id], $audience);
-                if (! $seen($named)) {
-                    continue;
-                }
-                $kept[] = $named;
-                if (count($kept) === $request->limit) {
+                $page[] = $document;
+                if (count($page) === $request->limit) {
                     $last = $index === count($rows) - 1 && ! $paginator->hasMorePages();
 
-                    return new ListPage($kept, $last ? null : $this->pager->seal($this->pager->cursorAfter($paginator, $document)));
+                    return new ListPage($page, $last ? null : $this->pager->seal($this->pager->cursorAfter($paginator, $document)));
                 }
             }
             $next = $paginator->hasMorePages() && $rows !== [] ? $this->pager->cursorAfter($paginator, $rows[count($rows) - 1]) : null;
             if ($next === null) {
-                return new ListPage($kept, null);
+                return new ListPage($page, null);
             }
             if ($read >= self::SCAN_LIMIT) {
-                return new ListPage($kept, $this->pager->seal($next));
+                return new ListPage($page, $this->pager->seal($next));
             }
             $cursor = $next;
         }
@@ -418,29 +512,53 @@ final readonly class DocumentBook
     }
 
     /**
-     * The documents that are shown, for everyone or for a set of people as asked: not retired, and naming no
-     * set, or naming one; while the migration that keeps the audience on the document is pending, standing at
-     * a version that names none, or one.
+     * Every document, each with the title of the version it stands at, kept to those listed in the menu or
+     * those not as asked, and ordered by that title, then by when it was made. A document is listed while it
+     * is not retired and says so; every document not retired is while the migration that keeps the property on
+     * the document is pending.
      *
-     * @param  bool  $forEveryone  Whether the documents for everyone are asked, or those for a set.
-     * @return Builder<Document>
+     * @param  ?bool  $inMenu  True for only the documents listed, false for only those that are not; null for both.
+     * @return Builder<Model>
      */
-    private function shownStanding(bool $forEveryone): Builder
+    private function listed(?bool $inMenu): Builder
     {
-        if ($this->versions->keptOnDocument()) {
-            $query = Document::query()->whereNull('retired_at');
-
-            return $forEveryone ? $query->whereNull('audience_set') : $query->whereNotNull('audience_set');
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = Document::query()->join('document_versions', 'document_versions.document_id', '=', 'documents.id')
+            ->select(['documents.*', 'document_versions.title as current_title']);
+        DocumentVersions::newest($query->getQuery());
+        $kept = $this->versions->keptOnDocument();
+        if ($inMenu === true) {
+            $query->whereNull('documents.retired_at');
+            if ($kept) {
+                $query->where('documents.in_menu', true);
+            }
+        } elseif ($inMenu === false) {
+            $query->where(static function (Builder $notListed) use ($kept): void {
+                $notListed->whereNotNull('documents.retired_at');
+                if ($kept) {
+                    $notListed->orWhere('documents.in_menu', false);
+                }
+            });
         }
 
-        return Document::query()->whereNull('retired_at')->whereExists(static function (QueryBuilder $versions) use ($forEveryone): void {
-            $versions->from('document_versions')->whereColumn('document_versions.document_id', 'documents.id');
-            DocumentVersions::newest($versions);
-            if ($forEveryone) {
-                $versions->whereNull('document_versions.audience_set');
-            } else {
-                $versions->whereNotNull('document_versions.audience_set');
-            }
-        });
+        return $query->orderBy('current_title')->orderBy('documents.id');
+    }
+
+    /**
+     * The refusal of a document for a set of people to a caller outside it, the permission function's own
+     * words for a caller it does not ask (CNT-2): the set and the plan or role it names in a field of their
+     * own, and the message names that plan or role by its name.
+     *
+     * @param  PeopleSetChoice  $audience  The set the document is for.
+     */
+    private function outside(PeopleSetChoice $audience): Refusal
+    {
+        $words = match ($audience->key) {
+            PeopleSetKey::OnPlan => 'members on the plan '.$this->names->shown('planId', (string) $audience->recordId),
+            PeopleSetKey::RoleHolders => 'the holders of the role '.$this->names->shown('roleId', (string) $audience->recordId),
+            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace => $audience->key->words(),
+        };
+
+        return new Refusal(RefusalCode::AudienceExcludes, "This is for {$words}.", "The record is for the set {$audience->key->value}, and the caller is not in it.", audience: $audience);
     }
 }

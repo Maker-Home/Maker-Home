@@ -13,21 +13,16 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
-use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Models\Courses\Course;
-use App\Models\Documents\Document;
 use App\Models\Reports\SavedView;
-use App\Services\Documents\DocumentBook;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\SavedViews;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
-use App\Support\Documents\DocumentWriting;
-use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Database\Fixtures\CallerFixture;
@@ -110,7 +105,6 @@ final class EveryRecordTest extends ApiTestCase
         $operations = $this->app->make(OperationDeclarations::class);
         $callers = $this->app->make(CallerFixture::class);
         $actors = $this->app->make(ActorContext::class);
-        $this->assertInstanceOf(Document::class, $actors->actingAs(FakeActorContext::person(), fn (): Document|Refusal => $this->app->make(DocumentBook::class)->create(new DocumentWriting('A page for a set', "Read me.\n"), new PeopleSetChoice(PeopleSetKey::GoodStanding), true, null)));
         $this->assertInstanceOf(Course::class, $actors->actingAs(FakeActorContext::person(), fn (): Course => $this->app->make(CourseFixture::class)->forMembers()));
         $report = $this->app->make(ReportDefinitions::class)->find('peopleList');
         $this->assertNotNull($report);
@@ -127,7 +121,7 @@ final class EveryRecordTest extends ApiTestCase
             }
             $signedIn = $actors->actingAs(FakeActorContext::person(), static fn (): array => $callers->signedIn());
             $headers = $signedIn['headers'];
-            // Each list has a record of its caller's to answer: the pages for a set and the courses have one made above, and the caller has a saved view.
+            // Each list has a record of its caller's to answer: the courses have one made above, and the caller has a saved view.
             $this->assertInstanceOf(SavedView::class, $actors->actingAs(FakeActorContext::person(), fn (): SavedView|Refusal => DB::transaction(fn (): SavedView|Refusal => $this->app->make(SavedViews::class)->create($signedIn['person'], $report, 'A view', null, []))));
 
             $route->flushController();

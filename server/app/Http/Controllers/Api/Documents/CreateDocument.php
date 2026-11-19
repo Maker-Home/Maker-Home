@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Documents;
 
 use App\Http\Requests\Documents\CreateDocumentRequest;
-use App\Http\Resources\Documents\DocumentContent;
+use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Services\Documents\DocumentAnswers;
 use App\Services\Documents\DocumentAuthors;
 use App\Services\Documents\DocumentBook;
+use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
@@ -33,13 +34,13 @@ final readonly class CreateDocument
      * Make it.
      *
      * @param  CreateDocumentRequest  $request  The document, and the request, which names the caller.
-     * @return DocumentContent|Refusal A refusal with code `unknownReference` for an audience that names
-     *                                 nothing on record.
+     * @return DocumentAnswer|Refusal A refusal with code `unknownReference` for an audience that names
+     *                                nothing on record.
      */
-    public function __invoke(CreateDocumentRequest $request): DocumentContent|Refusal
+    public function __invoke(CreateDocumentRequest $request): DocumentAnswer|Refusal
     {
         $document = $this->book->create($request->writing(), $request->audience(), $request->inMenu(), $this->authors->of($request));
 
-        return $document instanceof Refusal ? $document : $this->answers->content($document);
+        return $document instanceof Refusal ? $document : $this->answers->one(Caller::of($request), $document);
     }
 }

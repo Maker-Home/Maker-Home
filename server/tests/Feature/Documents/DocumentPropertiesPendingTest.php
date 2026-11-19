@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\Group;
  * as they were, on the versions, inside the migration window, and the documents part is asked again, as a
  * server just started would ask. A member of the audience reads the document and one outside it does not; a
  * published version, and a new document's first, carries the audience, so no document becomes readable by
- * everyone; every document answers that it is listed; changing the audience or the listing is refused, naming
+ * everyone; every document not retired answers that it is listed, and the list's filter keeps it so; changing the audience or the listing is refused, naming
  * the field. A file put and a merge of people, in a process that has not asked yet, carry the audience and move
  * a maker. Then the migration runs, and the document is for the same people.
  *
@@ -38,7 +38,11 @@ final class DocumentPropertiesPendingTest extends DocumentsTestCase
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         [, $lapsed] = $this->memberSignedIn(fn (): Membership => $this->fixture->lapsed());
         [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
+        [, $viewer] = $this->signedIn([Permission::MessagesDocumentViewAll]);
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
+        $open = $this->documents->document();
+        $retired = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
+        $this->callOperation('DELETE', '/api/v1/documents/'.$retired->public_id, headers: $as)->assertStatus(200);
         $path = '/api/v1/documents/'.$document->public_id;
         $maker = $this->people->person();
         $kept = $this->people->person();
@@ -55,9 +59,13 @@ final class DocumentPropertiesPendingTest extends DocumentsTestCase
 
             $this->callOperation('GET', $path, headers: $member)->assertStatus(200)->assertJsonPath('audience.set', 'goodStanding')->assertJsonPath('inMenu', true);
             $this->callOperation('GET', $path, headers: $lapsed)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+            $ours = [$document->public_id, $open->public_id, $retired->public_id];
+            $this->assertSame([$document->public_id, $open->public_id], $this->ofOurs('/api/v1/documents?inMenu=true', $viewer, $ours), 'Every document not retired is in the menu.');
+            $this->assertSame([$retired->public_id], $this->ofOurs('/api/v1/documents?inMenu=false', $viewer, $ours));
+            $this->assertSame([$open->public_id], $this->ofOurs('/api/v1/documents?inMenu=true', [], $ours));
             $this->publish($path, ['title' => 'Pending', 'body' => "Written while pending.\n"], $as)->assertStatus(201)->assertJsonPath('version', 2)->assertJsonPath('audience.set', 'goodStanding');
             $this->assertSame('goodStanding', DB::table('document_versions')->where('document_id', $document->id)->where('number', 2)->value('audience_set'), 'The new version carries the audience.');
-            $this->callOperation('GET', '/api/v1/publicDocuments/'.$document->public_id)->assertStatus(404);
+            $this->callOperation('GET', $path)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
             $this->callOperation('GET', $path, headers: $lapsed)->assertStatus(403);
 
             $refused = $this->callOperation('PATCH', $path, ['audience' => null], $as)->assertStatus(400);
@@ -91,6 +99,30 @@ final class DocumentPropertiesPendingTest extends DocumentsTestCase
             DB::rollBack();
             $this->guardedAgain();
         }
+    }
+
+    /**
+     * The documents of some that a list answers a caller, following its cursor, in the order of the ids given.
+     *
+     * @param  string  $path  The list's path, with its filter.
+     * @param  array<string, string>  $headers  The caller's headers.
+     * @param  list<string>  $ours  The documents' ids.
+     * @return list<string>
+     */
+    private function ofOurs(string $path, array $headers, array $ours): array
+    {
+        $found = [];
+        $cursor = null;
+        do {
+            $response = $this->callOperation('GET', $path.'&limit=200'.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
+            foreach ((array) $response->json('items') as $item) {
+                $found[] = (string) ((array) $item)['id'];
+            }
+            $next = $response->json('nextCursor');
+            $cursor = is_string($next) ? $next : null;
+        } while ($cursor !== null);
+
+        return array_values(array_intersect($ours, $found));
     }
 
     /**

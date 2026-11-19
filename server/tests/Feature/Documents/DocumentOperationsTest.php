@@ -26,9 +26,8 @@ use Tests\Support\Documents\CountingPermissionAnswer;
 /**
  * The operations on documents (docs/design.md CNT-1 to CNT-4): making a document and publishing its text keeps
  * every version with who made it; a document for a set of people is read by the people in it and refused to anyone else
- * with its audience named, and its files with it; a document for everyone is read by anyone at its public
- * address; each answered as it declares, refusing a field it does not declare and an id it does not know,
- * never stored along the way.
+ * with its audience named, and its files with it; a document for everyone is read by anyone; each answered as it
+ * declares, refusing a field it does not declare and an id it does not know, never stored along the way.
  */
 final class DocumentOperationsTest extends DocumentsTestCase
 {
@@ -39,9 +38,10 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $response = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Workshop rules', 'body' => "# Before you start\r\n\r\n- Sign in.", 'audience' => ['set' => 'goodStanding']], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value]);
 
         $response->assertStatus(201);
-        $this->assertSame(['id', 'title', 'body', 'audience', 'inMenu', 'version', 'changedAt', 'retiredAt', 'files'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'title', 'version', 'changedAt', 'audience', 'inMenu', 'retiredAt', 'yours', 'audienceInUse', 'body', 'files'], array_keys((array) $response->json()));
         $response->assertJsonPath('title', 'Workshop rules')->assertJsonPath('body', "# Before you start\n\n- Sign in.")
-            ->assertJsonPath('audience', ['set' => 'goodStanding', 'recordId' => null])->assertJsonPath('inMenu', true)->assertJsonPath('version', 1)->assertJsonPath('retiredAt', null)->assertJsonPath('files', []);
+            ->assertJsonPath('audience', ['set' => 'goodStanding', 'recordId' => null])->assertJsonPath('inMenu', true)->assertJsonPath('version', 1)->assertJsonPath('retiredAt', null)->assertJsonPath('files', [])
+            ->assertJsonPath('yours.mayChange', true)->assertJsonPath('audienceInUse', true);
         $id = (string) $response->json('id');
         $entry = DB::table('audit_entries')->where('record_type', 'document')->where('record_public_id', $id)->sole();
         $this->assertSame(['created', $admin->public_id, 'createDocument'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
@@ -115,25 +115,28 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->callOperation('GET', $path, headers: $good)->assertStatus(200)->assertJsonPath('body', 'For members.')->assertJsonPath('audience.set', 'goodStanding');
         $refused = $this->callOperation('GET', $path, headers: $lapsed)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         $this->assertStringContainsString('members in good standing', (string) $refused->json('error.message'));
-        $this->callOperation('GET', $path)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        $this->callOperation('GET', $path)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes')->assertJsonPath('error.audience.set', 'goodStanding');
 
         $this->assertContains($document->public_id, $this->listed('/api/v1/documents', $good));
         $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', $lapsed));
-        $this->assertNotContains($document->public_id, $this->listed('/api/v1/publicDocuments', []));
-        $this->callOperation('GET', '/api/v1/publicDocuments/'.$document->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', []));
     }
 
-    public function test_a_personal_token_reads_no_document_for_a_set_and_is_told_its_scope_excludes_it(): void
+    public function test_a_personal_token_reads_no_document_for_a_set_and_is_told_its_scope_excludes_it_and_lists_those_for_everyone(): void
     {
         $holder = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();
         [, $personal] = $this->signedIn(scope: TokenScope::PersonalToken, person: $holder);
         $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         [$file] = $this->documents->file($document);
+        $open = $this->documents->document();
 
         // A personal token carries none of its person's roles (API-18), so the documents for a set are not
         // in its scope, and its holder is not told they are outside the set.
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('GET', '/api/v1/documents', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $listed = $this->listed('/api/v1/documents', $personal);
+        $this->assertContains($open->public_id, $listed);
+        $this->assertNotContains($document->public_id, $listed);
+        $this->callOperation('GET', '/api/v1/documents/'.$open->public_id, headers: $personal)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/files/'.$file->public_id, headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
     }
 
@@ -174,7 +177,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->assertStringStartsWith('attachment; filename=plan.png', (string) $read->headers->get('Content-Disposition'));
         $this->assertSame('nosniff', $read->headers->get('X-Content-Type-Options'));
         $this->callOperation('GET', $path, headers: $lapsed)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
-        $this->callOperation('GET', '/api/v1/publicDocuments/'.$document->public_id.'/files/'.$file->public_id)->assertStatus(404);
+        $this->callOperation('GET', $path)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/files/'.$otherFile->public_id, headers: $good)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', $file->public_id, 'The address holds a random id, never a count or the name.');
@@ -182,18 +185,19 @@ final class DocumentOperationsTest extends DocumentsTestCase
             ->assertJsonPath('files.0.id', $file->public_id)->assertJsonPath('files.0.name', 'plan.png')->assertJsonPath('files.0.type', 'png')->assertJsonPath('files.0.sizeBytes', strlen($bytes));
     }
 
-    public function test_a_document_for_everyone_is_read_by_anyone_at_its_public_address_and_not_at_the_members_one(): void
+    public function test_a_document_for_everyone_is_read_and_listed_by_anyone_signed_in_or_not(): void
     {
         [, $good] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         $document = $this->documents->document(null, 'For everyone.');
         $bytes = $this->picture();
         [$file] = $this->documents->file($document, 'map.png', $bytes);
+        $path = '/api/v1/documents/'.$document->public_id;
 
-        $this->assertContains($document->public_id, $this->listed('/api/v1/publicDocuments', []));
-        $this->callOperation('GET', '/api/v1/publicDocuments/'.$document->public_id)->assertStatus(200)->assertJsonPath('body', 'For everyone.')->assertJsonPath('audience', null);
-        $this->assertSame($bytes, $this->callOperation('GET', '/api/v1/publicDocuments/'.$document->public_id.'/files/'.$file->public_id)->assertStatus(200)->streamedContent());
-        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $good)->assertStatus(404);
-        $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', $good));
+        foreach ([[], $good] as $caller) {
+            $this->assertContains($document->public_id, $this->listed('/api/v1/documents', $caller));
+            $this->callOperation('GET', $path, headers: $caller)->assertStatus(200)->assertJsonPath('body', 'For everyone.')->assertJsonPath('audience', null)->assertJsonPath('yours.mayChange', false);
+            $this->assertSame($bytes, $this->callOperation('GET', $path.'/files/'.$file->public_id, headers: $caller)->assertStatus(200)->streamedContent());
+        }
     }
 
     public function test_a_documents_text_with_markup_is_kept_as_written_and_answered_only_as_json_text(): void
@@ -201,7 +205,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $body = "# Notice\n<script>alert(1)</script> <b>bold</b> & <img src=x onerror=alert(2)>";
         $document = $this->documents->document(null, $body);
 
-        $response = $this->callOperation('GET', '/api/v1/publicDocuments/'.$document->public_id)->assertStatus(200);
+        $response = $this->callOperation('GET', '/api/v1/documents/'.$document->public_id)->assertStatus(200);
 
         $this->assertSame($body, $response->json('body'));
         $this->assertStringStartsWith('application/json', (string) $response->headers->get('Content-Type'));
@@ -227,12 +231,12 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $put = $this->putFile($names.'hall.png', $first, $as)->assertStatus(200)->assertJsonPath('name', 'hall.png')->assertJsonPath('type', 'png');
         $id = (string) $put->json('id');
         $this->putFile($names.'hall.png', $second, $as)->assertStatus(200)->assertJsonPath('id', $id)->assertJsonPath('sizeBytes', strlen($second));
-        $this->assertSame($second, $this->callOperation('GET', '/api/v1/publicDocuments/'.$document->public_id.'/files/'.$id)->streamedContent());
+        $this->assertSame($second, $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/files/'.$id)->streamedContent());
         $this->assertSame(1, DB::table('stored_files')->where('purpose', 'documentFile')->where('owner_id', $document->id)->count(), 'The file it replaced is removed.');
 
         $this->putFile($names.'program.bin', "MZ\x90\x00\x03\x00\x00\x00".random_bytes(200), $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
         $markup = $this->putFile($names.'notes.html', '<html><script>alert(1)</script></html>', $as)->assertStatus(200)->assertJsonPath('type', 'text');
-        $served = $this->callOperation('GET', '/api/v1/publicDocuments/'.$document->public_id.'/files/'.$markup->json('id'))->assertStatus(200);
+        $served = $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/files/'.$markup->json('id'))->assertStatus(200);
         $this->assertStringStartsWith('text/plain', (string) $served->headers->get('Content-Type'), 'Markup in a file is served as the text it is, never as a page.');
         $this->assertStringStartsWith('attachment;', (string) $served->headers->get('Content-Disposition'));
         $this->callOperation('DELETE', $path.$markup->json('id'), headers: $as)->assertStatus(204);
@@ -240,7 +244,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->putFile($names.'hall.png?name=other', $first, $as)->assertStatus(400);
 
         $this->callOperation('DELETE', $path.$id, headers: $as)->assertStatus(204);
-        $this->callOperation('GET', '/api/v1/publicDocuments/'.$document->public_id.'/files/'.$id)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/files/'.$id)->assertStatus(404);
         $this->assertSame(0, $this->rowsOf('document_files', $document->id));
         $this->assertSame(0, DB::table('stored_files')->where('purpose', 'documentFile')->where('owner_id', $document->id)->count());
     }
@@ -262,14 +266,14 @@ final class DocumentOperationsTest extends DocumentsTestCase
 
         $this->assertSame(0, DB::table('stored_files')->where('purpose', 'documentFile')->whereIn('owner_id', [$document->id, $open->id])->count());
         $this->callOperation('GET', $path, headers: $good)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/publicDocuments/'.$open->public_id)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/documents/'.$open->public_id)->assertStatus(404);
         $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', $good));
-        $this->assertNotContains($open->public_id, $this->listed('/api/v1/publicDocuments', []));
+        $this->assertNotContains($open->public_id, $this->listed('/api/v1/documents', []));
         $this->callOperation('PATCH', $path, ['inMenu' => false], $as)->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
         $this->publish($path, ['title' => 'Back again', 'body' => ''], $as)->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
         $this->putFile($path.'/fileNames/late.png', $this->picture(), $as)->assertStatus(409)->assertJsonPath('error.code', 'documentRetired');
         $this->callOperation('GET', $path.'/versions/1', headers: $as)->assertStatus(200);
-        $this->assertContains($document->public_id, $this->listed('/api/v1/managedDocuments', $as));
+        $this->assertContains($document->public_id, $this->listed('/api/v1/documents', $as));
         $this->assertSame(1, $this->stored(Document::class)->whereKey($document->id)->count());
     }
 
@@ -284,7 +288,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->callOperation('POST', '/api/v1/documents', $create, [...$personal, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->callOperation('PATCH', '/api/v1/documents/'.$document->public_id, ['inMenu' => false], $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('DELETE', '/api/v1/documents/'.$document->public_id, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/managedDocuments', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->putFile('/api/v1/documents/'.$document->public_id.'/fileNames/a.png', $this->picture(), $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
@@ -299,7 +303,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $document = $this->documents->document();
         $unknown = $this->unknownId()->value;
 
-        foreach (['/api/v1/publicDocuments/'.$unknown, '/api/v1/publicDocuments/'.$document->public_id.'/files/'.$unknown] as $path) {
+        foreach (['/api/v1/documents/'.$unknown, '/api/v1/documents/'.$document->public_id.'/files/'.$unknown] as $path) {
             $this->callOperation('GET', $path)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         }
         $this->callOperation('GET', '/api/v1/documents/'.$unknown, headers: $good)->assertStatus(404);
@@ -308,7 +312,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions/2', headers: $as)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions/0', headers: $as)->assertStatus(404);
         $this->callOperation('DELETE', '/api/v1/documents/'.$document->public_id.'/files/'.$unknown, headers: $as)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/publicDocuments?cursor=madeUp')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
+        $this->callOperation('GET', '/api/v1/documents?cursor=madeUp')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
         $this->callOperation('GET', '/api/v1/documents?cursor=madeUp', headers: $good)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
     }
 
@@ -326,33 +330,30 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', $onOther));
     }
 
-    public function test_a_public_document_made_for_a_set_leaves_the_public_reads_with_its_file_and_comes_back_when_made_public_again(): void
+    public function test_a_public_document_made_for_a_set_is_refused_to_a_visitor_with_its_file_and_is_theirs_again_when_made_public_again(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
         [, $good] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         $document = $this->documents->document(null, 'Open words.');
         $bytes = $this->picture();
         [$file] = $this->documents->file($document, 'open.png', $bytes);
-        $public = '/api/v1/publicDocuments/'.$document->public_id;
-        $members = '/api/v1/documents/'.$document->public_id;
+        $path = '/api/v1/documents/'.$document->public_id;
 
-        $this->callOperation('PATCH', $members, ['audience' => ['set' => 'goodStanding']], $as)->assertStatus(200);
+        $this->callOperation('PATCH', $path, ['audience' => ['set' => 'goodStanding']], $as)->assertStatus(200);
 
-        $this->callOperation('GET', $public)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', $public.'/files/'.$file->public_id)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->assertNotContains($document->public_id, $this->listed('/api/v1/publicDocuments', []));
-        $this->callOperation('GET', $members, headers: $good)->assertStatus(200)->assertJsonPath('audience.set', 'goodStanding');
-        $this->assertSame($bytes, $this->callOperation('GET', $members.'/files/'.$file->public_id, headers: $good)->assertStatus(200)->streamedContent());
+        $this->callOperation('GET', $path)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+        $this->callOperation('GET', $path.'/files/'.$file->public_id)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
+        $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', []));
+        $this->callOperation('GET', $path, headers: $good)->assertStatus(200)->assertJsonPath('audience.set', 'goodStanding');
+        $this->assertSame($bytes, $this->callOperation('GET', $path.'/files/'.$file->public_id, headers: $good)->assertStatus(200)->streamedContent());
         $this->assertContains($document->public_id, $this->listed('/api/v1/documents', $good));
 
-        $this->callOperation('PATCH', $members, ['audience' => null], $as)->assertStatus(200);
+        $this->callOperation('PATCH', $path, ['audience' => null], $as)->assertStatus(200);
 
-        $this->callOperation('GET', $public)->assertStatus(200)->assertJsonPath('body', 'Open words.');
-        $this->assertSame($bytes, $this->callOperation('GET', $public.'/files/'.$file->public_id)->assertStatus(200)->streamedContent());
-        $this->assertContains($document->public_id, $this->listed('/api/v1/publicDocuments', []));
-        $this->callOperation('GET', $members, headers: $good)->assertStatus(404);
-        $this->callOperation('GET', $members.'/files/'.$file->public_id, headers: $good)->assertStatus(404);
-        $this->assertNotContains($document->public_id, $this->listed('/api/v1/documents', $good));
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('body', 'Open words.');
+        $this->assertSame($bytes, $this->callOperation('GET', $path.'/files/'.$file->public_id)->assertStatus(200)->streamedContent());
+        $this->assertContains($document->public_id, $this->listed('/api/v1/documents', []));
+        $this->assertContains($document->public_id, $this->listed('/api/v1/documents', $good));
     }
 
     public function test_an_outsider_is_refused_a_members_document_file_alike_whether_the_id_names_a_file_and_a_member_is_told_it_is_not_found(): void
@@ -418,7 +419,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->publish($path, $text("Another admin's words.\n", 2), $as)->assertStatus(409)->assertJsonPath('error.code', 'documentChangedSince');
 
         $this->assertSame(3, $this->rowsOf('document_versions', $document->id));
-        $this->assertSame("One admin's words.\n", $this->callOperation('GET', '/api/v1/publicDocuments/'.$document->public_id)->json('body'));
+        $this->assertSame("One admin's words.\n", $this->callOperation('GET', '/api/v1/documents/'.$document->public_id)->json('body'));
         $this->publish($path, $text("Another admin's words.\n", 3), $as)->assertStatus(201)->assertJsonPath('version', 4);
     }
 
@@ -434,7 +435,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         }
         $this->assertSame(0, $this->refusalsCounted($lapsedMember));
 
-        $this->callOperation('GET', '/api/v1/managedDocuments', headers: $lapsed)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions', headers: $lapsed)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(1, $this->refusalsCounted($lapsedMember), 'A permission refused is still counted.');
     }
 

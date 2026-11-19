@@ -4,38 +4,53 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Documents;
 
-use App\Http\Resources\Documents\DocumentContent;
+use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Models\Documents\Document;
 use App\Services\Documents\DocumentAnswers;
-use App\Support\Api\StandardRefusals;
+use App\Services\Documents\DocumentBook;
+use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
+use Illuminate\Http\Request;
 
 /**
- * Read a document for a set of people (docs/design.md CNT-1, CNT-2): its title, its body and its files, as it
- * stands. A caller outside the set is refused with `audienceExcludes`, which names the set the document is
- * for, since a document is no person's record and its being there is no secret (decision 52 of the plan). A
- * document for everyone is read with readPublicDocument, and a retired document by nobody.
+ * Read a document (docs/design.md CNT-1, CNT-2, API-25): the portal's page of a document, and the admin's, as it
+ * stands, with its body and its files.
+ *
+ * Anyone may call it, and it answers each caller what they may read. A document for everyone is read by every
+ * caller. A document for a set of people is read by the people in the set and by a caller who holds the
+ * permission to read every document or to manage documents, who reads every document; a personal token or a link's is refused with `scopeExcludes`, since it
+ * carries none of its person's roles, and anyone else with `audienceExcludes`, which names the set, since a
+ * document is no person's record and its being there is no secret. A retired document is read only by a
+ * caller who reads every document, and is not found to anyone else. Whether its audience can still be chosen
+ * is given only to a caller who reads every document.
  */
 final readonly class ReadDocument
 {
     /**
+     * @param  DocumentBook  $book  Whether the caller may read it.
      * @param  DocumentAnswers  $answers  The answer.
      */
-    public function __construct(private DocumentAnswers $answers) {}
+    public function __construct(
+        private DocumentBook $book,
+        private DocumentAnswers $answers,
+    ) {}
 
     /**
      * The document.
      *
+     * @param  Request  $request  The request, which names the caller.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
-     * @return DocumentContent|Refusal A refusal with code `notFound` for a retired document.
+     * @return DocumentAnswer|Refusal A refusal with code `notFound` for a retired document, `scopeExcludes`
+     *                                for a document for a set to a token that carries no roles, or
+     *                                `audienceExcludes` naming the set to a caller outside it.
      */
-    public function __invoke(Document|DocumentForAudience $documentId): DocumentContent|Refusal
+    public function __invoke(Request $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
     {
-        if ($documentId instanceof DocumentForAudience) {
-            return $this->answers->content($documentId->document, $documentId->current);
-        }
+        $caller = Caller::of($request);
+        $document = DocumentForAudience::documentOf($documentId);
+        $current = $documentId instanceof DocumentForAudience ? $documentId->current : null;
 
-        return $documentId->retired_at === null ? $this->answers->content($documentId) : StandardRefusals::notFound();
+        return $this->book->refusalToRead($caller, $document, $current) ?? $this->answers->one($caller, $document, $current);
     }
 }

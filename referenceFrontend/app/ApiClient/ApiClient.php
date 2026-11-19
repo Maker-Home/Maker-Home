@@ -6437,18 +6437,22 @@ final readonly class ApiClient
     }
 
     /**
-     * List the documents for a set of people that the caller may see.
+     * List the documents.
      *
-     * `GET /api/v1/documents`, permission messages.document.read.
+     * `GET /api/v1/documents`, public.
      *
+     * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents list, `false` for only those that are not, a retired document among them. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listDocuments(?string $cursor = null, ?int $limit = null): DocumentHeadingList|Refusal
+    public function listDocuments(?bool $inMenu = null, ?string $cursor = null, ?int $limit = null): DocumentList|Refusal
     {
         $query = [];
+        if ($inMenu !== null) {
+            $query['inMenu'] = $inMenu ? 'true' : 'false';
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -6460,7 +6464,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return DocumentHeadingList::fromArray(Decode::asObject($response->object()));
+        return DocumentList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -6473,7 +6477,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function createDocument(CreateDocumentRequest $body, string $idempotencyKey): DocumentContent|Refusal
+    public function createDocument(CreateDocumentRequest $body, string $idempotencyKey): Document|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
@@ -6482,26 +6486,26 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return DocumentContent::fromArray(Decode::asObject($response->object()));
+        return Document::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Read a document for a set of people.
+     * Read a document.
      *
-     * `GET /api/v1/documents/{documentId}`, permission messages.document.read.
+     * `GET /api/v1/documents/{documentId}`, public.
      *
      * @param  string  $documentId  The document's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readDocument(string $documentId): DocumentContent|Refusal
+    public function readDocument(string $documentId): Document|Refusal
     {
         $response = $this->transport->send('GET', strtr('/api/v1/documents/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return DocumentContent::fromArray(Decode::asObject($response->object()));
+        return Document::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -6514,14 +6518,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeDocument(string $documentId, ChangeDocumentRequest $body): DocumentContent|Refusal
+    public function changeDocument(string $documentId, ChangeDocumentRequest $body): Document|Refusal
     {
         $response = $this->transport->send('PATCH', strtr('/api/v1/documents/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return DocumentContent::fromArray(Decode::asObject($response->object()));
+        return Document::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -6533,14 +6537,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function retireDocument(string $documentId): DocumentContent|Refusal
+    public function retireDocument(string $documentId): Document|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/documents/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return DocumentContent::fromArray(Decode::asObject($response->object()));
+        return Document::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -6567,9 +6571,9 @@ final readonly class ApiClient
     }
 
     /**
-     * Fetch a file of a document for a set of people.
+     * Fetch a file of a document.
      *
-     * `GET /api/v1/documents/{documentId}/files/{documentFileId}`, permission messages.document.read.
+     * `GET /api/v1/documents/{documentId}/files/{documentFileId}`, public.
      *
      * @param  string  $documentId  The document's id.
      * @param  string  $documentFileId  The document file's id.
@@ -6645,7 +6649,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function publishDocumentVersion(string $documentId, PublishDocumentVersionRequest $body, string $idempotencyKey): DocumentContent|Refusal
+    public function publishDocumentVersion(string $documentId, PublishDocumentVersionRequest $body, string $idempotencyKey): Document|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
@@ -6654,7 +6658,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return DocumentContent::fromArray(Decode::asObject($response->object()));
+        return Document::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -6675,138 +6679,6 @@ final readonly class ApiClient
         }
 
         return DocumentVersion::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * List every document, for the admins who look after them.
-     *
-     * `GET /api/v1/managedDocuments`, permission messages.document.viewAll.
-     *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listManagedDocuments(?string $cursor = null, ?int $limit = null): ManagedDocumentHeadingList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/managedDocuments', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ManagedDocumentHeadingList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Read any document as it stands, for the admins who look after documents.
-     *
-     * `GET /api/v1/managedDocuments/{documentId}`, permission messages.document.viewAll.
-     *
-     * @param  string  $documentId  The document's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readManagedDocument(string $documentId): DocumentContent|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/managedDocuments/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return DocumentContent::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Fetch a file of any document, for the admins who look after documents.
-     *
-     * `GET /api/v1/managedDocuments/{documentId}/files/{documentFileId}`, permission messages.document.viewAll.
-     *
-     * @param  string  $documentId  The document's id.
-     * @param  string  $documentFileId  The document file's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readManagedDocumentFile(string $documentId, string $documentFileId): FileAnswer|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/managedDocuments/{documentId}/files/{documentFileId}', ['{documentId}' => rawurlencode((string) $documentId), '{documentFileId}' => rawurlencode((string) $documentFileId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return FileAnswer::of($response);
-    }
-
-    /**
-     * List the documents for everyone.
-     *
-     * `GET /api/v1/publicDocuments`, public.
-     *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listPublicDocuments(?string $cursor = null, ?int $limit = null): DocumentHeadingList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/publicDocuments', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return DocumentHeadingList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Read a document for everyone.
-     *
-     * `GET /api/v1/publicDocuments/{documentId}`, public.
-     *
-     * @param  string  $documentId  The document's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readPublicDocument(string $documentId): DocumentContent|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/publicDocuments/{documentId}', ['{documentId}' => rawurlencode((string) $documentId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return DocumentContent::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Fetch a file of a document for everyone.
-     *
-     * `GET /api/v1/publicDocuments/{documentId}/files/{documentFileId}`, public.
-     *
-     * @param  string  $documentId  The document's id.
-     * @param  string  $documentFileId  The document file's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readPublicDocumentFile(string $documentId, string $documentFileId): FileAnswer|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/publicDocuments/{documentId}/files/{documentFileId}', ['{documentId}' => rawurlencode((string) $documentId), '{documentFileId}' => rawurlencode((string) $documentFileId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return FileAnswer::of($response);
     }
 
     /**

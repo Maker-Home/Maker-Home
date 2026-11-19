@@ -7,6 +7,8 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Pages\ShowPage;
 use App\Http\Middleware\AnswerModal;
+use App\Services\SignIn\SessionSignInStore;
+use App\Support\SignIn\TokenGrant;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -37,6 +39,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     {
         return ['id' => A::id('page'), 'title' => 'Sample shop rules', 'body' => "# Before you start\nRead *all* of it.\n",
             'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
+            'yours' => ['mayChange' => true], 'audienceInUse' => true,
             'files' => [self::file('rulesFile', 'rules.pdf', 'pdf'), self::file('mapFile', 'map.png', 'png')], ...$fields];
     }
 
@@ -64,7 +67,8 @@ final class PagesScreensTest extends AdminScreenTestCase
      */
     private static function heading(string $word, string $title, ?array $audience, array $fields = []): array
     {
-        return ['id' => A::id($word), 'title' => $title, 'audience' => $audience, 'audienceInUse' => true, 'inMenu' => true, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null, ...$fields];
+        return ['id' => A::id($word), 'title' => $title, 'audience' => $audience, 'audienceInUse' => true, 'inMenu' => true, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null,
+            'yours' => ['mayChange' => true], ...$fields];
     }
 
     /**
@@ -115,7 +119,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     public function test_the_list_names_each_pages_audience_version_and_status_and_offers_create_page(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/managedDocuments', 200, A::list([
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([
             self::heading('rules', 'Sample shop rules', ['set' => 'onPlan', 'recordId' => A::id('basicPlan')]),
             self::heading('stewards', 'Sample steward notes', ['set' => 'roleHolders', 'recordId' => A::id('goneRole')], ['audienceInUse' => false]),
             self::heading('old', 'Sample old page', null, ['retiredAt' => A::MOMENT]),
@@ -134,13 +138,13 @@ final class PagesScreensTest extends AdminScreenTestCase
         $page->assertSee('href="'.url('/admin/pages/'.A::id('rules')).'"', false);
         $page->assertSee('href="'.url('/admin/pages/new').'" data-mh-modal data-mh-page data-testid="createPage"', false);
         $page->assertSee('href="'.url('/admin/pages?cursor=nextPages').'"', false);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/managedDocuments'));
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/documents'));
     }
 
     public function test_the_list_asks_no_plan_or_role_where_no_page_names_one(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/managedDocuments', 200, A::list([self::heading('rules', 'Sample shop rules', ['set' => 'goodStanding', 'recordId' => null])]));
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('rules', 'Sample shop rules', ['set' => 'goodStanding', 'recordId' => null])]));
 
         $this->get('/admin/pages')->assertOk()->assertSee('Members in good standing');
 
@@ -151,8 +155,8 @@ final class PagesScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_only_see_pages_is_shown_each_change_disabled(): void
     {
         $this->signInHolding(['messages.document.viewAll']);
-        $this->api->answer('GET', '/api/v1/managedDocuments', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
 
         $list = $this->get('/admin/pages');
         $page = $this->get('/admin/pages/'.A::id('page'));
@@ -166,22 +170,44 @@ final class PagesScreensTest extends AdminScreenTestCase
         }
         $page->assertSee('data-testid="versions"', false);
         $this->assertControlsDisabledNotLeftOut('/admin/pages', [PermissionKey::MessagesDocumentViewAll], function (): void {
-            $this->api->answer('GET', '/api/v1/managedDocuments', 200, A::list([]));
+            $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
         });
         $this->assertControlsDisabledNotLeftOut('/admin/pages/'.A::id('page'), [PermissionKey::MessagesDocumentViewAll], function (): void {
-            $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+            $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
         });
     }
 
-    public function test_a_person_who_may_not_see_pages_is_not_offered_them_and_is_refused_in_the_apis_words(): void
+    public function test_a_person_who_may_not_see_pages_is_not_offered_them_and_is_refused_in_the_right_words(): void
     {
         $this->signInHolding(['members.person.list']);
-        $this->api->answer('GET', '/api/v1/managedDocuments', 403, A::refusal('permissionMissing', 'You may not see every page.', [], 'messages.document.viewAll'));
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([self::heading('rules', 'Sample shop rules', null)]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
 
-        $page = $this->get('/admin/pages');
+        foreach (['/admin/pages', '/admin/pages/'.A::id('page'), '/admin/pages/'.A::id('page').'/edit', '/admin/pages/'.A::id('page').'/versions'] as $path) {
+            $page = $this->get($path);
 
-        $page->assertStatus(403)->assertSee('You may not see every page.')->assertDontSee('A developer\'s message the page never shows.');
+            self::assertAdminPage($page, 403);
+            $page->assertSee('data-code="permissionMissing"', false)->assertSee('You do not have permission to do that.')->assertDontSee('Sample shop rules');
+        }
         self::assertMenuDisables($page, 'Pages');
+        $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/documents'), ...$this->api->callsTo('GET', '/api/v1/documents/'.A::id('page'))], 'No screen asks for what it would not draw.');
+    }
+
+    public function test_an_admin_whose_roles_powers_have_lapsed_is_led_to_the_second_factor_and_never_shown_a_members_list(): void
+    {
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
+        $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, self::MANAGER));
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([self::heading('rules', 'Sample shop rules', null)]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+
+        foreach (['/admin/pages', '/admin/pages/'.A::id('page')] as $path) {
+            $refused = $this->get($path);
+
+            self::assertAdminPage($refused, 403);
+            $refused->assertSee('data-code="secondFactorNeeded"', false)->assertSee('data-testid="secondFactorAgain"', false)->assertSee('data-testid="confirmDialog"', false)->assertDontSee('Sample shop rules');
+        }
+        $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/documents'), ...$this->api->callsTo('GET', '/api/v1/documents/'.A::id('page'))]);
     }
 
     public function test_the_create_form_asks_the_title_the_body_with_its_marks_and_who_can_see_it_with_a_key(): void
@@ -273,7 +299,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $body = "# Before you start\n<b>bold</b> *all*\nThe [rules](file:".A::id('rulesFile').') and ![the map](file:'.A::id('mapFile').') and [gone](file:'.A::id('goneFile').")\n";
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['body' => $body]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page(['body' => $body]));
 
         $page = $this->get('/admin/pages/'.A::id('page'));
 
@@ -290,14 +316,14 @@ final class PagesScreensTest extends AdminScreenTestCase
         $page->assertSee('href="'.url('/admin/pages/'.A::id('page').'/files/new').'" data-mh-modal data-mh-target="'.ShowPage::FILES.'" data-testid="addFile"', false);
         $page->assertSee('data-testid="retirePage"', false);
         $this->assertSame(2, substr_count($html, 'data-testid="removeFile"'));
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/managedDocuments/'.A::id('page')));
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/documents/'.A::id('page')));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'), 'An audience that names no plan reads none.');
     }
 
     public function test_a_deleted_page_says_so_and_offers_nothing_to_change(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['retiredAt' => A::MOMENT, 'files' => []]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page(['retiredAt' => A::MOMENT, 'files' => []]));
 
         $page = $this->get('/admin/pages/'.A::id('page'));
 
@@ -311,7 +337,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['audience' => ['set' => 'roleHolders', 'recordId' => A::id('goneRole')]]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page(['audience' => ['set' => 'roleHolders', 'recordId' => A::id('goneRole')]]));
 
         $form = $this->get('/admin/pages/'.A::id('page').'/edit');
 
@@ -327,7 +353,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     public function test_a_new_text_is_published_whole_as_a_version_with_the_version_it_was_drawn_from_and_the_key(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['audience' => ['set' => 'roleHolders', 'recordId' => A::id('goneRole')]]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page(['audience' => ['set' => 'roleHolders', 'recordId' => A::id('goneRole')]]));
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::page(['version' => 4]));
 
         $sent = $this->patch('/admin/pages/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "# Before you start\r\nRead *all* of it, twice.", 'audience' => 'roleHolders',
@@ -344,7 +370,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     public function test_a_new_audience_alone_is_changed_with_no_version_and_nothing_changed_sends_nothing(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
         $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::page(['audience' => null]));
 
         $this->patch('/admin/pages/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "# Before you start\nRead *all* of it.\n", 'audience' => 'goodStanding', 'fromVersion' => '3'])
@@ -361,7 +387,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     public function test_a_version_published_and_its_audience_then_refused_says_both(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::page(['version' => 4]));
         $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 422, A::refusal('unknownReference', 'That audience names nothing on record.'));
 
@@ -376,7 +402,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['audience' => null]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page(['audience' => null]));
         $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 422, A::refusal('unknownReference', 'That audience names nothing on record.'));
 
         $this->assertBackWithRefusal($this->patch('/admin/pages/'.A::id('page'), ['title' => 'Stewards only', 'body' => 'Text.', 'audience' => 'goodStanding', 'fromVersion' => '3', 'idempotencyKey' => str_repeat('k', 32)]),
@@ -387,7 +413,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     public function test_a_narrower_audience_is_set_before_the_new_text(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['audience' => null]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page(['audience' => null]));
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::page(['version' => 4]));
         $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::page(['version' => 4]));
 
@@ -400,7 +426,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     public function test_a_wider_audience_is_set_after_the_new_text(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::page(['version' => 4]));
         $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::page(['version' => 4, 'audience' => null]));
 
@@ -413,7 +439,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 409, A::refusal('documentChangedSince', 'Someone saved this page since you opened it. Open it again to see their change.'));
 
         $this->assertBackWithRefusal($this->patch('/admin/pages/'.A::id('page'), ['title' => 'New title', 'body' => 'Text.', 'audience' => 'goodStanding', 'fromVersion' => '2', 'idempotencyKey' => str_repeat('k', 32)]),
@@ -424,7 +450,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
 
         $page = $this->patch('/admin/pages/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => '![map](file:'.A::id('mapFile').')', 'audience' => 'goodStanding', 'fromVersion' => '2', 'preview' => '1']);
 
@@ -449,7 +475,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('DELETE', '/api/v1/documents/'.A::id('page'), 403, A::refusal('permissionMissing', 'You may not manage pages.', [], 'messages.document.manage'));
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
 
         $this->from('/admin/pages/'.A::id('page'))->delete('/admin/pages/'.A::id('page'))->assertRedirect('/admin/pages/'.A::id('page'));
         $this->get('/admin/pages/'.A::id('page'))->assertSee('You may not manage pages.');
@@ -458,7 +484,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     public function test_the_file_form_lists_the_files_a_name_replaces(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
 
         $form = $this->get('/admin/pages/'.A::id('page').'/files/new');
 
@@ -486,7 +512,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     public function test_a_file_form_with_no_file_or_a_bad_name_is_not_sent(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
 
         $this->assertBackWithRefusal($this->post('/admin/pages/'.A::id('page').'/files', ['name' => 'rules.pdf']), '/admin/pages/'.A::id('page').'/files/new', 'Choose a file to add.', 'pageFile-file');
         $this->post('/admin/pages/'.A::id('page').'/files', ['name' => '../rules', 'file' => UploadedFile::fake()->createWithContent('rules.pdf', 'bytes')])
@@ -498,7 +524,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     public function test_a_refused_file_goes_back_to_its_form_in_the_apis_words(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
         $this->api->answer('PUT', '/api/v1/documents/'.A::id('page').'/fileNames/page.html', 422, A::refusal('fileRefused', 'A page takes pictures, PDF documents, plain text and CSV files.'));
 
         $this->assertBackWithRefusal($this->post('/admin/pages/'.A::id('page').'/files', ['name' => '', 'file' => UploadedFile::fake()->createWithContent('page.html', '<html></html>')]),
@@ -520,8 +546,8 @@ final class PagesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $shown = url('/admin/pages/'.A::id('page'));
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['version' => 4, 'body' => 'Read it twice.']));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page(['version' => 4, 'body' => 'Read it twice.']));
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::page(['version' => 4]));
 
         $this->call('PATCH', '/admin/pages/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => 'Read it twice.', 'audience' => 'goodStanding', 'fromVersion' => '3', 'idempotencyKey' => str_repeat('k', 32)], [], [], InPlace::fromModal($shown))
@@ -544,10 +570,10 @@ final class PagesScreensTest extends AdminScreenTestCase
 
         $this->call('DELETE', '/admin/pages/'.A::id('page').'/files/'.A::id('rulesFile'), [], [], [], InPlace::pressed(ShowPage::FILES, $shown))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['files' => [self::file('mapFile', 'map.png', 'png')]]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page(['files' => [self::file('mapFile', 'map.png', 'png')]]));
         $removed = (string) $this->get($shown, InPlace::read(ShowPage::FILES))->assertOk()->getContent();
         $this->call('DELETE', '/admin/pages/'.A::id('page').'/files/'.A::id('mapFile'), [], [], [], InPlace::pressed(ShowPage::FILES, $shown))->assertRedirect($shown);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['files' => [self::file('mapFile', 'map.png', 'png')]]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page(['files' => [self::file('mapFile', 'map.png', 'png')]]));
         $refused = (string) $this->get($shown, InPlace::read(ShowPage::FILES))->assertOk()->getContent();
 
         $files = InPlace::part($removed, 'pageFiles');
@@ -566,7 +592,7 @@ final class PagesScreensTest extends AdminScreenTestCase
 
         $this->call('POST', '/admin/pages/'.A::id('page').'/files', ['name' => ''], [], ['file' => UploadedFile::fake()->createWithContent('plan.pdf', "%PDF-1.7\nsample")], InPlace::fromModal($shown))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['files' => [self::file('planFile', 'plan.pdf', 'pdf')]]));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page(['files' => [self::file('planFile', 'plan.pdf', 'pdf')]]));
         $html = (string) $this->get($shown, InPlace::read(ShowPage::FILES))->assertOk()->getContent();
 
         $this->assertStringContainsString('plan.pdf', InPlace::part($html, 'pageFiles'));
@@ -576,7 +602,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_only_see_pages_is_drawn_each_change_disabled_inside_its_part(): void
     {
         $this->signInHolding(['messages.document.viewAll']);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
 
         $html = (string) $this->get('/admin/pages/'.A::id('page'))->assertOk()->getContent();
 
@@ -589,7 +615,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     public function test_delete_is_a_page_of_its_own(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
 
         $html = (string) $this->get('/admin/pages/'.A::id('page'))->assertOk()->getContent();
 
@@ -599,8 +625,8 @@ final class PagesScreensTest extends AdminScreenTestCase
     public function test_a_file_is_given_as_an_attachment_and_never_as_a_page(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answerFile('GET', '/api/v1/managedDocuments/'.A::id('page').'/files/'.A::id('rulesFile'), '<html><script>alert(1)</script></html>', 'text/html', 'rules.html');
-        $this->api->answerFile('GET', '/api/v1/managedDocuments/'.A::id('page').'/files/'.A::id('mapFile'), "\x89PNG\r\n\x1a\nmap", 'image/png', 'map.png');
+        $this->api->answerFile('GET', '/api/v1/documents/'.A::id('page').'/files/'.A::id('rulesFile'), '<html><script>alert(1)</script></html>', 'text/html', 'rules.html');
+        $this->api->answerFile('GET', '/api/v1/documents/'.A::id('page').'/files/'.A::id('mapFile'), "\x89PNG\r\n\x1a\nmap", 'image/png', 'map.png');
 
         $file = $this->get('/admin/pages/'.A::id('page').'/files/'.A::id('rulesFile'));
         $picture = $this->get('/admin/pages/'.A::id('page').'/files/'.A::id('mapFile'));
@@ -613,7 +639,7 @@ final class PagesScreensTest extends AdminScreenTestCase
     public function test_the_versions_are_listed_first_first_each_a_link_with_who_made_it(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::page());
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([
             self::version(1, ['files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 900, 'bytesKept' => false]]]),
             self::version(2, ['madeByPersonId' => null]),

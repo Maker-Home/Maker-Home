@@ -8,8 +8,8 @@ use App\ApiClient\ChangeDocumentRequest;
 use App\ApiClient\ChangeDocumentRequestAudience;
 use App\ApiClient\CreateDocumentRequest;
 use App\ApiClient\CreateDocumentRequestAudience;
+use App\ApiClient\Document;
 use App\ApiClient\DocumentAudience;
-use App\ApiClient\DocumentContent;
 use App\ApiClient\Omitted;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\PublishDocumentVersionRequest;
@@ -87,14 +87,14 @@ final readonly class PageInput
     /**
      * The form as a page stands: what the form starts from when it changes one.
      *
-     * @param  DocumentContent  $page  The page.
+     * @param  Document  $page  The page.
      */
-    public static function fromPage(DocumentContent $page): self
+    public static function fromPage(Document $page): self
     {
         $choice = PageWords::choiceOf($page->audience);
         $recordId = $page->audience === null ? '' : ($page->audience->recordId ?? '');
 
-        return new self($page->title, $page->body, $choice, $choice === PeopleSetKey::OnPlan->value ? $recordId : '', $choice === PeopleSetKey::RoleHolders->value ? $recordId : '');
+        return new self($page->title, $page->body ?? '', $choice, $choice === PeopleSetKey::OnPlan->value ? $recordId : '', $choice === PeopleSetKey::RoleHolders->value ? $recordId : '');
     }
 
     /**
@@ -136,13 +136,13 @@ final readonly class PageInput
      * differs from the page as it stands, and the version the form was drawn from, so that a version saved
      * meanwhile by someone else is refused and not overwritten.
      *
-     * @param  DocumentContent  $page  The page as it stands.
+     * @param  Document  $page  The page as it stands.
      * @param  int  $fromVersion  The version the form was drawn from.
      * @return ?PublishDocumentVersionRequest Null where neither differs.
      */
-    public function toVersion(DocumentContent $page, int $fromVersion): ?PublishDocumentVersionRequest
+    public function toVersion(Document $page, int $fromVersion): ?PublishDocumentVersionRequest
     {
-        if ($this->title === $page->title && rtrim($this->body, "\n") === rtrim($page->body, "\n")) {
+        if ($this->title === $page->title && rtrim($this->body, "\n") === rtrim($page->body ?? '', "\n")) {
             return null;
         }
 
@@ -153,11 +153,11 @@ final readonly class PageInput
      * The change of who can see a page, as changeDocument takes it, where the audience chosen differs from the
      * page's.
      *
-     * @param  DocumentContent  $page  The page as it stands.
+     * @param  Document  $page  The page as it stands.
      * @return ChangeDocumentRequest|ShownRefusal|null Null where it does not differ; `malformed`, on the plan or
      *                                                 the role, for one of them chosen with none named.
      */
-    public function toChange(DocumentContent $page): ChangeDocumentRequest|ShownRefusal|null
+    public function toChange(Document $page): ChangeDocumentRequest|ShownRefusal|null
     {
         $audience = $this->audience();
         if ($audience instanceof ShownRefusal) {

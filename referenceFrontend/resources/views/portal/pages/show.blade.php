@@ -29,10 +29,10 @@
             <p class="text-secondary mb-0" data-testid="pageEmpty">This page has no text, only its files.</p>
         @endforelse
     </x-card>
-    @if ($page->files !== [])
+    @if (($page->files ?? []) !== [])
         <x-card title="Files" id="pageFilesTitle" testid="pageFiles" flush>
             <div class="list-group list-group-flush">
-                @foreach ($page->files as $file)
+                @foreach ($page->files ?? [] as $file)
                     <a class="list-group-item list-group-item-action" href="{{ route('portal.pages.file', ['pageId' => $page->id, 'pageFileId' => $file->id]) }}" download data-testid="pageFile">{{ $file->name }}</a>
                 @endforeach
             </div>

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Pages;
 
-use App\ApiClient\DocumentContent;
+use App\ApiClient\Document;
 use App\ApiClient\DocumentFile;
 use App\Support\Portal\PageMarks;
 use Illuminate\Contracts\View\Factory;
@@ -35,15 +35,15 @@ final readonly class PageForm
     /**
      * The form.
      *
-     * @param  ?DocumentContent  $page  The page changed, as it stands; null for a new one.
+     * @param  ?Document  $page  The page changed, as it stands; null for a new one.
      * @param  PageInput  $input  What the form holds.
      * @param  bool  $preview  Whether to show the text as members see it.
      * @param  ?string  $idempotencyKey  The key the form sends: a new page's, or a change's new version's.
      * @param  ?int  $fromVersion  The version a change's form was drawn from; null for a new page.
      */
-    public function draw(?DocumentContent $page, PageInput $input, bool $preview, ?string $idempotencyKey, ?int $fromVersion): Response
+    public function draw(?Document $page, PageInput $input, bool $preview, ?string $idempotencyKey, ?int $fromVersion): Response
     {
-        $files = $page === null ? [] : $page->files;
+        $files = $page === null ? [] : ($page->files ?? []);
         $fileIds = array_map(static fn (DocumentFile $file): string => $file->id, $files);
 
         return new Response($this->views->make('admin.pages.form', [

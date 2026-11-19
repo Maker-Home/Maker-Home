@@ -25,11 +25,11 @@
         </div>
         @include('admin.shared.field', ['form' => $form, 'field' => AddPageFile::NAME_FIELD, 'name' => AddPageFile::NAME_FIELD, 'label' => 'Name', 'autocomplete' => 'off',
             'hint' => 'Letters, digits, dots, hyphens and underscores, such as rules.pdf. Left empty, the file keeps its own name. A name the page already has replaces that file, and the body still shows it.'])
-        @if ($page->files !== [])
+        @if (($page->files ?? []) !== [])
             <div class="mb-3" data-testid="existingFiles">
                 <div class="form-label">Files the page has now</div>
                 <ul class="list-unstyled mb-0">
-                    @foreach ($page->files as $file)
+                    @foreach ($page->files ?? [] as $file)
                         <li>{{ $file->name }}</li>
                     @endforeach
                 </ul>

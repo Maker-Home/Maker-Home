@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Documents;
 
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Documents\AddDocumentFileRequest;
 use App\Http\Requests\Documents\ChangeDocumentRequest;
@@ -13,12 +16,17 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
+use App\Models\Permissions\Role;
 use App\Services\Documents\DocumentBook;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\Permissions\RoleService;
 use App\Support\Files\FilesSettings;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\RoleDefinition;
+use Carbon\CarbonImmutable;
 use Database\Fixtures\DocumentFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
@@ -140,6 +148,38 @@ abstract class DocumentsTestCase extends MembershipsTestCase
     protected function rowsOf(string $table, int $documentKey): int
     {
         return DB::table($table)->where('document_id', $documentKey)->count();
+    }
+
+    /**
+     * A role of this test's own that gives nothing.
+     */
+    protected function role(): Role
+    {
+        $levels = [];
+        foreach (Area::cases() as $area) {
+            $levels[$area->value] = Level::None;
+        }
+
+        return $this->app->make(RoleService::class)->create(new RoleDefinition('Readers '.$this->ids->next()->value, new AreaLevels($levels), []));
+    }
+
+    /**
+     * An integration key given some permissions, made through the operation by an admin who holds them.
+     *
+     * @param  list<Permission>  $permissions  What it is given.
+     * @return array<string, string> The header that presents it.
+     */
+    protected function key(array $permissions): array
+    {
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
+        $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
+            'name' => 'Key '.$this->ids->next()->value,
+            'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
+            'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+        ], $admin);
+        $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
+
+        return ['MH-Integration-Key' => (string) $made->json('key')];
     }
 
     /**

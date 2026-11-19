@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Documents;
 
 use App\Http\Requests\Documents\PublishDocumentVersionRequest;
-use App\Http\Resources\Documents\DocumentContent;
+use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Models\Documents\Document;
 use App\Services\Documents\DocumentAnswers;
 use App\Services\Documents\DocumentAuthors;
 use App\Services\Documents\DocumentBook;
+use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
 
@@ -37,15 +38,15 @@ final readonly class PublishDocumentVersion
      *
      * @param  PublishDocumentVersionRequest  $request  The text, and the request, which names the caller.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
-     * @return DocumentContent|Refusal A refusal with code `documentRetired` for a retired document, or
-     *                                 `documentChangedSince` for a text written from a version the document
-     *                                 has moved past.
+     * @return DocumentAnswer|Refusal A refusal with code `documentRetired` for a retired document, or
+     *                                `documentChangedSince` for a text written from a version the document
+     *                                has moved past.
      */
-    public function __invoke(PublishDocumentVersionRequest $request, Document|DocumentForAudience $documentId): DocumentContent|Refusal
+    public function __invoke(PublishDocumentVersionRequest $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
     {
         $document = DocumentForAudience::documentOf($documentId);
         $current = $this->book->publish($document, $request->writing(), $request->fromVersion(), $this->authors->of($request));
 
-        return $current instanceof Refusal ? $current : $this->answers->content($document, $current);
+        return $current instanceof Refusal ? $current : $this->answers->one(Caller::of($request), $document, $current);
     }
 }

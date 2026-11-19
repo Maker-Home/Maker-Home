@@ -28,7 +28,7 @@ final class DocumentFileVersionsTest extends DocumentsTestCase
         $hall = (string) $this->putFile($path.'/fileNames/hall.png', $first, $as)->assertStatus(200)->json('id');
         $this->putFile($path.'/fileNames/notes.txt', "Bring a lamp.\n", $as)->assertStatus(200);
         $this->putFile($path.'/fileNames/hall.png', $second, $as)->assertStatus(200)->assertJsonPath('id', $hall);
-        $notes = (string) $this->callOperation('GET', '/api/v1/managedDocuments/'.$document->public_id, headers: $as)->json('files.1.id');
+        $notes = (string) $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $as)->json('files.1.id');
         $this->callOperation('DELETE', $path.'/files/'.$notes, headers: $as)->assertStatus(204);
 
         $versions = $this->callOperation('GET', $path.'/versions', headers: $as)->assertStatus(200)->assertJsonCount(5, 'items');
@@ -47,7 +47,7 @@ final class DocumentFileVersionsTest extends DocumentsTestCase
         ], $files, 'Each version lists the files then, and only the bytes the page still holds are kept.');
         $this->callOperation('GET', $path.'/versions/2', headers: $as)->assertStatus(200)
             ->assertJsonPath('files.0.id', $hall)->assertJsonPath('files.0.type', 'png')->assertJsonPath('files.0.bytesKept', false);
-        $this->callOperation('GET', '/api/v1/managedDocuments/'.$document->public_id, headers: $as)->assertStatus(200)->assertJsonPath('version', 5)->assertJsonCount(1, 'files');
+        $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $as)->assertStatus(200)->assertJsonPath('version', 5)->assertJsonCount(1, 'files');
         $this->assertSame(1, DB::table('stored_files')->where('purpose', 'documentFile')->where('owner_id', $document->id)->count(), 'Only the bytes the page holds now are kept.');
     }
 

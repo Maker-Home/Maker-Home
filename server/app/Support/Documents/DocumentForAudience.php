@@ -11,21 +11,21 @@ use App\Services\Documents\DocumentPathResolver;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
- * A document that is shown to a set of people, as a path names it (docs/design.md CNT-1, CNT-2): the document and
- * the version it stands at, which names the set.
+ * A document that is for a set of people, as a path or a list names it (docs/design.md CNT-1, CNT-2, CNT-7): the
+ * document, the version it stands at, and the set, which is the document's own audience and in no version.
  *
  * It is a record for a set of people, so the permission function reaches it through `audience` for a
  * caller in the set, and refuses any other with `audienceExcludes`, naming the set, since a document is no
- * person's record and its being there is no secret (decision 52 of the plan). A document for everyone, and a
- * retired one, is named by its plain record instead ({@see DocumentPathResolver}), which no relationship
- * reaches: a document for everyone is read at its public address, and a retired one by nobody but an admin.
+ * person's record and its being there is no secret. A document for everyone, and a retired one, is named by
+ * its plain record instead ({@see DocumentPathResolver}), which no relationship reaches: a document for
+ * everyone is read by every caller, and a retired one only by a caller who reads every document.
  */
 final readonly class DocumentForAudience implements AudienceRecord
 {
     /**
      * @param  Document  $document  The document, not retired.
-     * @param  DocumentVersion  $current  The version it stands at, which names a set.
-     * @param  PeopleSetChoice  $audience  The set that version names.
+     * @param  DocumentVersion  $current  The version it stands at.
+     * @param  PeopleSetChoice  $audience  The set the document is for.
      */
     public function __construct(
         public Document $document,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Pages;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Portal\PictureData;
@@ -12,7 +13,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/pages/{pageId}/files/{pageFileId}`: one file of any page, as it stands (docs/design.md
- * CNT-3, SEC-19, readManagedDocumentFile), one call. Its bytes are given as the API gave them, as an
+ * CNT-3, SEC-19, readDocumentFile), one call. Its bytes are given as the API gave them, as an
  * attachment that is not kept along the way and is never shown as a page: a picture keeps its type, so
  * the page's text can draw it, and any other file is given as bytes alone, which a browser only saves.
  */
@@ -38,9 +39,14 @@ final readonly class ShowPageFile
      */
     public function __invoke(string $pageId, string $pageFileId): Response
     {
-        $file = $this->api->readManagedDocumentFile($pageId, $pageFileId);
+        // The list and the reads answer anyone what they may read, so the screen opens only for a role that reads every page, live now.
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::MessagesDocumentViewAll, 'File');
+        if ($unopened !== null) {
+            return $unopened;
+        }
+        $file = $this->api->readDocumentFile($pageId, $pageFileId);
         if ($file instanceof Refusal) {
-            return $this->pages->refusedPage($file, 'readManagedDocumentFile', 'File');
+            return $this->pages->refusedPage($file, 'readDocumentFile', 'File');
         }
         $type = strtolower(trim(explode(';', $file->mediaType)[0]));
 

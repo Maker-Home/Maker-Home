@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Documents;
 
 use App\Http\Requests\Documents\ChangeDocumentRequest;
-use App\Http\Resources\Documents\DocumentContent;
+use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Models\Documents\Document;
 use App\Services\Documents\DocumentAnswers;
 use App\Services\Documents\DocumentBook;
+use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
 
@@ -33,13 +34,13 @@ final readonly class ChangeDocument
      *
      * @param  ChangeDocumentRequest  $request  The change.
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
-     * @return DocumentContent|Refusal A refusal with code `documentRetired` for a retired document, or
-     *                                 `unknownReference` for an audience that names nothing on record.
+     * @return DocumentAnswer|Refusal A refusal with code `documentRetired` for a retired document, or
+     *                                `unknownReference` for an audience that names nothing on record.
      */
-    public function __invoke(ChangeDocumentRequest $request, Document|DocumentForAudience $documentId): DocumentContent|Refusal
+    public function __invoke(ChangeDocumentRequest $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
     {
         $document = $this->book->change(DocumentForAudience::documentOf($documentId), $request->change());
 
-        return $document instanceof Refusal ? $document : $this->answers->content($document);
+        return $document instanceof Refusal ? $document : $this->answers->one(Caller::of($request), $document);
     }
 }

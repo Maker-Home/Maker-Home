@@ -47,8 +47,8 @@ final readonly class ShowPage
 
         return new Response($this->views->make('portal.pages.show', [
             'page' => $page,
-            'blocks' => PageMarks::blocks($page->body, array_map(static fn (DocumentFile $file): string => $file->id, $page->files)),
-            'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $page->files), 'file', 'id'),
+            'blocks' => PageMarks::blocks($page->body ?? '', array_map(static fn (DocumentFile $file): string => $file->id, $page->files ?? [])),
+            'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $page->files ?? []), 'file', 'id'),
         ])->render());
     }
 }

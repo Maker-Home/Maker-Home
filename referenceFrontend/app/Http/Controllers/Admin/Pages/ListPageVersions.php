@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Pages;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormInput;
@@ -16,7 +17,7 @@ use Illuminate\Http\Response;
  * `GET /admin/pages/{pageId}/versions`: every version of a page, the first first, a page of the API's
  * list at a time (docs/design.md CNT-4, listDocumentVersions), deleted pages' versions included. Each row
  * is a link to the version, read only, with its title, how many files it held, who made it and when. The page's title heads the list, from the page as it stands
- * (readManagedDocument).
+ * (readDocument).
  */
 final readonly class ListPageVersions
 {
@@ -39,9 +40,14 @@ final readonly class ListPageVersions
      */
     public function __invoke(Request $request, string $pageId): Response
     {
-        $page = $this->api->readManagedDocument($pageId);
+        // The list and the reads answer anyone what they may read, so the screen opens only for a role that reads every page, live now.
+        $unopened = $this->pages->unlessRoleGives(PermissionKey::MessagesDocumentViewAll, 'Versions');
+        if ($unopened !== null) {
+            return $unopened;
+        }
+        $page = $this->api->readDocument($pageId);
         if ($page instanceof Refusal) {
-            return $this->pages->refusedPage($page, 'readManagedDocument', 'Versions');
+            return $this->pages->refusedPage($page, 'readDocument', 'Versions');
         }
         $cursor = FormInput::query($request, 'cursor');
         $versions = $this->api->listDocumentVersions($pageId, $cursor);

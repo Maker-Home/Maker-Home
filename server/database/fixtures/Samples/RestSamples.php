@@ -147,7 +147,7 @@ final readonly class RestSamples implements SampleChapter
     {
         $actions = [];
         $titles = [];
-        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->documents->all($page)) as $document) {
+        foreach (AreaSamples::every(fn (PageRequest $page): ListPage|Refusal => $this->documents->every($page)) as $document) {
             $titles[$document->id] = $document;
         }
         $existing = [];

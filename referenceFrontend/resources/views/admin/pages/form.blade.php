@@ -62,11 +62,11 @@
             <li><code>[text](https://example.org)</code>: a link. Only http, https and mailto addresses make a link.</li>
             <li><code>[text](file:id)</code>: a link that saves a file of the page, and <code>![text](file:id)</code>: a picture of the page.</li>
         </ul>
-        @if ($page !== null && $page->files !== [])
+        @if ($page !== null && ($page->files ?? []) !== [])
             <div class="mb-3" data-testid="formFiles">
                 <div class="form-label">Its files, with the mark for each</div>
                 <ul class="list-unstyled mb-0">
-                    @foreach ($page->files as $file)
+                    @foreach ($page->files ?? [] as $file)
                         <li>{{ $file->name }}: <code>{{ PageWords::mark($file->id, $file->name, $file->type) }}</code></li>
                     @endforeach
                 </ul>

@@ -4,24 +4,25 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Http\Resources\Documents\DocumentAudience;
-use App\Http\Resources\Documents\DocumentContent;
 use App\Http\Resources\Documents\DocumentFile;
-use App\Http\Resources\Documents\DocumentHeading;
 use App\Http\Resources\Documents\DocumentVersion;
 use App\Http\Resources\Documents\DocumentVersionFile;
-use App\Http\Resources\Documents\ManagedDocumentHeading;
+use App\Http\Resources\Documents\DocumentYours;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion as DocumentVersionRecord;
 use App\Models\Documents\DocumentVersionFile as DocumentVersionFileRecord;
 use App\Models\People\Person;
+use App\Support\Api\Caller;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PublicId;
 
 /**
- * The answers of the documents tag (docs/design.md CNT-1, CNT-4, CNT-7), built in one place from the records:
- * the title and the body of the version a document stands at, and who may read it and whether it is listed
- * from the document.
+ * The answers of the documents tag (docs/design.md CNT-1, CNT-4, CNT-7, API-25), built in one place from the
+ * records: the title and the body of the version a document stands at, who may read it and whether it is listed
+ * from the document, and what the document is to the caller. A document has one shape for every caller, its
+ * read, a row of its list and every write to it.
  */
 final readonly class DocumentAnswers
 {
@@ -37,71 +38,77 @@ final readonly class DocumentAnswers
     ) {}
 
     /**
-     * A document as it stands, with its files.
+     * A document as its read gives it to the caller, with its body and its files.
      *
+     * @param  Caller  $caller  Who is calling.
      * @param  Document  $document  The document.
      * @param  ?DocumentVersionRecord  $current  The version it stands at, where the caller has it.
      */
-    public function content(Document $document, ?DocumentVersionRecord $current = null): DocumentContent
+    public function one(Caller $caller, Document $document, ?DocumentVersionRecord $current = null): DocumentAnswer
     {
         $current ??= $this->book->current($document);
         $files = [];
         foreach ($this->files->of($document) as [$file, $stored]) {
             $files[] = DocumentFile::of($file, $stored);
         }
+        $audience = $this->versions->audienceOf($document, $current);
+        $inUse = $this->book->readsEvery($caller) ? $this->book->audienceInUse($audience) : null;
 
-        return new DocumentContent($document->publicId(), $current->title, $current->body, DocumentAudience::of($this->versions->audienceOf($document, $current)), $this->versions->inMenuOf($document), $current->number, $current->created_at, $document->retired_at, $files);
+        return $this->answer($document, $current, $audience, $inUse, $this->book->changesAny($caller), $current->body, $files);
     }
 
     /**
-     * Documents in a list.
+     * Documents in a list, as its rows give them to the caller, without their bodies or files. Whether each
+     * audience can still be chosen is worked out only for a caller who reads every document, once for each
+     * audience among them.
      *
+     * @param  Caller  $caller  Who is calling.
      * @param  list<Document>  $documents  The documents.
-     * @return list<DocumentHeading>
+     * @return list<DocumentAnswer>
      */
-    public function headings(array $documents): array
+    public function rows(Caller $caller, array $documents): array
     {
         $current = $this->book->currentOf($documents);
-
-        return array_map(fn (Document $document): DocumentHeading => new DocumentHeading(
-            $document->publicId(),
-            $current[$document->id]->title,
-            DocumentAudience::of($this->versions->audienceOf($document, $current[$document->id])),
-            $this->versions->inMenuOf($document),
-            $current[$document->id]->number,
-            $current[$document->id]->created_at,
-            $document->retired_at,
-        ), $documents);
-    }
-
-    /**
-     * Documents in the list of every document, each saying whether its audience can still be chosen, which is
-     * asked once for each audience among them.
-     *
-     * @param  list<Document>  $documents  The documents.
-     * @return list<ManagedDocumentHeading>
-     */
-    public function managedHeadings(array $documents): array
-    {
-        $current = $this->book->currentOf($documents);
-        $audiences = [];
+        $everyDocument = $this->book->readsEvery($caller);
+        $changes = $this->book->changesAny($caller);
         $inUse = [];
-        foreach ($documents as $document) {
-            $audience = $this->versions->audienceOf($document, $current[$document->id]);
-            $audiences[$document->id] = $audience;
-            $inUse[self::keyOf($audience)] ??= $this->book->audienceInUse($audience);
-        }
 
-        return array_map(fn (Document $document): ManagedDocumentHeading => new ManagedDocumentHeading(
+        return array_map(function (Document $document) use ($current, $everyDocument, $changes, &$inUse): DocumentAnswer {
+            $audience = $this->versions->audienceOf($document, $current[$document->id]);
+            $audienceInUse = $everyDocument ? ($inUse[self::keyOf($audience)] ??= $this->book->audienceInUse($audience)) : null;
+
+            return $this->answer($document, $current[$document->id], $audience, $audienceInUse, $changes, null, null);
+        }, $documents);
+    }
+
+    /**
+     * The answer for a document standing at a version.
+     *
+     * @param  Document  $document  The document.
+     * @param  DocumentVersionRecord  $current  The version it stands at.
+     * @param  ?PeopleSetChoice  $audience  Who may read it; null for everyone.
+     * @param  ?bool  $audienceInUse  Whether the audience can still be chosen; null where it was not worked out.
+     * @param  bool  $changesAny  Whether the caller may change documents.
+     * @param  ?string  $body  Its body; null for a row.
+     * @param  ?list<DocumentFile>  $files  Its files; null for a row.
+     */
+    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, ?bool $audienceInUse, bool $changesAny, ?string $body, ?array $files): DocumentAnswer
+    {
+        $retired = $document->retired_at !== null;
+
+        return new DocumentAnswer(
             $document->publicId(),
-            $current[$document->id]->title,
-            DocumentAudience::of($audiences[$document->id]),
-            $inUse[self::keyOf($audiences[$document->id])],
-            $this->versions->inMenuOf($document),
-            $current[$document->id]->number,
-            $current[$document->id]->created_at,
+            $current->title,
+            $current->number,
+            $current->created_at,
+            DocumentAudience::of($audience),
+            ! $retired && $this->versions->inMenuOf($document),
             $document->retired_at,
-        ), $documents);
+            new DocumentYours($changesAny && ! $retired),
+            $audienceInUse,
+            $body,
+            $files,
+        );
     }
 
     /**

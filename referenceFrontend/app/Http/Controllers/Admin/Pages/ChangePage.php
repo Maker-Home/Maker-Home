@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 
 /**
  * `PATCH /admin/pages/{pageId}`: save a page from its form (docs/design.md CNT-1, CNT-4, CNT-7), and go back to
- * its page. The page is read first (readManagedDocument), so that only what differs from it is sent: a new
+ * its page. The page is read first (readDocument), so that only what differs from it is sent: a new
  * title or text is published as the page's next version (publishDocumentVersion), with the version the form
  * was drawn from and the idempotency key the form carries, so a change someone else saved meanwhile is refused
  * in the API's words and nothing is overwritten; a new audience is set on the page (changeDocument), which
@@ -59,9 +59,9 @@ final readonly class ChangePage
     public function __invoke(Request $request, string $pageId): Response|RedirectResponse
     {
         $backTo = $this->urls->route('admin.pages.edit', ['pageId' => $pageId]);
-        $page = $this->api->readManagedDocument($pageId);
+        $page = $this->api->readDocument($pageId);
         if ($page instanceof Refusal) {
-            return $this->outcome->refused($request, $page, 'readManagedDocument', PageForm::FORM, $backTo);
+            return $this->outcome->refused($request, $page, 'readDocument', PageForm::FORM, $backTo);
         }
         $input = PageInput::fromRequest($request);
         $key = FormInput::text($request, IdempotencyKeys::FIELD);

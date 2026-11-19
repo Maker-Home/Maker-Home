@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Documents;
+
+use App\Enums\Catalogue\Permission;
+use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\ReadAlone;
+use App\Support\Contract\ShownWith;
+use App\Support\PublicId;
+
+/**
+ * A document, as the API gives it (docs/design.md CNT-1, CNT-2, CNT-4, CNT-7): one shape for its read, a row of
+ * its list and every write to it. Its title and its version are the version it stands at; who may read it and
+ * whether it is listed are the document's own. Its body and its files are given by the read alone. The body
+ * is plain text with marks, exactly as the admin wrote it, markup included: a client draws the marks as markup
+ * of its own and shows everything else as the text it is, never as markup (SEC-19). Whether its audience can
+ * still be chosen is given only to a caller who holds the permission to read every document or to manage
+ * documents.
+ */
+final readonly class Document
+{
+    /**
+     * @param  PublicId  $id  The document's id.
+     * @param  string  $title  Its title, at the version it stands at.
+     * @param  int  $version  The number of the version it stands at, from 1.
+     * @param  \DateTimeInterface  $changedAt  When that version was made.
+     * @param  ?DocumentAudience  $audience  Who may read the document: a set of people, or null for everyone. It
+     *                                       belongs to the document, so changing it writes no version.
+     * @param  bool  $inMenu  Whether the document is listed on the portal's Documents list, which the main menu
+     *                        opens, for the people who may read it. A document not listed is still read at its
+     *                        address. False for a retired document, which is listed nowhere.
+     * @param  ?\DateTimeInterface  $retiredAt  When it was retired; null while it is shown.
+     * @param  DocumentYours  $yours  What the document is to the caller.
+     * @param  ?bool  $audienceInUse  Whether its audience can still be chosen: false where it names a role since
+     *                                retired or a plan no longer on record, so the document is shown to nobody
+     *                                until its audience is changed. Given only to a caller who holds the
+     *                                permission to read every document or to manage documents.
+     * @param  ?string  $body  Its body: plain text with marks, every line ended by a line feed. Given by the read alone.
+     * @param  ?list<DocumentFile>  $files  Its files, in the order they were first put. Given by the read alone.
+     */
+    public function __construct(
+        public PublicId $id,
+        public string $title,
+        public int $version,
+        public \DateTimeInterface $changedAt,
+        public ?DocumentAudience $audience,
+        public bool $inMenu,
+        public ?\DateTimeInterface $retiredAt,
+        public DocumentYours $yours,
+        #[ShownWith(Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage)] #[MayBeLeftOut] public ?bool $audienceInUse,
+        /** @var string Its body: plain text with marks, every line ended by a line feed. Given by the read alone. */
+        #[ReadAlone] public ?string $body = null,
+        /** @var list<DocumentFile> Its files, in the order they were first put. Given by the read alone. */
+        #[ReadAlone] public ?array $files = null,
+    ) {}
+}
