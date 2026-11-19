@@ -246,7 +246,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $form->assertSeeInOrder(['Record paper signature', 'For Sam.', 'Agreement', 'Waiver', 'Signed on', 'value="'.$this->now->format('Y-m-d').'"', 'Name as signed', 'Signed by', 'Sample Guardian, guardian', 'Record it'], false)
             ->assertDontSee('House rules');
 
-        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, self::signature('paper', $this->today('11:00')));
+        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature('paper', $this->today('11:00'))]]);
         $this->call('POST', self::PAGE.'/paperSignatures', ['agreementKey' => 'waiver', 'versions' => ['waiver' => '3'], 'signedOn' => $this->now->format('Y-m-d'), 'nameAsSigned' => 'Samuel Sample', 'guardianPersonId' => '', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal(self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
 

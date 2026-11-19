@@ -15,14 +15,16 @@ final readonly class RecordPaperSignatureRequest
      * @param  string  $agreementKey  The key of the agreement signed.
      * @param  int  $versionNumber  The number of the version on the paper: any version of the agreement, the current one or an earlier one.
      * @param  string  $signedOn  The day it was signed, in the organization's time zone: today or earlier.
-     * @param  string  $nameAsSigned  The name as it is written on the paper, by the person or their guardian. One line that holds at least one letter, of any script.
-     * @param  string|null|Omitted  $guardianPersonId  The guardian on record who signed it for a person under 18; null or left out where the person signed it.
+     * @param  string|Omitted  $nameAsSigned  The person's own name as it is written on the paper. One line that holds at least one letter, of any script. Required for a person 18 or older; for a person under 18 it may be left out where only a parent or guardian signed the paper, and then guardianNameAsSigned is given.
+     * @param  string|Omitted  $guardianNameAsSigned  For a person under 18, the name of the parent or guardian as it is written on the paper. One line that holds at least one letter, of any script. Left out where the paper carries the person's own signature alone; refused for a person 18 or older.
+     * @param  string|null|Omitted  $guardianPersonId  The guardian on record who signed it for a person under 18, given with guardianNameAsSigned; null or left out where the parent or guardian who signed is not on record, or nobody signed for the person.
      */
     public function __construct(
         public string $agreementKey,
         public int $versionNumber,
         public string $signedOn,
-        public string $nameAsSigned,
+        public string|Omitted $nameAsSigned = Omitted::Field,
+        public string|Omitted $guardianNameAsSigned = Omitted::Field,
         public string|null|Omitted $guardianPersonId = Omitted::Field,
     ) {}
 
@@ -39,7 +41,8 @@ final readonly class RecordPaperSignatureRequest
             agreementKey: Decode::asString(Decode::field($data, 'agreementKey')),
             versionNumber: Decode::asInt(Decode::field($data, 'versionNumber')),
             signedOn: Decode::asString(Decode::field($data, 'signedOn')),
-            nameAsSigned: Decode::asString(Decode::field($data, 'nameAsSigned')),
+            nameAsSigned: array_key_exists('nameAsSigned', $data) ? (Decode::asString($data['nameAsSigned'])) : Omitted::Field,
+            guardianNameAsSigned: array_key_exists('guardianNameAsSigned', $data) ? (Decode::asString($data['guardianNameAsSigned'])) : Omitted::Field,
             guardianPersonId: array_key_exists('guardianPersonId', $data) ? (($data['guardianPersonId']) === null ? null : Decode::asString($data['guardianPersonId'])) : Omitted::Field,
         );
     }
@@ -55,7 +58,12 @@ final readonly class RecordPaperSignatureRequest
         $fields['agreementKey'] = $this->agreementKey;
         $fields['versionNumber'] = $this->versionNumber;
         $fields['signedOn'] = $this->signedOn;
-        $fields['nameAsSigned'] = $this->nameAsSigned;
+        if ($this->nameAsSigned !== Omitted::Field) {
+            $fields['nameAsSigned'] = $this->nameAsSigned;
+        }
+        if ($this->guardianNameAsSigned !== Omitted::Field) {
+            $fields['guardianNameAsSigned'] = $this->guardianNameAsSigned;
+        }
         if ($this->guardianPersonId !== Omitted::Field) {
             $fields['guardianPersonId'] = $this->guardianPersonId;
         }

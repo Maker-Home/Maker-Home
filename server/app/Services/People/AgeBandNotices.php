@@ -30,7 +30,8 @@ use Psr\Clock\ClockInterface;
  * The notice ahead of a birthday that moves a person into another age band (docs/design.md AGE-7, AGE-2):
  * the setting `ageBandNoticeDays` before the day, the person and each of their guardians on record are
  * told the day, the age and the band whose rules apply from it, and at 18 that from then on the person
- * signs the waiver themselves (AGR-8). Nothing is changed by it: the band is worked out from the date of
+ * signs the waiver as an adult and signs it again, since neither signature given while under 18 counts
+ * any more (AGR-8). Nothing is changed by it: the band is worked out from the date of
  * birth whenever it is asked (AGE-1), so the rules move on the day whether or not anyone was told.
  *
  * Each change of band is claimed once for the person in the working table `age_band_announcements`, in
@@ -153,7 +154,7 @@ final readonly class AgeBandNotices
             'day' => $day->format(self::DAY_WORDS),
             'age' => (string) $turns,
             'band' => self::bandWords($band),
-            'waiver' => $turns === self::ADULT_AGE ? ' From then on they sign the waiver themselves, and no guardian signs it for them.' : '',
+            'waiver' => $turns === self::ADULT_AGE ? ' From then on they sign the waiver as an adult, so they sign it again then: what they and a parent or guardian signed before no longer counts.' : '',
         ];
         $origin = self::CHANGING.'.'.$personId.'.'.$turns;
         foreach ([$person, ...$this->guardianships->guardiansOf($person)] as $told) {

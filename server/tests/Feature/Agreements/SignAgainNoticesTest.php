@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace Tests\Feature\Agreements;
 
 use App\Contracts\Notifications\Notifier;
+use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonMerger;
+use App\Contracts\People\PersonRecords;
 use App\Enums\Agreements\AgreementSignatureVoidReason;
+use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\WordingVersion;
 use App\Jobs\Agreements\AnnounceSignAgain;
 use App\Listeners\Notifications\SendHookNotifications;
 use App\Models\Agreements\Agreement;
+use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementSignatureVoid;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementAnnouncementsTable;
@@ -21,9 +25,12 @@ use App\Services\Agreements\SignAgainMoments;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Hooks\HookOutbox;
 use App\Services\Memberships\MembershipDays;
+use App\Support\Agreements\SignatureToRecord;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTarget;
+use App\Support\People\NewPerson;
+use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -40,9 +47,11 @@ use Tests\Support\SignInPages\RecordingNotifier;
  * `agreement.signAgainDue` once when the version is published and once from the 7th day before the day,
  * or once only where it is first found inside those days, and nothing from the day; the person is told the
  * agreement, the day and a link to sign the current version; one who signs ahead, never signed, signed only
- * what was voided or ran out, is current by the new version, is under 18, or is asked by no day is told
- * nothing; the notice checks again at sending; a run's statements do not grow with the people; a merge
- * moves a claim; and before the migration the job finds nobody.
+ * what was voided or ran out, is current by the new version, is under 18 with one part alone, or is asked
+ * by no day is told nothing; a current person under 18 is told with words of their own where they have an
+ * address, and so is each guardian on record, each while their own part is still to sign; the notice
+ * checks again at sending; a run's statements do not grow with the people; a merge moves a claim; and
+ * before the migration the job finds nobody.
  */
 final class SignAgainNoticesTest extends AgreementsTestCase
 {
@@ -138,7 +147,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $this->assertSame([SignAgainMoments::ASKED], $this->momentsOf($person, $agreement));
     }
 
-    public function test_nobody_is_told_who_never_signed_signed_only_what_was_voided_or_ran_out_is_current_by_the_new_version_or_is_under_18_nor_where_no_version_holds_a_day(): void
+    public function test_nobody_is_told_who_never_signed_signed_only_what_was_voided_or_ran_out_is_current_by_the_new_version_or_is_under_18_with_one_part_nor_where_no_version_holds_a_day(): void
     {
         $start = CarbonImmutable::now();
         $agreement = $this->agreement();
@@ -171,6 +180,125 @@ final class SignAgainNoticesTest extends AgreementsTestCase
                 $this->assertSame([], $this->hooksOf($person, $ofIt));
             }
         }
+    }
+
+    public function test_a_current_minor_and_their_guardian_are_each_told_in_their_own_words_with_their_own_link(): void
+    {
+        $agreement = $this->agreement();
+        ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
+        $this->sign($agreement, $minor);
+        $this->sign($agreement, $minor, $guardian);
+        $day = $this->dayAhead(20);
+        $this->book->publish($agreement, 'The second text.', $day);
+        $date = CarbonImmutable::createFromFormat('!Y-m-d', $day)?->format('l, F j, Y');
+
+        $this->runOn(CarbonImmutable::now(), 0);
+        $hooks = $this->hooksOf($minor, $agreement);
+        $this->assertCount(1, $hooks);
+
+        $this->assertSame([], $this->handOut($hooks[0]['id']), 'The notice to an adult goes to nobody here.');
+        $toMinor = $this->handOut($hooks[0]['id'], AgreementNotices::SIGN_AGAIN_DUE_MINOR);
+        $this->assertCount(1, $toMinor);
+        $this->assertSame($minor->id, $toMinor[0]->recipient->person?->id);
+        $this->assertSame(self::FRONTEND.'/portal/agreements/'.$agreement->key.'/versions/2', $toMinor[0]->parameters['signLink']);
+        $this->assertSame("Hello {$minor->display_name}. There is a new version of {$agreement->name}. You and a parent or guardian are asked to sign it by {$date}. Sign it here: ".self::FRONTEND.'/portal/agreements/'.$agreement->key.'/versions/2', $this->filled(AgreementNotices::SIGN_AGAIN_DUE_MINOR, $toMinor[0]));
+
+        $toGuardian = $this->handOut($hooks[0]['id'], AgreementNotices::SIGN_AGAIN_DUE_GUARDIAN);
+        $this->assertCount(1, $toGuardian);
+        $this->assertSame($guardian->id, $toGuardian[0]->recipient->person?->id);
+        $link = self::FRONTEND.'/portal/profile/children/'.$minor->public_id.'/agreements/'.$agreement->key.'/versions/2';
+        $this->assertSame("Hello {$guardian->display_name}. There is a new version of {$agreement->name}. You and {$minor->display_name} are asked to sign it by {$date}. Sign for {$minor->display_name} here: {$link}", $this->filled(AgreementNotices::SIGN_AGAIN_DUE_GUARDIAN, $toGuardian[0]));
+        $entry = $this->app->make(NotificationCatalogue::class)->find(AgreementNotices::SIGN_AGAIN_DUE_GUARDIAN);
+        $this->assertNotNull($entry);
+        $this->assertFalse($entry->canBeTurnedOff);
+    }
+
+    public function test_a_guardian_who_signed_the_new_version_is_not_told_and_the_minor_still_is(): void
+    {
+        $agreement = $this->agreement();
+        ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
+        $this->sign($agreement, $minor);
+        $this->sign($agreement, $minor, $guardian);
+        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+        $this->sign($agreement, $minor, $guardian);
+
+        $this->runOn(CarbonImmutable::now(), 0);
+        $hookId = $this->hooksOf($minor, $agreement)[0]['id'];
+
+        $this->assertSame([], $this->handOut($hookId, AgreementNotices::SIGN_AGAIN_DUE_GUARDIAN));
+        $this->assertCount(1, $this->handOut($hookId, AgreementNotices::SIGN_AGAIN_DUE_MINOR));
+    }
+
+    public function test_a_minor_with_no_guardian_on_record_is_told_how_one_signs_with_them(): void
+    {
+        $agreement = $this->agreement();
+        $minor = $this->people->person(15);
+        $this->sign($agreement, $minor);
+        $byParent = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $minor, 'Paper Parent', AgreementSigningPlace::Paper, null, $this->app->make(MembershipDays::class)->now(), null, true)));
+        $this->assertInstanceOf(AgreementSignature::class, $byParent);
+        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+
+        $this->runOn(CarbonImmutable::now(), 0);
+        $hookId = $this->hooksOf($minor, $agreement)[0]['id'];
+
+        $told = $this->handOut($hookId, AgreementNotices::SIGN_AGAIN_DUE_MINOR);
+        $this->assertCount(1, $told);
+        $this->assertStringContainsString('to sign it by '.CarbonImmutable::createFromFormat('!Y-m-d', $this->dayAhead(20))?->format('l, F j, Y').'. A parent or guardian signs it with you. If you have none on record, ask an admin to add one, or sign together at your next class. Sign it here: ', $this->filled(AgreementNotices::SIGN_AGAIN_DUE_MINOR, $told[0]));
+        $this->assertSame([], $this->handOut($hookId, AgreementNotices::SIGN_AGAIN_DUE_GUARDIAN), 'No guardian is on record to tell.');
+    }
+
+    public function test_a_person_under_18_by_the_age_they_stated_is_told_as_a_minor(): void
+    {
+        $agreement = $this->agreement();
+        $child = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Child '.$this->ids->next()->value, email: 'child-'.$this->ids->next()->value.'@example.org'));
+        DB::transaction(static function () use ($child): void {
+            $child->setAttribute('stated_age', 'under18');
+            $child->save();
+        });
+        $this->sign($agreement, $child);
+        $byParent = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $child, 'Paper Parent', AgreementSigningPlace::Paper, null, $this->app->make(MembershipDays::class)->now(), null, true)));
+        $this->assertInstanceOf(AgreementSignature::class, $byParent);
+        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+
+        $this->runOn(CarbonImmutable::now(), 0);
+        $hookId = $this->hooksOf($child, $agreement)[0]['id'];
+
+        $this->assertSame([], $this->handOut($hookId));
+        $this->assertCount(1, $this->handOut($hookId, AgreementNotices::SIGN_AGAIN_DUE_MINOR));
+    }
+
+    public function test_a_minor_with_no_address_is_not_told_and_their_guardian_still_is(): void
+    {
+        $agreement = $this->agreement();
+        $guardian = $this->people->person(42);
+        $minor = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Child '.$this->ids->next()->value, dateOfBirth: $this->people->bornYearsAgo(12)));
+        $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $minor));
+        $this->sign($agreement, $minor);
+        $this->sign($agreement, $minor, $guardian);
+        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+
+        $this->runOn(CarbonImmutable::now(), 0);
+        $hookId = $this->hooksOf($minor, $agreement)[0]['id'];
+
+        $this->assertSame([], $this->handOut($hookId, AgreementNotices::SIGN_AGAIN_DUE_MINOR));
+        $toGuardian = $this->handOut($hookId, AgreementNotices::SIGN_AGAIN_DUE_GUARDIAN);
+        $this->assertCount(1, $toGuardian);
+        $this->assertSame($guardian->id, $toGuardian[0]->recipient->person?->id);
+    }
+
+    public function test_an_adult_is_told_by_the_adults_notice_alone(): void
+    {
+        $agreement = $this->agreement();
+        $person = $this->people->person();
+        $this->sign($agreement, $person);
+        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+
+        $this->runOn(CarbonImmutable::now(), 0);
+        $hookId = $this->hooksOf($person, $agreement)[0]['id'];
+
+        $this->assertCount(1, $this->handOut($hookId));
+        $this->assertSame([], $this->handOut($hookId, AgreementNotices::SIGN_AGAIN_DUE_MINOR));
+        $this->assertSame([], $this->handOut($hookId, AgreementNotices::SIGN_AGAIN_DUE_GUARDIAN));
     }
 
     public function test_a_later_version_with_no_day_keeps_the_earlier_day_and_the_link_opens_the_current_version(): void
@@ -374,13 +502,29 @@ final class SignAgainNoticesTest extends AgreementsTestCase
     }
 
     /**
+     * The long version of a notice's default words, filled with what a recipient was handed.
+     *
+     * @param  string  $key  The notice's key.
+     * @param  NotificationTarget  $target  The recipient's values.
+     */
+    private function filled(string $key, NotificationTarget $target): string
+    {
+        $entry = $this->app->make(NotificationCatalogue::class)->find($key);
+        $this->assertNotNull($entry);
+        $values = $target->values();
+
+        return strtr((string) $entry->defaultWording(WordingVersion::Long)->body, array_combine(array_map(static fn (string $name): string => '{'.$name.'}', array_keys($values)), array_values($values)));
+    }
+
+    /**
      * Run the notifications part's listener for one hook, as a worker does, and give what it handed the
-     * notifier for the notice.
+     * notifier for one of the notices.
      *
      * @param  string  $hookId  The hook's public id.
+     * @param  string  $key  The notice's key.
      * @return list<NotificationTarget>
      */
-    private function handOut(string $hookId): array
+    private function handOut(string $hookId, string $key = AgreementNotices::SIGN_AGAIN_DUE): array
     {
         $outbox = $this->app->make(HookOutbox::class);
         $found = DB::transaction(static fn (): ?array => $outbox->lockForFanOut($hookId));
@@ -393,6 +537,6 @@ final class SignAgainNoticesTest extends AgreementsTestCase
             return true;
         });
 
-        return array_values(array_map(static fn (array $sent): NotificationTarget => $sent['target'], array_filter(array_slice($this->notifier->sent, $before), static fn (array $sent): bool => $sent['key'] === AgreementNotices::SIGN_AGAIN_DUE)));
+        return array_values(array_map(static fn (array $sent): NotificationTarget => $sent['target'], array_filter(array_slice($this->notifier->sent, $before), static fn (array $sent): bool => $sent['key'] === $key)));
     }
 }

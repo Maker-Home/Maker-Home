@@ -98,7 +98,6 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
         $cases = [
             'the portal' => [$minor, AgreementSigningPlace::Portal, null, null],
             'a handed-over screen' => [$minor, AgreementSigningPlace::HandOver, null, null],
-            'paper' => [$minor, AgreementSigningPlace::Paper, null, null],
             'a purchase\'s agreements' => [$minor, AgreementSigningPlace::Registering, null, null],
             'joining' => [$minor, AgreementSigningPlace::Joining, null, null],
             'the check-in with no request' => [$minor, AgreementSigningPlace::CheckIn, null, null],

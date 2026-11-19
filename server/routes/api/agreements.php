@@ -86,11 +86,11 @@ Route::post('/people/{personId}/agreementSignatures', [SignAgreement::class, '__
     AnswerStatus::using(201),
 ]);
 Route::post('/people/{personId}/paperSignatures', [RecordPaperSignature::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersAgreementRecordPaper),
+    CheckPermission::namingPerson(Permission::MembersAgreementRecordPaper),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::GuardianNeeded),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::GuardianNeeded, RefusalCode::AlreadySigned),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);

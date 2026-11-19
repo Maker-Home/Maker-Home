@@ -5120,7 +5120,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function recordPaperSignature(string $personId, RecordPaperSignatureRequest $body, ?string $idempotencyKey = null): AgreementSignature|Refusal
+    public function recordPaperSignature(string $personId, RecordPaperSignatureRequest $body, ?string $idempotencyKey = null): PaperSignatures|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
@@ -5131,7 +5131,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return AgreementSignature::fromArray(Decode::asObject($response->object()));
+        return PaperSignatures::fromArray(Decode::asObject($response->object()));
     }
 
     /**

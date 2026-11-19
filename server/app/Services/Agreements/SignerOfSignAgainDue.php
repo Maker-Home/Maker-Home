@@ -5,26 +5,18 @@ declare(strict_types=1);
 namespace App\Services\Agreements;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\Minors;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\SettingsReader;
-use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\NoticeValues;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
-use App\Support\System\SystemSettings;
 
 /**
- * The person the hook `agreement.signAgainDue` names, told to sign the new version of an agreement by a
- * day (docs/design.md AGR-3, NTF-1, NTF-4): with the agreement's name, the day in words and a link to
- * sign the version that is current when the notice is sent.
- *
- * The notice is sent after the hook, so its reason is checked first, as things stand now, by the one
- * reading of who is asked ({@see AgreementSignatures::askedToSignAgain()}): nobody is told of a person no
- * longer there, of one who has signed the version since, one no longer current, or of a day other than
- * the hook's, so nothing goes once the day has come. A person under 18 is asked, and is not told here.
+ * The person 18 or older the hook `agreement.signAgainDue` names, told to sign the new version of an
+ * agreement by a day (docs/design.md AGR-3, NTF-1, NTF-4): with the agreement's name, the day in words
+ * and a link to sign the version that is current when the notice is sent. Its reason is checked again
+ * first ({@see SignAgainDueAsked}). A person under 18 and their guardians are told by notices of their
+ * own ({@see PersonUnder18OfSignAgainDue}, {@see GuardiansOfSignAgainDue}).
  */
 final readonly class SignerOfSignAgainDue implements NotificationReceivers
 {
@@ -38,32 +30,19 @@ final readonly class SignerOfSignAgainDue implements NotificationReceivers
     public const string SIGN_LINK = 'signLink';
 
     /** The path of the portal's agreements on the frontend, before the agreement's key. */
-    private const string SIGN_PATH = '/portal/agreements/';
-
-    /** How a day is written in the notice. */
-    private const string DAY_WORDS = 'l, F j, Y';
+    public const string SIGN_PATH = '/portal/agreements/';
 
     /**
-     * @param  PersonRecords  $people  Finds the person.
-     * @param  AgreementBook  $book  Finds the agreement and its current version.
-     * @param  AgreementSignatures  $signatures  Whether the person is still asked, and by which day.
-     * @param  MembershipDays  $days  The time now.
+     * @param  SignAgainDueAsked  $asked  Whether the person is still asked, and by which day.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
-     * @param  SettingsReader  $settings  The frontend's address.
-     * @param  Minors  $minors  Whether a person is under 18, as the one place that decides it says.
      */
     public function __construct(
-        private PersonRecords $people,
-        private AgreementBook $book,
-        private AgreementSignatures $signatures,
-        private MembershipDays $days,
+        private SignAgainDueAsked $asked,
         private NoticeValues $values,
-        private SettingsReader $settings,
-        private Minors $minors,
     ) {}
 
     /**
-     * The person, where they are still asked to sign the agreement by the hook's day.
+     * The person, where they are 18 or older and still asked to sign the agreement by the hook's day.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  HookAnnouncement  $hook  The hook.
@@ -73,45 +52,17 @@ final readonly class SignerOfSignAgainDue implements NotificationReceivers
     #[\Override]
     public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
-        $personId = $hook->ids['personId'] ?? throw new \LogicException("The hook {$hook->name->value} names no person, so the notification {$entry->key} has nobody to tell.");
-        $key = $hook->facts['agreementKey'] ?? null;
-        $day = $hook->facts['signAgainBy'] ?? null;
-        if (! is_string($key) || ! is_string($day)) {
-            throw new \LogicException("The hook {$hook->name->value} names no agreement or no day.");
-        }
-        $person = $this->people->find($personId);
-        $agreement = $this->book->find($key);
-        if ($person === null || $agreement === null || $this->minors->isUnder18($person)) {
+        $asked = $this->asked->of($hook);
+        if ($asked === null || $asked['under18']) {
             return [];
         }
-        $asked = $this->signatures->askedToSignAgain([$person], $agreement, $this->days->now())[$person->id] ?? null;
-        if ($asked === null || $asked['signAgainBy'] !== $day) {
-            return [];
-        }
-        $current = $this->book->currentVersions([$agreement])[$agreement->id];
+        $person = $asked['person'];
 
         return [new NotificationTarget(Recipient::person($person), [
             ...$this->values->of($person, $hook),
-            self::AGREEMENT => $agreement->name,
-            self::SIGN_AGAIN_BY => self::day($day),
-            self::SIGN_LINK => rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').self::SIGN_PATH.$agreement->key.'/versions/'.$current->number,
+            self::AGREEMENT => $asked['agreement']->name,
+            self::SIGN_AGAIN_BY => $asked['signAgainBy'],
+            self::SIGN_LINK => $this->asked->link(self::SIGN_PATH.$asked['agreement']->key.'/versions/'.$asked['currentNumber']),
         ])];
-    }
-
-    /**
-     * A day in words.
-     *
-     * @param  string  $day  The day, `Y-m-d`.
-     *
-     * @throws \LogicException When the day is not `Y-m-d`.
-     */
-    private static function day(string $day): string
-    {
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $day);
-        if ($date === false) {
-            throw new \LogicException("{$day} is not a day written Y-m-d.");
-        }
-
-        return $date->format(self::DAY_WORDS);
     }
 }

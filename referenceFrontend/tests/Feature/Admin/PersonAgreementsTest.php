@@ -129,7 +129,7 @@ final class PersonAgreementsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAgreementRecordPaper);
         $key = str_repeat('ab', 16);
-        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day')));
+        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))]]);
         $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, ['agreementSignatureId' => self::UNSCANNED, 'personId' => self::OTHER, 'type' => 'pdf', 'sizeBytes' => strlen(self::PDF), 'keptAt' => self::at('-1 minute')]);
 
         $this->post(self::PAGE.'/paperSignatures', [...self::typed(), 'idempotencyKey' => $key, 'scan' => UploadedFile::fake()->createWithContent('waiver.pdf', self::PDF)])
@@ -137,7 +137,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
         $recorded = $this->api->callsTo('POST', self::PERSON.'/paperSignatures');
         $this->assertCount(1, $recorded);
-        $this->assertSame(['agreementKey' => 'liabilityWaiver', 'versionNumber' => 2, 'signedOn' => self::on('-1 day'), 'nameAsSigned' => 'Paper Signer', 'guardianPersonId' => self::GUARDIAN], $recorded[0]['body']);
+        $this->assertSame(['agreementKey' => 'liabilityWaiver', 'versionNumber' => 2, 'signedOn' => self::on('-1 day'), 'guardianNameAsSigned' => 'Paper Signer', 'guardianPersonId' => self::GUARDIAN], $recorded[0]['body'], 'With a guardian chosen, the one name is the guardian\'s part.');
         $this->assertSame($key, $recorded[0]['headers']['Idempotency-Key']);
         $this->assertSame(self::PDF, $this->api->callsTo('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan')[0]['body']);
     }
@@ -174,7 +174,7 @@ final class PersonAgreementsTest extends AdminTestCase
     public function test_a_scan_refused_after_the_paper_was_recorded_is_said_on_the_persons_page(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAgreementView, PermissionKey::MembersAgreementRecordPaper);
-        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day')));
+        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))]]);
         $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 422, self::refusal('fileRefused', 'That file is not a PDF, JPEG or PNG.'));
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([
             self::line('liabilityWaiver', 'Liability waiver', true, [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))]),
@@ -229,7 +229,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAgreementView, PermissionKey::MembersAgreementRecordPaper);
         $kept = ['agreementSignatureId' => self::UNSCANNED, 'personId' => self::OTHER, 'type' => 'pdf', 'sizeBytes' => strlen(self::PDF), 'keptAt' => self::at('-1 minute')];
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiver', 'Liability waiver', false, [])])));
-        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day')));
+        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature(self::UNSCANNED, 'paper', 2, false, self::at('-1 day'))]]);
         $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, $kept);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([self::line('liabilityWaiver', 'Liability waiver', true, [self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day'))])])));
         $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, $kept);

@@ -35,8 +35,9 @@ use Illuminate\Database\ConnectionInterface;
  * that comes after moves the signature to the person kept. A person known to be under 18 is current
  * only once two have signed, in any order: they themselves, and a parent or guardian (AGR-8). Under 18 is
  * decided by {@see Minors} alone. A guardian on record signs for them, and is named on the signature; or,
- * through a signature request alone, at a class's check-in or at onboarding, a parent or guardian signs in
- * the name they type, with no guardian on record named, and the signature is marked so (AGR-6, MEM-22). Both count alike as the guardian's part. Each signer's part is a
+ * through a signature request at a class's check-in or at onboarding, or on a paper an admin records, a
+ * parent or guardian signs in the name they give, with no guardian on record named, and the signature is
+ * marked so (AGR-6, AGR-7, MEM-22). Both count alike as the guardian's part. Each signer's part is a
  * row of its own. On the child's eighteenth birthday neither counts any more, and they sign as an adult;
  * both stay on record, as every signature does. A version published to require everyone to sign again
  * keeps a day: from that day, in the organization's days, a signature of an earlier version no longer
@@ -241,13 +242,15 @@ final readonly class AgreementSignatures implements Agreements
      * sign again by, as {@see statesOf()} answers it: being current, it is after the moment's day, in the
      * organization's days. A person under 18 is asked as anyone else is, by the earlier day of their own
      * part and their guardian's (AGR-8). Each asked is given the day and the number of the version that
-     * holds it; a person not asked is left out. The versions are read in one statement and the signatures
-     * of them all in one more.
+     * holds it, whether they are under 18 then, and who of them still signs again: for a person under 18
+     * each part that has a day to sign again by, the person's own and the guardian's, so a part signed of
+     * the new version already is not asked again; for anyone else the person alone. A person not asked
+     * is left out. The versions are read in one statement and the signatures of them all in one more.
      *
      * @param  list<Person>  $people  The people.
      * @param  Agreement  $agreement  The agreement.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return array<int, array{signAgainBy: string, versionNumber: int}> By the people's row keys.
+     * @return array<int, array{signAgainBy: string, versionNumber: int, under18: bool, toSignAgain: non-empty-list<AgreementSigner>}> By the people's row keys.
      */
     public function askedToSignAgain(array $people, Agreement $agreement, \DateTimeImmutable $at): array
     {
@@ -257,7 +260,16 @@ final readonly class AgreementSignatures implements Agreements
             if ($again === null || ! $this->judged($age, [$agreement], $theirs, $at)[$agreement->id]) {
                 continue;
             }
-            $asked[$personId] = ['signAgainBy' => $again['day'], 'versionNumber' => $again['number']];
+            $under18 = $this->isMinor($age, $at);
+            $toSignAgain = [AgreementSigner::Person];
+            if ($under18) {
+                $signed = $theirs['byAgreement'][$agreement->id];
+                $toSignAgain = array_values(array_filter(AgreementSigner::cases(), static fn (AgreementSigner $part): bool => self::dayToSignAgain(array_values(array_filter($signed, static fn (AgreementSignature $signature): bool => $signature->signer() === $part)), $theirs['numbers'], $theirs['againBy'][$agreement->id] ?? []) !== null));
+            }
+            if ($toSignAgain === []) {
+                continue;
+            }
+            $asked[$personId] = ['signAgainBy' => $again['day'], 'versionNumber' => $again['number'], 'under18' => $under18, 'toSignAgain' => $toSignAgain];
         }
 
         return $asked;
@@ -271,7 +283,7 @@ final readonly class AgreementSignatures implements Agreements
      * @param  SignatureToRecord  $signature  What is signed, for whom and by whom.
      * @return AgreementSignature|Refusal A refusal: `versionNotCurrent` naming `versionNumber`;
      *                                    `guardianNeeded` for a guardian not on record for a person under
-     *                                    18, or a person under 18 recorded on paper with no guardian.
+     *                                    18, or a parent or guardian's signature for a person who is not.
      *
      * @throws \LogicException When no transaction is open.
      * @throws RecordGone When the person or the guardian was merged into another record.
@@ -746,9 +758,10 @@ final readonly class AgreementSignatures implements Agreements
 
     /**
      * Why a signature by a parent or guardian not on record may not be recorded, if it may not: it is taken
-     * only for a person under 18, through a signature request, at a class's check-in or at onboarding,
-     * naming no guardian, once the column that keeps it is there (AGR-6, AGR-8, MEM-22). Every other way of
-     * signing refuses it as a person under 18 signing without a guardian on record is refused.
+     * only for a person under 18, naming no guardian, once the column that keeps it is there: through a
+     * signature request, at a class's check-in or at onboarding, or on paper, where an admin records the
+     * name written there (AGR-6, AGR-7, AGR-8, MEM-22). Every other way of signing refuses it as a person
+     * under 18 signing without a guardian on record is refused.
      *
      * @param  SignatureToRecord  $signature  The signature, marked as by a guardian not on record.
      * @param  \DateTimeImmutable  $now  The moment of signing.
@@ -757,21 +770,19 @@ final readonly class AgreementSignatures implements Agreements
     {
         $taken = $this->isMinor($this->minors->ageOnRecord($signature->person), $now)
             && $signature->guardian === null
-            && in_array($signature->place, [AgreementSigningPlace::CheckIn, AgreementSigningPlace::Onboarding], true)
-            && $signature->signatureRequestKey !== null
+            && ((in_array($signature->place, [AgreementSigningPlace::CheckIn, AgreementSigningPlace::Onboarding], true) && $signature->signatureRequestKey !== null) || $signature->place === AgreementSigningPlace::Paper)
             && $this->notOnRecord->isThere();
 
         return $taken ? null : new Refusal(
             RefusalCode::GuardianNeeded,
             'Only a guardian on record signs for a person under 18.',
-            'A signature by a guardian not on record is taken only for a person under 18, through a signature request at a class\'s check-in or at onboarding.',
+            'A signature by a guardian not on record is taken only for a person under 18, through a signature request at a class\'s check-in or at onboarding, or on paper.',
         );
     }
 
     /**
-     * Why the signer may not sign this, if they may not: a person signs their own part at any age, but a
-     * person known to be under 18 is recorded on paper only with a guardian on record named (AGR-7); and a
-     * guardian signs only for a person under 18 they are on record for.
+     * Why the signer may not sign this, if they may not: a person signs their own part at any age, on
+     * paper too (AGR-7); and a guardian signs only for a person under 18 they are on record for.
      *
      * @param  SignatureToRecord  $signature  The signature.
      * @param  \DateTimeImmutable  $now  The moment of signing.
@@ -781,11 +792,7 @@ final readonly class AgreementSignatures implements Agreements
         $under18 = $this->isMinor($this->minors->ageOnRecord($signature->person), $now);
         $guardian = $signature->guardian;
         if ($guardian === null) {
-            return $under18 && $signature->place === AgreementSigningPlace::Paper ? new Refusal(
-                RefusalCode::GuardianNeeded,
-                'A paper signature of a person under 18 is recorded with the guardian on record who signed it.',
-                'The person is under 18 by their date of birth; a paper signature names the guardian on record.',
-            ) : null;
+            return null;
         }
         if ($under18) {
             foreach ($this->guardianships->guardiansOf($signature->person) as $onRecord) {

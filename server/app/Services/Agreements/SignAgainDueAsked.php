@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Agreements;
+
+use App\Contracts\People\PersonRecords;
+use App\Contracts\SettingsReader;
+use App\Enums\Agreements\AgreementSigner;
+use App\Models\Agreements\Agreement;
+use App\Models\People\Person;
+use App\Services\Memberships\MembershipDays;
+use App\Support\Hooks\HookAnnouncement;
+use App\Support\System\SystemSettings;
+
+/**
+ * Who the hook `agreement.signAgainDue` still asks, read again as each of its notices is sent
+ * (docs/design.md AGR-3, AGR-8, NTF-4): by the one reading of who is asked
+ * ({@see AgreementSignatures::askedToSignAgain()}), as things stand now, so nobody is told of a person no
+ * longer there, of one who has signed the version since, one no longer current, or of a day other than
+ * the hook's, and nothing goes once the day has come. It gives the notices of the hook what each fills
+ * its words with: the agreement, the day in words, the version current now, whether the person is under
+ * 18, and which parts are still to sign again, the person's own and, for a person under 18, a parent or
+ * guardian's.
+ */
+final readonly class SignAgainDueAsked
+{
+    /** How a day is written in the notice. */
+    private const string DAY_WORDS = 'l, F j, Y';
+
+    /**
+     * @param  PersonRecords  $people  Finds the person.
+     * @param  AgreementBook  $book  Finds the agreement and its current version.
+     * @param  AgreementSignatures  $signatures  Whether the person is still asked, and by which day.
+     * @param  MembershipDays  $days  The time now.
+     * @param  SettingsReader  $settings  The frontend's address.
+     */
+    public function __construct(
+        private PersonRecords $people,
+        private AgreementBook $book,
+        private AgreementSignatures $signatures,
+        private MembershipDays $days,
+        private SettingsReader $settings,
+    ) {}
+
+    /**
+     * Whom the hook still asks, or null where nobody is asked by its day now.
+     *
+     * @param  HookAnnouncement  $hook  The hook.
+     * @return ?array{person: Person, agreement: Agreement, signAgainBy: string, currentNumber: int, under18: bool, toSignAgain: non-empty-list<AgreementSigner>} The day in words.
+     *
+     * @throws \LogicException When the hook names no person, agreement or day.
+     */
+    public function of(HookAnnouncement $hook): ?array
+    {
+        $personId = $hook->ids['personId'] ?? throw new \LogicException("The hook {$hook->name->value} names no person, so its notices have nobody to tell.");
+        $key = $hook->facts['agreementKey'] ?? null;
+        $day = $hook->facts['signAgainBy'] ?? null;
+        if (! is_string($key) || ! is_string($day)) {
+            throw new \LogicException("The hook {$hook->name->value} names no agreement or no day.");
+        }
+        $person = $this->people->find($personId);
+        $agreement = $this->book->find($key);
+        if ($person === null || $agreement === null) {
+            return null;
+        }
+        $asked = $this->signatures->askedToSignAgain([$person], $agreement, $this->days->now())[$person->id] ?? null;
+        if ($asked === null || $asked['signAgainBy'] !== $day) {
+            return null;
+        }
+
+        return [
+            'person' => $person,
+            'agreement' => $agreement,
+            'signAgainBy' => self::day($day),
+            'currentNumber' => $this->book->currentVersions([$agreement])[$agreement->id]->number,
+            'under18' => $asked['under18'],
+            'toSignAgain' => $asked['toSignAgain'],
+        ];
+    }
+
+    /**
+     * A link to a page of the frontend.
+     *
+     * @param  string  $path  The page's path, from its first slash.
+     */
+    public function link(string $path): string
+    {
+        return rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').$path;
+    }
+
+    /**
+     * A day in words.
+     *
+     * @param  string  $day  The day, `Y-m-d`.
+     *
+     * @throws \LogicException When the day is not `Y-m-d`.
+     */
+    private static function day(string $day): string
+    {
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $day);
+        if ($date === false) {
+            throw new \LogicException("{$day} is not a day written Y-m-d.");
+        }
+
+        return $date->format(self::DAY_WORDS);
+    }
+}

@@ -42,10 +42,10 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
         $first->assertStatus(200);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
-        $this->assertSame(['agreements.signAgainDue', 'billing.cardExpired'], array_column((array) $first->json('items'), 'key'));
+        $this->assertSame(['agreements.signAgainDue', 'agreements.signAgainDueGuardian'], array_column((array) $first->json('items'), 'key'));
         $this->assertSame(self::FIELDS, array_keys((array) $first->json('items.0')));
         $next = $this->callOperation('GET', '/api/v1/notifications?limit=2&cursor='.$first->json('nextCursor'), headers: $as);
-        $this->assertSame(['billing.cardExpiring', 'billing.noSavedMethod'], array_column((array) $next->json('items'), 'key'));
+        $this->assertSame(['agreements.signAgainDueMinor', 'billing.cardExpired'], array_column((array) $next->json('items'), 'key'));
         $all = $this->callOperation('GET', '/api/v1/notifications?limit=200', headers: $as);
         $this->assertCount(count($this->app->make(NotificationCatalogue::class)->all()), (array) $all->json('items'), 'Every notification every part declares is listed.');
         $this->assertNull($all->json('nextCursor'));

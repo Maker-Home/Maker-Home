@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Onboarding;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Omitted;
 use App\ApiClient\RecordPaperSignatureRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -67,12 +68,16 @@ final readonly class RecordPaperSignature
 
             return new RedirectResponse($backTo, 303);
         }
+        $guardian = FormInput::filled($request, 'guardianPersonId');
+        $name = FormInput::text($request, 'nameAsSigned');
+        // The form takes one name: with a guardian chosen, it is the guardian's part of a child's paper.
         $signature = $this->api->recordPaperSignature($personId, new RecordPaperSignatureRequest(
             $agreementKey,
             $version,
             FormInput::text($request, 'signedOn'),
-            FormInput::text($request, 'nameAsSigned'),
-            FormInput::filled($request, 'guardianPersonId'),
+            nameAsSigned: $guardian === null ? $name : Omitted::Field,
+            guardianNameAsSigned: $guardian === null ? Omitted::Field : $name,
+            guardianPersonId: $guardian,
         ), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($signature instanceof Refusal) {
             return $this->outcome->refused($request, $signature, 'recordPaperSignature', self::FORM, $backTo);

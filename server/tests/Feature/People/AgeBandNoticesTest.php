@@ -93,7 +93,7 @@ final class AgeBandNoticesTest extends PeopleTestCase
         }
     }
 
-    public function test_at_18_the_notice_says_the_person_signs_the_waiver_themselves_and_the_guardian_is_told(): void
+    public function test_at_18_the_notice_says_the_person_signs_the_waiver_again_as_an_adult_and_the_guardian_is_told(): void
     {
         $person = $this->turning(18, 12);
         $guardian = $this->fixture->person(50);
@@ -105,7 +105,7 @@ final class AgeBandNoticesTest extends PeopleTestCase
         $sent = $this->sentAbout($person);
         $this->assertCount(2, $sent);
         $this->assertSame(['18', '18 and over'], [$sent[0]['target']->parameters['age'], $sent[0]['target']->parameters['band']]);
-        $this->assertStringContainsString('sign the waiver themselves', $sent[0]['target']->parameters['waiver']);
+        $this->assertStringContainsString('sign the waiver as an adult, so they sign it again then', $sent[0]['target']->parameters['waiver']);
     }
 
     public function test_the_setting_sets_how_many_days_ahead_and_is_at_least_one(): void

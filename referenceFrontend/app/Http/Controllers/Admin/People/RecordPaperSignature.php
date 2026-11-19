@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Omitted;
 use App\ApiClient\RecordPaperSignatureRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -83,22 +84,27 @@ final readonly class RecordPaperSignature
             ], static fn (?string $fault): bool => $fault !== null)), $backTo);
         }
         $guardian = FormInput::filled($request, 'guardianPersonId');
-        $signature = $this->api->recordPaperSignature($personId, new RecordPaperSignatureRequest(
+        $name = FormInput::text($request, 'nameAsSigned');
+        // The form takes one name: with a guardian chosen, it is the guardian's part of a child's paper.
+        $signatures = $this->api->recordPaperSignature($personId, new RecordPaperSignatureRequest(
             FormInput::text($request, 'agreementKey'),
             $version,
             FormInput::text($request, 'signedOn'),
-            FormInput::text($request, 'nameAsSigned'),
-            $guardian,
+            nameAsSigned: $guardian === null ? $name : Omitted::Field,
+            guardianNameAsSigned: $guardian === null ? Omitted::Field : $name,
+            guardianPersonId: $guardian,
         ), FormInput::filled($request, IdempotencyKeys::FIELD));
-        if ($signature instanceof Refusal) {
-            return $this->outcome->refused($request, $signature, 'recordPaperSignature', self::FORM, $backTo);
+        if ($signatures instanceof Refusal) {
+            return $this->outcome->refused($request, $signatures, 'recordPaperSignature', self::FORM, $backTo);
         }
         $person = $this->urls->route('admin.people.show', ['personId' => $personId]);
-        $kept = $this->api->setSignatureScan($signature->id, $scan);
-        if ($kept instanceof Refusal) {
-            $this->feedback->refused($this->refusals->forPerson($kept, 'setSignatureScan'), self::CARD);
+        foreach ($signatures->items as $signature) {
+            $kept = $this->api->setSignatureScan($signature->id, $scan);
+            if ($kept instanceof Refusal) {
+                $this->feedback->refused($this->refusals->forPerson($kept, 'setSignatureScan'), self::CARD);
 
-            return new RedirectResponse($person, 303);
+                return new RedirectResponse($person, 303);
+            }
         }
 
         return $this->outcome->done($request, $person, 'The paper waiver was recorded with its scan.');
