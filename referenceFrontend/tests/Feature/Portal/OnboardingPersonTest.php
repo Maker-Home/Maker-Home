@@ -1,0 +1,342 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson;
+use App\Http\Middleware\AnswerModal;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
+
+/**
+ * A person's onboarding (docs/design.md MEM-22, MEM-13, MEM-18, AGR-5, CERT-15, POR-12), with the client
+ * faked: the page's reads; its head, with the photo and both names and nothing else of the record; each
+ * step as its record says it, to do and done, with who did it and when; the orientation left out where
+ * entering requires nothing; each step's button drawn disabled without its permission; and each step's
+ * form, its call and its answer, sent from the modal, after which the page read again holds the head and
+ * the steps with the new state and the notice.
+ */
+final class OnboardingPersonTest extends PortalTestCase
+{
+    /** The person onboarded. */
+    private const string NEW_MEMBER = 'newMemberxxxxxxxxxxxxx';
+
+    /** Their page. */
+    private const string PAGE = '/portal/onboarding/'.self::NEW_MEMBER;
+
+    /** Their record on the API. */
+    private const string PERSON = '/api/v1/people/'.self::NEW_MEMBER;
+
+    /** What a person who onboards holds. */
+    private const array ONBOARDS = ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.agreement.recordPaper', 'members.identityCheck.view',
+        'members.identityCheck.record', 'members.orientationPhoto.set', 'certifications.holding.view'];
+
+    /** A picture's bytes. */
+    private const string PICTURE = "\x89PNG\r\n\x1a\nsample";
+
+    /** Now: noon of today, where the organization is. */
+    private CarbonImmutable $now;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
+        $this->travelTo($this->now);
+    }
+
+    /**
+     * The person as the onboarding page reads them, with their agreements, ID checks and certifications.
+     *
+     * @param  list<array<string, mixed>>  $agreements  Where they stand in each agreement.
+     * @param  list<array<string, mixed>>  $checks  Their ID checks, newest first.
+     * @param  list<array<string, mixed>>  $holdings  Their certifications.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function newMember(array $agreements = [], array $checks = [], array $holdings = [], array $fields = []): array
+    {
+        return self::personAnswer(self::NEW_MEMBER, [
+            'displayName' => 'Sam',
+            'legalName' => 'Samuel Sample',
+            'email' => 'sam@example.org',
+            'phone' => '+15555550142',
+            'legalNameLocked' => false,
+            'orientationPhoto' => null,
+            'standing' => 'good',
+            'guardians' => [],
+            'included' => ['agreements' => A::list($agreements), 'identityChecks' => A::list($checks), 'certificationHoldings' => A::list($holdings)],
+            'includable' => ['agreements', 'identityChecks', 'certificationHoldings'],
+            'includeWaiting' => [],
+            ...$fields,
+        ]);
+    }
+
+    /**
+     * Where the person stands in the waiver.
+     *
+     * @param  bool  $current  Whether they are current in it.
+     * @param  list<array<string, mixed>>  $signatures  Their signatures, newest first.
+     * @return array<string, mixed>
+     */
+    private static function waiver(bool $current, array $signatures = []): array
+    {
+        return ['personId' => self::NEW_MEMBER, 'agreementKey' => 'waiver', 'name' => 'Waiver', 'currentVersionNumber' => 3, 'current' => $current, 'signAgainBy' => null, 'signatures' => $signatures];
+    }
+
+    /**
+     * A signature of the waiver.
+     *
+     * @param  string  $place  Where it was signed.
+     * @param  string  $at  When.
+     * @return array<string, mixed>
+     */
+    private static function signature(string $place, string $at): array
+    {
+        return ['id' => A::id('signature'), 'personId' => self::NEW_MEMBER, 'agreementKey' => 'waiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'place' => $place,
+            'nameAsSigned' => 'Samuel Sample', 'signedAt' => $at, 'voided' => false, 'hasScan' => false];
+    }
+
+    /**
+     * A certification required to enter.
+     *
+     * @return array<string, mixed>
+     */
+    private function orientationCertification(): array
+    {
+        return ['id' => A::id('orientation'), 'name' => 'Orientation', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
+            'grantedByHand' => true, 'requiresIdCheck' => true, 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+    }
+
+    /**
+     * The person's holding of the orientation, granted at a moment by an admin.
+     *
+     * @param  string  $at  When it was granted.
+     * @return array<string, mixed>
+     */
+    private function orientationHolding(string $at): array
+    {
+        return ['id' => A::id('holding'), 'person' => ['id' => self::NEW_MEMBER, 'name' => 'Sam'], 'certification' => ['id' => A::id('orientation'), 'name' => 'Orientation'],
+            'state' => 'current', 'validFrom' => $this->now->format('Y-m-d'), 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
+            'lastGrant' => ['id' => A::id('grant'), 'method' => 'hand', 'grantedBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin'], 'note' => null, 'grantedAt' => $at, 'periodStartsOn' => $this->now->format('Y-m-d'), 'sourceEvent' => null],
+            'refresher' => null, 'revocation' => null, 'createdAt' => $at, 'updatedAt' => $at];
+    }
+
+    /**
+     * Script the page's reads from the start, for a person who onboards signed in.
+     *
+     * @param  array<string, mixed>  $person  The person, as read.
+     * @param  bool  $required  Whether entering requires the orientation.
+     * @param  list<string>  $permissions  What the person who onboards holds.
+     */
+    private function scriptPage(array $person, bool $required = true, array $permissions = self::ONBOARDS): void
+    {
+        $this->api->forgetAnswers();
+        $this->signInAsMember(permissions: $permissions);
+        $this->api->answer('GET', self::PERSON, 200, $person);
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list($required ? [$this->orientationCertification()] : []));
+        $this->api->answerFile('GET', self::PERSON.'/orientationPhoto', self::PICTURE, 'image/png', 'photo.png');
+        $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
+    }
+
+    /**
+     * A moment today, at a time where the organization is.
+     *
+     * @param  string  $time  The time, as `H:i`.
+     */
+    private function today(string $time): string
+    {
+        return $this->now->setTimeFromTimeString($time)->format('Y-m-d\TH:i:s\Z');
+    }
+
+    public function test_the_page_reads_the_person_once_with_what_the_steps_need_and_draws_both_names_the_photo_and_the_standing_and_nothing_else(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->scriptPage(self::newMember(fields: ['orientationPhoto' => ['takenAt' => $this->today('10:03'), 'takenBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin']]]));
+
+        $page = $this->get(self::PAGE);
+        self::assertPortalPage($page);
+
+        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['requiredToEnter' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/certifications')[0]['query']);
+        $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/orientationPhoto'));
+        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/photo'), 'The own photo is read only where there is no orientation photo.');
+        $head = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::HEAD);
+        $this->assertStringContainsString('src="data:image/png;base64,'.base64_encode(self::PICTURE).'"', $head);
+        $this->assertStringContainsString('data-testid="onboardingDisplayName">Sam</p>', $head);
+        $this->assertStringContainsString('data-testid="onboardingLegalName">Legal name: Samuel Sample</p>', $head);
+        $this->assertStringContainsString('Good standing', $head);
+        $page->assertDontSee('sam@example.org')->assertDontSee('+15555550142')->assertDontSee('1 Sample Street');
+    }
+
+    public function test_each_step_to_do_says_so_and_its_button_opens_its_form_in_the_modal_naming_the_parts_it_redraws(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->scriptPage(self::newMember([self::waiver(false)]));
+
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringContainsString('data-testid="onboardingCount">0 of 4 done</p>', $steps);
+        $this->assertStringContainsString('data-testid="stepAgreementsLine">Not signed: Waiver.</span>', $steps);
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/paperSignatures/new" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepAgreementsAction">Record paper signature</a>', $steps);
+        $this->assertStringContainsString('data-testid="stepIdentityLine">Not checked yet.</span>', $steps);
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/identityChecks/new" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::HEAD_AND_STEPS.'" data-testid="stepIdentityAction">Check ID</a>', $steps);
+        $this->assertStringContainsString('data-testid="stepPhotoLine">Not taken yet. It is not required.</span>', $steps);
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/orientationPhoto/edit" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::HEAD_AND_STEPS.'" data-testid="stepPhotoAction">Take photo</a>', $steps);
+        $this->assertStringContainsString('data-testid="stepOrientationLine">Not granted yet.</span>', $steps);
+        $this->assertStringNotContainsString('stepOrientationAction', $steps, 'The orientation has no button here.');
+    }
+
+    public function test_each_step_done_reads_who_did_it_and_when_from_its_record(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $earlier = $this->now->modify('-3 days')->format('Y-m-d\TH:i:s\Z');
+        $this->scriptPage(self::newMember(
+            [self::waiver(true, [self::signature('onboarding', $this->today('09:58')), self::signature('paper', $earlier)])],
+            [['id' => A::id('check'), 'personId' => self::NEW_MEMBER, 'documentType' => 'drivingLicense', 'checkedBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin'], 'checkedAt' => $earlier]],
+            [$this->orientationHolding($this->today('10:06'))],
+            ['orientationPhoto' => ['takenAt' => $this->today('10:03'), 'takenBy' => null]],
+        ));
+
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringContainsString('data-testid="onboardingCount">4 of 4 done</p>', $steps);
+        $this->assertStringContainsString('data-testid="stepAgreementsLine">Waiver signed at 9:58, on their phone</span>', $steps);
+        $this->assertStringNotContainsString('stepAgreementsAction', $steps, 'Nothing is left to sign.');
+        $this->assertStringContainsString('data-testid="stepIdentityLine">ID checked on '.$this->now->modify('-3 days')->format('F j, Y').' by Sample Admin · Driving license</span>', $steps);
+        $this->assertStringContainsString('data-testid="stepPhotoLine">Photo taken at 10:03</span>', $steps, 'Nobody is named where the server names nobody.');
+        $this->assertStringContainsString('data-testid="stepPhotoAction">Replace</a>', $steps);
+        $this->assertStringContainsString('data-testid="stepOrientationLine">Granted at 10:06 by Sample Admin</span>', $steps);
+    }
+
+    public function test_the_orientation_is_not_drawn_where_entering_requires_nothing(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->scriptPage(self::newMember(), false);
+
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringContainsString('data-testid="onboardingCount">1 of 3 done</p>', $steps, 'No agreement is to sign, so the first step is done.');
+        $this->assertStringNotContainsString('stepOrientation', $steps);
+    }
+
+    public function test_each_steps_button_is_drawn_disabled_without_its_permission(): void
+    {
+        $this->scriptPage(self::newMember([self::waiver(false)]), permissions: ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.identityCheck.view', 'certifications.holding.view']);
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        self::assertControlDisabled($page, 'stepAgreementsAction');
+        self::assertControlDisabled($page, 'stepIdentityAction');
+        self::assertControlDisabled($page, 'stepPhotoAction');
+    }
+
+    public function test_record_paper_signature_offers_the_agreements_not_signed_and_sends_the_current_version_from_the_modal(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->api->answer('GET', self::PERSON, 200, self::newMember([self::waiver(false), self::waiver(true) + ['agreementKey' => 'rules', 'name' => 'House rules']], fields: ['guardians' => [['id' => A::id('guardian'), 'name' => 'Sample Guardian']]]));
+
+        $form = $this->get(self::PAGE.'/paperSignatures/new');
+        self::assertPortalPage($form);
+        $form->assertSeeInOrder(['Record paper signature', 'For Sam.', 'Agreement', 'Waiver', 'Signed on', 'value="'.$this->now->format('Y-m-d').'"', 'Name as signed', 'Signed by', 'Sample Guardian, guardian', 'Record it'], false)
+            ->assertDontSee('House rules');
+
+        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, self::signature('paper', $this->today('11:00')));
+        $this->call('POST', self::PAGE.'/paperSignatures', ['agreementKey' => 'waiver', 'versions' => ['waiver' => '3'], 'signedOn' => $this->now->format('Y-m-d'), 'nameAsSigned' => 'Samuel Sample', 'guardianPersonId' => '', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal(self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+
+        $call = $this->api->callsTo('POST', self::PERSON.'/paperSignatures')[0];
+        $this->assertSame(['agreementKey' => 'waiver', 'versionNumber' => 3, 'signedOn' => $this->now->format('Y-m-d'), 'nameAsSigned' => 'Samuel Sample', 'guardianPersonId' => null], $call['body']);
+        $this->assertSame(str_repeat('a', 32), $call['headers']['Idempotency-Key'] ?? null);
+        $this->scriptPage(self::newMember([self::waiver(true, [self::signature('paper', $this->today('11:00'))])]));
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent();
+        $this->assertStringContainsString('Waiver signed at 11:00, on paper', InPlace::part($html, ShowOnboardingPerson::STEPS));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Paper signature recorded.</div>', $html);
+    }
+
+    public function test_a_refused_paper_signature_stays_on_the_form_in_the_servers_words_with_what_was_typed(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->api->answer('POST', self::PERSON.'/paperSignatures', 400, A::refusal('malformed', 'Some of what you entered is not right.', ['nameAsSigned' => 'Type the name as it is written.']));
+
+        $this->call('POST', self::PAGE.'/paperSignatures', ['agreementKey' => 'waiver', 'versions' => ['waiver' => '3'], 'signedOn' => $this->now->format('Y-m-d'), 'nameAsSigned' => '1', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::fromModal(self::PAGE))
+            ->assertRedirect('http://localhost'.self::PAGE.'/paperSignatures/new');
+        $this->api->answer('GET', self::PERSON, 200, self::newMember([self::waiver(false)]));
+
+        $this->get(self::PAGE.'/paperSignatures/new')->assertOk()->assertSee('Type the name as it is written.')->assertSee('value="1"', false);
+    }
+
+    public function test_check_id_draws_the_legal_name_to_compare_and_sends_it_only_where_it_was_corrected(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->api->answer('GET', self::PERSON, 200, self::newMember());
+
+        $form = $this->get(self::PAGE.'/identityChecks/new');
+        self::assertPortalPage($form);
+        $form->assertSeeInOrder(['Check ID', 'Legal name', 'value="Samuel Sample"', 'Check that the ID shows this name. Correct it if it does not. After you save, only an admin can change it.', 'Document type', 'Driving license'], false);
+
+        $check = ['id' => A::id('check'), 'personId' => self::NEW_MEMBER, 'documentType' => 'passport', 'checkedBy' => ['id' => $this->personId, 'name' => 'Sample Member'], 'checkedAt' => $this->today('11:30')];
+        $this->api->answer('POST', self::PERSON.'/identityChecks', 201, $check);
+        $sent = ['documentType' => 'passport', 'legalName' => 'Samuel Q. Sample', 'drawn' => ['legalName' => 'Samuel Sample'], 'idempotencyKey' => str_repeat('c', 32)];
+        $this->call('POST', self::PAGE.'/identityChecks', $sent, [], [], InPlace::fromModal(self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $this->api->answer('POST', self::PERSON.'/identityChecks', 201, $check);
+        $this->post(self::PAGE.'/identityChecks', ['legalName' => 'Samuel Sample'] + $sent);
+
+        $calls = $this->api->callsTo('POST', self::PERSON.'/identityChecks');
+        $this->assertSame(['documentType' => 'passport', 'legalName' => 'Samuel Q. Sample'], $calls[0]['body']);
+        $this->assertSame(['documentType' => 'passport'], $calls[1]['body'], 'A name as it was drawn is not sent.');
+        $this->scriptPage(self::newMember(checks: [$check], fields: ['legalName' => 'Samuel Q. Sample', 'legalNameLocked' => true]));
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::HEAD_AND_STEPS))->assertOk()->getContent();
+        $parts = InPlace::parts($html, ShowOnboardingPerson::HEAD_AND_STEPS);
+        $this->assertStringContainsString('Legal name: Samuel Q. Sample', $parts[ShowOnboardingPerson::HEAD]);
+        $this->assertStringContainsString('ID checked at 11:30 by Sample Member · Passport', $parts[ShowOnboardingPerson::STEPS]);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">ID check recorded.</div>', $html);
+    }
+
+    public function test_a_locked_legal_name_is_drawn_disabled_with_the_day_an_id_accepted_it(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $earlier = $this->now->modify('-3 days');
+        $this->api->answer('GET', self::PERSON, 200, self::newMember(checks: [['id' => A::id('check'), 'personId' => self::NEW_MEMBER, 'documentType' => 'idCard', 'checkedBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin'], 'checkedAt' => $earlier->format('Y-m-d\TH:i:s\Z')]], fields: ['legalNameLocked' => true]));
+
+        $this->get(self::PAGE.'/identityChecks/new')->assertOk()
+            ->assertSee('value="Samuel Sample"  autocomplete="off"', false)
+            ->assertSee('Checked against an ID on '.$earlier->format('F j, Y').'. An admin can change it.')
+            ->assertSeeInOrder(['data-testid="legalName"', 'disabled'], false)
+            ->assertDontSee('name="drawn[legalName]"', false);
+    }
+
+    public function test_the_photo_is_taken_with_the_camera_facing_away_sent_as_it_came_and_redraws_the_head_and_the_steps(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+
+        $form = $this->get(self::PAGE.'/orientationPhoto/edit');
+        self::assertPortalPage($form);
+        $form->assertSee('capture="environment"', false)->assertSee('enctype="multipart/form-data"', false)->assertSee('/assets/camera.js?v=', false);
+
+        $this->api->answer('PUT', self::PERSON.'/orientationPhoto', 200, ['personId' => self::NEW_MEMBER, 'type' => 'png', 'sizeBytes' => strlen(self::PICTURE), 'keptAt' => $this->today('11:45')]);
+        $this->call('POST', self::PAGE.'/orientationPhoto', ['_method' => 'PUT'], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)], InPlace::fromModal(self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+
+        $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', self::PERSON.'/orientationPhoto')[0]['body']);
+        $this->scriptPage(self::newMember(fields: ['orientationPhoto' => ['takenAt' => $this->today('11:45'), 'takenBy' => ['id' => $this->personId, 'name' => 'Sample Member']]]));
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::HEAD_AND_STEPS))->assertOk()->getContent();
+        $parts = InPlace::parts($html, ShowOnboardingPerson::HEAD_AND_STEPS);
+        $this->assertStringContainsString('data-testid="onboardingPicture"', $parts[ShowOnboardingPerson::HEAD]);
+        $this->assertStringContainsString('Photo taken at 11:45 by Sample Member', $parts[ShowOnboardingPerson::STEPS]);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Photo saved.</div>', $html);
+    }
+
+    public function test_another_persons_record_the_server_does_not_give_is_a_page_in_its_words(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->api->answer('GET', self::PERSON, 404, A::refusal('notFound', 'There is no such person.'));
+
+        $this->get(self::PAGE)->assertNotFound()->assertSee('There is no such person.');
+    }
+}

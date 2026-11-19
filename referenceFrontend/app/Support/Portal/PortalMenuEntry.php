@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Portal;
 
+use App\ApiClient\PermissionKey;
 use App\Enums\PortalMenuPlace;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\PortalPerson;
 
 /**
@@ -13,6 +15,10 @@ use App\Services\Portal\PortalPerson;
  * that offers it (docs/design.md section 12, POR-15). The question reads the signed-in person as the API
  * answers them ({@see PortalPerson}) and decides nothing the API does not: the page itself still asks the
  * API, which refuses what the person may not.
+ *
+ * An entry whose page asks a permission names it, and a person who does not hold it, as the read of who is
+ * calling says, finds the entry drawn disabled with the kit's sentence, never left out
+ * (docs/codingStandards.md, Pages).
  */
 final readonly class PortalMenuEntry
 {
@@ -25,6 +31,7 @@ final readonly class PortalMenuEntry
      * @param  ?\Closure(PortalPerson): bool  $offeredWhen  Whether the page is for the person; null for a
      *                                                      page offered to everyone signed in.
      * @param  PortalMenuPlace  $place  Where it stands: the bar by itself unless it says otherwise ({@see in()}).
+     * @param  ?PermissionKey  $permission  The permission its page asks, without which it is drawn disabled; null for none.
      */
     public function __construct(
         public string $label,
@@ -32,6 +39,7 @@ final readonly class PortalMenuEntry
         public int $position,
         public ?\Closure $offeredWhen = null,
         public PortalMenuPlace $place = PortalMenuPlace::Bar,
+        public ?PermissionKey $permission = null,
     ) {}
 
     /**
@@ -41,7 +49,18 @@ final readonly class PortalMenuEntry
      */
     public function in(PortalMenuPlace $place): self
     {
-        return new self($this->label, $this->routeName, $this->position, $this->offeredWhen, $place);
+        return new self($this->label, $this->routeName, $this->position, $this->offeredWhen, $place, $this->permission);
+    }
+
+    /**
+     * Whether the entry is drawn disabled for the signed-in person: its page asks a permission the read of
+     * who is calling does not list for them.
+     *
+     * @param  CurrentPerson  $caller  Who is signed in, and what the API says they may do.
+     */
+    public function isDisabledFor(CurrentPerson $caller): bool
+    {
+        return $this->permission !== null && ! $caller->holds($this->permission);
     }
 
     /**

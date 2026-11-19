@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Onboarding;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\RecordPaperSignatureRequest;
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /portal/onboarding/{personId}/paperSignatures`: record an agreement the person signed on paper, at
+ * onboarding (docs/design.md MEM-22, AGR-5, AGR-7, recordPaperSignature): the agreement chosen, at the
+ * version the form offered it at, which is its current one; the day it was signed; the name as it is
+ * written on the paper; and, for a child, the guardian on record who signed. The signature is sent with
+ * the idempotency key the form's page drew, so a second press records no second signature (API-4). Saved,
+ * the browser goes to the person's page, which says so; a refusal goes back to the form in the server's
+ * words, at the field it names, with what was typed put back.
+ */
+final readonly class RecordPaperSignature
+{
+    /** The form's name on its page. */
+    public const string FORM = 'onboardingPaperSignature';
+
+    /** The field that carries, for each agreement offered, the number of the version it was offered at. */
+    public const string VERSIONS = 'versions';
+
+    /** The fields typed, which come back after a refusal. */
+    private const array TYPED = ['agreementKey', 'signedOn', 'nameAsSigned', 'guardianPersonId', IdempotencyKeys::FIELD];
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  UrlGenerator  $urls  The person's page and the form's.
+     * @param  FormOutcome  $outcome  Where the browser goes after the API's answer.
+     * @param  AdminFeedback  $feedback  The refusal for the form's page.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+        private AdminFeedback $feedback,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  string  $personId  The person's id, from the path.
+     */
+    public function __invoke(Request $request, string $personId): RedirectResponse
+    {
+        $backTo = $this->urls->route('portal.onboarding.paperSignatures.create', ['personId' => $personId]);
+        $agreementKey = FormInput::text($request, 'agreementKey');
+        $version = FormInput::wholeNumberOf(FormInput::named($request, self::VERSIONS)[$agreementKey] ?? '');
+        if ($agreementKey === '' || $version === null) {
+            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Some of what you entered is not right.', ['agreementKey' => 'Choose the agreement.']), self::FORM);
+            $request->flashOnly(self::TYPED);
+
+            return new RedirectResponse($backTo, 303);
+        }
+        $signature = $this->api->recordPaperSignature($personId, new RecordPaperSignatureRequest(
+            $agreementKey,
+            $version,
+            FormInput::text($request, 'signedOn'),
+            FormInput::text($request, 'nameAsSigned'),
+            FormInput::filled($request, 'guardianPersonId'),
+        ), FormInput::filled($request, IdempotencyKeys::FIELD));
+        if ($signature instanceof Refusal) {
+            return $this->outcome->refused($request, $signature, 'recordPaperSignature', self::FORM, $backTo);
+        }
+
+        return $this->outcome->done($request, $this->urls->route('portal.onboarding.person', ['personId' => $personId]), 'Paper signature recorded.');
+    }
+}

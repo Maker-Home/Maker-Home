@@ -17,7 +17,9 @@ use Tests\TestCase;
  *   data-mh-passkey, is a page by that mark. A form inside a modal's body (<x-modal-page>, or an element
  *   marked data-mh-modal-body, where a step marked data-mh-step stands) is the modal's, since the link
  *   that opens the modal names its parts; a form outside it is not, whatever the view draws besides.
- * - Every link marked data-mh-modal names the parts of the page under the modal, or is marked a page.
+ * - Every link marked data-mh-modal names the parts of the page under the modal, or is marked a page. A
+ *   kit part that draws such a link where it is given a target (MODAL_LINK_PARTS) is read where it is
+ *   drawn, and a target it is given must be one the check can read.
  * - A target is read as written, or as a constant of a class of the frontend written whole in the view
  *   (`{{ \App\…::NAME }}`, or `:target="\App\…::NAME"` on a kit part), whose value the check reads. Any
  *   other expression names no part the check can see, and is refused as no target.
@@ -213,8 +215,11 @@ final class InPlaceDeclaredTest extends TestCase
         'public/assets/search.js',
     ];
 
-    /** @var list<string> The views whose form is declared by the properties of the kit part each draws, read where the part is drawn. */
-    private const array DRAWN_BY_PROPERTIES = ['resources/views/components/confirm-action.blade.php'];
+    /** @var list<string> The views whose form or link is declared by the properties of the kit part each draws, read where the part is drawn. */
+    private const array DRAWN_BY_PROPERTIES = ['resources/views/components/confirm-action.blade.php', 'resources/views/components/onboarding/step.blade.php'];
+
+    /** @var list<string> The kit parts that draw a link to a modal where they are given a target, which is then read where the part is drawn. */
+    private const array MODAL_LINK_PARTS = ['x-onboarding.step'];
 
     /** @var list<string> The scripts that read an answer as a document. */
     private const array PARSERS = ['public/assets/parts.js', 'public/assets/modal.js'];
@@ -248,7 +253,7 @@ final class InPlaceDeclaredTest extends TestCase
     public function test_every_link_to_a_modal_names_the_parts_under_it_or_is_a_page(): void
     {
         $found = [];
-        foreach ($this->views() as $path => $source) {
+        foreach (array_diff_key($this->views(), array_flip(self::DRAWN_BY_PROPERTIES)) as $path => $source) {
             foreach (self::undeclaredModalLinks($source) as $link) {
                 if (! self::stillToSweep($path)) {
                     $found[] = $path.': '.$link;
@@ -341,6 +346,7 @@ final class InPlaceDeclaredTest extends TestCase
             <form method="post" action="/after/the/body" data-mh-step>@csrf</form>
             <form method="post" action="/dynamic" data-mh-target="{{ $parts }}">@csrf</form>
             <x-confirm-action id="end" label="End" title="End it?" confirm="End it" :action="$end" :target="$parts"><p>Sure?</p></x-confirm-action>
+            <x-onboarding.step id="step" mark="toDo" title="Step" action="Do it" :href="$form" :target="$parts" />
             BLADE;
         $declared = <<<'BLADE'
             <form method="post" action="{{ $row->checkIn }}" @if ($row->late) class="late" @endif data-mh-target="cardRoster cardFacts">@csrf</form>
@@ -354,10 +360,12 @@ final class InPlaceDeclaredTest extends TestCase
             <a href="{{ $edit }}" data-mh-modal data-mh-target="cardFacts">Edit</a>
             <a href="{{ $panel }}" data-mh-modal data-mh-page>Open</a>
             <x-modal-page title="Edit" :back="$back" :action="$save" save="Save"><input name="name"></x-modal-page>
+            <x-onboarding.step id="step" mark="toDo" title="Step" action="Do it" :href="$form" target="cardFacts" />
+            <x-onboarding.step id="other" mark="toDo" title="Other" action="Open it" :href="$page" />
             BLADE;
 
         $this->assertCount(5, self::undeclaredPresses($undeclared), 'A form with no target, a box with none, a step outside a modal\'s body, and a target the check cannot read.');
-        $this->assertCount(1, self::undeclaredModalLinks($undeclared));
+        $this->assertCount(2, self::undeclaredModalLinks($undeclared), 'A link with no target, and a kit part given a target the check cannot read.');
         $this->assertSame([], self::undeclaredPresses($declared), 'A target, a page, a secret, a GET and a modal\'s page are each declared.');
         $this->assertSame([], self::undeclaredModalLinks($declared));
     }
@@ -463,9 +471,17 @@ final class InPlaceDeclaredTest extends TestCase
     private static function undeclaredModalLinks(string $source): array
     {
         $found = [];
-        foreach (self::tags(self::markup($source), 'a') as $tag) {
+        $markup = self::markup($source);
+        foreach (self::tags($markup, 'a') as $tag) {
             if (preg_match('/\sdata-mh-modal(?=[\s>])/', $tag) === 1 && ! self::namesTarget($tag, 'data-mh-target') && preg_match('/\sdata-mh-page\b/', $tag) !== 1) {
                 $found[] = self::shown($tag);
+            }
+        }
+        foreach (self::MODAL_LINK_PARTS as $part) {
+            foreach (self::tags($markup, $part) as $tag) {
+                if (preg_match('/\s:?target=/', $tag) === 1 && ! self::namesTarget($tag, 'target')) {
+                    $found[] = self::shown($tag);
+                }
             }
         }
 

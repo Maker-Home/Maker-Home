@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Portal;
+
+use App\ApiClient\AgreementSigningPlace;
+use App\ApiClient\PersonSummary;
+use App\Support\Admin\Words;
+
+/**
+ * The words of the onboarding pages (docs/design.md MEM-22): when a step's record was made, as a person
+ * beside the new member reads it, "at 9:58" today and "on November 3, 2026" before; who made it, "by
+ * Sample Admin", left out where the server gives no name; and how an agreement was signed, by the place
+ * the signature records.
+ */
+final class OnboardingWords
+{
+    /** The format of a day. */
+    public const string DAY = 'F j, Y';
+
+    /** The format of a time today. */
+    private const string TIME = 'g:i';
+
+    /**
+     * When something was done: "at {time}" where it was today in the organization's time zone, and
+     * "on {day}" otherwise.
+     *
+     * @param  \DateTimeImmutable  $at  When it was done.
+     * @param  \DateTimeImmutable  $now  The moment now.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     */
+    public static function when(\DateTimeImmutable $at, \DateTimeImmutable $now, \DateTimeZone $zone): string
+    {
+        $there = $at->setTimezone($zone);
+
+        return $there->format('Y-m-d') === $now->setTimezone($zone)->format('Y-m-d')
+            ? 'at '.$there->format(self::TIME)
+            : 'on '.$there->format(self::DAY);
+    }
+
+    /**
+     * The day something was done, in the organization's time zone.
+     *
+     * @param  \DateTimeImmutable  $at  When it was done.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     */
+    public static function day(\DateTimeImmutable $at, \DateTimeZone $zone): string
+    {
+        return $at->setTimezone($zone)->format(self::DAY);
+    }
+
+    /**
+     * Who did it, as " by {name}", with the space before it; empty where nobody is named.
+     *
+     * @param  ?PersonSummary  $who  Who did it, as the server names them.
+     */
+    public static function by(?PersonSummary $who): string
+    {
+        return $who === null ? '' : ' by '.$who->name;
+    }
+
+    /**
+     * How an agreement was signed, by the place its signature records: "on their phone", "on paper".
+     * A place this frontend does not know is shown as the kit shows any other unknown value.
+     *
+     * @param  AgreementSigningPlace|string  $place  The place, as the API answered it.
+     */
+    public static function how(AgreementSigningPlace|string $place): string
+    {
+        $known = $place instanceof AgreementSigningPlace ? $place : AgreementSigningPlace::tryFrom($place);
+
+        return match ($known) {
+            AgreementSigningPlace::Onboarding, AgreementSigningPlace::CheckIn => 'on their phone',
+            AgreementSigningPlace::Portal => 'in their account',
+            AgreementSigningPlace::Joining => 'when they joined',
+            AgreementSigningPlace::Registering => 'when they registered',
+            AgreementSigningPlace::HandOver => 'on a shared screen',
+            AgreementSigningPlace::Paper => 'on paper',
+            null => Words::of($place),
+        };
+    }
+}

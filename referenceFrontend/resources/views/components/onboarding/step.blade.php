@@ -10,7 +10,11 @@
     the kit's sentence (<x-permitted-action>). Where the step waits on another, `waitsOn` holds the words
     that say so, such as "Check the ID first.", and the button is drawn disabled with them as its title and
     as words a screen reader reads after its label. Without `action`, or working without `href`, the row
-    has no button. The row works with script off, and draws only what the page gives it.
+    has no button. Where the step's form is a page that opens in the modal, `target` names the parts of the
+    page under it that a save redraws, as ids, and the link is marked to open it there (data-mh-modal,
+    data-mh-target); a page gives it as a constant of a class (`:target="\App\…::NAME"`), which the check
+    of the parts reads where the step is drawn. The row works with script off, and draws only what the
+    page gives it.
 
     `id` is the row's id, so the row can be drawn again alone. `testid` names the row, and with "Mark",
     "Line", "Action" and "Refusal" its parts. On a phone, under 36rem, the mark, name and line stand on one
@@ -22,7 +26,7 @@
     Classes: .mh-onboarding__step, .mh-onboarding__mark, .mh-onboarding__mark--done, .mh-onboarding__body,
     .mh-onboarding__name, .mh-onboarding__line, .mh-onboarding__refusal, .mh-onboarding__action.
 --}}
-@props(['id', 'mark', 'title', 'line' => null, 'action' => null, 'href' => null, 'permitted' => true, 'waitsOn' => null, 'refusal' => null, 'testid' => 'onboardingStep'])
+@props(['id', 'mark', 'title', 'line' => null, 'action' => null, 'href' => null, 'target' => null, 'permitted' => true, 'waitsOn' => null, 'refusal' => null, 'testid' => 'onboardingStep'])
 @php
     $mark = $mark instanceof \App\Enums\OnboardingMark ? $mark : \App\Enums\OnboardingMark::from((string) $mark);
     $done = $mark === \App\Enums\OnboardingMark::Done;
@@ -32,6 +36,7 @@
     $isPermitted = $permitted === true;
     $leads = is_string($href) && $href !== '';
     $hasAction = is_string($action) && $action !== '' && ($leads || ! $isPermitted || $waits);
+    $opens = is_string($target) && trim($target) !== '';
 @endphp
 <li {{ $attributes->class(['list-group-item', 'mh-onboarding__step']) }} id="{{ $id }}" data-testid="{{ $testid }}">
     <span @class(['mh-onboarding__mark', 'mh-onboarding__mark--done' => $done]) data-testid="{{ $testid }}Mark"><x-icon :name="$mark->icon()" /><span class="visually-hidden">{{ $mark->word() }}: </span></span>
@@ -50,7 +55,7 @@
                 @if ($waits)
                     <button type="button" class="btn btn-outline-secondary" disabled title="{{ $waitsOn }}" data-testid="{{ $testid }}Action">{{ $action }}<span class="visually-hidden">, {{ $waitsOn }}</span></button>
                 @else
-                    <a @class(['btn', 'btn-primary' => ! $done, 'btn-outline-secondary' => $done]) href="{{ $href }}" data-testid="{{ $testid }}Action">{{ $action }}</a>
+                    <a @class(['btn', 'btn-primary' => ! $done, 'btn-outline-secondary' => $done]) href="{{ $href }}"@if ($opens) data-mh-modal data-mh-target="{{ $target }}"@endif data-testid="{{ $testid }}Action">{{ $action }}</a>
                 @endif
             </x-permitted-action>
         </div>

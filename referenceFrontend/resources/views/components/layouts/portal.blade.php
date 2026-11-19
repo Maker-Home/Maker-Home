@@ -9,7 +9,8 @@
     and the bar's groups, each a <details> that opens with script off, and the account menu holds the
     entries placed under the person's name, then the one way to their sign-in and security, then the
     sign-out form, which carries the forgery secret (SEC-2, POR-16). A page never edits this file to add
-    itself. On a phone the bar is a sheet under the header, opened by a link to its id.
+    itself. An entry whose page asks a permission the person does not hold is drawn disabled, with the kit's
+    sentence (App\Support\Portal\PortalMenuEntry::isDisabledFor()). On a phone the bar is a sheet under the header, opened by a link to its id.
 
     The switch between the member's pages and the admin pages is drawn only for a person the API says has
     anything in the admin area: the read of who is calling, `readCurrentToken`, holds a permission a role
@@ -88,14 +89,14 @@
                             @if ($offline)
                                 <x-menu.entry :label="$entry->label" disabled />
                             @else
-                                <x-menu.entry :label="$entry->label" :href="route($entry->routeName)" :current="request()->routeIs(...$entry->marksRoutes())" />
+                                <x-menu.entry :label="$entry->label" :href="route($entry->routeName)" :current="request()->routeIs(...$entry->marksRoutes())" :no-permission="$entry->isDisabledFor($caller)" />
                             @endif
                         @endforeach
                     </x-menu.group>
                 @elseif ($offline)
                     <x-menu.entry :label="$item->label" disabled />
                 @else
-                    <x-menu.entry :label="$item->label" :href="route($item->routeName)" :current="request()->routeIs(...$item->marksRoutes())" />
+                    <x-menu.entry :label="$item->label" :href="route($item->routeName)" :current="request()->routeIs(...$item->marksRoutes())" :no-permission="$item->isDisabledFor($caller)" />
                 @endif
             @endforeach
         </x-menu>
@@ -112,7 +113,7 @@
             @endif
             <x-account-menu :name="$caller?->name()" :email="$caller?->signInAddress()">
                 @foreach ($accountEntries as $entry)
-                    <x-menu.entry :label="$entry->label" :href="route($entry->routeName)" :current="request()->routeIs(...$entry->marksRoutes())" />
+                    <x-menu.entry :label="$entry->label" :href="route($entry->routeName)" :current="request()->routeIs(...$entry->marksRoutes())" :no-permission="$entry->isDisabledFor($caller)" />
                 @endforeach
             </x-account-menu>
         </x-slot:actions>
