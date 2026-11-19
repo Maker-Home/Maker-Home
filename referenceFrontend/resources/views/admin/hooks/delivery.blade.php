@@ -2,30 +2,33 @@
     One delivery to an outgoing webhook (App\Http\Controllers\Admin\Hooks\ShowWebhookDelivery). Sending it
     again leads, in the page's header, with its idempotency key, so a second press sends it once; it is
     drawn disabled, with the kit's sentence, for a person who lacks the permission to resend. Beside the main column its tries; in the main column what was sent.
+    Resend redraws the head and the attempts in place (ShowWebhookDelivery::PARTS).
 --}}
 @inject('keys', 'App\Support\Admin\IdempotencyKeys')
 @php
     use App\Support\Admin\IntegrationWords;
 @endphp
 <x-layouts.admin title="Webhook delivery">
-    <x-page-header :title="IntegrationWords::hook($delivery->hookName)" :back="route('admin.webhookDeliveries')" back-label="Webhook deliveries">
-        <span class="badge {{ IntegrationWords::stateBadge($delivery->state) }}" data-testid="deliveryState">{{ IntegrationWords::deliveryState($delivery->state) }}</span>
-        <x-slot:actions>
-            <x-permitted-action :when="$mayReplay" label="Resend" testid="replayForm">
-                <form method="post" action="{{ route('admin.webhookDeliveries.replay', ['webhookDeliveryId' => $delivery->id]) }}" data-testid="replayForm">
-                    @csrf
-                    <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), \App\Http\Controllers\Admin\Hooks\ReplayWebhookDelivery::FORM) }}">
-                    <button type="submit" class="btn btn-primary">Resend</button>
-                </form>
-            </x-permitted-action>
-        </x-slot:actions>
-    </x-page-header>
+    <div id="deliveryHead" data-mh-part>
+        <x-page-header :title="IntegrationWords::hook($delivery->hookName)" :back="route('admin.webhookDeliveries')" back-label="Webhook deliveries">
+            <span class="badge {{ IntegrationWords::stateBadge($delivery->state) }}" data-testid="deliveryState">{{ IntegrationWords::deliveryState($delivery->state) }}</span>
+            <x-slot:actions>
+                <x-permitted-action :when="$mayReplay" label="Resend" testid="replayForm">
+                    <form method="post" action="{{ route('admin.webhookDeliveries.replay', ['webhookDeliveryId' => $delivery->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Hooks\ShowWebhookDelivery::PARTS }}" data-testid="replayForm">
+                        @csrf
+                        <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), \App\Http\Controllers\Admin\Hooks\ReplayWebhookDelivery::FORM) }}">
+                        <button type="submit" class="btn btn-primary">Resend</button>
+                    </form>
+                </x-permitted-action>
+            </x-slot:actions>
+        </x-page-header>
+    </div>
 
     <x-admin.feedback :refusal="$refusal" :notice="$notice" />
 
     <x-split>
         <x-slot:side>
-            <x-card title="Attempts" id="triesTitle">
+            <x-card title="Attempts" id="triesTitle" part="deliveryAttempts">
                 <dl class="mb-0">
                     <dt>Sent to</dt>
                     <dd><a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $delivery->webhookSubscriptionId]) }}">The outgoing webhook</a></dd>

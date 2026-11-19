@@ -29,9 +29,17 @@ use Illuminate\Http\Response;
  * charge is; a run cut short cannot be exported, and Export of a report that holds personal data is drawn
  * disabled for a person who may not export personal data. A run of another report is shown at its own report's
  * address.
+ *
+ * Update view's save acts in place (public/assets/parts.js) on the view's own page: it redraws the head,
+ * the line that names the view, and the form with the view's choices ({@see self::VIEW}). Run, Export,
+ * Save view and Delete view each go on to another address (a run, a file, the new view, the report), so
+ * each is a page of its own, and Saved views only leads to other views.
  */
 final readonly class ShowReport
 {
+    /** The parts a view's update redraws: the head, the line that names the view, and the form with its choices. */
+    public const string VIEW = 'reportHead reportViewName reportRunForm';
+
     /** How long a run still being worked is waited for before the page reads it again, in seconds. */
     public const int CHECK_AGAIN_SECONDS = 3;
 

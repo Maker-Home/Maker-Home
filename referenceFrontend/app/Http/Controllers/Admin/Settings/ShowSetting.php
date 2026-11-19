@@ -28,9 +28,16 @@ use Illuminate\Http\Response;
  * beside its value and again in the confirm that puts it back (R133), and the page leads to the setting's
  * entries in the audit trail, found by its key (AUD-7). A person who may read settings and not change them
  * is drawn every control disabled, with the kit's sentence (docs/codingStandards.md, Pages).
+ *
+ * Each form acts in place (public/assets/parts.js): saving the value, saving entries, saving it as a
+ * secret and Reset to default each redraw the head, with Reset where the setting is changed, the card
+ * that changes it, with its refusal beside its form, and its details ({@see self::PARTS}).
  */
 final readonly class ShowSetting
 {
+    /** The parts a change of the setting redraws: the head, the card with its value and its forms, and its details. */
+    public const string PARTS = 'settingHead settingChange settingDetails';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  OrganizationTime  $time  The organization's time zone.

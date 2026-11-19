@@ -7,8 +7,11 @@ namespace Tests\Feature\Admin\Plugins;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Plugin;
 use App\Http\Controllers\Admin\Plugins\ChangePluginSettings;
+use App\Http\Controllers\Admin\Plugins\ShowPlugin;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\Reauthentications;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
+use Tests\Support\InPlace;
 use Tests\Support\PageCells;
 use Tests\Support\PluginAnswers;
 
@@ -634,6 +637,61 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->assertSame(['state' => 'off'], $this->onlyCallTo('PUT', self::PLUGIN_PATH.'/state')['body']);
         $this->put('/admin/plugins/'.self::PLUGIN_ID.'/state', ['state' => 'sideways'])
             ->assertSessionHas('admin.refusal', ['code' => 'malformed', 'message' => 'Choose what to set the plugin to.', 'fields' => ['state' => 'Choose one.']]);
+    }
+
+    public function test_disable_in_place_redraws_the_head_with_enable_and_what_it_is_off(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $page = 'http://localhost/admin/plugins/'.self::PLUGIN_ID;
+        $this->api->answer('PUT', self::PLUGIN_PATH.'/state', 200, self::plugin(['state' => 'off']));
+
+        $this->call('PUT', '/admin/plugins/'.self::PLUGIN_ID.'/state', ['state' => 'off'], [], [], InPlace::pressed(ShowPlugin::STATE, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->assertCount(1, $this->api->callsTo('PUT', self::PLUGIN_PATH.'/state'));
+        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off', 'fits' => false, 'unfitReason' => 'It is off.']));
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $html = (string) $this->get($page, InPlace::read(ShowPlugin::STATE))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowPlugin::STATE);
+        $this->assertStringContainsString('data-mh-target="'.ShowPlugin::STATE.'" data-testid="switchOnForm"', $parts['pluginHead']);
+        $this->assertStringNotContainsString('switchOffForm', $parts['pluginHead']);
+        $this->assertStringContainsString('It is off.', $parts['pluginUnfit']);
+        $this->assertStringContainsString('but not used here', $parts['pluginManifest']);
+        $this->assertStringContainsString('data-mh-notice data-testid="notice">The plugin is now off.</div>', $html);
+    }
+
+    public function test_a_test_in_place_redraws_the_head_with_a_new_key_and_says_what_it_found_as_a_notice(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginManage);
+        $page = 'http://localhost/admin/plugins/'.self::PLUGIN_ID;
+        $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
+        $this->api->always('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('POST', self::PLUGIN_PATH.'/tests', 200, ['passed' => true, 'detail' => 'The key can send.']);
+        $this->api->answer('POST', self::PLUGIN_PATH.'/tests', 200, ['passed' => false, 'detail' => 'The outside system refused the key.']);
+
+        $this->call('POST', '/admin/plugins/'.self::PLUGIN_ID.'/tests', ['idempotencyKey' => 'pageDrawnKey'], [], [], InPlace::pressed(ShowPlugin::TEST, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $passed = (string) $this->get($page, InPlace::read(ShowPlugin::TEST))->assertOk()->getContent();
+        $this->call('POST', '/admin/plugins/'.self::PLUGIN_ID.'/tests', ['idempotencyKey' => 'anotherKey'], [], [], InPlace::pressed(ShowPlugin::TEST, $page))->assertRedirect($page);
+        $failed = (string) $this->get($page, InPlace::read(ShowPlugin::TEST))->assertOk()->getContent();
+
+        $parts = InPlace::parts($passed, ShowPlugin::TEST);
+        $this->assertStringNotContainsString('pageDrawnKey', $parts['pluginHead']);
+        $this->assertStringContainsString('data-mh-notice data-testid="notice">The test passed. The key can send.</div>', $passed);
+        $this->assertMatchesRegularExpression('#data-testid="refusal" data-code="testNotPassed" data-mh-notice\s*>#', $failed);
+    }
+
+    public function test_the_actions_are_drawn_disabled_inside_the_head_for_a_person_who_may_only_look(): void
+    {
+        $this->holding(PermissionKey::SystemPluginView);
+        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
+        $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+
+        $head = InPlace::part((string) $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk()->getContent(), 'pluginHead');
+
+        foreach (['switchOffForm', 'testForm', 'windDownForm'] as $control) {
+            $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="'.$control.'">/', $head, $control);
+        }
     }
 
     /**

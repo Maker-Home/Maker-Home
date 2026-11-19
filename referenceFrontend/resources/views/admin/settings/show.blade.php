@@ -12,7 +12,9 @@
     may ask the person to confirm it is them when a form is sent, and they come back here once they have.
     A field the API finds at fault is marked. For a person who may not change settings ($mayManage), Reset
     to default and Save as a secret are drawn disabled with the kit's sentence, and each form is drawn
-    inside a disabled fieldset with its value, its submit drawn disabled.
+    inside a disabled fieldset with its value, its submit drawn disabled. Each form, the box that saves
+    it as a secret and Reset to default act in place: each redraws the head, the card and the details
+    (ShowSetting::PARTS).
 
     The box that asks before a value is saved hidden is drawn as <x-confirm-action> draws one, by hand,
     because its button sends the value typed into the form around it (`form="settingSet"`), where the
@@ -38,33 +40,35 @@
     $valueFault = $refusal?->concerns('value') ?? false;
 @endphp
 <x-layouts.admin :title="$name" width="reading">
-    <x-page-header :title="$name" :back="route('admin.settings')" back-label="Settings">
-        @if ($setting !== null)
-            <x-slot:actions>
-                <a class="btn btn-outline-secondary" href="{{ route('admin.audit', ['settingKey' => $settingKey]) }}" data-testid="settingHistory">History</a>
-                @if ($setting->isSet && ! $setting->keyed)
-                    <x-permitted-action :when="$mayManage" label="Reset to default" testid="unsetConfirm">
-                        <x-confirm-action id="unset" testid="unsetConfirm" label="Reset to default" :title="'Reset '.$name.' to its default?'"
-                                          confirm="Reset to default" :action="route('admin.settings.unset', ['settingKey' => $settingKey])">
-                            <dl class="row" data-testid="unsetValues">
-                                <dt class="col-sm-4">Now</dt>
-                                <dd class="col-sm-8">@include('admin.settings.value', ['setting' => $setting])</dd>
-                                <dt class="col-sm-4">The default</dt>
-                                <dd class="col-sm-8">@include('admin.settings.default', ['setting' => $setting])</dd>
-                            </dl>
-                            <p class="mb-0">The current value is removed and the setting uses its default.{{ $setting->secret ? ' After that it stays hidden only if this setting is always hidden.' : '' }}</p>
-                        </x-confirm-action>
-                    </x-permitted-action>
-                @endif
-            </x-slot:actions>
-        @endif
-        {{ \App\Support\Admin\SettingWords::hint($settingKey) }}
-    </x-page-header>
+    <div id="settingHead" data-mh-part>
+        <x-page-header :title="$name" :back="route('admin.settings')" back-label="Settings">
+            @if ($setting !== null)
+                <x-slot:actions>
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.audit', ['settingKey' => $settingKey]) }}" data-testid="settingHistory">History</a>
+                    @if ($setting->isSet && ! $setting->keyed)
+                        <x-permitted-action :when="$mayManage" label="Reset to default" testid="unsetConfirm">
+                            <x-confirm-action id="unset" testid="unsetConfirm" label="Reset to default" :title="'Reset '.$name.' to its default?'"
+                                              confirm="Reset to default" :action="route('admin.settings.unset', ['settingKey' => $settingKey])" :target="\App\Http\Controllers\Admin\Settings\ShowSetting::PARTS">
+                                <dl class="row" data-testid="unsetValues">
+                                    <dt class="col-sm-4">Now</dt>
+                                    <dd class="col-sm-8">@include('admin.settings.value', ['setting' => $setting])</dd>
+                                    <dt class="col-sm-4">The default</dt>
+                                    <dd class="col-sm-8">@include('admin.settings.default', ['setting' => $setting])</dd>
+                                </dl>
+                                <p class="mb-0">The current value is removed and the setting uses its default.{{ $setting->secret ? ' After that it stays hidden only if this setting is always hidden.' : '' }}</p>
+                            </x-confirm-action>
+                        </x-permitted-action>
+                    @endif
+                </x-slot:actions>
+            @endif
+            {{ \App\Support\Admin\SettingWords::hint($settingKey) }}
+        </x-page-header>
+    </div>
     <x-admin-notices :done="$done" />
     @if ($setting === null)
         <x-refusal :refusal="$readRefusal" />
     @else
-        <x-card title="Edit" id="changeTitle" testid="settingChange">
+        <x-card title="Edit" id="changeTitle" part="settingChange" testid="settingChange">
             <dl class="row" data-testid="settingNow">
                 <dt class="col-sm-4">Now</dt>
                 <dd class="col-sm-8">@include('admin.settings.value', ['setting' => $setting])</dd>
@@ -77,7 +81,7 @@
                 <x-refusal :refusal="$refusal" />
             @endif
             @if (! $setting->keyed)
-                <form method="post" action="{{ route('admin.settings.set', ['settingKey' => $settingKey]) }}" id="settingSet" data-testid="settingSet" novalidate>
+                <form method="post" action="{{ route('admin.settings.set', ['settingKey' => $settingKey]) }}" id="settingSet" data-mh-target="{{ \App\Http\Controllers\Admin\Settings\ShowSetting::PARTS }}" data-testid="settingSet" novalidate>
                     @csrf
                     <fieldset {{ $mayManage ? '' : 'disabled' }}>
                         <input type="hidden" name="type" value="{{ $type->value }}">
@@ -153,7 +157,7 @@
                 <p class="form-hint" data-testid="keyedHint">This setting is changed one entry at a time. It cannot be replaced or reset as a whole. To remove an entry, set it to null.</p>
             @endif
             @if ($setting->keyed || ($type === SettingType::Structured && $setting->value instanceof \stdClass))
-                <form method="post" action="{{ route('admin.settings.patch', ['settingKey' => $settingKey]) }}" @class(['mt-4' => ! $setting->keyed]) data-testid="settingPatch" novalidate>
+                <form method="post" action="{{ route('admin.settings.patch', ['settingKey' => $settingKey]) }}" @class(['mt-4' => ! $setting->keyed]) data-mh-target="{{ \App\Http\Controllers\Admin\Settings\ShowSetting::PARTS }}" data-testid="settingPatch" novalidate>
                     @csrf
                     <fieldset {{ $mayManage ? '' : 'disabled' }}>
                         <div class="mb-3">
@@ -172,7 +176,7 @@
             @endif
             <p class="form-hint mt-3 mb-0">You may be asked to confirm it is you.</p>
         </x-card>
-        <details class="card mt-3" data-testid="settingDetails">
+        <details class="card mt-3" id="settingDetails" data-mh-part data-testid="settingDetails">
             <summary class="card-header">Details</summary>
             <div class="card-body">
                 <dl class="row mb-0">

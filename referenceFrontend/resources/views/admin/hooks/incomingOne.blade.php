@@ -4,46 +4,49 @@
     kept, and, where the API says it can be given up now, giving it up behind an "are you sure" that says
     what that throws away. Each is drawn disabled, with the kit's sentence, for a person who lacks the
     permission to replay. Beside the main column how its processing stands;
-    in the main column the message as it arrived, as plain text, or why nothing of it is kept.
+    in the main column the message as it arrived, as plain text, or why nothing of it is kept. Retry and
+    Give it up redraw the head, the processing and the message in place (ShowIncomingWebhook::PARTS).
 --}}
 @inject('keys', 'App\Support\Admin\IdempotencyKeys')
 @php
     use App\Support\Admin\IntegrationWords;
 @endphp
 <x-layouts.admin title="Incoming webhook">
-    <x-page-header :back="route('admin.incomingWebhooks')" back-label="Incoming webhooks" title="Message received">
-        <span class="badge {{ IntegrationWords::stateBadge($call->state) }}" data-testid="callState">{{ IntegrationWords::incomingState($call->state) }}</span>
-        <span class="ms-1">Received <x-moment :at="$call->receivedAt" /></span>
-        <x-slot:actions>
-            @if ($call->body !== null)
-                <x-permitted-action :when="$mayReplay" label="Retry" testid="replayForm">
-                    <form method="post" action="{{ route('admin.incomingWebhooks.replay', ['incomingWebhookId' => $call->id]) }}" data-testid="replayForm">
-                        @csrf
-                        <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), \App\Http\Controllers\Admin\Hooks\ReplayIncomingWebhook::FORM) }}">
-                        <button type="submit" class="btn btn-primary">Retry</button>
-                    </form>
-                </x-permitted-action>
-            @endif
-            @if ($call->mayBeGivenUp)
-                <x-permitted-action :when="$mayReplay" label="Give it up" testid="refuseForm">
-                    <x-confirm-action id="giveUp" testid="refuseForm" label="Give it up" title="Give up this message?" confirm="Give it up" :action="route('admin.incomingWebhooks.refuse', ['incomingWebhookId' => $call->id])">
-                        @if ($call->proven && $call->body !== null)
-                            <p>The message is marked rejected and nothing is done with it. You can still retry it from this page.</p>
-                        @else
-                            <p data-testid="refuseClears">The message is marked rejected and nothing is done with it. What was kept of it is deleted, because nobody has shown it came from its sender, or it cannot be read. It cannot be retried.</p>
-                        @endif
-                        <p class="mb-0">Later messages about the same record are waiting behind this one. They are processed once you give it up.</p>
-                    </x-confirm-action>
-                </x-permitted-action>
-            @endif
-        </x-slot:actions>
-    </x-page-header>
+    <div id="incomingHead" data-mh-part>
+        <x-page-header :back="route('admin.incomingWebhooks')" back-label="Incoming webhooks" title="Message received">
+            <span class="badge {{ IntegrationWords::stateBadge($call->state) }}" data-testid="callState">{{ IntegrationWords::incomingState($call->state) }}</span>
+            <span class="ms-1">Received <x-moment :at="$call->receivedAt" /></span>
+            <x-slot:actions>
+                @if ($call->body !== null)
+                    <x-permitted-action :when="$mayReplay" label="Retry" testid="replayForm">
+                        <form method="post" action="{{ route('admin.incomingWebhooks.replay', ['incomingWebhookId' => $call->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Hooks\ShowIncomingWebhook::PARTS }}" data-testid="replayForm">
+                            @csrf
+                            <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), \App\Http\Controllers\Admin\Hooks\ReplayIncomingWebhook::FORM) }}">
+                            <button type="submit" class="btn btn-primary">Retry</button>
+                        </form>
+                    </x-permitted-action>
+                @endif
+                @if ($call->mayBeGivenUp)
+                    <x-permitted-action :when="$mayReplay" label="Give it up" testid="refuseForm">
+                        <x-confirm-action id="giveUp" testid="refuseForm" label="Give it up" title="Give up this message?" confirm="Give it up" :action="route('admin.incomingWebhooks.refuse', ['incomingWebhookId' => $call->id])" :target="\App\Http\Controllers\Admin\Hooks\ShowIncomingWebhook::PARTS">
+                            @if ($call->proven && $call->body !== null)
+                                <p>The message is marked rejected and nothing is done with it. You can still retry it from this page.</p>
+                            @else
+                                <p data-testid="refuseClears">The message is marked rejected and nothing is done with it. What was kept of it is deleted, because nobody has shown it came from its sender, or it cannot be read. It cannot be retried.</p>
+                            @endif
+                            <p class="mb-0">Later messages about the same record are waiting behind this one. They are processed once you give it up.</p>
+                        </x-confirm-action>
+                    </x-permitted-action>
+                @endif
+            </x-slot:actions>
+        </x-page-header>
+    </div>
 
     <x-admin.feedback :refusal="$refusal" :notice="$notice" />
 
     <x-split>
         <x-slot:side>
-            <x-card title="What was done with it" id="processingTitle">
+            <x-card title="What was done with it" id="processingTitle" part="incomingProcessing">
                 <dl class="mb-0">
                     <dt>Plugin</dt>
                     <dd><a href="{{ route('admin.plugins.show', ['pluginId' => $call->pluginId]) }}"><code>{{ $call->pluginId }}</code></a></dd>
@@ -54,7 +57,7 @@
                 </dl>
             </x-card>
         </x-slot:side>
-        <x-card title="The message as it arrived" id="messageTitle">
+        <x-card title="The message as it arrived" id="messageTitle" part="incomingMessage">
             @if ($call->body !== null)
                 <p class="text-secondary">It can hold a payer's address or a reference to a payment method.</p>
                 <pre class="mb-0" tabindex="0" data-testid="message">{{ $call->body }}</pre>

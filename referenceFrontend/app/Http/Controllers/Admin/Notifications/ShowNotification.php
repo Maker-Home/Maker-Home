@@ -14,6 +14,7 @@ use App\ApiClient\WordingVersion;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
+use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -33,11 +34,21 @@ use Illuminate\Http\Response;
  * where it is the one that was sent, so a test sent twice is sent once (API-4). A shared place's
  * transport is chosen by name from the message transports, by `listPlugins`, where the person may list
  * plugins; otherwise it is typed by its id.
+ *
+ * Each press acts in place (public/assets/parts.js): a test redraws the test's card ({@see self::TEST}),
+ * with a refusal of it there; Save and each Preview redraw the text's card and the preview
+ * ({@see self::WORDING}), with a refusal of them in the text's card, and a preview shown scrolls into view.
  */
 final readonly class ShowNotification
 {
     /** The name a preview is kept under for the page ({@see PreviewNotification}). */
     public const string PREVIEW = 'notificationPreview';
+
+    /** The part a test redraws: the card that sends it. */
+    public const string TEST = 'notificationTest';
+
+    /** The parts Save and each Preview redraw: the text's card, with its form, and the preview under it. */
+    public const string WORDING = 'notificationWording notificationPreview';
 
     /** The most message transports offered: more than any installation has. */
     private const int MOST_TRANSPORTS = 200;
@@ -77,6 +88,8 @@ final readonly class ShowNotification
             ? $this->api->listPlugins(Capability::MessageTransportInterface, null, null, self::MOST_TRANSPORTS)
             : null;
 
+        $faults = FormFaults::fromSession($request->session());
+
         return $this->views->make('admin.notifications.show', [
             'notification' => $notification,
             'showPlaces' => $showPlaces,
@@ -87,7 +100,8 @@ final readonly class ShowNotification
                 array_map(fn (WordingVersion $version): string => $this->keys->forForm($request, SendNotificationTest::formOf($version)), WordingVersion::cases()),
             ),
             'preview' => $this->feedback->kept(self::PREVIEW),
-            'refusal' => $this->feedback->refusal(),
+            'refusal' => $faults->pageRefusal(),
+            'testRefusal' => $faults->refusalFor(SendNotificationTest::formOf(WordingVersion::Long)) ?? $faults->refusalFor(SendNotificationTest::formOf(WordingVersion::Short)),
             'notice' => $this->feedback->notice(),
         ]);
     }

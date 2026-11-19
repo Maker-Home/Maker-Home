@@ -22,9 +22,20 @@ use Illuminate\Http\Response;
  * page is not deleted: Edit and Add file, each a form that opens in a modal, Remove on each file and
  * Delete, each behind a box that asks first, and each drawn disabled for a person who may not manage
  * pages. Versions leads to every version of it.
+ *
+ * Edit's save, Add file's save and Remove act in place (public/assets/parts.js): Edit redraws the head,
+ * what the page is and its text ({@see self::PAGE}); a file added or removed redraws the files and the
+ * text, which shows them ({@see self::FILES}), with a refusal of Remove in the files' card. Delete goes on
+ * to the list, a page of its own.
  */
 final readonly class ShowPage
 {
+    /** The parts a change of the page redraws: the head, with its title and who can see it, what it is, and its text. */
+    public const string PAGE = 'pageHead pageFacts pageBody';
+
+    /** The parts a file added or removed redraws: the files, and the text that shows them. */
+    public const string FILES = 'pageFiles pageBody';
+
     /** The page's title where the API refuses it. */
     public const string TITLE = 'Page';
 

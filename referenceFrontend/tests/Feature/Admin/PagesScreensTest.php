@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Pages\ShowPage;
 use App\Http\Middleware\AnswerModal;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The admin's screens for pages (docs/design.md CNT-1 to CNT-4, SEC-19), with the client faked: the
@@ -130,7 +132,7 @@ final class PagesScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Sample steward notes', 'People who hold a role', 'Shown to nobody', 'The plan or role it is for is gone.']);
         $page->assertSeeInOrder(['Sample old page', 'Everyone', 'Deleted']);
         $page->assertSee('href="'.url('/admin/pages/'.A::id('rules')).'"', false);
-        $page->assertSee('href="'.url('/admin/pages/new').'" data-mh-modal data-testid="createPage"', false);
+        $page->assertSee('href="'.url('/admin/pages/new').'" data-mh-modal data-mh-page data-testid="createPage"', false);
         $page->assertSee('href="'.url('/admin/pages?cursor=nextPages').'"', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/managedDocuments'));
     }
@@ -284,8 +286,8 @@ final class PagesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<img class="img-fluid rounded" src="'.$file.'/'.A::id('mapFile').'" alt="the map">', $html);
         $this->assertStringContainsString('[gone](file:'.A::id('goneFile').')', $html, 'A file that is not the page\'s shows as typed.');
         $page->assertSeeInOrder(['Members in good standing', 'Version 3', 'rules.pdf', 'PDF document', '1.5 KB', '[rules.pdf](file:'.A::id('rulesFile').')', 'map.png', 'PNG picture', '![map.png](file:'.A::id('mapFile').')']);
-        $page->assertSee('href="'.url('/admin/pages/'.A::id('page').'/edit').'" data-mh-modal data-testid="editPage"', false);
-        $page->assertSee('href="'.url('/admin/pages/'.A::id('page').'/files/new').'" data-mh-modal data-testid="addFile"', false);
+        $page->assertSee('href="'.url('/admin/pages/'.A::id('page').'/edit').'" data-mh-modal data-mh-target="'.ShowPage::PAGE.'" data-testid="editPage"', false);
+        $page->assertSee('href="'.url('/admin/pages/'.A::id('page').'/files/new').'" data-mh-modal data-mh-target="'.ShowPage::FILES.'" data-testid="addFile"', false);
         $page->assertSee('data-testid="retirePage"', false);
         $this->assertSame(2, substr_count($html, 'data-testid="removeFile"'));
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/managedDocuments/'.A::id('page')));
@@ -512,6 +514,86 @@ final class PagesScreensTest extends AdminScreenTestCase
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/documents/'.A::id('page').'/files/'.A::id('rulesFile')));
         $this->assertSame('The file was removed. Its bytes are not kept.', session('admin.done'));
+    }
+
+    public function test_a_new_text_saved_in_the_modal_closes_into_the_head_the_facts_and_the_text_redrawn(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $shown = url('/admin/pages/'.A::id('page'));
+        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['version' => 4, 'body' => 'Read it twice.']));
+        $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::page(['version' => 4]));
+
+        $this->call('PATCH', '/admin/pages/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => 'Read it twice.', 'audience' => 'goodStanding', 'fromVersion' => '3', 'idempotencyKey' => str_repeat('k', 32)], [], [], InPlace::fromModal($shown))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
+        $html = (string) $this->get($shown, InPlace::read(ShowPage::PAGE))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowPage::PAGE);
+        $this->assertStringContainsString('>Sample shop rules</h1>', $parts['pageHead']);
+        $this->assertStringContainsString('Version 4', $parts['pageFacts']);
+        $this->assertStringContainsString('Read it twice.', $parts['pageBody']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The page was saved as version 4.</div>', $html);
+    }
+
+    public function test_remove_in_place_redraws_the_files_and_the_text_and_a_refusal_stands_in_the_files_card(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $shown = url('/admin/pages/'.A::id('page'));
+        $this->api->answer('DELETE', '/api/v1/documents/'.A::id('page').'/files/'.A::id('rulesFile'), 204, null);
+        $this->api->answer('DELETE', '/api/v1/documents/'.A::id('page').'/files/'.A::id('mapFile'), 403, A::refusal('permissionMissing', 'You may not manage pages.', [], 'messages.document.manage'));
+
+        $this->call('DELETE', '/admin/pages/'.A::id('page').'/files/'.A::id('rulesFile'), [], [], [], InPlace::pressed(ShowPage::FILES, $shown))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
+        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['files' => [self::file('mapFile', 'map.png', 'png')]]));
+        $removed = (string) $this->get($shown, InPlace::read(ShowPage::FILES))->assertOk()->getContent();
+        $this->call('DELETE', '/admin/pages/'.A::id('page').'/files/'.A::id('mapFile'), [], [], [], InPlace::pressed(ShowPage::FILES, $shown))->assertRedirect($shown);
+        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['files' => [self::file('mapFile', 'map.png', 'png')]]));
+        $refused = (string) $this->get($shown, InPlace::read(ShowPage::FILES))->assertOk()->getContent();
+
+        $files = InPlace::part($removed, 'pageFiles');
+        $this->assertStringNotContainsString('rules.pdf', $files);
+        $this->assertSame(1, substr_count($files, 'data-testid="removeFile"'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The file was removed. Its bytes are not kept.</div>', $removed);
+        $this->assertMatchesRegularExpression('#You may not manage pages\..*data-testid="pageFile"#s', InPlace::part($refused, 'pageFiles'), 'The refusal stands in the files\' card, above the rows.');
+        $this->assertStringNotContainsString('data-mh-notice', InPlace::part($refused, 'pageFiles'));
+    }
+
+    public function test_a_file_added_in_the_modal_closes_into_the_files_redrawn(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $shown = url('/admin/pages/'.A::id('page'));
+        $this->api->answer('PUT', '/api/v1/documents/'.A::id('page').'/fileNames/plan.pdf', 200, self::file('planFile', 'plan.pdf', 'pdf'));
+
+        $this->call('POST', '/admin/pages/'.A::id('page').'/files', ['name' => ''], [], ['file' => UploadedFile::fake()->createWithContent('plan.pdf', "%PDF-1.7\nsample")], InPlace::fromModal($shown))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
+        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page(['files' => [self::file('planFile', 'plan.pdf', 'pdf')]]));
+        $html = (string) $this->get($shown, InPlace::read(ShowPage::FILES))->assertOk()->getContent();
+
+        $this->assertStringContainsString('plan.pdf', InPlace::part($html, 'pageFiles'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">plan.pdf was added to the page.</div>', $html);
+    }
+
+    public function test_a_person_who_may_only_see_pages_is_drawn_each_change_disabled_inside_its_part(): void
+    {
+        $this->signInHolding(['messages.document.viewAll']);
+        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+
+        $html = (string) $this->get('/admin/pages/'.A::id('page'))->assertOk()->getContent();
+
+        foreach (['editPage', 'addFile', 'retirePage'] as $control) {
+            $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="'.$control.'">/', InPlace::part($html, 'pageHead'), $control);
+        }
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="removeFile">/', InPlace::part($html, 'pageFiles'));
+    }
+
+    public function test_delete_is_a_page_of_its_own(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/managedDocuments/'.A::id('page'), 200, self::page());
+
+        $html = (string) $this->get('/admin/pages/'.A::id('page'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('action="'.url('/admin/pages/'.A::id('page')).'" data-mh-page >', $html);
     }
 
     public function test_a_file_is_given_as_an_attachment_and_never_as_a_page(): void

@@ -49,7 +49,7 @@ test('a key is changed in a modal, replaced with a value shown once, and revoked
     await modal.getByLabel('Warn if not used for (seconds)').fill('600');
     await modal.getByRole('button', { name: 'Save the key' }).click();
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('done')).toHaveText('The key was changed.');
+    await expect(page.getByTestId('notice')).toHaveText('The key was changed.');
     await expect(page.getByTestId('keyEvery')).toHaveText('600 seconds');
 
     await page.getByTestId('replaceKey').locator('summary').click();

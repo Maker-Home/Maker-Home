@@ -19,12 +19,16 @@ use Illuminate\Http\Response;
  * and the checkout guard's alerts a page at a time (`listCheckoutAlerts`, docs/design.md SEC-12,
  * SEC-29). For a person the API says may manage it, the page offers to pause it, by a form of its own
  * ({@see ShowPausePublicCheckout}) opened in a modal, while no pause holds, and to resume it while one
- * does.
+ * does. Each acts in place (public/assets/parts.js): the pause's save and Resume redraw the page's head,
+ * with the one button that now applies, and the status ({@see self::PARTS}).
  */
 final readonly class ShowPublicCheckout
 {
     /** The page's title, which a refused page keeps. */
     public const string TITLE = 'Public checkout';
+
+    /** The parts a pause or a resume redraws: the head, with Pause or Resume, and the status. */
+    public const string PARTS = 'checkoutHead checkoutState';
 
     /**
      * @param  ApiClient  $api  The API.

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Limits\ShowPublicCheckout;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The admin's public checkout page (docs/design.md SEC-12, SEC-29): how public checkout stands, since when
@@ -29,7 +31,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $page->assertDontSee('<span class="nav-link-title">Public checkout</span>', false);
         $page->assertSeeInOrder(['Status', 'Open', 'Why', 'Payments on the public pages are taken as usual.']);
         $page->assertDontSee('data-testid="checkoutSince"', false)->assertDontSee('data-testid="resumeForm"', false);
-        $page->assertSee('href="http://localhost/admin/limits/checkout/pause" data-mh-modal data-testid="openPauseForm"', false);
+        $page->assertSee('href="http://localhost/admin/limits/checkout/pause" data-mh-modal data-mh-target="'.ShowPublicCheckout::PARTS.'" data-testid="openPauseForm"', false);
         $page->assertSee('No alerts. No source has reached a limit.');
         $this->assertSame(['/api/v1/checkoutState', '/api/v1/checkoutAlerts'], array_values(array_filter(
             array_column($this->api->callsBesideTheOrganization(), 'path'),
@@ -161,6 +163,55 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $this->delete('/admin/limits/checkout/pause')->assertRedirect('/admin/limits/checkout')->assertSessionHas(AdminFeedback::DONE, 'Public checkout is resumed.');
         $this->assertBackWithRefusal($this->from('/admin/limits/checkout')->delete('/admin/limits/checkout/pause'), '/admin/limits/checkout', 'You may not resume public checkout.');
         $this->assertCount(2, $this->api->callsTo('DELETE', '/api/v1/checkoutState/pause'));
+    }
+
+    public function test_resume_in_place_redraws_the_head_with_pause_and_the_status_open(): void
+    {
+        $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
+        $page = 'http://localhost/admin/limits/checkout';
+        $this->api->answer('DELETE', '/api/v1/checkoutState/pause', 204);
+
+        $this->call('DELETE', '/admin/limits/checkout/pause', [], [], [], InPlace::pressed(ShowPublicCheckout::PARTS, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/checkoutState/pause'));
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
+        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+        $html = (string) $this->get($page, InPlace::read(ShowPublicCheckout::PARTS))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowPublicCheckout::PARTS);
+        $this->assertStringContainsString('data-testid="openPauseForm">Pause checkout</a>', $parts['checkoutHead']);
+        $this->assertStringNotContainsString('resumeForm', $parts['checkoutHead']);
+        $this->assertStringContainsString('Open', $parts['checkoutState']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Public checkout is resumed.</div>', $html);
+    }
+
+    public function test_a_pause_saved_in_the_modal_closes_into_the_head_with_resume_and_the_status_paused(): void
+    {
+        $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
+        $page = 'http://localhost/admin/limits/checkout';
+        $this->api->answer('PUT', '/api/v1/checkoutState/pause', 200, self::pause('Testing'));
+
+        $this->call('PUT', '/admin/limits/checkout/pause', ['reason' => 'Testing'], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
+        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+        $html = (string) $this->get($page, InPlace::read(ShowPublicCheckout::PARTS))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowPublicCheckout::PARTS);
+        $this->assertStringContainsString('data-mh-target="'.ShowPublicCheckout::PARTS.'" data-testid="resumeForm">', $parts['checkoutHead']);
+        $this->assertStringContainsString('data-testid="checkoutSince"', $parts['checkoutState']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Public checkout is paused.', $html);
+    }
+
+    public function test_a_person_who_may_only_look_is_drawn_resume_disabled_inside_the_head(): void
+    {
+        $this->signInHolding(['system.checkout.view']);
+        $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
+        $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+
+        $head = InPlace::part((string) $this->get('/admin/limits/checkout')->assertOk()->getContent(), 'checkoutHead');
+
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="resumeForm">Resume checkout/', $head);
     }
 
     /**

@@ -3,8 +3,9 @@
     name, its permissions from the catalogue, grouped by area and each named by its meaning, its end and
     how long it may go unused before a warning. It is a form's own page (<x-modal-page>): the list opens
     it in a modal, and it is a page of its own with script off. The key it makes is never shown here, nor
-    in the modal: making one asks a reauthentication each time, which closes the modal, and the key is shown on
-    the whole page that answers the dialog.
+    in the modal: the form is marked shown once (`shownOnce`, data-mh-shown-once), so the browser sends it
+    itself and the key is shown on the whole page that answers it, or that answers the dialog that confirms
+    it is you where the API asks for a recent one.
 
     The mark of a first-party frontend ($mark, null where the catalogue does not hold it) stands apart,
     under the words that say such a key can sign people in, and is offered only beside the apps it may
@@ -22,7 +23,7 @@
     }
 @endphp
 <x-layouts.admin title="New API key" width="reading">
-    <x-modal-page title="New API key" id="newKey" testid="keyForm" save="Create the key"
+    <x-modal-page title="New API key" id="newKey" testid="keyForm" save="Create the key" shown-once
                   :back="route('admin.keys.index')"
                   :action="route('admin.keys.make')"
                   :refusal="$refused">

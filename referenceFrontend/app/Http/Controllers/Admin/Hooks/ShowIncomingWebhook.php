@@ -25,9 +25,15 @@ use Illuminate\Http\Response;
  * API says may replay, where something of the call is kept, and to the same person, where the API says
  * the call can be given up now, the way to give it up ({@see RefuseIncomingWebhook}). The operation asks
  * for a recent reauthentication.
+ *
+ * Retry and Give it up act in place (public/assets/parts.js): each redraws the head, with the state and
+ * what may still be pressed, how its processing stands and the message ({@see self::PARTS}).
  */
 final readonly class ShowIncomingWebhook
 {
+    /** The parts Retry and Give it up redraw: the head, with the state and its actions, the processing and the message, which giving it up may delete. */
+    public const string PARTS = 'incomingHead incomingProcessing incomingMessage';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  Factory  $views  Blade.

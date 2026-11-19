@@ -7,6 +7,11 @@
     under what it is, as the name it is found by. Where the person may not manage notifications
     ($mayManage), the form is drawn inside a disabled fieldset, and its Preview and Save, and each test,
     are drawn disabled.
+
+    Each press acts in place: a test redraws its card (ShowNotification::TEST), Save and each Preview the
+    text's card and the preview (ShowNotification::WORDING). A refusal of a test is drawn in the test's
+    card ($testRefusal), and one of the text in the text's card ($refusal); the preview is always drawn as
+    a part, empty where there is none, and a preview shown scrolls into view (data-mh-reveal).
 --}}
 @php
     use App\ApiClient\WordingVersion;
@@ -32,7 +37,7 @@
 <x-layouts.admin :title="$title">
     <x-page-header :title="$title" :back="route('admin.notifications')" back-label="Notifications" />
 
-    <x-admin.feedback :refusal="$refusal" :notice="$notice" />
+    <x-admin.feedback :notice="$notice" />
 
     <x-split>
         <x-slot:side>
@@ -57,13 +62,16 @@
             </section>
 
             @if ($versions !== [])
-                <section class="card mt-3" aria-labelledby="testTitle">
+                <section class="card mt-3" id="notificationTest" data-mh-part aria-labelledby="testTitle">
                     <div class="card-header"><h2 class="card-title" id="testTitle">Send yourself a test</h2></div>
                     <div class="card-body">
+                        @if ($testRefusal !== null)
+                            <x-refusal :refusal="$testRefusal" />
+                        @endif
                         <p class="text-secondary">Only you get it. It uses the saved text and is marked as a test.</p>
                         <div class="btn-list">
                             @foreach ($versions as $shown)
-                                <form method="post" action="{{ route('admin.notifications.test', ['notificationKey' => $notification->key]) }}" data-testid="testForm">
+                                <form method="post" action="{{ route('admin.notifications.test', ['notificationKey' => $notification->key]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Notifications\ShowNotification::TEST }}" data-testid="testForm">
                                     @csrf
                                     <input type="hidden" name="version" value="{{ $shown['version']->value }}">
                                     <input type="hidden" name="idempotencyKey" value="{{ $testKeys[$shown['version']->value] }}">
@@ -78,10 +86,13 @@
             @endif
         </x-slot:side>
 
-            <section class="card" aria-labelledby="wordingTitle">
+            <section class="card" id="notificationWording" data-mh-part aria-labelledby="wordingTitle">
                 <div class="card-header"><h2 class="card-title" id="wordingTitle">Text</h2></div>
                 <div class="card-body">
-                    <form method="post" action="{{ route('admin.notifications.change', ['notificationKey' => $notification->key]) }}" data-testid="wordingForm" novalidate>
+                    @if ($refusal !== null)
+                        <x-refusal :refusal="$refusal" />
+                    @endif
+                    <form method="post" action="{{ route('admin.notifications.change', ['notificationKey' => $notification->key]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Notifications\ShowNotification::WORDING }}" data-testid="wordingForm" novalidate>
                         @csrf
                         <fieldset {{ $mayManage ? '' : 'disabled' }}>
                             @foreach ($versions as $shown)
@@ -191,17 +202,19 @@
                 </div>
             </section>
 
-            @if ($preview !== null)
-                <section class="card mt-3" id="preview" aria-labelledby="previewTitle" data-testid="preview">
-                    <div class="card-header"><h2 class="card-title" id="previewTitle">Preview of the {{ mb_strtolower($preview['version'] ?? '') }}</h2></div>
-                    <div class="card-body">
-                        <p class="text-secondary">As it would be sent. Nothing was sent and nothing was saved.</p>
-                        @if (($preview['subject'] ?? null) !== null)
-                            <p><strong>{{ $preview['subject'] }}</strong></p>
-                        @endif
-                        <pre class="mb-0" tabindex="0">{{ $preview['body'] ?? '' }}</pre>
-                    </div>
-                </section>
-            @endif
+            <div id="notificationPreview" data-mh-part>
+                @if ($preview !== null)
+                    <section class="card mt-3" id="preview" aria-labelledby="previewTitle" data-mh-reveal data-testid="preview">
+                        <div class="card-header"><h2 class="card-title" id="previewTitle">Preview of the {{ mb_strtolower($preview['version'] ?? '') }}</h2></div>
+                        <div class="card-body">
+                            <p class="text-secondary">As it would be sent. Nothing was sent and nothing was saved.</p>
+                            @if (($preview['subject'] ?? null) !== null)
+                                <p><strong>{{ $preview['subject'] }}</strong></p>
+                            @endif
+                            <pre class="mb-0" tabindex="0">{{ $preview['body'] ?? '' }}</pre>
+                        </div>
+                    </section>
+                @endif
+            </div>
     </x-split>
 </x-layouts.admin>

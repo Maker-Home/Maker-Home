@@ -39,9 +39,20 @@ use Illuminate\Http\Response;
  * their permissions. The self-test's form carries an idempotency key ({@see IdempotencyKeys}): a new one
  * each time the page is drawn, but after a test whose outcome is not known, where it is the one that was
  * sent, so a test sent twice is run once (API-4).
+ *
+ * Its presses act in place (public/assets/parts.js): Enable, Disable and Wind it down redraw the head,
+ * with the status and the actions that now apply, the notice that it is not used here, and what it is
+ * ({@see self::STATE}); Test it now redraws the head, with a new key, and its recent problems
+ * ({@see self::TEST}). Start a dry run goes on to the run's page, a page of its own.
  */
 final readonly class ShowPlugin
 {
+    /** The parts a change of the plugin's state redraws: the head, the notice that it is not used here, and what it is. */
+    public const string STATE = 'pluginHead pluginUnfit pluginManifest';
+
+    /** The parts Test it now redraws: the head, with the test's new key, and the recent problems, which a failed test may add to. */
+    public const string TEST = 'pluginHead faultsList';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  Factory  $views  Blade.

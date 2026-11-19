@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Settings\ShowSetting;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\Reauthentications;
 use App\Support\Kit\NoPermission;
+use Tests\Support\InPlace;
 
 /**
  * The settings screens (docs/design.md OPS-9, OPS-16, SEC-59) through the whole frontend, the API
@@ -603,5 +606,78 @@ final class SettingsScreensTest extends SystemScreenTestCase
     private static function setting(string $key, string|int|bool|array|\stdClass|null $value, bool $secret = false, bool $isSet = true, string $type = 'text', array $overrides = []): array
     {
         return [...['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'type' => $type, 'keyed' => false, 'value' => $value, 'updatedAt' => $isSet ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null, 'default' => $secret ? null : $value], ...$overrides];
+    }
+
+    public function test_saving_a_value_in_place_redraws_the_head_the_card_and_the_details_and_a_refusal_stands_beside_the_form(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->organizationIn();
+        $page = 'http://localhost/admin/settings/signIn.tokenSeconds';
+        $this->refuse('PUT', '/api/v1/settings/signIn.tokenSeconds', 400, 'malformed', 'Check the value.', ['value' => 'This must be at least 60.']);
+        $this->answer('PUT', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 900, type: 'integer'));
+        $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600, isSet: false, type: 'integer'));
+        $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 900, type: 'integer'));
+
+        $this->call('POST', '/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '5'], [], [], InPlace::pressed(ShowSetting::PARTS, $page))->assertRedirect($page);
+        $refused = InPlace::parts((string) $this->get($page, InPlace::read(ShowSetting::PARTS))->assertOk()->getContent(), ShowSetting::PARTS);
+        $this->call('POST', '/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900'], [], [], InPlace::pressed(ShowSetting::PARTS, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $html = (string) $this->get($page, InPlace::read(ShowSetting::PARTS))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#Check the value\..*This must be at least 60\..*data-testid="settingSet"#s', $refused['settingChange'], 'The refusal stands above the form, in its card.');
+        $this->assertStringContainsString('value="5"', $refused['settingChange']);
+        $this->assertStringNotContainsString('unsetConfirm', $refused['settingHead']);
+        $parts = InPlace::parts($html, ShowSetting::PARTS);
+        $this->assertStringContainsString('data-mh-target="'.ShowSetting::PARTS.'"', $parts['settingHead']);
+        $this->assertStringContainsString('Yes, changed from the default', $parts['settingChange']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The setting signIn.tokenSeconds is saved.</div>', $html);
+        $this->assertCount(2, $this->sent('PUT', '/api/v1/settings/signIn.tokenSeconds'));
+    }
+
+    public function test_a_save_in_place_that_asks_for_a_reauthentication_answers_the_page_that_holds_the_dialog(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->organizationIn();
+        $page = 'http://localhost/admin/settings/signIn.tokenSeconds';
+        $this->reauthenticationNeededFor('PUT', '/api/v1/settings/signIn.tokenSeconds');
+
+        $this->call('POST', '/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900'], [], [], InPlace::pressed(ShowSetting::PARTS, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/settings/signIn.tokenSeconds');
+        $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600, type: 'integer'));
+        $html = (string) $this->get($page, InPlace::read(ShowSetting::PARTS))->assertOk()->getContent();
+
+        $this->assertStringContainsString('dialog', $html);
+        $this->assertMatchesRegularExpression('#<dialog[^>]*data-mh-confirm#', $html, 'The script goes to the page that holds the one dialog.');
+        $this->assertCount(1, $this->sent('PUT', '/api/v1/settings/signIn.tokenSeconds'));
+    }
+
+    public function test_reset_in_place_redraws_the_head_without_reset_and_the_card_with_the_default(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $page = 'http://localhost/admin/settings/organization.name';
+        $this->answer('DELETE', '/api/v1/settings/organization.name', 204);
+
+        $this->call('POST', '/admin/settings/organization.name/unset', [], [], [], InPlace::pressed(ShowSetting::PARTS, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place', isSet: false));
+        $html = (string) $this->get($page, InPlace::read(ShowSetting::PARTS))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowSetting::PARTS);
+        $this->assertStringNotContainsString('unsetConfirm', $parts['settingHead']);
+        $this->assertStringContainsString('No, the default is used', $parts['settingChange']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The setting organization.name is back to its default.</div>', $html);
+    }
+
+    public function test_a_person_who_may_not_change_settings_is_drawn_reset_and_save_disabled_inside_their_parts(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place'));
+
+        $html = (string) $this->get('/admin/settings/organization.name')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="unsetConfirm">/', InPlace::part($html, 'settingHead'));
+        $this->assertMatchesRegularExpression('/disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="saveValue">/', InPlace::part($html, 'settingChange'));
     }
 }

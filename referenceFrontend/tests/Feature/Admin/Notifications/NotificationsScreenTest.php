@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Notifications;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Notifications\ShowNotification;
+use App\Http\Middleware\AnswerModal;
 use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
+use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
@@ -374,6 +377,80 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->assertSame($long, $drawn[1][0], 'The long version\'s test repeats its first sending.');
         $this->assertNotSame($short, $drawn[1][1]);
         $this->assertNotSame($long, $drawn[1][1]);
+    }
+
+    public function test_a_test_in_place_redraws_its_card_with_a_new_key_and_says_it_was_sent_and_a_refusal_stands_in_the_card(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
+        $page = 'http://localhost/admin/notifications/'.self::KEY;
+        $this->api->always('GET', self::PATH, 200, self::notification());
+        $this->api->answer('POST', self::PATH.'/tests', 202);
+        $this->api->answer('POST', self::PATH.'/tests', 422, self::refusal('noWorkingChannel', 'You have no working chat account to send a test to.'));
+
+        $this->call('POST', '/admin/notifications/'.self::KEY.'/tests', ['version' => 'long', 'idempotencyKey' => 'pageKey0'], [], [], InPlace::pressed(ShowNotification::TEST, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $sent = (string) $this->get($page, InPlace::read(ShowNotification::TEST))->assertOk()->getContent();
+        $this->call('POST', '/admin/notifications/'.self::KEY.'/tests', ['version' => 'short', 'idempotencyKey' => 'pageKey1'], [], [], InPlace::pressed(ShowNotification::TEST, $page))
+            ->assertRedirect($page);
+        $refused = (string) $this->get($page, InPlace::read(ShowNotification::TEST))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-mh-notice data-testid="notice">A test of the long version was sent to you alone. It is marked as a test.</div>', $sent);
+        $this->assertStringNotContainsString('pageKey0', InPlace::part($sent, ShowNotification::TEST));
+        $this->assertStringContainsString('You have no working chat account to send a test to.', InPlace::part($refused, ShowNotification::TEST));
+        $this->assertStringNotContainsString('You have no working chat account', InPlace::part($refused, 'notificationWording'));
+        $this->assertCount(2, $this->api->callsTo('POST', self::PATH.'/tests'));
+    }
+
+    public function test_save_in_place_redraws_the_text_with_the_refusal_inside_it_and_then_says_it_was_saved(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
+        $page = 'http://localhost/admin/notifications/'.self::KEY;
+        $this->api->always('GET', self::PATH, 200, self::notification());
+        $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'The wording needs another look.', ['shortVersion.body' => 'It names a field the notification does not have.']));
+        $this->api->answer('PATCH', self::PATH, 200, self::notification());
+        $typed = ['shortVersion' => ['body' => 'Hello {unknown}.']];
+
+        $this->call('POST', '/admin/notifications/'.self::KEY.'/wording', $typed, [], [], InPlace::pressed(ShowNotification::WORDING, $page))
+            ->assertRedirect($page);
+        $refused = InPlace::parts((string) $this->get($page, InPlace::read(ShowNotification::WORDING))->assertOk()->getContent(), ShowNotification::WORDING);
+        $this->call('POST', '/admin/notifications/'.self::KEY.'/wording', $typed, [], [], InPlace::pressed(ShowNotification::WORDING, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $saved = (string) $this->get($page, InPlace::read(ShowNotification::WORDING))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#The wording needs another look\..*data-testid="wordingForm"#s', $refused['notificationWording'], 'The refusal stands above the form, in its card.');
+        $this->assertStringContainsString('class="form-control is-invalid" id="body1"', $refused['notificationWording']);
+        $this->assertStringContainsString('Hello {unknown}.', $refused['notificationWording']);
+        $this->assertStringContainsString('data-mh-notice data-testid="notice">The notification was saved.</div>', $saved);
+        $this->assertStringNotContainsString('is-invalid', InPlace::part($saved, 'notificationWording'));
+    }
+
+    public function test_a_preview_in_place_draws_the_preview_as_a_part_that_scrolls_into_view(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
+        $page = 'http://localhost/admin/notifications/'.self::KEY;
+        $this->api->always('GET', self::PATH, 200, self::notification());
+        $this->api->answer('POST', self::PATH.'/previews', 200, ['version' => 'short', 'body' => 'Lapsed, Sample Person.']);
+
+        $empty = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'notificationPreview');
+        $this->call('POST', '/admin/notifications/'.self::KEY.'/previews', ['previewVersion' => 'short', 'shortVersion' => ['body' => 'Lapsed, {name}.']], [], [], InPlace::pressed(ShowNotification::WORDING, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page.'#preview');
+        $parts = InPlace::parts((string) $this->get($page, InPlace::read(ShowNotification::WORDING))->assertOk()->getContent(), ShowNotification::WORDING);
+
+        $this->assertStringNotContainsString('data-testid="preview"', $empty, 'The part is drawn empty where there is no preview.');
+        $this->assertStringContainsString('data-mh-reveal="" data-testid="preview"', $parts['notificationPreview']);
+        $this->assertStringContainsString('Lapsed, Sample Person.', $parts['notificationPreview']);
+        $this->assertStringContainsString('Lapsed, {name}.', $parts['notificationWording']);
+    }
+
+    public function test_a_person_who_may_not_manage_is_drawn_the_test_and_save_disabled_inside_their_parts(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView);
+        $this->api->answer('GET', self::PATH, 200, self::notification());
+
+        $html = (string) $this->get('/admin/notifications/'.self::KEY)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="sendTest-long">/', InPlace::part($html, ShowNotification::TEST));
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="saveText">/', InPlace::part($html, 'notificationWording'));
     }
 
     public function test_a_notification_the_api_does_not_find_is_its_refusal(): void

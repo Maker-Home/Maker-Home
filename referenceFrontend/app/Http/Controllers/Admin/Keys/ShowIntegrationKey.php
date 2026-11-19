@@ -36,9 +36,16 @@ use Illuminate\Http\Response;
  * plain words, with the client it serves (`clientId`), named where the caller may list the clients and
  * shown by its id otherwise. For this site's own key that carries the mark, the box that revokes it
  * names the command that makes its replacement for the same client.
+ *
+ * Edit's save and Revoke act in place (public/assets/parts.js): each redraws the page's head, with its
+ * actions, and what the key is ({@see self::PARTS}). Replace is a page of its own, since its answer shows
+ * the new value once.
  */
 final readonly class ShowIntegrationKey
 {
+    /** The parts of the page a change of the key redraws: the head, with its name and its actions, and what the key is. */
+    public const string PARTS = 'keyHead keyFacts';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.

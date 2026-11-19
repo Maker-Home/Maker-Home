@@ -3,32 +3,35 @@
     readCheckoutState answers it, with since when and why; "Pause checkout", a link to the form's own page
     (admin.limits.pauseForm) that opens it in a modal over this page, while no pause holds, and "Resume
     checkout", one press, while one does, each drawn disabled, with the kit's sentence, where $mayManage
-    says the person lacks the permission to manage it; then $alerts,
+    says the person lacks the permission to manage it; the pause's save and Resume redraw the head and the
+    status in place (ShowPublicCheckout::PARTS); then $alerts,
     the checkout guard's alerts a page at a time. On a phone the table stacks.
 --}}
 @use('App\ApiClient\CheckoutGuardSource')
 @use('App\Support\Admin\CheckoutGuardWords')
 <x-layouts.admin title="Public checkout">
-    <x-page-header title="Public checkout">Whether visitors can pay on the public pages, and the declined payments the site is counting.
-        <x-slot:actions>
-            <a class="btn btn-outline-secondary" href="{{ route('admin.limits.index') }}">Limits</a>
-            @if ($state->pausedAt === null)
-                <x-permitted-action :when="$mayManage" label="Pause checkout" testid="openPauseForm">
-                    <a class="btn btn-danger" href="{{ route('admin.limits.pauseForm') }}" data-mh-modal data-testid="openPauseForm">Pause checkout</a>
-                </x-permitted-action>
-            @else
-                <x-permitted-action :when="$mayManage" label="Resume checkout" testid="resumeForm">
-                    <form method="post" action="{{ route('admin.limits.resume') }}" data-testid="resumeForm">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-primary">Resume checkout</button>
-                    </form>
-                </x-permitted-action>
-            @endif
-        </x-slot:actions>
-    </x-page-header>
+    <div id="checkoutHead" data-mh-part>
+        <x-page-header title="Public checkout">Whether visitors can pay on the public pages, and the declined payments the site is counting.
+            <x-slot:actions>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.limits.index') }}">Limits</a>
+                @if ($state->pausedAt === null)
+                    <x-permitted-action :when="$mayManage" label="Pause checkout" testid="openPauseForm">
+                        <a class="btn btn-danger" href="{{ route('admin.limits.pauseForm') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Limits\ShowPublicCheckout::PARTS }}" data-testid="openPauseForm">Pause checkout</a>
+                    </x-permitted-action>
+                @else
+                    <x-permitted-action :when="$mayManage" label="Resume checkout" testid="resumeForm">
+                        <form method="post" action="{{ route('admin.limits.resume') }}" data-mh-target="{{ \App\Http\Controllers\Admin\Limits\ShowPublicCheckout::PARTS }}" data-testid="resumeForm">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-primary">Resume checkout</button>
+                        </form>
+                    </x-permitted-action>
+                @endif
+            </x-slot:actions>
+        </x-page-header>
+    </div>
     <x-admin.flash />
-    <x-card title="Status" id="checkoutStateTitle" testid="checkoutState" class="mb-3">
+    <x-card title="Status" id="checkoutStateTitle" part="checkoutState" testid="checkoutState" class="mb-3">
         <dl class="row mb-0">
             <dt class="col-5 col-md-3">Status</dt>
             <dd class="col-7 col-md-9" data-testid="checkoutStatus"><span class="badge {{ CheckoutGuardWords::stateBadge($state->state) }}">{{ CheckoutGuardWords::state($state->state) }}</span></dd>

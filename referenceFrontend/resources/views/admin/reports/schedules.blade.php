@@ -5,7 +5,7 @@
     ($transports) it goes to, who made it ($me is the person signed in; another maker links to their page
     where $makerLinks gives one; a maker no longer on file is said so), and its status: Active, or not sending because its maker can no longer send it. What a list could
     not be read for is named as the page cannot name it. New schedule opens its form in a modal; Delete
-    asks first.
+    asks first. Each redraws the list in place, with Delete's refusal inside it.
 --}}
 @use('App\Http\Controllers\Admin\Reports\ReportWords')
 @use('App\Support\Api\ShownRefusal')
@@ -30,18 +30,20 @@
     <x-page-header :title="\App\Http\Controllers\Admin\Reports\ListReportSchedules::TITLE" :back="route('admin.reports.index')" back-label="Reports">
         Reports sent daily, weekly or monthly to the people who hold a role, or posted to a chat channel. A schedule sends only while the admin who made it can still send it.
         <x-slot:actions>
-            <a class="btn btn-primary" href="{{ route('admin.reports.schedules.create') }}" data-mh-modal data-testid="newSchedule">New schedule</a>
+            <a class="btn btn-primary" href="{{ route('admin.reports.schedules.create') }}" data-mh-modal data-mh-target="schedulesList" data-testid="newSchedule">New schedule</a>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\RemoveReportSchedule::FORM])
     <section id="schedulesList" data-mh-part class="card" aria-labelledby="schedulesTitle">
         <div class="card-header"><h2 class="card-title" id="schedulesTitle">Every schedule</h2></div>
+        @if ($faults->refusalFor(\App\Http\Controllers\Admin\Reports\RemoveReportSchedule::FORM) !== null)
+            <div class="card-body pb-0">@include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\RemoveReportSchedule::FORM])</div>
+        @endif
         @if ($schedules === [])
             <div class="card-body">
                 <x-empty testid="noSchedules">
                     No report is sent on a schedule yet.
-                    <x-slot:action><a class="btn btn-outline-primary" href="{{ route('admin.reports.schedules.create') }}" data-mh-modal>New schedule</a></x-slot:action>
+                    <x-slot:action><a class="btn btn-outline-primary" href="{{ route('admin.reports.schedules.create') }}" data-mh-modal data-mh-target="schedulesList">New schedule</a></x-slot:action>
                 </x-empty>
             </div>
         @else
@@ -71,7 +73,7 @@
                             @endif
                         </td>
                         <td>
-                            <x-confirm-action :id="'removeSchedule'.$loop->index" testid="removeSchedule" label="Delete" title="Delete this schedule?" confirm="Delete it" method="delete" small
+                            <x-confirm-action :id="'removeSchedule'.$loop->index" testid="removeSchedule" label="Delete" title="Delete this schedule?" confirm="Delete it" method="delete" small target="schedulesList"
                                               :action="route('admin.reports.schedules.remove', ['reportScheduleId' => $schedule->id])">
                                 <p class="mb-0">{{ $reportName($schedule->reportKey) }} stops being sent. Nothing more is sent to {{ $sentTo($schedule) }}.</p>
                             </x-confirm-action>

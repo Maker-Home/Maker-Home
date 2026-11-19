@@ -24,7 +24,7 @@
 @endphp
 <x-split>
     <x-slot:side>
-        <x-card title="About this plugin" id="manifestTitle">
+        <x-card title="About this plugin" id="manifestTitle" part="pluginManifest">
             <dl class="mb-0" data-testid="manifest">
                 <dt>Status</dt>
                 <dd>{{ IntegrationWords::pluginState($settings->state) }}@if (! $settings->fits), but not used here @endif</dd>

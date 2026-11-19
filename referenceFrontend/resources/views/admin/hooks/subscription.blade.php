@@ -5,7 +5,8 @@
     changes it. Its deliveries, Remove it and the form's submit are each drawn disabled, with the kit's
     sentence, for a person who lacks the permission, and the form's fields inside a disabled fieldset. The
     form is a page's part and not a modal: a new address answers with the page that shows its new signing
-    secret once.
+    secret once, so the form is marked shown once (data-mh-shown-once) and is sent as a page of its own.
+    Remove it goes on to the list, a page of its own.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
@@ -23,7 +24,7 @@
                 <a class="btn btn-outline-primary" href="{{ route('admin.webhookDeliveries', ['webhookSubscriptionId' => $subscription->id]) }}" data-testid="subscriptionDeliveries">Its deliveries</a>
             </x-permitted-action>
             <x-permitted-action :when="$mayManage" label="Remove it" testid="removeSubscriptionForm">
-                <x-confirm-action id="removeSubscription" testid="removeSubscriptionForm" label="Remove it" title="Remove this webhook?" confirm="Remove it" :action="route('admin.webhooks.remove', ['webhookSubscriptionId' => $subscription->id])" method="delete">
+                <x-confirm-action id="removeSubscription" testid="removeSubscriptionForm" label="Remove it" title="Remove this webhook?" confirm="Remove it" :action="route('admin.webhooks.remove', ['webhookSubscriptionId' => $subscription->id])" method="delete" page>
                     <p class="mb-0">Nothing more is sent to {{ $subscription->address }}.</p>
                 </x-confirm-action>
             </x-permitted-action>
@@ -54,7 +55,7 @@
             </x-card>
         </x-slot:side>
         <x-card title="Edit" id="changeTitle">
-            <form method="post" action="{{ route('admin.webhooks.change', ['webhookSubscriptionId' => $subscription->id]) }}" data-testid="changeSubscriptionForm" novalidate>
+            <form method="post" action="{{ route('admin.webhooks.change', ['webhookSubscriptionId' => $subscription->id]) }}" data-mh-shown-once data-testid="changeSubscriptionForm" novalidate>
                 @csrf
                 @method('PATCH')
                 <fieldset {{ $mayManage ? '' : 'disabled' }}>

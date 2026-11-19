@@ -26,9 +26,15 @@ use Illuminate\Http\Response;
  * only the command line puts it back (D185). This site's return addresses are one for each of its own
  * addresses, MH_FRONTEND_ADDRESSES, joined to the return's path, and never one built from the request's
  * Host (API-17).
+ *
+ * Edit's save acts in place (public/assets/parts.js): it redraws the page's head, with the name, and the
+ * return addresses ({@see self::PARTS}). Remove goes on to the list, a page of its own.
  */
 final readonly class ShowClient
 {
+    /** The parts of the page a change of the client redraws: the head, with its name, and its return addresses. */
+    public const string PARTS = 'clientHead clientAddresses';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.

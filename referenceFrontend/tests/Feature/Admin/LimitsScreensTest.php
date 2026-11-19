@@ -8,6 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The admin screens for rate limits (docs/design.md SEC-7, SEC-28, SEC-29): who is over a limit by class,
@@ -109,7 +110,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/limits/blocked');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['class="mh-page-header__actions"', 'href="http://localhost/admin/limits/blocked/new" data-mh-modal data-testid="openBlockForm"'], false);
+        $page->assertSeeInOrder(['class="mh-page-header__actions"', 'href="http://localhost/admin/limits/blocked/new" data-mh-modal data-mh-target="blockedList" data-testid="openBlockForm"'], false);
         $page->assertSee('data-testid="lift-'.A::id('block').'"', false)->assertSee('Unblock 198.51.100.0/24?')->assertDontSee('data-bs-toggle="modal"', false);
         $page->assertDontSee('data-testid="blockForm"', false);
     }
@@ -163,5 +164,47 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $this->from('/admin/limits/blocked')->post('/admin/limits/blocked', ['range' => '192.0.2.0/24', 'reason' => 'Testing', 'endsAt' => 'soon'])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/limits/blocked/new')->assertSessionHas(AdminFeedback::REFUSAL);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/blockedAddresses'));
+    }
+
+    public function test_unblock_in_place_redraws_the_list_without_the_block(): void
+    {
+        $this->signInHolding(['system.rateLimit.view', 'system.address.block']);
+        $page = 'http://localhost/admin/limits/blocked';
+        $this->api->answer('DELETE', '/api/v1/blockedAddresses/'.A::id('block'), 204);
+
+        $this->call('DELETE', '/admin/limits/blocked/'.A::id('block'), [], [], [], InPlace::pressed('blockedList', $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([]));
+        $html = (string) $this->get($page, InPlace::read('blockedList'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Nothing is blocked.', InPlace::part($html, 'blockedList'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The IP address was unblocked.</div>', $html);
+    }
+
+    public function test_a_block_saved_in_the_modal_closes_into_the_list_with_the_block(): void
+    {
+        $this->signInHolding(['system.rateLimit.view', 'system.address.block']);
+        $page = 'http://localhost/admin/limits/blocked';
+        $this->api->answer('POST', '/api/v1/blockedAddresses', 201, A::blockedAddress('block', '192.0.2.0/24', 'Testing'));
+
+        $this->call('POST', '/admin/limits/blocked', ['range' => '192.0.2.0/24', 'reason' => 'Testing', 'endsAt' => ''], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([A::blockedAddress('block', '192.0.2.0/24', 'Testing')]));
+        $html = (string) $this->get($page, InPlace::read('blockedList'))->assertOk()->getContent();
+
+        $list = InPlace::part($html, 'blockedList');
+        $this->assertStringContainsString('<code>192.0.2.0/24</code>', $list);
+        $this->assertStringContainsString('data-mh-target="blockedList"', $list);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The IP address is blocked.', $html);
+    }
+
+    public function test_unblock_is_drawn_disabled_inside_the_list_for_a_person_who_may_only_look(): void
+    {
+        $this->signInHolding(['system.rateLimit.view']);
+        $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([A::blockedAddress('block', '192.0.2.0/24', 'Testing')]));
+
+        $looking = InPlace::part((string) $this->get('/admin/limits/blocked')->assertOk()->getContent(), 'blockedList');
+
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="lift-'.A::id('block').'">Unblock/', $looking);
     }
 }

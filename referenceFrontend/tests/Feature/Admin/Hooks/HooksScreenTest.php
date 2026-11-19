@@ -7,11 +7,15 @@ namespace Tests\Feature\Admin\Hooks;
 use App\ApiClient\HookName;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Hooks\IncomingWebhookList;
+use App\Http\Controllers\Admin\Hooks\ShowIncomingWebhook;
+use App\Http\Controllers\Admin\Hooks\ShowWebhookDelivery;
 use App\Http\Controllers\Admin\Hooks\WebhookDeliveryList;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
+use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
 /**
@@ -194,6 +198,20 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $response->assertSee('value="person.created" checked', false);
         $response->assertSee('data-testid="removeSubscriptionForm"', false);
         $response->assertSee('href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'"', false);
+    }
+
+    public function test_the_forms_whose_answer_may_show_the_signing_secret_and_removing_are_pages_that_name_no_part(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionView, PermissionKey::SystemWebhookSubscriptionManage, PermissionKey::SystemWebhookDeliveryView);
+        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+
+        $one = (string) $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertOk()->getContent();
+        $new = (string) $this->get('/admin/webhooks/new')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<form [^>]*data-mh-shown-once data-testid="changeSubscriptionForm"#', $one);
+        $this->assertMatchesRegularExpression('#<form [^>]*data-mh-shown-once data-testid="newSubscriptionForm"#', $new);
+        $this->assertMatchesRegularExpression('#action="http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID.'" data-mh-page\s*>#', $one);
+        $this->assertStringNotContainsString('data-mh-target', $one.$new);
     }
 
     public function test_a_subscription_the_api_does_not_find_is_its_refusal(): void
@@ -434,6 +452,35 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="replayForm">Resend/', $html);
     }
 
+    public function test_resend_in_place_redraws_the_head_and_the_attempts_and_says_so(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookDeliveryView, PermissionKey::SystemWebhookDeliveryReplay);
+        $page = 'http://localhost/admin/webhookDeliveries/'.self::DELIVERY_ID;
+        $this->api->answer('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replays', 202, self::delivery(['state' => 'waiting']));
+
+        $this->call('POST', '/admin/webhookDeliveries/'.self::DELIVERY_ID.'/replays', [], [], [], InPlace::pressed(ShowWebhookDelivery::PARTS, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replays'));
+        $this->api->answer('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery(['state' => 'waiting', 'attempts' => 0]));
+        $html = (string) $this->get($page, InPlace::read(ShowWebhookDelivery::PARTS))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowWebhookDelivery::PARTS);
+        $this->assertStringContainsString('data-testid="deliveryState"', $parts['deliveryHead']);
+        $this->assertStringContainsString('data-mh-target="'.ShowWebhookDelivery::PARTS.'" data-testid="replayForm"', $parts['deliveryHead']);
+        $this->assertStringContainsString('<dd>0</dd>', $parts['deliveryAttempts']);
+        $this->assertStringContainsString('data-mh-notice data-testid="notice">The message will be resent shortly, with the same id as before.</div>', $html);
+    }
+
+    public function test_resend_is_drawn_disabled_inside_the_head_without_the_permission(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookDeliveryView);
+        $this->api->answer('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery());
+
+        $head = InPlace::part((string) $this->get('/admin/webhookDeliveries/'.self::DELIVERY_ID)->assertOk()->getContent(), 'deliveryHead');
+
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="replayForm">Resend/', $head);
+    }
+
     public function test_the_incoming_webhooks_are_listed_with_their_filters(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
@@ -549,6 +596,25 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             ->assertRedirect('http://localhost/admin/incomingWebhooks/'.self::INCOMING_ID)
             ->assertSessionHas('admin.done', 'The message was given up. Later messages about the same record no longer wait for it.');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refusals'));
+    }
+
+    public function test_giving_up_in_place_redraws_the_head_without_it_the_processing_and_the_message(): void
+    {
+        $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay);
+        $page = 'http://localhost/admin/incomingWebhooks/'.self::INCOMING_ID;
+        $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refusals', 200, self::incoming(['state' => 'refused', 'lastError' => 'Given up by an admin.']));
+
+        $this->call('POST', '/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals', [], [], [], InPlace::pressed(ShowIncomingWebhook::PARTS, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'refused', 'lastError' => 'Given up by an admin.', 'bodyClearedAt' => self::at('-1 minute')]));
+        $html = (string) $this->get($page, InPlace::read(ShowIncomingWebhook::PARTS))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowIncomingWebhook::PARTS);
+        $this->assertStringNotContainsString('refuseForm', $parts['incomingHead']);
+        $this->assertStringNotContainsString('replayForm', $parts['incomingHead']);
+        $this->assertStringContainsString('Given up by an admin.', $parts['incomingProcessing']);
+        $this->assertStringContainsString('data-testid="messageNotKept"', $parts['incomingMessage']);
+        $this->assertStringContainsString('data-mh-notice data-testid="notice">The message was given up. Later messages about the same record no longer wait for it.</div>', $html);
     }
 
     public function test_a_call_waiting_for_a_sender_that_could_not_be_asked_can_be_given_up_behind_a_confirm_that_says_it_cannot_be_processed_again(): void

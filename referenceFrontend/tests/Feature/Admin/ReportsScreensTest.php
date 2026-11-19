@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Reports\ShowReport;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
@@ -13,6 +14,7 @@ use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The admin's Reports screens (docs/design.md REP-1 to REP-9, ADM-1): the catalogue under the area of
@@ -259,8 +261,8 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<option value="standing" >Standing</option>', $html, 'A column that is not added up is a group.');
         $this->assertStringNotContainsString('comparePrevious', $html);
         $page->assertSee('Worked out from the payments on record at the end of the day.');
-        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews" data-mh-modal data-testid="savedViews"', false);
-        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/new" data-mh-modal data-testid="saveView"', false);
+        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews" data-mh-modal data-mh-page data-testid="savedViews"', false);
+        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/new" data-mh-modal data-mh-page data-testid="saveView"', false);
         $page->assertDontSee('data-testid="updateView"', false)->assertDontSee('data-testid="exportForm"', false)->assertDontSee('data-testid="reportResult"', false);
     }
 
@@ -326,7 +328,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Membership', '1,200', '$4,500.00', 'Classes', '3', '—'], false);
         $page->assertSeeInOrder(['data-testid="totalRow"', 'Total', '1,203', '$4,500.00', 'data-testid="previousRow"', 'Previous period', '900', '$3,100.50'], false);
         $page->assertSee('2 rows');
-        $page->assertSee('action="http://localhost/admin/reports/incomeByType/runs/'.A::id('run').'/export" data-testid="exportForm"', false);
+        $page->assertSee('action="http://localhost/admin/reports/incomeByType/runs/'.A::id('run').'/export" data-mh-page data-testid="exportForm"', false);
     }
 
     public function test_a_run_being_worked_says_running_and_is_read_again_and_a_failed_one_says_so(): void
@@ -339,7 +341,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/reports/incomeByType/runs/'.A::id('run'));
 
         self::assertAdminPage($page);
-        $page->assertSee('id="reportResult" data-mh-part  data-mh-read-again="3" data-mh-read-again-for="'.A::id('run').'"', false)->assertDontSee('checkAgain.js', false);
+        $page->assertSee('id="reportResult" data-mh-part  data-mh-read-again="3" data-mh-read-again-for="'.A::id('run').'" data-mh-target="reportHead"', false)->assertDontSee('checkAgain.js', false);
         $page->assertSee('href="http://localhost/admin/reports/incomeByType/runs/'.A::id('run').'">Check again</a>', false);
         $page->assertDontSee('data-testid="exportForm"', false);
 
@@ -441,7 +443,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('<option value="lapsed" selected>Lapsed</option>', false)->assertSee('<option value="standing" selected>Standing</option>', false);
         $page->assertSee('<input type="hidden" name="savedViewId" value="'.A::id('mine').'">', false);
-        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'/edit?groupBy=standing&amp;parameters%5Bstanding%5D=lapsed" data-mh-modal data-testid="updateView"', false);
+        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'/edit?groupBy=standing&amp;parameters%5Bstanding%5D=lapsed" data-mh-modal data-mh-target="'.ShowReport::VIEW.'" data-testid="updateView"', false);
         $page->assertSee('action="http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'"', false)->assertSee('data-testid="removeView"', false);
     }
 
@@ -537,7 +539,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['People', 'Lapsed by standing', 'Weekly', 'Chat: board-reports', 'Another admin', 'Not sending: its maker can no longer send it'], false);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('another').'"', false);
         $page->assertSee('href="http://localhost/admin/reportSchedules?cursor=schedulesNext"', false);
-        $page->assertSee('href="http://localhost/admin/reportSchedules/new" data-mh-modal data-testid="newSchedule"', false);
+        $page->assertSee('href="http://localhost/admin/reportSchedules/new" data-mh-modal data-mh-target="schedulesList" data-testid="newSchedule"', false);
     }
 
     public function test_the_new_schedule_form_offers_the_reports_views_and_roles_and_makes_a_schedule_after_the_reauthentication(): void
@@ -616,5 +618,57 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->delete('/admin/reportSchedules/'.A::id('gone'))
             ->assertRedirect('http://localhost/admin/reportSchedules')
             ->assertSessionHas(AdminFeedback::DONE, 'The schedule was deleted.');
+    }
+
+    public function test_a_view_updated_in_the_modal_on_its_own_page_closes_into_the_head_its_name_and_the_form_redrawn(): void
+    {
+        $this->signInHolding([self::RUN]);
+        $viewPage = 'http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine');
+        $this->api->answer('PATCH', '/api/v1/savedViews/'.A::id('mine'), 200, ['name' => 'Everyone', 'groupBy' => null] + self::savedView('mine'));
+
+        $this->call('PATCH', '/admin/reports/peopleList/savedViews/'.A::id('mine'), ['name' => 'Everyone', 'groupBy' => ''], [], [], InPlace::fromModal($viewPage))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $viewPage);
+        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([['name' => 'Everyone', 'groupBy' => null] + self::savedView('mine')]));
+        $html = (string) $this->get($viewPage, InPlace::read(ShowReport::VIEW))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowReport::VIEW);
+        $this->assertStringContainsString('Everyone', $parts['reportViewName']);
+        $this->assertStringContainsString('data-mh-target="'.ShowReport::VIEW.'" data-testid="updateView"', $parts['reportHead']);
+        $this->assertStringNotContainsString('<option value="standing" selected>', $parts['reportRunForm']);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The view was updated.</div>', $html);
+    }
+
+    public function test_delete_in_place_redraws_the_schedules_and_a_refusal_stands_inside_the_list(): void
+    {
+        $this->signInHolding([self::RUN, self::SCHEDULES]);
+        $list = 'http://localhost/admin/reportSchedules';
+        $this->api->answer('DELETE', '/api/v1/reportSchedules/'.A::id('gone'), 204);
+        $this->api->answer('DELETE', '/api/v1/reportSchedules/'.A::id('kept'), 403, A::refusal('permissionMissing', 'You may not manage report schedules.', [], self::SCHEDULES));
+
+        $this->call('DELETE', '/admin/reportSchedules/'.A::id('gone'), [], [], [], InPlace::pressed('schedulesList', $list))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $list);
+        $this->api->answer('GET', '/api/v1/reportSchedules', 200, A::list([self::schedule('kept')]));
+        $this->api->answer('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()]]);
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
+        $deleted = (string) $this->get($list, InPlace::read('schedulesList'))->assertOk()->getContent();
+        $this->call('DELETE', '/admin/reportSchedules/'.A::id('kept'), [], [], [], InPlace::pressed('schedulesList', $list))->assertRedirect($list);
+        $refused = (string) $this->get($list, InPlace::read('schedulesList'))->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count(InPlace::part($deleted, 'schedulesList'), 'data-testid="schedule"'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The schedule was deleted.</div>', $deleted);
+        $this->assertMatchesRegularExpression('#You may not manage report schedules\..*data-testid="schedule"#s', InPlace::part($refused, 'schedulesList'));
+    }
+
+    public function test_the_presses_of_a_report_that_lead_to_another_address_are_pages(): void
+    {
+        $this->signInHolding([self::RUN]);
+        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
+
+        $html = (string) $this->get('/admin/reports/peopleList/savedViews/'.A::id('mine'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('action="http://localhost/admin/reports/peopleList/runs" data-mh-page>', $html);
+        $this->assertStringContainsString('action="http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'" data-mh-page >', $html);
     }
 }

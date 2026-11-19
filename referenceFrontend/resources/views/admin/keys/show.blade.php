@@ -3,9 +3,10 @@
     page's header: Edit, which opens the key's form in a modal, and Replace, while the key works; Revoke,
     while it is not revoked. Each is drawn disabled, with the kit's sentence, where $mayManage says the
     person lacks the permission to manage keys. Replace and Revoke are
-    "are you sure" boxes (<x-confirm-action>) that say what happens; each sends an ordinary form, and the
-    dialog that confirms it is you follows, so a replaced key's new value is shown on the whole page that
-    answers, never in a box.
+    "are you sure" boxes (<x-confirm-action>) that say what happens, and the dialog that confirms it is you
+    follows where the server asks it. Edit's save and Revoke redraw the head and what the key is in place
+    (ShowIntegrationKey::PARTS); Replace is a page of its own, so a replaced key's new value is shown on the
+    whole page that answers, never in a box or a part.
 
     Beside the main column stands what the key is: how it stands, whether it signs people in and for which
     client ($clientName, null where the caller may not list it), who made it ($maker, the key's madeBy,
@@ -25,37 +26,39 @@
     $forHardware = $key->type === \App\ApiClient\IntegrationKeyType::Hardware;
 @endphp
 <x-layouts.admin :title="$key->name">
-    <x-page-header :title="$key->name" :back="route('admin.keys.index')" back-label="API keys">
-        <x-slot:actions>
-            @if ($live)
-                @if ($working && ! $forHardware)
-                    <x-permitted-action :when="$mayManage" label="Edit" testid="changeKey">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.keys.edit', ['integrationKeyId' => $key->id]) }}" data-mh-modal data-testid="changeKey">Edit</a>
-                    </x-permitted-action>
-                    <x-permitted-action :when="$mayManage" label="Replace the key" testid="replaceKey">
-                        <x-confirm-action id="replaceKey" testid="replaceKey" label="Replace the key" :title="'Replace '.$key->name.'?'" confirm="Replace" tone="primary"
-                                          :action="route('admin.keys.replace', ['integrationKeyId' => $key->id])">
-                            <p @class(['mb-0' => ! $ownKey])>The key gets a new value, shown once on the next page. The old value stops working immediately. You may be asked to confirm it is you.</p>
-                            @if ($ownKey)
-                                <p class="text-danger mb-0" data-testid="ownKeyReplaceWarning">This is the key this site itself uses. The old value stops working immediately, so every page of this site fails until a system admin gives the site the new value and restarts it. Copy the new value from the next page before you leave it. The install guide says how.</p>
+    <div id="keyHead" data-mh-part>
+        <x-page-header :title="$key->name" :back="route('admin.keys.index')" back-label="API keys">
+            <x-slot:actions>
+                @if ($live)
+                    @if ($working && ! $forHardware)
+                        <x-permitted-action :when="$mayManage" label="Edit" testid="changeKey">
+                            <a class="btn btn-outline-primary" href="{{ route('admin.keys.edit', ['integrationKeyId' => $key->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Keys\ShowIntegrationKey::PARTS }}" data-testid="changeKey">Edit</a>
+                        </x-permitted-action>
+                        <x-permitted-action :when="$mayManage" label="Replace the key" testid="replaceKey">
+                            <x-confirm-action id="replaceKey" testid="replaceKey" label="Replace the key" :title="'Replace '.$key->name.'?'" confirm="Replace" tone="primary" page
+                                              :action="route('admin.keys.replace', ['integrationKeyId' => $key->id])">
+                                <p @class(['mb-0' => ! $ownKey])>The key gets a new value, shown once on the next page. The old value stops working immediately. You may be asked to confirm it is you.</p>
+                                @if ($ownKey)
+                                    <p class="text-danger mb-0" data-testid="ownKeyReplaceWarning">This is the key this site itself uses. The old value stops working immediately, so every page of this site fails until a system admin gives the site the new value and restarts it. Copy the new value from the next page before you leave it. The install guide says how.</p>
+                                @endif
+                            </x-confirm-action>
+                        </x-permitted-action>
+                    @endif
+                    <x-permitted-action :when="$mayManage" label="Revoke the key" testid="revokeKey">
+                        <x-confirm-action id="revokeKey" testid="revokeKey" label="Revoke the key" :title="'Revoke '.$key->name.'?'" confirm="Revoke" method="delete" :target="\App\Http\Controllers\Admin\Keys\ShowIntegrationKey::PARTS"
+                                          :action="route('admin.keys.revoke', ['integrationKeyId' => $key->id])">
+                            <p @class(['mb-0' => ! $ownKey])>The key stops working immediately, for good. It stays in the list as revoked. You may be asked to confirm it is you.</p>
+                            @if ($ownKey && $key->firstParty && $key->clientId !== null)
+                                <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is the key this site itself uses, and nobody can sign in to this site without it. Revoking it stops every page of this site immediately, for you and everyone else. The site stays down until a system admin creates a new key for it on the server. The install guide says how.</p>
+                            @elseif ($ownKey)
+                                <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is the key this site itself uses. Revoking it stops every page of this site immediately, for you and everyone else. The site stays down until a system admin creates a new key for it on the server. The install guide says how.</p>
                             @endif
                         </x-confirm-action>
                     </x-permitted-action>
                 @endif
-                <x-permitted-action :when="$mayManage" label="Revoke the key" testid="revokeKey">
-                    <x-confirm-action id="revokeKey" testid="revokeKey" label="Revoke the key" :title="'Revoke '.$key->name.'?'" confirm="Revoke" method="delete"
-                                      :action="route('admin.keys.revoke', ['integrationKeyId' => $key->id])">
-                        <p @class(['mb-0' => ! $ownKey])>The key stops working immediately, for good. It stays in the list as revoked. You may be asked to confirm it is you.</p>
-                        @if ($ownKey && $key->firstParty && $key->clientId !== null)
-                            <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is the key this site itself uses, and nobody can sign in to this site without it. Revoking it stops every page of this site immediately, for you and everyone else. The site stays down until a system admin creates a new key for it on the server. The install guide says how.</p>
-                        @elseif ($ownKey)
-                            <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is the key this site itself uses. Revoking it stops every page of this site immediately, for you and everyone else. The site stays down until a system admin creates a new key for it on the server. The install guide says how.</p>
-                        @endif
-                    </x-confirm-action>
-                </x-permitted-action>
-            @endif
-        </x-slot:actions>
-    </x-page-header>
+            </x-slot:actions>
+        </x-page-header>
+    </div>
     <x-admin.flash />
     @if ($forHardware)
         <div class="alert alert-info" role="note" data-testid="keyForHardware">This is the key of a piece of hardware, which no person is shown. It is set up, revoked and told what to show on the <a href="{{ route('admin.hardware.index') }}">Hardware</a> page. Revoking it here revokes the hardware.</div>
@@ -65,7 +68,7 @@
     @endif
     <x-split>
         <x-slot:side>
-            <x-card title="What it is" id="keyFactsTitle" testid="keyFacts">
+            <x-card title="What it is" id="keyFactsTitle" part="keyFacts" testid="keyFacts">
                 <dl class="row mb-0">
                     <dt class="col-5">Status</dt>
                     <dd class="col-7">

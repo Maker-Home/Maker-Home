@@ -64,7 +64,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $body = self::bodyOf($page);
         $this->assertStringContainsString('data-mh-modal-title="New API key"', $body);
-        $this->assertStringContainsString('action="http://localhost/admin/keys" data-testid="keyForm">', $body);
+        $this->assertStringContainsString('action="http://localhost/admin/keys" data-mh-shown-once data-testid="keyForm">', $body);
         $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/keys" data-mh-modal-close>Cancel</a>', $body);
         $this->assertSame(1, substr_count($body, 'type="submit"'), 'One Save.');
         $this->assertStringContainsString('>Create the key</button>', $body);
@@ -80,7 +80,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $page = $this->get('/admin/keys');
 
         self::assertAdminPage($page);
-        $page->assertSee('<a class="btn btn-primary" href="http://localhost/admin/keys/new" data-mh-modal data-testid="newKey">New key</a>', false);
+        $page->assertSee('<a class="btn btn-primary" href="http://localhost/admin/keys/new" data-mh-modal data-mh-page data-testid="newKey">New key</a>', false);
     }
 
     public function test_a_key_refused_from_the_modal_goes_back_to_its_own_form_drawn_with_the_refusal_and_what_was_typed(): void
@@ -267,5 +267,44 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('table-responsive', $keys, 'The table no longer scrolls sideways.');
         $this->assertStringContainsString('class="table table-vcenter mh-table card-table"', $clients);
         $this->assertStringContainsString('data-label="Redirect URIs"', $clients);
+    }
+
+    public function test_the_forms_that_make_a_key_and_register_an_app_are_marked_shown_once_so_the_browser_sends_them(): void
+    {
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage', 'system.client.view', 'system.client.manage']);
+        $this->api->answer('GET', '/api/v1/clients', 200, A::list([]));
+
+        $key = self::bodyOf($this->get('/admin/keys/new', self::FROM_MODAL));
+        $app = self::bodyOf($this->get('/admin/clients/new', self::FROM_MODAL));
+
+        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/keys" data-mh-shown-once data-testid="keyForm">#', $key);
+        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/clients" data-mh-shown-once data-testid="clientForm">#', $app);
+    }
+
+    public function test_a_key_made_with_no_reauthentication_asked_is_answered_with_a_whole_page_and_never_a_modals_body(): void
+    {
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->api->answer('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET]);
+
+        $made = $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
+
+        self::assertAdminPage($made, 201);
+        $made->assertSee('data-testid="shownOnce"', false)->assertSee('value="'.self::SECRET.'"', false);
+        $made->assertDontSee('data-mh-modal-body', false);
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/integrationKeys'));
+        $this->assertStringNotContainsString(self::SECRET, serialize($this->app['session.store']->all()));
+    }
+
+    public function test_an_app_registered_with_no_reauthentication_asked_is_answered_with_a_whole_page_and_never_a_modals_body(): void
+    {
+        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->api->answer('POST', '/api/v1/clients', 201, ['client' => A::client('app', 'Sample app'), 'secret' => self::CLIENT_SECRET]);
+
+        $made = $this->from('/admin/clients/new')->post('/admin/clients', ['name' => 'Sample app', 'returnAddresses' => 'https://app.example.org/signedIn']);
+
+        self::assertAdminPage($made, 201);
+        $made->assertSee('data-testid="shownOnce"', false)->assertSee(self::CLIENT_SECRET);
+        $made->assertDontSee('data-mh-modal-body', false);
+        $this->assertStringNotContainsString(self::CLIENT_SECRET, serialize($this->app['session.store']->all()));
     }
 }

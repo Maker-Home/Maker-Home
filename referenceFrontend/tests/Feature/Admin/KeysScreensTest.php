@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Keys\ShowIntegrationKey;
 use App\Services\Admin\AdminFeedback;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -250,7 +251,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page->assertSee('pubdoor')->assertSeeInOrder(['Permissions given', 'See the roles.', 'List people.', 'Can use now', 'See the roles.', 'List people.']);
         $page->assertDontSee('<code>system.role.view</code>', false);
         $page->assertSee('Revoke the key')->assertSee('Replace the key');
-        $page->assertSee('<a class="btn btn-outline-primary" href="http://localhost/admin/keys/'.A::id('door').'/edit" data-mh-modal data-testid="changeKey">Edit</a>', false);
+        $page->assertSee('<a class="btn btn-outline-primary" href="http://localhost/admin/keys/'.A::id('door').'/edit" data-mh-modal data-mh-target="'.ShowIntegrationKey::PARTS.'" data-testid="changeKey">Edit</a>', false);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('maker').'">Sample Maker</a>', false);
         $page->assertSee('The expiration cannot be changed.');
     }

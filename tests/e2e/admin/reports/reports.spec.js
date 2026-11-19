@@ -54,7 +54,7 @@ test('a report is run, saved as a view, exported and scheduled', async ({ page, 
     await modal.getByText('Weekly', { exact: true }).click();
     await modal.getByLabel('Role', { exact: true }).selectOption({ index: 1 });
     await modal.getByRole('button', { name: 'Create the schedule' }).click();
-    await expect(page.getByTestId('done')).toHaveText('The schedule was created.');
+    await expect(page.getByTestId('notice')).toHaveText('The schedule was created.');
     await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
     const row = page.getByTestId('schedule').filter({ hasText: viewName });
     await expect(row).toContainText('Weekly');
@@ -62,6 +62,6 @@ test('a report is run, saved as a view, exported and scheduled', async ({ page, 
 
     await row.getByTestId('removeSchedule').getByText('Delete', { exact: true }).click();
     await page.getByRole('button', { name: 'Delete it' }).click();
-    await expect(page.getByTestId('done')).toHaveText('The schedule was deleted.');
+    await expect(page.getByTestId('notice')).toHaveText('The schedule was deleted.');
     await expect(page.getByTestId('schedule').filter({ hasText: viewName })).toHaveCount(0);
 });

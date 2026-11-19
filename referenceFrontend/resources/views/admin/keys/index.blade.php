@@ -6,6 +6,8 @@
     where it is not chosen. A filter the address holds that no chip offers is still shown, so it can be
     dropped. The Key ID is on the key's own page only. On a phone the table's rows stack. New key opens the form in a modal, and is drawn
     disabled, with the kit's sentence, where $mayManage says the person lacks the permission to make one.
+    It is marked a page (data-mh-page): its save answers with the key's value shown once, on a page of
+    its own, never redrawn into this one.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -45,7 +47,7 @@
         An API key lets a script, a door reader or another system use MakerHome without a person signing in.
         <x-slot:actions>
             <x-permitted-action :when="$mayManage" label="New key" testid="newKey">
-                <a class="btn btn-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-testid="newKey">New key</a>
+                <a class="btn btn-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-mh-page data-testid="newKey">New key</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
@@ -63,7 +65,7 @@
                     No key has been created yet.
                     <x-slot:action>
                         <x-permitted-action :when="$mayManage" label="New key" testid="newKeyFromEmpty">
-                            <a class="btn btn-outline-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-testid="newKeyFromEmpty">New key</a>
+                            <a class="btn btn-outline-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-mh-page data-testid="newKeyFromEmpty">New key</a>
                         </x-permitted-action>
                     </x-slot:action>
                 </x-empty>

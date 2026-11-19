@@ -22,7 +22,7 @@ test('public checkout is paused, a visitor is told, and it is resumed', async ({
         await modal.getByLabel('Reason').fill(`Declines from many addresses ${Date.now()}`);
         await modal.getByRole('button', { name: 'Pause checkout', exact: true }).click();
         await expect(modal).toBeHidden();
-        await expect(page.getByTestId('done')).toContainText('Public checkout is paused.');
+        await expect(page.getByTestId('notice')).toContainText('Public checkout is paused.');
         await expect(page.getByTestId('checkoutStatus')).toHaveText('Paused');
         await expect(page.getByTestId('checkoutWhy')).toHaveText('An admin paused it.');
 
@@ -36,7 +36,7 @@ test('public checkout is paused, a visitor is told, and it is resumed', async ({
         }
     }
 
-    await expect(page.getByTestId('done')).toHaveText('Public checkout is resumed.');
+    await expect(page.getByTestId('notice')).toHaveText('Public checkout is resumed.');
     await expect(page.getByTestId('openPauseForm')).toBeVisible();
     await visitor.reload();
     await expect(visitor.getByTestId('payLinkPay')).toBeVisible();

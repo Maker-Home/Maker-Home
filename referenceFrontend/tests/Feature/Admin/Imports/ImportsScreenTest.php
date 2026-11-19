@@ -51,7 +51,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         self::assertMenuOffers($response, 'Imports', false);
         $response->assertSeeInOrder(['Settings and keys', 'Recent problems', 'At a glance', 'Waiting for a person', '2 records', 'Start a dry run', 'Import runs'], false);
         $response->assertSeeInOrder([self::shown('-1 hour'), 'Dry run', 'Finished', self::shown('-55 minutes'), '2']);
-        $response->assertSee('action="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs"', false)->assertDontSee('name="pluginId"', false);
+        $response->assertSee('action="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs" data-mh-page data-testid="startForm"', false)->assertDontSee('name="pluginId"', false);
         $response->assertSee('<a class="mh-chip" href="http://localhost/admin/plugins/'.self::SOURCE_ID.'?runState=finished"  aria-current="true" >Finished</a>', false);
         $response->assertSeeInOrder(['Would add 3, change 1, leave 120 unchanged and skip 0', 'Failed', 'The source did not answer.', 'Added 0, changed 0, left 0 unchanged, skipped 0']);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'"', false);

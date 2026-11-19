@@ -22,9 +22,15 @@ use Illuminate\Http\Response;
  * was sent: the hook's ids, the fields that changed and, on a subscription that carries personal data,
  * its facts. A replay is offered to a person the API says may replay. The operation asks for a recent
  * reauthentication, as the log does.
+ *
+ * Resend acts in place (public/assets/parts.js): it redraws the head, with the state and a new key, and the
+ * attempts ({@see self::PARTS}).
  */
 final readonly class ShowWebhookDelivery
 {
+    /** The parts Resend redraws: the head, with the state and Resend's new key, and the attempts. */
+    public const string PARTS = 'deliveryHead deliveryAttempts';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  Factory  $views  Blade.

@@ -3,7 +3,8 @@
     with lifting it behind an "are you sure". Blocking one leads, in the page's header: a link to the form's
     own page (admin.limits.blockForm) that opens it in a modal over this page, and is that page with script
     off. Block an IP address and each Unblock are drawn disabled, with the kit's sentence, where $mayBlock
-    says the person lacks the permission. On a phone the table stacks.
+    says the person lacks the permission. The block's save and each Unblock redraw the list in place. On a
+    phone the table stacks.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin title="Blocked IP addresses">
@@ -11,7 +12,7 @@
         <x-slot:actions>
             <a class="btn btn-outline-secondary" href="{{ route('admin.limits.index') }}">Limits</a>
             <x-permitted-action :when="$mayBlock" label="Block an IP address" testid="openBlockForm">
-                <a class="btn btn-danger" href="{{ route('admin.limits.blockForm') }}" data-mh-modal data-testid="openBlockForm">Block an IP address</a>
+                <a class="btn btn-danger" href="{{ route('admin.limits.blockForm') }}" data-mh-modal data-mh-target="blockedList" data-testid="openBlockForm">Block an IP address</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
@@ -30,7 +31,7 @@
                         <td>{{ $block->endsAt === null ? 'Stays until an admin unblocks it' : $moments->show($block->endsAt) }}</td>
                         <td>
                             <x-permitted-action :when="$mayBlock" label="Unblock" :testid="'lift-'.$block->id" small>
-                                <x-confirm-action :id="'lift-'.$block->id" :testid="'lift-'.$block->id" tone="primary" small :label="'Unblock'" :title="'Unblock '.$block->range.'?'" confirm="Unblock" :action="route('admin.limits.unblock', ['blockedAddressId' => $block->id])" method="delete">
+                                <x-confirm-action :id="'lift-'.$block->id" :testid="'lift-'.$block->id" tone="primary" small :label="'Unblock'" :title="'Unblock '.$block->range.'?'" confirm="Unblock" :action="route('admin.limits.unblock', ['blockedAddressId' => $block->id])" method="delete" target="blockedList">
                                     <p class="mb-0">It can reach the site again. The usual limits still apply.</p>
                                 </x-confirm-action>
                             </x-permitted-action>

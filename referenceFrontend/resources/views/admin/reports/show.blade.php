@@ -6,7 +6,9 @@
     the list of their views of it in a modal, and Save view, whose form keeps the group and the parameters
     shown now; with a view open ($view), Update view and Delete view; and Export, for a run that is done
     and whole, drawn disabled for a report that holds personal data where the person may not export
-    personal data ($mayExportPersonalData). A run cut short says to narrow it instead.
+    personal data ($mayExportPersonalData). A run cut short says to narrow it instead. Update view's save
+    redraws the head, the view's name and the form in place (ShowReport::VIEW); Saved views, Save view,
+    Delete view, Export and Run each lead to another address, so each is marked a page (data-mh-page).
 
     Then the form, filled from $choices (the run shown, the view open, or nothing; what was typed after a
     refusal): On for a report of one day, or From and To for a report of a period; each of its own
@@ -17,7 +19,8 @@
     Below, the run the address names ($run): its rows, a Total row, and the previous period's totals where
     asked. A run still being worked says Running, with a link to this page; the run is then a part of the
     page that public/assets/parts.js reads again by itself after $checkAgainSeconds, a set number of times
-    for the run, and draws in place once it is done. A run that failed says so.
+    for the run, and draws in place once it is done, with the head from the same answer, so Export stands
+    there once the run is done. A run that failed says so.
 --}}
 @use('App\Http\Controllers\Admin\Reports\ReportChoices')
 @use('App\Http\Controllers\Admin\Reports\ReportWords')
@@ -46,34 +49,38 @@
     $result = $done ? $run->result : null;
 @endphp
 <x-layouts.admin :title="$report->name">
-    <x-page-header :title="$report->name" :back="route('admin.reports.index')" back-label="Reports">
-        {{ $report->description }}
-        <x-slot:actions>
-            <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.index', ['reportKey' => $report->key]) }}" data-mh-modal data-testid="savedViews">Saved views</a>
-            <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.create', ['reportKey' => $report->key, ...$viewQuery]) }}" data-mh-modal data-testid="saveView">Save view</a>
-            @if ($view !== null)
-                <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.edit', ['reportKey' => $report->key, 'savedViewId' => $view->id, ...$viewQuery]) }}" data-mh-modal data-testid="updateView">Update view</a>
-                <x-confirm-action id="removeView" testid="removeView" label="Delete view" title="Delete this view?" confirm="Delete it" method="delete"
-                                  :action="route('admin.reports.views.remove', ['reportKey' => $report->key, 'savedViewId' => $view->id])">
-                    <p class="mb-0">The view "{{ $view->name }}" is deleted. A schedule made from it goes on sending what it copied when it was made.</p>
-                </x-confirm-action>
-            @endif
-            @if ($result !== null && ! $result->truncated)
-                <x-permitted-action :when="! $report->holdsPersonalData || $mayExportPersonalData" label="Export" testid="exportForm">
-                    <form method="post" action="{{ route('admin.reports.runs.export', ['reportKey' => $report->key, 'reportRunId' => $run->id]) }}" data-testid="exportForm">
-                        @csrf
-                        <button type="submit" class="btn btn-primary">Export</button>
-                    </form>
-                </x-permitted-action>
-            @endif
-        </x-slot:actions>
-    </x-page-header>
+    <div id="reportHead" data-mh-part>
+        <x-page-header :title="$report->name" :back="route('admin.reports.index')" back-label="Reports">
+            {{ $report->description }}
+            <x-slot:actions>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.index', ['reportKey' => $report->key]) }}" data-mh-modal data-mh-page data-testid="savedViews">Saved views</a>
+                <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.create', ['reportKey' => $report->key, ...$viewQuery]) }}" data-mh-modal data-mh-page data-testid="saveView">Save view</a>
+                @if ($view !== null)
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.reports.views.edit', ['reportKey' => $report->key, 'savedViewId' => $view->id, ...$viewQuery]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Reports\ShowReport::VIEW }}" data-testid="updateView">Update view</a>
+                    <x-confirm-action id="removeView" testid="removeView" label="Delete view" title="Delete this view?" confirm="Delete it" method="delete" page
+                                      :action="route('admin.reports.views.remove', ['reportKey' => $report->key, 'savedViewId' => $view->id])">
+                        <p class="mb-0">The view "{{ $view->name }}" is deleted. A schedule made from it goes on sending what it copied when it was made.</p>
+                    </x-confirm-action>
+                @endif
+                @if ($result !== null && ! $result->truncated)
+                    <x-permitted-action :when="! $report->holdsPersonalData || $mayExportPersonalData" label="Export" testid="exportForm">
+                        <form method="post" action="{{ route('admin.reports.runs.export', ['reportKey' => $report->key, 'reportRunId' => $run->id]) }}" data-mh-page data-testid="exportForm">
+                            @csrf
+                            <button type="submit" class="btn btn-primary">Export</button>
+                        </form>
+                    </x-permitted-action>
+                @endif
+            </x-slot:actions>
+        </x-page-header>
+    </div>
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportReportRun::FORM])
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\RemoveSavedView::FORM])
-    @if ($view !== null)
-        <p data-testid="viewOpen"><span class="badge bg-azure-lt">Saved view</span> {{ $view->name }}</p>
-    @endif
+    <div id="reportViewName" data-mh-part>
+        @if ($view !== null)
+            <p data-testid="viewOpen"><span class="badge bg-azure-lt">Saved view</span> {{ $view->name }}</p>
+        @endif
+    </div>
     <x-split>
         <x-slot:side>
             <x-card title="Definitions" id="definitionsTitle" testid="definitions">
@@ -89,9 +96,9 @@
                 @endif
             </x-card>
         </x-slot:side>
-        <x-card title="Run the report" id="runTitle" testid="runForm">
+        <x-card title="Run the report" id="runTitle" part="reportRunForm" testid="runForm">
             @include('admin.shared.formRefusal', ['form' => $form])
-            <form method="post" action="{{ route('admin.reports.runs.store', ['reportKey' => $report->key]) }}">
+            <form method="post" action="{{ route('admin.reports.runs.store', ['reportKey' => $report->key]) }}" data-mh-page>
                 @csrf
                 @if ($view !== null)
                     <input type="hidden" name="{{ ReportChoices::VIEW }}" value="{{ $view->id }}">
@@ -161,7 +168,7 @@
         </x-card>
     </x-split>
     @if ($run !== null)
-        <section class="card mt-3" aria-labelledby="resultTitle" data-testid="reportResult" id="reportResult" data-mh-part @if ($waiting) data-mh-read-again="{{ $checkAgainSeconds }}" data-mh-read-again-for="{{ $run->id }}" @endif>
+        <section class="card mt-3" aria-labelledby="resultTitle" data-testid="reportResult" id="reportResult" data-mh-part @if ($waiting) data-mh-read-again="{{ $checkAgainSeconds }}" data-mh-read-again-for="{{ $run->id }}" data-mh-target="reportHead" @endif>
             <div class="card-header">
                 <h2 class="card-title" id="resultTitle">{{ ReportWords::runFor($report, $run) }}</h2>
             </div>

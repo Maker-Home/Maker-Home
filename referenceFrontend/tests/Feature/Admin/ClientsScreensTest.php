@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Clients\ShowClient;
 use App\Services\Admin\AdminFeedback;
 use App\Support\FrontendWiring;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -101,7 +102,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Remove the app', 'data-testid="clientAddresses"', 'https://app.example.org/a', 'https://app.example.org/b'], false);
-        $page->assertSee('href="http://localhost/admin/clients/'.A::id('app').'/edit" data-mh-modal data-testid="changeClient">Edit</a>', false);
+        $page->assertSee('href="http://localhost/admin/clients/'.A::id('app').'/edit" data-mh-modal data-mh-target="'.ShowClient::PARTS.'" data-testid="changeClient">Edit</a>', false);
         $page->assertDontSee('name="returnAddresses"', false);
         self::assertAdminPage($form);
         $form->assertSee('data-mh-modal-body', false)->assertSee("https://app.example.org/a\nhttps://app.example.org/b", false)->assertSee('name="_method" value="PATCH"', false);

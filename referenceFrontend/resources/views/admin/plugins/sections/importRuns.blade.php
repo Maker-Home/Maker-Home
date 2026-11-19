@@ -3,7 +3,8 @@
     runs, each with what it did or would do and why it failed, filtered by status with plain choices that
     are links, and the form that starts a dry run of this source, its submit drawn disabled, with the
     kit's sentence, where the API says the person may not start a run. A real run is started from a finished dry run's page, behind a confirm; one person is brought
-    up to date from their own page. On a phone the table stacks.
+    up to date from their own page. Start a dry run goes on to the run's page, so its form is a page of
+    its own (data-mh-page). On a phone the table stacks.
 --}}
 @php
     use App\ApiClient\ImportRunState;
@@ -17,7 +18,7 @@
 <section class="card mb-3" aria-labelledby="startTitle">
     <div class="card-header"><h2 class="card-title" id="startTitle">Start a dry run</h2></div>
     <div class="card-body">
-        <form method="post" action="{{ route('admin.plugins.runs.start', ['pluginId' => $plugin->id]) }}" data-testid="startForm" novalidate>
+        <form method="post" action="{{ route('admin.plugins.runs.start', ['pluginId' => $plugin->id]) }}" data-mh-page data-testid="startForm" novalidate>
             @csrf
             <p class="form-hint">A dry run changes nothing. It shows what a real run would do. Start the real run from the finished dry run's page, once you have checked its numbers.</p>
             <x-permitted-action :when="$importRuns->mayStartRuns" label="Start a dry run" testid="startRun">

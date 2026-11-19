@@ -4,7 +4,8 @@
     page, a link to it; who can see it, with the names of the plans and roles ($names, by id); the version
     it stands at; when that was saved; and its status: shown, shown to nobody because the plan or role
     it is for is gone, or deleted. Create page opens its form in a modal, and is drawn disabled where the
-    person may not manage pages ($mayManage). On a phone the table is a stack of blocks.
+    person may not manage pages ($mayManage); it is marked a page (data-mh-page), since its save goes on
+    to the new page. On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Pages\ListPages')
 @use('App\Http\Controllers\Admin\Pages\PageWords')
@@ -16,7 +17,7 @@
         Pages of text and files for members or for everyone: how things work, and documents to keep. Every change is kept as a version.
         <x-slot:actions>
             <x-permitted-action :when="$mayManage" label="Create page" testid="createPage">
-                <a class="btn btn-primary" href="{{ route('admin.pages.create') }}" data-mh-modal data-testid="createPage">Create page</a>
+                <a class="btn btn-primary" href="{{ route('admin.pages.create') }}" data-mh-modal data-mh-page data-testid="createPage">Create page</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
@@ -27,7 +28,7 @@
                 No page yet.
                 <x-slot:action>
                     <x-permitted-action :when="$mayManage" label="Create page" testid="createFirstPage">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.pages.create') }}" data-mh-modal data-testid="createFirstPage">Create page</a>
+                        <a class="btn btn-outline-primary" href="{{ route('admin.pages.create') }}" data-mh-modal data-mh-page data-testid="createFirstPage">Create page</a>
                     </x-permitted-action>
                 </x-slot:action>
             </x-empty>
