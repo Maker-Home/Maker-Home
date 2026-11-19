@@ -405,6 +405,28 @@ final readonly class CertificationHoldings
     }
 
     /**
+     * The people who hold a certification today in a state that can still be renewed, current, due for
+     * renewal or expired ({@see CertificationState::renewable()}), as {@see CertificationStandings} works it
+     * out: one query of their row keys, for a query of people to keep to. It is what a document for the
+     * certification's holders is read by (CNT-7); everything else asks {@see holdersNow()}.
+     *
+     * @param  int  $certificationKey  The certification's row key.
+     */
+    public function holdersWhileRenewable(int $certificationKey): QueryBuilder
+    {
+        $today = $this->days->today();
+        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
+        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
+        [$expired, $expiredBindings] = $this->standings->condition(CertificationState::Expired, $today);
+
+        return CertificationHolding::query()->toBase()
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->where('certification_holdings.certification_id', $certificationKey)
+            ->whereRaw("({$current} OR {$due} OR {$expired})", [...$currentBindings, ...$dueBindings, ...$expiredBindings])
+            ->select('certification_holdings.person_id');
+    }
+
+    /**
      * The people who hold every certification required to enter ({@see Certifications::requiredToEnter()}),
      * each in a state that counts today as the access decision counts a holding (CERT-6, ACC-2 step 7): not
      * revoked, with a grant, current or due for renewal by its last grant, as {@see CertificationStandings}
@@ -469,25 +491,22 @@ final readonly class CertificationHoldings
      */
     public function countingAt(array $records, \DateTimeImmutable $at): array
     {
-        $day = $this->days->dayOf($at);
-        $counting = [];
-        foreach ($records as $record) {
-            $holding = $record->holding;
-            if ($holding->revoked_at !== null && $holding->revoked_at->toDateTimeImmutable() <= $at) {
-                continue;
-            }
-            $last = null;
-            foreach ($record->grants as $grant) {
-                if ($grant->granted_at->toDateTimeImmutable() <= $at) {
-                    $last = $grant;
-                }
-            }
-            if ($last !== null && $this->standings->standing($holding->certification, $last->period_starts_on, false, $day)->state->counts()) {
-                $counting[] = $holding->certification_id;
-            }
-        }
+        return $this->standingAt($records, $at, static fn (CertificationState $state): bool => $state->counts());
+    }
 
-        return array_values(array_unique($counting));
+    /**
+     * Which certifications some holdings of one person gave in a state that can still be renewed, current,
+     * due for renewal or expired ({@see CertificationState::renewable()}), at a moment: each holding not
+     * revoked by then, as its last grant made by then stands on that moment's day, as {@see countingAt()}
+     * reads it. It is what a document for a certification's holders is read by (CNT-7).
+     *
+     * @param  list<HoldingRecord>  $records  The person's holdings.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<int> The row keys of the certifications that could be renewed, each once.
+     */
+    public function renewableAt(array $records, \DateTimeImmutable $at): array
+    {
+        return $this->standingAt($records, $at, static fn (CertificationState $state): bool => $state->renewable());
     }
 
     /**
@@ -669,6 +688,38 @@ final readonly class CertificationHoldings
         }
 
         return $one->renewableUntil > $other->renewableUntil;
+    }
+
+    /**
+     * Which certifications some holdings of one person gave at a moment in a state a test keeps: each
+     * holding not revoked by then, as its last grant made by then stands on that moment's day.
+     *
+     * @param  list<HoldingRecord>  $records  The person's holdings.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @param  \Closure(CertificationState): bool  $kept  Whether a holding in a state is kept.
+     * @return list<int> The row keys of the certifications kept, each once.
+     */
+    private function standingAt(array $records, \DateTimeImmutable $at, \Closure $kept): array
+    {
+        $day = $this->days->dayOf($at);
+        $found = [];
+        foreach ($records as $record) {
+            $holding = $record->holding;
+            if ($holding->revoked_at !== null && $holding->revoked_at->toDateTimeImmutable() <= $at) {
+                continue;
+            }
+            $last = null;
+            foreach ($record->grants as $grant) {
+                if ($grant->granted_at->toDateTimeImmutable() <= $at) {
+                    $last = $grant;
+                }
+            }
+            if ($last !== null && $kept($this->standings->standing($holding->certification, $last->period_starts_on, false, $day)->state)) {
+                $found[] = $holding->certification_id;
+            }
+        }
+
+        return array_values(array_unique($found));
     }
 
     /**

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Documents;
 
 use App\Contracts\Permissions\AgreementManagedRecord;
-use App\Contracts\Permissions\AudienceRecord;
+use App\Contracts\Permissions\AudienceWhileRenewableRecord;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Services\Documents\DocumentPathResolver;
@@ -21,8 +21,11 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * its plain record instead ({@see DocumentPathResolver}), which no relationship reaches: a document for
  * everyone is read by every caller, and a retired one only by a caller who reads every document. It says whether
  * the document must be signed, as the document does, so no caller has to know which way the path named it.
+ * Its set is read while what it follows can still be renewed (CNT-7): the holders of a certification read it
+ * while their holding is current, due for renewal or expired, and not once it has lapsed or been revoked. The
+ * read, the list and search each ask the permission function of this record, so each reads the set so.
  */
-final readonly class DocumentForAudience implements AgreementManagedRecord, AudienceRecord
+final readonly class DocumentForAudience implements AgreementManagedRecord, AudienceWhileRenewableRecord
 {
     /**
      * @param  Document  $document  The document, not retired.

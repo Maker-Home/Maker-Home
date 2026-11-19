@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Documents;
 
 use App\Contracts\Permissions\AgreementManagedRecord;
-use App\Contracts\Permissions\AudienceRecord;
+use App\Contracts\Permissions\AudienceWhileRenewableRecord;
 use App\Models\Documents\DocumentFile;
 use App\Support\PeopleSets\PeopleSetChoice;
 
@@ -16,9 +16,10 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * caller outside the set is refused as for the document whether the id names a file or not, and learns
  * nothing of which files the document holds; a caller who reaches the document is then answered not found. A file
  * of a document for everyone, or of a retired one, is named by its plain record. It says whether its document
- * must be signed, as its document does, so whoever writes the document writes its file.
+ * must be signed, as its document does, so whoever writes the document writes its file. Its set is read as its
+ * document's is, while what it follows can still be renewed (CNT-7).
  */
-final readonly class DocumentFileForAudience implements AgreementManagedRecord, AudienceRecord
+final readonly class DocumentFileForAudience implements AgreementManagedRecord, AudienceWhileRenewableRecord
 {
     /**
      * @param  ?DocumentFile  $file  The file; null where the id names no file of the document.

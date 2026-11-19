@@ -13,6 +13,7 @@ use App\Contracts\People\PersonRelationships;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\AgreementManagedRecord;
 use App\Contracts\Permissions\AudienceRecord;
+use App\Contracts\Permissions\AudienceWhileRenewableRecord;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\HiddenOutsideLimits;
 use App\Contracts\Permissions\InstructedCourseRecord;
@@ -968,7 +969,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
 
     /**
      * Whether the caller's person is in the set a record is for, now: always, for a record for every
-     * person signed in, where the person is on record.
+     * person signed in, where the person is on record. A document's set is read while what it follows can
+     * still be renewed (CNT-7: a certification's holders read its document while their holding is current,
+     * due for renewal or expired), and every other record's as the set plainly stands.
      *
      * @param  PublicId  $personId  The caller's person.
      * @param  AudienceRecord  $record  The record.
@@ -977,8 +980,12 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     {
         $person = $this->people->find($personId->value);
         $audience = $record->audience();
+        if ($person === null || $audience === null) {
+            return $person !== null;
+        }
+        $now = \DateTimeImmutable::createFromInterface($this->clock->now());
 
-        return $person !== null && ($audience === null || $this->sets->contains($audience, $person, \DateTimeImmutable::createFromInterface($this->clock->now())));
+        return $record instanceof AudienceWhileRenewableRecord ? $this->sets->containsWhileRenewable($audience, $person, $now) : $this->sets->contains($audience, $person, $now);
     }
 
     /**

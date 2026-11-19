@@ -4,22 +4,24 @@ declare(strict_types=1);
 
 namespace App\Services\PeopleSets;
 
-use App\Contracts\PeopleSets\PeopleSet;
+use App\Contracts\PeopleSets\PeopleSetWhileRenewable;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * The holders of one certification (docs/design.md MSG-3, CNT-1, CERT-6): a person whose holding of it
  * counts at the moment, current or due for renewal, as the certifications part works it out; an expired,
- * lapsed or revoked holding does not. It is chosen with a certification on record that is not deleted, and
- * a certification not on record holds nobody.
+ * lapsed or revoked holding does not. Read for a document (CNT-7), it holds an expired holding too, while
+ * it can still be renewed, and never a lapsed or revoked one. It is chosen with a certification on record
+ * that is not deleted, and a certification not on record holds nobody.
  */
-final readonly class CertificationHolders implements PeopleSet
+final readonly class CertificationHolders implements PeopleSetWhileRenewable
 {
     /**
-     * @param  CertificationHoldings  $holdings  Whose holding counts, now or at a moment.
+     * @param  CertificationHoldings  $holdings  Whose holding counts, or can still be renewed, now or at a moment.
      */
     public function __construct(private CertificationHoldings $holdings) {}
 
@@ -42,13 +44,20 @@ final readonly class CertificationHolders implements PeopleSet
     #[\Override]
     public function contains(Person $person, ?string $recordId, \DateTimeImmutable $at): bool
     {
-        $certification = $this->certification($recordId);
-        if ($certification === null) {
-            return false;
-        }
-        $records = $this->holdings->recordsOf([$person->id], [$certification->id])[$person->id] ?? [];
+        return $this->holds($person, $recordId, $at, false);
+    }
 
-        return in_array($certification->id, $this->holdings->countingAt($records, $at), true);
+    /**
+     * Whether the person's holding of the certification could still be renewed at the moment.
+     *
+     * @param  Person  $person  The person.
+     * @param  ?string  $recordId  The certification's public id.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    #[\Override]
+    public function containsWhileRenewable(Person $person, ?string $recordId, \DateTimeImmutable $at): bool
+    {
+        return $this->holds($person, $recordId, $at, true);
     }
 
     /**
@@ -74,11 +83,22 @@ final readonly class CertificationHolders implements PeopleSet
     public function people(?string $recordId): array
     {
         $certification = $this->certification($recordId);
-        if ($certification === null) {
-            return [];
-        }
 
-        return array_values(Person::query()->whereIn('id', $this->holdings->holdersNow($certification->id))->whereNull('merged_into_person_id')->orderBy('id')->get()->all());
+        return $certification === null ? [] : self::peopleIn($this->holdings->holdersNow($certification->id));
+    }
+
+    /**
+     * Everyone whose holding of the certification can still be renewed now, in two statements.
+     *
+     * @param  ?string  $recordId  The certification's public id.
+     * @return list<Person>
+     */
+    #[\Override]
+    public function peopleWhileRenewable(?string $recordId): array
+    {
+        $certification = $this->certification($recordId);
+
+        return $certification === null ? [] : self::peopleIn($this->holdings->holdersWhileRenewable($certification->id));
     }
 
     /**
@@ -91,6 +111,38 @@ final readonly class CertificationHolders implements PeopleSet
     public function recordNames(array $recordIds): array
     {
         return $recordIds === [] ? [] : array_map(strval(...), Certification::query()->whereIn('public_id', $recordIds)->pluck('name', 'public_id')->all());
+    }
+
+    /**
+     * Whether the person's holding of the certification stood at the moment as one reading of the set asks.
+     *
+     * @param  Person  $person  The person.
+     * @param  ?string  $recordId  The certification's public id.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @param  bool  $whileRenewable  True to read it while it can still be renewed; false for while it counts.
+     */
+    private function holds(Person $person, ?string $recordId, \DateTimeImmutable $at, bool $whileRenewable): bool
+    {
+        $certification = $this->certification($recordId);
+        if ($certification === null) {
+            return false;
+        }
+        $records = $this->holdings->recordsOf([$person->id], [$certification->id])[$person->id] ?? [];
+        $held = $whileRenewable ? $this->holdings->renewableAt($records, $at) : $this->holdings->countingAt($records, $at);
+
+        return in_array($certification->id, $held, true);
+    }
+
+    /**
+     * The people a query of row keys names, a person merged into another left out, in the order they were
+     * first recorded.
+     *
+     * @param  QueryBuilder  $holders  The query of their row keys.
+     * @return list<Person>
+     */
+    private static function peopleIn(QueryBuilder $holders): array
+    {
+        return array_values(Person::query()->whereIn('id', $holders)->whereNull('merged_into_person_id')->orderBy('id')->get()->all());
     }
 
     /**

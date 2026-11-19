@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\PeopleSets;
 
 use App\Contracts\PeopleSets\PeopleSet;
+use App\Contracts\PeopleSets\PeopleSetWhileRenewable;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
 use Closure;
@@ -62,6 +63,22 @@ final class PeopleSets
     }
 
     /**
+     * Whether a person is in a set at a moment, read while what it follows can still be renewed, as a
+     * document for the set is read (CNT-7): the set's longer reading where it has one
+     * ({@see PeopleSetWhileRenewable}), and {@see contains()} where it has none.
+     *
+     * @param  PeopleSetChoice  $choice  The set.
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    public function containsWhileRenewable(PeopleSetChoice $choice, Person $person, \DateTimeImmutable $at): bool
+    {
+        $set = $this->set($choice->key);
+
+        return $set instanceof PeopleSetWhileRenewable ? $set->containsWhileRenewable($person, $choice->recordId, $at) : $this->contains($choice, $person, $at);
+    }
+
+    /**
      * Whether a set can be chosen now with the record it names, as its part says: never a set nobody
      * registered.
      *
@@ -81,6 +98,20 @@ final class PeopleSets
     public function people(PeopleSetChoice $choice): array
     {
         return $this->set($choice->key)?->people($choice->recordId) ?? [];
+    }
+
+    /**
+     * Everyone in a set now, read while what it follows can still be renewed ({@see containsWhileRenewable()}):
+     * the set's longer reading where it has one, and {@see people()} where it has none.
+     *
+     * @param  PeopleSetChoice  $choice  The set.
+     * @return list<Person>
+     */
+    public function peopleWhileRenewable(PeopleSetChoice $choice): array
+    {
+        $set = $this->set($choice->key);
+
+        return $set instanceof PeopleSetWhileRenewable ? $set->peopleWhileRenewable($choice->recordId) : $this->people($choice);
     }
 
     /**

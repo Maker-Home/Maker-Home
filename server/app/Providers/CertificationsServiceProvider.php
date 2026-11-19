@@ -20,6 +20,7 @@ use App\Services\Certifications\CertificationActivitySource;
 use App\Services\Certifications\CertificationNotices;
 use App\Services\Certifications\CertificationPathResolver;
 use App\Services\Certifications\CertificationReferenceHolder;
+use App\Services\Certifications\Certifications;
 use App\Services\Certifications\ClassGrants;
 use App\Services\Certifications\HandGrants;
 use App\Services\Certifications\HeldCertificationReader;
@@ -30,6 +31,7 @@ use App\Services\Includes\RecordIncludes;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\RecordNames;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Permissions\HoldingLimitRecords;
 use App\Support\Scheduling\SchedulableJobs;
@@ -69,7 +71,7 @@ final class CertificationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Add the path parameters, the limit's records, the holder, the activity source and the notices.
+     * Add the path parameters, the name a refusal gives a certification, the limit's records, the holder, the activity source and the notices.
      */
     public function boot(): void
     {
@@ -77,6 +79,7 @@ final class CertificationsServiceProvider extends ServiceProvider
         foreach (['certificationId', 'certificationHoldingId'] as $parameter) {
             $paths->register($parameter, fn (): PathRecordResolver => $this->app->make(CertificationPathResolver::class, ['parameter' => $parameter]));
         }
+        $this->app->make(RecordNames::class)->add('certificationId', fn (string $id): ?string => $this->app->make(Certifications::class)->record($id)?->name);
         $this->app->make(HoldingLimitRecords::class)->add(HoldingLimitType::Course, fn (string $id): bool => $this->app->make(Courses::class)->record($id) !== null);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(CertificationReferenceHolder::class));
         $this->app->make(RecordIncludes::class)->add(PersonInclude::CertificationHoldings, fn (): RecordInclude => $this->app->make(PersonCertificationHoldingsInclude::class));

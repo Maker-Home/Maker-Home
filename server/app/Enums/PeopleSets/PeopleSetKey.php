@@ -23,7 +23,7 @@ enum PeopleSetKey: string
     /** The people who hold one role (PRM-4). */
     case RoleHolders = 'roleHolders';
 
-    /** The people whose holding of one certification is current or due for renewal (CERT-6). */
+    /** The people whose holding of one certification is current or due for renewal (CERT-6). As a document's audience, the people whose holding is current, due for renewal, or expired and still renewable (CNT-7). */
     case CertificationHolders = 'certificationHolders';
 
     /** The people with a confirmed registration for one event, not canceled (EVT-3). */

@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Channels;
+
+use App\Contracts\Certifications\CertificationGrants;
+use App\Enums\Certifications\RenewalMethod;
+use App\Enums\PeopleSets\PeopleSetKey;
+use App\Models\Certifications\Certification;
+use App\Models\Channels\AutomaticChannel;
+use App\Models\People\Person;
+use App\Services\Certifications\Certifications;
+use App\Services\Channels\AutomaticChannels;
+use App\Support\Certifications\CertificationFacts;
+use App\Support\Channels\AutomaticChannelWriting;
+use App\Support\PeopleSets\PeopleSetChoice;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
+use Tests\Support\Integrations\FakeMessageTransportPlugin;
+
+/**
+ * An automatic channel that follows the holders of a certification keeps to the holdings that count, current
+ * or due for renewal (docs/design.md SLK-4, CERT-6): an expired holder, who still reads the certification's
+ * documents (CNT-7), is not added to it.
+ */
+final class CertificationHoldersChannelTest extends ChannelsTestCase
+{
+    public function test_an_expired_holder_is_not_added_to_a_channel_for_the_certification_s_holders(): void
+    {
+        $now = CarbonImmutable::now()->setTime(12, 0);
+        $this->travelTo($now);
+        $certification = $this->actors->actingAs(FakeActorContext::person(), fn (): Certification => DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(
+            new CertificationFacts('Certification '.bin2hex(random_bytes(4)), '', null, 30, 5, 10, [RenewalMethod::Grant], null, null, true),
+        )));
+        $current = $this->people->person();
+        $expired = $this->people->person();
+        $this->travelTo($now->subDays(33));
+        $this->grant($expired, $certification);
+        $this->travelTo($now);
+        $this->grant($current, $certification);
+        $chat = $this->keeper();
+        $currentAccount = $this->tieChat($current, $chat);
+        $this->tieChat($expired, $chat);
+        $place = $this->place();
+        $channel = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(AutomaticChannels::class)->create(
+            new AutomaticChannelWriting($chat->id->value, new PeopleSetChoice(PeopleSetKey::CertificationHolders, $certification->public_id), $place, null, false),
+        )));
+        $this->assertInstanceOf(AutomaticChannel::class, $channel);
+
+        $this->assertTrue($this->syncOnce($channel));
+
+        $expected = [FakeMessageTransportPlugin::OWN_ACCOUNT, $currentAccount];
+        sort($expected);
+        $this->assertSame($expected, $this->membersOf($place), 'The current holder is added, and the expired one is not.');
+    }
+
+    /**
+     * Grant a person a certification by hand, now, as the certifications part grants it to another part.
+     *
+     * @param  Person  $person  The person.
+     * @param  Certification  $certification  The certification.
+     */
+    private function grant(Person $person, Certification $certification): void
+    {
+        $grants = $this->app->make(CertificationGrants::class);
+        $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $grants->grant(null, $person, $grants->inUseForUpdate($certification->id) ?? $certification))));
+    }
+}
