@@ -24,7 +24,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * A course that is not meeting demand, or that needs a teacher, leads to the Demand tab of Class demand
  * filtered to courses like it; a class that needs a teacher to its page; an offer to teach to its row of
  * the Offers tab; an instructor application to its row of the Applications tab; a block from registering
- * to its page, and an appeal of a no-show to its page.
+ * to its page, and an appeal of a no-show to its page; a line of what an instructor earned to its row of
+ * the Waiting tab of instructor pay.
  * The one map from a type of record to its screen is here.
  */
 final readonly class RecordLinks
@@ -50,6 +51,7 @@ final readonly class RecordLinks
         'registrationBlock' => ['admin.noShows.show', PermissionKey::EventsRegistrationBlockView, 'The block'],
         'noShowAppeal' => ['admin.noShows.appeal', PermissionKey::EventsRegistrationBlockView, 'The appeal'],
         'instructorApplication' => ['admin.classDemand.applications', PermissionKey::EventsInstructorApplicationView, 'The application'],
+        'instructorEarning' => ['admin.instructorPay.index', PermissionKey::MoneyInstructorPayView, 'The instructor\'s pay'],
     ];
 
     /**
@@ -58,9 +60,11 @@ final readonly class RecordLinks
      * own pages (W-16, W-123, PAY-26), and an offer to teach, which is about its instructor, is answered
      * on the Offers tab of Class demand (EVT-18), as an instructor application, about the person who
      * applied, is on the Applications tab (EVT-41), and a block from registering and an appeal of a
-     * no-show, each about its person, are decided on their own pages (EVT-21, EVT-22).
+     * no-show, each about its person, are decided on their own pages (EVT-21, EVT-22), and a line of what
+     * an instructor earned, about its instructor, is reviewed on the treasurer's page of instructor pay
+     * (INS-5).
      */
-    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal'];
+    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal', 'instructorEarning'];
 
     /**
      * @param  UrlGenerator  $urls  The screens' addresses.
@@ -117,6 +121,7 @@ final readonly class RecordLinks
         $anchor = match ($screen) {
             'teachingOffer' => '#offer-'.$id,
             'instructorApplication' => '#application-'.$id,
+            'instructorEarning' => '#earning-'.$id,
             default => '',
         };
 
