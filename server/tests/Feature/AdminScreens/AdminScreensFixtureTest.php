@@ -12,7 +12,8 @@ use Tests\Feature\Queues\QueuesTestCase;
 /**
  * The fixture the admin screens' browser specs build with: its admin has an authenticator app and may do what the screens offer
  * through the real API, sees the young person it makes in the guardian missing queue, and finds the two
- * lookalikes as each other's possible duplicates.
+ * lookalikes as each other's possible duplicates; and the class of instructor pay it makes leaves a line of
+ * each of its two instructors waiting for approval.
  */
 final class AdminScreensFixtureTest extends QueuesTestCase
 {
@@ -40,5 +41,19 @@ final class AdminScreensFixtureTest extends QueuesTestCase
         $this->assertCount(10, $admin['recoveryCodes']);
         $this->assertInstanceOf(Plan::class, $fixture->plan());
         $this->assertSame('Named Sample', $fixture->personNamed('Named Sample')->display_name);
+    }
+
+    public function test_its_class_of_instructor_pay_leaves_two_lines_waiting(): void
+    {
+        $fixture = $this->app->make(AdminScreensFixture::class);
+        $admin = $fixture->admin('a sample password long enough');
+        $made = $fixture->instructorPayClass();
+        $headers = $this->callers->admin($admin['person'])['headers'];
+
+        $lines = (array) $this->callOperation('GET', '/api/v1/instructorEarnings?status=waiting&eventId='.$made['event']->public_id, null, $headers)->assertOk()->json('items');
+
+        $this->assertNotNull($made['event']->attendance_submitted_at);
+        $this->assertEqualsCanonicalizing([$made['first']->public_id, $made['second']->public_id], array_column(array_column($lines, 'instructor'), 'id'));
+        $this->assertSame([2500, 2500], array_column(array_column($lines, 'amount'), 'amount'));
     }
 }

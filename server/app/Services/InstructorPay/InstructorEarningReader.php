@@ -8,6 +8,9 @@ use App\Enums\InstructorPay\InstructorEarningStatus;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorEarningApproval;
+use App\Models\InstructorPay\InstructorPayment;
+use App\Models\InstructorPay\InstructorPaymentLine;
+use App\Models\InstructorPay\InstructorPaymentVoid;
 use App\Models\People\Person;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -17,10 +20,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Reads what instructors earned (docs/design.md INS-4, INS-5, P6): one line by its id, a page of lines,
- * and the lines that wait for approval. An earning's status is worked out from its approval each time:
- * waiting while it has none, approved once it has one. While the migration that adds the tables is
- * pending, there are none.
+ * Reads what instructors earned (docs/design.md INS-4, INS-5, INS-6, P6): one line by its id, a page of
+ * lines, the lines that wait for approval and the lines owed. An earning's status is worked out from its
+ * approval and its payments each time: waiting while it has no approval, approved once it has one, and
+ * paid while it is on a payment that is not voided. While the migration that adds the tables is pending,
+ * there are none; while the one that adds the payments is pending, none is paid.
  */
 final readonly class InstructorEarningReader
 {
@@ -69,12 +73,7 @@ final readonly class InstructorEarningReader
             $query->whereIn('event_id', Event::query()->where('public_id', $eventId)->select('id'));
         }
         if ($status !== null) {
-            $approved = InstructorEarningApproval::query()->select('instructor_earning_id');
-            if ($status === InstructorEarningStatus::Approved) {
-                $query->whereIn('id', $approved);
-            } else {
-                $query->whereNotIn('id', $approved);
-            }
+            $this->ofStatus($query, $status);
         }
 
         /** @var Builder<Model> $paged The pager takes any model's query. */
@@ -92,6 +91,68 @@ final readonly class InstructorEarningReader
     public function waiting(): Builder
     {
         return InstructorEarning::query()->whereNotIn('id', InstructorEarningApproval::query()->select('instructor_earning_id'))->orderBy('id');
+    }
+
+    /**
+     * The approved lines on no payment that stands whose amount is not nothing, the oldest first: what is
+     * owed to instructors and not paid yet. A line of nothing is never owed, and one below nothing, a
+     * correction after a payment, is owed back and netted against the others.
+     *
+     * @return Builder<InstructorEarning>
+     */
+    public function owed(): Builder
+    {
+        $query = InstructorEarning::query()->whereIn('id', InstructorEarningApproval::query()->select('instructor_earning_id'))->where('amount', '<>', 0)->orderBy('id');
+        if ($this->tables->paymentsAreThere()) {
+            $query->whereNotIn('id', $this->paidLines());
+        }
+
+        return $query;
+    }
+
+    /**
+     * The lines that wait for approval and the lines owed, the oldest first: the queue of instructor pay.
+     *
+     * @return Builder<InstructorEarning>
+     */
+    public function waitingOrOwed(): Builder
+    {
+        $paid = $this->tables->paymentsAreThere() ? $this->paidLines() : null;
+
+        return InstructorEarning::query()->where(static function (Builder $either) use ($paid): void {
+            $approved = InstructorEarningApproval::query()->select('instructor_earning_id');
+            $either->whereNotIn('id', $approved)->orWhere(static function (Builder $owed) use ($paid): void {
+                $owed->where('amount', '<>', 0);
+                if ($paid !== null) {
+                    $owed->whereNotIn('id', $paid);
+                }
+            });
+        })->orderBy('id');
+    }
+
+    /**
+     * The payment that stands of each of some lines that are paid, in one statement.
+     *
+     * @param  list<int>  $earningKeys  The lines' row keys.
+     * @return array<int, InstructorPayment> By the line's row key; a line on none is left out.
+     */
+    public function paymentsOf(array $earningKeys): array
+    {
+        if ($earningKeys === [] || ! $this->tables->paymentsAreThere()) {
+            return [];
+        }
+        $payments = [];
+        $rows = InstructorPayment::query()
+            ->join('instructor_payment_lines', 'instructor_payment_lines.instructor_payment_id', '=', 'instructor_payments.id')
+            ->whereIn('instructor_payment_lines.instructor_earning_id', $earningKeys)
+            ->whereNotIn('instructor_payments.id', InstructorPaymentVoid::query()->select('instructor_payment_id'))
+            ->select(['instructor_payments.*', 'instructor_payment_lines.instructor_earning_id as paid_earning_id'])
+            ->get()->all();
+        foreach ($rows as $payment) {
+            $payments[(int) $payment->getAttribute('paid_earning_id')] = $payment;
+        }
+
+        return $payments;
     }
 
     /**
@@ -126,5 +187,32 @@ final readonly class InstructorEarningReader
         }
 
         return $lines;
+    }
+
+    /**
+     * Narrow a query of lines to one status.
+     *
+     * @param  Builder<InstructorEarning>  $query  The query.
+     * @param  InstructorEarningStatus  $status  The status.
+     */
+    private function ofStatus(Builder $query, InstructorEarningStatus $status): void
+    {
+        $approved = InstructorEarningApproval::query()->select('instructor_earning_id');
+        $paymentsThere = $this->tables->paymentsAreThere();
+        match ($status) {
+            InstructorEarningStatus::Waiting => $query->whereNotIn('id', $approved),
+            InstructorEarningStatus::Approved => $paymentsThere ? $query->whereIn('id', $approved)->whereNotIn('id', $this->paidLines()) : $query->whereIn('id', $approved),
+            InstructorEarningStatus::Paid => $paymentsThere ? $query->whereIn('id', $this->paidLines()) : $query->whereRaw('false'),
+        };
+    }
+
+    /**
+     * The row keys of the lines on a payment that is not voided, as a query to filter by.
+     *
+     * @return Builder<InstructorPaymentLine>
+     */
+    private function paidLines(): Builder
+    {
+        return InstructorPaymentLine::query()->whereNotIn('instructor_payment_id', InstructorPaymentVoid::query()->select('instructor_payment_id'))->select('instructor_earning_id');
     }
 }

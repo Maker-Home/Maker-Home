@@ -1,22 +1,22 @@
 // The treasurer's page of instructor pay (docs/design.md INS-4, INS-5), on a desktop and at 360 pixels:
 // the Waiting tab, with the lines grouped under each class, each passing the accessibility check; one
 // line approved in place, its row gone; and another's amount changed in the modal, through the
-// reauthentication the API asks, after which that instructor's rows of the class are gone. Each needs
-// two lines that wait for approval, of two instructors or two classes, which the stage's fixtures cannot
-// make yet (a class whose attendance is submitted with an arrangement set): the spec is marked to be run
-// once a fixture makes them, and the frontend's own tests hold the page meanwhile.
+// reauthentication the API asks, after which that instructor's rows of the class are gone. Each run
+// makes a class of two instructors whose attendance is submitted with an arrangement set, so two lines
+// wait for approval.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { NARROWEST, checkNoSidewaysScroll } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
+import { runFixture } from '../../helpers/fixtures.js';
 import { answerReauthentication, menuOffers, signInAsAdmin } from '../adminSession.js';
 
 /** The admin who keeps the money: a role at manage in every area. */
 const AS_ADMIN = { fixture: 'adminScreens', method: 'admin', path: '/admin/instructorPay' };
 
 for (const width of [null, NARROWEST]) {
-    test.fixme(`the treasurer approves one line and changes another's amount, and both leave Waiting${width === null ? '' : ' at 360 pixels'}`, async ({ page, request }) => {
-        // Needs a fixture that submits the attendance of a class with an arrangement set, so two lines wait.
+    test(`the treasurer approves one line and changes another's amount, and both leave Waiting${width === null ? '' : ' at 360 pixels'}`, async ({ page, request }) => {
+        await runFixture(request, 'adminScreens', 'instructorPayClass');
         if (width !== null) {
             await page.setViewportSize({ width, height: 800 });
         }

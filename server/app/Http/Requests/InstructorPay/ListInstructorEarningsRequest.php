@@ -18,7 +18,7 @@ use Illuminate\Validation\Rule;
  */
 #[Describes('Only the lines of this instructor. An id that names nobody lists nothing.', field: 'personId')]
 #[Describes('Only the lines of this class. An id that names no class lists nothing.', field: 'eventId')]
-#[Describes('Only the lines waiting for approval, or only those approved.', field: 'status')]
+#[Describes('Only the lines waiting for approval, only those approved and not paid yet, or only those paid.', field: 'status')]
 #[Filter('personId', reads: 'instructor')]
 #[Filter('eventId', reads: 'event')]
 #[Filter('status')]

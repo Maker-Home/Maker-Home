@@ -257,5 +257,8 @@ final class RefusalCodes
         // The legal name part.
         'legalNameLocked' => 422,
         'legalNameConflict' => 409,
+        // The instructor pay part.
+        'earningNotPayable' => 409,
+        'paymentVoided' => 409,
     ];
 }

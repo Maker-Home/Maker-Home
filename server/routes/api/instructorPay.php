@@ -7,7 +7,10 @@
  * arrangements are read on a course and on a class, by a caller who sees money or may set them. What each
  * instructor earned for a class is worked out when its attendance is submitted (INS-4): a role that sees
  * money lists every line and a person their own, and the treasurer approves a line or sets the figure an
- * instructor is to have for the class, with a reason (INS-5). Loaded under /api/v1 in the api group.
+ * instructor is to have for the class, with a reason (INS-5). The treasurer records a payment made outside
+ * the system against approved lines, and voids one recorded by mistake; what is owed and not paid is read
+ * by instructor, and the payments are read by a role that sees money and by a person their own (INS-6).
+ * Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -21,9 +24,15 @@ use App\Http\Controllers\Api\InstructorPay\ApproveInstructorEarning;
 use App\Http\Controllers\Api\InstructorPay\ClearEventPayArrangement;
 use App\Http\Controllers\Api\InstructorPay\CorrectInstructorEarning;
 use App\Http\Controllers\Api\InstructorPay\ListInstructorEarnings;
+use App\Http\Controllers\Api\InstructorPay\ListInstructorPayments;
+use App\Http\Controllers\Api\InstructorPay\ListInstructorPaymentsDue;
 use App\Http\Controllers\Api\InstructorPay\ListPersonInstructorEarnings;
+use App\Http\Controllers\Api\InstructorPay\ListPersonInstructorPayments;
+use App\Http\Controllers\Api\InstructorPay\ReadInstructorPayment;
+use App\Http\Controllers\Api\InstructorPay\RecordInstructorPayment;
 use App\Http\Controllers\Api\InstructorPay\SetCoursePayArrangement;
 use App\Http\Controllers\Api\InstructorPay\SetEventPayArrangement;
+use App\Http\Controllers\Api\InstructorPay\VoidInstructorPayment;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -72,8 +81,8 @@ Route::get('/people/{personId}/instructorEarnings', [ListPersonInstructorEarning
     CheckScope::using(TokenScope::Everything),
 ]);
 // Approving a line and stating the figure an instructor is to have for a class are of the weight of
-// adjusting an invoice or settling by hand, which ask a standing reauthentication (SEC-59). A repeat of an
-// approval changes nothing.
+// adjusting an invoice or settling by hand, which ask a reauthentication given in the last few minutes
+// (SEC-59). A repeat of an approval changes nothing.
 Route::put('/instructorEarnings/{instructorEarningId}/approval', [ApproveInstructorEarning::class, '__invoke'])->middleware([
     NoKeyYet::class,
     CheckPermission::namingPerson(Permission::MoneyInstructorPayManage),
@@ -91,4 +100,56 @@ Route::post('/instructorEarnings/{instructorEarningId}/corrections', [CorrectIns
     KeepIdempotency::class,
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+]);
+// What each instructor is owed and not paid yet, one item for each instructor and currency.
+Route::get('/instructorPaymentsDue', [ListInstructorPaymentsDue::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyInstructorPayView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/instructorPayments', [ListInstructorPayments::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyInstructorPayView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// Recording a payment moves no money here, but says it was paid, so it is of the weight of an approval and
+// asks a reauthentication given in the last few minutes (SEC-59). A key that holds the permission records
+// one, named as the key.
+Route::post('/instructorPayments', [RecordInstructorPayment::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyInstructorPayManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EarningNotPayable, RefusalCode::NothingOwed, RefusalCode::Unavailable),
+    KeepIdempotency::class,
+    // A repeat sent without a key would record the payment twice (API-4).
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+]);
+// A person reads their own payment; another's is answered as one that does not exist.
+Route::get('/instructorPayments/{instructorPaymentId}', [ReadInstructorPayment::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneyInstructorPayView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A payment recorded by mistake is voided, once, and kept; its lines are owed again.
+Route::post('/instructorPayments/{instructorPaymentId}/void', [VoidInstructorPayment::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneyInstructorPayManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::PaymentVoided),
+    KeepIdempotency::class,
+    // A repeat answers the first void (API-4).
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+]);
+Route::get('/people/{personId}/instructorPayments', [ListPersonInstructorPayments::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MoneyInstructorPayView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
 ]);

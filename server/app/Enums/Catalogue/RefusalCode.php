@@ -932,6 +932,14 @@ enum RefusalCode: string
     /** The two records have different legal names, and an ID check accepted the one of the record merged. Correct the legal name first, then merge (MEM-13, MEM-14). */
     case LegalNameConflict = 'legalNameConflict';
 
+    // The instructor pay part.
+
+    /** A line named for a payment to an instructor waits for approval, is another instructor's, or is on a payment that is not voided (INS-6). */
+    case EarningNotPayable = 'earningNotPayable';
+
+    /** The payment to an instructor is voided already (INS-6). */
+    case PaymentVoided = 'paymentVoided';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -1195,6 +1203,9 @@ enum RefusalCode: string
             // The legal name part.
             self::LegalNameLocked => RefusalType::Rule,
             self::LegalNameConflict => RefusalType::Conflict,
+            // The instructor pay part.
+            self::EarningNotPayable,
+            self::PaymentVoided => RefusalType::Conflict,
         };
     }
 }

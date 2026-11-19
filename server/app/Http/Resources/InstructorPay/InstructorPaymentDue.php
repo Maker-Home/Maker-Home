@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\InstructorPay;
+
+use App\Http\Resources\Memberships\Money;
+
+/**
+ * What one instructor is owed in one currency and not paid yet, as the API gives it (docs/design.md INS-5,
+ * INS-6): their approved lines on no payment that stands whose amount is not nothing, in full, and their
+ * total. A payment is recorded for it only where the total is above nothing.
+ */
+final readonly class InstructorPaymentDue
+{
+    /**
+     * @param  EarningInstructor  $instructor  Whom it is owed to.
+     * @param  Money  $amount  The total of the lines, with its sign.
+     * @param  bool  $payable  Whether the total is above nothing, so a payment can be recorded for it.
+     * @param  list<InstructorEarning>  $earnings  The lines, the oldest first.
+     */
+    public function __construct(
+        public EarningInstructor $instructor,
+        public Money $amount,
+        public bool $payable,
+        public array $earnings,
+    ) {}
+}

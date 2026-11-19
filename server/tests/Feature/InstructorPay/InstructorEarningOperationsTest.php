@@ -33,8 +33,8 @@ use Symfony\Component\HttpFoundation\Response;
  * sees money everyone's, a key with that permission the list and nothing else, a personal token one's
  * own; the treasurer approves once and changes an amount with a reason, approved as it is made, their own
  * lines as anyone's, after a recent reauthentication; a treasurer's personal token reads their own lines
- * alone; the queue's item comes with a line and goes with its approval, and is given only to a role that
- * sees money; a line is never changed or removed; a merge moves the lines; and a page of lines costs as
+ * alone; the queue's item comes with a line and stays, approved, after its approval until the line is paid,
+ * and is given only to a role that sees money; a line is never changed or removed; a merge moves the lines; and a page of lines costs as
  * many statements however long.
  */
 final class InstructorEarningOperationsTest extends EarningsTestCase
@@ -83,7 +83,7 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
         $this->approve($line, $key)->assertStatus(403);
     }
 
-    public function test_the_treasurer_approves_once_and_the_queue_item_goes_with_the_approval(): void
+    public function test_the_treasurer_approves_once_and_the_queue_item_stays_approved(): void
     {
         [$event, [$first]] = $this->paidClass(1);
         [$treasurer, $as] = $this->treasurer();
@@ -98,8 +98,9 @@ final class InstructorEarningOperationsTest extends EarningsTestCase
 
         $this->assertSame(1, $this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->count(), 'Approved once.');
         $this->assertSame($treasurer->id, $this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->sole()->approved_by_person_id);
-        $this->assertNull($queue->find($line->publicId()), 'It leaves the queue.');
-        $this->assertSame($count - 1, $queue->count());
+        $stays = $queue->find($line->publicId());
+        $this->assertSame('approved', $stays->instructorEarning?->status->value, 'It stays in the queue, approved, until it is paid.');
+        $this->assertSame($count, $queue->count());
         $this->approve($this->unknown(), $as)->assertStatus(404);
     }
 

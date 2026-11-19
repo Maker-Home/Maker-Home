@@ -8,6 +8,7 @@ use App\Enums\InstructorPay\InstructorEarningStatus;
 use App\Http\Resources\InstructorPay\EarningClass;
 use App\Http\Resources\InstructorPay\EarningFacts;
 use App\Http\Resources\InstructorPay\EarningInstructor;
+use App\Http\Resources\InstructorPay\EarningPayment;
 use App\Http\Resources\InstructorPay\InstructorEarning as Answer;
 use App\Http\Resources\Memberships\Money;
 use App\Models\Events\Event;
@@ -16,14 +17,14 @@ use App\Models\People\Person;
 use App\Services\Events\EventRules;
 
 /**
- * The answer for each of some lines of what instructors earned (docs/design.md INS-4, INS-5): its
- * instructor, its class by its title, the line it corrects and its status, read for a page in a fixed
- * number of statements however many lines it holds.
+ * The answer for each of some lines of what instructors earned (docs/design.md INS-4, INS-5, INS-6): its
+ * instructor, its class by its title, the line it corrects, its status and the payment it is on, read for
+ * a page in a fixed number of statements however many lines it holds.
  */
 final readonly class InstructorEarningAnswers
 {
     /**
-     * @param  InstructorEarningReader  $reader  The approvals and the lines corrected.
+     * @param  InstructorEarningReader  $reader  The approvals, the payments and the lines corrected.
      * @param  EventRules  $rules  What each class is called.
      */
     public function __construct(
@@ -62,7 +63,9 @@ final readonly class InstructorEarningAnswers
         foreach ($this->rules->of($events) as $key => $set) {
             $titles[$key] = $set->title;
         }
-        $approved = array_flip($this->reader->approvedOf(array_map(static fn (InstructorEarning $line): int => $line->id, $earnings)));
+        $keys = array_map(static fn (InstructorEarning $line): int => $line->id, $earnings);
+        $approved = array_flip($this->reader->approvedOf($keys));
+        $payments = $this->reader->paymentsOf($keys);
         $correctedKeys = [];
         foreach ($earnings as $line) {
             if ($line->corrects_earning_id !== null) {
@@ -74,12 +77,18 @@ final readonly class InstructorEarningAnswers
             $corrected[$key] = $line->publicId();
         }
 
-        return array_map(static function (InstructorEarning $line) use ($people, $byKey, $titles, $approved, $corrected): Answer {
+        return array_map(static function (InstructorEarning $line) use ($people, $byKey, $titles, $approved, $payments, $corrected): Answer {
             $person = $people->get($line->person_id);
             if (! $person instanceof Person) {
                 throw new \LogicException('An instructor of a line of earnings is never removed.');
             }
             $facts = $line->facts();
+            $payment = $payments[$line->id] ?? null;
+            $status = match (true) {
+                $payment !== null => InstructorEarningStatus::Paid,
+                isset($approved[$line->id]) => InstructorEarningStatus::Approved,
+                default => InstructorEarningStatus::Waiting,
+            };
 
             return new Answer(
                 $line->publicId(),
@@ -90,7 +99,8 @@ final readonly class InstructorEarningAnswers
                 $line->corrects_earning_id === null ? null : $corrected[$line->corrects_earning_id] ?? null,
                 $line->reason,
                 $facts === null ? null : EarningFacts::of($facts, $line->currency),
-                isset($approved[$line->id]) ? InstructorEarningStatus::Approved : InstructorEarningStatus::Waiting,
+                $status,
+                $payment === null ? null : new EarningPayment($payment->publicId(), $payment->paid_on),
             );
         }, $earnings);
     }

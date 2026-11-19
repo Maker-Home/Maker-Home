@@ -22,7 +22,8 @@ final readonly class InstructorEarning
      * @param  string|null  $corrects  The line a correction corrects; null for a `pay` line.
      * @param  string|null  $reason  Why a correction was made; null for a `pay` line.
      * @param  EarningFacts|null  $facts  What the system worked it out from; null for a correction the treasurer made by hand.
-     * @param  InstructorEarningStatus|string  $status  Whether it waits for the treasurer's approval or is approved.
+     * @param  InstructorEarningStatus|string  $status  Whether it waits for the treasurer's approval, is approved and owed, or is paid.
+     * @param  EarningPayment|null  $payment  The payment it is on, while it is paid; null otherwise.
      */
     public function __construct(
         public string $id,
@@ -34,6 +35,7 @@ final readonly class InstructorEarning
         public ?string $reason,
         public ?EarningFacts $facts,
         public InstructorEarningStatus|string $status,
+        public ?EarningPayment $payment,
     ) {}
 
     /**
@@ -55,6 +57,7 @@ final readonly class InstructorEarning
             reason: (Decode::field($data, 'reason')) === null ? null : Decode::asString(Decode::field($data, 'reason')),
             facts: (Decode::field($data, 'facts')) === null ? null : EarningFacts::fromArray(Decode::asObject(Decode::field($data, 'facts'))),
             status: Decode::caseOrValue(InstructorEarningStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            payment: (Decode::field($data, 'payment')) === null ? null : EarningPayment::fromArray(Decode::asObject(Decode::field($data, 'payment'))),
         );
     }
 
@@ -75,6 +78,7 @@ final readonly class InstructorEarning
         $fields['reason'] = $this->reason;
         $fields['facts'] = $this->facts === null ? null : $this->facts->toArray();
         $fields['status'] = ($this->status instanceof InstructorEarningStatus ? $this->status->value : $this->status);
+        $fields['payment'] = $this->payment === null ? null : $this->payment->toArray();
 
         return $fields;
     }

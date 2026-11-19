@@ -223,4 +223,6 @@ enum RefusalCode: string
     case ChannelNameTaken = 'channelNameTaken';
     case LegalNameLocked = 'legalNameLocked';
     case LegalNameConflict = 'legalNameConflict';
+    case EarningNotPayable = 'earningNotPayable';
+    case PaymentVoided = 'paymentVoided';
 }

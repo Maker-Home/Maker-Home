@@ -49,6 +49,7 @@ final readonly class SampleSetLoader
      * @param  TimeEntrySamples  $timeEntries  When the sample instructor started and stopped the timed class.
      * @param  PayArrangementSamples  $payArrangements  How each course pays its instructors.
      * @param  InstructorEarningSamples  $instructorEarnings  One line of what the instructors earned, approved.
+     * @param  InstructorPaymentSamples  $instructorPayments  Two payments to instructors, by check and by transfer.
      * @param  PayoutSamples  $payouts  The development payment plugin's payouts.
      * @param  ClassRequestSamples  $classRequests  The class requests and suggestions.
      * @param  TeachingOfferSamples  $teachingOffers  The offer to teach a course that needs a teacher.
@@ -82,6 +83,7 @@ final readonly class SampleSetLoader
         TimeEntrySamples $timeEntries,
         PayArrangementSamples $payArrangements,
         InstructorEarningSamples $instructorEarnings,
+        InstructorPaymentSamples $instructorPayments,
         PayoutSamples $payouts,
         ClassRequestSamples $classRequests,
         TeachingOfferSamples $teachingOffers,
@@ -95,7 +97,7 @@ final readonly class SampleSetLoader
         MailingListSamples $mailingLists,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $queues, $reportedPayments, $mailingLists, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $instructorPayments, $queues, $reportedPayments, $mailingLists, $search];
     }
 
     /**

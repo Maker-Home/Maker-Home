@@ -29,6 +29,7 @@ final readonly class QueueItem
      * @param  QueueItemTeachingOffer|null  $teachingOffer  For an item of the queue of offers to teach, what the offer is for; null for any other item.
      * @param  QueueItemInstructorApplication|null  $instructorApplication  For an item of the queue of instructor applications, what the application is for; null for any other item.
      * @param  QueueItemRefundNotMade|null  $refundNotMade  For a payment's item of the queue of payments with no member whose refund for a canceled event was not made, what is owed back and why; null for any other item.
+     * @param  QueueItemInstructorEarning|null  $instructorEarning  For an item of the queue of instructor pay, what the line of earnings is; null for any other item.
      */
     public function __construct(
         public string $id,
@@ -46,6 +47,7 @@ final readonly class QueueItem
         public ?QueueItemTeachingOffer $teachingOffer,
         public ?QueueItemInstructorApplication $instructorApplication,
         public ?QueueItemRefundNotMade $refundNotMade,
+        public ?QueueItemInstructorEarning $instructorEarning,
     ) {}
 
     /**
@@ -73,6 +75,7 @@ final readonly class QueueItem
             teachingOffer: (Decode::field($data, 'teachingOffer')) === null ? null : QueueItemTeachingOffer::fromArray(Decode::asObject(Decode::field($data, 'teachingOffer'))),
             instructorApplication: (Decode::field($data, 'instructorApplication')) === null ? null : QueueItemInstructorApplication::fromArray(Decode::asObject(Decode::field($data, 'instructorApplication'))),
             refundNotMade: (Decode::field($data, 'refundNotMade')) === null ? null : QueueItemRefundNotMade::fromArray(Decode::asObject(Decode::field($data, 'refundNotMade'))),
+            instructorEarning: (Decode::field($data, 'instructorEarning')) === null ? null : QueueItemInstructorEarning::fromArray(Decode::asObject(Decode::field($data, 'instructorEarning'))),
         );
     }
 
@@ -99,6 +102,7 @@ final readonly class QueueItem
         $fields['teachingOffer'] = $this->teachingOffer === null ? null : $this->teachingOffer->toArray();
         $fields['instructorApplication'] = $this->instructorApplication === null ? null : $this->instructorApplication->toArray();
         $fields['refundNotMade'] = $this->refundNotMade === null ? null : $this->refundNotMade->toArray();
+        $fields['instructorEarning'] = $this->instructorEarning === null ? null : $this->instructorEarning->toArray();
 
         return $fields;
     }

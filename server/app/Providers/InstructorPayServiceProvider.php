@@ -15,6 +15,7 @@ use App\Services\InstructorPay\EarningFactsListener;
 use App\Services\InstructorPay\EarningsAtSubmission;
 use App\Services\InstructorPay\InstructorEarningPathResolver;
 use App\Services\InstructorPay\InstructorEarningReferenceHolder;
+use App\Services\InstructorPay\InstructorPaymentPathResolver;
 use App\Services\InstructorPay\InstructorPayQueue;
 use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\InstructorPay\PayAtSubmission;
@@ -35,9 +36,9 @@ use Illuminate\Support\ServiceProvider;
  *
  * It registers its holders of references to people for a merge, keeps what is in force for a class as
  * the registrations part submits its attendance and works out what each instructor earned then, works it
- * out again when a fact it is worked from changes, resolves `instructorEarningId` and declares the
- * treasurer's queue of instructor pay. Its paths name a course and a class, which the events
- * part resolves.
+ * out again when a fact it is worked from changes, resolves `instructorEarningId` and
+ * `instructorPaymentId`, and declares the treasurer's queue of instructor pay. Its paths name a course and
+ * a class, which the events part resolves.
  */
 final class InstructorPayServiceProvider extends ServiceProvider
 {
@@ -64,6 +65,7 @@ final class InstructorPayServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PayShareReferenceHolder::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(InstructorEarningReferenceHolder::class));
         $this->app->make(PathRecords::class)->register('instructorEarningId', fn (): PathRecordResolver => $this->app->make(InstructorEarningPathResolver::class));
+        $this->app->make(PathRecords::class)->register('instructorPaymentId', fn (): PathRecordResolver => $this->app->make(InstructorPaymentPathResolver::class));
         $this->app->make(ChangedRecordsListeners::class)->add(fn (): ChangedRecordsListener => $this->app->make(EarningFactsListener::class));
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::InstructorPay, 'Instructor pay', [QueueKey::InstructorPay->startingRole()], fn (): QueueReader => $this->app->make(InstructorPayQueue::class)));
     }

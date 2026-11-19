@@ -8,17 +8,26 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
+use App\Enums\Events\EventAudience;
+use App\Enums\InstructorPay\FlatPayPer;
+use App\Enums\InstructorPay\PayArrangementType;
+use App\Models\Events\Event;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
+use App\Services\InstructorPay\PayArrangements;
+use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Queues\QueueSettings;
+use App\Services\Registrations\AttendanceSubmissions;
+use App\Support\InstructorPay\PayTerms;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\LevelPermissions;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Refusal;
+use Database\Fixtures\Samples\SampleClock;
 use Illuminate\Database\ConnectionInterface;
 
 /**
@@ -26,7 +35,8 @@ use Illuminate\Database\ConnectionInterface;
  * (docs/codingStandards.md, Browser tests), through the production services as an operation would: an
  * admin who signs in with a password and an authenticator app and holds a role of their own at the top level of every
  * area with every permission that stands apart, given the guardian missing queue; people to find, merge, suspend
- * and tie a guardian to; and plans. Names carry a random tail through the fixtures it stands on, so
+ * and tie a guardian to; plans; and a class taught by two instructors whose attendance is submitted with
+ * an arrangement set, so two lines of instructor pay wait. Names carry a random tail through the fixtures it stands on, so
  * what one spec makes never meets what another made.
  *
  * The caller sets who is acting, as with {@see PersonFixture}.
@@ -43,6 +53,14 @@ final readonly class AdminScreensFixture
      * @param  QueueDeclarations  $queues  The queues there are.
      * @param  QueueSettings  $queueSettings  Gives a queue to the role.
      * @param  ConnectionInterface  $database  The transaction a queue is changed in.
+     * @param  AreaFixture  $areas  The class's area.
+     * @param  EventCategoryFixture  $categories  The class's category.
+     * @param  CourseFixture  $courses  The class's course.
+     * @param  EventFixture  $events  Makes the class.
+     * @param  PayArrangements  $arrangements  Sets how its instructors are paid.
+     * @param  AttendanceSubmissions  $submissions  Submits its attendance.
+     * @param  SampleClock  $sampleClock  Moves the clock back while the class is made and taught.
+     * @param  MembershipDays  $days  Now.
      */
     public function __construct(
         private SignInPagesFixture $signIns,
@@ -54,6 +72,14 @@ final readonly class AdminScreensFixture
         private QueueDeclarations $queues,
         private QueueSettings $queueSettings,
         private ConnectionInterface $database,
+        private AreaFixture $areas,
+        private EventCategoryFixture $categories,
+        private CourseFixture $courses,
+        private EventFixture $events,
+        private PayArrangements $arrangements,
+        private AttendanceSubmissions $submissions,
+        private SampleClock $sampleClock,
+        private MembershipDays $days,
     ) {}
 
     /**
@@ -126,6 +152,41 @@ final readonly class AdminScreensFixture
     public function plan(): Plan
     {
         return $this->memberships->plan();
+    }
+
+    /**
+     * A class for members taught by two new instructors, paid 5000 for the class in equal parts, made and
+     * taught two days back, its attendance submitted half an hour into its one meeting by the first of them:
+     * so a line of each instructor's pay, of 2500, waits for approval.
+     *
+     * @return array{event: Event, first: Person, second: Person}
+     *
+     * @throws \LogicException When the arrangement or the submission is refused, which only a broken install can cause.
+     */
+    public function instructorPayClass(): array
+    {
+        $first = $this->people->person(41, 'Instructor Sample');
+        $second = $this->people->person(38, 'Instructor Sample');
+        $back = $this->days->now()->modify('-2 days');
+        $start = $back->modify('+1 hour');
+        $this->sampleClock->moveTo($back);
+        try {
+            $course = $this->courses->forMembers();
+            $event = $this->events->event('Pay sample class', [$this->categories->category()], EventFixture::area($this->areas->area()), $start, ['courseId' => $course->public_id, 'audience' => EventAudience::Members], 60, 1, true, [$first, $second]);
+            $set = $this->arrangements->setForEvent($event, new PayTerms(PayArrangementType::Flat, $this->events->money(5000), per: FlatPayPer::WholeClass), null);
+            if ($set instanceof Refusal) {
+                throw new \LogicException("The class's arrangement was refused: {$set->devMessage}");
+            }
+            $this->sampleClock->moveTo($start->modify('+30 minutes'));
+            $submitted = $this->submissions->submit($event, $first);
+            if ($submitted instanceof Refusal) {
+                throw new \LogicException("The class's attendance was refused: {$submitted->devMessage}");
+            }
+        } finally {
+            $this->sampleClock->release();
+        }
+
+        return ['event' => $submitted, 'first' => $first, 'second' => $second];
     }
 
     /**

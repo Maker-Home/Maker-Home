@@ -13,7 +13,7 @@ use App\Support\PublicId;
  * A line of what one instructor earned for one class, as the API gives it (docs/design.md INS-4, INS-5):
  * a `pay` line worked out when the class's attendance was submitted, or a `correction` that names the line
  * it corrects and says why. Lines are only ever added, so what an instructor is owed for a class is the
- * total of their lines. Its status is worked out from the treasurer's approval.
+ * total of their lines. Its status is worked out from the treasurer's approval and the payments it is on.
  */
 final readonly class InstructorEarning
 {
@@ -26,7 +26,8 @@ final readonly class InstructorEarning
      * @param  ?PublicId  $corrects  The line a correction corrects; null for a `pay` line.
      * @param  ?string  $reason  Why a correction was made; null for a `pay` line.
      * @param  ?EarningFacts  $facts  What the system worked it out from; null for a correction the treasurer made by hand.
-     * @param  InstructorEarningStatus  $status  Whether it waits for the treasurer's approval or is approved.
+     * @param  InstructorEarningStatus  $status  Whether it waits for the treasurer's approval, is approved and owed, or is paid.
+     * @param  ?EarningPayment  $payment  The payment it is on, while it is paid; null otherwise.
      */
     public function __construct(
         public PublicId $id,
@@ -38,5 +39,6 @@ final readonly class InstructorEarning
         public ?string $reason,
         public ?EarningFacts $facts,
         public InstructorEarningStatus $status,
+        public ?EarningPayment $payment,
     ) {}
 }

@@ -7,13 +7,16 @@ namespace App\Services\InstructorPay;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorEarningApproval;
+use App\Models\InstructorPay\InstructorPayment;
+use App\Models\InstructorPay\InstructorPaymentVoid;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
- * The references of what instructors earned to people, for a merge (docs/design.md MEM-14): a line names
- * its instructor and who made it by hand, and an approval who gave it; each moves to the person kept and
- * nothing else changes, so a person merged keeps every line of both, read together.
+ * The references of what instructors earned, and of what they were paid, to people, for a merge
+ * (docs/design.md MEM-14): a line names its instructor and who made it by hand, an approval who gave it, a
+ * payment its instructor and who recorded it, and a payment's void who voided it; each moves to the person
+ * kept and nothing else changes, so a person merged keeps every line and payment of both, read together.
  */
 final readonly class InstructorEarningReferenceHolder implements PersonReferenceHolder
 {
@@ -51,6 +54,17 @@ final readonly class InstructorEarningReferenceHolder implements PersonReference
         }
         foreach (InstructorEarningApproval::query()->where('approved_by_person_id', $merge->from->id)->orderBy('id')->get()->all() as $approval) {
             $approval->movePersonReference('approved_by_person_id', $merge);
+        }
+        if (! $this->tables->paymentsAreThere()) {
+            return;
+        }
+        foreach (InstructorPayment::personColumns() as $column) {
+            foreach (InstructorPayment::query()->where($column, $merge->from->id)->orderBy('id')->get()->all() as $payment) {
+                $payment->movePersonReference($column, $merge);
+            }
+        }
+        foreach (InstructorPaymentVoid::query()->where('voided_by_person_id', $merge->from->id)->orderBy('id')->get()->all() as $void) {
+            $void->movePersonReference('voided_by_person_id', $merge);
         }
     }
 }
