@@ -9,6 +9,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\PersonRecordAnswer;
 use App\Contracts\ReachedPersonAnswer;
+use App\Contracts\RowAnswer;
 use App\Contracts\TextAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\AnswerStatus;
@@ -212,7 +213,7 @@ final readonly class AnswerWriter
      * @param  Caller  $caller  Who is calling.
      * @param  array<string, array{0: PublicId, 1: array<string, VisibilityClass>}>  $people  The people whose records were written, with the classes of their fields written; a record's are added only once it is given.
      * @param  list<ReachedPerson>  $reached  The people named whom a rule of their part gave the caller, written so far ({@see ReachedPersonAnswer}).
-     * @param  bool  $row  Whether the resource is an item of a page of a list, which leaves out the fields read alone.
+     * @param  bool  $row  Whether the resource is an item of a page of a list, which leaves out the fields read alone; a record made as a row ({@see RowAnswer}) is written as one wherever it stands.
      * @param  ?PublicId  $asOwn  The person whose records are given as the caller's own, inside a record billed to the caller ({@see BilledRecordAnswer}); null for none.
      * @return ?array<string, mixed>
      *
@@ -224,6 +225,8 @@ final readonly class AnswerWriter
     private function given(object $resource, Caller $caller, array &$people, array &$reached, bool $row = false, ?PublicId $asOwn = null): ?array
     {
         $class = new \ReflectionClass($resource);
+        // A record made as a row is written as one, though it is answered alone ({@see RowAnswer}).
+        $row = $row || ($resource instanceof RowAnswer && $resource->isRow());
         $visible = null;
         $isPerson = $resource instanceof PersonRecordAnswer;
         if ($resource instanceof BilledRecordAnswer && $caller->personId !== null && $resource->billedTo()?->equals($caller->personId) === true) {

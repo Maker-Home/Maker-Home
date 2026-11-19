@@ -61,6 +61,7 @@ final class OperationReauthentications
         'readHousehold' => Reauthentication::None,
         'listPeople' => Reauthentication::None,
         'createPerson' => Reauthentication::None,
+        'identifyPerson' => Reauthentication::None,
         'readPerson' => Reauthentication::None,
         'changePerson' => Reauthentication::None,
         'changePersonDateOfBirth' => Reauthentication::None,

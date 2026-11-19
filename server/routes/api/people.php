@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\People\AddGuardian;
 use App\Http\Controllers\Api\People\ChangePerson;
 use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
 use App\Http\Controllers\Api\People\CreatePerson;
+use App\Http\Controllers\Api\People\IdentifyPerson;
 use App\Http\Controllers\Api\People\ListPeople;
 use App\Http\Controllers\Api\People\ListPossibleDuplicates;
 use App\Http\Controllers\Api\People\MergePeople;
@@ -60,6 +61,15 @@ $member = static fn (Permission $permission): array => [
 Route::get('/people', [ListPeople::class, '__invoke'])->middleware($admin(Permission::MembersPersonList));
 // A caller who may make a person and not see names is answered not found, and nothing is kept (R129).
 Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin(Permission::MembersPersonCreate), DeclareRefusals::using(RefusalCode::NotFound), KeepIdempotency::class, AnswerStatus::using(201)]);
+// Whose badge a scanned code is, answered as a row of the list of people; the code is used once, and codes that
+// belong to nobody are capped as at a check-in (SEC-28). A person the caller may not see is answered not found (R129).
+Route::post('/people/identifications', [IdentifyPerson::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersPersonList),
+    RateLimit::using(RateLimitClass::CheckIn),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::CredentialNotAccepted, RefusalCode::OverLimit),
+]);
 Route::get('/people/{personId}', [ReadPerson::class, '__invoke'])->middleware($member(Permission::MembersPersonView));
 Route::patch('/people/{personId}', [ChangePerson::class, '__invoke'])->middleware([
     ...$member(Permission::MembersPersonUpdate),

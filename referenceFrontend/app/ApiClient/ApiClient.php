@@ -1063,6 +1063,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Find a person by a scan of their badge, called by the onboarding tool when an admin scans the badge a new member shows on their phone.
+     *
+     * `POST /api/v1/people/identifications`, permission members.person.list.
+     *
+     * @param  IdentifyPersonRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function identifyPerson(#[\SensitiveParameter] IdentifyPersonRequest $body): Person|Refusal
+    {
+        $response = $this->transport->send('POST', '/api/v1/people/identifications', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Person::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read one person.
      *
      * `GET /api/v1/people/{personId}`, permission members.person.view.

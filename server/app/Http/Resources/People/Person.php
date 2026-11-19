@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\People;
 
 use App\Contracts\PersonRecordAnswer;
+use App\Contracts\RowAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Memberships\Standing;
@@ -16,6 +17,7 @@ use App\Http\Resources\Memberships\Membership;
 use App\Http\Resources\Memberships\PlanSummary;
 use App\Http\Resources\Roles\GivenRole;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Services\People\PersonViews;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
@@ -42,7 +44,7 @@ use App\Support\PublicId;
  * row is built without them, so each is null here where it was not read: in a row, and for a class the
  * caller does not see of the person ({@see PersonWhole}). What the answer holds is each one's `@var`.
  */
-final readonly class Person implements PersonRecordAnswer
+final readonly class Person implements PersonRecordAnswer, RowAnswer
 {
     /** @var PublicId The person's one stable id (SSO-12). */
     #[Visibility(VisibilityClass::Name)] #[AlwaysPresent]
@@ -206,15 +208,20 @@ final readonly class Person implements PersonRecordAnswer
     #[Visibility(VisibilityClass::Name)] #[IncludeDependent(PersonInclude::class)]
     public ?array $includeWaiting;
 
+    /** Whether this answer was made as a row of the list of people, written without its fields read alone. */
+    private bool $row;
+
     /**
      * The answer for a person as read: whole where the view was read whole, and as a row of a list
      * otherwise, the fields read alone then null.
      *
      * @param  PersonView  $view  The person with what is read about them.
      * @param  ?Included  $included  What the read gives beside the record for the includes named; null where the call sent no `include`.
+     * @param  bool  $row  Whether it is answered alone as a row of the list of people ({@see self::row()}).
      */
-    public function __construct(PersonView $view, ?Included $included = null)
+    public function __construct(PersonView $view, ?Included $included = null, bool $row = false)
     {
+        $this->row = $row;
         $person = $view->person;
         $this->id = $person->publicId();
         $this->displayName = $person->display_name;
@@ -278,6 +285,32 @@ final readonly class Person implements PersonRecordAnswer
     public static function of(PersonView $view, ?Included $included = null): self
     {
         return new self($view, $included);
+    }
+
+    /**
+     * The answer for a person as a row of the list of people gives them, answered alone: the same fields
+     * that row has for this caller, and none read alone.
+     *
+     * @param  PersonView  $view  The person as a row of a list reads them ({@see PersonViews::many()}).
+     *
+     * @throws \InvalidArgumentException For a view read whole.
+     */
+    public static function row(PersonView $view): self
+    {
+        if ($view->whole !== null) {
+            throw new \InvalidArgumentException('A row is made of a view read as a row of a list.');
+        }
+
+        return new self($view, null, true);
+    }
+
+    /**
+     * Whether this answer was made as a row of the list of people.
+     */
+    #[\Override]
+    public function isRow(): bool
+    {
+        return $this->row;
     }
 
     /**
