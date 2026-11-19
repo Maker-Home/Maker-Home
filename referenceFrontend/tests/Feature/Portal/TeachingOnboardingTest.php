@@ -88,7 +88,7 @@ final class TeachingOnboardingTest extends PortalTestCase
     {
         return [
             'id' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'guestCount' => 0,
-            'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [],
             ...($onboarded === null ? [] : ['certifications' => ['holdsCertificationsToEnter' => $onboarded]]), ...$fields,
         ];
     }

@@ -20,7 +20,7 @@ use App\Support\PublicId;
  * One person on the roster of an event (docs/design.md ADM-1, EVT-9, EVT-10, EVT-12): the registration, the
  * person, where it stands and whether they are current in the waiver the event asks, the parts it takes for them and who still signs it, how many guests they
  * bring, whether the roster's photo of them is given, whether they attended and when they were last
- * checked in, where they are marked no-shows, and their mark of completion with what they earned, and
+ * checked in, when the class pass that works was last issued (EVT-33), where they are marked no-shows, and their mark of completion with what they earned, and
  * what it rests on and what rests on it (CERT-5). An admin is given only the people whose names they may
  * see (R129). An instructor of the class is
  * given every person, and only what taking attendance needs: when the registration was made, and what it
@@ -44,6 +44,7 @@ final readonly class Registrant implements ShownForRecord
      * @param  ?list<AgreementSigner>  $waiverSigners  The parts the waiver takes for the person now: `person` alone for an adult, and `person` then `guardian` for a person under 18; `waiverStillToSign` is always among them. Null for an event that asks none.
      * @param  ?\DateTimeInterface  $createdAt  When they were registered; left out for an instructor.
      * @param  int  $guestCount  How many guests they bring, each taking a seat and none named.
+     * @param  ?\DateTimeInterface  $passIssuedAt  When the class pass that works was last issued, for a seat priced as a nonmember's; null where it has no working pass.
      * @param  bool  $hasPhoto  Whether their photo is given, read by its own operation: only for a
      *                          registration confirmed, of a person with an orientation photo or one they gave.
      * @param  ?Attendance  $attendance  Attended once checked in at any meeting; a no-show once attendance is submitted, where checked in at none and not canceled before the cancellation deadline; null otherwise.
@@ -69,6 +70,7 @@ final readonly class Registrant implements ShownForRecord
         public ?array $waiverSigners,
         #[MayBeLeftOut] public ?\DateTimeInterface $createdAt,
         public int $guestCount,
+        public ?\DateTimeInterface $passIssuedAt,
         public bool $hasPhoto,
         public ?Attendance $attendance,
         public ?\DateTimeInterface $checkedInAt,

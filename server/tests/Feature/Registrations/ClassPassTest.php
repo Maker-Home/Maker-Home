@@ -12,6 +12,7 @@ use App\Jobs\Registrations\SendRegistrationNotice;
 use App\Models\Events\Event;
 use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
+use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\ClassPassNotices;
 use App\Services\Registrations\ClassPassSentences;
 use App\Services\Registrations\EventPurchaseNotices;
@@ -21,7 +22,9 @@ use App\Services\Registrations\RegistrationNotices;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\TableText;
@@ -31,7 +34,10 @@ use Tests\Support\TableText;
  * of a seat priced as a nonmember's carries "Your pass for the day:" and the link of the page that shows
  * it, several seats labeled; a member's seat carries none; the pass is made in the worker and only its
  * fingerprint is kept, in no record, log, job or audit entry; a send tried again issues one more and stops
- * none; and a new pass, sent to the address the confirmation went to, stops the old one.
+ * none; and a new pass, sent to the address the confirmation went to, stops the old one. A class's roster
+ * answers when each registration's pass that works was issued, as its read does, read for the whole page in
+ * one statement. Its tests that take seconds are in the group slow, which the default run leaves out and a
+ * landing runs: `mh test phpunit integration --group slow`.
  */
 final class ClassPassTest extends EventPurchasesTestCase
 {
@@ -240,6 +246,125 @@ final class ClassPassTest extends EventPurchasesTestCase
 
         $previewed->assertStatus(200);
         $this->assertSame('Hello Sample Person. See you at Sample class. '.ClassPassSentences::SAMPLE.' '.RegistrationNotices::CONFIRM_WORDS.' '.self::FRONTEND.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', $previewed->json('body'), 'And the button that proves the address.');
+    }
+
+    public function test_the_roster_answers_when_a_nonmembers_pass_was_issued_as_the_registrations_read_does(): void
+    {
+        [$registration] = $this->bought();
+
+        $row = $this->rosterRowOf($registration);
+
+        $this->assertArrayHasKey('passIssuedAt', $row);
+        $this->assertNotNull($row['passIssuedAt']);
+        $read = $this->readOf($registration)->passIssuedAt;
+        $this->assertInstanceOf(\DateTimeInterface::class, $read);
+        $this->assertSame($read->getTimestamp(), CarbonImmutable::parse((string) $row['passIssuedAt'])->getTimestamp(), 'The registrant and the registration\'s read agree.');
+    }
+
+    public function test_the_roster_answers_null_for_a_members_seat(): void
+    {
+        $registration = $this->registrations->registered($this->membersClass(price: 0), $this->member())->registrations[0];
+        $this->runJobs(SendRegistrationNotice::class, $registration->public_id);
+
+        $row = $this->rosterRowOf($registration);
+
+        $this->assertArrayHasKey('passIssuedAt', $row, 'Given, as null.');
+        $this->assertNull($row['passIssuedAt']);
+    }
+
+    public function test_after_a_new_pass_is_sent_the_roster_answers_its_issue_time(): void
+    {
+        [$registration] = $this->bought();
+        $before = (string) $this->rosterRowOf($registration)['passIssuedAt'];
+        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationReissuePass, Permission::MembersPersonView]);
+        $this->travel(5)->minutes();
+        $this->callOperation('POST', $this->passesPath($registration), [], [...$asAdmin, 'Idempotency-Key' => 'pass-'.$this->unknownId()->value])->assertStatus(202);
+        $this->runJobs(SendNewClassPass::class, $registration->public_id);
+
+        $after = $this->rosterRowOf($registration)['passIssuedAt'];
+
+        $newest = $this->passesOf($registration)[1]->issued_at;
+        $this->assertInstanceOf(\DateTimeInterface::class, $newest);
+        $this->assertSame($newest->getTimestamp(), CarbonImmutable::parse((string) $after)->getTimestamp(), 'The new pass\'s time.');
+        $this->assertGreaterThan(CarbonImmutable::parse($before)->getTimestamp(), CarbonImmutable::parse((string) $after)->getTimestamp());
+    }
+
+    #[Group('slow')]
+    public function test_a_page_of_registrants_reads_their_passes_in_one_statement_however_many_it_lists(): void
+    {
+        $answers = $this->app->make(RegistrationAnswers::class);
+        $few = $this->seatsWithPasses(5);
+        $many = $this->seatsWithPasses(50);
+        $answers->registrants($few[0], $few[1]);
+        $answers->registrants($many[0], $many[1]);
+
+        [$fewStatements, $fewPasses] = $this->statementsOf(static fn (): mixed => $answers->registrants($few[0], $few[1]));
+        [$manyStatements, $manyPasses] = $this->statementsOf(static fn (): mixed => $answers->registrants($many[0], $many[1]));
+
+        $this->assertSame($fewStatements, $manyStatements, 'A page of fifty costs what a page of five does.');
+        $this->assertSame([1, 1], [$fewPasses, $manyPasses], 'The passes are read in one statement for the page.');
+        $this->assertCount(25, array_filter($answers->registrants($many[0], $many[1]), static fn (mixed $row): bool => $row->passIssuedAt !== null));
+    }
+
+    /**
+     * A row of an event's roster as an admin who reads it whole is answered it.
+     *
+     * @param  Registration  $registration  The registration.
+     * @return array<array-key, mixed>
+     */
+    private function rosterRowOf(Registration $registration): array
+    {
+        [, $as] = $this->signedIn([Permission::EventsRosterView, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        $event = $this->stored(Event::class)->whereKey($registration->event_id)->value('public_id');
+        foreach ((array) $this->callOperation('GET', '/api/v1/events/'.$event.'/registrations', headers: $as)->assertStatus(200)->json('items') as $item) {
+            if (is_array($item) && ($item['id'] ?? null) === $registration->public_id) {
+                return $item;
+            }
+        }
+
+        throw new \LogicException('The registration is on its roster.');
+    }
+
+    /**
+     * A class with seats registered by an admin for nonmembers, every other one given a pass.
+     *
+     * @param  int  $count  How many seats.
+     * @return array{0: Event, 1: list<Registration>}
+     */
+    private function seatsWithPasses(int $count): array
+    {
+        $event = $this->openClass(seats: $count, nonmember: 0, member: 0);
+        $admin = $this->people->person();
+        $passes = $this->app->make(ClassPasses::class);
+        $registrations = [];
+        for ($index = 0; $index < $count; $index++) {
+            $registration = $this->registrations->byAdmin($event, $this->people->person(), $admin);
+            if ($index % 2 === 0) {
+                $this->actors->actingAs(FakeActorContext::job('queuedJob:classPass'), static fn (): string => $passes->issue($registration)->fingerprint());
+            }
+            $registrations[] = $registration;
+        }
+
+        return [$event, $registrations];
+    }
+
+    /**
+     * How many statements a piece of work ran, and how many of them read the class passes.
+     *
+     * @param  \Closure(): mixed  $work  The work.
+     * @return array{0: int, 1: int}
+     */
+    private function statementsOf(\Closure $work): array
+    {
+        $count = 0;
+        $passes = 0;
+        DB::listen(static function (QueryExecuted $query) use (&$count, &$passes): void {
+            $count++;
+            $passes += str_contains($query->sql, 'class_passes') ? 1 : 0;
+        });
+        $work();
+
+        return [$count, $passes];
     }
 
     /**

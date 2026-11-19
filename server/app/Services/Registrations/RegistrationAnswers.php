@@ -224,7 +224,8 @@ final readonly class RegistrationAnswers
      * The roster of an event, in the order given: who is registered, with whether they are current in its
      * waiver, whether the roster's photo of them is given (only for a registration confirmed, of a person
      * with an orientation photo or one they gave), whether they attended and when they were last checked
-     * in, their no-show marks, and their mark of completion; and, to an admin who reads it whole, what each
+     * in, when the class pass that works was last issued (EVT-33), their no-show marks, and their mark of
+     * completion; and, to an admin who reads it whole, what each
      * registration rests on and what rests on it (CERT-5), and who let its person in with an event walk-in code (EVT-40); and where the
      * link to sign the waiver would go, in part, to a caller who reads the roster (AGR-6); and, to a caller
      * who may see a person's money, what of a canceled registration is not refunded yet and the payment it
@@ -261,9 +262,10 @@ final readonly class RegistrationAnswers
         $hints = $this->hints->hintsOf(array_values(array_filter($registered, static fn (Person $person): bool => in_array($person->id, $notCurrent, true))));
         $guardianOnRecord = $this->hints->guardianOnRecord($registered);
         $owed = $this->refundsNotMade->owedWithPaymentOfEach($registrations);
+        $passes = $this->passes->issuedAtOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $holdsToEnter = $this->holdersToEnter(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
 
-        return array_map(static function (Registration $registration) use ($event, $people, $notCurrent, $stillToSign, $waiverParts, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $holdsToEnter): Registrant {
+        return array_map(static function (Registration $registration) use ($event, $people, $notCurrent, $stillToSign, $waiverParts, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $holdsToEnter, $passes): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -276,6 +278,7 @@ final readonly class RegistrationAnswers
                 $asked ? ($waiverParts[$person->id]['signers'] ?? []) : null,
                 $whole ? $registration->created_at : null,
                 $registration->guest_count,
+                $passes[$registration->id] ?? null,
                 $registration->state() === RegistrationState::Confirmed && isset($withPhoto[$registration->person_id]),
                 $standing->attendance,
                 $standing->checkedInAt,
