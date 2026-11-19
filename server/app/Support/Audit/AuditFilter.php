@@ -19,6 +19,7 @@ final readonly class AuditFilter
      * @param  ?\DateTimeImmutable  $to  Only entries before this moment.
      * @param  ?string  $actorPersonId  Only what this person did.
      * @param  ?string  $integrationKeyId  Only what was done with this key.
+     * @param  ?string  $personalTokenId  Only what was done with this personal token (API-18).
      * @param  ?string  $recordType  Only entries about this type of record.
      * @param  ?string  $recordId  Only entries about this record; used with the type.
      * @param  ?AuditEntryType  $type  Only entries of this type.
@@ -36,6 +37,7 @@ final readonly class AuditFilter
         public ?\DateTimeImmutable $to = null,
         public ?string $actorPersonId = null,
         public ?string $integrationKeyId = null,
+        public ?string $personalTokenId = null,
         public ?string $recordType = null,
         public ?string $recordId = null,
         public ?AuditEntryType $type = null,

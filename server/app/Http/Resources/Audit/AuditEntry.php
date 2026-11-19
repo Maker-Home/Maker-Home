@@ -6,6 +6,8 @@ namespace App\Http\Resources\Audit;
 
 use App\Enums\AuditEntryType;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialType;
+use App\Support\Audit\Actor;
 use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFieldChange;
 use App\Support\PublicId;
@@ -49,11 +51,13 @@ final readonly class AuditEntry
      * @param  array<string, string>  $keptFor  For a person's id that names a record merged into another,
      *                                          the id of the person kept, which the answer names in its
      *                                          place; the entry as stored is never changed (R73).
+     * @param  array<string, string>  $tokenNames  The name of each personal token the entries were made
+     *                                             with, by its id ({@see personalTokenIds()}).
      *
      * @throws \LogicException When an id the trail keeps is not a public id, which only a broken row can be:
      *                         a database migration's record alone is named by its name ({@see AuditEntryView::recordName()}).
      */
-    public static function of(AuditEntryView $entry, array $keptFor = []): self
+    public static function of(AuditEntryView $entry, array $keptFor = [], array $tokenNames = []): self
     {
         $actor = $entry->actor;
         $person = static fn (?string $id): ?PublicId => self::idOrNull($id === null ? null : ($keptFor[$id] ?? $id));
@@ -63,7 +67,7 @@ final readonly class AuditEntry
             $entry->at,
             $entry->type,
             new AuditActor($actor->type, $person($actor->personId), self::idOrNull($actor->integrationKeyId), $person($actor->forPersonId), $actor->cause),
-            new AuditCredential($actor->credentialType, $actor->scope === null ? null : TokenScope::tryFrom($actor->scope)),
+            new AuditCredential($actor->credentialType, $actor->scope === null ? null : TokenScope::tryFrom($actor->scope), self::personalToken($actor, $tokenNames)),
             $actor->operationId,
             new AuditRecord($entry->recordType, self::idOrNull($entry->recordPublicId()), $entry->recordName()),
             array_map(static fn (AuditFieldChange $change): AuditChange => new AuditChange(
@@ -75,6 +79,41 @@ final readonly class AuditEntry
             new AuditOrigin($actor->statedAddress, $actor->connectionAddress, $actor->addressVouchedBy, self::idOrNull($actor->vouchingIntegrationKeyId)),
             self::idOrNull($actor->requestId),
         );
+    }
+
+    /**
+     * The ids of the personal tokens a page's entries were made with, each once: an entry of a personal
+     * token's call names the token's own sign-in session, whose id is the token's (API-18).
+     *
+     * @param  list<AuditEntryView>  $entries  The page's entries.
+     * @return list<string>
+     */
+    public static function personalTokenIds(array $entries): array
+    {
+        $ids = [];
+        foreach ($entries as $entry) {
+            if ($entry->actor->credentialType === CredentialType::PersonalToken && $entry->actor->signInSessionId !== null) {
+                $ids[$entry->actor->signInSessionId] = true;
+            }
+        }
+
+        return array_map('strval', array_keys($ids));
+    }
+
+    /**
+     * The personal token an entry was made with, or null for any other credential.
+     *
+     * @param  Actor  $actor  Who acted, and through what.
+     * @param  array<string, string>  $tokenNames  The tokens' names by their ids.
+     *
+     * @throws \LogicException When the token's id is not a public id.
+     */
+    private static function personalToken(Actor $actor, array $tokenNames): ?AuditPersonalToken
+    {
+        $id = $actor->credentialType === CredentialType::PersonalToken ? $actor->signInSessionId : null;
+        $name = $id === null ? null : ($tokenNames[$id] ?? null);
+
+        return $id === null || $name === null ? null : new AuditPersonalToken(self::id($id), $name);
     }
 
     /**

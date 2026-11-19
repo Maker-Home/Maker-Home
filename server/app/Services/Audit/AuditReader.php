@@ -498,6 +498,10 @@ final readonly class AuditReader
                 $query->where($column, $value);
             }
         }
+        if ($filter->personalTokenId !== null) {
+            // A personal token is a sign-in session of its own, which its calls' entries name (API-18).
+            $query->where('sign_in_session_id', $filter->personalTokenId)->where('credential_type', CredentialType::PersonalToken->value);
+        }
         if ($filter->from !== null) {
             $query->where('created_at', '>=', $this->moment($filter->from));
         }
@@ -686,7 +690,7 @@ final readonly class AuditReader
      */
     private function view(object $row, array $values): AuditEntryView
     {
-        /** @var object{public_id: string, sequence: int|string, created_at: string, type: string, action: string, actor_origin: string, actor_type: string, actor_person_id: ?string, actor_integration_key_id: ?string, for_person_id: ?string, cause: ?string, credential_type: string, credential_scope: ?string, operation_id: ?string, request_id: ?string, host: ?string, system_account: ?string, record_type: string, record_public_id: string, changes: string, stated_address: ?string, connection_address: ?string, address_vouched_by: string, vouching_integration_key_id: ?string} $row */
+        /** @var object{public_id: string, sequence: int|string, created_at: string, type: string, action: string, actor_origin: string, actor_type: string, actor_person_id: ?string, actor_integration_key_id: ?string, for_person_id: ?string, cause: ?string, credential_type: string, credential_scope: ?string, operation_id: ?string, request_id: ?string, host: ?string, system_account: ?string, record_type: string, record_public_id: string, changes: string, stated_address: ?string, connection_address: ?string, address_vouched_by: string, vouching_integration_key_id: ?string, sign_in_session_id: ?string} $row */
         $actor = new Actor(
             origin: ActorOrigin::from($row->actor_origin),
             type: ActorType::from($row->actor_type),
@@ -704,6 +708,7 @@ final readonly class AuditReader
             vouchingIntegrationKeyId: $row->vouching_integration_key_id,
             host: $row->host,
             systemAccount: $row->system_account,
+            signInSessionId: $row->sign_in_session_id,
         );
         /** @var list<array{field: string, auditClass: string, before?: string|int|bool|null, after?: string|int|bool|null, valueId?: string}> $stored */
         $stored = json_decode($row->changes, true, 8, JSON_THROW_ON_ERROR);

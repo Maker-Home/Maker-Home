@@ -105,6 +105,32 @@ final readonly class PersonalTokenService
     }
 
     /**
+     * The names of personal tokens by their ids, in one statement however many: a token revoked or ended
+     * is named still, so the audit trail can say which token did what after it was revoked (API-18). An
+     * id that names no personal token is left out.
+     *
+     * @param  list<string>  $publicIds  The tokens' ids.
+     * @return array<string, string> Each token's name, by its id.
+     */
+    public function names(array $publicIds): array
+    {
+        if ($publicIds === []) {
+            return [];
+        }
+        $names = [];
+        $rows = SignInSession::query()->where('type', SignInSessionType::PersonalToken->value)
+            ->whereIn('public_id', array_values(array_unique($publicIds)))->toBase()->get(['public_id', 'name']);
+        foreach ($rows as $row) {
+            /** @var object{public_id: string, name: ?string} $row */
+            if ($row->name !== null) {
+                $names[$row->public_id] = $row->name;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
      * One page of a person's personal tokens that have not ended, the newest first.
      *
      * @param  Person  $person  The person.

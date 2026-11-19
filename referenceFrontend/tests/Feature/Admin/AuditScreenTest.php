@@ -288,7 +288,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $entry = self::entry();
         $entry['type'] = 'sensitiveRead';
         $entry['actor'] = ['type' => 'system', 'personId' => null, 'integrationKeyId' => null, 'forPersonId' => A::id('actor'), 'cause' => 'queuedJob:deliverWebhook'];
-        $entry['credential'] = ['type' => 'link', 'scope' => 'payLink'];
+        $entry['credential'] = ['type' => 'link', 'scope' => 'payLink', 'personalToken' => null];
         $entry['record'] = ['type' => 'roleGrant', 'id' => A::id('record'), 'name' => null];
         $entry['operationId'] = null;
         $entry['changes'] = [['field' => 'active', 'auditClass' => 'ordinary', 'before' => true, 'after' => false]];
@@ -327,7 +327,7 @@ final class AuditScreenTest extends AdminScreenTestCase
             'at' => A::MOMENT,
             'type' => 'change',
             'actor' => ['type' => 'person', 'personId' => A::id('actor'), 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null],
-            'credential' => ['type' => 'token', 'scope' => 'everything'],
+            'credential' => ['type' => 'token', 'scope' => 'everything', 'personalToken' => null],
             'operationId' => 'changePersonName',
             'record' => ['type' => 'person', 'id' => A::id('record'), 'name' => null],
             'changes' => [

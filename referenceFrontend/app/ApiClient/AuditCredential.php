@@ -16,10 +16,12 @@ final readonly class AuditCredential
      *
      * @param  CredentialType|string  $type  The type of credential.
      * @param  Scope|string|null  $scope  The token's scope, when a token came.
+     * @param  AuditPersonalToken|null  $personalToken  The personal token, when one came; null for every other credential.
      */
     public function __construct(
         public CredentialType|string $type,
         public Scope|string|null $scope,
+        public ?AuditPersonalToken $personalToken,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final readonly class AuditCredential
         return new self(
             type: Decode::caseOrValue(CredentialType::class, Decode::asString(Decode::field($data, 'type'))),
             scope: (Decode::field($data, 'scope')) === null ? null : Decode::caseOrValue(Scope::class, Decode::asString(Decode::field($data, 'scope'))),
+            personalToken: (Decode::field($data, 'personalToken')) === null ? null : AuditPersonalToken::fromArray(Decode::asObject(Decode::field($data, 'personalToken'))),
         );
     }
 
@@ -47,6 +50,7 @@ final readonly class AuditCredential
         $fields = [];
         $fields['type'] = ($this->type instanceof CredentialType ? $this->type->value : $this->type);
         $fields['scope'] = $this->scope === null ? null : ($this->scope instanceof Scope ? $this->scope->value : $this->scope);
+        $fields['personalToken'] = $this->personalToken === null ? null : $this->personalToken->toArray();
 
         return $fields;
     }

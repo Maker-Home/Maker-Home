@@ -19,14 +19,16 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of searching the audit trail (docs/design.md AUD-7): a span of time or a preset of days, who
- * acted, the record, the type of entry, the operation, the request, the person the entries are about and
- * the system setting they are about, each optional, and the page.
+ * acted, the integration key or personal token it was done with, the record, the type of entry, the
+ * operation, the request, the person the entries are about and the system setting they are about, each
+ * optional, and the page.
  */
 #[Describes('Only entries at or after this time.', field: 'from')]
 #[Describes('Only entries before this time.', field: 'to')]
 #[Describes(DayRange::DESCRIPTION, field: 'datePreset', checkedBeyondRules: true)]
 #[Describes('Only what this person did.', field: 'actorPersonId')]
 #[Describes('Only what was done with this integration key.', field: 'integrationKeyId')]
+#[Describes('Only what was done with this personal token, revoked or ended since or not.', field: 'personalTokenId')]
 #[Describes('Only entries about this type of record. Used with recordId.', field: 'recordType')]
 #[Describes('Only entries about this record.', field: 'recordId')]
 #[Describes('Only entries of this type.', field: 'type')]
@@ -40,6 +42,7 @@ use Illuminate\Validation\Validator;
 #[DayRange(from: 'from', to: 'to', preset: 'datePreset', moments: true)]
 #[Filter('actorPersonId', reads: 'actor')]
 #[Filter('integrationKeyId', reads: 'credential')]
+#[Filter('personalTokenId', reads: 'credential')]
 #[Filter('recordType', reads: 'record')]
 #[Filter('recordId', reads: 'record')]
 #[Filter('type')]
@@ -72,6 +75,7 @@ final class ListAuditEntriesRequest extends ApiRequest
             ...$this->presetRules(),
             'actorPersonId' => ['sometimes', 'string', self::ID_PATTERN],
             'integrationKeyId' => ['sometimes', 'string', self::ID_PATTERN],
+            'personalTokenId' => ['sometimes', 'string', self::ID_PATTERN],
             'recordType' => ['sometimes', 'string', 'max:60'],
             'recordId' => ['sometimes', 'string', self::ID_PATTERN],
             'type' => ['sometimes', 'in:'.implode(',', array_map(static fn (AuditEntryType $type): string => $type->value, AuditEntryType::cases()))],
@@ -143,6 +147,7 @@ final class ListAuditEntriesRequest extends ApiRequest
             to: $to,
             actorPersonId: $this->text('actorPersonId'),
             integrationKeyId: $this->text('integrationKeyId'),
+            personalTokenId: $this->text('personalTokenId'),
             recordType: $this->text('recordType'),
             recordId: $this->text('recordId'),
             type: $type === null ? null : AuditEntryType::from($type),

@@ -3544,6 +3544,7 @@ final readonly class ApiClient
      * @param  DatePreset|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $actorPersonId  Only what this person did.
      * @param  string|null  $integrationKeyId  Only what was done with this integration key.
+     * @param  string|null  $personalTokenId  Only what was done with this personal token, revoked or ended since or not.
      * @param  string|null  $recordType  Only entries about this type of record. Used with recordId.
      * @param  string|null  $recordId  Only entries about this record.
      * @param  AuditEntryType|null  $type  Only entries of this type.
@@ -3556,7 +3557,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?DatePreset $datePreset = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $recordType = null, ?string $recordId = null, ?AuditEntryType $type = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null): AuditEntryList|Refusal
+    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?DatePreset $datePreset = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $personalTokenId = null, ?string $recordType = null, ?string $recordId = null, ?AuditEntryType $type = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null): AuditEntryList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -3573,6 +3574,9 @@ final readonly class ApiClient
         }
         if ($integrationKeyId !== null) {
             $query['integrationKeyId'] = $integrationKeyId;
+        }
+        if ($personalTokenId !== null) {
+            $query['personalTokenId'] = $personalTokenId;
         }
         if ($recordType !== null) {
             $query['recordType'] = $recordType;

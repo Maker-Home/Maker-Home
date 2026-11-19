@@ -14,6 +14,7 @@ use App\Models\People\Person;
 use App\Services\Audit\AuditReader;
 use App\Services\Audit\SensitiveReads;
 use App\Services\Lists\DayRanges;
+use App\Services\SignIn\PersonalTokenService;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\StandardRefusals;
@@ -31,6 +32,9 @@ use Illuminate\Pagination\Cursor;
  * did and what was done for them, under their id and under the id of every record merged into theirs.
  * What a person did (`actorPersonId`), and a person's own history (`recordType` person with
  * `recordId`), are read under the ids of the records merged into theirs as well (MEM-14, R73).
+ *
+ * An entry made with a personal token names the token, by its id and the name its person gave it, a
+ * token revoked or ended since as well, and `personalTokenId` lists what one token did (API-18).
  *
  * An ordinary field's values are shown to anyone the operation lets in; a sensitive field's kept-apart
  * values only where the field is a person's and the caller may see that field on that person today, by
@@ -59,6 +63,7 @@ final readonly class ListAuditEntries
      * @param  PermissionAnswer  $permissions  Which of a person's fields the caller may see.
      * @param  SensitiveReads  $readings  Whether showing a person's values is a reading recorded, and records it.
      * @param  DayRanges  $ranges  Resolves a preset of days.
+     * @param  PersonalTokenService  $tokens  The names of the personal tokens entries were made with.
      */
     public function __construct(
         private AuditReader $reader,
@@ -67,6 +72,7 @@ final readonly class ListAuditEntries
         private PermissionAnswer $permissions,
         private SensitiveReads $readings,
         private DayRanges $ranges,
+        private PersonalTokenService $tokens,
     ) {}
 
     /**
@@ -111,9 +117,10 @@ final readonly class ListAuditEntries
             array_push($named, ...array_filter([$entry->actor->personId, $entry->actor->forPersonId], static fn (?string $id): bool => $id !== null));
         }
         $keptFor = $this->people->keptFor(array_values(array_unique($named)));
+        $tokenNames = $this->tokens->names(AuditEntry::personalTokenIds($read->entries));
 
         return new AuditEntryList(
-            array_map(static fn (AuditEntryView $entry): AuditEntry => AuditEntry::of($entry, $keptFor), $read->entries),
+            array_map(static fn (AuditEntryView $entry): AuditEntry => AuditEntry::of($entry, $keptFor, $tokenNames), $read->entries),
             $read->nextBefore === null ? null : $this->pager->seal(new Cursor([self::POSITION => $read->nextBefore])),
             $read->recordsNotFollowed,
         );
