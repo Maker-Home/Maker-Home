@@ -13,7 +13,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | **Joining and membership** | | |
 | W-1 | A visitor takes the tour | Visitor, admin |
 | W-2 | Joining online | Visitor |
-| W-3 | Orientation, the access card and first entry | New member, instructor |
+| W-3 | Orientation, the access card and first entry | New member, the person who brings them on |
 | W-4 | Adding a person to a Family plan | Payer, new person |
 | W-87 | A member under 18, and turning 16 or 18 | Child, guardian |
 | W-5 | A renewal succeeds | System |
@@ -40,6 +40,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | **Waiver** | | |
 | W-18 | Publishing a new waiver version | Board |
 | W-19 | Recording a waiver signed on paper | Admins |
+| W-130 | Signing the waiver at the door | Instructor, attendee |
 | **Extra services** | | |
 | W-20 | Taking a storage tote or pallet | Member |
 | W-21 | No unit is free | Member |
@@ -180,19 +181,19 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 **Needs:** MEM-3, MEM-4, MEM-5, AGR-1 to AGR-5, PAY-1 to PAY-5, PAY-16, SLK-3, MIG-42. **Open:** question 8.
 
 ### W-3 Orientation, the access card and first entry
-**Who:** a new member and the orientation instructor. **Starts when:** the orientation class begins.
-1. The instructor checks the member in from the teacher card (W-95).
-2. The member shows their ID, and proof of a local address if the ID does not show it. On the member's row of the roster the instructor opens the ID check step, checks the document itself against the person, and records the check with the type of document. The system records who checked it and when. No image of the document is taken. The check is also where the member's legal name is accepted. Where the name on record does not match the ID, the instructor who checks corrects it, or an admin who may correct names does, and the member does not. From then on only an admin changes it (MEM-13).
-3. At the same step the instructor takes the member's orientation photo. It is asked for and not required.
-4. After the session the instructor marks the member as completed. The orientation certification requires an ID check (CERT-15), so this is refused for a member whose check is not on record. The member now holds the "Orientation" certification.
-5. The instructor scans a blank access card to bind it to the member. The member is told on every channel they have that a card was bound.
+**Who:** a new member and the person who brings them on. **Starts when:** the tour of the space is over. Orientation is done in the onboarding tool (`design.md` MEM-22), and never from a class's roster.
+1. The person who brings the member on opens the member in the onboarding tool.
+2. The member shows their ID, and proof of a local address if the ID does not show it. In the tool the person checks the document itself against the member, and records the check with the type of document. The system records who checked it and when. No image of the document is taken. The check is also where the member's legal name is accepted. Where the name on record does not match the ID, the person who checks corrects it, or an admin who may correct names does, and the member does not. From then on only an admin changes it (MEM-13).
+3. At the same step they take the member's orientation photo. It is asked for and not required.
+4. The tool's last step grants the "Orientation" certification. It requires an ID check (CERT-15), so it is refused for a member whose check is not on record.
+5. They scan a blank access card to bind it to the member. The member is told on every channel they have that a card was bound.
 6. Access is now granted. The building marks the orientation certification as required, so its doors, and the tools and areas inside it, now accept them, each for what else it asks (CERT-2).
 7. The member installs the portal and puts the badge on their phone (W-25).
 8. The member lets themselves in with the card or the badge (W-26).
 
 **Ends with:** a member with access: a card, a badge and a first entry on the record.
-**Goes wrong:** the member's ID was checked before, as for a person who rejoins (the step shows it as done, and nothing is asked again); the instructor marks a member as completed with no ID check on record (refused, and the roster says the ID check is needed); the card is already bound to someone (refused, ACC-18); the member is a child on a plan who has not set up their own way to sign in (no card is bound: they come in with their parent, by the parent's card, until they have, ACC-18); the member already has a card (the new one is bound beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
-The ID check step on the roster, the refusal without it and the photo at that step are built (CERT-15). Accepting, correcting and locking the legal name at the check is not built (MEM-13). Neither is the onboarding tool, on the member's side of the site, from which the people who bring a member on do these steps after the tour of the space, and whose last step grants the orientation certification (MEM-22). The orientation given as a video is W-128.
+**Goes wrong:** the member's ID was checked before, as for a person who rejoins (the step shows it as done, and nothing is asked again); the certification is granted with no ID check on record (refused, and the tool says the ID check is needed); the card is already bound to someone (refused, ACC-18); the member is a child on a plan who has not set up their own way to sign in (no card is bound: they come in with their parent, by the parent's card, until they have, ACC-18); the member already has a card (the new one is bound beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
+The onboarding tool is not built (MEM-22). As built, an admin records the ID check and the photo from a person's sheet on the admin's attendance page of a class, and the refusal to grant without the check is built (CERT-15). Accepting, correcting and locking the legal name at the check is not built (MEM-13). The orientation given as a video is W-128.
 
 **Needs:** MEM-5, MEM-6, MEM-13, MEM-18, MEM-22, CERT-3, CERT-15, ACC-6, ACC-18, PRM-3, NTF-9, EVT-9, EVT-10, QUE-3.
 
@@ -510,6 +511,20 @@ This is built on the admin screens: Agreements lists each agreement, and adds on
 
 **Needs:** AGR-7.
 
+### W-130 Signing the waiver at the door
+**Who:** the instructor of a class, or an admin who takes its attendance, and a person who has not signed the waiver. **Starts when:** the person is checked in, by a scan or by name, and is not current in the waiver.
+1. The card marks them as arrived and puts them under Waiting on the waiver, at the top of the roster, with what to tell them (W-95).
+2. The instructor shows a code for that one person on their screen. The person scans it with their own phone. Or, from the person's More, the instructor sends a link to the person's email address, shown in part, or to an address they type for that one message.
+3. On their phone the person reads the whole waiver, ticks that they agree and types their name. For a person under 18, a parent or guardian at the door types their own name, and any name typed is taken.
+4. The person is checked in the moment they sign. Within seconds the card moves them under Here, and the instructor has gone on to the next person meanwhile.
+
+**Ends with:** the person checked in, with a signature that names the signature request it was given through, who made it and, for a link, where it was sent.
+**Goes wrong:** the code runs out after its ten minutes, or a newer one is shown (the phone says it no longer works and to ask for a new code); the link is sent three times to one person, or too many links go out for the class in an hour (refused: show the code instead); no address is on record (the instructor types one); the person signs some other way meanwhile (the request ends, and they are checked in all the same); the class's attendance is submitted or the class is canceled (the request ends).
+
+Built on the server: the signature request and its code, and the signature of a person under 18 in any name typed (`design.md` AGR-6, AGR-8). Not built yet: the link by email, the page on the person's phone and the card's controls. Until they are, the person waits under Waiting on the waiver and is checked in the moment they sign elsewhere.
+
+**Needs:** AGR-6, AGR-2, AGR-8, SEC-32, SEC-14, EVT-9, POR-12, EVT-11, MEM-21.
+
 ## Extra services
 
 ### W-20 Taking a storage tote or pallet
@@ -676,7 +691,7 @@ This is proposed, and is built (`design.md` HW-9). The words that the server wor
 **Who:** everyone who comes in; an admin, in an emergency. **Starts when:** a person is let in at an outside door.
 1. A system admin adds a who's-here screen as hardware and sets it up with its code, as any hardware (W-32). It is a browser, so the admin types the code on the frontend's set-up page.
 2. A person scans at an outside door and is let in. From that moment they are on the roster of who is in the building.
-3. The screen shows the roster: each person by first name and the first letter of the last. Everyone is named, with no exception: a person under 18, a nonmember who came in on a class pass, and every member. It is a safety roster, so that in an emergency it is known who is inside.
+3. The screen shows the roster: each person by their display name, shortened to fit. Everyone is named, with no exception: a person under 18, a nonmember who came in on a class pass, and every member. It is a safety roster, so that in an emergency it is known who is inside.
 4. Any later allowed scan in the building, at a door or a tool, keeps the person on the roster. Nobody badges out: a person leaves the roster a set time after their last allowed scan.
 5. An admin who holds the permission reads the same roster on the admin screens.
 
@@ -751,7 +766,7 @@ A course's name, description, prices, materials fee, length and seats are built 
 3. The member comes in. A person who may record ID checks checks the document, records its type, takes the orientation photo, and binds the access card (W-3, steps 2, 3 and 5).
 4. The certification is granted the moment the check is recorded. The building requires it, so its doors now accept the member.
 
-**Ends with:** a member with access who was never in an orientation class.
+**Ends with:** a member with access who never came to an orientation in person.
 **Goes wrong:** the ID was checked first, at a tour or at the desk (completing the course grants the certification at once); the member never comes in (they have no access, and the "Members without access yet" queue shows them); the certification requires no ID check (completing the course grants it at once, W-37).
 
 Not built: earning a certification from an online course is Next (CERT-14). What is built now keeps it open: a certification's own setting says whether it requires an ID check, and every way of granting one asks it.
@@ -818,7 +833,7 @@ A member with no saved card, or who wants to use another, pays for the seat as a
 
 **Goes wrong:** checkout is abandoned (the seat is released when the hold ends); a script is hammering the form (limits, then a challenge; W-69); they never press the button (the code still checks them in, and as a pass it opens no door; the other way in is W-92); a mail scanner opens the links before they do (nothing is used up: a link that works once is spent by the act and never by an opening, SEC-32); the class is for members (a visitor sees it on the calendar by its title, day and time, marked as for members, and cannot register, EVT-2); their address is already on file (the registration goes through all the same, nothing of that record is shown, and it joins the record once they press the button, EVT-4); their address is that of a person on record who is blocked for no-shows (when the form is sent it refuses on the page, in words that give no reason, and an email to that address says that they cannot register for classes and until when, EVT-21); two people want the last seat (one holds it, and the other is told that the event is full before anything is made); the event is canceled while the payment is going through (the registration is made and canceled, and everything is given back); one address asks for more free seats at an event than the setting allows in a day (refused past four, as the setting starts); they mistype their email address (the form refuses two entries that differ; where the same slip is typed twice, the confirmation goes to whoever reads that mailbox, and its link shows the name of the person registered and cancels the registration, EVT-4).
 
-Steps 1 to 5 are built, as a purchase, on the server and on the reference frontend: the nonmember's side of the event's panel, and the two pages that the confirmation's links open (`design.md` EVT-4, EVT-6, R624). Their browser tests are written and not run. An independent review has read them, and no real payment is taken until what it found is closed and read again (`threatReview.md` section 22). Guests are built. Not built yet: the form's refusal of a blocked person's address (EVT-21), and the code of step 6.
+Steps 1 to 5 are built, as a purchase, on the server and on the reference frontend: the nonmember's side of the event's panel, and the two pages that the confirmation's links open (`design.md` EVT-4, EVT-6, R624). Their browser tests are written and not run. An independent review has read them, and no real payment is taken until what it found is closed and read again (`threatReview.md` section 22). Guests are built. The form's refusal of a blocked person's address is built on the server (EVT-21). Not built yet: the code of step 6.
 
 **Needs:** EVT-2, EVT-4, EVT-5, EVT-6, EVT-21, EVT-33, EVT-34, AGR-4, AGR-5, PAY-1, PAY-2, SEC-12 to SEC-16, SEC-32, SEC-36.
 
@@ -829,7 +844,7 @@ Steps 1 to 5 are built, as a purchase, on the server and on the reference fronte
 
 A person who registers without signing in, and whose address is that of a person blocked for no-shows, is refused on the page in words that give no reason: the email to that address says that they cannot register for classes, and until when (W-41, EVT-21).
 
-The check is built for who the event is for, for age and for the certifications a course requires. A certification on its way counts as held (W-125). A block for no-shows is not checked yet (EVT-12).
+The check is built for who the event is for, for age and for the certifications a course requires. A certification on its way counts as held (W-125). A block for no-shows is checked too, and the refusal says until when (EVT-12).
 
 **Needs:** EVT-12, CERT-5, EVT-21.
 
@@ -860,7 +875,7 @@ Built.
 **Ends with:** a registration like any other, paid, and a person checked in. The instructor typed nothing and looked nobody up.
 **Goes wrong:** the person does not pay (the code runs out, they are not on the roster and cannot be checked in, and nothing is owed); the payment is refused (they try another method, as at any checkout); another person scans the code first (that person has the seat, the instructor sees whose name came onto the roster, and presses again for a second code); the person has no phone, or no way to pay online (they are not let in this way: an instructor takes no money); the person is under 18 and what a guardian must do is not done, or the person is suspended (refused, as any registration is); the person is blocked for no-shows (a code does not lift a block: signed in they are refused as at any registration, and not signed in the form refuses their address on the page as it does without a code, EVT-21); attendance is already handed in (no code is given).
 
-Built, on the server, on the teacher card and on the pages the code opens, but for the check of a block, which waits for the no-show policy (EVT-40, EVT-21).
+Built, on the server, on the teacher card and on the pages the code opens, the check of a block included (EVT-40, EVT-21).
 
 **Needs:** EVT-40, EVT-11, EVT-9, POR-12, EVT-3, EVT-4, EVT-12, AGR-6, AGE-8.
 
@@ -943,7 +958,7 @@ The other way in, the instructor opening the room and the tools, is W-92.
 1. Attendees are checked in one of three ways: the instructor taps a name on the teacher card, or scans the code the attendee shows; attendees check themselves in at a check-in tablet by the door; or someone uses the roster page on a computer. The code an attendee shows is their ticket to the class: a member shows their badge, and a nonmember shows the pass from their confirmation, on their phone or printed on paper. The teacher card and the roster page show the roster, who has arrived and each person's waiver state.
 2. A check-in tablet is hardware that the hackerspace keeps for this (W-32). An instructor of the class points an idle tablet at their own class, from the class's page or the teacher card. From then until the class's window ends the tablet serves that one class, and it holds no person's sign-in. So it can be left at the door.
 3. At the tablet an attendee scans their badge or confirmation code, or types their name. The tablet finds a name only as it is typed. It never shows the roster, and shows nothing else about a person.
-4. A person who is not current in the waiver is asked to sign on the tablet or their own phone, and is then checked in. A waiver signed on the tablet names the tablet and the instructor who pointed it, and is accepted like one signed anywhere else.
+4. A person who is not current in the waiver is asked to sign on the tablet or their own phone (W-130), and is then checked in. A waiver signed on the tablet names the tablet and the instructor who pointed it, and is accepted like one signed anywhere else.
 5. A person not on the roster is added by the instructor as an event walk-in (W-127). When the teacher card scans the badge of a member who is not registered, it says so and offers this.
 6. The tablet goes back to idle when the class's window ends, or sooner when the instructor releases it.
 
@@ -958,24 +973,28 @@ The teacher card, with its roster and marks, is W-95.
 2. If attendance is not handed in by the deadline, the instructor is reminded, and then it appears in the "Attendance due" queue.
 3. Where it is still not handed in three days after the class's last meeting ends, a setting, the roster closes to its instructors and their reminders stop. The Teaching page still lists the class and says that it closed, and an admin who manages events takes and hands in the attendance (EVT-11).
 
-The marks, the Hand in button and what handing in grants are W-95.
+The marks, the Submit attendance button and what submitting grants are W-95.
 
 **Needs:** EVT-10, EVT-11, EVT-24, CERT-3, QUE-3.
 
 ### W-95 An instructor runs a class from their phone
 **Who:** an instructor of the class. **Starts when:** they arrive to teach and open the teacher card on their phone, from Teaching in the member's menu or from the class on their portal home.
-1. The card shows the class: its time and place, how many are registered, how many have arrived.
-2. Where the class's instructors are paid by the hour, they press **Start class**, and the time they really started is recorded against them. A class paid a flat fee, the default, has no such button.
-3. The roster lists everyone registered, with two marks beside each name. As people arrive the instructor taps **showed up**, or scans the code the person shows, which is their ticket to the class: a member's badge, or a nonmember's pass, on their phone or printed on paper. The card answers each scan. For a person registered for this class it shows their name and their waiver state, and sets **showed up**. Anyone whose waiver is not signed is marked as waiting on it. The card offers a code that the person scans to sign on their own phone, or sends the link to their email address, which the instructor can replace for that message. The instructor goes on to the next person, and the person is marked the moment they sign.
-   A person who brings guests is checked in with them, in one tap or one scan: a guest has no name and no code, and is never checked in alone. The row then shows the guest count, all of them to start with, and the instructor lowers it where fewer came. The card's counts say how many guests are among those registered and those checked in.
-4. During the class they mark a person who came late as **late**, one who leaves before the end as **left early**, and one who did not come as a **no-show**. At the end they tap **passed** for each person who completed the class. Where the course gives more than one certification, they mark who earned which.
-5. They press **Hand in**, which also ends the class: where it is offered there is one button, and no End class beside it. At a meeting before the last of a class with several, attendance is not handed in yet, so a class paid by the hour has **End class** there, which records when the instructor stopped that meeting. Attendance is closed, and everyone marked as passed holds the certification from that moment. If the course names a Slack channel, they are added to it. For a class paid by the hour, the time each instructor stopped is recorded at this press.
+1. The card shows, from the top, the class's day, times and place on one line, then who is here: how many of the people registered have come, their guests, and how many wait on the waiver. Under that stand Start class where it is offered, Scan a code and Add a walk-in, and then the roster in three groups: Waiting on the waiver, Not here yet and Here.
+2. Where the class's instructors are paid by the hour, they press **Start class** when they begin, and the time they really started is recorded against them. A class paid a flat fee, the default, has no such button.
+3. As people arrive the instructor presses **Scan a code** and scans the code the person shows, which is their ticket to the class: a member's badge, or a nonmember's pass, on their phone or printed on paper. Or they press **Check in** on the person's name. The card answers each scan. For a person registered for this class it says they are checked in, and the person moves under Here with the time they came.
+   A person whose waiver is not signed is marked as arrived and moves under Waiting on the waiver, at the top, which says what to tell them. The card offers a code that the person scans to sign on their own phone, or sends the link to their email address, which the instructor can replace for that message (W-130). The instructor goes on to the next person, and the person moves under Here the moment they sign.
+   A person who brings guests is checked in with them, in one press or one scan: a guest has no name and no code, and is never checked in alone. The card counts the guests among those here, all of them to start with.
+4. During the class the rarer marks are under **More** on a person's row: **late**, **left early**, **no-show**, how many of their guests came, which the instructor lowers where fewer came, and each undo.
+5. Once the last meeting has started, in a class that grants a certification, they press **Mark completed** on each person who completed it. Where the course gives more than one certification, they mark who earned which.
+6. They press **Submit attendance** at the foot of the card, which also ends the class: where it is offered there is one button, and no End class beside it. At a meeting before the last of a class with several, attendance is not handed in yet, so a class paid by the hour has **End class** there, which records when the instructor stopped that meeting. Attendance is closed, and everyone marked as completed holds the certification from that moment. If the course names a Slack channel, they are added to it. For a class paid by the hour, the time each instructor stopped is recorded at this press. The card then shows the roster in words.
+
+The card shows nothing of an ID check: orientation is done in onboarding (W-3). Built: the card as above, but for the code and the link to sign the waiver, which are W-130.
 
 The other ways to check in, and people not on the roster, are W-45. Attendance that is not handed in is W-46.
 
-**Ends with:** a class on record with who came, who passed, and when its instructor started and stopped. Everything the pay and the no-show rules need follows from it (W-96, W-47).
+**Ends with:** a class on record with who came, who completed it, and when its instructor started and stopped. Everything the pay and the no-show rules need follows from it (W-96, W-47).
 **Goes wrong:** the instructor opens the card long before the class, or on the wrong day (a check-in or Start class earlier than the setting allows shows the class's time and asks them to confirm, once for that meeting, or is refused where the hackerspace set that, EVT-9); the instructor of a class paid by the hour forgets Start, or hands in long after the class (the scheduled time stands, marked as not recorded, and the treasurer's report lists it); a second instructor is teaching too (each has their own Start on their own phone, and either can mark the roster); the internet is down (the card works on the building's network); a code is scanned for a person who is already checked in (the card says so, with the time, and changes nothing, which is how a copy of a pass shown by a second person is seen); the pass is for another class or another day (the card says which, and checks nobody in); the registration was canceled or refunded (the card says so); a member who is not registered shows their badge (the card says so, and offers to add them as an event walk-in, W-127); the code cannot be read or is not known, or the badge has run out (the card says which).
-**Needs:** POR-12, INS-1, INS-2, EVT-9, EVT-10, EVT-24, EVT-33, EVT-35, CERT-3, AGR-6, SLK-12.
+**Needs:** POR-12, INS-1, INS-2, EVT-9, EVT-10, EVT-24, EVT-33, EVT-35, CERT-3, AGR-6, SLK-12, MEM-22.
 
 ### W-96 What an instructor earned is worked out
 **Who:** the system, then the treasurer. **Starts when:** attendance for a class is handed in.
@@ -1014,7 +1033,11 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 4. The person is told, with the appeal link (W-48). A warning is theirs to acknowledge. While a block holds they cannot register. Signed in, the refusal says the day it ends (W-42). Not signed in, the form refuses their address on the page in words that give no reason, and an email to that address says the day (W-41).
 5. An admin does not register a person while their block holds: they end the block early, with a reason, and then register them.
 
-**Ends with:** a warning acknowledged, or a block that ends on its day or that an admin ended early. No fee is raised and nothing is owed. Not built.
+An admin can also excuse a no-show, which then counts for nothing, and clear the excuse again.
+
+Built, on the server: every step above, but for the appeal link (W-48). On the portal the person sees the warning to acknowledge and the block, and Register is drawn disabled while it holds. Not built yet: the admin's screens (`design.md` EVT-21).
+
+**Ends with:** a warning acknowledged, or a block that ends on its day or that an admin ended early. No fee is raised and nothing is owed.
 **Needs:** EVT-21, EVT-12, EVT-4, QUE-3.
 
 ### W-48 Appealing a no-show
@@ -1064,7 +1087,7 @@ Steps 1 and 3 are built, on the server and in the portal (EVT-17).
 1. The night is on the calendar every week as a drop-in: nobody registers, a person just comes, and it is free. Each week is an event of its own, made by repeating the night a year at a time (W-39). A week that is skipped is canceled, and the calendar says so (W-49).
 2. Visitors sign the waiver and are checked in on a tablet, so the hackerspace knows how many came and who. A check-in tablet is pointed at the event as in W-45: it shows no roster, and can be left at the door.
 3. A visitor who takes the tour has it recorded (W-1).
-4. New member orientation is held during the night. It is a class of its own, at its own time, and no event is inside another (W-3).
+4. New member orientation is held during the night, at its own time, and no event is inside another. It is done in the onboarding tool, and never from a class's roster (W-3).
 
 The first slice of events builds step 1. Check-ins come with the rest of phase 3 (EVT-28).
 
@@ -1192,7 +1215,7 @@ A person with no sign-in yet sets one up from a link sent to them: on joining (W
 
 A change of password or of sign-in address asks for its reauthentication in the page's own form, with the password in use beside it. A client that is not the reference frontend sends the person to the server's reauthentication page and brings them back.
 
-That a reauthentication stands for a while is built (`design.md` SEC-59). The actions that change how a person signs in ask each time, where the reauthentication counts for one action and no other.
+For now the install asks none (`design.md` SEC-59): the action is done at once, as in step 2, and nothing is recorded for it. The steps above hold once the install turns the asking on. That a reauthentication stands for a while is built (`design.md` SEC-59). The actions that change how a person signs in ask each time, where the reauthentication counts for one action and no other.
 
 **Ends with:** the action done by a person who was there to prove it, and a record that says so.
 **Goes wrong:** the person cannot reauthenticate (nothing is done; a wrong answer brings the dialog back, and what they filled in is kept meanwhile); the reauthentication was given in another browser, or in another sign-in session (it does not stand here, and they are asked); the browser is no longer signed in to the session that asked (it gives no reauthentication; the frontend shows the sign-in form, and offers the form again after the sign-in); the action is tried with a personal token or from a link in a message (refused: neither can reauthenticate); an admin has lost their second factor (W-109).
