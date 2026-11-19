@@ -123,6 +123,7 @@ final readonly class RosterReader
             $registrant->person->id,
             $registrant->certifications?->holdsCertificationsToEnter,
             $registrant->waiverStillToSign,
+            $registrant->waiverSigners,
         );
     }
 }

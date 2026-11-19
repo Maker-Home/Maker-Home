@@ -237,7 +237,7 @@ final class TeachingEarlyTest extends PortalTestCase
     private static function registrant(string $word, string $name): array
     {
         return [
-            'id' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'guestCount' => 0,
+            'id' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'guestCount' => 0,
             'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [],
         ];
     }
@@ -255,7 +255,7 @@ final class TeachingEarlyTest extends PortalTestCase
 
         return [
             'id' => A::id($word.'C'), 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name],
-            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
+            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
         ];
     }
 

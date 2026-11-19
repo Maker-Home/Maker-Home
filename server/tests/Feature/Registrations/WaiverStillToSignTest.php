@@ -15,10 +15,10 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Who still signs the waiver a class asks, as its roster and its check-ins give it beside whether the
- * person is current (docs/design.md AGR-6, AGR-8, EVT-9): `person` and, for a person under 18,
- * `guardian`, each until their part counts; empty for a person who is current; null for a class that asks
- * no waiver. The roster reads it for all its people in the same statements of the agreements, however
+ * Who still signs the waiver a class asks, and the parts it takes, as its roster and its check-ins give
+ * them beside whether the person is current (docs/design.md AGR-6, AGR-8, EVT-9): the parts are `person`
+ * and, for a person under 18, `guardian`, and each is still to sign until it counts; empty for a person
+ * who is current; both null for a class that asks no waiver. The roster reads it for all its people in the same statements of the agreements, however
  * many it lists, and their ages in one.
  */
 final class WaiverStillToSignTest extends SignatureRequestsTestCase
@@ -37,10 +37,10 @@ final class WaiverStillToSignTest extends SignatureRequestsTestCase
         $this->signWaiver($ownOnly);
         $this->signWaiver($current);
         $expected = [
-            [$neither, ['person', 'guardian'], false],
-            [$guardianOnly, ['person'], false],
-            [$ownOnly, ['guardian'], false],
-            [$current, [], true],
+            [$neither, ['person', 'guardian'], false, ['person', 'guardian']],
+            [$guardianOnly, ['person'], false, ['person', 'guardian']],
+            [$ownOnly, ['guardian'], false, ['person', 'guardian']],
+            [$current, [], true, ['person']],
         ];
         $registrations = [];
         foreach ($expected as [$person]) {
@@ -50,15 +50,15 @@ final class WaiverStillToSignTest extends SignatureRequestsTestCase
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
 
-        foreach ($expected as [$person, $parts, $isCurrent]) {
+        foreach ($expected as [$person, $parts, $isCurrent, $signers]) {
             $this->checkIn($event, $registrations[$person->id], $meeting, $as)->assertStatus(201)
-                ->assertJsonPath('waiverStillToSign', $parts)->assertJsonPath('waiverCurrent', $isCurrent);
+                ->assertJsonPath('waiverStillToSign', $parts)->assertJsonPath('waiverCurrent', $isCurrent)->assertJsonPath('waiverSigners', $signers);
         }
         $roster = $this->byPerson((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items'));
         $checkIns = $this->byPerson((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/checkIns', headers: $as)->assertStatus(200)->json('items'));
-        foreach ($expected as [$person, $parts, $isCurrent]) {
-            $this->assertSame([$parts, $isCurrent], [$roster[$person->public_id]['waiverStillToSign'], $roster[$person->public_id]['waiverCurrent']]);
-            $this->assertSame($parts, $checkIns[$person->public_id]['waiverStillToSign']);
+        foreach ($expected as [$person, $parts, $isCurrent, $signers]) {
+            $this->assertSame([$parts, $isCurrent, $signers], [$roster[$person->public_id]['waiverStillToSign'], $roster[$person->public_id]['waiverCurrent'], $roster[$person->public_id]['waiverSigners']]);
+            $this->assertSame([$parts, $signers], [$checkIns[$person->public_id]['waiverStillToSign'], $checkIns[$person->public_id]['waiverSigners']]);
         }
     }
 
@@ -73,8 +73,8 @@ final class WaiverStillToSignTest extends SignatureRequestsTestCase
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
 
-        $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->assertJsonPath('waiverStillToSign', null)->assertJsonPath('waiverCurrent', null);
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->assertJsonPath('items.0.waiverStillToSign', null);
+        $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->assertJsonPath('waiverStillToSign', null)->assertJsonPath('waiverCurrent', null)->assertJsonPath('waiverSigners', null);
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->assertJsonPath('items.0.waiverStillToSign', null)->assertJsonPath('items.0.waiverSigners', null);
     }
 
     public function test_where_the_waiver_is_asked_and_not_set_up_every_part_is_still_to_sign(): void

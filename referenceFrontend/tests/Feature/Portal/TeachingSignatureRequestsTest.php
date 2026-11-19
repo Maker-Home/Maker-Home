@@ -83,14 +83,16 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptRequests([]);
         $lines = [];
-        foreach ([['guardian'], ['person', 'guardian'], ['person']] as $stillToSign) {
-            $this->scriptClass(['waiverStillToSign' => $stillToSign]);
+        $minor = ['person', 'guardian'];
+        foreach ([[['guardian'], $minor], [['person', 'guardian'], $minor], [['person'], $minor], [['person'], ['person']]] as [$stillToSign, $signers]) {
+            $this->scriptClass(['waiverStillToSign' => $stillToSign, 'waiverSigners' => $signers]);
             $lines[] = $this->waitingRow();
         }
 
         $this->assertStringContainsString('Waiting on the waiver: a parent or guardian still signs</span>', $lines[0]);
         $this->assertStringContainsString('Waiting on the waiver: Zed Waiting and a parent or guardian still sign</span>', $lines[1]);
-        $this->assertMatchesRegularExpression('#mh-roster__mark--waiting">.*?</svg>\s*Waiting on the waiver</span>#s', $lines[2], 'An adult\'s line is as it always was.');
+        $this->assertStringContainsString('Waiting on the waiver: Zed Waiting still signs</span>', $lines[2], 'A minor whose parent or guardian has signed still signs their own part.');
+        $this->assertMatchesRegularExpression('#mh-roster__mark--waiting">.*?</svg>\s*Waiting on the waiver</span>#s', $lines[3], 'An adult\'s line is as it always was.');
     }
 
     public function test_the_card_reads_itself_again_while_a_link_is_open_and_not_with_neither_a_code_nor_a_link(): void
@@ -324,12 +326,12 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $id = A::id(self::CLASS_WORD);
         $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classAnswer($fields));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
-            'id' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'guestCount' => 0,
+            'id' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'guestCount' => 0,
             'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$registrant,
         ]]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([[
             'id' => A::id('zedC'), 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'name' => 'Zed Waiting'],
-            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
+            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
         ]]));
     }
 

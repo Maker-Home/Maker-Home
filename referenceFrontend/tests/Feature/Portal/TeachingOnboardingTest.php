@@ -87,7 +87,7 @@ final class TeachingOnboardingTest extends PortalTestCase
     private static function registrant(string $word, string $name, ?bool $onboarded, array $fields = []): array
     {
         return [
-            'id' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'guestCount' => 0,
+            'id' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'guestCount' => 0,
             'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [],
             ...($onboarded === null ? [] : ['certifications' => ['holdsCertificationsToEnter' => $onboarded]]), ...$fields,
         ];
@@ -107,7 +107,7 @@ final class TeachingOnboardingTest extends PortalTestCase
 
         return [
             'id' => A::id($word.'C'), 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name],
-            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
+            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
         ];
     }
 
@@ -136,12 +136,12 @@ final class TeachingOnboardingTest extends PortalTestCase
     private function people(bool $shown = true): array
     {
         $registrants = [
-            self::registrant('wes', 'Wes Waiting', $shown ? false : null, ['waiverCurrent' => false, 'waiverStillToSign' => ['person']]),
+            self::registrant('wes', 'Wes Waiting', $shown ? false : null, ['waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
             self::registrant('nia', 'Nia Notyet', $shown ? true : null),
             self::registrant('hal', 'Hal Here', $shown ? false : null, ['attendance' => 'attended']),
             self::registrant('oli', 'Oli Olsen', $shown ? true : null, ['attendance' => 'attended']),
         ];
-        $checkIns = [$this->checkIn('wes', 'Wes Waiting', ['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person']]), $this->checkIn('hal', 'Hal Here'), $this->checkIn('oli', 'Oli Olsen')];
+        $checkIns = [$this->checkIn('wes', 'Wes Waiting', ['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]), $this->checkIn('hal', 'Hal Here'), $this->checkIn('oli', 'Oli Olsen')];
 
         return [$registrants, $checkIns];
     }
@@ -235,9 +235,9 @@ final class TeachingOnboardingTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->scriptRoster($this->tour(), [
-            self::registrant('wes', 'Wes Waiting', true, ['waiverCurrent' => false, 'waiverStillToSign' => ['person']]),
-            self::registrant('una', 'Una Unsigned', true, ['waiverCurrent' => false, 'waiverStillToSign' => ['person']]),
-        ], [$this->checkIn('wes', 'Wes Waiting', ['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person']])]);
+            self::registrant('wes', 'Wes Waiting', true, ['waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
+            self::registrant('una', 'Una Unsigned', true, ['waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']]),
+        ], [$this->checkIn('wes', 'Wes Waiting', ['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person']])]);
 
         $roster = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardRoster');
 

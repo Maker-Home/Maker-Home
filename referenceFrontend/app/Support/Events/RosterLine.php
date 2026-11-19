@@ -37,6 +37,10 @@ final readonly class RosterLine
      * @param  ?list<AgreementSigner|string>  $waiverStillToSign  Who still signs the waiver, as the server
      *                                                            answers it: `person`, and `guardian` for a
      *                                                            person under 18; null where the event asks none.
+     * @param  ?list<AgreementSigner|string>  $waiverSigners  The parts the waiver takes for the person, as the
+     *                                                        server answers it: `person` alone for an adult,
+     *                                                        and `guardian` beside it for a person under 18;
+     *                                                        null where the event asks none.
      */
     public function __construct(
         public string $registrationId,
@@ -59,24 +63,28 @@ final readonly class RosterLine
         public ?string $personId = null,
         public ?bool $onboarded = null,
         public ?array $waiverStillToSign = null,
+        public ?array $waiverSigners = null,
     ) {}
 
     /**
-     * The line of a person waiting on the waiver, from who still signs it: "Waiting on the waiver: a
-     * parent or guardian still signs" where the guardian's part alone is left, "Waiting on the waiver:
-     * Sample Child and a parent or guardian still sign" where both are, and "Waiting on the waiver"
-     * otherwise, an adult's as it always was, since the answer does not say whether a person who still
-     * signs alone is under 18.
+     * The line of a person waiting on the waiver, from who still signs it of the parts it takes: "Waiting
+     * on the waiver: a parent or guardian still signs" where the guardian's part alone is left, "Waiting
+     * on the waiver: Sample Child and a parent or guardian still sign" where both are, "Waiting on the
+     * waiver: Sample Child still signs" where the waiver takes the guardian's part and the person's own
+     * alone is left, and "Waiting on the waiver" otherwise, an adult's as it always was.
      */
     public function waitingLine(): string
     {
-        $parts = array_map(static fn (AgreementSigner|string $part): string => $part instanceof AgreementSigner ? $part->value : $part, $this->waiverStillToSign ?? []);
+        $values = static fn (?array $parts): array => array_map(static fn (AgreementSigner|string $part): string => $part instanceof AgreementSigner ? $part->value : $part, $parts ?? []);
+        $parts = $values($this->waiverStillToSign);
         $guardian = in_array(AgreementSigner::Guardian->value, $parts, true);
         $person = in_array(AgreementSigner::Person->value, $parts, true);
+        $takesGuardian = in_array(AgreementSigner::Guardian->value, $values($this->waiverSigners), true);
 
         return match (true) {
             $guardian && $person => 'Waiting on the waiver: '.$this->name.' and a parent or guardian still sign',
             $guardian => 'Waiting on the waiver: a parent or guardian still signs',
+            $person && $takesGuardian => 'Waiting on the waiver: '.$this->name.' still signs',
             default => 'Waiting on the waiver',
         };
     }

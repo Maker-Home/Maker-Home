@@ -578,7 +578,7 @@ TEXT;
                         'checkIn' => [
                             'type' => 'object',
                             'additionalProperties' => false,
-                            'required' => ['id', 'meetingId', 'eventRegistrationId', 'person', 'guestCount', 'guestsPresent', 'arrivedAt', 'checkedInAt', 'waiverCurrent', 'waiverStillToSign', 'late', 'leftEarly', 'credentialType'],
+                            'required' => ['id', 'meetingId', 'eventRegistrationId', 'person', 'guestCount', 'guestsPresent', 'arrivedAt', 'checkedInAt', 'waiverCurrent', 'waiverStillToSign', 'waiverSigners', 'late', 'leftEarly', 'credentialType'],
                             'description' => 'For the code alreadyCheckedIn alone: the check-in as it stands, as checking in answers it (EVT-9), so a screen can say when the person was checked in.',
                             'properties' => [
                                 'id' => ['type' => 'string', 'description' => 'The check-in\'s id.'],
@@ -600,6 +600,7 @@ TEXT;
                                 'checkedInAt' => ['type' => ['string', 'null'], 'format' => 'date-time', 'description' => 'When they were checked in; null while the waiver waits.'],
                                 'waiverCurrent' => ['type' => ['boolean', 'null'], 'description' => 'Whether they are current in the waiver now; null for a class that asks none.'],
                                 'waiverStillToSign' => ['type' => ['array', 'null'], 'items' => ['type' => 'string', 'enum' => ['person', 'guardian']], 'description' => 'Who still signs the waiver now: `person`, and for a person under 18 `guardian`, each until their part counts. Empty where they are current; null for a class that asks none.'],
+                                'waiverSigners' => ['type' => ['array', 'null'], 'items' => ['type' => 'string', 'enum' => ['person', 'guardian']], 'description' => 'The parts the waiver takes for the person now: `person` alone for an adult, and `person` then `guardian` for a person under 18; waiverStillToSign is always among them. Null for a class that asks none.'],
                                 'late' => ['type' => 'boolean', 'description' => 'Whether they came late.'],
                                 'leftEarly' => ['type' => 'boolean', 'description' => 'Whether they left before the meeting ended.'],
                                 'credentialType' => ['type' => ['string', 'null'], 'enum' => ['printedCode', 'badge', 'classPass', 'accessCard', null], 'description' => 'The type of code scanned to check them in; null where they were checked in by a tap on their name.'],
