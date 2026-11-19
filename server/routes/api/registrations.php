@@ -84,12 +84,13 @@ Route::get('/people/{personId}/eventRegistrations', [ListPersonEventRegistration
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
-// The link that manages one registration reaches it alone, read and canceled (SEC-32).
+// The link that manages one registration reaches it alone, read and canceled; the link that appeals a
+// no-show reads that one registration and its no-show (SEC-32).
 Route::get('/eventRegistrations/{eventRegistrationId}', [ReadEventRegistration::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsRegistrationView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken, TokenScope::ManageRegistrationLink),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken, TokenScope::ManageRegistrationLink, TokenScope::NoShowAppealLink),
 ]);
 Route::post('/eventRegistrations/{eventRegistrationId}/cancellation', [CancelEventRegistration::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsRegistrationCancel),

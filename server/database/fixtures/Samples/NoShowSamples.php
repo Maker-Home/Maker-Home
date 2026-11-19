@@ -10,11 +10,13 @@ use App\Enums\Events\EventRegistration;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
+use App\Models\NoShows\NoShowAppeal;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\NoShows\NoShowAcknowledgments;
+use App\Services\NoShows\NoShowAppeals;
 use App\Services\NoShows\NoShowExcuses;
 use App\Services\NoShows\NoShowLadder;
 use App\Services\NoShows\RegistrationBlockDecisions;
@@ -37,10 +39,12 @@ use App\Support\Registrations\RegistrationAsk;
  * gives a warning, and two give a block that waits for an admin. Then the sample admin decides: the
  * block of `blocked` is approved, that of `declined` declined, and the latest no-show of `excused` is
  * excused, which withdraws its block; and the person whose warning is to show as acknowledged
- * acknowledges it themselves. A class the attendance chapter's teacher
+ * acknowledges it themselves. Then `waiting` appeals the no-show their waiting block is for, and the
+ * appeal waits; and `blocked` appeals theirs, which the sample admin declines. A class the attendance chapter's teacher
  * teaches, or whose attendance is submitted already, is left as it is. A person registered so once is
  * registered no more, a class submitted is taken no more, a block decided waits no more and a person
- * with a no-show excused is excused no more, so a second load, or a load weeks on, adds nothing.
+ * with a no-show excused is excused no more, and a no-show appealed, or whose appeals closed, is appealed
+ * no more, so a second load, or a load weeks on, adds nothing.
  */
 final readonly class NoShowSamples implements SampleChapter
 {
@@ -64,6 +68,12 @@ final readonly class NoShowSamples implements SampleChapter
     /** Why the sample admin declines the block of `declined`. */
     private const string DECLINE_REASON = 'Called ahead both times; the messages did not reach the instructor.';
 
+    /** Why `waiting` and `blocked` appeal. */
+    private const string APPEAL_REASON = 'My bus broke down on the way, and I called ahead to say so.';
+
+    /** Why the sample admin declines the appeal of `blocked`. */
+    private const string APPEAL_DECLINE_REASON = 'The front desk has no call on record for that day.';
+
     /** Why the sample admin excuses the latest no-show of `excused`. */
     private const string EXCUSE_REASON = 'Was in hospital that week.';
 
@@ -76,6 +86,7 @@ final readonly class NoShowSamples implements SampleChapter
      * @param  RegistrationBlockDecisions  $decisions  Approves and declines a block.
      * @param  NoShowExcuses  $excuses  Excuses a no-show.
      * @param  NoShowAcknowledgments  $acknowledgments  Acknowledges the warning of the one whose warning is acknowledged.
+     * @param  NoShowAppeals  $appeals  Makes two appeals, and declines one.
      */
     public function __construct(
         private Registrations $registrations,
@@ -86,6 +97,7 @@ final readonly class NoShowSamples implements SampleChapter
         private RegistrationBlockDecisions $decisions,
         private NoShowExcuses $excuses,
         private NoShowAcknowledgments $acknowledgments,
+        private NoShowAppeals $appeals,
     ) {}
 
     /**
@@ -103,7 +115,7 @@ final readonly class NoShowSamples implements SampleChapter
     #[\Override]
     public function words(): string
     {
-        return 'no-shows at past classes, with a warning, blocks that wait, one approved, one declined and a no-show excused';
+        return 'no-shows at past classes, with a warning, blocks that wait, one approved, one declined, a no-show excused, and appeals, one waiting and one declined';
     }
 
     /**
@@ -215,6 +227,7 @@ final readonly class NoShowSamples implements SampleChapter
         }
         $made += $this->decide($context);
         $made += $this->acknowledged($context);
+        $made += $this->appealed($context);
 
         return $made + (new RegistrationBlock)->newQuery()->whereIn('person_id', $keys)->count() - $blocks;
     }
@@ -311,6 +324,39 @@ final readonly class NoShowSamples implements SampleChapter
         }
 
         return 1;
+    }
+
+    /**
+     * `waiting` and `blocked` each appeal the no-show their block is for, where it is not appealed yet and
+     * appeals of it are open; the sample admin declines the appeal of `blocked`.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return int How many appeals were made or declined.
+     */
+    private function appealed(SampleContext $context): int
+    {
+        $made = 0;
+        foreach (['waiting' => false, 'blocked' => true] as $purpose => $declined) {
+            $person = $context->people[self::PEOPLE[$purpose]] ?? null;
+            $block = $person === null ? null : (new RegistrationBlock)->newQuery()->where('person_id', $person->id)->where('state', '<>', RegistrationBlockState::Withdrawn->value)->orderByDesc('id')->first();
+            if ($block === null || (new NoShowAppeal)->newQuery()->where('event_registration_id', $block->event_registration_id)->exists()) {
+                continue;
+            }
+            $appeal = $this->appeals->appeal((new Registration)->newQuery()->whereKey($block->event_registration_id)->firstOrFail(), self::APPEAL_REASON);
+            if ($appeal instanceof Refusal) {
+                continue;
+            }
+            $made++;
+            if ($declined) {
+                $done = $this->appeals->decline($appeal, $context->admin(), self::APPEAL_DECLINE_REASON);
+                if ($done instanceof Refusal) {
+                    throw new \LogicException('A sample appeal was not declined: '.$done->devMessage);
+                }
+                $made++;
+            }
+        }
+
+        return $made;
     }
 
     /**

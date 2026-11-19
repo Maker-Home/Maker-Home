@@ -41,6 +41,9 @@ enum SinglePurposeLinkType: string
     /** Reads one signature request, and signs the waiver through it, at a class's check-in (AGR-6). */
     case SignatureRequest = 'signatureRequest';
 
+    /** Reads one no-show and appeals it, once, from the no-show's notice (EVT-22). */
+    case NoShowAppeal = 'noShowAppeal';
+
     /**
      * The scope of the token a link of this type is exchanged for.
      */
@@ -56,6 +59,7 @@ enum SinglePurposeLinkType: string
             self::WaitlistEntry => TokenScope::WaitlistEntryLink,
             self::MembershipInvitation => TokenScope::MembershipInvitationLink,
             self::SignatureRequest => TokenScope::SignatureRequestLink,
+            self::NoShowAppeal => TokenScope::NoShowAppealLink,
         };
     }
 
@@ -74,6 +78,7 @@ enum SinglePurposeLinkType: string
             self::WaitlistEntry => SinglePurposeLinkSubject::EventWaitlistEntry,
             self::MembershipInvitation => SinglePurposeLinkSubject::MembershipInvitation,
             self::SignatureRequest => SinglePurposeLinkSubject::SignatureRequest,
+            self::NoShowAppeal => SinglePurposeLinkSubject::NoShow,
         };
     }
 }

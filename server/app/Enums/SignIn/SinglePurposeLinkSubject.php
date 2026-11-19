@@ -33,4 +33,10 @@ enum SinglePurposeLinkSubject: string
 
     /** A signature request for a person waiting on the waiver at a class's check-in. */
     case SignatureRequest = 'signatureRequest';
+
+    /**
+     * A registration that is a no-show, whose link goes to the person registered, where a registration's
+     * own links go to whoever registered it.
+     */
+    case NoShow = 'noShow';
 }

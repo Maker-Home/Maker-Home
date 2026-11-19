@@ -83,6 +83,9 @@ enum QueueRecordType: string
     /** A block from registering for missed classes, read at `/registrationBlocks/{id}` (EVT-21). */
     case RegistrationBlock = 'registrationBlock';
 
+    /** An appeal of a no-show, read at `/noShowAppeals/{id}` (EVT-22). */
+    case NoShowAppeal = 'noShowAppeal';
+
     // The class demand part.
 
     /** A course, read at `/courses/{id}`, that needs a teacher or is not meeting demand (EVT-20, REP-10). */

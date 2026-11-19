@@ -6,6 +6,7 @@ namespace App\Services\NoShows;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\Attendance;
+use App\Jobs\NoShows\SendNoShowAppealNotice;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\People\StandingPeople;
@@ -13,6 +14,7 @@ use App\Services\Registrations\AttendanceReader;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
 
 /**
@@ -21,7 +23,8 @@ use Illuminate\Database\ConnectionInterface;
  * them. Each is one transaction: the person held first, then the registration's row for update, and the
  * person's ladder settled in the same transaction ({@see NoShowLadder::settle()}), so a waiting block whose
  * no-show was excused is withdrawn, and one comes back where clearing makes it call for one again. Neither
- * ends a block already approved.
+ * ends a block already approved. An excuse of a no-show whose appeal waits grants that appeal, and the
+ * person is told ({@see NoShowAppealNotices}); clearing it makes the appeal wait again.
  */
 final readonly class NoShowExcuses
 {
@@ -31,6 +34,8 @@ final readonly class NoShowExcuses
      * @param  AttendanceReader  $attendance  Whether the registration is a no-show.
      * @param  NoShowLadder  $ladder  Settles the person.
      * @param  RegistrationBlockTerms  $terms  The moment now.
+     * @param  NoShowAppeals  $appeals  The appeal an excuse grants.
+     * @param  Dispatcher  $jobs  Pushes the notice of an appeal granted.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -38,6 +43,8 @@ final readonly class NoShowExcuses
         private AttendanceReader $attendance,
         private NoShowLadder $ladder,
         private RegistrationBlockTerms $terms,
+        private NoShowAppeals $appeals,
+        private Dispatcher $jobs,
     ) {}
 
     /**
@@ -57,9 +64,13 @@ final readonly class NoShowExcuses
             if (($this->attendance->of([$locked])[$locked->id] ?? null)?->attendance !== Attendance::NoShow) {
                 return new Refusal(RefusalCode::NotANoShow, 'You can\'t excuse this registration, because it isn\'t a no-show.', 'The registration is not a no-show.');
             }
+            $waiting = $this->appeals->waitingOf($person, $locked);
             $locked->fill(['no_show_excused_at' => CarbonImmutable::instance($this->terms->now()), 'no_show_excused_by_person_id' => $by->id, 'no_show_excuse_reason' => $reason]);
             $locked->save();
             $this->ladder->settle($person);
+            if ($waiting !== null) {
+                $this->jobs->dispatch(new SendNoShowAppealNotice(NoShowAppealNotices::GRANTED, $waiting->public_id));
+            }
 
             return $locked;
         });

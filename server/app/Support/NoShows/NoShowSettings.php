@@ -10,7 +10,7 @@ use App\Support\SettingDeclaration;
 /**
  * The settings of the no-show policy (docs/design.md EVT-21): the days back a no-show's step counts the
  * others, the days of the block each step calls for, and whether a no-show at an event with no seat limit
- * counts.
+ * counts, and the days after a class's attendance is submitted that its no-shows may be appealed.
  */
 final readonly class NoShowSettings
 {
@@ -23,11 +23,26 @@ final readonly class NoShowSettings
     /** Whether a no-show at an event with no seat limit counts. */
     public const string COUNTS_WITHOUT_SEAT_LIMIT = 'noShowCountsWithoutSeatLimit';
 
+    /**
+     * How many days after the day a class's attendance was submitted its no-shows may be appealed: appeals
+     * close at the start of the organization's day after the last of them (EVT-22).
+     */
+    public const string APPEAL_DAYS = 'noShowAppealDays';
+
     /** The default window, a year. */
     public const int DEFAULT_WINDOW_DAYS = 365;
 
     /** The default days of the blocks: the first for the second step, the last for every later one. */
     public const array DEFAULT_BLOCK_DAYS = [30, 60, 90];
+
+    /** The default days to appeal, a week. */
+    public const int DEFAULT_APPEAL_DAYS = 7;
+
+    /** The fewest days to appeal. */
+    public const int FEWEST_APPEAL_DAYS = 1;
+
+    /** The most days to appeal. */
+    public const int MOST_APPEAL_DAYS = 90;
 
     /** The most steps the list of block days names. */
     public const int MOST_BLOCK_STEPS = 10;
@@ -46,6 +61,7 @@ final readonly class NoShowSettings
             new SettingDeclaration(self::WINDOW_DAYS, SettingType::Integer, self::DEFAULT_WINDOW_DAYS),
             new SettingDeclaration(self::BLOCK_DAYS, SettingType::Structured, self::DEFAULT_BLOCK_DAYS),
             new SettingDeclaration(self::COUNTS_WITHOUT_SEAT_LIMIT, SettingType::Boolean, false),
+            new SettingDeclaration(self::APPEAL_DAYS, SettingType::Integer, self::DEFAULT_APPEAL_DAYS),
         ];
     }
 

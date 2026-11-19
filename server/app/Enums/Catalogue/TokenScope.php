@@ -58,6 +58,12 @@ enum TokenScope: string
     case SignatureRequestLink = 'signatureRequestLink';
 
     /**
+     * A link that reads one no-show and appeals it once, sent in the no-show's notice to the person
+     * registered (EVT-22). It reads no step of the ladder.
+     */
+    case NoShowAppealLink = 'noShowAppealLink';
+
+    /**
      * A hand-over: the person fills in their own forms on an admin's screen, and reaches nothing
      * else (SEC-33).
      */
@@ -80,6 +86,7 @@ enum TokenScope: string
             self::WaitlistEntryLink,
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
+            self::NoShowAppealLink,
             self::HandOver => false,
         };
     }
@@ -102,6 +109,7 @@ enum TokenScope: string
             self::WaitlistEntryLink,
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
+            self::NoShowAppealLink,
             self::HandOver => false,
         };
     }
@@ -126,6 +134,7 @@ enum TokenScope: string
             self::WaitlistEntryLink,
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
+            self::NoShowAppealLink,
             self::HandOver => true,
         };
     }
@@ -156,6 +165,7 @@ enum TokenScope: string
             self::WaitlistEntryLink,
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
+            self::NoShowAppealLink,
             self::HandOver => false,
         };
     }

@@ -101,6 +101,9 @@ final class SinglePurposeLinkSettings
             SinglePurposeLinkType::MembershipInvitation => 2_592_000,
             // A signature request's link stops once the request is signed or ended, which its owner answers; this is the most.
             SinglePurposeLinkType::SignatureRequest => 86_400,
+            // A no-show's link stops once it is appealed, once appeals of it close or once it no longer
+            // counts, which its owner answers; this is the most, as long as the longest time to appeal.
+            SinglePurposeLinkType::NoShowAppeal => 7_776_000,
         };
     }
 }

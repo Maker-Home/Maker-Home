@@ -92,6 +92,7 @@ final class Hooks
         'closure.lifted' => 'events',
         // The no-shows part.
         'noShow.recorded' => 'events',
+        'noShow.appealed' => 'events',
         'registrationBlock.approved' => 'events',
         'registrationBlock.ended' => 'events',
         // The reports part.

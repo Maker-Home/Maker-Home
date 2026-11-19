@@ -9,13 +9,16 @@ use App\Models\Registrations\Registration;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
 use App\Support\NoShows\NoShow;
+use App\Support\NoShows\NoShowAppealStanding;
 
 /**
  * A registration that is a no-show, on the ladder of the no-show policy (docs/design.md EVT-21): whether
  * it counts and its step, both worked out when read and never stored, and when it was acknowledged and
- * excused. Whether it counts and its step tell of the person's other missed classes, so they are given to
- * the person, a guardian reading for them, and a caller who reads blocks from registering for that person,
- * and left out for anyone else who reads the registration, who still sees that it is a no-show.
+ * excused, until when it may be appealed and the appeal on file (EVT-22). Whether it counts and its step
+ * tell of the person's other missed classes, so they are given to the person, a guardian reading for them,
+ * and a caller who reads blocks from registering for that person, and left out for anyone else who reads
+ * the registration, who still sees that it is a no-show. Until when it may be appealed, and the appeal,
+ * are given to them and to the token of the link that appeals it, which reads no step.
  */
 final readonly class RegistrationNoShow implements ShownForRecord
 {
@@ -24,6 +27,8 @@ final readonly class RegistrationNoShow implements ShownForRecord
      * @param  ?int  $step  Its step, 1 or more: one more than the person's other counted no-shows whose class ended in the policy's window before its own; step 1 is a warning, and a later step calls for a block that an admin decides. Null where it does not count.
      * @param  ?\DateTimeInterface  $acknowledgedAt  When its person, or their guardian, acknowledged it as a warning (acknowledgeNoShow); null for one not acknowledged.
      * @param  ?\DateTimeInterface  $excusedAt  When an admin excused it, so it counts for nothing; null for one not excused.
+     * @param  ?\DateTimeInterface  $appealUntil  When appeals of it close (appealNoShow), the start of a day where the organization is, the moment itself counting as closed; null where it does not count.
+     * @param  ?RegistrationNoShowAppeal  $appeal  Its appeal and where that stands; null where it was not appealed.
      * @param  ?Registration  $record  The registration the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      */
     public function __construct(
@@ -31,6 +36,8 @@ final readonly class RegistrationNoShow implements ShownForRecord
         #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister)] public ?int $step,
         public ?\DateTimeInterface $acknowledgedAt,
         public ?\DateTimeInterface $excusedAt,
+        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister, Permission::EventsRegistrationAppealNoShow)] public ?\DateTimeInterface $appealUntil = null,
+        #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister, Permission::EventsRegistrationAppealNoShow)] public ?RegistrationNoShowAppeal $appeal = null,
         private ?Registration $record = null,
     ) {}
 
@@ -40,10 +47,23 @@ final readonly class RegistrationNoShow implements ShownForRecord
      *
      * @param  Registration  $registration  The registration, a no-show.
      * @param  ?NoShow  $noShow  Its place on the ladder; null for none.
+     * @param  ?NoShowAppealStanding  $appeal  Where it stands for an appeal; null where that is not read.
      */
-    public static function of(Registration $registration, ?NoShow $noShow): self
+    public static function of(Registration $registration, ?NoShow $noShow, ?NoShowAppealStanding $appeal): self
     {
-        return new self($noShow !== null && $noShow->counts, $noShow?->step, $registration->no_show_acknowledged_at, $registration->no_show_excused_at, $registration);
+        $counts = $noShow !== null && $noShow->counts;
+        $made = $appeal?->appeal;
+        $status = $appeal?->status;
+
+        return new self(
+            $counts,
+            $noShow?->step,
+            $registration->no_show_acknowledged_at,
+            $registration->no_show_excused_at,
+            $counts ? $appeal?->closesAt : null,
+            $made === null || $status === null ? null : new RegistrationNoShowAppeal($made->publicId(), $status),
+            $registration,
+        );
     }
 
     /**

@@ -184,6 +184,7 @@ enum RefusalCode: string
     case RegistrationBlocked = 'registrationBlocked';
     case EmailRefused = 'emailRefused';
     case NotANoShow = 'notANoShow';
+    case AppealClosed = 'appealClosed';
     case NotTeachingTime = 'notTeachingTime';
     case SettingsNeeded = 'settingsNeeded';
     case NotRunnable = 'notRunnable';

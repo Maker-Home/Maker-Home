@@ -12138,6 +12138,31 @@ final readonly class ApiClient
     }
 
     /**
+     * Appeal a no-show, with the person's words.
+     *
+     * `POST /api/v1/eventRegistrations/{eventRegistrationId}/noShowAppeals`, permission events.registration.appealNoShow.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  AppealNoShowRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function appealNoShow(string $eventRegistrationId, AppealNoShowRequest $body, ?string $idempotencyKey = null): NoShowAppeal|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShowAppeals', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return NoShowAppeal::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Excuse a no-show, with the admin's words, so it counts for nothing on its person's ladder.
      *
      * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/noShowExcuse`, permission events.registrationBlock.decide.
@@ -12174,6 +12199,50 @@ final readonly class ApiClient
         }
 
         return Registration::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one appeal of a no-show, for the admin who reads blocks from registering.
+     *
+     * `GET /api/v1/noShowAppeals/{noShowAppealId}`, permission events.registrationBlock.view.
+     *
+     * @param  string  $noShowAppealId  The no show appeal's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readNoShowAppeal(string $noShowAppealId): NoShowAppeal|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/noShowAppeals/{noShowAppealId}', ['{noShowAppealId}' => rawurlencode((string) $noShowAppealId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return NoShowAppeal::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Decline an appeal of a no-show that waits, with the admin's words.
+     *
+     * `POST /api/v1/noShowAppeals/{noShowAppealId}/decline`, permission events.registrationBlock.decide.
+     *
+     * @param  string  $noShowAppealId  The no show appeal's id.
+     * @param  DeclineNoShowAppealRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function declineNoShowAppeal(string $noShowAppealId, DeclineNoShowAppealRequest $body, ?string $idempotencyKey = null): NoShowAppeal|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/noShowAppeals/{noShowAppealId}/decline', ['{noShowAppealId}' => rawurlencode((string) $noShowAppealId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return NoShowAppeal::fromArray(Decode::asObject($response->object()));
     }
 
     /**

@@ -1493,6 +1493,15 @@ enum Permission: string
      */
     case EventsRegistrationBlockDecide = 'events.registrationBlock.decide';
 
+    /**
+     * Appeal one's own no-show, or a child's one is the guardian of, once, while appeals of it are open. No
+     * role gives it: the person, a guardian, or the token of the link the no-show's notice carries, for the
+     * registration it was issued for.
+     *
+     * @see docs/design.md EVT-22, SEC-32
+     */
+    case EventsRegistrationAppealNoShow = 'events.registration.appealNoShow';
+
     // The closures part.
 
     /**
@@ -1919,7 +1928,8 @@ enum Permission: string
             self::EventsChangeRequestDecide => Area::Events,
             // The no-shows part.
             self::EventsRegistrationBlockView,
-            self::EventsRegistrationBlockDecide => Area::Events,
+            self::EventsRegistrationBlockDecide,
+            self::EventsRegistrationAppealNoShow => Area::Events,
             // The closures part.
             self::EventsClosureView,
             self::EventsClosureDeclare => Area::Events,
@@ -2200,6 +2210,8 @@ enum Permission: string
             // to the board.
             self::EventsRegistrationBlockView => Level::View,
             self::EventsRegistrationBlockDecide => null,
+            // A person appeals their own no-show through a relationship alone.
+            self::EventsRegistrationAppealNoShow => Level::None,
             // The closures part: a role that sees events reads them; the highest level declares and lifts.
             self::EventsClosureView => Level::View,
             self::EventsClosureDeclare => Level::Manage,
@@ -2368,6 +2380,8 @@ enum Permission: string
             // The no-shows part: nobody decides their own block through a relationship.
             self::EventsRegistrationBlockView,
             self::EventsRegistrationBlockDecide => [],
+            // The person, their guardian, and the link the no-show's notice carries.
+            self::EventsRegistrationAppealNoShow => [Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject],
             // The closures part: a closure is the organization's, and nobody's own.
             self::EventsClosureView,
             self::EventsClosureDeclare => [],
@@ -2870,6 +2884,8 @@ enum Permission: string
             // The no-shows part: a decision names the person who made it, so no key decides; a key may read.
             self::EventsRegistrationBlockDecide => true,
             self::EventsRegistrationBlockView => false,
+            // An appeal is the person's own, and a key alone, which calls for nobody, makes none.
+            self::EventsRegistrationAppealNoShow => false,
             // The closures part: declaring cancels classes and gives their money back, and a closure names
             // who declared and lifted it, so no key does either; a key may read them.
             self::EventsClosureDeclare => true,

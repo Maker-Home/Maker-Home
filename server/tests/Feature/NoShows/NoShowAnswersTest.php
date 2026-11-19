@@ -37,8 +37,9 @@ final class NoShowAnswersTest extends NoShowsTestCase
         [, $blocks] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::MembersPersonView]);
         $other = $this->onTheAccountOf($person);
 
-        $this->callOperation('GET', $path, headers: $own)->assertStatus(200)
-            ->assertJsonPath('noShow', ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null])->assertJsonPath('noShowExcuse', null);
+        $read = $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->assertJsonPath('noShowExcuse', null);
+        $this->assertSame(['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appeal' => null], array_diff_key((array) $read->json('noShow'), ['appealUntil' => true]));
+        $this->assertIsString($read->json('noShow.appealUntil'), 'The person is told until when they may appeal.');
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$attended->public_id, headers: $own)->assertStatus(200)->assertJsonPath('noShow', null);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/noShows', headers: $blocks)->assertStatus(200)->assertJsonPath('items.0.noShow.step', 1);
         $this->callOperation('GET', $path, headers: $other)->assertStatus(200)

@@ -209,6 +209,7 @@ enum PermissionKey: string
     case EventsChangeRequestDecide = 'events.changeRequest.decide';
     case EventsRegistrationBlockView = 'events.registrationBlock.view';
     case EventsRegistrationBlockDecide = 'events.registrationBlock.decide';
+    case EventsRegistrationAppealNoShow = 'events.registration.appealNoShow';
     case EventsClosureView = 'events.closure.view';
     case EventsClosureDeclare = 'events.closure.declare';
     case EventsTimeEntryRecord = 'events.timeEntry.record';

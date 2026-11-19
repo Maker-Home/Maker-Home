@@ -21,7 +21,7 @@ final class NoShowSettingsTest extends TestCase
             $defaults[$declaration->name] = $declaration->default;
         }
 
-        $this->assertSame([NoShowSettings::WINDOW_DAYS => 365, NoShowSettings::BLOCK_DAYS => [30, 60, 90], NoShowSettings::COUNTS_WITHOUT_SEAT_LIMIT => false], $defaults);
+        $this->assertSame([NoShowSettings::WINDOW_DAYS => 365, NoShowSettings::BLOCK_DAYS => [30, 60, 90], NoShowSettings::COUNTS_WITHOUT_SEAT_LIMIT => false, NoShowSettings::APPEAL_DAYS => 7], $defaults);
         $this->assertNull(NoShowSettings::blockDaysProblem(NoShowSettings::DEFAULT_BLOCK_DAYS));
     }
 

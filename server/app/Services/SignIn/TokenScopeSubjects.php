@@ -16,9 +16,17 @@ use Illuminate\Database\Eloquent\Model;
  * token was issued for its link's record; a type whose tokens are issued for no record (a browser's, a
  * personal token's) answers none, and so does a session that is not live. The permission function
  * reaches that record, and what is under it, through the relationship `scopeSubject`.
+ *
+ * The answer is worked out once for each caller and kept only as long as that caller lives, one request
+ * or one job, so the answers of one request agree with each other: a link whose act its own request
+ * spends, such as an appeal made through the link of a no-show, still reaches its record while that
+ * request writes its answer, and reaches nothing from the next request on.
  */
 final readonly class TokenScopeSubjects implements ScopeSubjects
 {
+    /** @var \WeakMap<Caller, array{0: ?Model}> The subject found for each caller still alive. */
+    private \WeakMap $kept;
+
     /**
      * @param  SignInSessions  $sessions  Finds the caller's live session.
      * @param  SignInSessionTypes  $types  What each type's tokens were issued for.
@@ -26,7 +34,9 @@ final readonly class TokenScopeSubjects implements ScopeSubjects
     public function __construct(
         private SignInSessions $sessions,
         private SignInSessionTypes $types,
-    ) {}
+    ) {
+        $this->kept = new \WeakMap;
+    }
 
     /**
      * The record the caller's token was issued for.
@@ -39,8 +49,11 @@ final readonly class TokenScopeSubjects implements ScopeSubjects
         if ($caller->signInSessionId === null) {
             return null;
         }
-        $session = $this->sessions->live($caller->signInSessionId->value);
+        if (! isset($this->kept[$caller])) {
+            $session = $this->sessions->live($caller->signInSessionId->value);
+            $this->kept[$caller] = [$session === null ? null : $this->types->ruleOf($session->type)?->subjectOf($session)];
+        }
 
-        return $session === null ? null : $this->types->ruleOf($session->type)?->subjectOf($session);
+        return $this->kept[$caller][0];
     }
 }

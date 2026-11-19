@@ -231,6 +231,7 @@ final class RefusalCodes
         'registrationBlocked' => 422,
         'emailRefused' => 422,
         'notANoShow' => 422,
+        'appealClosed' => 409,
 
         // The time entries part.
         'notTeachingTime' => 422,

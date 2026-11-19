@@ -738,6 +738,12 @@ enum RefusalCode: string
     /** The registration is not a no-show, so nothing of one is excused or acknowledged (EVT-21). */
     case NotANoShow = 'notANoShow';
 
+    /**
+     * The no-show is not appealed now: appeals of it closed, it is appealed already, or it no longer
+     * counts; or, to decline an appeal, it was decided or withdrawn already (EVT-22).
+     */
+    case AppealClosed = 'appealClosed';
+
     // The time entries part.
 
     /**
@@ -1112,6 +1118,7 @@ enum RefusalCode: string
             self::RegistrationBlocked,
             self::EmailRefused,
             self::NotANoShow => RefusalType::Rule,
+            self::AppealClosed => RefusalType::Conflict,
             // The time entries part.
             self::NotTeachingTime => RefusalType::Rule,
             // The plugins part.

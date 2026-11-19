@@ -44,6 +44,7 @@ final readonly class PersonNoShowHistory
      * @param  RegistrationBlockTerms  $terms  The moment the blocks' statuses are read at.
      * @param  EventDays  $days  The organization's day a class ended.
      * @param  CursorPager  $pager  Seals and opens the cursor.
+     * @param  NoShowAppealStandings  $appeals  Where each no-show stands for an appeal.
      */
     public function __construct(
         private NoShows $noShows,
@@ -51,6 +52,7 @@ final readonly class PersonNoShowHistory
         private RegistrationBlockTerms $terms,
         private EventDays $days,
         private CursorPager $pager,
+        private NoShowAppealStandings $appeals,
     ) {}
 
     /**
@@ -105,15 +107,22 @@ final readonly class PersonNoShowHistory
         /** @var array<int, Person> $people */
         $people = $excusers === [] ? [] : Person::query()->whereKey($excusers)->get()->keyBy('id')->all();
         $calledFor = self::blocksOf(array_map(static fn (NoShow $noShow): int => $noShow->registration->id, $noShows));
+        $byKey = [];
+        $counts = [];
+        foreach ($noShows as $noShow) {
+            $byKey[$noShow->registration->id] = $noShow->registration;
+            $counts[$noShow->registration->id] = $noShow->counts;
+        }
+        $appeals = $this->appeals->of($byKey, $counts);
         $now = $this->terms->now();
 
-        return array_map(static function (NoShow $noShow) use ($person, $answered, $people, $calledFor, $now): PersonNoShow {
+        return array_map(static function (NoShow $noShow) use ($person, $answered, $people, $calledFor, $appeals, $now): PersonNoShow {
             $registration = $noShow->registration;
             $block = $calledFor[$registration->id] ?? null;
 
             return new PersonNoShow(
                 $answered[$registration->id],
-                RegistrationNoShow::of($registration, $noShow),
+                RegistrationNoShow::of($registration, $noShow, $appeals[$registration->id] ?? null),
                 NoShowExcuse::of($registration, $people),
                 $block === null ? null : new PersonNoShowBlock($block->publicId(), RegistrationBlockStatus::of($block->state, $block->ends_at, $now)),
                 $person->publicId(),

@@ -347,6 +347,12 @@ enum HookName: string
     case NoShowRecorded = 'noShow.recorded';
 
     /**
+     * A person, or their guardian, appealed a no-show, and the appeal waits for an admin. It carries the
+     * appeal's, the registration's and the person's ids, and never the person's words (EVT-22).
+     */
+    case NoShowAppealed = 'noShow.appealed';
+
+    /**
      * An admin approved a block from registering for missed classes, and the person is told until which
      * day it holds. It carries the block's and the person's ids (EVT-21).
      */
@@ -491,6 +497,7 @@ enum HookName: string
             self::ClosureLifted => HookArea::Events,
             // The no-shows part.
             self::NoShowRecorded,
+            self::NoShowAppealed,
             self::RegistrationBlockApproved,
             self::RegistrationBlockEnded => HookArea::Events,
             // The reports part: what leaves the system is a matter of its security.
