@@ -168,18 +168,68 @@ final class ProfileTest extends PortalTestCase
         $this->assertMatchesRegularExpression('/<input type="email" class="form-control is-invalid" id="details-email"/', $body);
     }
 
-    public function test_details_the_old_member_system_keeps_are_shown_whole_and_not_offered_to_change(): void
+    public function test_details_the_old_member_system_keeps_are_shown_whole_and_the_rest_offered_to_change(): void
     {
         $this->signInReadEveryTime(['inChargeElsewhere' => true]);
 
         $response = $this->get('/portal/profile');
-        $form = $this->get('/portal/profile/edit');
 
         self::assertPortalPage($response);
-        $response->assertSee('data-testid="detailsElsewhere"', false)->assertSee('These details are still kept in the old member system, so they cannot be changed here yet.');
+        $response->assertSee('data-testid="detailsElsewhere"', false)->assertSee("Your legal name, date of birth, email and phone are still kept in the old member system, so they can't be changed here yet.", false);
         $response->assertSee('member@example.org')->assertSee('1 Sample Street')->assertSee('Sample Contact');
-        $response->assertDontSee('data-testid="editDetails"', false)->assertDontSee('href="http://localhost/portal/profile/edit"', false);
-        $form->assertStatus(303)->assertRedirect('http://localhost/portal/profile');
+        $response->assertSee('<a class="btn btn-primary" href="http://localhost/portal/profile/edit" data-mh-modal data-testid="editDetails">Edit your details</a>', false);
+    }
+
+    public function test_the_form_of_an_imported_record_draws_what_the_old_member_system_keeps_disabled_and_the_rest_open(): void
+    {
+        $this->signInReadEveryTime(['inChargeElsewhere' => true, 'legalName' => 'Sample Member Legal']);
+
+        $form = $this->get('/portal/profile/edit');
+
+        self::assertPortalPage($form);
+        $html = self::bodyOf((string) $form->getContent());
+        $hint = 'Kept in the old member system. It can&#039;t be changed here yet.';
+        $this->assertMatchesRegularExpression('#name="legalName"\s+value="Sample Member Legal"[^>]*disabled#', $html);
+        $this->assertMatchesRegularExpression('#name="email"\s+value="member@example.org"[^>]*disabled#', $html);
+        $this->assertMatchesRegularExpression('#name="phone"\s+value="\+15555550100"[^>]*disabled#', $html);
+        $this->assertSame(3, substr_count($html, $hint), 'Each field the old member system keeps says so.');
+        $this->assertSame(3, substr_count($html, ' disabled'), 'Only those three are disabled.');
+        $this->assertStringNotContainsString('name="drawn[legalName]"', $html);
+        $this->assertMatchesRegularExpression('#name="displayName"[^>]*required#', $html);
+        $this->assertStringContainsString('name="postalAddress[city]"', $html);
+        $this->assertStringContainsString('name="emergencyContact[name]"', $html);
+    }
+
+    public function test_saving_an_imported_record_sends_the_display_name_and_none_of_what_the_old_member_system_keeps(): void
+    {
+        $this->signInReadEveryTime(['inChargeElsewhere' => true, 'displayName' => 'Sample']);
+        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
+
+        $this->from('/portal/profile/edit')->patch('/portal/profile', [
+            'displayName' => 'Sam',
+            'drawn' => ['displayName' => 'Sample'],
+            'postalAddress' => ['lines' => ['1 Sample Street', '', ''], 'city' => 'Sample City', 'region' => 'Sample Region', 'postalCode' => '00000', 'country' => 'US'],
+            'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '+15555550199', 'relationship' => 'Friend'],
+        ])->assertRedirect('http://localhost/portal/profile');
+
+        $body = $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId)[0]['body'];
+        $this->assertSame('Sam', $body['displayName'] ?? null);
+        $this->assertSame(['displayName', 'postalAddress', 'emergencyContact'], array_keys($body), 'The legal name, the email and the phone are not sent.');
+    }
+
+    public function test_a_refusal_because_the_old_member_system_keeps_a_field_is_drawn_in_the_form_in_the_apis_words(): void
+    {
+        $this->signInReadEveryTime(['inChargeElsewhere' => true]);
+        $words = 'The system being left is still in charge of this person\'s details, so they are read-only here.';
+        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 422, A::refusal('inChargeElsewhere', $words));
+
+        $this->from('/portal/profile')->patch('/portal/profile', ['email' => 'new@example.org'], self::FROM_MODAL)
+            ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/edit');
+
+        $body = self::bodyOf((string) $this->get('/portal/profile/edit', self::FROM_MODAL)->getContent());
+        $this->assertStringContainsString('data-mh-modal-refusal', $body);
+        $this->assertStringContainsString('data-code="inChargeElsewhere"', $body);
+        $this->assertStringContainsString(e($words), $body);
     }
 
     public function test_no_emergency_contact_says_so_and_offers_to_add_one(): void
@@ -229,7 +279,7 @@ final class ProfileTest extends PortalTestCase
         $form->assertSee('action="http://localhost/portal/profile/children/'.$child.'"', false)->assertSee('Messages to them go here.');
         $form->assertSee('<a class="btn btn-link" href="http://localhost/portal/profile/children/'.$child.'" data-mh-modal-close>Cancel</a>', false);
 
-        $saved = $this->from('/portal/profile/children/'.$child.'/edit')->patch('/portal/profile/children/'.$child, ['phone' => '+15555550143']);
+        $saved = $this->from('/portal/profile/children/'.$child.'/edit')->patch('/portal/profile/children/'.$child, ['email' => '', 'phone' => '+15555550143']);
 
         $saved->assertRedirect('http://localhost/portal/profile/children/'.$child);
         $this->assertSame(['email' => null, 'phone' => '+15555550143', 'postalAddress' => null, 'emergencyContact' => null], $this->api->callsTo('PATCH', '/api/v1/people/'.$child)[0]['body']);
@@ -248,12 +298,20 @@ final class ProfileTest extends PortalTestCase
             ->assertSee('data-mh-modal-refusal', false);
     }
 
-    public function test_a_childs_details_the_old_member_system_keeps_are_not_offered_to_change(): void
+    public function test_a_childs_details_the_old_member_system_keeps_are_offered_to_change_for_the_rest(): void
     {
         $child = $this->signInAsGuardian(['inChargeElsewhere' => true]);
 
-        $this->get('/portal/profile/children/'.$child)->assertOk()->assertSee('data-testid="detailsElsewhere"', false)->assertDontSee('data-testid="editDetails"', false);
-        $this->get('/portal/profile/children/'.$child.'/edit')->assertStatus(303)->assertRedirect('http://localhost/portal/profile/children/'.$child);
+        $page = $this->get('/portal/profile/children/'.$child)->assertOk();
+        $form = $this->get('/portal/profile/children/'.$child.'/edit');
+
+        $page->assertSee('data-testid="detailsElsewhere"', false)->assertSee("Their legal name, date of birth, email and phone are still kept in the old member system, so they can't be changed here yet.", false);
+        $page->assertSee('href="http://localhost/portal/profile/children/'.$child.'/edit" data-mh-modal data-testid="editDetails">Edit their details</a>', false);
+        self::assertPortalPage($form);
+        $html = self::bodyOf((string) $form->getContent());
+        $this->assertMatchesRegularExpression('#name="phone"\s+value="\+15555550142"[^>]*disabled#', $html);
+        $this->assertSame(3, substr_count($html, 'Kept in the old member system. It can&#039;t be changed here yet.'));
+        $this->assertStringContainsString('name="emergencyContact[name]"', $html);
     }
 
     public function test_a_person_who_is_not_ones_child_is_not_found_and_the_api_is_not_asked(): void

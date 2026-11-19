@@ -6,14 +6,14 @@
     by a day, that day while they are current or "sign again" once it has come, with a link to sign it; under it a link for each signature
     to the page that shows the text it signed ($agreements), as cards that stand side by side on a wide
     screen. The page's action, Edit your details, opens the form's own page
-    (portal.profile.edit) in a modal over this one, and is that page with script off; it is not offered
-    while the old member system still keeps the details (MIG-25). The sentence that says a change was
+    (portal.profile.edit) in a modal over this one, and is that page with script off; while the old member
+    system still keeps the details (MIG-25) it is offered too, for what the import does not bring. The sentence that says a change was
     saved, or that an agreement was signed, is shown here. The photo and the organization's own fields
     are two cards of their own (portal.profile.more). The page loads public/assets/camera.js, which takes
     a picture with the device's camera on the photo's form when that form opens in the modal here.
 --}}
 @php
-    $edit = $person->inChargeElsewhere === true ? null : route('portal.profile.edit');
+    $edit = route('portal.profile.edit');
 @endphp
 <x-layouts.portal title="Profile">
     <x-slot:scripts>
@@ -21,9 +21,7 @@
     </x-slot:scripts>
     <x-page-header title="Profile">
         <x-slot:actions>
-            @if ($edit !== null)
-                <a class="btn btn-primary" href="{{ $edit }}" data-mh-modal data-testid="editDetails">Edit your details</a>
-            @endif
+            <a class="btn btn-primary" href="{{ $edit }}" data-mh-modal data-testid="editDetails">Edit your details</a>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')

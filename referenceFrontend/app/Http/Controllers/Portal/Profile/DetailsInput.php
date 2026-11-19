@@ -16,8 +16,9 @@ use Illuminate\Http\Request;
  * contact. The inputs are named as the operation names its fields (`postalAddress[city]`), so a field the
  * API finds at fault is marked on its input. Each name is sent only where it was typed otherwise than the
  * page was drawn with, which the form carries under {@see DRAWN}, so an unchanged legal name is never
- * sent where the API would refuse a change of it. A part of the contact details left empty is sent as
- * none; nothing is checked here that the API checks, so a value at fault is answered in the API's words.
+ * sent where the API would refuse a change of it. The email address and the phone are sent only where the
+ * form carried them, so a field drawn disabled while the old member system keeps it (MIG-25) is left out
+ * of the change. A part of the contact details left empty is sent as none; nothing is checked here that the API checks, so a value at fault is answered in the API's words.
  */
 final readonly class DetailsInput
 {
@@ -41,8 +42,8 @@ final readonly class DetailsInput
         return new ChangePersonRequest(
             displayName: $this->changedName('displayName'),
             legalName: $this->changedName('legalName'),
-            email: $this->textOrNone('email'),
-            phone: $this->textOrNone('phone'),
+            email: $this->textOrNoneIfSent('email'),
+            phone: $this->textOrNoneIfSent('phone'),
             postalAddress: $this->postalAddress(),
             emergencyContact: $this->emergencyContact(),
         );
@@ -93,6 +94,17 @@ final readonly class DetailsInput
         $text = $this->text($field);
 
         return $text === '' ? null : $text;
+    }
+
+    /**
+     * A text field that may be none, where the form carried it.
+     *
+     * @param  string  $field  The field.
+     * @return string|null|Omitted Omitted when the form had no such field, null when it was left empty.
+     */
+    private function textOrNoneIfSent(string $field): string|null|Omitted
+    {
+        return array_key_exists($field, $this->request->request->all()) ? $this->textOrNone($field) : Omitted::Field;
     }
 
     /**

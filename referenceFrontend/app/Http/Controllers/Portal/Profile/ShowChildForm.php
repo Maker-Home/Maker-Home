@@ -13,7 +13,6 @@ use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
@@ -21,8 +20,8 @@ use Illuminate\Http\Response;
  * contact details and emergency contact (docs/design.md W-87, PRM-15, `readPerson`), a form's own page,
  * which the child's page opens in a modal over itself and which is a page of its own with script off.
  * Only for a person the guardian's own record names among their children: anyone else is answered as not
- * found, and the API is not asked (SEC-10). While the old member system still keeps the details there is
- * no form, and the browser goes back to the child's page, which says so (MIG-25). A guardian may not read
+ * found, and the API is not asked (SEC-10). While the old member system still keeps the details, the
+ * fields it brings are drawn disabled and the rest can be changed (MIG-25). A guardian may not read
  * their child's ID checks, so a legal name an ID check accepted is drawn without the check's day.
  */
 final readonly class ShowChildForm
@@ -52,7 +51,7 @@ final readonly class ShowChildForm
      *
      * @param  string  $personId  The child's id, from the path.
      */
-    public function __invoke(string $personId): Response|RedirectResponse
+    public function __invoke(string $personId): Response
     {
         if (! $this->person->isGuardianOf($personId)) {
             return $this->answers->refusedPage(PortalRefusals::notAChild(), 'readPerson', self::TITLE);
@@ -62,9 +61,6 @@ final readonly class ShowChildForm
             return $this->answers->refusedPage($child, 'readPerson', self::TITLE);
         }
         $childPage = $this->urls->route('portal.profile.child', ['personId' => $personId]);
-        if ($child->inChargeElsewhere === true) {
-            return new RedirectResponse($childPage, 303);
-        }
 
         return new Response($this->views->make('portal.profile.edit', [
             'person' => $child,

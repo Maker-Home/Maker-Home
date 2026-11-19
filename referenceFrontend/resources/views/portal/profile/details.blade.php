@@ -1,8 +1,9 @@
 {{--
     A person's contact details and emergency contact as they are on record, to read: two cards of the
     page's grid. $person is the record `readPerson` answered; $own is false for a child's details, kept by
-    their guardian; $edit is the address of the form that changes them, which the page's header leads to,
-    or null while the old member system still keeps them (MIG-25).
+    their guardian; $edit is the address of the form that changes them, which the page's header leads to.
+    While the old member system still keeps the details (MIG-25), a line says which of them can't be
+    changed here yet.
 --}}
 @php
     $address = $person->postalAddress;
@@ -12,7 +13,7 @@
 @endphp
 <x-card :title="$own ? 'Your contact details' : 'Their contact details'" id="detailsTitle" testid="details">
     @if ($person->inChargeElsewhere === true)
-        <p class="text-secondary" data-testid="detailsElsewhere">These details are still kept in the old member system, so they cannot be changed here yet.</p>
+        <p class="text-secondary" data-testid="detailsElsewhere">{{ $own ? 'Your' : 'Their' }} legal name, date of birth, email and phone are still kept in the old member system, so they can't be changed here yet.</p>
     @endif
     <dl class="row mb-0">
         <dt class="col-12 col-sm-5">Email for messages</dt>
@@ -39,9 +40,7 @@
     @if ($contact === null)
         <x-empty icon="user" testid="noEmergencyContact">
             {{ $own ? 'You have no emergency contact on record.' : 'They have no emergency contact on record.' }}
-            @if ($edit !== null)
-                <x-slot:action><a class="btn btn-outline-primary btn-sm" href="{{ $edit }}" data-mh-modal>Add one</a></x-slot:action>
-            @endif
+            <x-slot:action><a class="btn btn-outline-primary btn-sm" href="{{ $edit }}" data-mh-modal>Add one</a></x-slot:action>
         </x-empty>
     @else
         <dl class="row mb-0">

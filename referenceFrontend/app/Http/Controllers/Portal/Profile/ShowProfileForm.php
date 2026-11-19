@@ -16,15 +16,14 @@ use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
  * `GET /portal/profile/edit`: the form that changes one's own contact details and emergency contact
  * (docs/design.md POR-9, `readPerson`), a form's own page, which the profile opens in a modal over itself
  * and which is a page of its own with script off. It starts from the record as it is, or, after a
- * refusal, from what was typed. While the old member system still keeps the details there is no form,
- * and the browser goes back to the profile, which says so (MIG-25). Where an ID check accepted the
+ * refusal, from what was typed. While the old member system still keeps the details, the fields it
+ * brings are drawn disabled and the rest can be changed (MIG-25). Where an ID check accepted the
  * legal name (MEM-13), the person's own checks are read for the day of the check that accepted it, which
  * the locked field names.
  */
@@ -55,16 +54,13 @@ final readonly class ShowProfileForm
     /**
      * The page.
      */
-    public function __invoke(): Response|RedirectResponse
+    public function __invoke(): Response
     {
         $record = $this->person->record();
         if (! $record instanceof Person) {
             return $this->answers->refusedPage($record ?? PortalRefusals::unreadable(), 'readPerson', self::TITLE);
         }
         $profile = $this->urls->route('portal.profile');
-        if ($record->inChargeElsewhere === true) {
-            return new RedirectResponse($profile, 303);
-        }
 
         return new Response($this->views->make('portal.profile.edit', [
             'person' => $record,
