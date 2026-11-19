@@ -39,7 +39,9 @@ use Illuminate\Http\Response;
  * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12). The person's orientation photo
  * (readPersonOrientationPhoto, MEM-13, MEM-18) is read where the caller may read people, and drawn into
  * the page as the member's own photo is ({@see PictureData}); the API answers not found where there is
- * none, and where the caller may not see it. Where the Sign-in card is drawn, the record is not the caller's own,
+ * none, and where the caller may not see it. The person's own photo (readPersonPhoto, MEM-13), part of
+ * their profile, is read where the read gave their contact details, which are of the same class, and
+ * drawn into the Details card alike. Where the Sign-in card is drawn, the record is not the caller's own,
  * and the caller may end a person's sign-ins and revoke their tokens (`members.signIn.revoke`, with the
  * reach to see the person), the first page of where the person is signed in and of their personal tokens
  * is read ({@see PersonSignIns}), and the card is drawn disabled where the API answers that the caller is
@@ -182,6 +184,7 @@ final readonly class ShowPerson
             'agreements' => $agreements,
             'identityChecks' => self::included($person, PersonInclude::IdentityChecks, $person->included?->identityChecks),
             'ownRecord' => $ownRecord,
+            'personPhoto' => $person->contactPoints !== null ? $this->personPhoto($personId) : null,
             'orientationPhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->orientationPhoto($personId) : null,
             'refreshRun' => $this->refreshRun($request, $personId),
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
@@ -257,6 +260,22 @@ final readonly class ShowPerson
             'mayRemoveGuardian' => $this->access->holds(PermissionKey::MembersGuardianManage),
             'mayRefresh' => $this->access->holds(PermissionKey::MembersPersonRefresh),
         ];
+    }
+
+    /**
+     * The person's photo as the Details card draws it: the picture as a `data:` address, false where the
+     * API answers that there is none, or its refusal fit to show.
+     *
+     * @param  string  $personId  The person's id.
+     */
+    private function personPhoto(string $personId): string|false|ShownRefusal
+    {
+        $photo = $this->api->readPersonPhoto($personId);
+        if ($photo instanceof FileAnswer) {
+            return PictureData::of($photo) ?? false;
+        }
+
+        return $photo->error->code === RefusalCode::NotFound->value ? false : $this->refusals->forPerson($photo, 'readPersonPhoto');
     }
 
     /**

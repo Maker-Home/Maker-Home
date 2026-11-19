@@ -9,14 +9,25 @@
     with the idempotency key $emailLinkKey (SEC-14), for a caller who may change the details ($mayUpdate).
     Each is drawn disabled for a caller without its permission. The card is the part personDetails, and
     each acts in place (ShowPerson::DETAILS, ShowPerson::EMAIL), its refusal drawn in the card.
+
+    First in the card, where the page read it ($personPhoto, not null), the person's photo (MEM-13): the
+    picture as a data: address the page's policy allows, or "No photo.", or the read's refusal. Under it
+    Add a photo, or Change the photo and Remove the photo, each drawn disabled without $mayUpdate. Add and
+    Change open the photo's form in a modal; Remove is an "are you sure". Each redraws the card
+    (ShowPerson::DETAILS), a removal refused drawn in it. After the emergency contact, the person's values
+    of the fields the organization defines for itself, those seen wherever the name is, then those seen
+    as contact details are, then those admins keep, each list drawn where the read gave it.
 --}}
+@use('App\Http\Controllers\Admin\People\SetPersonPhoto')
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Api\ShownRefusal')
 @use('App\Support\Admin\MembershipWords')
 @php
     $profile = $person->contactPoints !== null;
     $imported = $person->inChargeElsewhere === true;
     $address = $person->postalAddress;
     $contact = $person->emergencyContact;
+    $ownFields = array_values(array_filter([...($person->nameFields ?? []), ...($person->profileFields ?? []), ...($person->adminFields ?? [])], static fn (\App\ApiClient\ProfileFieldValue $value): bool => $value->value !== ''));
 @endphp
 <section id="personDetails" data-mh-part class="card" aria-labelledby="detailsTitle" data-testid="details">
     <div class="card-header">
@@ -25,6 +36,35 @@
     </div>
     <div class="card-body">
         @include('admin.shared.formRefusal', ['form' => 'emailLink'])
+        @include('admin.shared.formRefusal', ['form' => SetPersonPhoto::FORM])
+        @if ($personPhoto !== null)
+            <div class="mb-3" data-testid="personPhoto">
+                @if ($personPhoto instanceof ShownRefusal)
+                    <x-refusal :refusal="$personPhoto" />
+                @else
+                    @if (is_string($personPhoto))
+                        <img class="img-fluid rounded mb-2" src="{{ $personPhoto }}" alt="{{ $person->displayName }}'s photo" data-testid="personPicture">
+                    @else
+                        <p class="text-secondary mb-2" data-testid="noPersonPhoto">No photo.</p>
+                    @endif
+                    <div class="d-flex flex-wrap gap-2">
+                        @if (is_string($personPhoto))
+                            <x-permitted-action :when="$mayUpdate" label="Change the photo" testid="changePersonPhoto" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.photo.edit', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::DETAILS }}" data-testid="changePersonPhoto">Change the photo</a></x-permitted-action>
+                            <x-permitted-action :when="$mayUpdate" label="Remove the photo" testid="removePersonPhoto" small>
+                                <x-confirm-action id="removePersonPhoto" testid="removePersonPhoto" label="Remove the photo" small confirm="Remove the photo"
+                                                  :title="'Remove '.$person->displayName.'\'s photo?'"
+                                                  :action="route('admin.people.photo.remove', ['personId' => $person->id])" method="delete"
+                                                  :target="\App\Http\Controllers\Admin\People\ShowPerson::DETAILS">
+                                    <p class="mb-0">It is no longer kept, and no longer shows in the directory or on the page of a class they teach.</p>
+                                </x-confirm-action>
+                            </x-permitted-action>
+                        @else
+                            <x-permitted-action :when="$mayUpdate" label="Add a photo" testid="addPersonPhoto" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.photo.edit', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::DETAILS }}" data-testid="addPersonPhoto">Add a photo</a></x-permitted-action>
+                        @endif
+                    </div>
+                @endif
+            </div>
+        @endif
         <dl class="mb-0">
             @if ($profile)
                 <dt>Email</dt>
@@ -87,6 +127,10 @@
                     @endif
                 </dd>
             @endif
+            @foreach ($ownFields as $value)
+                <dt>{{ $value->name }}</dt>
+                <dd data-testid="ownField">{{ $value->value }}</dd>
+            @endforeach
             @if ($person->createdAt !== null)
                 <dt>Created</dt>
                 <dd><x-moment :at="$person->createdAt" /></dd>

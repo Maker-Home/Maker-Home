@@ -8,11 +8,12 @@ use App\ApiClient\ChangePersonRequest;
 use App\ApiClient\EmergencyContactInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\PostalAddressInput;
+use App\ApiClient\SetPersonProfileFieldsRequestValues;
 use Illuminate\Http\Request;
 
 /**
  * A person form's fields as the people operations take them (createPerson, setPersonLegalName,
- * changePersonDateOfBirth, changePerson). The
+ * changePersonDateOfBirth, changePerson, setPersonProfileFields). The
  * inputs are named as the operations name their fields (`postalAddress[city]`), so a field the API
  * finds at fault is marked on its input. A field left empty is sent as none; nothing is checked here
  * that the API checks, so a value at fault is answered in the API's words. A field the form did not
@@ -30,6 +31,12 @@ final readonly class PersonInput
 
     /** The field under which a form carries the values its page was drawn with. */
     public const string DRAWN = 'drawn';
+
+    /** The group of the values of the fields the organization defines, each under its field's key. */
+    public const string PROFILE_FIELDS = 'profileFields';
+
+    /** How many characters a value of a field the organization defines takes at most, as the contract allows. */
+    public const int PROFILE_FIELD_MAX_LENGTH = 1000;
 
     /**
      * @param  Request  $request  The form's request.
@@ -159,6 +166,33 @@ final readonly class PersonInput
         }
 
         return new EmergencyContactInput($name, $phone, $relationship === '' ? Omitted::Field : $relationship);
+    }
+
+    /**
+     * The values of the fields the organization defines that were typed otherwise than the page was drawn
+     * with, each by its field's key, in the form's order; one emptied is sent as none
+     * (setPersonProfileFields). A field the form did not send, one drawn disabled among them, is left out.
+     *
+     * @return list<SetPersonProfileFieldsRequestValues> Empty when none changed.
+     */
+    public function profileFieldsChange(): array
+    {
+        $sent = $this->request->request->all();
+        $typed = $sent[self::PROFILE_FIELDS] ?? null;
+        $drawn = is_array($sent[self::DRAWN] ?? null) ? ($sent[self::DRAWN][self::PROFILE_FIELDS] ?? null) : null;
+        if (! is_array($typed)) {
+            return [];
+        }
+        $values = [];
+        foreach ($typed as $key => $value) {
+            $now = is_string($value) ? trim($value) : '';
+            $before = is_array($drawn) && is_string($drawn[$key] ?? null) ? trim($drawn[$key]) : '';
+            if (! is_array($drawn) || $now !== $before) {
+                $values[] = new SetPersonProfileFieldsRequestValues((string) $key, $now === '' ? null : $now);
+            }
+        }
+
+        return $values;
     }
 
     /**

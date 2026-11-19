@@ -2,7 +2,8 @@
     The head of the admin's pages for one person, the same on every tab (docs/design.md ADM-2): the way
     back to People above it, the display name, under it "Legal name:" and the legal name where the read gave
     it and the two differ (MEM-13), marked "ID checked" where an ID check accepted it, and a line with the standing, "Suspended" while they are, and the plan with
-    the day it is paid through; while they are suspended, when and why under it. Its actions are the acts on
+    the day it is paid through; while they are suspended, when and why under it, and who suspended them,
+    a link to their page, where the read names them (MEM-10), after the reason closed with a full stop. Its actions are the acts on
     the whole person, each an "are you sure" box: Suspend or Reinstate where the read answered whether they
     are suspended, and Reset second factor where it answered that one is set up, whose box says that the
     person's personal access tokens keep working and, for a caller who may revoke them ($signInsRevocable,
@@ -42,7 +43,7 @@
         <span data-testid="planLine">{{ $person->plan->name }}@if ($paidThrough !== null), paid through {{ $paidThrough }}@endif</span>
     @endif
     @if ($person->suspension !== null)
-        <span class="d-block mt-1" data-testid="suspensionLine">Suspended <x-moment :at="$person->suspension->suspendedAt" />. Reason: {{ $person->suspension->reason }}</span>
+        <span class="d-block mt-1" data-testid="suspensionLine">Suspended <x-moment :at="$person->suspension->suspendedAt" />. Reason: {{ $person->suspension->reason }}@if ($person->suspension->suspendedBy !== null){{ preg_match('/[.!?]$/u', $person->suspension->reason) === 1 ? '' : '.' }} Suspended by <a href="{{ route('admin.people.show', ['personId' => $person->suspension->suspendedBy->id]) }}" data-testid="suspendedBy">{{ $person->suspension->suspendedBy->name }}</a>.@endif</span>
     @endif
     <x-slot:actions>
         @if ($person->suspended === true)

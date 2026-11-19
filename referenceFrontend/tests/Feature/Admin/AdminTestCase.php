@@ -50,13 +50,14 @@ abstract class AdminTestCase extends TestCase
 
     /**
      * Fake the API afresh, with nothing scripted but what every page reads: the organization, the three
-     * people's orientation photos, which none has, and the person's saved views, of which there are none.
+     * people's photos and orientation photos, which none has, and the person's saved views, of which there are none.
      */
     private function freshApi(): void
     {
         $this->api = new ScriptedApi;
         $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone']);
         foreach ([self::ME, self::OTHER, self::THIRD] as $personId) {
+            $this->api->always('GET', '/api/v1/people/'.$personId.'/photo', 404, self::refusal('notFound', 'There is no such photo.'));
             $this->api->always('GET', '/api/v1/people/'.$personId.'/orientationPhoto', 404, self::refusal('notFound', 'There is no such photo.'));
         }
         // Every person keeps saved views of what they may open, so a list or a report reads them.

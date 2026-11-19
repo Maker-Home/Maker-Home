@@ -41,7 +41,7 @@ final class PersonHeadTest extends AdminTestCase
         $this->assertMatchesRegularExpression('#href="http://localhost/admin/people/'.self::OTHER.'"[^>]*\saria-current="page"\s*>Overview</a>#', (string) $page->getContent());
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/billing" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-billing-payer"  >Billing <span class="badge bg-danger-lt ms-1">Overdue</span></a>', false);
         $page->assertDontSee('data-testid="money"', false)->assertDontSee('Their account')->assertDontSee('/account"', false);
-        $this->assertSame([self::PERSON, self::PERSON.'/orientationPhoto'], array_values(array_filter(array_column($this->api->calls, 'path'), static fn (string $path): bool => str_starts_with($path, '/api/v1/people'))), 'The head reads nothing beside the person, and the Overview its orientation photo.');
+        $this->assertSame([self::PERSON, self::PERSON.'/photo', self::PERSON.'/orientationPhoto'], array_values(array_filter(array_column($this->api->calls, 'path'), static fn (string $path): bool => str_starts_with($path, '/api/v1/people'))), 'The head reads nothing beside the person, and the Overview the two photos.');
         self::assertNothingInline($page);
     }
 
@@ -76,7 +76,27 @@ final class PersonHeadTest extends AdminTestCase
 
         $page->assertSeeInOrder(['<h1 class="page-title">', 'data-testid="suspendedBadge"', 'data-testid="suspensionLine">Suspended <time', '. Reason: Left the door propped open.', 'mh-page-header__actions', 'Reinstate'], false);
         $page->assertSee('Reinstate Sample Person?')->assertSee('Their standing returns to what their payments give.');
-        $page->assertDontSee('Lift the suspension')->assertDontSee('You may be asked to confirm it is you');
+        $page->assertDontSee('Lift the suspension')->assertDontSee('You may be asked to confirm it is you')->assertDontSee('Suspended by');
+        $page->assertSee('. Reason: Left the door propped open.</span>', false);
+    }
+
+    public function test_the_suspension_line_names_who_suspended_them_with_a_link_where_the_read_gives_them(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonSuspend);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
+            'suspended' => true, 'standing' => 'suspended',
+            'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-3 days'), 'suspendedBy' => ['id' => self::THIRD, 'name' => 'Sample Admin']],
+        ]));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
+            'suspended' => true, 'standing' => 'suspended',
+            'suspension' => ['reason' => 'Left the door propped open', 'suspendedAt' => self::at('-3 days'), 'suspendedBy' => ['id' => self::THIRD, 'name' => 'Sample Admin']],
+        ]));
+
+        $named = $this->get(self::PAGE)->assertOk();
+        $unclosed = $this->get(self::PAGE)->assertOk();
+
+        $named->assertSee('. Reason: Left the door propped open. Suspended by <a href="http://localhost/admin/people/'.self::THIRD.'" data-testid="suspendedBy">Sample Admin</a>.</span>', false);
+        $unclosed->assertSee('. Reason: Left the door propped open. Suspended by <a href="http://localhost/admin/people/'.self::THIRD.'"', false);
     }
 
     public function test_the_suspend_and_reset_boxes_say_in_one_sentence_what_happens(): void

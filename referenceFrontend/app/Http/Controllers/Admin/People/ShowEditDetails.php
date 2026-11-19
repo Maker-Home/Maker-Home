@@ -6,11 +6,17 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\Person;
 use App\ApiClient\PersonInclude;
+use App\ApiClient\ProfileField;
+use App\ApiClient\ProfileFieldValue;
+use App\ApiClient\ProfileFieldVisibility;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
+use App\Services\Api\RefusalsForPeople;
+use App\Support\Api\ShownRefusal;
 use App\Support\IdentityDocuments;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -31,17 +37,26 @@ use Illuminate\Http\Response;
  * legal name, and says on which day the check was made where the caller may see the person's checks,
  * which the read includes. On the caller's own record a locked legal name is drawn disabled, since
  * nobody changes their own after their ID check.
+ *
+ * After the emergency contact, one text field for each field the organization defines whose class of the
+ * person the read gave the caller (MEM-13): the fields in use are read here (listProfileFields), not by
+ * the person's page, and only where the read gave any such class. Each starts from the value on record,
+ * and a field emptied is cleared. A refused read of the fields is drawn in their place.
  */
 final readonly class ShowEditDetails
 {
     /** The form's title. */
     public const string TITLE = 'Edit details';
 
+    /** How many fields are read: one page, which holds every one in use. */
+    public const int FIELDS_READ = 100;
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the caller may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  OrganizationTime  $time  The organization's time zone, which the check's day is in.
+     * @param  RefusalsForPeople  $refusals  Makes a refused read of the fields fit to show.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -49,6 +64,7 @@ final readonly class ShowEditDetails
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private OrganizationTime $time,
+        private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
 
@@ -74,6 +90,42 @@ final readonly class ShowEditDetails
             'mayCorrectBirth' => $this->access->holds(PermissionKey::MembersPersonCorrect),
             'birthShown' => $this->access->holds(PermissionKey::MembersPersonViewAge),
             'mayChangeContact' => $this->access->holds(PermissionKey::MembersPersonUpdate),
+            'ownFields' => $this->ownFields($person),
         ])->render());
+    }
+
+    /**
+     * The fields the organization defines that the form draws for this person, each with the value on
+     * record: those of a class the read gave, in the list's order; or the list's refusal fit to show.
+     *
+     * @param  Person  $person  The person as read.
+     * @return list<array{field: ProfileField, value: string}>|ShownRefusal
+     */
+    private function ownFields(Person $person): array|ShownRefusal
+    {
+        $given = [
+            ProfileFieldVisibility::Name->value => $person->nameFields,
+            ProfileFieldVisibility::Profile->value => $person->profileFields,
+            ProfileFieldVisibility::Admin->value => $person->adminFields,
+        ];
+        if (array_filter($given, static fn (?array $values): bool => $values !== null) === []) {
+            return [];
+        }
+        $fields = $this->api->listProfileFields(null, self::FIELDS_READ);
+        if ($fields instanceof Refusal) {
+            return $this->refusals->forPerson($fields, 'listProfileFields');
+        }
+        $drawn = [];
+        foreach ($fields->items as $field) {
+            $visibility = $field->visibility instanceof ProfileFieldVisibility ? $field->visibility->value : $field->visibility;
+            $values = $given[$visibility] ?? null;
+            if ($values === null) {
+                continue;
+            }
+            $held = array_values(array_filter($values, static fn (ProfileFieldValue $value): bool => $value->fieldKey === $field->key));
+            $drawn[] = ['field' => $field, 'value' => $held === [] ? '' : $held[0]->value];
+        }
+
+        return $drawn;
     }
 }
