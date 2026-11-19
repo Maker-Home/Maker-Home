@@ -15,8 +15,8 @@ use App\Models\Payments\Charge;
 use App\Models\Purchases\Purchase;
 use App\Models\Purchases\PurchaseLine;
 use App\Models\Purchases\PurchaseMade;
+use App\Services\Ledger\LedgerNotices;
 use App\Services\Purchases\PurchaseDetailsStore;
-use App\Services\Purchases\PurchaseNotices;
 use App\Services\Purchases\Purchases;
 use App\Support\Purchases\PurchasesSettings;
 use App\Support\Purchases\PurchaseSubject;
@@ -52,15 +52,18 @@ final class PurchaseGroundTest extends PurchasesTestCase
         $this->assertSame($purchase->buyer_person_id, $charge->person_id);
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         $this->assertSame($purchase->buyer_person_id, $payment->payer_person_id);
-        $this->assertSame(1800, (int) $this->stored(Credit::class)->where('from_payment_id', $payment->id)->sum('amount'), 'The whole payment is kept as a credit.');
-        $this->assertTrue(TableText::anyHolds(['jobs'], $purchase->public_id), 'The buyer is to be told.');
+        $credit = $this->stored(Credit::class)->where('from_payment_id', $payment->id)->sole();
+        $this->assertSame([1800, true, $purchase->unfulfilled_reason], [$credit->amount, $credit->awaiting_decision, $credit->reason], 'The whole payment is kept as a credit awaiting a decision, with the purchase\'s reason.');
+        $this->assertSame([LedgerNotices::PAYMENT_UNAPPLIED], $this->noticesQueued($payment->public_id), 'The buyer is told once, and sent no receipt.');
+        $this->assertFalse(TableText::anyHolds(['jobs'], $purchase->public_id), 'No notice of the purchase\'s own is pushed.');
         $this->assertNull($this->app->make(PurchaseDetailsStore::class)->of($purchase));
         $this->read($started)->assertJsonPath('state', 'unfulfilled')->assertJsonPath('agreements', []);
 
-        $this->assertTrue($this->app->make(PurchaseNotices::class)->sendUnfulfilled($purchase->public_id));
-        $told = array_values(array_filter($this->notifier->sent, static fn (array $sent): bool => $sent['key'] === PurchaseNotices::UNFULFILLED && $sent['origin'] === PurchaseNotices::UNFULFILLED.'.'.$purchase->public_id));
+        $this->runNotice(LedgerNotices::PAYMENT_UNAPPLIED, $payment->public_id);
+        $told = array_values(array_filter($this->notifier->sent, static fn (array $sent): bool => $sent['key'] === LedgerNotices::PAYMENT_UNAPPLIED));
         $this->assertCount(1, $told, 'The buyer is told once.');
-        $this->assertSame(['organization', 'amount'], array_keys($told[0]['target']->parameters), 'The notice carries nothing typed.');
+        $this->assertSame(LedgerNotices::PAYMENT_UNAPPLIED.'.'.$payment->public_id.'.held', $told[0]['origin']);
+        $this->assertSame([$purchase->unfulfilled_reason, '$18.00 is held as credit until an admin decides whether to refund it or let you spend it.'], [$told[0]['target']->parameters['reason'], $told[0]['target']->parameters['outcome']]);
     }
 
     public function test_a_type_that_cannot_give_it_is_unfulfilled_with_its_reason(): void

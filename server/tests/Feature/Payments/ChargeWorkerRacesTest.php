@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature\Payments;
 
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Payments\PaymentsChargeState;
+use App\Models\Ledger\Credit;
 use App\Models\Ledger\Payment;
 use App\Models\Payments\Charge;
+use App\Services\Ledger\LedgerNotices;
 use App\Services\Payments\PaymentMethods;
+use App\Support\ActedBy;
 use App\Support\Payments\PaymentsSettings;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Payments\ConcurrentPaymentsWork;
@@ -17,9 +22,10 @@ use Tests\Support\Payments\ConcurrentPaymentsWork;
 /**
  * The charger's work sent together (docs/design.md PAY-16, MEM-14, R335): each piece runs in a process of
  * its own, released together from a gate, so they truly meet. Two workers of one charge in sending that
- * its company never had hold its lock in turn, so it is sent once and taken once; and an order that meets
- * a merge of its payer either lands first and is moved to the person kept, or finds its payer merged and
- * orders nothing, so no charge ever names the person merged away.
+ * its company never had hold its lock in turn, so it is sent once and taken once; the payment of a charge
+ * whose line was voided, recorded twice at once, is one payment, one credit and one message; and an order
+ * that meets a merge of its payer either lands first and is moved to the person kept, or finds its payer
+ * merged and orders nothing, so no charge ever names the person merged away.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -48,6 +54,25 @@ final class ChargeWorkerRacesTest extends PaymentsTestCase
         $this->assertSame(['taken 0', 'taken 1'], $answers, 'One worker sent it; the other found it settled.');
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', $charge->public_id)->count());
+    }
+
+    public function test_a_charge_whose_line_was_voided_recorded_twice_at_once_is_one_payment_one_credit_and_one_message(): void
+    {
+        $payer = $this->people->person();
+        $invoice = $this->ledgerRows->invoice($payer, [1700]);
+        $line = $this->linesOf($invoice)[0];
+        $void = DB::transaction(fn (): mixed => $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 1700, 'Ended.', ActedBy::person($this->people->person())));
+        $this->assertNotInstanceOf(Refusal::class, $void);
+        $reference = 'charge.'.$this->unknownId()->value;
+        $record = ['recordCharge', [$payer->public_id, $reference, '1700', $line->public_id, '1700']];
+
+        $answers = $this->runTogether([$record, $record]);
+
+        $payment = $this->stored(Payment::class)->where('reference', $reference)->sole();
+        $this->assertSame([$payment->public_id, $payment->public_id], $answers, 'Both are answered with the one payment.');
+        $credit = $this->stored(Credit::class)->where('from_payment_id', $payment->id)->sole();
+        $this->assertSame([1700, true], [$credit->amount, $credit->awaiting_decision]);
+        $this->assertSame([LedgerNotices::PAYMENT_UNAPPLIED], $this->noticesQueued($payment->public_id), 'One message, and no receipt.');
     }
 
     public function test_an_order_sent_with_a_merge_of_its_payer_leaves_no_charge_on_the_person_merged_away(): void

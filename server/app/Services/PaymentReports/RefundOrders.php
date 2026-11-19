@@ -215,8 +215,9 @@ final readonly class RefundOrders
     }
 
     /**
-     * Order a refund of a payment (PAY-10): the amount, spread over the lines the payment paid in the order
-     * it paid them, or given back of the lines named. Nothing moves.
+     * Order a refund of a payment (PAY-10, PAY-24): with no lines named, the amount is taken first from what
+     * the payment left as credit awaiting a decision, and only the rest is spread over the lines it paid in
+     * the order it paid them; or it is given back of the lines named. Nothing moves.
      *
      * @param  Payment  $payment  The payment.
      * @param  Money  $amount  What goes back in all, tax included, above nothing.
@@ -273,11 +274,18 @@ final readonly class RefundOrders
             if ($amount->amount > $this->stillHolds($payment)) {
                 return self::tooLarge();
             }
-            $fromCredit = $credit !== null || $this->paidLines($payment) === [] ? $amount->amount : 0;
-            if ($fromCredit > ($credit === null ? $this->creditLeftOf($payment) : $this->namedCreditLeft($credit))) {
-                return self::tooLarge();
+            if ($credit !== null) {
+                $fromCredit = $amount->amount;
+                $parts = $fromCredit > $this->namedCreditLeft($payment, $credit) ? self::tooLarge() : [];
+            } elseif ($lines === null) {
+                // What the payment left awaiting a decision goes back first, so a line that was given keeps its
+                // money; only the rest is spread over the lines. A credit to spend is the payer's (PAY-10).
+                $fromCredit = min($amount->amount, $this->creditLeftOf($payment));
+                $parts = $fromCredit < $amount->amount ? $this->spread($payment, $amount->amount - $fromCredit) : [];
+            } else {
+                $fromCredit = $this->paidLines($payment) === [] ? $amount->amount : 0;
+                $parts = $fromCredit > $this->creditLeftOf($payment) ? self::tooLarge() : $this->named($payment, $lines);
             }
-            $parts = $fromCredit > 0 && $lines === null ? [] : ($lines === null ? $this->spread($payment, $amount->amount) : $this->named($payment, $lines));
             if ($parts instanceof Refusal) {
                 return $parts;
             }
@@ -361,7 +369,7 @@ final readonly class RefundOrders
                 }
             }
             $credit = $fresh->credit_id === null ? null : Credit::query()->whereKey($fresh->credit_id)->first();
-            if ($fresh->credit_amount > ($fresh->credit_id === null ? $this->creditLeftOf($payment) : ($credit === null ? 0 : $this->namedCreditLeft($credit)))) {
+            if ($fresh->credit_amount > ($fresh->credit_id === null ? $this->creditLeftOf($payment) : ($credit === null ? 0 : $this->namedCreditLeft($payment, $credit)))) {
                 return self::tooLarge();
             }
             if ($fresh->amount > $this->stillHolds($payment)) {
@@ -589,16 +597,27 @@ final readonly class RefundOrders
 
     /**
      * What may go back of a credit an order names: what is left of it to spend, which leaves out what
-     * every refund of it under way holds. Read under the payer's lock to be relied on.
+     * every refund of it under way holds; or, for the credit the order's own payment left awaiting a decision,
+     * what of it still awaits, less what refunds of it under way hold (PAY-24). Read under the payer's lock to
+     * be relied on.
      *
+     * @param  Payment  $payment  The payment the order gives back through.
      * @param  Credit  $credit  The credit.
      */
-    private function namedCreditLeft(Credit $credit): int
+    private function namedCreditLeft(Payment $payment, Credit $credit): int
     {
         $payer = Person::query()->whereKey($credit->payer_person_id)->first();
         foreach ($payer === null ? [] : $this->ledger->creditsToSpend($payer) as ['credit' => $spendable, 'left' => $left]) {
             if ($spendable->id === $credit->id) {
                 return $left;
+            }
+        }
+        if ($credit->from_payment_id !== $payment->id) {
+            return 0;
+        }
+        foreach ($this->ledger->creditsOf($payment) as ['credit' => $own, 'left' => $left, 'awaiting' => $awaiting]) {
+            if ($own->id === $credit->id && $awaiting) {
+                return max(0, $left - ($this->holds->creditsHeld([$credit->id])[$credit->id] ?? 0) - $this->holds->creditHeldOf($payment));
             }
         }
 

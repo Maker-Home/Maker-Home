@@ -11,15 +11,20 @@ use App\Contracts\People\Households;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PaymentMethodType;
+use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Integrations\PluginFolders;
+use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\Charger;
 use App\Services\Payments\ChargeWorker;
+use App\Support\Ledger\NewPayment;
+use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
@@ -49,6 +54,9 @@ use Tests\Support\StaticSettings;
  *   of its own that holds the token, and prints `taken ` and how many times its company took the charge.
  * - `changePayer` (household, payer): makes the person the household's payer, and prints `changed`, or
  *   the refusal's code.
+ * - `recordCharge` (payer, reference, amount, line, part): records a charge's payment of one line as the
+ *   worker does, paying the line up to its part with the rest awaiting a decision, and prints the
+ *   payment's public id, or the refusal's code.
  */
 final class ConcurrentPaymentsWork
 {
@@ -98,6 +106,7 @@ final class ConcurrentPaymentsWork
             'merge' => self::merging($app, $values[0], $values[1]),
             'carryOut' => self::carrying($app, $company, $values[0], $values[1]),
             'changePayer' => self::changingPayer($app, $values[0], $values[1]),
+            'recordCharge' => self::recordingCharge($app, $values),
             default => throw new \LogicException("No such work: {$work}."),
         };
         $locks = $app->make(NamedLock::class);
@@ -176,6 +185,33 @@ final class ConcurrentPaymentsWork
             $worker->carryOut($chargeId);
 
             return 'taken '.($company->taken[$chargeId] ?? 0);
+        };
+    }
+
+    /**
+     * Record a charge's payment of one line as the worker does: the line paid up to its part, the rest
+     * awaiting a decision.
+     *
+     * @param  Application  $app  The application.
+     * @param  list<string>  $values  The payer's public id, the reference, the amount in minor units, the line's public id and its part.
+     * @return \Closure(): string The work, answering what it prints.
+     *
+     * @throws \RuntimeException When the line is not there.
+     */
+    private static function recordingCharge(Application $app, array $values): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:payments')));
+        [$payerId, $reference, $amount, $lineId, $part] = $values;
+        $payer = self::person($payerId);
+        $line = (new InvoiceLine)->newQuery()->where('public_id', $lineId)->first() ?? throw new \RuntimeException('No such line.');
+        $ledger = $app->make(Ledger::class);
+        $currency = $app->make(LedgerReader::class)->currency();
+        $day = $app->make(MembershipDays::class)->today();
+
+        return static function () use ($ledger, $payer, $reference, $amount, $line, $part, $currency, $day): string {
+            $answer = $ledger->recordPayment(new NewPayment($payer, new Money((int) $amount, $currency), LedgerPaymentMethod::Plugin, $reference, $day, [$line], pluginId: 'racing', upTo: [$line->id => (int) $part], restAwaitsDecision: true));
+
+            return $answer instanceof Refusal ? $answer->code->value : $answer->public_id;
         };
     }
 

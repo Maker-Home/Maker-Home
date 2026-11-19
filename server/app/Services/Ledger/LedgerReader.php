@@ -31,6 +31,7 @@ use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Imports\MoneyImport;
 use App\Services\Memberships\MembershipDays;
+use App\Services\PaymentReports\RefundHolds;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
@@ -474,17 +475,21 @@ final readonly class LedgerReader
     }
 
     /**
-     * The payments whose credit awaits a decision now, the oldest first (docs/design.md PAY-41, QUE-3): a
-     * credit marked so, with no release, of which refunds have not taken the whole. Nothing is stored to
-     * say a payment awaits: it is worked out from the rows when asked.
+     * The payments whose credit awaits a decision now, the oldest first (docs/design.md PAY-24, PAY-41,
+     * QUE-3): a credit marked so, with no release, of which refunds have not taken the whole, and of which
+     * refunds under way do not hold all that is left. A payment whose refund is on its way waits for that
+     * refund, and is the treasurer's again only where it fails. Nothing is stored to say a payment awaits: it
+     * is worked out from the rows when asked, in one statement.
      *
      * @return Builder<Payment>
      */
     public function paymentsAwaitingDecision(): Builder
     {
+        $underWay = RefundHolds::underWay();
         $awaiting = Credit::query()->select('from_payment_id')->whereNotNull('from_payment_id')->where('awaiting_decision', true)
             ->whereNotIn('id', CreditRelease::query()->select('credit_id'))
-            ->whereRaw('credits.amount > coalesce((select sum(rc.amount) from refund_credits rc where rc.credit_id = credits.id), 0)');
+            ->whereRaw('credits.amount > coalesce((select sum(rc.amount) from refund_credits rc where rc.credit_id = credits.id), 0)'
+                .' + coalesce((select sum(ro.credit_amount) from refund_orders ro where ro.payment_id = credits.from_payment_id and ro.credit_id is null and ro.state in ('.implode(', ', array_fill(0, count($underWay), '?')).')), 0)', $underWay);
 
         return Payment::query()->whereIn('id', $awaiting)->orderBy('id');
     }

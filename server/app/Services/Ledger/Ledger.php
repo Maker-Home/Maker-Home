@@ -88,7 +88,10 @@ use Psr\Log\LoggerInterface;
  * received.
  *
  * A payment that could not be applied waits as credit until the treasurer decides it: refunded from that
- * credit, or released for the payer to spend, each a row of its own. Money that went back is always
+ * credit, or released for the payer to spend, each a row of its own. A charge a plugin took pays each of its
+ * lines up to its part of the charge, and what it pays beyond that waits the same way (PAY-24). A credit
+ * awaiting a decision keeps, as its reason, the sentence its payer is told of why nothing could be given for
+ * it, written once with the row. Money that went back is always
  * recorded, whole ({@see refundAsMade()}): what the lines and the payment's credit cannot take is kept on
  * the refund as not applied. A line is not voided while a refund of it is on its way
  * ({@see RefundsUnderWay}), and what a void gives back goes to each who paid the line. An invoice that
@@ -102,7 +105,10 @@ use Psr\Log\LoggerInterface;
  * each tax to the minor unit (PAY-69).
  *
  * A payment announces `payment.succeeded` and a refund `payment.refunded` where the row is written, and
- * each pushes the job that sends its notice, but for a payment that asks for no receipt; an invoice raised here whose charge is not ordered with it
+ * each pushes the job that sends its notice, but for a payment that asks for no receipt, and for a charge's
+ * payment that paid nothing of any line, whose payer is sent no receipt for it. A charge's payment that left a
+ * credit awaiting a decision, and every payment recorded with the reason it awaits one, push the job of
+ * `payment.unapplied` instead, its one message to the payer (PAY-24); an invoice raised here whose charge is not ordered with it
  * pushes the job of `invoice.raised`, which sends nothing if the invoice is paid by the time it runs. A row an import brings announces nothing,
  * runs no handler and sends nothing (MIG-22, MIG-23), and only an import run writes one: the ordinary
  * writer refuses an import run, and the import's writer anyone else. An invoice an import brought that
@@ -113,6 +119,12 @@ final readonly class Ledger
 {
     /** How long a write waits for another write of the same payer's rows, in seconds. */
     private const float LOCK_WAIT_SECONDS = 10.0;
+
+    /** The reason a charge's payer is told where it paid more than the parts of its lines, and no line owed less than its part. */
+    private const string BEYOND_PARTS_REASON = 'More was paid than was owed.';
+
+    /** The reason of a credit awaiting a decision that was written with no sentence of its own. */
+    private const string AWAITING_REASON = 'A payment that could not be applied as it was ordered, awaiting a decision.';
 
     /**
      * @param  ConnectionInterface  $database  The database the rows are in.
@@ -189,8 +201,11 @@ final readonly class Ledger
 
     /**
      * Record a payment and what it pays (PAY-5, PAY-12, PAY-16): each line in turn, up to what it owes,
-     * the rest kept as credit to the payer. Each line it pays in full runs its handler; where one throws, the
-     * payment is recorded as {@see recordAwaitingDecision()} records it.
+     * the rest kept as credit to the payer. A payment whose rest awaits a decision (PAY-24) pays each line up
+     * to the least of its part and what it owes, and keeps the rest as a credit awaiting a decision, whose
+     * reason names the first line that took less than its part. Each line it pays in full runs its handler;
+     * where one throws, the payment is recorded whole as a credit awaiting a decision, whose reason names
+     * the line that could not be completed.
      *
      * @param  NewPayment  $payment  The payment.
      * @return Payment|Refusal A refusal with code `currencyRefused` for an amount in another currency than
@@ -211,11 +226,14 @@ final readonly class Ledger
 
     /**
      * Record a payment without any handler (decision 11 of the plan): the payment, paying nothing, and a
-     * credit to the payer of its whole amount, awaiting the treasurer's decision. It is the last resort of
-     * a payment whose handler threw, and the charger calls it where a line can no longer be paid as it was
-     * ordered. It announces and tells as any payment does.
+     * credit to the payer of its whole amount, awaiting the treasurer's decision. The charger calls it for a
+     * purchase that could not be placed, with the purchase's own reason (PAY-24): then it sends no receipt,
+     * since nothing was applied, and pushes the job of `payment.unapplied`, which tells the payer why. One
+     * recorded with no reason keeps the ledger's own sentence and announces and tells as any payment does.
      *
      * @param  NewPayment  $payment  The payment; its lines are not paid.
+     * @param  ?string  $reason  The sentence the payer is told of why nothing could be given for it, kept as
+     *                           the credit's reason; null for none, so the payer is told nothing of it.
      * @return Payment|Refusal A refusal with code `currencyRefused` for an amount in another currency, or
      *                         `notFound` for a payer merged into another person. One recorded before with
      *                         the same reference, this way or by {@see recordPayment()}, is answered as it
@@ -223,7 +241,7 @@ final readonly class Ledger
      *
      * @throws \LogicException When an import run calls it, or a reference is used again for another payment.
      */
-    public function recordAwaitingDecision(NewPayment $payment): Payment|Refusal
+    public function recordAwaitingDecision(NewPayment $payment, ?string $reason = null): Payment|Refusal
     {
         $this->refuseImport();
         $refusal = $this->currencyRefusal([$payment->amount]);
@@ -232,11 +250,11 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($payment): Payment {
+            return $this->database->transaction(function () use ($payment, $reason): Payment {
                 $this->lock($payment->payer);
                 $existing = $this->existingPayment($payment);
 
-                return $existing ?? $this->awaitingDecision($payment);
+                return $existing ?? $this->awaitingDecision($payment, $reason ?? self::AWAITING_REASON, $reason !== null);
             });
         } catch (PayerNoLongerStands) {
             return StandardRefusals::notFound();
@@ -383,10 +401,14 @@ final readonly class Ledger
      *                        by every caller in words; null only because the parameters before it may be
      *                        left out, and refused.
      * @param  bool  $creditFirst  Whether the credit the payment left is taken before its lines.
+     * @param  ?int  $creditUpTo  The most taken first of the credit the payment left, the oldest first, where
+     *                            the credit is taken first: what an order that named no lines took of the
+     *                            credit awaiting a decision (PAY-10, PAY-24); null for all of it.
      * @param  ?string  $givenBackOn  The day it went back, `Y-m-d`, where an admin recorded it by hand.
      * @param  ?Credit  $credit  A credit of the payer the refund pays out, which it takes first, before
      *                           anything else, as what is left of it, what a refund on its way holds of it
-     *                           included: the credit a move down made now left (PAY-41); null for none.
+     *                           included: the credit a move down made now left (PAY-41), or the payment's own
+     *                           credit awaiting a decision (PAY-24); null for none.
      * @return Refund|Refusal A refusal with code `notFound` for a payer merged into another person while it
      *                        was on its way, and no other. One recorded before with the same reference is
      *                        answered as it is.
@@ -395,7 +417,7 @@ final readonly class Ledger
      *                         nothing, the payment's payer is not on file, the reference names a refund of
      *                         another payment, or the credit named is another payer's.
      */
-    public function refundAsMade(Payment $payment, string $reference, string $reason, int $amount, ?array $parts = null, ?int $disputeKey = null, ?ActedBy $by = null, bool $creditFirst = false, ?string $givenBackOn = null, ?Credit $credit = null): Refund|Refusal
+    public function refundAsMade(Payment $payment, string $reference, string $reason, int $amount, ?array $parts = null, ?int $disputeKey = null, ?ActedBy $by = null, bool $creditFirst = false, ?string $givenBackOn = null, ?Credit $credit = null, ?int $creditUpTo = null): Refund|Refusal
     {
         $this->refuseImport();
         if ($by === null) {
@@ -410,7 +432,7 @@ final readonly class Ledger
         }
 
         try {
-            return $this->database->transaction(function () use ($payment, $payer, $reference, $reason, $amount, $parts, $disputeKey, $by, $creditFirst, $givenBackOn, $credit): Refund {
+            return $this->database->transaction(function () use ($payment, $payer, $reference, $reason, $amount, $parts, $disputeKey, $by, $creditFirst, $givenBackOn, $credit, $creditUpTo): Refund {
                 // Every payer of each line the payment paid, then every ledger lock, in key order, as a void and
                 // a change of plan take them, so none of them gives the same money back meanwhile.
                 $this->lockPayersOf([...array_map(static fn (RefundPart $part): InvoiceLine => $part->line, $parts ?? []), ...array_map(static fn (PaidLineShare $share): InvoiceLine => $share->line, $this->reader->paymentView($payment)->paid)], [$payer->id]);
@@ -436,15 +458,20 @@ final readonly class Ledger
                 };
                 $named = [];
                 if ($credit !== null) {
+                    $own = $credits[$credit->id] ?? 0;
                     unset($credits[$credit->id]);
                     foreach ($this->reader->creditsToSpend($payer, keepHeld: true) as ['credit' => $spendable, 'left' => $room]) {
                         if ($spendable->id === $credit->id) {
                             $named[$credit->id] = $take($room);
                         }
                     }
+                    // The payment's own credit awaiting a decision is not one to spend, and is taken as it is left.
+                    if (! isset($named[$credit->id]) && $own > 0) {
+                        $named[$credit->id] = $take($own);
+                    }
                 }
                 if ($creditFirst) {
-                    $fromCredit += $take(array_sum($credits));
+                    $fromCredit += $take(min(array_sum($credits), $creditUpTo ?? PHP_INT_MAX));
                 }
                 [$lines, $back] = [[], []];
                 foreach ($parts ?? [] as $part) {
@@ -1241,7 +1268,7 @@ final readonly class Ledger
                 } catch (PaidLineHandlerFailed $failed) {
                     $this->log->error('A handler of a paid line threw; the payment is kept as credit awaiting a decision', ['payerPersonId' => $payment->payer->public_id, 'reference' => $payment->reference, 'failure' => $failed->getMessage()]);
 
-                    return $this->awaitingDecision($payment);
+                    return $this->awaitingDecision($payment, "{$failed->invoiceLine->words} could not be completed.", $payment->restAwaitsDecision);
                 }
             });
         } catch (PayerNoLongerStands) {
@@ -1251,7 +1278,9 @@ final readonly class Ledger
 
     /**
      * Write a payment, what it pays and what is left of it, run the handlers of the lines it paid in full, and
-     * announce and tell of it unless it is the import's.
+     * announce and tell of it unless it is the import's. A payment whose rest awaits a decision keeps the rest
+     * as a credit awaiting one, sends no receipt where it paid nothing of any line, and pushes the job of
+     * `payment.unapplied` where it left any.
      *
      * @param  NewPayment  $payment  The payment.
      * @param  bool  $silent  Whether it is the import's.
@@ -1262,28 +1291,68 @@ final readonly class Ledger
     {
         $row = $this->paymentRow($payment, $silent);
         $before = $this->paidInFullOf($payment->lines);
+        $short = $payment->restAwaitsDecision ? $this->shortOf($payment) : null;
         $paid = $this->allocate($payment->lines, $payment->amount->amount, ['payment_id' => $row->id], $payment->upTo);
-        if ($payment->amount->amount > $paid) {
-            $this->create(new Credit, ['payer_person_id' => $payment->payer->id, 'amount' => $payment->amount->amount - $paid, 'currency' => $payment->amount->currency, 'reason' => 'Paid beyond what was owed.', 'from_payment_id' => $row->id, 'from_line_id' => null, 'given_back_of_line_id' => null, 'awaiting_decision' => false, 'brought_by_import' => $silent]);
+        $rest = $payment->amount->amount - $paid;
+        if ($rest > 0) {
+            $reason = match (true) {
+                ! $payment->restAwaitsDecision => 'Paid beyond what was owed.',
+                $short !== null => "{$short->words} was already paid or is no longer owed.",
+                default => self::BEYOND_PARTS_REASON,
+            };
+            if ($payment->restAwaitsDecision && $short === null) {
+                $this->log->error('A charge paid more than the parts of its lines; the rest awaits a decision', ['payerPersonId' => $payment->payer->public_id, 'reference' => $payment->reference, 'rest' => $rest]);
+            }
+            $this->create(new Credit, ['payer_person_id' => $payment->payer->id, 'amount' => $rest, 'currency' => $payment->amount->currency, 'reason' => $reason, 'from_payment_id' => $row->id, 'from_line_id' => null, 'given_back_of_line_id' => null, 'awaiting_decision' => $payment->restAwaitsDecision, 'brought_by_import' => $silent]);
         }
         if (! $silent) {
             $this->runPaidInFull($payment->lines, $before, $row);
-            $this->told($row, $payment->receipt);
+            $this->told($row, $payment->receipt && ! ($payment->restAwaitsDecision && $paid === 0));
+            if ($payment->restAwaitsDecision && $rest > 0) {
+                $this->jobs->dispatch(new SendLedgerNotice(LedgerNotices::PAYMENT_UNAPPLIED, $row->public_id));
+            }
         }
 
         return $row;
     }
 
     /**
-     * Write a payment that pays nothing, and a credit of its whole amount awaiting a decision.
+     * The first of a payment's lines that owes less than its part of the payment, so takes less than it;
+     * null where each owes its part, or more.
+     *
+     * @param  NewPayment  $payment  The payment, its parts given as the most it pays of each line.
+     */
+    private function shortOf(NewPayment $payment): ?InvoiceLine
+    {
+        $figures = $this->reader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $payment->lines));
+        foreach ($payment->lines as $line) {
+            $part = $payment->upTo[$line->id] ?? null;
+            $owed = isset($figures[$line->id]) ? $figures[$line->id]->owed() : 0;
+            if ($part !== null && $owed < $part) {
+                return $line;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Write a payment that pays nothing, and a credit of its whole amount awaiting a decision, with the
+     * reason its payer is told. Where the payer is told of it by `payment.unapplied`, no receipt is sent,
+     * since nothing was applied.
      *
      * @param  NewPayment  $payment  The payment.
+     * @param  string  $reason  The credit's reason: the sentence its payer is told of why nothing was given.
+     * @param  bool  $unapplied  Whether the payer is told of it by `payment.unapplied`.
      */
-    private function awaitingDecision(NewPayment $payment): Payment
+    private function awaitingDecision(NewPayment $payment, string $reason, bool $unapplied): Payment
     {
         $row = $this->paymentRow($payment, false);
-        $this->create(new Credit, ['payer_person_id' => $payment->payer->id, 'amount' => $payment->amount->amount, 'currency' => $payment->amount->currency, 'reason' => 'A payment that could not be applied as it was ordered, awaiting a decision.', 'from_payment_id' => $row->id, 'from_line_id' => null, 'given_back_of_line_id' => null, 'awaiting_decision' => true, 'brought_by_import' => false]);
-        $this->told($row, $payment->receipt);
+        $this->create(new Credit, ['payer_person_id' => $payment->payer->id, 'amount' => $payment->amount->amount, 'currency' => $payment->amount->currency, 'reason' => $reason, 'from_payment_id' => $row->id, 'from_line_id' => null, 'given_back_of_line_id' => null, 'awaiting_decision' => true, 'brought_by_import' => false]);
+        $this->told($row, $payment->receipt && ! $unapplied);
+        if ($unapplied) {
+            $this->jobs->dispatch(new SendLedgerNotice(LedgerNotices::PAYMENT_UNAPPLIED, $row->public_id));
+        }
 
         return $row;
     }
@@ -1470,7 +1539,7 @@ final readonly class Ledger
             try {
                 $handler->paid(new PaidLine($line, $invoice, $payment));
             } catch (\Throwable $thrown) {
-                throw new PaidLineHandlerFailed("The handler of a {$line->type->value} line paid in full threw: {$thrown->getMessage()}", 0, $thrown);
+                throw new PaidLineHandlerFailed($line, "The handler of a {$line->type->value} line paid in full threw: {$thrown->getMessage()}", $thrown);
             }
         }
     }

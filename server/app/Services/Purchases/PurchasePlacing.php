@@ -8,7 +8,6 @@ use App\Contracts\Agreements\Agreements;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Purchases\PurchaseMadeType;
-use App\Jobs\Purchases\SendPurchaseNotice;
 use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
@@ -33,7 +32,6 @@ use App\Support\Purchases\PurchaseTypes;
 use App\Support\Purchases\PurchaseView;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
-use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 
@@ -54,8 +52,9 @@ use Psr\Log\LoggerInterface;
  * charge is rolled back and tried again; the worker tries it {@see TRIES} times in a row. Placing fails for
  * good only where the type answers that it cannot give it, or where it throws on the last try: then the
  * savepoint is rolled back, the buyer is put on record (from what was typed, with no sign-in, where none
- * is), the payment is recorded to them whole as a credit awaiting a decision, the purchase reads
- * unfulfilled with the reason, and the buyer is told once. A payment received is never rolled back. Each
+ * is), the payment is recorded to them whole as a credit awaiting a decision, and the purchase reads
+ * unfulfilled with the reason, which the ledger's one message to the payer tells them (PAY-24). A payment
+ * received is never rolled back. Each
  * failure is said at error with where it was thrown, and never with the words of a database's failure,
  * which can carry what was typed.
  *
@@ -80,7 +79,6 @@ final readonly class PurchasePlacing
      * @param  PurchasePrices  $prices  Claims the code kept with a purchase completed with nothing to pay.
      * @param  DiscountRedemptions  $redemptions  Gives a purchase's claim of a code its payer.
      * @param  MembershipDays  $days  The time now and today.
-     * @param  Dispatcher  $jobs  Pushes the notice of the last resort.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -96,7 +94,6 @@ final readonly class PurchasePlacing
         private PurchasePrices $prices,
         private DiscountRedemptions $redemptions,
         private MembershipDays $days,
-        private Dispatcher $jobs,
         private LoggerInterface $log,
     ) {}
 
@@ -232,7 +229,7 @@ final readonly class PurchasePlacing
      * the type is told it was placed only where the payment paid its invoice in full, and what was typed is
      * deleted. A purchase placed whose payment did not pay its invoice, because a handler of a paid line
      * threw, keeps that payment awaiting the treasurer's decision: its type is not told, so nothing is sent
-     * as though it were given, and the buyer is told that the money is kept for them.
+     * as though it were given. The ledger tells the buyer why, in its one message of a payment not applied.
      *
      * @param  Checkout  $checkout  The checkout of the purchase, paid.
      */
@@ -245,7 +242,6 @@ final readonly class PurchasePlacing
         if ($purchase->completed_at !== null && $this->purchases->invoicePaidInFull($purchase)) {
             $this->afterPlaced($purchase);
         } elseif ($purchase->completed_at !== null) {
-            $this->jobs->dispatch(new SendPurchaseNotice($purchase->public_id));
             $this->log->error('A purchase was placed and its payment did not pay its invoice; the payment waits for a decision and the type is not told', ['purchaseId' => $purchase->public_id]);
         }
         $this->details->delete($purchase);
@@ -431,7 +427,8 @@ final readonly class PurchasePlacing
 
     /**
      * The last resort of a paid purchase whose thing cannot be given: the buyer on record, the purchase
-     * unfulfilled with its reason, what was typed deleted, and the buyer told.
+     * unfulfilled with its reason, and what was typed deleted. The ledger tells the buyer, with that reason,
+     * when it records the payment.
      *
      * @param  PurchaseFacts  $facts  The purchase.
      * @param  PurchaseNotGiven  $notGiven  Why.
@@ -449,7 +446,6 @@ final readonly class PurchasePlacing
         $purchase->save();
         $this->redemptions->givePayer(PurchasePrices::orderOf($purchase), $buyer);
         $this->details->delete($purchase);
-        $this->jobs->dispatch(new SendPurchaseNotice($purchase->public_id));
         $this->log->error('A purchase was paid and what it bought could not be given; the payment is kept as a credit awaiting a decision', ['purchaseId' => $purchase->public_id]);
 
         return $buyer;

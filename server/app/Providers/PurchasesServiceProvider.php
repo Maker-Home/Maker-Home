@@ -11,14 +11,12 @@ use App\Enums\Pricing\ClaimingOrderType;
 use App\Jobs\Purchases\PurgePurchaseDetails;
 use App\Models\Checkouts\Checkout;
 use App\Services\Purchases\PurchaseDetailsStore;
-use App\Services\Purchases\PurchaseNotices;
 use App\Services\Purchases\PurchasePathResolver;
 use App\Services\Purchases\PurchasePlacing;
 use App\Services\Purchases\Purchases;
 use App\Services\Purchases\PurchasesReferenceHolder;
 use App\Support\Api\PathRecords;
 use App\Support\Checkouts\CheckoutPurposes;
-use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Pricing\ClaimingOrders;
 use App\Support\Purchases\PurchasesSettings;
@@ -34,7 +32,7 @@ use Illuminate\Support\ServiceProvider;
  * its operations, and its placing when its charge succeeds or when it has nothing to pay.
  *
  * It binds the registry the parts that sell a type add to ({@see PurchaseTypes}). It declares its
- * settings and its notice, resolves `purchaseId`, registers what follows a paid checkout of a purchase
+ * settings, resolves `purchaseId`, registers what follows a paid checkout of a purchase
  * ({@see CheckoutPurposes}), registers what was typed as a re-encryptable store, moves a merged person's
  * purchases to the person kept, answers whether a purchase that claimed a discount code is still live
  * ({@see ClaimingOrders}), and schedules the purge of what was typed for purchases left behind.
@@ -51,7 +49,7 @@ final class PurchasesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the notice, the path parameter, what follows a paid checkout, the store of
+     * Declare the settings, the path parameter, what follows a paid checkout, the store of
      * what was typed, the holder of references to people, the answer for a purchase's claims of codes and
      * the purge's schedule.
      */
@@ -60,11 +58,6 @@ final class PurchasesServiceProvider extends ServiceProvider
         foreach (PurchasesSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);
             $this->app->make(SettingChecks::class)->add($declaration->name, SettingChecks::atLeast(1));
-        }
-
-        $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach (PurchaseNotices::entries() as $entry) {
-            $catalogue->declare($entry);
         }
 
         $this->app->make(PathRecords::class)->register('purchaseId', fn (): PathRecordResolver => $this->app->make(PurchasePathResolver::class));

@@ -320,7 +320,7 @@ final readonly class RefundWorker
         $madeBy = $this->orderedBy($order);
         $credit = $order->credit_id === null ? null : Credit::query()->whereKey($order->credit_id)->first();
         try {
-            $recorded = $this->ledger->refundAsMade($payment, $order->public_id, $order->reason, $order->amount, $parts, by: $madeBy, credit: $credit);
+            $recorded = $this->ledger->refundAsMade($payment, $order->public_id, $order->reason, $order->amount, $parts, by: $madeBy, creditFirst: $credit === null && $order->credit_amount > 0, credit: $credit, creditUpTo: $order->credit_amount);
         } catch (\Throwable $thrown) {
             $recorded = $thrown;
         }

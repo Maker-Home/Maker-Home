@@ -81,10 +81,11 @@ use Psr\Log\LoggerInterface;
  * can never be made, recorded as failed with the reason that it never works.
  *
  * A charge that succeeded is recorded on the ledger as a payment of its lines under the charge's id, on
- * the day the payment company took it, so the same charge recorded twice is one payment; where a line no
- * longer owes what the charge paid of it, the payment is recorded as awaiting the treasurer's decision
- * ({@see Ledger::recordAwaitingDecision()}); where its payer was merged into another person, it is
- * recorded for the person kept. A charge that failed announces `payment.failed`. Its origin's follow-up is
+ * the day the payment company took it, so the same charge recorded twice is one payment. Each line is paid
+ * up to its part of the charge, and what a line no longer owes of its part is kept as a credit awaiting the
+ * treasurer's decision, with its reason (PAY-24); a charge whose purchase could not be placed is kept whole
+ * that way, with the purchase's reason ({@see Ledger::recordAwaitingDecision()}). Where its payer was
+ * merged into another person, it is recorded for the person kept. A charge that failed announces `payment.failed`. Its origin's follow-up is
  * told in the same transaction ({@see ChargeFollowUps}); of a charge that succeeded, under a savepoint, so
  * a follow-up that throws never undoes a payment received (decision 11).
  *
@@ -655,8 +656,10 @@ final readonly class ChargeWorker
     }
 
     /**
-     * A charge that succeeded: on the ledger as a payment of its lines on the day its company took it, for
-     * the person kept where its payer was merged, and its follow-up told under a savepoint.
+     * A charge that succeeded: on the ledger as a payment of its lines on the day its company took it, each
+     * paid up to its part and the rest kept as a credit awaiting a decision, or kept whole that way with the
+     * purchase's reason where its purchase could not be placed (PAY-24); for the person kept where its payer
+     * was merged; and its follow-up told under a savepoint.
      *
      * @param  Charge  $charge  The charge, locked.
      * @param  PaymentCharge  $answer  What the plugin answered.
@@ -664,28 +667,25 @@ final readonly class ChargeWorker
      * @param  bool  $last  Whether it is the last try, on which a purchase that cannot be placed ends unfulfilled.
      * @param  ?PaymentSavedMethod  $saved  The method a checkout's completion saved; null for none.
      *
-     * @throws \LogicException When the ledger refuses the payment, which it does only for another currency.
+     * @throws \LogicException When the ledger refuses the payment, which it does only for another currency, or
+     *                         a purchase that could not be placed keeps no reason.
      * @throws PlacingFailed When the purchase it pays could not be placed on a try that is not the last.
      */
     private function succeeded(Charge $charge, PaymentCharge $answer, int $try, bool $last, #[\SensitiveParameter] ?PaymentSavedMethod $saved = null): void
     {
         $placed = $this->placing->placeForCharge($charge, $try, $last);
-        $parts = $this->parts($charge);
-        $figures = $this->reader->figures(array_map(static fn (array $part): int => $part[1]->id, $parts));
+        $notPlaced = $placed === false ? ($this->placing->purchaseOfCharge($charge)->unfulfilled_reason ?? throw new \LogicException('A purchase that could not be placed keeps why.')) : null;
         $ordered = [];
-        $asOrdered = true;
-        foreach ($parts as [$part, $line]) {
+        $parts = [];
+        foreach ($this->parts($charge) as [$part, $line]) {
             $ordered[] = $line;
-            $asOrdered = $asOrdered && isset($figures[$line->id]) && $figures[$line->id]->owed() >= $part->amount;
-        }
-        if ($placed === false) {
-            $asOrdered = false;
+            $parts[$line->id] = $part->amount;
         }
         $plugin = $this->methods->pluginIdOf($charge->plugin_id);
         $payer = Person::query()->whereKey($charge->person_id)->firstOrFail();
         do {
-            $payment = new NewPayment($payer, new Money($charge->amount, $charge->currency), LedgerPaymentMethod::Plugin, $charge->public_id, $this->days->dayOf($answer->at), $ordered, pluginId: $plugin);
-            $recorded = $asOrdered ? $this->ledger->recordPayment($payment) : $this->ledger->recordAwaitingDecision($payment);
+            $payment = new NewPayment($payer, new Money($charge->amount, $charge->currency), LedgerPaymentMethod::Plugin, $charge->public_id, $this->days->dayOf($answer->at), $ordered, pluginId: $plugin, upTo: $parts, restAwaitsDecision: true);
+            $recorded = $notPlaced === null ? $this->ledger->recordPayment($payment) : $this->ledger->recordAwaitingDecision($payment, $notPlaced);
             $kept = $recorded instanceof Refusal && $recorded->code === RefusalCode::NotFound ? $this->keptOf($payer) : null;
             if ($kept !== null) {
                 $this->log->info('A charge\'s payer was merged, and its payment is recorded for the person kept', ['chargeId' => $charge->public_id]);
@@ -711,7 +711,7 @@ final readonly class ChargeWorker
             $this->jobs->dispatch((new TellChargeFollowUp($charge->public_id))->onQueue($this->queue->name));
             $this->log->error('A charge\'s follow-up failed after it succeeded; the payment is kept', ['chargeId' => $charge->public_id, 'thrown' => $thrown::class, 'triedAgain' => true]);
         }
-        $this->log->info('Charge succeeded', ['chargeId' => $charge->public_id, 'paymentId' => $recorded->public_id, 'asOrdered' => $asOrdered]);
+        $this->log->info('Charge succeeded', ['chargeId' => $charge->public_id, 'paymentId' => $recorded->public_id, 'placed' => $placed]);
     }
 
     /**

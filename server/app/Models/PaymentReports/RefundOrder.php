@@ -48,7 +48,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $plugin_id The plugin that took it, which gives it back.
  * @property int $person_id The payer it goes back to: its payment's, moved with it by a merge.
  * @property int $amount In minor units, above nothing.
- * @property int $credit_amount What of the amount it takes of credit, in minor units: the whole of an order of a payment that paid no line, or of one that names a credit; nothing otherwise.
+ * @property int $credit_amount What of the amount it takes of credit, in minor units: the whole of an order of a payment that paid no line, or of one that names a credit; of an order that names no lines, what the payment's credit awaiting a decision held of it, taken before its lines; nothing otherwise.
  * @property ?int $credit_id The credit it gives back the whole of, where it is not one its payment left: the credit a move down made now left (PAY-41); null for every other order.
  * @property string $currency
  * @property string $reason Why, as the admin wrote it.

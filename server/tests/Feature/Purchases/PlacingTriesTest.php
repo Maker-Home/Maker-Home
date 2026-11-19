@@ -15,7 +15,7 @@ use App\Models\Ledger\Payment;
 use App\Models\People\ContactPoint;
 use App\Models\Purchases\PurchaseMade;
 use App\Services\Agreements\AgreementBook;
-use App\Services\Purchases\PurchaseNotices;
+use App\Services\Ledger\LedgerNotices;
 use App\Services\Purchases\Purchases;
 use App\Support\Agreements\NewAgreement;
 use App\Support\Purchases\PurchaseView;
@@ -150,10 +150,12 @@ final class PlacingTriesTest extends PurchasesTestCase
 
         $purchase = $this->stand($started);
         $this->assertSame(0, $this->type->placedTold, 'The type is not told, so no welcome is sent.');
-        $this->assertTrue(TableText::anyHolds(['jobs'], $purchase->public_id), 'The buyer is to be told.');
-        $this->assertTrue($this->app->make(PurchaseNotices::class)->sendUnfulfilled($purchase->public_id));
         $payment = $this->stored(Payment::class)->where('payer_person_id', $purchase->buyer_person_id)->sole();
-        $this->assertSame(1800, (int) $this->stored(Credit::class)->where('from_payment_id', $payment->id)->where('awaiting_decision', true)->sum('amount'), 'The payment waits for a decision.');
+        $this->assertSame([LedgerNotices::PAYMENT_UNAPPLIED], $this->noticesQueued($payment->public_id), 'The buyer is told by the one message, and sent no receipt.');
+        $this->assertFalse(TableText::anyHolds(['jobs'], $purchase->public_id), 'No notice of the purchase\'s own is pushed.');
+        $credit = $this->stored(Credit::class)->where('from_payment_id', $payment->id)->where('awaiting_decision', true)->sole();
+        $this->assertSame(1800, $credit->amount, 'The payment waits for a decision.');
+        $this->assertStringEndsWith(' could not be completed.', $credit->reason);
     }
 
     /**

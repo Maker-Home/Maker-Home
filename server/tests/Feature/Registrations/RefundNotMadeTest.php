@@ -307,6 +307,31 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         }
     }
 
+    public function test_a_payment_awaiting_a_decision_whose_refund_under_way_holds_all_of_it_is_listed_here_once(): void
+    {
+        $event = $this->membersClass(price: self::PRICE);
+        [$registration] = $this->paidMember($event);
+        $this->switchOff();
+        $this->forgetCancels();
+        $this->cancelEvent($event);
+        $payment = $this->paymentOf($registration);
+        $charge = $this->chargeOf($registration);
+        DB::beginTransaction();
+        try {
+            $this->app->make(MigrationWindow::class)->during(function () use ($payment, $charge): void {
+                $now = CarbonImmutable::now();
+                DB::table('credits')->insert(['public_id' => $this->unknownId()->value, 'payer_person_id' => $payment->payer_person_id, 'amount' => 100, 'currency' => self::CURRENCY, 'reason' => 'Kept to decide.', 'from_payment_id' => $payment->id, 'awaiting_decision' => true, 'brought_by_import' => false, 'created_at' => $now, 'updated_at' => $now]);
+                DB::table('refund_orders')->insert(['public_id' => $this->unknownId()->value, 'payment_id' => $payment->id, 'charge_id' => $charge->id, 'plugin_id' => $charge->plugin_id, 'person_id' => $payment->payer_person_id, 'amount' => 100, 'credit_amount' => 100, 'currency' => self::CURRENCY, 'reason' => 'Could not be given.', 'ordered_at' => $now, 'state' => PaymentReportsRefundState::Pending->value, 'moves_paid_through_back' => false, 'confirmed_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
+            });
+
+            $this->assertNotNull($this->unmade($payment), 'Its credit held whole by a refund under way, it is no longer the other reader\'s, so this one lists it.');
+            $listed = array_filter($this->queue(), static fn (QueueFact $fact): bool => $fact->recordId->value === $payment->public_id);
+            $this->assertCount(1, $listed, 'Listed once.');
+        } finally {
+            DB::rollBack();
+        }
+    }
+
     public function test_the_member_reads_what_is_owed_back_and_nothing_when_refunded_free_or_under_way(): void
     {
         $event = $this->membersClass(price: self::PRICE);

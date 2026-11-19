@@ -14,7 +14,8 @@ use App\Support\Memberships\Money;
 /**
  * A payment to record (docs/design.md PAY-5, PAY-12, PAY-16): who paid, how much, how, the system's own
  * reference for it, the day it was received, the lines it pays, in the order they are paid, and whether
- * its payer is sent a receipt. What it pays beyond what those lines owe is kept as a credit to the payer.
+ * its payer is sent a receipt. What it pays beyond what those lines owe is kept as a credit to the payer:
+ * one to spend, or, for a charge a plugin took (PAY-24), one awaiting a decision.
  */
 final readonly class NewPayment
 {
@@ -40,6 +41,11 @@ final readonly class NewPayment
      *                         announced either way.
      * @param  ?IntegrationKey  $recordedByKey  The integration key that records it by hand, where a key calls alone with no
      *                                          person beside it; null otherwise.
+     * @param  bool  $restAwaitsDecision  Whether what it pays beyond what its lines take is kept as a credit
+     *                                    awaiting a decision, in place of one to spend (PAY-24): true for a
+     *                                    charge a plugin took, whose lines are each paid up to their part of
+     *                                    it, and where it pays nothing of any line no receipt is sent; false
+     *                                    for every payment recorded by hand and every import.
      *
      * @throws \InvalidArgumentException When both a person and a key are named as who records it, or when the amount is not above nothing, the reference is empty, the
      *                                   day is not `Y-m-d`, a line is named twice, or the most it pays of
@@ -58,6 +64,7 @@ final readonly class NewPayment
         public array $upTo = [],
         public bool $receipt = true,
         public ?IntegrationKey $recordedByKey = null,
+        public bool $restAwaitsDecision = false,
     ) {
         if ($recordedBy !== null && $recordedByKey !== null) {
             throw new \InvalidArgumentException('A person or an integration key records it by hand, not both.');

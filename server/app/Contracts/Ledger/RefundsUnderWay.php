@@ -49,4 +49,13 @@ interface RefundsUnderWay
      * @return array<int, int> In minor units, by the credit's row key; a credit nothing holds is left out.
      */
     public function creditsHeld(array $creditKeys): array;
+
+    /**
+     * Whether a refund that nobody ordered, of the credit a payment left, is under way or has gone back: the
+     * refund the system orders at once of a payment that could not be applied (PAY-24), which the payer's
+     * message names as being refunded. An order a person or an integration key made is not one.
+     *
+     * @param  Payment  $payment  The payment.
+     */
+    public function creditRefundedBySystem(Payment $payment): bool;
 }
