@@ -165,6 +165,7 @@ final readonly class AutomaticChannels
             PeopleSetKey::RoleHolders => $name === null ? $set->key->words() : 'the holders of the role '.$name,
             PeopleSetKey::CertificationHolders => $name === null ? $set->key->words() : 'the holders of the certification '.$name,
             PeopleSetKey::EventRegistrants => $name === null ? $set->key->words() : 'the people registered for '.$name,
+            PeopleSetKey::CompletedCourse => $name === null ? $set->key->words() : 'the people who completed '.$name,
             PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace, PeopleSetKey::Instructors => $set->key->words(),
         };
     }

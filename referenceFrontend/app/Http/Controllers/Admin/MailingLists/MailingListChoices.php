@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\MailingLists;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\Certification;
+use App\ApiClient\Course;
 use App\ApiClient\MailingListPeopleSet;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\PeopleSetRecordType;
@@ -119,6 +120,11 @@ final readonly class MailingListChoices
 
                 return $events instanceof Refusal ? $this->refusals->forPerson($events, 'listEvents')
                     : array_column(array_map(static fn (CalendarEvent $event): array => [$event->id, $event->title.', '.MembershipWords::day(($event->meetings[0] ?? null)?->day)], $events->items), 1, 0);
+            case PeopleSetRecordType::Course:
+                $courses = $this->api->listCourses(limit: self::MOST);
+
+                return $courses instanceof Refusal ? $this->refusals->forPerson($courses, 'listCourses')
+                    : array_column(array_map(static fn (Course $course): array => [$course->id, $course->name], array_filter($courses->items, static fn (Course $course): bool => $course->retiredAt === null)), 1, 0);
         }
     }
 }

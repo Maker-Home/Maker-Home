@@ -88,7 +88,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->assertSame(2, $this->rowsOf('document_versions', $document->id));
     }
 
-    public function test_a_document_is_for_the_holders_of_a_certification_and_never_for_an_event_s_registrants_or_the_instructors(): void
+    public function test_a_document_is_for_the_holders_of_a_certification_and_never_for_an_event_s_registrants_the_instructors_or_a_course_s_completers(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentManage]);
         $certification = DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->unknownId()->value, '', null, null, 0, 0, [RenewalMethod::Grant], null, null, true)));
@@ -96,7 +96,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $made = fn (array $audience): TestResponse => $this->callOperation('POST', '/api/v1/documents', [...$body, 'audience' => $audience], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value]);
         $unknown = $made(['set' => 'nobodyAtAll'])->assertStatus(400);
 
-        foreach (['eventRegistrants' => ['set' => 'eventRegistrants', 'recordId' => $this->unknownId()->value], 'instructors' => ['set' => 'instructors']] as $set => $audience) {
+        foreach (['eventRegistrants' => ['set' => 'eventRegistrants', 'recordId' => $this->unknownId()->value], 'instructors' => ['set' => 'instructors'], 'completedCourse' => ['set' => 'completedCourse', 'recordId' => $this->unknownId()->value]] as $set => $audience) {
             $refused = $made($audience)->assertStatus(400);
             $this->assertSame([$unknown->json('error.code'), ['audience.set']], [$refused->json('error.code'), array_keys((array) $refused->json('error.fields'))], "A document is refused {$set} as a set not known.");
         }

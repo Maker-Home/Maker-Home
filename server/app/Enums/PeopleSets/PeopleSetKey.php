@@ -32,6 +32,9 @@ enum PeopleSetKey: string
     /** The people on the list of instructors of any course in use (CERT-11). */
     case Instructors = 'instructors';
 
+    /** The people who completed a class of one course: their completion took effect (EVT-10, SLK-12). */
+    case CompletedCourse = 'completedCourse';
+
     /**
      * The type of record the set is chosen with, by that record's id; null for a set chosen with none.
      */
@@ -43,6 +46,7 @@ enum PeopleSetKey: string
             self::RoleHolders => PeopleSetRecordType::Role,
             self::CertificationHolders => PeopleSetRecordType::Certification,
             self::EventRegistrants => PeopleSetRecordType::Event,
+            self::CompletedCourse => PeopleSetRecordType::Course,
         };
     }
 
@@ -56,12 +60,14 @@ enum PeopleSetKey: string
 
     /**
      * Whether the set only grows: a person in it now is in it from then on, so an automatic channel that
-     * follows it adds people and removes nobody (SLK-4, SLK-12). None of these does: each loses people.
+     * follows it adds people and removes nobody (SLK-4, SLK-12). Only the people who completed a course
+     * do: a completion that took effect is never undone. Each of the others loses people.
      */
     public function onlyGrows(): bool
     {
         return match ($this) {
             self::GoodStanding, self::GoodStandingOrGrace, self::OnPlan, self::RoleHolders, self::CertificationHolders, self::EventRegistrants, self::Instructors => false,
+            self::CompletedCourse => true,
         };
     }
 
@@ -78,6 +84,7 @@ enum PeopleSetKey: string
             self::CertificationHolders => 'the holders of one certification',
             self::EventRegistrants => 'the people registered for one event',
             self::Instructors => 'instructors',
+            self::CompletedCourse => 'the people who completed one course',
         };
     }
 }

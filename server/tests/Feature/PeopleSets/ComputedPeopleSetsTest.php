@@ -11,26 +11,34 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
+use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
+use App\Models\Registrations\Registration;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
+use App\Services\Registrations\AttendanceSubmissions;
+use App\Services\Registrations\CheckIns;
+use App\Services\Registrations\Completions;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
+use App\Support\EventGround\CourseFacts;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CourseFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
- * The three sets of people a computed list, a page and an automatic channel follow beside the four of
- * membership and roles (docs/design.md MSG-3, CNT-1, CERT-6, CERT-11, AGE-8): the holders of one
- * certification, the people registered for one event, and the instructors. Each is asked who is in it now
- * and at a moment, whether it can be chosen with a record, and the name of the record it names.
+ * The four sets of people a computed list, a page and an automatic channel follow beside the four of
+ * membership and roles (docs/design.md MSG-3, CNT-1, CERT-6, CERT-11, AGE-8, SLK-12): the holders of one
+ * certification, the people registered for one event, the instructors, and the people who completed one
+ * course. Each is asked who is in it now and at a moment, whether it can be chosen with a record, and the
+ * name of the record it names.
  */
 final class ComputedPeopleSetsTest extends RegistrationsTestCase
 {
@@ -43,7 +51,7 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
         $this->sets = $this->app->make(PeopleSets::class);
     }
 
-    public function test_the_seven_sets_are_registered(): void
+    public function test_the_eight_sets_are_registered(): void
     {
         $this->assertSame(PeopleSetKey::cases(), $this->sets->keys());
     }
@@ -160,6 +168,130 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
         $this->assertTrue($this->sets->contains($set, $ofRetired, $before), 'Before the course was retired its instructor was in it.');
         $this->assertTrue($this->sets->choosable($set));
         $this->assertNull($this->sets->recordName($set));
+    }
+
+    public function test_the_people_who_completed_a_course_are_those_whose_completion_took_effect_at_submission(): void
+    {
+        $course = $this->ground->membersCourse($this->money(0));
+        $class = $this->events->membersClass($this->ground->area(), $this->category, $course, $this->at(3));
+        $completer = $this->member();
+        $completed = $this->registrations->registered($class, $completer)->registrations[0];
+        $other = $this->ground->membersCourse($this->money(0));
+        $otherClass = $this->events->membersClass($this->ground->area(), $this->category, $other, $this->at(3));
+        $ofOther = $this->member();
+        $completedOther = $this->registrations->registered($otherClass, $ofOther)->registrations[0];
+        $set = new PeopleSetChoice(PeopleSetKey::CompletedCourse, $this->courseRecord($course)->public_id);
+        $admin = $this->people->withSignIn();
+
+        $this->markCompleted($class, $completed, $admin);
+        $marked = CarbonImmutable::now()->toDateTimeImmutable();
+        $this->assertSame([], $this->sets->people($set), 'A mark before submission is not a completion.');
+        $this->markCompleted($otherClass, $completedOther, $admin);
+        $this->travelTo(CarbonImmutable::now()->addMinutes(5));
+        $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($admin)));
+        $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($otherClass, ActedBy::person($admin)));
+        $now = CarbonImmutable::now()->toDateTimeImmutable();
+
+        $this->assertSame([$completer->id], self::keys($this->sets->people($set)), 'Who completed another course is not in it.');
+        $this->assertSame([true, false], [$this->sets->contains($set, $completer, $now), $this->sets->contains($set, $ofOther, $now)]);
+        $this->assertFalse($this->sets->contains($set, $completer, $marked), 'Before the submission they were not in it.');
+        $this->assertSame($this->courseRecord($course)->name, $this->sets->recordName($set));
+
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->clear($completed, ActedBy::person($admin), true));
+        $this->assertNull($this->stored(Registration::class)->whereKey($completed->id)->sole()->completed_at);
+        $this->assertSame([$completer->id], self::keys($this->sets->people($set)), 'A mark cleared after submission leaves them in it.');
+    }
+
+    public function test_a_course_is_chosen_while_it_is_on_record_and_not_retired(): void
+    {
+        $course = $this->courseRecord($this->ground->membersCourse($this->money(0)));
+        $retired = $this->courseRecord($this->ground->membersCourse($this->money(0), retired: true));
+
+        $this->assertTrue($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::CompletedCourse, $course->public_id)));
+        $this->assertFalse($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::CompletedCourse, $retired->public_id)));
+        $this->assertFalse($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::CompletedCourse, $this->unknownId()->value)));
+    }
+
+    public function test_the_people_who_completed_a_course_are_read_in_a_fixed_number_of_statements(): void
+    {
+        $course = $this->ground->membersCourse($this->money(0), 6);
+        $admin = $this->people->withSignIn();
+        $this->classCompletedBy($course, 1, $admin);
+        $set = new PeopleSetChoice(PeopleSetKey::CompletedCourse, $this->courseRecord($course)->public_id);
+        $one = $this->statementsOfPeople($set, 1);
+        $this->classCompletedBy($course, 4, $admin);
+
+        $this->assertSame($one, $this->statementsOfPeople($set, 1 + 4), 'Five people cost what one does.');
+    }
+
+    /**
+     * Mark a registration completed in its class's one meeting, checked in, before its attendance is submitted.
+     *
+     * @param  Event  $class  The class.
+     * @param  Registration  $registration  The registration.
+     * @param  Person  $admin  The admin who marks it.
+     */
+    private function markCompleted(Event $class, Registration $registration, Person $admin): void
+    {
+        $meeting = $this->stored(EventMeeting::class)->where('event_id', $class->id)->sole();
+        $this->assertInstanceOf(EventMeeting::class, $meeting);
+        if (CarbonImmutable::now() < CarbonImmutable::instance($meeting->starts_at)->addMinutes(30)) {
+            $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addMinutes(30));
+        }
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, $meeting, false, true));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, ActedBy::person($admin), true));
+    }
+
+    /**
+     * A class of a course some members register for and complete, with its attendance submitted.
+     *
+     * @param  CourseFacts  $course  The course.
+     * @param  int  $count  How many complete it.
+     * @param  Person  $admin  The admin who marks and submits.
+     */
+    private function classCompletedBy(CourseFacts $course, int $count, Person $admin): void
+    {
+        $this->travelBack();
+        $class = $this->events->membersClass($this->ground->area(), $this->category, $course, $this->at(3));
+        $registrations = [];
+        foreach (range(1, $count) as $ignored) {
+            $registrations[] = $this->registrations->registered($class, $this->member())->registrations[0];
+        }
+        foreach ($registrations as $registration) {
+            $this->markCompleted($class, $registration, $admin);
+        }
+        $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($admin)));
+    }
+
+    /**
+     * The statements a read of everyone in a set makes, checking how many it gives.
+     *
+     * @param  PeopleSetChoice  $set  The set.
+     * @param  int  $expected  How many people it should give.
+     */
+    private function statementsOfPeople(PeopleSetChoice $set, int $expected): int
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $people = $this->sets->people($set);
+        $statements = count(DB::getQueryLog());
+        DB::disableQueryLog();
+        $this->assertCount($expected, $people);
+
+        return $statements;
+    }
+
+    /**
+     * The record of a course.
+     *
+     * @param  CourseFacts  $facts  The course.
+     */
+    private function courseRecord(CourseFacts $facts): Course
+    {
+        $course = $this->app->make(Courses::class)->record($facts->id);
+        $this->assertInstanceOf(Course::class, $course);
+
+        return $course;
     }
 
     /**
