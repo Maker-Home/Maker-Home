@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\People;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /admin/people/{personId}/accessCards/{accessCardId}/removal`: unbind one of a person's access
+ * cards (docs/design.md ACC-18, unassignAccessCard), behind an "are you sure" on its row of the person's
+ * Access tab, which the browser goes back to. The card stops opening doors and machines at once. The
+ * operation asks a recent reauthentication where the card is another person's, so the first answer may
+ * draw the dialog that confirms it is you, whose one answer sends the form again. Unbinding is the same
+ * whether it is sent once or twice, so the operation takes no idempotency key. A refusal is drawn beside
+ * the card's row in the API's words.
+ */
+final readonly class UnassignAccessCard
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PersonPages  $pages  The person's Access tab.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PersonPages $pages,
+        private FormOutcome $outcome,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $personId  The person's id, from the path.
+     * @param  string  $accessCardId  The access card's id, from the path.
+     */
+    public function __invoke(Request $request, string $personId, string $accessCardId): RedirectResponse
+    {
+        $backTo = $this->pages->access($personId);
+        $unbound = $this->api->unassignAccessCard($personId, $accessCardId);
+        if ($unbound instanceof Refusal) {
+            return $this->outcome->refused($request, $unbound, 'unassignAccessCard', ShowPersonAccess::formFor($accessCardId), $backTo, ['personId' => $personId, 'accessCardId' => $accessCardId]);
+        }
+
+        return $this->outcome->done($request, $backTo, $unbound->name.' was unbound.');
+    }
+}

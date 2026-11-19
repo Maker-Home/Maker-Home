@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Kit\NoPermission;
 
 /**
  * The tabs under the head of the admin's pages for one person (docs/design.md ADM-2, PAY-32): each a page
- * of the person, offered where its page exists. Overview is the person's page itself, which the caller
- * already reads. Billing is the payer's billing, drawn disabled with the kit's sentence for a caller who
- * may not see a person's money (docs/codingStandards.md, Pages), and flagged "Overdue" while the person's
- * balance has an amount past its due day.
- * Messages is the messages sent to the person and the channels that reach them, offered where the read
- * gave the caller either: the contact points, of the profile class, or the chat accounts untied by hand,
- * which the read gives exactly where the caller may see the record of the person's messages. The tabs
- * are made from the person's record as it was read for the page, so they ask the API for nothing.
+ * of the person, drawn for every admin where its page exists, and drawn disabled with the kit's sentence
+ * where the caller may not open it (docs/codingStandards.md, Pages). Overview is the person's page itself,
+ * which the caller already reads. Billing is the payer's billing, disabled for a caller who may not see a
+ * person's money, and flagged "Overdue" while the person's balance has an amount past its due day. Access
+ * is what lets the person in and onto machines (their certifications, access cards and badge, and the way
+ * to their scans), disabled for a caller who may see none of them. Messages is the messages sent to the
+ * person and the channels that reach them, disabled where the read gave the caller neither: the contact
+ * points, of the profile class, nor the chat accounts untied by hand, which the read gives exactly where
+ * the caller may see the record of the person's messages. The tabs are made from the person's record as
+ * it was read for the page and from the caller's permissions, so they ask the API for nothing.
  */
 final readonly class PersonTabs
 {
@@ -26,11 +30,22 @@ final readonly class PersonTabs
     /** The route of the Billing tab, the payer's billing. */
     public const string BILLING = 'admin.billing.payer';
 
+    /** The route of the Access tab, the person's certifications, access cards and badge. */
+    public const string ACCESS = 'admin.people.access';
+
     /** The route of the Messages tab, the messages sent to the person and their channels. */
     public const string MESSAGES = 'admin.people.messages';
 
     /** The word of the Billing tab's flag. */
     public const string OVERDUE = 'Overdue';
+
+    /** The permissions of what the Access tab shows: the caller may open it holding any one. */
+    private const array ACCESS_PERMISSIONS = [
+        PermissionKey::CertificationsHoldingView,
+        PermissionKey::AccessAccessCardView,
+        PermissionKey::AccessBadgeEnrollmentView,
+        PermissionKey::AccessRecordView,
+    ];
 
     /**
      * @param  array<string, string>  $tabs  Each tab's route name and what it says, in order.
@@ -49,19 +64,24 @@ final readonly class PersonTabs
      * The tabs for one person.
      *
      * @param  Person  $person  The person, as the page read them.
-     * @param  bool  $mayOpenBilling  Whether the caller may see a person's money, which Billing shows.
+     * @param  CurrentPerson  $caller  What the caller may do.
      */
-    public static function of(Person $person, bool $mayOpenBilling): self
+    public static function of(Person $person, CurrentPerson $caller): self
     {
-        $tabs = [self::OVERVIEW => 'Overview'];
+        $tabs = [self::OVERVIEW => 'Overview', self::BILLING => 'Billing', self::ACCESS => 'Access', self::MESSAGES => 'Messages'];
         $flags = [];
-        $tabs[self::BILLING] = 'Billing';
         if ($person->balance !== null && $person->balance->overdue->amount > 0) {
             $flags[self::BILLING] = self::OVERDUE;
         }
-        $disabled = $mayOpenBilling ? [] : [self::BILLING => NoPermission::WORDS];
-        if ($person->contactPoints !== null || $person->untiedChatAccounts !== null) {
-            $tabs[self::MESSAGES] = 'Messages';
+        $disabled = [];
+        if (! $caller->holds(PermissionKey::MoneyAccountView)) {
+            $disabled[self::BILLING] = NoPermission::WORDS;
+        }
+        if (array_filter(self::ACCESS_PERMISSIONS, $caller->holds(...)) === []) {
+            $disabled[self::ACCESS] = NoPermission::WORDS;
+        }
+        if ($person->contactPoints === null && $person->untiedChatAccounts === null) {
+            $disabled[self::MESSAGES] = NoPermission::WORDS;
         }
 
         return new self($tabs, $flags, ['personId' => $person->id], $disabled);

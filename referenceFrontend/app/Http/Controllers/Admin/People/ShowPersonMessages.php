@@ -74,7 +74,7 @@ final readonly class ShowPersonMessages
 
         return new Response($this->views->make('admin.people.messages', [
             'person' => $person,
-            'mayViewBilling' => $this->access->holds(PermissionKey::MoneyAccountView),
+            'currentPerson' => $this->access,
             'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),
             'mayReset' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
             'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),

@@ -37,13 +37,11 @@ use Illuminate\Http\Response;
  * AGR-7), and their ID checks (MEM-18), each of which the answer says whether this caller may be given. Every membership ever held
  * (listPersonMemberships) is read only when the page is opened to show the memberships that have ended
  * (`memberships=all`), or at a later page of them. The extra items the person holds, ended ones among
- * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12), and the
- * certifications the person holds, revoked ones among them (listPersonCertificationHoldings), where the
- * caller may see who holds certifications (CERT-6, CERT-9), and the person's blocks from registering for
+ * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12), and the person's blocks from registering for
  * missed classes with their no-shows (NoShowHistory), where the caller may read blocks (EVT-21). The person's orientation photo
  * (readPersonOrientationPhoto, MEM-13, MEM-18) is read where the caller may read people, and drawn into
  * the page as the member's own photo is ({@see PictureData}); the API answers not found where there is
- * none, and where the caller may not see it. The page reads nothing else when it opens (R582): the messages and the channels are the Messages tab's, the chat
+ * none, and where the caller may not see it. The page reads nothing else when it opens (R582): the certifications are the Access tab's, the messages and the channels the Messages tab's, the chat
  * services are read by the form that links a chat account, the roll is searched by the forms that add a
  * guardian and that merge, and the history is read on the audit trail's screen. A part the API refuses
  * shows its refusal in its place.
@@ -151,6 +149,7 @@ final readonly class ShowPerson
         return new Response($this->views->make('admin.people.show', [
             'person' => $person,
             ...$this->may(),
+            'currentPerson' => $this->access,
             'birthShown' => $person->dateOfBirth !== null || $this->access->holds(PermissionKey::MembersPersonViewAge),
             'signInShown' => $person->secondFactorSetUp !== null || $this->access->holds(PermissionKey::MembersSignInAddressChangeForAnother),
             'agreementsShown' => $agreements !== null || $this->access->holds(PermissionKey::MembersAgreementRecordPaper),
@@ -161,8 +160,6 @@ final readonly class ShowPerson
                 ? $this->part($this->api->listPersonMemberships($personId, $cursors['memberships']), 'listPersonMemberships') : null,
             'recurringItems' => $this->access->holds(PermissionKey::MembersRecurringItemView)
                 ? $this->part($this->api->listPersonRecurringItems($personId), 'listPersonRecurringItems') : null,
-            'certifications' => $this->access->holds(PermissionKey::CertificationsHoldingView)
-                ? $this->part($this->api->listPersonCertificationHoldings($personId), 'listPersonCertificationHoldings') : null,
             'noShowHistory' => $this->access->holds(PermissionKey::EventsRegistrationBlockView)
                 ? $this->history->of($personId, FormInput::query($request, NoShowHistory::CURSOR)) : null,
             'agreements' => $agreements,
@@ -225,7 +222,6 @@ final readonly class ShowPerson
     private function may(): array
     {
         return [
-            'mayViewBilling' => $this->access->holds(PermissionKey::MoneyAccountView),
             'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),
             'mayReset' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
             'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
@@ -236,8 +232,6 @@ final readonly class ShowPerson
             'mayAssignMembership' => $this->access->holds(PermissionKey::MembersMembershipAssign),
             'mayViewMemberships' => $this->access->holds(PermissionKey::MembersMembershipView),
             'mayGive' => $this->access->holds(PermissionKey::MembersRecurringItemAssign),
-            'mayGrant' => $this->access->holds(PermissionKey::CertificationsHoldingGrant),
-            'mayRevoke' => $this->access->holds(PermissionKey::CertificationsHoldingRevoke),
             'mayDecide' => $this->access->holds(PermissionKey::EventsRegistrationBlockDecide),
             'mayRecord' => $this->access->holds(PermissionKey::MembersAgreementRecordPaper),
             'mayCheckIdentity' => $this->access->holds(PermissionKey::MembersIdentityCheckRecord),

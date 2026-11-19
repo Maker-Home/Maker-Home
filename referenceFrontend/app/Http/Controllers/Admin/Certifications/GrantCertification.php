@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
  * API asks for a recent reauthentication (SEC-59), so the first answer may draw the dialog that confirms it
  * is you over the page, and its one answer sends the kept form again. The form carries the idempotency key
  * its page drew, and the sending after the reauthentication carries the same, so a second press and a
- * retry after an unsure answer each grant once (API-4). Back to the person's page, or to the
+ * retry after an unsure answer each grant once (API-4). Back to the person's Access tab, or to the
  * certification's page where the form was opened from there.
  */
 final readonly class GrantCertification
@@ -63,7 +63,7 @@ final readonly class GrantCertification
         }
         $to = $fromCertification
             ? $this->urls->route('admin.certifications.show', ['certificationId' => $granted->certification->id])
-            : $this->urls->route('admin.people.show', ['personId' => $personId]);
+            : $this->urls->route('admin.people.access', ['personId' => $personId]);
 
         return $this->outcome->done($request, $to, $granted->certification->name.' was granted to '.$granted->person->name.'.');
     }

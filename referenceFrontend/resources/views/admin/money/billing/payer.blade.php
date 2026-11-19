@@ -1,7 +1,7 @@
 {{--
     The Billing tab of one person's page (App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling, ADM-2,
     PAY-6, PAY-33, MIG-27, R636), under the person's head and tabs: $person and $account as read, the head's
-    permissions ($mayViewAccount, $maySuspend, $mayResetSecondFactor, $mayMerge), and $holds why each membership's renewal is on hold, by the membership's
+    permissions ($maySuspend, $mayResetSecondFactor, $mayMerge), $currentPerson, what the caller may do, for the tabs, and $holds why each membership's renewal is on hold, by the membership's
     id, null where it could not be read. The summary gives the billing day and what falls
     due next, and leads to their account. Each thing billed to them is a row: what it is, its term, the
     last day paid for, the next day it falls due, how it is billed and how it stands. A membership
@@ -30,7 +30,7 @@
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
     </x-slot:scripts>
     @include('admin.people.head', [
-        'tabs' => PersonTabs::of($person, $mayViewAccount),
+        'tabs' => PersonTabs::of($person, $currentPerson),
         'maySuspend' => $maySuspend,
         'mayReset' => $mayResetSecondFactor,
         'mayMerge' => $mayMerge,

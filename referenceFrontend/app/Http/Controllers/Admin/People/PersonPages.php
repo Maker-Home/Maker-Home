@@ -50,6 +50,16 @@ final readonly class PersonPages
     }
 
     /**
+     * A person's Access tab.
+     *
+     * @param  string  $personId  The person's id.
+     */
+    public function access(string $personId): string
+    {
+        return $this->urls->route('admin.people.access', ['personId' => $personId]);
+    }
+
+    /**
      * A person's Messages tab.
      *
      * @param  string  $personId  The person's id.

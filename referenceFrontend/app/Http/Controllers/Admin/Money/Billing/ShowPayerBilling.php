@@ -82,7 +82,7 @@ final readonly class ShowPayerBilling
             'account' => $account,
             'holds' => $holds,
             'mayRun' => $this->access->holds(PermissionKey::MoneyBillingRun),
-            'mayViewAccount' => $this->access->holds(PermissionKey::MoneyAccountView),
+            'currentPerson' => $this->access,
             'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),
             'mayResetSecondFactor' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
             'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),

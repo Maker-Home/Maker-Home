@@ -1,6 +1,6 @@
 {{--
-    The Certifications card of a person's page (App\Http\Controllers\Admin\People\ShowPerson, CERT-4,
-    CERT-6, CERT-9), drawn by admin.people.show with one line: $holdings is the first page of
+    The Certifications card of a person's Access tab (App\Http\Controllers\Admin\People\ShowPersonAccess,
+    CERT-4, CERT-6, CERT-9), drawn by admin.people.access with one line: $holdings is the first page of
     listPersonCertificationHoldings, by the certification's name, a refusal where it was refused, or null
     where the admin may not see holdings, which draws nothing. Each holding is the kit's card
     (<x-certification>): its state, its last day, how its last grant was made and when, its refresher
@@ -8,7 +8,7 @@
     as plain text. Revoke is drawn on each one not revoked, and Grant in the head; each opens its form in a
     modal, and is drawn disabled, with the kit's sentence, where $mayRevoke or $mayGrant says the admin
     lacks its permission. $zone is the organization's time zone, which the day of a grant is
-    told in. The card is a part of the person's page (personCertifications), which the save of either
+    told in. The card is a part of the Access tab (personCertifications), which the save of either
     form redraws in place; it is drawn empty where nothing is drawn, so that a press can redraw it.
 --}}
 @use('App\Support\Admin\CertificationWords')

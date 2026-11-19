@@ -17,6 +17,7 @@ const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 /** The tabs of a person's pages, in order, each with the end of its address. */
 const TABS = [
     { name: 'Billing', path: '/billing' },
+    { name: 'Access', path: '/access' },
     { name: 'Messages', path: '/messages' },
     { name: 'Overview', path: '' },
 ];
@@ -59,11 +60,11 @@ test.describe('with script', () => {
         expect(titles.every((title) => title.length > 0)).toBe(true);
 
         await page.goBack();
-        await expect(page).toHaveURL(new RegExp(`${address}${TABS[1].path}$`));
-        await expect(strip.locator('a[aria-current="page"]')).toContainText(TABS[1].name);
+        await expect(page).toHaveURL(new RegExp(`${address}${TABS.at(-2).path}$`));
+        await expect(strip.locator('a[aria-current="page"]')).toContainText(TABS.at(-2).name);
         await page.goBack();
-        await expect(page).toHaveURL(new RegExp(`${address}${TABS[0].path}$`));
-        await expect(strip.locator('a[aria-current="page"]')).toContainText(TABS[0].name);
+        await expect(page).toHaveURL(new RegExp(`${address}${TABS.at(-3).path}$`));
+        await expect(strip.locator('a[aria-current="page"]')).toContainText(TABS.at(-3).name);
         expect(await page.evaluate(() => window.mhNotLoaded === true && window.mhHead === document.getElementById('personHead'))).toBe(true);
     });
 });

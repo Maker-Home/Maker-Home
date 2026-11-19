@@ -1,0 +1,58 @@
+{{--
+    The Badge card of a person's Access tab (ACC-6): each phone enrolled for the person's badge, revoked
+    ones among them, with its name, when it was enrolled, when it was last used, and whether it works or
+    when it was revoked. $phones is the page of listBadgeEnrollments, ten at a time with the pager in the
+    foot, a ShownRefusal where it was refused, or null where the caller may not see the badge's phones,
+    which draws no card. A working phone's row has Revoke, behind an "are you sure", drawn disabled for a
+    caller who may not revoke a badge ($mayRevokeBadge), with its refusal beside it. The card is the part
+    personBadge, drawn empty where there is no card, which Revoke redraws in place
+    (ShowPersonAccess::BADGE); the pager redraws both paged cards (ShowPersonAccess::PAGED).
+--}}
+@use('App\Http\Controllers\Admin\People\ShowPersonAccess')
+@use('App\Support\Api\ShownRefusal')
+@if ($phones !== null)
+    <section id="personBadge" data-mh-part class="card" aria-labelledby="badgeTitle" data-testid="badge">
+        <div class="card-header"><h2 class="card-title" id="badgeTitle">Badge</h2></div>
+        @if ($phones instanceof ShownRefusal)
+            <div class="card-body"><x-refusal :refusal="$phones" /></div>
+        @elseif ($phones->items === [])
+            <x-empty testid="noPhones">No phones enrolled.</x-empty>
+        @else
+            <x-table label="Phones enrolled for the badge" :headings="['Phone', 'Enrolled', 'Last used', 'Status', '']" actions>
+                @foreach ($phones->items as $phone)
+                    <tr data-testid="phone">
+                        <td>{{ $phone->name }}</td>
+                        <td><x-moment :at="$phone->createdAt" /></td>
+                        <td>@if ($phone->lastUsedAt !== null)<x-moment :at="$phone->lastUsedAt" />@else Never @endif</td>
+                        <td>
+                            @if ($phone->revokedAt === null)
+                                <span class="badge bg-success-lt">Working</span>
+                            @else
+                                Revoked <x-moment :at="$phone->revokedAt" />
+                            @endif
+                        </td>
+                        <td>
+                            @if ($phone->revokedAt === null)
+                                <x-permitted-action :when="$mayRevokeBadge" label="Revoke" testid="revokeBadge" small>
+                                    <x-confirm-action :id="'revokeBadge-'.$phone->id" testid="revokeBadge" label="Revoke" confirm="Revoke" small level="3"
+                                                      :title="'Revoke the badge on '.$phone->name.'?'"
+                                                      :action="route('admin.people.badgeEnrollments.revoke', ['personId' => $person->id, 'badgeEnrollmentId' => $phone->id])"
+                                                      :target="\App\Http\Controllers\Admin\People\ShowPersonAccess::BADGE">
+                                        <p class="mb-0">The badge stops working on that phone now.</p>
+                                    </x-confirm-action>
+                                </x-permitted-action>
+                            @endif
+                            @include('admin.shared.formRefusal', ['form' => ShowPersonAccess::formFor($phone->id)])
+                        </td>
+                    </tr>
+                @endforeach
+            </x-table>
+        @endif
+        @if (! $phones instanceof ShownRefusal)
+            <x-admin.pager :target="\App\Http\Controllers\Admin\People\ShowPersonAccess::PAGED" footer :cursor="$phones->nextCursor" :name="ShowPersonAccess::PHONES_CURSOR"
+                           :filters="[ShowPersonAccess::CARDS_CURSOR, ShowPersonAccess::PHONES_CURSOR]" label="Pages of the phones" />
+        @endif
+    </section>
+@else
+    <div id="personBadge" data-mh-part></div>
+@endif

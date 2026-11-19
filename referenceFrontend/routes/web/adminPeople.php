@@ -4,7 +4,8 @@
  * The admin screens' people (docs/design.md ADM-1, ADM-2, MEM-10, MEM-14, AGE-8): the list, a new
  * person, a person's page and its forms, and merging two records. From the page also: the link that
  * confirms the email address sent again (SEC-14), a sign-in address given after a photo ID is checked
- * (MEM-21), a chat account tied and untied by hand (SLK-2), and the person brought up to date from the
+ * (MEM-21), a chat account tied and untied by hand (SLK-2), an access card unbound and a phone's badge revoked
+ * (ACC-6, ACC-18), and the person brought up to date from the
  * import source (MIG-29).
  */
 
@@ -21,6 +22,7 @@ use App\Http\Controllers\Admin\People\MergePeople;
 use App\Http\Controllers\Admin\People\RefreshFromImport;
 use App\Http\Controllers\Admin\People\ReinstatePerson;
 use App\Http\Controllers\Admin\People\RemoveGuardian;
+use App\Http\Controllers\Admin\People\RevokeBadgeEnrollment;
 use App\Http\Controllers\Admin\People\SendEmailConfirmationLink;
 use App\Http\Controllers\Admin\People\ShowChangeSignInAddress;
 use App\Http\Controllers\Admin\People\ShowCreatePerson;
@@ -28,9 +30,11 @@ use App\Http\Controllers\Admin\People\ShowEditDetails;
 use App\Http\Controllers\Admin\People\ShowLinkChatAccount;
 use App\Http\Controllers\Admin\People\ShowMerge;
 use App\Http\Controllers\Admin\People\ShowPerson;
+use App\Http\Controllers\Admin\People\ShowPersonAccess;
 use App\Http\Controllers\Admin\People\ShowPersonMessages;
 use App\Http\Controllers\Admin\People\SuspendPerson;
 use App\Http\Controllers\Admin\People\TieChatAccount;
+use App\Http\Controllers\Admin\People\UnassignAccessCard;
 use App\Http\Controllers\Admin\People\UntieChatAccount;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
@@ -40,6 +44,9 @@ Route::prefix('admin/people')->middleware(RequireSignIn::ALIAS)->name('admin.peo
     Route::get('/new', ShowCreatePerson::class)->name('create');
     Route::post('/', CreatePerson::class)->name('store');
     Route::get('/{personId}', ShowPerson::class)->name('show');
+    Route::get('/{personId}/access', ShowPersonAccess::class)->name('access');
+    Route::post('/{personId}/accessCards/{accessCardId}/removal', UnassignAccessCard::class)->name('accessCards.unassign');
+    Route::post('/{personId}/badgeEnrollments/{badgeEnrollmentId}/revocation', RevokeBadgeEnrollment::class)->name('badgeEnrollments.revoke');
     Route::get('/{personId}/messages', ShowPersonMessages::class)->name('messages');
     Route::get('/{personId}/details/edit', ShowEditDetails::class)->name('details.edit');
     Route::post('/{personId}/details', ChangePerson::class)->name('details');

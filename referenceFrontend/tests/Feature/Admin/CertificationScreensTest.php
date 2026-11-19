@@ -280,7 +280,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $action = '/admin/people/'.$personId.'/certifications';
         $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, $granted, $formPath, 'POST', $action,
             ['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'idempotencyKey' => str_repeat('c', 32)], 'grantCertification', ['personId' => $personId])
-            ->assertRedirect('/admin/people/'.$personId);
+            ->assertRedirect('/admin/people/'.$personId.'/access');
         $sent = $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings');
         $this->assertSame(['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.'], $sent[1]['body']);
         $this->assertSame(str_repeat('c', 32), $sent[1]['headers']['Idempotency-Key'] ?? null, 'The sending after the reauthentication carries the same key.');
@@ -310,7 +310,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertBackWithRefusal($answer, '/admin/people/'.$personId.'/certifications/new', 'They hold it already, and it is not yet due for renewal.');
     }
 
-    public function test_revoking_sends_the_reason_and_goes_back_to_the_holders_page(): void
+    public function test_revoking_sends_the_reason_and_goes_back_to_the_holders_access_tab(): void
     {
         $this->signInHolding(['certifications.holding.view', 'certifications.holding.revoke']);
         $id = A::id('adaLaser');
@@ -323,7 +323,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['Revoke Laser cutter', 'From Ada Member.', 'It stops opening anything at once.', 'Reason', 'Revoke it']);
         $form->assertDontSee('name="fromCertification"', false);
         $this->api->answer('PUT', '/api/v1/certificationHoldings/'.$id.'/revocation', 200, ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Left it running.']] + $holding);
-        $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => 'Left it running.'])->assertRedirect('/admin/people/'.A::id('ada'));
+        $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => 'Left it running.'])->assertRedirect('/admin/people/'.A::id('ada').'/access');
         $this->assertSame(['reason' => 'Left it running.'], $this->api->callsTo('PUT', '/api/v1/certificationHoldings/'.$id.'/revocation')[0]['body']);
     }
 
@@ -523,11 +523,11 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $after->assertSee('data-mh-notice data-testid="done">Laser cutter was granted to Ada Member.</div>', false);
     }
 
-    public function test_a_grant_and_a_revoke_saved_in_the_modal_over_a_persons_page_redraw_its_certifications_card_in_place(): void
+    public function test_a_grant_and_a_revoke_saved_in_the_modal_over_a_persons_access_tab_redraw_its_certifications_card_in_place(): void
     {
         $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.view', 'certifications.holding.grant', 'certifications.holding.revoke']);
         $personId = A::id('ada');
-        $page = 'http://localhost/admin/people/'.$personId;
+        $page = 'http://localhost/admin/people/'.$personId.'/access';
         $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current');
         $revoked = ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Unsafe.']] + $holding;
         $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));

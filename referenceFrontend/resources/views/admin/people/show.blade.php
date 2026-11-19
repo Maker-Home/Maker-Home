@@ -7,11 +7,12 @@
     Each card is a partial of its own under admin.people, which reads only what the person's read and the
     page's other reads gave, and is drawn only where the API answered what it shows. A card reads: its head
     holds its one button, which opens a form of its own, and a row's act is a confirm on the row. Each act is
-    drawn disabled for a caller without its permission, which a flag named may… holds; $birthShown,
+    drawn disabled for a caller without its permission, which a flag named may… holds; $currentPerson is
+    what the caller may do, which the tabs are drawn from; $birthShown,
     $signInShown and $agreementsShown say whether the date of birth, the Sign-in card and the Agreements card
     are drawn; $cursors the memberships' cursor; $allMemberships whether the ended ones
     are shown, with $memberships every membership ever held, read only then; $recurringItems and
-    $agreements, $identityChecks and $certifications their own cards' reads, $ownRecord whether the
+    $agreements and $identityChecks their own cards' reads, $ownRecord whether the
     person is the caller, and $noShowHistory the No-shows card's; $orientationPhoto the orientation photo's read; $refreshRun the run a refresh from the import source started;
     $emailLinkKey the idempotency key of the button that sends the confirming link again; $looksLike the
     people a person just made looks like. The page loads public/assets/camera.js for the orientation photo's
@@ -30,7 +31,7 @@
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
     </x-slot:scripts>
     @include('admin.people.head', [
-        'tabs' => PersonTabs::of($person, $mayViewBilling),
+        'tabs' => PersonTabs::of($person, $currentPerson),
     ])
 
     <x-tab-panel>
@@ -61,7 +62,6 @@
             <div class="space-y">
                 @include('admin.people.membershipsCard')
                 @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id, 'mayGive' => $mayGive])
-                @include('admin.certifications.personCard', ['holdings' => $certifications, 'personId' => $person->id, 'mayGrant' => $mayGrant, 'mayRevoke' => $mayRevoke, 'zone' => $zone])
                 @include('admin.noShows.personCard', ['history' => $noShowHistory, 'personId' => $person->id, 'mayDecide' => $mayDecide, 'zone' => $zone])
                 @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'personName' => $person->displayName, 'mayRecord' => $mayRecord, 'shown' => $agreementsShown, 'zone' => $zone])
 
