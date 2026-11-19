@@ -63,7 +63,7 @@ Route::delete('/certifications/{certificationId}', [DeleteCertification::class, 
 Route::get('/certificationHoldings', [ListCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::CertificationsHoldingView), ...$admin]);
 Route::get('/certificationHoldings/{certificationHoldingId}', [ReadCertificationHolding::class, '__invoke'])->middleware([CheckPermission::namingPerson(Permission::CertificationsHoldingView), ...$holder]);
 Route::get('/certificationHoldings/{certificationHoldingId}/grants', [ListCertificationGrants::class, '__invoke'])->middleware([CheckPermission::namingPerson(Permission::CertificationsHoldingView), ...$holder]);
-Route::put('/certificationHoldings/{certificationHoldingId}/revocation', [RevokeCertificationHolding::class, '__invoke'])->middleware([CheckPermission::namingPerson(Permission::CertificationsHoldingRevoke), ...$admin]);
+Route::put('/certificationHoldings/{certificationHoldingId}/revocation', [RevokeCertificationHolding::class, '__invoke'])->middleware([CheckPermission::namingPerson(Permission::CertificationsHoldingRevoke), ...$admin, DeclareRefusals::using(RefusalCode::Unavailable)]);
 // The person the path names is asked only that the caller sees their name: what the caller reaches of
 // their holdings is the certification's, which the operation's own code asks (PRM-5).
 Route::get('/people/{personId}/certificationHoldings', [ListPersonCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::CertificationsHoldingView), ...$holder]);
@@ -72,6 +72,6 @@ Route::post('/people/{personId}/certificationHoldings', [GrantCertification::cla
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NotGrantedByHand, RefusalCode::IdentityCheckNeeded, RefusalCode::CertificationHeld, RefusalCode::RenewalMethodNotAllowed),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NotGrantedByHand, RefusalCode::IdentityCheckNeeded, RefusalCode::CertificationHeld, RefusalCode::RenewalMethodNotAllowed, RefusalCode::Unavailable),
     KeepIdempotency::class,
 ]);

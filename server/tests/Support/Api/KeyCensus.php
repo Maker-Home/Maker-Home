@@ -22,8 +22,6 @@ final class KeyCensus
 {
     /** @var list<array{string, string, string}> Each place: the operation, the file under server/, and `C2`, `D` or `fact`. */
     public const array ROWS = [
-        ['acceptInstructorApplication', 'app/Http/Controllers/Api/InstructorApplications/AcceptInstructorApplication.php', 'D'],
-        ['acceptTeachingOffer', 'app/Http/Controllers/Api/TeachingOffers/AcceptTeachingOffer.php', 'D'],
         ['acknowledgeNoShow', 'app/Http/Controllers/Api/Registrations/AcknowledgeNoShow.php', 'fact'],
         ['addDisputeNote', 'app/Http/Controllers/Api/PaymentReports/AddDisputeNote.php', 'D'],
         ['addHardware', 'app/Http/Controllers/Api/Hardware/AddHardware.php', 'D'],
@@ -31,9 +29,7 @@ final class KeyCensus
         ['addQueueItemNote', 'app/Services/People/CallingPerson.php', 'fact'],
         ['addRecoveryCaseNote', 'app/Http/Controllers/Api/Recovery/AddRecoveryCaseNote.php', 'D'],
         ['appealNoShow', 'app/Http/Controllers/Api/NoShows/AppealNoShow.php', 'fact'],
-        ['approveEventChangeRequest', 'app/Http/Controllers/Api/EventChangeRequests/ApproveEventChangeRequest.php', 'D'],
         ['approveInstructorEarning', 'app/Http/Controllers/Api/InstructorPay/ApproveInstructorEarning.php', 'D'],
-        ['approveRegistrationBlock', 'app/Services/NoShows/DecidingAdmin.php', 'D'],
         ['assignMembership', 'app/Http/Controllers/Api/Memberships/AssignMembership.php', 'D'],
         ['assignMembership', 'app/Http/Controllers/Api/Memberships/AssignMembership.php', 'D'],
         ['blockAddress', 'app/Http/Controllers/Api/RateLimits/BlockAddress.php', 'D'],
@@ -42,34 +38,21 @@ final class KeyCensus
         ['changeGivenRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
         ['changeRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
         ['changeSignInAddressForPerson', 'app/Services/People/CallingPerson.php', 'D'],
-        ['clearRegistrationCompletion', 'app/Http/Controllers/Api/Registrations/ClearRegistrationCompletion.php', 'D'],
         ['closeRecoveryCase', 'app/Http/Controllers/Api/Recovery/CloseRecoveryCase.php', 'D'],
         ['confirmCreditPayout', 'app/Http/Controllers/Api/Ledger/ConfirmCreditPayout.php', 'D'],
         ['confirmRefundOrder', 'app/Http/Controllers/Api/PaymentReports/ConfirmRefundOrder.php', 'D'],
         ['correctInstructorEarning', 'app/Http/Controllers/Api/InstructorPay/CorrectInstructorEarning.php', 'D'],
-        ['correctTimeEntry', 'app/Http/Controllers/Api/TimeEntries/CorrectTimeEntry.php', 'D'],
         ['createEventWalkInCode', 'app/Http/Controllers/Api/Registrations/CreateEventWalkInCode.php', 'fact'],
         ['createReportSchedule', 'app/Http/Controllers/Api/Reports/CreateReportSchedule.php', 'D'],
         ['createRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
-        ['createSignatureRequest', 'app/Http/Controllers/Api/Registrations/CreateSignatureRequest.php', 'D'],
-        ['declareClosure', 'app/Http/Controllers/Api/Closures/DeclareClosure.php', 'D'],
-        ['declineEventChangeRequest', 'app/Http/Controllers/Api/EventChangeRequests/DeclineEventChangeRequest.php', 'D'],
-        ['declineInstructorApplication', 'app/Http/Controllers/Api/InstructorApplications/DeclineInstructorApplication.php', 'D'],
-        ['declineNoShowAppeal', 'app/Services/NoShows/DecidingAdmin.php', 'D'],
-        ['declineRegistrationBlock', 'app/Services/NoShows/DecidingAdmin.php', 'D'],
-        ['declineTeachingOffer', 'app/Http/Controllers/Api/TeachingOffers/DeclineTeachingOffer.php', 'D'],
         ['endGivenRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
         ['endMembership', 'app/Http/Controllers/Api/Memberships/EndMembership.php', 'D'],
-        ['endRegistrationBlock', 'app/Services/NoShows/DecidingAdmin.php', 'D'],
-        ['excuseNoShow', 'app/Services/NoShows/DecidingAdmin.php', 'D'],
         ['giveRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
-        ['liftClosure', 'app/Http/Controllers/Api/Closures/LiftClosure.php', 'D'],
         ['orderCreditPayout', 'app/Http/Controllers/Api/Ledger/OrderCreditPayout.php', 'D'],
         ['orderRefund', 'app/Http/Controllers/Api/PaymentReports/OrderRefund.php', 'D'],
         ['payInvoiceWithSavedMethod', 'app/Http/Controllers/Api/Payments/PayInvoiceWithSavedMethod.php', 'D'],
         ['reactivateMembership', 'app/Http/Controllers/Api/Memberships/ReactivateMembership.php', 'D'],
         ['readCurrentToken', 'app/Http/Controllers/Api/SignIn/ReadCurrentToken.php', 'fact'],
-        ['readEventChangeRequest', 'app/Http/Controllers/Api/EventChangeRequests/ReadEventChangeRequest.php', 'D'],
         ['recordIdentityCheck', 'app/Http/Controllers/Api/IdentityChecks/RecordIdentityCheck.php', 'D'],
         ['registerForEvent', 'app/Http/Controllers/Api/Registrations/RegisterForEvent.php', 'fact'],
         ['reinstatePerson', 'app/Services/People/CallingPerson.php', 'D'],
@@ -85,11 +68,9 @@ final class KeyCensus
         ['scheduleClass', 'app/Http/Controllers/Api/Events/ScheduleClass.php', 'fact'],
         ['scheduleJob', 'app/Http/Controllers/Api/Jobs/ScheduleJob.php', 'D'],
         ['sendMembershipPersonSetUpLink', 'app/Http/Controllers/Api/Memberships/SendMembershipPersonSetUpLink.php', 'D'],
-        ['setRegistrationCompletion', 'app/Http/Controllers/Api/Registrations/SetRegistrationCompletion.php', 'D'],
         ['setSignatureScan', 'app/Http/Controllers/Api/Agreements/SetSignatureScan.php', 'D'],
         ['signAgreement', 'app/Http/Controllers/Api/Agreements/SignAgreement.php', 'fact'],
         ['startHardwareSetUp', 'app/Http/Controllers/Api/Hardware/StartHardwareSetUp.php', 'D'],
-        ['submitEventAttendance', 'app/Http/Controllers/Api/Registrations/SubmitEventAttendance.php', 'D'],
         ['suspendPerson', 'app/Services/People/CallingPerson.php', 'D'],
         ['takeItem', 'app/Http/Controllers/Api/RecurringItems/TakeItem.php', 'fact'],
         ['takeQueueItem', 'app/Services/People/CallingPerson.php', 'fact'],
@@ -99,7 +80,7 @@ final class KeyCensus
     ];
 
     /** @var array<string, int> The most rows of each type the table may hold: as many as it held when it was written. */
-    public const array LIMITS = ['C2' => 0, 'D' => 57, 'fact' => 17];
+    public const array LIMITS = ['C2' => 0, 'D' => 38, 'fact' => 17];
 
     /**
      * The operations that do not yet serve a key alone, each once.

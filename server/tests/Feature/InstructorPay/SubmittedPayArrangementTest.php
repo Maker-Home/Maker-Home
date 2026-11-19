@@ -21,6 +21,7 @@ use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\InstructorPay\PayAtSubmission;
 use App\Services\InstructorPay\PayShareReferenceHolder;
 use App\Services\Registrations\AttendanceSubmissions;
+use App\Support\ActedBy;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\EventGround\ClassEndings;
 use App\Support\InstructorPay\PayTerms;
@@ -234,7 +235,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         $this->travelTo($this->meetings($event)[0]->starts_at->addMinutes(30));
 
         try {
-            $this->app->make(AttendanceSubmissions::class)->submit($this->fresh($event), $teacher);
+            $this->app->make(AttendanceSubmissions::class)->submit($this->fresh($event), ActedBy::person($teacher));
             $this->fail('The submission fails.');
         } catch (\RuntimeException) {
         }

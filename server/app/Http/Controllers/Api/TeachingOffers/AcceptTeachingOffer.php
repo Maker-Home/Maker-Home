@@ -4,37 +4,43 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\TeachingOffers;
 
-use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\TeachingOffers\AcceptTeachingOfferRequest;
 use App\Http\Resources\TeachingOffers\TeachingOffer;
 use App\Models\TeachingOffers\TeachingOffer as TeachingOfferRecord;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\TeachingOffers\TeachingOfferAnswers;
 use App\Services\TeachingOffers\TeachingOffers;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
  * Accept an offer to teach (docs/design.md EVT-18, W-51 step 4): an admin who manages events accepts an
  * offer from the admins' list. For a class, the instructor is put on it; for a course, a draft class of the
  * course is made at the start chosen, with the instructor on it, which the admin then publishes. The
- * instructor is told. The answer names the class. It is decided by a person, who also holds what making
- * the class or naming its instructor itself asks.
+ * instructor is told. The answer names the class. It is decided by a caller who also holds what making
+ * the class or naming its instructor itself asks. An integration key given the permissions accepts one,
+ * and the offer records the key as who ended it (API-22); until the migration that keeps it has run, a key
+ * is refused as unavailable.
  */
 final readonly class AcceptTeachingOffer
 {
     /**
      * @param  TeachingOffers  $offers  Accepts it.
      * @param  TeachingOfferAnswers  $answers  The answer.
-     * @param  PersonRecords  $people  Who accepts it.
+     * @param  ActedByCaller  $actors  Who accepts it: the caller's person, or an integration key.
      * @param  PermissionAnswer  $permissions  Whether the caller may manage events itself.
+     * @param  KeyColumns  $keyColumns  Whether the offer keeps the key yet.
      */
     public function __construct(
         private TeachingOffers $offers,
         private TeachingOfferAnswers $answers,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
         private PermissionAnswer $permissions,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -49,9 +55,8 @@ final readonly class AcceptTeachingOffer
      *                               `unknownReference` for an area not offered; `areaClash` for a start
      *                               at a time the area is held, unless a double booking is allowed;
      *                               `notCourseInstructor` for an instructor taken off the course's list
-     *                               since; `eventCanceled` for a class canceled since.
-     *
-     * @throws \LogicException When no person calls, which the permission step never lets through.
+     *                               since; `eventCanceled` for a class canceled since; `unavailable`
+     *                               for a key while the update that keeps it has not run.
      */
     public function __invoke(AcceptTeachingOfferRequest $request, TeachingOfferRecord $teachingOfferId): TeachingOffer|Refusal
     {
@@ -60,9 +65,14 @@ final readonly class AcceptTeachingOffer
         if ($manages instanceof Refusal) {
             return $manages;
         }
-        $signedIn = $caller->signedInPersonId();
-        $by = ($signedIn === null ? null : $this->people->find($signedIn->value))
-            ?? throw new \LogicException('events.teachingOffer.decide is for a person: the permission step refuses a call without one.');
+        $by = $this->actors->signedIn($caller);
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $pending = $this->keyColumns->refusal($by, 'accept offers to teach', ['teaching_offers.ended_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
+        }
         $accepted = $this->offers->accept($teachingOfferId, $by, $request->acceptance());
 
         return $accepted instanceof Refusal ? $accepted : $this->answers->of([$accepted])[0];

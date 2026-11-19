@@ -20,6 +20,7 @@ use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\WaitlistLinks;
 use App\Services\Registrations\WaitlistNotices;
+use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\CourseFacts;
@@ -67,7 +68,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $revoked = $this->member();
         $due = $this->member();
         $this->hold($expired, $monthly, -40);
-        $this->app->make(CertificationHoldings::class)->revoke($this->hold($revoked, $monthly), null, 'Left the resin out.');
+        $this->app->make(CertificationHoldings::class)->revoke($this->hold($revoked, $monthly), ActedBy::system(), 'Left the resin out.');
         $this->hold($due, $monthly, -10);
 
         $this->register($expired, $event, $this->signedIn(person: $expired)[1])->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
@@ -109,7 +110,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$safety]);
         $holding = $this->hold($member, $safety);
         $started = $this->buy($event, [], $as)->assertStatus(201);
-        $this->app->make(CertificationHoldings::class)->revoke($holding, null, 'Ran the saw without the guard.');
+        $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Ran the saw without the guard.');
 
         $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
@@ -279,7 +280,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $this->assertSame(1, $this->stored(Registration::class)->where('event_id', $priced->id)->where('person_id', $member->id)->count(), 'One who still holds it is seated.');
 
         $held = $this->buy($free, [], $as)->assertStatus(201);
-        $this->app->make(CertificationHoldings::class)->revoke($holding, null, 'Ran the saw without the guard.');
+        $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Ran the saw without the guard.');
         $this->callOperation('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/completion', ['secret' => (string) $held->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $free->id)->count());

@@ -17,6 +17,7 @@ use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
+use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
@@ -59,7 +60,7 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
         $revoked = $this->people->person();
         $this->grant($revoked, $certification);
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $revoked->id)->sole();
-        DB::transaction(fn (): CertificationHolding => $this->app->make(CertificationHoldings::class)->revoke($holding, null, 'Unsafe at the machine.'));
+        DB::transaction(fn (): CertificationHolding => $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Unsafe at the machine.'));
         $set = new PeopleSetChoice(PeopleSetKey::CertificationHolders, $certification->public_id);
         $now = CarbonImmutable::now()->toDateTimeImmutable();
 

@@ -13,6 +13,7 @@ use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Services\EventChangeRequests\EventChangeRequestReader;
 use App\Services\EventChangeRequests\EventChangeRequests;
 use App\Services\Events\EventBook;
+use App\Support\ActedBy;
 use App\Support\EventChangeRequests\EventChangeRequestAsk;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
@@ -82,8 +83,8 @@ final class ConcurrentChangeRequestApproval
         }
         $locks->releaseSession($gate);
         $answer = match ($act) {
-            'approve' => $requests->approve($request ?? throw new \RuntimeException('No request.'), $admin, false),
-            'decline' => $requests->decline($request ?? throw new \RuntimeException('No request.'), $admin, 'Another class holds the area then.'),
+            'approve' => $requests->approve($request ?? throw new \RuntimeException('No request.'), ActedBy::person($admin), false),
+            'decline' => $requests->decline($request ?? throw new \RuntimeException('No request.'), ActedBy::person($admin), 'Another class holds the area then.'),
             'withdraw' => $requests->withdraw($request ?? throw new \RuntimeException('No request.'), $admin),
             'cancel' => $app->make(EventBook::class)->cancel($event ?? throw new \RuntimeException('No class.'), 'The room flooded.'),
             'ask' => $requests->request($event ?? throw new \RuntimeException('No class.'), $admin, new EventChangeRequestAsk(EventChangeRequestType::Cancel, 'The room flooded.')),

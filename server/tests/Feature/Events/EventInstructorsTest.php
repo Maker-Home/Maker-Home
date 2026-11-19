@@ -13,6 +13,7 @@ use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Events\EventInstructors;
 use App\Services\Registrations\AttendanceSubmissions;
+use App\Support\ActedBy;
 use App\Support\EventGround\EventCategoryFacts;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -215,7 +216,7 @@ final class EventInstructorsTest extends EventsTestCase
 
         $this->travelTo($this->at(3 + 1));
         $this->assertSame([true, false], $read(), 'Its last meeting has ended, and its attendance is not submitted.');
-        $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, $teacher));
+        $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($teacher)));
         $this->assertSame([false, false], $read(), 'Its attendance is submitted and no meeting is to come.');
         $this->travelBack();
 

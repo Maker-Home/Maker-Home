@@ -25,6 +25,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\SecondFactor\SecondFactorService;
+use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
@@ -155,7 +156,7 @@ final class RosterHoldsToEnterTest extends AttendanceTestCase
         }
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $people['revoked']->id)->where('certification_id', $required->id)->sole();
         $this->assertInstanceOf(CertificationHolding::class, $holding);
-        $holdings->revoke($holding, null, 'Sample reason.');
+        $holdings->revoke($holding, ActedBy::system(), 'Sample reason.');
         $area = $this->ground->area();
         $marked = $this->app->make(PlaceRequirements::class)->setForArea($this->stored(Area::class)->whereKey($area->key)->sole(), [['certificationId' => $required->public_id, 'required' => true]]);
         $this->assertInstanceOf(Area::class, $marked);

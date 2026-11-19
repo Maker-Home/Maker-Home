@@ -14,8 +14,10 @@ use App\Models\Events\Event;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Integrations\RollbackProofWrites;
 use App\Services\People\StandingPeople;
+use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\NoShows\NoShow;
 use App\Support\Refusal;
@@ -51,6 +53,7 @@ final readonly class RegistrationBlockDecisions
      * @param  HookAnnouncer  $hooks  Announces an approval and an end.
      * @param  Dispatcher  $jobs  Pushes each notice, and the settling a refused approval leaves.
      * @param  RollbackProofWrites  $outlasting  Keeps that settling through the refused call's rollback.
+     * @param  KeyColumns  $keyColumns  Writes who decided or ended it, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -60,18 +63,19 @@ final readonly class RegistrationBlockDecisions
         private HookAnnouncer $hooks,
         private Dispatcher $jobs,
         private RollbackProofWrites $outlasting,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
      * Approve a block that waits.
      *
      * @param  RegistrationBlock  $block  The block.
-     * @param  Person  $by  The admin who approves it.
+     * @param  ActedBy  $by  The admin who approves it, or the integration key.
      * @return RegistrationBlock|Refusal A refusal with code `registrationBlockDecided` for one no longer waiting.
      *
      * @throws RecordGone When the person was merged into another.
      */
-    public function approve(RegistrationBlock $block, Person $by): RegistrationBlock|Refusal
+    public function approve(RegistrationBlock $block, ActedBy $by): RegistrationBlock|Refusal
     {
         return $this->database->transaction(function () use ($block, $by): RegistrationBlock|Refusal {
             $person = $this->hold($block);
@@ -91,7 +95,7 @@ final readonly class RegistrationBlockDecisions
             $now = CarbonImmutable::instance($this->terms->now());
             $locked->fill([
                 'state' => RegistrationBlockState::Approved,
-                'decided_by_person_id' => $by->id,
+                ...$this->keyColumns->columns($by, 'registration_blocks', 'decided'),
                 'decided_at' => $now,
                 'days' => $days,
                 'starts_at' => $now,
@@ -110,13 +114,13 @@ final readonly class RegistrationBlockDecisions
      * Decline a block that waits, with the admin's words. Nobody is told.
      *
      * @param  RegistrationBlock  $block  The block.
-     * @param  Person  $by  The admin who declines it.
+     * @param  ActedBy  $by  The admin who declines it, or the integration key.
      * @param  string  $reason  Why.
      * @return RegistrationBlock|Refusal A refusal with code `registrationBlockDecided` for one no longer waiting.
      *
      * @throws RecordGone When the person was merged into another.
      */
-    public function decline(RegistrationBlock $block, Person $by, string $reason): RegistrationBlock|Refusal
+    public function decline(RegistrationBlock $block, ActedBy $by, string $reason): RegistrationBlock|Refusal
     {
         return $this->database->transaction(function () use ($block, $by, $reason): RegistrationBlock|Refusal {
             $person = $this->hold($block);
@@ -126,7 +130,7 @@ final readonly class RegistrationBlockDecisions
             }
             $locked->fill([
                 'state' => RegistrationBlockState::Declined,
-                'decided_by_person_id' => $by->id,
+                ...$this->keyColumns->columns($by, 'registration_blocks', 'decided'),
                 'decided_at' => CarbonImmutable::instance($this->terms->now()),
                 'decline_reason' => $reason,
             ]);
@@ -141,13 +145,13 @@ final readonly class RegistrationBlockDecisions
      * End a block that holds now, before it runs out.
      *
      * @param  RegistrationBlock  $block  The block.
-     * @param  Person  $by  The admin who ends it.
+     * @param  ActedBy  $by  The admin who ends it, or the integration key.
      * @param  string  $reason  Why.
      * @return RegistrationBlock|Refusal A refusal with code `registrationBlockDecided` for one that does not hold now.
      *
      * @throws RecordGone When the person was merged into another.
      */
-    public function end(RegistrationBlock $block, Person $by, string $reason): RegistrationBlock|Refusal
+    public function end(RegistrationBlock $block, ActedBy $by, string $reason): RegistrationBlock|Refusal
     {
         return $this->database->transaction(function () use ($block, $by, $reason): RegistrationBlock|Refusal {
             $person = $this->hold($block);
@@ -156,7 +160,7 @@ final readonly class RegistrationBlockDecisions
             if ($locked->state !== RegistrationBlockState::Approved || $locked->starts_at === null || $locked->ends_at === null || $locked->starts_at > $now || $locked->ends_at <= $now) {
                 return new Refusal(RefusalCode::RegistrationBlockDecided, 'You can\'t end this block, because it isn\'t active.', 'The block does not hold now.');
             }
-            $locked->fill(['ends_at' => $now, 'ended_by_person_id' => $by->id, 'end_reason' => $reason, 'end_announced_at' => $now]);
+            $locked->fill(['ends_at' => $now, ...$this->keyColumns->columns($by, 'registration_blocks', 'ended'), 'end_reason' => $reason, 'end_announced_at' => $now]);
             $locked->save();
             $this->jobs->dispatch(new SendRegistrationBlockNotice(RegistrationBlockNotices::ENDED, $locked->public_id));
             $this->announce(HookName::RegistrationBlockEnded, $locked, $person);

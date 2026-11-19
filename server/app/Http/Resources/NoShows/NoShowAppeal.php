@@ -32,6 +32,7 @@ final readonly class NoShowAppeal implements PersonRecordAnswer, ShownForRecord
      * @param  string  $reason  Why, in the person's words.
      * @param  \DateTimeInterface  $appealedAt  When it was made.
      * @param  ?PersonSummary  $declinedBy  Who declined it; null for one not declined. Left out for a caller who may not see that admin's name, as who decided a block is.
+     * @param  ?PublicId  $declinedByIntegrationKeyId  The integration key that declined it, where a key did; null otherwise. Given only to a caller who may see integration keys.
      * @param  ?\DateTimeInterface  $declinedAt  When it was declined; null for one not declined.
      * @param  ?string  $declineReason  Why it was declined, in the admin's words; null for one not declined. The person is not told it.
      * @param  ?PersonNoShowBlock  $block  The block the no-show called for; null where it called for none. Given to a caller who reads blocks from registering.
@@ -45,6 +46,7 @@ final readonly class NoShowAppeal implements PersonRecordAnswer, ShownForRecord
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $reason,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public \DateTimeInterface $appealedAt,
         #[Visibility(VisibilityClass::Name)] public ?PersonSummary $declinedBy,
+        #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $declinedByIntegrationKeyId,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $declinedAt,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?string $declineReason,
         #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::EventsRegistrationBlockView)] public ?PersonNoShowBlock $block,

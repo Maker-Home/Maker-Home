@@ -340,7 +340,8 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('giveRole: its census row is a fact, and a role gives system.globalAdmin, so a key may hold it', $findings);
         $this->assertContains('giveRole: its census row is a fact, and it declares NoKeyYet, which no key reaches', $findings);
         $this->assertContains('the census row of scheduleClass names app/Http/Controllers/Api/Events/NoSuchFile.php, which is not there', $findings);
-        $this->assertContains('the census holds 58 rows of D, more than the 57 it may: a row is never added', $findings);
+        $held = count(array_filter($rows, static fn (array $row): bool => $row[2] === 'D'));
+        $this->assertContains("the census holds {$held} rows of D, more than the ".KeyCensus::LIMITS['D'].' it may: a row is never added', $findings);
         $this->assertContains('the census holds 19 rows of fact, more than the 17 it may: a row is never added', $findings);
     }
 

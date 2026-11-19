@@ -10,6 +10,7 @@ use App\Contracts\SettingsReader;
 use App\Models\People\Person;
 use App\Services\Events\EventBook;
 use App\Services\Registrations\AttendanceSubmissions;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
@@ -74,7 +75,7 @@ final class ConcurrentAttendanceSubmission
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $submissions->submit($event, $person);
+        $answer = $submissions->submit($event, ActedBy::person($person));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'submitted');
     }
 }

@@ -19,6 +19,7 @@ use App\Services\Certifications\Certifications;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\Courses;
 use App\Services\Tools\Tools;
+use App\Support\ActedBy;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Certifications\CertificationFacts;
@@ -326,7 +327,7 @@ final readonly class CertificationSamples implements SampleChapter
             if ($revokedAgo !== null) {
                 $actions[] = new SampleAction($context->now->modify("-{$revokedAgo} days"), $this->key(), function () use ($context, &$holding): int {
                     if ($holding instanceof CertificationHolding) {
-                        $this->holdings->revoke($holding, $context->admin(), self::REASON);
+                        $this->holdings->revoke($holding, ActedBy::person($context->admin()), self::REASON);
                     }
 
                     return 0;
@@ -382,7 +383,7 @@ final readonly class CertificationSamples implements SampleChapter
             return [null, 0];
         }
         $checked = $this->identityChecks->before($person, [$certification], $context->admin());
-        $holding = $this->holdings->grant($person, $certification, GrantMethod::Hand, $context->admin(), self::NOTE);
+        $holding = $this->holdings->grant($person, $certification, GrantMethod::Hand, ActedBy::person($context->admin()), self::NOTE);
         if ($holding instanceof Refusal) {
             throw new \LogicException("A sample grant was refused: {$holding->devMessage}");
         }

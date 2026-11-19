@@ -83,7 +83,7 @@ final readonly class RegistrationBlockNotices
         }
         $parameters = $key === self::BLOCKED
             ? ['day' => $this->days->local($block->ends_at)->format('l j F')]
-            : ['why' => $block->ended_by_person_id === null ? self::RAN_OUT : self::ENDED_EARLY];
+            : ['why' => $block->end_reason === null ? self::RAN_OUT : self::ENDED_EARLY];
         foreach ([$person, ...$this->guardianships->guardiansOf($person)] as $each) {
             $this->notifier->send($key, new NotificationTarget(Recipient::person($each), $parameters), $key.'.'.$block->public_id);
         }

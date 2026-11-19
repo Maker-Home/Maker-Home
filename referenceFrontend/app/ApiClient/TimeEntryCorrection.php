@@ -16,12 +16,14 @@ final readonly class TimeEntryCorrection
      *
      * @param  string  $reason  Why it was corrected.
      * @param  \DateTimeImmutable  $correctedAt  When.
-     * @param  PersonSummary|null  $correctedBy  Who; left out to a caller who may not see their name.
+     * @param  PersonSummary|null  $correctedBy  Who; left out to a caller who may not see their name, and where a key corrected it.
+     * @param  string|null  $correctedByIntegrationKeyId  The integration key that corrected it, where a key did; null otherwise. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public string $reason,
         public \DateTimeImmutable $correctedAt,
         public ?PersonSummary $correctedBy,
+        public ?string $correctedByIntegrationKeyId,
     ) {}
 
     /**
@@ -37,6 +39,7 @@ final readonly class TimeEntryCorrection
             reason: Decode::asString(Decode::field($data, 'reason')),
             correctedAt: Decode::asMoment(Decode::field($data, 'correctedAt')),
             correctedBy: ($data['correctedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['correctedBy'] ?? null)),
+            correctedByIntegrationKeyId: ($data['correctedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['correctedByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -51,6 +54,7 @@ final readonly class TimeEntryCorrection
         $fields['reason'] = $this->reason;
         $fields['correctedAt'] = Decode::moment($this->correctedAt);
         $fields['correctedBy'] = $this->correctedBy === null ? null : $this->correctedBy->toArray();
+        $fields['correctedByIntegrationKeyId'] = $this->correctedByIntegrationKeyId;
 
         return $fields;
     }

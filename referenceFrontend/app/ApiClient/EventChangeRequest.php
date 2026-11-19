@@ -24,6 +24,7 @@ final readonly class EventChangeRequest
      * @param  bool  $automatic  True for a move or a cancel made at once because nobody was signed up for the class: approved as it was made, and decided by no admin. False for every other request.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  PersonSummary|null  $decidedBy  Who approved, declined or withdrew it; left out while it waits, for one withdrawn because the class was moved or canceled, for one made at once, and to a caller who may not see their name.
+     * @param  string|null  $decidedByIntegrationKeyId  The integration key that approved or declined it, where a key did; null otherwise. Given only to a caller who may see integration keys.
      * @param  \DateTimeImmutable|null  $decidedAt  When it was decided; left out while it waits.
      * @param  string|null  $declineReason  An admin's words, for one declined; left out for any other.
      */
@@ -38,6 +39,7 @@ final readonly class EventChangeRequest
         public bool $automatic,
         public \DateTimeImmutable $createdAt,
         public ?PersonSummary $decidedBy,
+        public ?string $decidedByIntegrationKeyId,
         public ?\DateTimeImmutable $decidedAt,
         public ?string $declineReason,
     ) {}
@@ -62,6 +64,7 @@ final readonly class EventChangeRequest
             automatic: Decode::asBool(Decode::field($data, 'automatic')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             decidedBy: ($data['decidedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['decidedBy'] ?? null)),
+            decidedByIntegrationKeyId: ($data['decidedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['decidedByIntegrationKeyId'] ?? null),
             decidedAt: ($data['decidedAt'] ?? null) === null ? null : Decode::asMoment($data['decidedAt'] ?? null),
             declineReason: ($data['declineReason'] ?? null) === null ? null : Decode::asString($data['declineReason'] ?? null),
         );
@@ -85,6 +88,7 @@ final readonly class EventChangeRequest
         $fields['automatic'] = $this->automatic;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['decidedBy'] = $this->decidedBy === null ? null : $this->decidedBy->toArray();
+        $fields['decidedByIntegrationKeyId'] = $this->decidedByIntegrationKeyId;
         $fields['decidedAt'] = $this->decidedAt === null ? null : Decode::moment($this->decidedAt);
         $fields['declineReason'] = $this->declineReason;
 

@@ -21,6 +21,7 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Events\EventBook;
 use App\Services\Registrations\CheckIns;
+use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -338,7 +339,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $event = $this->aClass(days: 3);
         $refreshed = $this->certificationOf($this->courseOf($event), refresher: true, validityDays: 30);
         $holder = $this->member(null);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationHoldings::class)->grant($holder, $refreshed, GrantMethod::Hand, null, 'Checked by hand.'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationHoldings::class)->grant($holder, $refreshed, GrantMethod::Hand, ActedBy::system(), 'Checked by hand.'));
         $registration = $this->registered($event, $holder);
         $meeting = $this->meetings($event)[0];
         $this->travelTo($meeting->starts_at);
@@ -362,7 +363,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         $renewed = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample certification '.bin2hex(random_bytes(3)), '', null, 30, 30, 30, [RenewalMethod::Course], $course, null, true));
         $holder = $this->member(null);
         foreach ([$notRenewed, $renewed] as $certification) {
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationHoldings::class)->grant($holder, $certification, GrantMethod::Hand, null, 'Checked by hand.'));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationHoldings::class)->grant($holder, $certification, GrantMethod::Hand, ActedBy::system(), 'Checked by hand.'));
         }
         $registration = $this->registered($event, $holder);
         $meeting = $this->meetings($event)[0];

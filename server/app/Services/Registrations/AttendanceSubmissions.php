@@ -16,6 +16,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -69,14 +70,14 @@ final readonly class AttendanceSubmissions
      * Submit an event's attendance.
      *
      * @param  Event  $event  The event the path names.
-     * @param  Person  $by  Who submits it.
+     * @param  ActedBy  $by  Who submits it: a person, or an integration key.
      * @param  ?Caller  $caller  Who is calling, given the registrations a refusal names as the roster gives
      *                           them; null where nobody calls through the API, and each is named.
      * @return Event|Refusal The event as it now stands, or a refusal: `eventCanceled`; `lastMeetingNotStarted`;
      *                       `identityCheckNeeded` naming each registration marked completed whose person's
      *                       identity check is not on record.
      */
-    public function submit(Event $event, Person $by, ?Caller $caller = null): Event|Refusal
+    public function submit(Event $event, ActedBy $by, ?Caller $caller = null): Event|Refusal
     {
         return $this->database->transaction(function () use ($event, $by, $caller): Event|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();

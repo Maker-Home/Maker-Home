@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Certifications;
 
 use App\Models\People\Person;
+use App\Support\ActedBy;
 use App\Support\Certifications\ClassCertification;
 use App\Support\Refusal;
 
@@ -52,12 +53,12 @@ interface ClassCertifications
      * @param  Person  $person  Who completed it.
      * @param  int  $certificationKey  The certification's row key.
      * @param  int  $eventKey  The class's row key.
-     * @param  Person  $by  Who submitted the attendance, or marked the completion after.
+     * @param  ActedBy  $by  Who submitted the attendance, or marked the completion after: a person or an integration key.
      * @return true|Refusal A refusal: `certificationHeld` for a person who holds it, current, before its
      *                      renewal opens; `renewalMethodNotAllowed` for a renewal of one not renewed
      *                      by its course; `notFound` for a certification deleted.
      */
-    public function grantForClass(Person $person, int $certificationKey, int $eventKey, Person $by): true|Refusal;
+    public function grantForClass(Person $person, int $certificationKey, int $eventKey, ActedBy $by): true|Refusal;
 
     /**
      * Renew a certification a person holds by its refresher course, inside the caller's transaction: only
@@ -66,11 +67,11 @@ interface ClassCertifications
      * @param  Person  $person  Who completed the refresher.
      * @param  int  $certificationKey  The certification's row key.
      * @param  int  $eventKey  The class's row key.
-     * @param  Person  $by  Who submitted the attendance, or marked the completion after.
+     * @param  ActedBy  $by  Who submitted the attendance, or marked the completion after: a person or an integration key.
      * @return bool Whether it was renewed; false where there was nothing to renew: not held, held and
      *              current before renewal opens, lapsed, revoked, deleted, or not renewed by its refresher.
      */
-    public function renewForClass(Person $person, int $certificationKey, int $eventKey, Person $by): bool;
+    public function renewForClass(Person $person, int $certificationKey, int $eventKey, ActedBy $by): bool;
 
     /**
      * The refusal of a mark of a person completed in a class whose course grants certifications that

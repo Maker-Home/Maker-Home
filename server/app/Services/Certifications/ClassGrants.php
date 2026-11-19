@@ -12,6 +12,7 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Certifications\ClassCertification;
 use App\Support\Refusal;
@@ -82,12 +83,12 @@ final readonly class ClassGrants implements ClassCertifications
      * @param  Person  $person  Who completed it.
      * @param  int  $certificationKey  The certification's row key.
      * @param  int  $eventKey  The class's row key.
-     * @param  Person  $by  Who grants it.
+     * @param  ActedBy  $by  Who grants it: a person or an integration key.
      * @return true|Refusal A refusal: `certificationHeld`; `renewalMethodNotAllowed` for a renewal of one
      *                      not renewed by its course; `notFound` for one deleted.
      */
     #[\Override]
-    public function grantForClass(Person $person, int $certificationKey, int $eventKey, Person $by): true|Refusal
+    public function grantForClass(Person $person, int $certificationKey, int $eventKey, ActedBy $by): true|Refusal
     {
         $certification = Certification::query()->whereKey($certificationKey)->lockForUpdate()->first();
         if ($certification === null || $certification->retired_at !== null) {
@@ -107,10 +108,10 @@ final readonly class ClassGrants implements ClassCertifications
      * @param  Person  $person  Who completed the refresher.
      * @param  int  $certificationKey  The certification's row key.
      * @param  int  $eventKey  The class's row key.
-     * @param  Person  $by  Who renews it.
+     * @param  ActedBy  $by  Who renews it: a person or an integration key.
      */
     #[\Override]
-    public function renewForClass(Person $person, int $certificationKey, int $eventKey, Person $by): bool
+    public function renewForClass(Person $person, int $certificationKey, int $eventKey, ActedBy $by): bool
     {
         $certification = Certification::query()->whereKey($certificationKey)->lockForUpdate()->first();
         if ($certification === null || $certification->retired_at !== null || ! $certification->renews_by_refresher_course) {

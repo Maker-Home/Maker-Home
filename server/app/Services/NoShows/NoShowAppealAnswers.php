@@ -14,6 +14,7 @@ use App\Models\NoShows\NoShowAppeal;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 
 /**
  * The answers of appeals of no-shows (docs/design.md EVT-22): each with its person, its no-show and its
@@ -26,11 +27,13 @@ final readonly class NoShowAppealAnswers
      * @param  NoShows  $noShows  Whether each appealed no-show counts now.
      * @param  RegistrationBlockAnswers  $blocks  Each registration with its class, as a block gives it.
      * @param  RegistrationBlockTerms  $terms  The moment the blocks' statuses are read at.
+     * @param  IntegrationKeyService  $keys  The id of a key that declined one.
      */
     public function __construct(
         private NoShows $noShows,
         private RegistrationBlockAnswers $blocks,
         private RegistrationBlockTerms $terms,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -54,7 +57,7 @@ final readonly class NoShowAppealAnswers
                 $block = $each;
             }
         }
-        $endedEarly = $block !== null && $block->ended_by_person_id !== null ? $block : null;
+        $endedEarly = $block !== null && $block->end_reason !== null ? $block : null;
         $decider = $appeal->declined_by_person_id === null ? null : ($people[$appeal->declined_by_person_id] ?? null);
 
         return new NoShowAppealAnswer(
@@ -65,6 +68,7 @@ final readonly class NoShowAppealAnswers
             $appeal->reason,
             $appeal->created_at,
             $decider === null ? null : PersonSummary::of($decider),
+            $this->keys->publicIdOf($appeal->declined_by_integration_key_id),
             $appeal->declined_at,
             $appeal->decline_reason,
             $block === null ? null : new PersonNoShowBlock($block->publicId(), RegistrationBlockStatus::of($block->state, $block->ends_at, $this->terms->now())),

@@ -14,6 +14,8 @@ use App\Services\Events\EarlyStarts;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -49,6 +51,7 @@ final readonly class TimeEntries
      * @param  EventInstructors  $instructors  Who teaches the class, for a correction.
      * @param  TimedClasses  $timed  Whether the class is timed.
      * @param  EarlyStarts  $early  How early Start class is taken.
+     * @param  KeyColumns  $keyColumns  Writes who corrected an entry, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -56,6 +59,7 @@ final readonly class TimeEntries
         private EventInstructors $instructors,
         private TimedClasses $timed,
         private EarlyStarts $early,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -146,12 +150,12 @@ final readonly class TimeEntries
      * @param  ?\DateTimeImmutable  $startedAt  When they started; null for not recorded.
      * @param  ?\DateTimeImmutable  $stoppedAt  When they stopped, after the start where both are given; null for not recorded.
      * @param  string  $reason  Why.
-     * @param  Person  $by  Who corrects them.
+     * @param  ActedBy  $by  Who corrects them: a person, or an integration key.
      * @return EventTimeEntry|Refusal A refusal: `notFound` for a class that is not timed, and for a person
      *                                who does not teach the class and has no entry at the meeting;
      *                                `eventCanceled`; `malformed` for a stop that is not after its start.
      */
-    public function correct(EventMeeting $meeting, Person $person, ?\DateTimeImmutable $startedAt, ?\DateTimeImmutable $stoppedAt, string $reason, Person $by): EventTimeEntry|Refusal
+    public function correct(EventMeeting $meeting, Person $person, ?\DateTimeImmutable $startedAt, ?\DateTimeImmutable $stoppedAt, string $reason, ActedBy $by): EventTimeEntry|Refusal
     {
         if ($startedAt !== null && $stoppedAt !== null && $stoppedAt <= $startedAt) {
             return StandardRefusals::malformed(['stoppedAt' => 'The end must be after the start.']);
@@ -175,7 +179,7 @@ final readonly class TimeEntries
             $entry->stopped_at = $stoppedAt === null ? null : CarbonImmutable::instance($stoppedAt);
             $entry->correction_reason = $reason;
             $entry->corrected_at = CarbonImmutable::instance($this->days->now());
-            $entry->corrected_by_person_id = $by->id;
+            $entry->fill($this->keyColumns->columns($by, 'event_time_entries', 'corrected'));
             $entry->save();
 
             return $entry;

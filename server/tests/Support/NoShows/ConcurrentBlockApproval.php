@@ -10,6 +10,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
 use App\Services\NoShows\RegistrationBlockDecisions;
 use App\Services\NoShows\RegistrationBlockRecords;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -70,7 +71,7 @@ final class ConcurrentBlockApproval
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $approved = $decisions->approve($block, $admin);
+        $approved = $decisions->approve($block, ActedBy::person($admin));
         fwrite(STDOUT, $approved instanceof Refusal ? $approved->code->value : 'approved');
     }
 }

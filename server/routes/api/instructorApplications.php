@@ -26,7 +26,6 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
-use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -54,27 +53,25 @@ Route::get('/instructorApplications', [ListInstructorApplications::class, '__inv
     CheckScope::using(TokenScope::Everything),
 ]);
 // An application of a person the caller may not reach is answered not found, as an id that names nothing.
-// It is decided by a person, who also manages courses and holds what granting the course's certification
+// It is decided by a caller who also manages courses and holds what granting the course's certification
 // itself asks, after a recent reauthentication, as adding an instructor asks.
 Route::post('/instructorApplications/{instructorApplicationId}/acceptance', [AcceptInstructorApplication::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::EventsInstructorApplicationDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::ApplicationEnded, RefusalCode::UnknownReference, RefusalCode::NotGrantedByHand, RefusalCode::IdentityCheckNeeded, RefusalCode::RenewalMethodNotAllowed),
+    DeclareRefusals::using(RefusalCode::ApplicationEnded, RefusalCode::UnknownReference, RefusalCode::NotGrantedByHand, RefusalCode::IdentityCheckNeeded, RefusalCode::RenewalMethodNotAllowed, RefusalCode::Unavailable),
     // A repeat answers the application as the first call accepted it.
     KeepIdempotency::class,
 ]);
 // An admin who decides applications declines one with a reason; one of a person the caller may not reach
-// is answered not found. It is decided by a person.
+// is answered not found. A key's decline records the key.
 Route::post('/instructorApplications/{instructorApplicationId}/decline', [DeclineInstructorApplication::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::EventsInstructorApplicationDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::ApplicationEnded),
+    DeclareRefusals::using(RefusalCode::ApplicationEnded, RefusalCode::Unavailable),
     KeepIdempotency::class,
 ]);
 // The person alone withdraws their own; another person's application is answered as one that is not there.

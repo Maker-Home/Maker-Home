@@ -11,6 +11,7 @@ use App\Http\Resources\NoShows\PersonNoShow;
 use App\Http\Resources\NoShows\PersonNoShowBlock;
 use App\Http\Resources\Registrations\NoShowExcuse;
 use App\Http\Resources\Registrations\RegistrationNoShow;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
@@ -106,6 +107,9 @@ final readonly class PersonNoShowHistory
         $excusers = array_values(array_unique(array_filter(array_map(static fn (NoShow $noShow): ?int => $noShow->registration->no_show_excused_by_person_id, $noShows), static fn (?int $key): bool => $key !== null)));
         /** @var array<int, Person> $people */
         $people = $excusers === [] ? [] : Person::query()->whereKey($excusers)->get()->keyBy('id')->all();
+        $keyKeys = array_values(array_unique(array_filter(array_map(static fn (NoShow $noShow): ?int => $noShow->registration->no_show_excused_by_integration_key_id, $noShows), static fn (?int $key): bool => $key !== null)));
+        /** @var array<int, string> $keys */
+        $keys = $keyKeys === [] ? [] : IntegrationKey::query()->whereKey($keyKeys)->pluck('public_id', 'id')->all();
         $calledFor = self::blocksOf(array_map(static fn (NoShow $noShow): int => $noShow->registration->id, $noShows));
         $byKey = [];
         $counts = [];
@@ -116,14 +120,14 @@ final readonly class PersonNoShowHistory
         $appeals = $this->appeals->of($byKey, $counts);
         $now = $this->terms->now();
 
-        return array_map(static function (NoShow $noShow) use ($person, $answered, $people, $calledFor, $appeals, $now): PersonNoShow {
+        return array_map(static function (NoShow $noShow) use ($person, $answered, $people, $keys, $calledFor, $appeals, $now): PersonNoShow {
             $registration = $noShow->registration;
             $block = $calledFor[$registration->id] ?? null;
 
             return new PersonNoShow(
                 $answered[$registration->id],
                 RegistrationNoShow::of($registration, $noShow, $appeals[$registration->id] ?? null),
-                NoShowExcuse::of($registration, $people),
+                NoShowExcuse::of($registration, $people, $keys),
                 $block === null ? null : new PersonNoShowBlock($block->publicId(), RegistrationBlockStatus::of($block->state, $block->ends_at, $now)),
                 $person->publicId(),
             );

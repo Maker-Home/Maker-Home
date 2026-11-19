@@ -26,6 +26,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\PrintedCodes\PrintedCodes;
 use App\Services\Tools\Tools;
 use App\Support\AccessCards\AccessCardNumber;
+use App\Support\ActedBy;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Hardware\Screen;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
@@ -338,7 +339,7 @@ final readonly class AccessBenchFixture
         if ($orientation !== null && $this->holdings->countingOf($person, [$orientation->id]) === []) {
             $this->identityChecks->before($person, [$orientation], $admin);
         }
-        $holding = $orientation === null ? null : $this->holdings->grant($person, $orientation, GrantMethod::Hand, $admin, self::ORIENTED);
+        $holding = $orientation === null ? null : $this->holdings->grant($person, $orientation, GrantMethod::Hand, ActedBy::person($admin), self::ORIENTED);
         if ($holding instanceof Refusal && $holding->code !== RefusalCode::CertificationHeld) {
             self::accepted($holding);
         }

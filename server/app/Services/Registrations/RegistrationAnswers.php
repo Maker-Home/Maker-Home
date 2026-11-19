@@ -166,7 +166,7 @@ final readonly class RegistrationAnswers
                 $onItsWay[$registration->id]['restsOn'],
                 $onItsWay[$registration->id]['heldUp'],
                 $noShows[$registration->id] ?? null,
-                NoShowExcuse::of($registration, $people),
+                NoShowExcuse::of($registration, $people, $keys),
                 ($owed[$registration->id] ?? null) === null ? null : Money::of($owed[$registration->id]),
                 $person->publicId(),
                 $registration,
@@ -448,15 +448,15 @@ final readonly class RegistrationAnswers
     }
 
     /**
-     * The public ids of the integration keys that registered some registrations, read in one statement,
-     * and none where no key registered any. A registration read before the column was there names no key.
+     * The public ids of the integration keys that registered some registrations or excused their no-shows,
+     * read in one statement, and none where no key did. A registration read before a column was there names no key.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @return array<int, string> By the key's row key.
      */
     private static function keysOf(array $registrations): array
     {
-        $keys = array_values(array_unique(array_filter(array_map(static fn (Registration $registration): ?int => $registration->registered_by_integration_key_id, $registrations))));
+        $keys = array_values(array_unique(array_filter(array_merge(...array_map(static fn (Registration $registration): array => [$registration->registered_by_integration_key_id, $registration->no_show_excused_by_integration_key_id], $registrations)))));
 
         return $keys === [] ? [] : IntegrationKey::query()->whereKey($keys)->pluck('public_id', 'id')->all();
     }

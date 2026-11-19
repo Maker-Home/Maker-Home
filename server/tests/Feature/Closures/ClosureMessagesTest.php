@@ -15,6 +15,7 @@ use App\Services\Closures\ClosureBook;
 use App\Services\Closures\ClosureNotices;
 use App\Services\Closures\MembersOfClosure;
 use App\Services\PeopleSets\MembersInGoodStandingOrGrace;
+use App\Support\ActedBy;
 use App\Support\Closures\NewClosure;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Integrations\InstalledPlugin;
@@ -143,7 +144,7 @@ final class ClosureMessagesTest extends NotificationChoicesTestCase
         $book = $this->app->make(ClosureBook::class);
         $lifting = new ScriptedNotifier($this->app->make(Notifier::class), function (int $before) use ($book, $closure, $admin): void {
             if ($before === 0) {
-                $this->actors->actingAs(FakeActorContext::person(), static fn (): Closure => $book->lift($closure, $admin, 'The space is open again.'));
+                $this->actors->actingAs(FakeActorContext::person(), static fn (): Closure => $book->lift($closure, ActedBy::person($admin), 'The space is open again.'));
             }
         });
         $this->app->instance(Notifier::class, $lifting);
@@ -188,7 +189,7 @@ final class ClosureMessagesTest extends NotificationChoicesTestCase
     {
         [$admin] = $this->signedIn([Permission::EventsClosureDeclare]);
         $now = CarbonImmutable::now()->utc();
-        $closure = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(ClosureBook::class)->declare(new NewClosure($now->toDateTimeImmutable(), $now->addDays(2)->toDateTimeImmutable(), 'A storm is coming.', $announcement, []), $admin));
+        $closure = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(ClosureBook::class)->declare(new NewClosure($now->toDateTimeImmutable(), $now->addDays(2)->toDateTimeImmutable(), 'A storm is coming.', $announcement, []), ActedBy::person($admin)));
         $this->assertInstanceOf(Closure::class, $closure);
 
         return $closure;

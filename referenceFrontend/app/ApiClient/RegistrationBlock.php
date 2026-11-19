@@ -23,9 +23,11 @@ final readonly class RegistrationBlock
      * @param  \DateTimeImmutable|null  $startsAt  When it starts: while it waits, now; once approved, when it was approved; null where declined or withdrawn.
      * @param  \DateTimeImmutable|null  $endsAt  When it ends, the start of a day where the organization is, the moment itself counting as over: while it waits, what an approval would write now; once approved, what was written, or when an admin ended it early; null where declined or withdrawn.
      * @param  PersonSummary|null  $decidedBy  Who approved or declined it; null while it waits and where the system withdrew it. Left out for a caller who may not see that admin's name, as who registered a registration is.
+     * @param  string|null  $decidedByIntegrationKeyId  The integration key that approved or declined it, where a key did; null otherwise. Given only to a caller who may see integration keys.
      * @param  \DateTimeImmutable|null  $decidedAt  When it was decided or withdrawn; null while it waits.
      * @param  string|null  $declineReason  Why it was declined, in the admin's words; null for any other.
      * @param  PersonSummary|null  $endedBy  Who ended it early; null for one not ended early. Left out for a caller who may not see that admin's name.
+     * @param  string|null  $endedByIntegrationKeyId  The integration key that ended it early, where a key did; null otherwise. Given only to a caller who may see integration keys.
      * @param  string|null  $endReason  Why it was ended early, in the admin's words; null for one not ended early.
      */
     public function __construct(
@@ -38,9 +40,11 @@ final readonly class RegistrationBlock
         public ?\DateTimeImmutable $startsAt,
         public ?\DateTimeImmutable $endsAt,
         public ?PersonSummary $decidedBy,
+        public ?string $decidedByIntegrationKeyId,
         public ?\DateTimeImmutable $decidedAt,
         public ?string $declineReason,
         public ?PersonSummary $endedBy,
+        public ?string $endedByIntegrationKeyId,
         public ?string $endReason,
     ) {}
 
@@ -63,9 +67,11 @@ final readonly class RegistrationBlock
             startsAt: (Decode::field($data, 'startsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'startsAt')),
             endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
             decidedBy: ($data['decidedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['decidedBy'] ?? null)),
+            decidedByIntegrationKeyId: ($data['decidedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['decidedByIntegrationKeyId'] ?? null),
             decidedAt: (Decode::field($data, 'decidedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'decidedAt')),
             declineReason: (Decode::field($data, 'declineReason')) === null ? null : Decode::asString(Decode::field($data, 'declineReason')),
             endedBy: ($data['endedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['endedBy'] ?? null)),
+            endedByIntegrationKeyId: ($data['endedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['endedByIntegrationKeyId'] ?? null),
             endReason: (Decode::field($data, 'endReason')) === null ? null : Decode::asString(Decode::field($data, 'endReason')),
         );
     }
@@ -87,9 +93,11 @@ final readonly class RegistrationBlock
         $fields['startsAt'] = $this->startsAt === null ? null : Decode::moment($this->startsAt);
         $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
         $fields['decidedBy'] = $this->decidedBy === null ? null : $this->decidedBy->toArray();
+        $fields['decidedByIntegrationKeyId'] = $this->decidedByIntegrationKeyId;
         $fields['decidedAt'] = $this->decidedAt === null ? null : Decode::moment($this->decidedAt);
         $fields['declineReason'] = $this->declineReason;
         $fields['endedBy'] = $this->endedBy === null ? null : $this->endedBy->toArray();
+        $fields['endedByIntegrationKeyId'] = $this->endedByIntegrationKeyId;
         $fields['endReason'] = $this->endReason;
 
         return $fields;

@@ -18,6 +18,7 @@ use App\Services\Courses\Courses;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
+use App\Support\ActedBy;
 use App\Support\Certifications\CertificationFacts;
 use App\Support\EventGround\CourseFacts;
 use App\Support\Refusal;
@@ -78,7 +79,7 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
     {
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $certification->id)->whereNull('revoked_at')->sole();
         $this->assertInstanceOf(CertificationHolding::class, $holding);
-        $this->app->make(CertificationHoldings::class)->revoke($holding, null, 'Sample reason.');
+        $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Sample reason.');
     }
 
     /**
@@ -149,9 +150,9 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
         $admin = $this->people->withSignIn();
         foreach ($completed as $registration) {
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, $meeting, false, true));
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, $admin, true));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, ActedBy::person($admin), true));
         }
-        $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, $admin));
+        $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($admin)));
     }
 
     /**

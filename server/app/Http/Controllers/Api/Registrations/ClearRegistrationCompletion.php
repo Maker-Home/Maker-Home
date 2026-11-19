@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Contracts\People\PersonRecords;
 use App\Http\Resources\Registrations\Registrant;
 use App\Models\Registrations\Registration;
+use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
 use App\Services\Registrations\RegistrationAnswers;
@@ -30,14 +30,14 @@ final readonly class ClearRegistrationCompletion
      * @param  RegistrationAnswers  $answers  The roster's row.
      * @param  CheckIns  $checkIns  The event of the registration.
      * @param  RosterReach  $reach  Whether the caller manages events, and reads the roster whole.
-     * @param  PersonRecords  $people  The caller.
+     * @param  ActedByCaller  $actors  Who clears it: the caller's person, or an integration key.
      */
     public function __construct(
         private Completions $completions,
         private RegistrationAnswers $answers,
         private CheckIns $checkIns,
         private RosterReach $reach,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
     ) {}
 
     /**
@@ -51,7 +51,7 @@ final readonly class ClearRegistrationCompletion
     public function __invoke(Request $request, Registration $eventRegistrationId): Registrant|Refusal
     {
         $caller = Caller::of($request);
-        $by = $caller->personId === null ? null : $this->people->find($caller->personId->value);
+        $by = $this->actors->of($caller);
         if ($by === null) {
             return StandardRefusals::noCredential();
         }

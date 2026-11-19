@@ -28,8 +28,10 @@ use App\Models\Tools\Tool;
 use App\Models\Tools\ToolCertification;
 use App\Services\Areas\Areas;
 use App\Services\Events\EventRules;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
+use App\Support\PublicId;
 
 /**
  * The answers of the certifications part (docs/design.md CERT-1, CERT-6, CERT-10, SEC-10, R129): a
@@ -50,6 +52,7 @@ final readonly class CertificationAnswers
      * @param  EventRules  $rules  The title of each class a grant came from.
      * @param  LimitedReach  $limits  Which areas a caller who may see tools or areas only in some reaches.
      * @param  Areas  $areas  The areas inside each.
+     * @param  IntegrationKeyService  $keys  The id of a key that granted or revoked a holding.
      */
     public function __construct(
         private CertificationHoldings $holdings,
@@ -58,6 +61,7 @@ final readonly class CertificationAnswers
         private EventRules $rules,
         private LimitedReach $limits,
         private Areas $areas,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -117,6 +121,11 @@ final readonly class CertificationAnswers
             ...array_map(static fn (CertificationHolding $holding): ?int => $holding->revoked_by_person_id, $holdings),
             ...array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_person_id, array_values($last)),
         ]);
+        $keys = $this->keys->publicIdsOf([
+            ...array_map(static fn (CertificationHolding $holding): ?int => $holding->revoked_by_integration_key_id, $holdings),
+            ...array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_integration_key_id, array_values($last)),
+        ]);
+        $keyed = static fn (?int $key): ?PublicId => $key === null ? null : ($keys[$key] ?? null);
         $shown = $this->names->for($caller);
         $named = static fn (?int $key): ?PersonSummary => $key !== null && isset($people[$key]) && $shown($people[$key]) ? PersonSummary::of($people[$key]) : null;
         $today = $this->holdings->today();
@@ -139,9 +148,9 @@ final readonly class CertificationAnswers
                 $standing->validUntil,
                 $standing->renewableFrom,
                 $standing->renewableUntil,
-                GrantAnswer::of($grant, $named($grant->granted_by_person_id), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null)),
+                GrantAnswer::of($grant, $named($grant->granted_by_person_id), $keyed($grant->granted_by_integration_key_id), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null)),
                 $refreshers[$holding->certification_id] ?? null,
-                $holding->revoked_at === null ? null : new CertificationRevocation($holding->revoked_at, $named($holding->revoked_by_person_id), (string) $holding->revocation_reason),
+                $holding->revoked_at === null ? null : new CertificationRevocation($holding->revoked_at, $named($holding->revoked_by_person_id), $keyed($holding->revoked_by_integration_key_id), (string) $holding->revocation_reason),
                 $holding->created_at,
                 $holding->updated_at,
             );
@@ -160,13 +169,14 @@ final readonly class CertificationAnswers
     public function grants(array $grants, Caller $caller): array
     {
         $people = $this->people(array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_person_id, $grants));
+        $keys = $this->keys->publicIdsOf(array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_integration_key_id, $grants));
         $shown = $this->names->for($caller);
         $sources = $this->sources($grants);
 
-        return array_map(static function (CertificationGrant $grant) use ($people, $shown, $sources): GrantAnswer {
+        return array_map(static function (CertificationGrant $grant) use ($people, $keys, $shown, $sources): GrantAnswer {
             $by = $grant->granted_by_person_id === null ? null : $people[$grant->granted_by_person_id] ?? null;
 
-            return GrantAnswer::of($grant, $by !== null && $shown($by) ? PersonSummary::of($by) : null, $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null));
+            return GrantAnswer::of($grant, $by !== null && $shown($by) ? PersonSummary::of($by) : null, $grant->granted_by_integration_key_id === null ? null : ($keys[$grant->granted_by_integration_key_id] ?? null), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null));
         }, $grants);
     }
 

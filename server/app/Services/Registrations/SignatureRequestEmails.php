@@ -102,7 +102,7 @@ final readonly class SignatureRequestEmails
      * Send the link for a person who waits on the waiver.
      *
      * @param  EventCheckIn  $checkIn  The check-in the path names.
-     * @param  Person  $by  The instructor or admin who pressed.
+     * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
      * @param  ?string  $typed  The address the instructor typed in place of the person's own; null for none.
      * @return SignatureRequest|Refusal|RefusalResponse The last request made. A refusal as
      *                                                  {@see SignatureRequests::waitingUnderLock()} gives
@@ -114,7 +114,7 @@ final readonly class SignatureRequestEmails
      *                                                  the migration that keeps whom a link went to is
      *                                                  pending.
      */
-    public function send(EventCheckIn $checkIn, Person $by, ?string $typed): SignatureRequest|Refusal|RefusalResponse
+    public function send(EventCheckIn $checkIn, ActedBy $by, ?string $typed): SignatureRequest|Refusal|RefusalResponse
     {
         $notOffered = $this->notOffered();
         if ($notOffered !== null) {
@@ -144,7 +144,7 @@ final readonly class SignatureRequestEmails
                     'event_check_in_id' => $waiting->checkIn->id,
                     ...$subject,
                     'delivery' => SignatureRequestDelivery::Email,
-                    'made_by_person_id' => $by->id,
+                    ...$this->keyColumns->columns($by, 'signature_requests', 'made'),
                     'secret_fingerprint' => null,
                     'sent_to_address' => $address,
                     'address_typed' => $to === null,

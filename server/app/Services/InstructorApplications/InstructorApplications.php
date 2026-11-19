@@ -19,6 +19,8 @@ use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\Courses\InstructorNeeds;
 use App\Services\Events\EventDays;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\InstructorApplications\InstructorApplicationRefused;
@@ -63,6 +65,7 @@ final readonly class InstructorApplications
      * @param  EventDays  $days  The time now.
      * @param  NamedLock  $locks  The lock of one person's applications.
      * @param  LoggerInterface  $log  The log.
+     * @param  KeyColumns  $keyColumns  Writes who ended it, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -75,6 +78,7 @@ final readonly class InstructorApplications
         private EventDays $days,
         private NamedLock $locks,
         private LoggerInterface $log,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -112,7 +116,7 @@ final readonly class InstructorApplications
                     'note' => $note,
                     'ended_at' => null,
                     'ended_as' => null,
-                    'ended_by_person_id' => null,
+                    ...$this->keyColumns->columns(ActedBy::system(), 'instructor_applications', 'ended'),
                     'end_reason' => null,
                 ]);
                 $application->save();
@@ -179,7 +183,7 @@ final readonly class InstructorApplications
      * one transaction with the application's end.
      *
      * @param  InstructorApplication  $application  The application.
-     * @param  Person  $by  Who accepts it: always a person, never a key.
+     * @param  ActedBy  $by  Who accepts it: a person, or an integration key.
      * @param  Caller  $caller  Who is calling, who must be allowed to grant the course's certification, and
      *                          to define one where the course names none yet.
      * @return InstructorApplication|Refusal A refusal: `applicationEnded` for an application ended
@@ -191,7 +195,7 @@ final readonly class InstructorApplications
      *                                       `notGrantedByHand`, `identityCheckNeeded`,
      *                                       `renewalMethodNotAllowed`), after which nothing has changed.
      */
-    public function accept(InstructorApplication $application, Person $by, Caller $caller): InstructorApplication|Refusal
+    public function accept(InstructorApplication $application, ActedBy $by, Caller $caller): InstructorApplication|Refusal
     {
         try {
             return $this->database->transaction(function () use ($application, $by, $caller): InstructorApplication|Refusal {
@@ -219,11 +223,11 @@ final readonly class InstructorApplications
      * Decline an open application, by an admin, with a reason the person is told.
      *
      * @param  InstructorApplication  $application  The application.
-     * @param  Person  $by  Who declines it.
+     * @param  ActedBy  $by  Who declines it: a person, or an integration key.
      * @param  string  $reason  Why, as the person reads it.
      * @return InstructorApplication|Refusal A refusal with code `applicationEnded` for an application ended already.
      */
-    public function decline(InstructorApplication $application, Person $by, string $reason): InstructorApplication|Refusal
+    public function decline(InstructorApplication $application, ActedBy $by, string $reason): InstructorApplication|Refusal
     {
         return $this->database->transaction(function () use ($application, $by, $reason): InstructorApplication|Refusal {
             $locked = InstructorApplication::query()->whereKey($application->id)->lockForUpdate()->firstOrFail();
@@ -257,7 +261,7 @@ final readonly class InstructorApplications
             if ($locked->ended_as !== null) {
                 return $locked;
             }
-            $this->end($locked, InstructorApplicationEnd::Withdrawn, $by, null);
+            $this->end($locked, InstructorApplicationEnd::Withdrawn, ActedBy::person($by), null);
             $this->announceEnd(HookName::InstructorApplicationWithdrawn, $locked);
 
             return $locked;
@@ -277,7 +281,7 @@ final readonly class InstructorApplications
         foreach (InstructorApplication::query()->where('person_id', $from->id)->whereNull('ended_at')->orderBy('id')->get() as $application) {
             $other = $kept->get($application->course_id);
             if ($other instanceof InstructorApplication) {
-                $this->end($other->id > $application->id ? $other : $application, InstructorApplicationEnd::Withdrawn, null, null);
+                $this->end($other->id > $application->id ? $other : $application, InstructorApplicationEnd::Withdrawn, ActedBy::system(), null);
             }
         }
     }
@@ -320,14 +324,14 @@ final readonly class InstructorApplications
      *
      * @param  InstructorApplication  $application  The application, locked.
      * @param  InstructorApplicationEnd  $as  How it ends.
-     * @param  ?Person  $by  Who ended it; null for the system.
+     * @param  ActedBy  $by  Who ended it: a person, an integration key, or the system.
      * @param  ?string  $reason  An admin's reason; null for none.
      */
-    private function end(InstructorApplication $application, InstructorApplicationEnd $as, ?Person $by, ?string $reason): void
+    private function end(InstructorApplication $application, InstructorApplicationEnd $as, ActedBy $by, ?string $reason): void
     {
         $application->ended_at = CarbonImmutable::instance($this->days->now());
         $application->ended_as = $as;
-        $application->ended_by_person_id = $by?->id;
+        $application->fill($this->keyColumns->columns($by, 'instructor_applications', 'ended'));
         $application->end_reason = $reason;
         $application->save();
         $this->log->info('An instructor application ended', ['instructorApplicationId' => $application->public_id, 'as' => $as->value]);

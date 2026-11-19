@@ -9,8 +9,10 @@ use App\Enums\EventGround\Attendance;
 use App\Jobs\NoShows\SendNoShowAppealNotice;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\People\StandingPeople;
 use App\Services\Registrations\AttendanceReader;
+use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -36,6 +38,7 @@ final readonly class NoShowExcuses
      * @param  RegistrationBlockTerms  $terms  The moment now.
      * @param  NoShowAppeals  $appeals  The appeal an excuse grants.
      * @param  Dispatcher  $jobs  Pushes the notice of an appeal granted.
+     * @param  KeyColumns  $keyColumns  Writes who excused it, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -45,19 +48,20 @@ final readonly class NoShowExcuses
         private RegistrationBlockTerms $terms,
         private NoShowAppeals $appeals,
         private Dispatcher $jobs,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
      * Excuse a no-show, or replace its excuse.
      *
      * @param  Registration  $registration  The registration.
-     * @param  Person  $by  The admin who excuses it.
+     * @param  ActedBy  $by  The admin who excuses it, or the integration key.
      * @param  string  $reason  Why.
      * @return Registration|Refusal The registration as stored now; a refusal with code `notANoShow` for one that is not a no-show.
      *
      * @throws RecordGone When the person was merged into another.
      */
-    public function excuse(Registration $registration, Person $by, string $reason): Registration|Refusal
+    public function excuse(Registration $registration, ActedBy $by, string $reason): Registration|Refusal
     {
         return $this->database->transaction(function () use ($registration, $by, $reason): Registration|Refusal {
             [$person, $locked] = $this->hold($registration);
@@ -65,7 +69,7 @@ final readonly class NoShowExcuses
                 return new Refusal(RefusalCode::NotANoShow, 'You can\'t excuse this registration, because it isn\'t a no-show.', 'The registration is not a no-show.');
             }
             $waiting = $this->appeals->waitingOf($person, $locked);
-            $locked->fill(['no_show_excused_at' => CarbonImmutable::instance($this->terms->now()), 'no_show_excused_by_person_id' => $by->id, 'no_show_excuse_reason' => $reason]);
+            $locked->fill(['no_show_excused_at' => CarbonImmutable::instance($this->terms->now()), ...$this->keyColumns->columns($by, 'event_registrations', 'no_show_excused'), 'no_show_excuse_reason' => $reason]);
             $locked->save();
             $this->ladder->settle($person);
             if ($waiting !== null) {
@@ -91,7 +95,7 @@ final readonly class NoShowExcuses
             if ($locked->no_show_excused_at === null) {
                 return $locked;
             }
-            $locked->fill(['no_show_excused_at' => null, 'no_show_excused_by_person_id' => null, 'no_show_excuse_reason' => null]);
+            $locked->fill(['no_show_excused_at' => null, ...$this->keyColumns->columns(ActedBy::system(), 'event_registrations', 'no_show_excused'), 'no_show_excuse_reason' => null]);
             $locked->save();
             $this->ladder->settle($person);
 

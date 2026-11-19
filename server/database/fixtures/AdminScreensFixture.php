@@ -21,6 +21,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Queues\QueueSettings;
 use App\Services\Registrations\AttendanceSubmissions;
+use App\Support\ActedBy;
 use App\Support\InstructorPay\PayTerms;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\LevelPermissions;
@@ -178,7 +179,7 @@ final readonly class AdminScreensFixture
                 throw new \LogicException("The class's arrangement was refused: {$set->devMessage}");
             }
             $this->sampleClock->moveTo($start->modify('+30 minutes'));
-            $submitted = $this->submissions->submit($event, $first);
+            $submitted = $this->submissions->submit($event, ActedBy::person($first));
             if ($submitted instanceof Refusal) {
                 throw new \LogicException("The class's attendance was refused: {$submitted->devMessage}");
             }

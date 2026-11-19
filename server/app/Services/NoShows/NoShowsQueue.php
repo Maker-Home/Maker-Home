@@ -91,7 +91,7 @@ final readonly class NoShowsQueue implements QueueReader
             ->whereNotExists(static function (QueryBuilder $ended): void {
                 $ended->selectRaw('1')->from('registration_blocks')
                     ->whereColumn('registration_blocks.event_registration_id', 'no_show_appeals.event_registration_id')
-                    ->whereNotNull('registration_blocks.ended_by_person_id')
+                    ->whereNotNull('registration_blocks.end_reason')
                     ->whereColumn('registration_blocks.ends_at', '>=', 'no_show_appeals.created_at');
             })
             ->orderBy('created_at')->orderBy('id');

@@ -10,6 +10,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
 use App\Enums\Closures\ClosureEventAction;
 use App\Services\Closures\ClosureBook;
+use App\Support\ActedBy;
 use App\Support\Closures\ClosureEventChoice;
 use App\Support\Closures\NewClosure;
 use App\Support\Refusal;
@@ -73,7 +74,7 @@ final class ConcurrentClosureDeclaration
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $closures->declare($closure, $admin);
+        $answer = $closures->declare($closure, ActedBy::person($admin));
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'declared');
     }
 }

@@ -13,10 +13,12 @@ use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\TimeEntries\EventTimeEntry;
 use App\Services\Events\EventInstructors;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Pagination\Cursor;
 
@@ -25,7 +27,8 @@ use Illuminate\Pagination\Cursor;
  * out from who teaches it and its meetings, with the row stored where one is. A class's list holds an entry
  * for each instructor at each meeting, in the meetings' order and then by name, whether or not a row is
  * stored, and the stored entry of a person since taken off the class, so no recorded time is lost from it.
- * The list is read in five statements whatever the class holds, and cut into pages after.
+ * The list is read in five statements whatever the class holds, and a sixth where an integration key
+ * corrected an entry, and cut into pages after.
  */
 final readonly class TimeEntryAnswers
 {
@@ -35,10 +38,12 @@ final readonly class TimeEntryAnswers
     /**
      * @param  EventInstructors  $instructors  Who teaches the class.
      * @param  CursorPager  $pager  Seals and opens the list's cursor.
+     * @param  IntegrationKeyService  $keys  The id of a key that corrected an entry.
      */
     public function __construct(
         private EventInstructors $instructors,
         private CursorPager $pager,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -53,7 +58,7 @@ final readonly class TimeEntryAnswers
         $event = Event::query()->whereKey($meeting->event_id)->firstOrFail();
         $corrector = $entry?->corrected_by_person_id === null ? null : Person::query()->whereKey($entry->corrected_by_person_id)->first();
 
-        return self::answer($event, $meeting, $person, $entry, $corrector);
+        return self::answer($event, $meeting, $person, $entry, $corrector, $this->keys->publicIdOf($entry?->corrected_by_integration_key_id));
     }
 
     /**
@@ -127,6 +132,7 @@ final readonly class TimeEntryAnswers
                 $people[$person->id] = $person;
             }
         }
+        $keys = $this->keys->publicIdsOf(array_values(array_map(static fn (EventTimeEntry $row): ?int => $row->corrected_by_integration_key_id, $rows)));
         $byMeeting = [];
         foreach ($rows as $row) {
             $byMeeting[$row->meeting_id][$row->person_id] = $row;
@@ -145,7 +151,7 @@ final readonly class TimeEntryAnswers
             foreach ($here as $person) {
                 $row = $stored[$person->id] ?? null;
                 $corrector = $row?->corrected_by_person_id === null ? null : ($people[$row->corrected_by_person_id] ?? null);
-                $answers[] = self::answer($event, $one, $person, $row, $corrector);
+                $answers[] = self::answer($event, $one, $person, $row, $corrector, $row?->corrected_by_integration_key_id === null ? null : ($keys[$row->corrected_by_integration_key_id] ?? null));
             }
         }
 
@@ -159,12 +165,13 @@ final readonly class TimeEntryAnswers
      * @param  EventMeeting  $meeting  The meeting.
      * @param  Person  $person  The instructor.
      * @param  ?EventTimeEntry  $entry  Their row; null where none is stored.
-     * @param  ?Person  $corrector  Who made the last correction; null where none was made.
+     * @param  ?Person  $corrector  Who made the last correction; null where none was made, or a key made it.
+     * @param  ?PublicId  $correctorKey  The integration key that made the last correction; null where none did.
      */
-    private static function answer(Event $event, EventMeeting $meeting, Person $person, ?EventTimeEntry $entry, ?Person $corrector): TimeEntry
+    private static function answer(Event $event, EventMeeting $meeting, Person $person, ?EventTimeEntry $entry, ?Person $corrector, ?PublicId $correctorKey): TimeEntry
     {
         $correction = $entry === null || $entry->correction_reason === null || $entry->corrected_at === null ? null
-            : new TimeEntryCorrection($entry->correction_reason, $entry->corrected_at, $corrector === null ? null : PersonSummary::of($corrector));
+            : new TimeEntryCorrection($entry->correction_reason, $entry->corrected_at, $corrector === null ? null : PersonSummary::of($corrector), $correctorKey);
 
         return new TimeEntry(
             $event->publicId(),

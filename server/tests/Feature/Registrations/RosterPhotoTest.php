@@ -23,6 +23,7 @@ use App\Services\People\PersonOrientationPhotos;
 use App\Services\People\PersonPhotos;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Registrations\AttendanceSubmissions;
+use App\Support\ActedBy;
 use App\Support\Files\FileRefused;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
@@ -253,7 +254,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->travelTo($meeting->ends_at->addMinute());
         $this->photoOf($registration, $this->live($teacher))->assertStatus(200);
 
-        $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($event, $teacher)));
+        $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($event, ActedBy::person($teacher))));
 
         $this->photoOf($registration, $this->live($teacher))->assertStatus(404);
     }
@@ -273,7 +274,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->teach($canceled, [$named]);
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The room flooded.'));
         $this->travelTo($this->stored(EventMeeting::class)->where('event_id', $submitted->id)->sole()->ends_at->addMinute());
-        $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($submitted, $named)));
+        $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($submitted, ActedBy::person($named))));
 
         foreach (['an event nobody registers for here' => $meetup, 'a canceled class' => $canceled, 'a class over and submitted' => $submitted] as $which => $event) {
             $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('instructors.0.hasPhoto', true);

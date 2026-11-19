@@ -33,7 +33,6 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
-use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -50,42 +49,38 @@ Route::get('/registrationBlocks/{registrationBlockId}', [ReadRegistrationBlock::
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// Decided by a person: a repeat answers the first approval, and approves nothing twice.
+// Decided by a person or a key: a repeat answers the first approval, and approves nothing twice.
 Route::post('/registrationBlocks/{registrationBlockId}/approval', [ApproveRegistrationBlock::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::EventsRegistrationBlockDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::RegistrationBlockDecided),
+    DeclareRefusals::using(RefusalCode::RegistrationBlockDecided, RefusalCode::Unavailable),
     KeepIdempotency::class,
 ]);
 Route::post('/registrationBlocks/{registrationBlockId}/decline', [DeclineRegistrationBlock::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::EventsRegistrationBlockDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::RegistrationBlockDecided),
+    DeclareRefusals::using(RefusalCode::RegistrationBlockDecided, RefusalCode::Unavailable),
     KeepIdempotency::class,
 ]);
 // Only a block that holds now is ended.
 Route::put('/registrationBlocks/{registrationBlockId}/end', [EndRegistrationBlock::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::EventsRegistrationBlockDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::RegistrationBlockDecided),
+    DeclareRefusals::using(RefusalCode::RegistrationBlockDecided, RefusalCode::Unavailable),
 ]);
 // A registration whose person the caller may not name is answered as one that does not exist.
 Route::put('/eventRegistrations/{eventRegistrationId}/noShowExcuse', [ExcuseNoShow::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::EventsRegistrationBlockDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotANoShow),
+    DeclareRefusals::using(RefusalCode::NotANoShow, RefusalCode::Unavailable),
 ]);
 Route::delete('/eventRegistrations/{eventRegistrationId}/noShowExcuse', [ClearNoShowExcuse::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsRegistrationBlockDecide),
@@ -119,13 +114,12 @@ Route::get('/noShowAppeals/{noShowAppealId}', [ReadNoShowAppeal::class, '__invok
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// Decided by a person: a repeat answers the first decline, and tells nobody twice.
+// Decided by a person or a key: a repeat answers the first decline, and tells nobody twice.
 Route::post('/noShowAppeals/{noShowAppealId}/decline', [DeclineNoShowAppeal::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::EventsRegistrationBlockDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AppealClosed),
+    DeclareRefusals::using(RefusalCode::AppealClosed, RefusalCode::Unavailable),
     KeepIdempotency::class,
 ]);

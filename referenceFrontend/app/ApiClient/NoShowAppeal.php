@@ -21,6 +21,7 @@ final readonly class NoShowAppeal
      * @param  string  $reason  Why, in the person's words.
      * @param  \DateTimeImmutable  $appealedAt  When it was made.
      * @param  PersonSummary|null  $declinedBy  Who declined it; null for one not declined. Left out for a caller who may not see that admin's name, as who decided a block is.
+     * @param  string|null  $declinedByIntegrationKeyId  The integration key that declined it, where a key did; null otherwise. Given only to a caller who may see integration keys.
      * @param  \DateTimeImmutable|null  $declinedAt  When it was declined; null for one not declined.
      * @param  string|null  $declineReason  Why it was declined, in the admin's words; null for one not declined. The person is not told it.
      * @param  PersonNoShowBlock|null  $block  The block the no-show called for; null where it called for none. Given to a caller who reads blocks from registering.
@@ -33,6 +34,7 @@ final readonly class NoShowAppeal
         public string $reason,
         public \DateTimeImmutable $appealedAt,
         public ?PersonSummary $declinedBy,
+        public ?string $declinedByIntegrationKeyId,
         public ?\DateTimeImmutable $declinedAt,
         public ?string $declineReason,
         public ?PersonNoShowBlock $block,
@@ -55,6 +57,7 @@ final readonly class NoShowAppeal
             reason: Decode::asString(Decode::field($data, 'reason')),
             appealedAt: Decode::asMoment(Decode::field($data, 'appealedAt')),
             declinedBy: ($data['declinedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['declinedBy'] ?? null)),
+            declinedByIntegrationKeyId: ($data['declinedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['declinedByIntegrationKeyId'] ?? null),
             declinedAt: (Decode::field($data, 'declinedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'declinedAt')),
             declineReason: (Decode::field($data, 'declineReason')) === null ? null : Decode::asString(Decode::field($data, 'declineReason')),
             block: ($data['block'] ?? null) === null ? null : PersonNoShowBlock::fromArray(Decode::asObject($data['block'] ?? null)),
@@ -76,6 +79,7 @@ final readonly class NoShowAppeal
         $fields['reason'] = $this->reason;
         $fields['appealedAt'] = Decode::moment($this->appealedAt);
         $fields['declinedBy'] = $this->declinedBy === null ? null : $this->declinedBy->toArray();
+        $fields['declinedByIntegrationKeyId'] = $this->declinedByIntegrationKeyId;
         $fields['declinedAt'] = $this->declinedAt === null ? null : Decode::moment($this->declinedAt);
         $fields['declineReason'] = $this->declineReason;
         $fields['block'] = $this->block === null ? null : $this->block->toArray();

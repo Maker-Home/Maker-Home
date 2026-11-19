@@ -28,6 +28,7 @@ use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\Registrations;
+use App\Support\ActedBy;
 use App\Support\Agreements\NewAgreement;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\ClassEndings;
@@ -279,7 +280,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $this->travelTo($this->meetings($event)[0]->starts_at->addMinutes(30));
 
         try {
-            $this->app->make(AttendanceSubmissions::class)->submit($this->fresh($event), $teacher);
+            $this->app->make(AttendanceSubmissions::class)->submit($this->fresh($event), ActedBy::person($teacher));
             $this->fail('The submission fails.');
         } catch (\RuntimeException) {
         }

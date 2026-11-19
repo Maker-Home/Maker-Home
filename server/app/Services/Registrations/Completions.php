@@ -16,6 +16,8 @@ use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Support\ActedBy;
 use App\Support\Certifications\ClassCertification;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -30,7 +32,8 @@ use Psr\Log\LoggerInterface;
  * class whose course grants a certification that requires an identity check, a mark is refused until the
  * person's check is on record, whatever it says was earned, an empty list among them, as the grant itself
  * asks it (CERT-15, EVT-10). Nobody
- * marks their own registration but an admin who manages events. A mark stands only while a check-in does:
+ * marks their own registration but an admin who manages events, and an integration key, which acts within
+ * its maker's authority, marks its maker's on the same terms. A mark stands only while a check-in does:
  * removing the last one clears it ({@see unmark()}). Once attendance is submitted only an admin who manages
  * events changes a mark, and one they set takes effect at once with everything the registration earned;
  * a mark cleared revokes nothing. Each change takes the event's row for share and then the
@@ -51,6 +54,7 @@ final readonly class Completions
      * @param  ClassCertifications  $certifications  What a course grants and refreshes, and the grant.
      * @param  HookAnnouncer  $hooks  Announces a completion that takes effect.
      * @param  LoggerInterface  $log  Where a grant refused is told.
+     * @param  IntegrationKeyService  $keys  The maker of a key that marks, whose own registration it is refused.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -58,6 +62,7 @@ final readonly class Completions
         private ClassCertifications $certifications,
         private HookAnnouncer $hooks,
         private LoggerInterface $log,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -65,7 +70,7 @@ final readonly class Completions
      *
      * @param  Registration  $registration  The registration the path names.
      * @param  ?list<string>  $certificationIds  The certifications earned, among those its course grants; null for all of them.
-     * @param  Person  $by  Who marks it.
+     * @param  ActedBy  $by  Who marks it: a person, or an integration key.
      * @param  bool  $asManager  Whether the caller manages events.
      * @return Registration|Refusal A refusal: `ownRegistration`; `attendanceSubmitted`;
      *                              `registrationNotValid` for one not confirmed; `notCheckedIn`;
@@ -73,12 +78,12 @@ final readonly class Completions
      *                              naming each certification the course grants that requires an identity
      *                              check the person does not have on record, whatever the mark names (CERT-15).
      */
-    public function set(Registration $registration, ?array $certificationIds, Person $by, bool $asManager): Registration|Refusal
+    public function set(Registration $registration, ?array $certificationIds, ActedBy $by, bool $asManager): Registration|Refusal
     {
         return $this->database->transaction(function () use ($registration, $certificationIds, $by, $asManager): Registration|Refusal {
             $event = CheckIns::lockedEvent($registration->event_id);
             $locked = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
-            $refusal = self::ownRefusal($locked, $by, $asManager) ?? CheckIns::submittedRefusal($event, $asManager);
+            $refusal = $this->ownRefusal($locked, $by, $asManager) ?? CheckIns::submittedRefusal($event, $asManager);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -134,16 +139,16 @@ final readonly class Completions
      * Clear a registration's mark of completion, and what it earned. After submission it revokes nothing.
      *
      * @param  Registration  $registration  The registration the path names.
-     * @param  Person  $by  Who clears it.
+     * @param  ActedBy  $by  Who clears it: a person, or an integration key.
      * @param  bool  $asManager  Whether the caller manages events.
      * @return Registration|Refusal A refusal: `ownRegistration`; `attendanceSubmitted`.
      */
-    public function clear(Registration $registration, Person $by, bool $asManager): Registration|Refusal
+    public function clear(Registration $registration, ActedBy $by, bool $asManager): Registration|Refusal
     {
         return $this->database->transaction(function () use ($registration, $by, $asManager): Registration|Refusal {
             $event = CheckIns::lockedEvent($registration->event_id);
             $locked = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
-            $refusal = self::ownRefusal($locked, $by, $asManager) ?? CheckIns::submittedRefusal($event, $asManager);
+            $refusal = $this->ownRefusal($locked, $by, $asManager) ?? CheckIns::submittedRefusal($event, $asManager);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -178,9 +183,9 @@ final readonly class Completions
      * @param  Registration  $registration  The registration, marked completed, under its event's row taken by the caller.
      * @param  Event  $event  Its event.
      * @param  list<int>  $earned  The row keys of the certifications it earned.
-     * @param  Person  $by  Who submitted, or marked it after.
+     * @param  ActedBy  $by  Who submitted, or marked it after: a person, or an integration key.
      */
-    public function takeEffect(Registration $registration, Event $event, array $earned, Person $by): void
+    public function takeEffect(Registration $registration, Event $event, array $earned, ActedBy $by): void
     {
         $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
         $first = $registration->completion_took_effect_at === null;
@@ -209,15 +214,21 @@ final readonly class Completions
     }
 
     /**
-     * The refusal of a mark of the caller's own registration, where the caller does not manage events.
+     * The refusal of a mark of the caller's own registration, where the caller does not manage events: a
+     * person's own, or for an integration key its maker's, as the person kept where the maker was merged.
      *
      * @param  Registration  $registration  The registration.
-     * @param  Person  $by  The caller.
+     * @param  ActedBy  $by  The caller: a person, or an integration key.
      * @param  bool  $asManager  Whether the caller manages events.
      */
-    private static function ownRefusal(Registration $registration, Person $by, bool $asManager): ?Refusal
+    private function ownRefusal(Registration $registration, ActedBy $by, bool $asManager): ?Refusal
     {
-        return $registration->person_id === $by->id && ! $asManager
+        if ($asManager) {
+            return null;
+        }
+        $own = $by->key === null ? $by->person : ($this->keys->makersOf([$by->key])[$by->key->id] ?? null);
+
+        return $own !== null && $registration->person_id === $own->id
             ? new Refusal(RefusalCode::OwnRegistration, 'An events admin marks your own completion.', 'The registration is the caller\'s own, and only a caller who manages events marks it.')
             : null;
     }

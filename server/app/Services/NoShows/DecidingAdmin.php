@@ -4,33 +4,30 @@ declare(strict_types=1);
 
 namespace App\Services\NoShows;
 
-use App\Contracts\People\PersonRecords;
-use App\Models\People\Person;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 
 /**
- * The admin who makes a decision on a block from registering or a no-show (docs/design.md EVT-21): the
- * person signed in, since deciding is for a person only, so every decision names who made it.
+ * Who makes a decision on a block from registering or a no-show (docs/design.md EVT-21, API-22): the
+ * person signed in, or an integration key that calls alone, so every decision names who made it.
  */
 final readonly class DecidingAdmin
 {
     /**
-     * @param  PersonRecords  $people  The caller's person.
+     * @param  ActedByCaller  $actors  Who the caller acts as.
      */
-    public function __construct(private PersonRecords $people) {}
+    public function __construct(private ActedByCaller $actors) {}
 
     /**
-     * The person who calls.
+     * Who the caller decides as.
      *
      * @param  Caller  $caller  Who is calling.
-     *
-     * @throws \LogicException When no person calls, which the permission step never lets through.
+     * @return ?ActedBy The person signed in, or the key alone; null for any other caller, which each
+     *                  decision refuses `noCredential`.
      */
-    public function of(Caller $caller): Person
+    public function of(Caller $caller): ?ActedBy
     {
-        $signedIn = $caller->signedInPersonId();
-
-        return ($signedIn === null ? null : $this->people->find($signedIn->value))
-            ?? throw new \LogicException('events.registrationBlock.decide is for a person: the permission step refuses a call without one.');
+        return $this->actors->signedIn($caller);
     }
 }

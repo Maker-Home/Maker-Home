@@ -371,26 +371,24 @@ final readonly class Registrations
      * refunds once and tells once.
      *
      * @param  Registration  $registration  The registration.
-     * @param  ?Person  $by  The admin who canceled the event, or the buyer where a purchase places the
-     *                       registration; null where no person canceled the event, whoever registered it.
-     *                       Then nobody is named as having canceled it, voided what was owed or ordered and
-     *                       confirmed its refund.
+     * @param  ActedBy  $by  The admin or the integration key that canceled the event, or the buyer where a
+     *                       purchase places the registration; the system where nobody canceled the event,
+     *                       whoever registered it. Then nobody is named as having canceled it, voided what
+     *                       was owed or ordered and confirmed its refund.
      * @param  string  $reason  Why the event was canceled, in plain words.
      * @return RegistrationCanceled|Refusal A refusal: `paymentUnderWay` while a charge for it is not yet
      *                                      settled, and nothing is written then.
      */
-    public function cancelForCanceledEvent(Registration $registration, ?Person $by, string $reason): RegistrationCanceled|Refusal
+    public function cancelForCanceledEvent(Registration $registration, ActedBy $by, string $reason): RegistrationCanceled|Refusal
     {
         try {
-            $actor = ActedBy::personOrSystem($by);
-
-            return $this->database->transaction(function () use ($registration, $actor, $reason): RegistrationCanceled {
+            return $this->database->transaction(function () use ($registration, $by, $reason): RegistrationCanceled {
                 $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
                 $event = Event::query()->whereKey($stored->event_id)->firstOrFail();
                 if ($stored->canceled_at !== null) {
-                    return $this->madeWhole($stored, $event->canceled_at !== null && $stored->canceled_at < $event->canceled_at, $actor, $reason);
+                    return $this->madeWhole($stored, $event->canceled_at !== null && $stored->canceled_at < $event->canceled_at, $by, $reason);
                 }
-                $canceled = $this->canceling($stored, $actor, true, $reason, false, true);
+                $canceled = $this->canceling($stored, $by, true, $reason, false, true);
                 $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::CANCELED, $canceled->registration->public_id));
 
                 return $canceled;

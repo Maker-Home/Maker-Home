@@ -21,6 +21,8 @@ use App\Models\People\Person;
 use App\Services\Events\ClassScheduling;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventChangeRequests\EventChangeRequestAsk;
@@ -68,6 +70,7 @@ final readonly class EventChangeRequests
      * @param  Dispatcher  $jobs  Pushes the notices.
      * @param  LoggerInterface  $log  The log.
      * @param  MadeLimit  $made  Asks and counts each change made at once against the classes the person schedules in a day.
+     * @param  KeyColumns  $keyColumns  Writes who decided it, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -80,6 +83,7 @@ final readonly class EventChangeRequests
         private Dispatcher $jobs,
         private LoggerInterface $log,
         private MadeLimit $made,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -196,7 +200,7 @@ final readonly class EventChangeRequests
                     'area_id' => $areaKey,
                     'reason' => $ask->reason,
                     'state' => $atOnce ? EventChangeRequestState::Approved : EventChangeRequestState::Pending,
-                    'decided_by_person_id' => null,
+                    ...$this->keyColumns->columns(ActedBy::system(), 'event_change_requests', 'decided'),
                     // Made and decided in one moment, by no admin.
                     'decided_at' => $atOnce ? CarbonImmutable::instance($this->days->now()) : null,
                     'decline_reason' => null,
@@ -246,7 +250,7 @@ final readonly class EventChangeRequests
             if ($locked->state !== EventChangeRequestState::Pending) {
                 return self::decided();
             }
-            $this->decide($locked, EventChangeRequestState::Withdrawn, $by, null);
+            $this->decide($locked, EventChangeRequestState::Withdrawn, ActedBy::person($by), null);
 
             return $locked;
         });
@@ -262,14 +266,14 @@ final readonly class EventChangeRequests
      * would name is the request's and not the approval's.
      *
      * @param  EventChangeRequest  $request  The request.
-     * @param  Person  $by  The admin who approves it.
+     * @param  ActedBy  $by  The admin who approves it, or the integration key.
      * @param  bool  $allowDoubleBooking  Whether a move to a time its area is held is made all the same.
      * @param  ?string  $reason  What the move or the cancel tells everyone registered; null for the request's own.
      * @return EventChangeRequest|Refusal A refusal: `changeRequestDecided`; for a move, any refusal of
      *                                    giving the class its meetings, `areaClash` among them; for a
      *                                    cancel, `eventEnded`.
      */
-    public function approve(EventChangeRequest $request, Person $by, bool $allowDoubleBooking, ?string $reason = null): EventChangeRequest|Refusal
+    public function approve(EventChangeRequest $request, ActedBy $by, bool $allowDoubleBooking, ?string $reason = null): EventChangeRequest|Refusal
     {
         try {
             return $this->database->transaction(function () use ($request, $by, $allowDoubleBooking, $reason): EventChangeRequest|Refusal {
@@ -299,11 +303,11 @@ final readonly class EventChangeRequests
      * Decline a request, with words the instructor is told. Nothing of the class changes.
      *
      * @param  EventChangeRequest  $request  The request.
-     * @param  Person  $by  The admin who declines it.
+     * @param  ActedBy  $by  The admin who declines it, or the integration key.
      * @param  string  $reason  Why, as the instructor reads it.
      * @return EventChangeRequest|Refusal A refusal with code `changeRequestDecided`.
      */
-    public function decline(EventChangeRequest $request, Person $by, string $reason): EventChangeRequest|Refusal
+    public function decline(EventChangeRequest $request, ActedBy $by, string $reason): EventChangeRequest|Refusal
     {
         return $this->database->transaction(function () use ($request, $by, $reason): EventChangeRequest|Refusal {
             $locked = $this->lock($request);
@@ -480,13 +484,14 @@ final readonly class EventChangeRequests
      *
      * @param  EventChangeRequest  $request  The request, locked.
      * @param  EventChangeRequestState  $state  How it was decided.
-     * @param  Person  $by  Who decided it.
+     * @param  ActedBy  $by  Who decided it: a person, or an integration key; never the system, which
+     *                       decides nothing here, so a request decided here is never read as made at once.
      * @param  ?string  $declineReason  An admin's words, for one declined; null for any other.
      */
-    private function decide(EventChangeRequest $request, EventChangeRequestState $state, Person $by, ?string $declineReason): void
+    private function decide(EventChangeRequest $request, EventChangeRequestState $state, ActedBy $by, ?string $declineReason): void
     {
         $request->state = $state;
-        $request->decided_by_person_id = $by->id;
+        $request->fill($this->keyColumns->columns($by, 'event_change_requests', 'decided'));
         $request->decided_at = CarbonImmutable::instance($this->days->now());
         $request->decline_reason = $declineReason;
         $request->save();

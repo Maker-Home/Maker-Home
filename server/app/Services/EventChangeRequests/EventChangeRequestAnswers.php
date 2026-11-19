@@ -16,6 +16,7 @@ use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Events\EventRules;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use Carbon\CarbonImmutable;
 
 /**
@@ -27,10 +28,12 @@ final readonly class EventChangeRequestAnswers
     /**
      * @param  EventRules  $rules  Each class's title.
      * @param  AreaBook  $areas  The area a move asks.
+     * @param  IntegrationKeyService  $keys  The id of a key that decided one.
      */
     public function __construct(
         private EventRules $rules,
         private AreaBook $areas,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -61,9 +64,10 @@ final readonly class EventChangeRequestAnswers
             }
         }
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id');
+        $keys = $this->keys->publicIdsOf(array_map(static fn (EventChangeRequest $request): ?int => $request->decided_by_integration_key_id, $requests));
         $areas = $this->areas->byKeys(array_values(array_unique(array_filter(array_map(static fn (EventChangeRequest $request): ?int => $request->area_id, $requests), static fn (?int $key): bool => $key !== null))));
 
-        return array_map(static function (EventChangeRequest $request) use ($byKey, $titles, $people, $areas): EventChangeRequestAnswer {
+        return array_map(static function (EventChangeRequest $request) use ($byKey, $titles, $people, $keys, $areas): EventChangeRequestAnswer {
             $asker = $people->get($request->requested_by_person_id);
             $decider = $request->decided_by_person_id === null ? null : $people->get($request->decided_by_person_id);
             $area = $request->area_id === null ? null : ($areas[$request->area_id] ?? null);
@@ -87,6 +91,7 @@ final readonly class EventChangeRequestAnswers
                 $request->automatic(),
                 $request->created_at,
                 $decider instanceof Person ? PersonSummary::of($decider) : null,
+                $request->decided_by_integration_key_id === null ? null : ($keys[$request->decided_by_integration_key_id] ?? null),
                 $request->decided_at,
                 $request->decline_reason,
             );

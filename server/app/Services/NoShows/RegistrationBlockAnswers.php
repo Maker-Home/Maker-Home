@@ -17,6 +17,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRules;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\NoShows\NoShow;
 
 /**
@@ -32,6 +33,7 @@ final readonly class RegistrationBlockAnswers
      * @param  EventBook  $events  Each class's meetings.
      * @param  EventDays  $days  The organization's day a class ended.
      * @param  RegistrationBlockTerms  $terms  What an approval would write now.
+     * @param  IntegrationKeyService  $keys  The id of a key that decided or ended one.
      */
     public function __construct(
         private NoShows $noShows,
@@ -39,6 +41,7 @@ final readonly class RegistrationBlockAnswers
         private EventBook $events,
         private EventDays $days,
         private RegistrationBlockTerms $terms,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -73,8 +76,9 @@ final readonly class RegistrationBlockAnswers
             }
         }
         $now = $this->terms->now();
+        $keys = $this->keys->publicIdsOf(array_merge(...array_map(static fn (RegistrationBlock $block): array => [$block->decided_by_integration_key_id, $block->ended_by_integration_key_id], $blocks)));
 
-        return array_map(function (RegistrationBlock $block) use ($people, $registrations, $answered, $steps, $now): RegistrationBlockAnswer {
+        return array_map(function (RegistrationBlock $block) use ($people, $registrations, $answered, $steps, $now, $keys): RegistrationBlockAnswer {
             $registration = $registrations[$block->event_registration_id];
             $step = $steps[$registration->id] ?? null;
             [$days, $startsAt, $endsAt] = match ($block->state) {
@@ -95,9 +99,11 @@ final readonly class RegistrationBlockAnswers
                 $startsAt,
                 $endsAt,
                 $decider === null ? null : PersonSummary::of($decider),
+                $block->decided_by_integration_key_id === null ? null : ($keys[$block->decided_by_integration_key_id] ?? null),
                 $block->decided_at,
                 $block->decline_reason,
                 $ender === null ? null : PersonSummary::of($ender),
+                $block->ended_by_integration_key_id === null ? null : ($keys[$block->ended_by_integration_key_id] ?? null),
                 $block->end_reason,
             );
         }, $blocks);

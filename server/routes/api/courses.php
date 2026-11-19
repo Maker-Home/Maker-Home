@@ -89,7 +89,7 @@ Route::put('/courses/{courseId}/instructors/{personId}', [AddCourseInstructor::c
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotGrantedByHand, RefusalCode::IdentityCheckNeeded, RefusalCode::RenewalMethodNotAllowed, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::NotGrantedByHand, RefusalCode::IdentityCheckNeeded, RefusalCode::RenewalMethodNotAllowed, RefusalCode::UnknownReference, RefusalCode::Unavailable),
 ]);
 // An instructor marks themselves active or not active for a course they teach, while their second factor
 // is live, and an admin who manages events marks anyone on the list (CERT-11): the relationship
@@ -105,6 +105,7 @@ Route::delete('/courses/{courseId}/instructors/{personId}', [RemoveCourseInstruc
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::Unavailable),
     AnswerStatus::using(204),
 ]);
 // The roster types a course chooses among: which page its classes' instructors use for each class's people.

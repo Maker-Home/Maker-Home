@@ -4,30 +4,36 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\InstructorApplications;
 
-use App\Contracts\People\PersonRecords;
 use App\Http\Requests\InstructorApplications\DeclineInstructorApplicationRequest;
 use App\Http\Resources\InstructorApplications\InstructorApplication;
 use App\Models\InstructorApplications\InstructorApplication as InstructorApplicationRecord;
 use App\Services\InstructorApplications\InstructorApplicationAnswers;
 use App\Services\InstructorApplications\InstructorApplications;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
  * Decline an instructor application (docs/design.md EVT-41): an admin who decides applications declines
- * one from the tab Applications with a reason, and the person is told why. It is decided by a person.
+ * one from the tab Applications with a reason, and the person is told why. An integration key given the
+ * permission declines one, and the application records the key as who ended it (API-22); until the
+ * migration that keeps it has run, a key is refused as unavailable.
  */
 final readonly class DeclineInstructorApplication
 {
     /**
      * @param  InstructorApplications  $applications  Declines it.
      * @param  InstructorApplicationAnswers  $answers  The answer.
-     * @param  PersonRecords  $people  Who declines it.
+     * @param  ActedByCaller  $actors  Who declines it: the caller's person, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether the application keeps the key yet.
      */
     public function __construct(
         private InstructorApplications $applications,
         private InstructorApplicationAnswers $answers,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -35,15 +41,20 @@ final readonly class DeclineInstructorApplication
      *
      * @param  DeclineInstructorApplicationRequest  $request  Why.
      * @param  InstructorApplicationRecord  $instructorApplicationId  The application the path names.
-     * @return InstructorApplication|Refusal A refusal with code `applicationEnded` for an application ended already.
-     *
-     * @throws \LogicException When no person calls, which the permission step never lets through.
+     * @return InstructorApplication|Refusal A refusal: `applicationEnded` for an application ended
+     *                                       already; `unavailable` for a key while the update that keeps
+     *                                       it has not run.
      */
     public function __invoke(DeclineInstructorApplicationRequest $request, InstructorApplicationRecord $instructorApplicationId): InstructorApplication|Refusal
     {
-        $signedIn = Caller::of($request)->signedInPersonId();
-        $by = ($signedIn === null ? null : $this->people->find($signedIn->value))
-            ?? throw new \LogicException('events.instructorApplication.decide is for a person: the permission step refuses a call without one.');
+        $by = $this->actors->signedIn(Caller::of($request));
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $pending = $this->keyColumns->refusal($by, 'decline instructor applications', ['instructor_applications.ended_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
+        }
         $declined = $this->applications->decline($instructorApplicationId, $by, $request->reason());
 
         return $declined instanceof Refusal ? $declined : $this->answers->of([$declined])[0];

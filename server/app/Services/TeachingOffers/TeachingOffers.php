@@ -21,6 +21,8 @@ use App\Services\Events\ClassScheduling;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
@@ -72,6 +74,7 @@ final readonly class TeachingOffers
      * @param  EventDays  $days  The time now.
      * @param  NamedLock  $locks  The lock of one instructor's offers.
      * @param  LoggerInterface  $log  The log.
+     * @param  KeyColumns  $keyColumns  Writes who ended it, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -85,6 +88,7 @@ final readonly class TeachingOffers
         private EventDays $days,
         private NamedLock $locks,
         private LoggerInterface $log,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -147,7 +151,7 @@ final readonly class TeachingOffers
                     'note' => $input->note,
                     'ended_at' => null,
                     'ended_as' => null,
-                    'ended_by_person_id' => null,
+                    ...$this->keyColumns->columns(ActedBy::system(), 'teaching_offers', 'ended'),
                     'end_reason' => null,
                 ]);
                 $offer->save();
@@ -171,7 +175,7 @@ final readonly class TeachingOffers
      * the start chosen with them on it, all in one transaction.
      *
      * @param  TeachingOffer  $offer  The offer.
-     * @param  Person  $by  Who accepts it: always a person, never a key.
+     * @param  ActedBy  $by  Who accepts it: a person, or an integration key.
      * @param  TeachingOfferAcceptance  $acceptance  For an offer for a course, the class to make.
      * @param  ?\Closure(): bool  $readsEveryEvent  For a double booking, whether the caller may read every event; null to name every event.
      * @return TeachingOffer|Refusal A refusal: `offerEnded` for an offer ended already; `malformed` naming
@@ -185,7 +189,7 @@ final readonly class TeachingOffers
      *
      * @throws \LogicException Never: an offer for a course is accepted only with a start.
      */
-    public function accept(TeachingOffer $offer, Person $by, TeachingOfferAcceptance $acceptance, ?\Closure $readsEveryEvent = null): TeachingOffer|Refusal
+    public function accept(TeachingOffer $offer, ActedBy $by, TeachingOfferAcceptance $acceptance, ?\Closure $readsEveryEvent = null): TeachingOffer|Refusal
     {
         if ($offer->forCourse() && $acceptance->startsAt === null) {
             return StandardRefusals::malformed(['startsAt' => 'Choose when the class starts.'], 'An offer for a course is accepted with the start of the class made of it.');
@@ -253,7 +257,7 @@ final readonly class TeachingOffers
             if ($locked->ended_as !== null) {
                 return $locked;
             }
-            $this->end($locked, TeachingOfferEnd::Withdrawn, $by, null);
+            $this->end($locked, TeachingOfferEnd::Withdrawn, ActedBy::person($by), null);
             $this->announceEnd(HookName::TeachingOfferWithdrawn, $locked);
 
             return $locked;
@@ -264,11 +268,11 @@ final readonly class TeachingOffers
      * Decline an open offer, by an admin, with a reason its instructor is told.
      *
      * @param  TeachingOffer  $offer  The offer.
-     * @param  Person  $by  Who declines it.
+     * @param  ActedBy  $by  Who declines it: a person, or an integration key.
      * @param  string  $reason  Why, as the instructor reads it.
      * @return TeachingOffer|Refusal A refusal with code `offerEnded` for an offer ended already.
      */
-    public function decline(TeachingOffer $offer, Person $by, string $reason): TeachingOffer|Refusal
+    public function decline(TeachingOffer $offer, ActedBy $by, string $reason): TeachingOffer|Refusal
     {
         return $this->database->transaction(function () use ($offer, $by, $reason): TeachingOffer|Refusal {
             $locked = TeachingOffer::query()->whereKey($offer->id)->lockForUpdate()->firstOrFail();
@@ -311,7 +315,7 @@ final readonly class TeachingOffers
         foreach (TeachingOffer::query()->where('person_id', $from->id)->whereNull('ended_at')->orderBy('id')->get()->all() as $offer) {
             foreach ($kept as $other) {
                 if ($other->course_id === $offer->course_id && $other->event_id === $offer->event_id) {
-                    $this->end($other->id > $offer->id ? $other : $offer, TeachingOfferEnd::Withdrawn, null, null);
+                    $this->end($other->id > $offer->id ? $other : $offer, TeachingOfferEnd::Withdrawn, ActedBy::system(), null);
                 }
             }
         }
@@ -322,14 +326,14 @@ final readonly class TeachingOffers
      *
      * @param  TeachingOffer  $offer  The offer, locked.
      * @param  TeachingOfferEnd  $as  How it ends.
-     * @param  ?Person  $by  Who ended it; null for a key or the system.
+     * @param  ActedBy  $by  Who ended it: a person, an integration key, or the system.
      * @param  ?string  $reason  An admin's reason; null for none.
      */
-    private function end(TeachingOffer $offer, TeachingOfferEnd $as, ?Person $by, ?string $reason): void
+    private function end(TeachingOffer $offer, TeachingOfferEnd $as, ActedBy $by, ?string $reason): void
     {
         $offer->ended_at = CarbonImmutable::instance($this->days->now());
         $offer->ended_as = $as;
-        $offer->ended_by_person_id = $by?->id;
+        $offer->fill($this->keyColumns->columns($by, 'teaching_offers', 'ended'));
         $offer->end_reason = $reason;
         $offer->save();
         $this->log->info('An offer to teach ended', ['teachingOfferId' => $offer->public_id, 'as' => $as->value]);

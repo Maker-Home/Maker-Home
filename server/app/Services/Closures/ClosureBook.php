@@ -13,10 +13,11 @@ use App\Jobs\Closures\SendClosureInstructorNotice;
 use App\Models\Closures\Closure;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
-use App\Models\People\Person;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -60,6 +61,7 @@ final readonly class ClosureBook
      * @param  Dispatcher  $jobs  Pushes the notices to instructors.
      * @param  CursorPager  $pager  Pages the list.
      * @param  LoggerInterface  $log  The log.
+     * @param  KeyColumns  $keyColumns  Writes who declared and lifted it, the integration key's columns once they are there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -70,20 +72,21 @@ final readonly class ClosureBook
         private Dispatcher $jobs,
         private CursorPager $pager,
         private LoggerInterface $log,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
      * Declare a closure.
      *
      * @param  NewClosure  $new  The closure as sent, its period checked.
-     * @param  Person  $by  Who declares it.
+     * @param  ActedBy  $by  Who declares it: a person, or an integration key; never the system.
      * @return Closure|Refusal A refusal: `unknownReference` naming `events.N.eventId` for an event that is
      *                         not published, is canceled already or has no meeting in the period;
      *                         `malformed` naming `events.N.action` where an event with no instructor on
      *                         record is to be asked; the refusal of a cancel, `eventEnded`, naming
      *                         `events.N.eventId`, with nothing changed.
      */
-    public function declare(NewClosure $new, Person $by): Closure|Refusal
+    public function declare(NewClosure $new, ActedBy $by): Closure|Refusal
     {
         try {
             return $this->database->transaction(function () use ($new, $by): Closure|Refusal {
@@ -118,9 +121,9 @@ final readonly class ClosureBook
                     'ends_at' => CarbonImmutable::instance($new->endsAt),
                     'reason' => $new->reason,
                     'announcement' => $new->announcement,
-                    'declared_by_person_id' => $by->id,
+                    ...$this->keyColumns->columns($by, 'closures', 'declared'),
                     'lifted_at' => null,
-                    'lifted_by_person_id' => null,
+                    ...$this->keyColumns->columns(ActedBy::system(), 'closures', 'lifted'),
                     'reopening_announcement' => null,
                 ]);
                 $closure->save();
@@ -150,16 +153,16 @@ final readonly class ClosureBook
      * written and nobody told again.
      *
      * @param  Closure  $closure  The closure; it is given the stored values after the change.
-     * @param  Person  $by  Who lifts it.
+     * @param  ActedBy  $by  Who lifts it: a person, or an integration key.
      * @param  string  $announcement  The reopening announcement.
      */
-    public function lift(Closure $closure, Person $by, string $announcement): Closure
+    public function lift(Closure $closure, ActedBy $by, string $announcement): Closure
     {
         return $this->database->transaction(function () use ($closure, $by, $announcement): Closure {
             $locked = Closure::query()->whereKey($closure->id)->lockForUpdate()->firstOrFail();
             if ($locked->lifted_at === null) {
                 $locked->lifted_at = CarbonImmutable::instance($this->days->now());
-                $locked->lifted_by_person_id = $by->id;
+                $locked->fill($this->keyColumns->columns($by, 'closures', 'lifted'));
                 $locked->reopening_announcement = $announcement;
                 $locked->save();
                 $this->hooks->announce(HookName::ClosureLifted, $this->about($locked));

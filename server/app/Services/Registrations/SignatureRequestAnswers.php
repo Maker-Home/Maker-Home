@@ -159,6 +159,7 @@ final readonly class SignatureRequestAnswers
         $meetings = EventMeeting::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_meeting_id, $checkIns))))->get()->keyBy('id')->all();
         $personKeys = [...array_map(static fn (Registration $registration): int => $registration->person_id, $registrations), ...array_values(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests)))];
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
+        $keys = $this->keys->publicIdsOf(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests));
         $signedVersions = AgreementVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->agreement_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'agreement_id', 'number'])->keyBy('id')->all();
         $waivers = [];
         $titles = [];
@@ -208,7 +209,7 @@ final readonly class SignatureRequestAnswers
                 $request->sent_to_address === null ? null : MaskedEmail::of($request->sent_to_address),
                 $request->address_typed,
                 $signature?->signed_at,
-                null,
+                $request->made_by_integration_key_id === null ? null : ($keys[$request->made_by_integration_key_id] ?? null),
                 $event,
             );
         }

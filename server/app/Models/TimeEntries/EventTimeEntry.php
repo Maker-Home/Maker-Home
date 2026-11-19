@@ -9,6 +9,7 @@ use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Events\EventMeeting;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\TimeEntries\TimeEntries;
@@ -36,11 +37,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $correction_reason Why the last correction was made; null where none was.
  * @property ?CarbonImmutable $corrected_at When it was made; null where none was.
  * @property ?int $corrected_by_person_id Who made it; null where none was.
+ * @property ?int $corrected_by_integration_key_id The integration key that corrected it, where a key called alone; null otherwise.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_time_entries')]
-#[Fillable(['meeting_id', 'person_id', 'started_at', 'stopped_at', 'correction_reason', 'corrected_at', 'corrected_by_person_id'])]
+#[Fillable(['meeting_id', 'person_id', 'started_at', 'stopped_at', 'correction_reason', 'corrected_at', 'corrected_by_person_id', 'corrected_by_integration_key_id'])]
 final class EventTimeEntry extends Model implements AuditedRecord
 {
     use Audited;
@@ -59,7 +61,7 @@ final class EventTimeEntry extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'meeting_id', 'person_id', 'started_at', 'stopped_at', 'correction_reason', 'corrected_at', 'corrected_by_person_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'meeting_id', 'person_id', 'started_at', 'stopped_at', 'correction_reason', 'corrected_at', 'corrected_by_person_id', 'corrected_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -78,6 +80,7 @@ final class EventTimeEntry extends Model implements AuditedRecord
             'meeting_id' => AuditReference::toRecord(EventMeeting::class),
             'person_id' => AuditReference::toRecord(Person::class),
             'corrected_by_person_id' => AuditReference::toRecord(Person::class),
+            'corrected_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -96,6 +99,7 @@ final class EventTimeEntry extends Model implements AuditedRecord
             'stopped_at' => 'immutable_datetime',
             'corrected_at' => 'immutable_datetime',
             'corrected_by_person_id' => 'integer',
+            'corrected_by_integration_key_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
-use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
-use App\Models\People\Person;
 use App\Services\Courses\Courses;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -21,7 +19,7 @@ use App\Support\Refusal;
  * transaction ends and asked of the one permission function with the operation's own permission; and a
  * course, found and not retired. One that does not exist, is deleted or retired, or is not the caller's is
  * answered alike, `unknownReference`, so an area's steward cannot tell a certification outside their area
- * from none. It also finds the person a caller stands for, who is named as granting or revoking.
+ * from none.
  */
 final readonly class CertificationReferences
 {
@@ -29,13 +27,11 @@ final readonly class CertificationReferences
      * @param  Certifications  $certifications  Finds a certification.
      * @param  Courses  $courses  Finds a course.
      * @param  PermissionAnswer  $permissions  Whether the caller reaches a certification.
-     * @param  PersonRecords  $people  The person a caller stands for.
      */
     public function __construct(
         private Certifications $certifications,
         private Courses $courses,
         private PermissionAnswer $permissions,
-        private PersonRecords $people,
     ) {}
 
     /**
@@ -78,16 +74,6 @@ final readonly class CertificationReferences
         $course = $this->courses->record($courseId);
 
         return $course !== null && $course->retired_at === null ? $course : self::unknown($field, 'There is no such course.');
-    }
-
-    /**
-     * The person a caller stands for; null for a key alone.
-     *
-     * @param  Caller  $caller  Who is calling.
-     */
-    public function personOf(Caller $caller): ?Person
-    {
-        return $caller->personId === null ? null : $this->people->find($caller->personId->value);
     }
 
     /**

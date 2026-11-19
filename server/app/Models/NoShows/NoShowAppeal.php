@@ -9,6 +9,7 @@ use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Models\Registrations\Registration;
@@ -33,13 +34,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $reason Why, in the person's words.
  * @property ?CarbonImmutable $declined_at When an admin declined it; null for one not declined.
  * @property ?int $declined_by_person_id Who declined it; null for one not declined.
+ * @property ?int $declined_by_integration_key_id The integration key that declined it, where a key called alone; null otherwise.
  * @property ?string $decline_reason Why it was declined, in the admin's words; null for one not declined.
  * @property CarbonImmutable $created_at When it was made.
  * @property CarbonImmutable $updated_at
  * @property-read Registration $registration
  */
 #[Table('no_show_appeals')]
-#[Fillable(['event_registration_id', 'reason', 'declined_at', 'declined_by_person_id', 'decline_reason'])]
+#[Fillable(['event_registration_id', 'reason', 'declined_at', 'declined_by_person_id', 'declined_by_integration_key_id', 'decline_reason'])]
 final class NoShowAppeal extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -59,7 +61,7 @@ final class NoShowAppeal extends Model implements AuditedRecord, RecordOfPerson
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_registration_id', 'declined_at', 'declined_by_person_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'event_registration_id', 'declined_at', 'declined_by_person_id', 'declined_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
         $classes['reason'] = AuditClass::Sensitive;
@@ -79,6 +81,7 @@ final class NoShowAppeal extends Model implements AuditedRecord, RecordOfPerson
         return [
             'event_registration_id' => AuditReference::toRecord(Registration::class),
             'declined_by_person_id' => AuditReference::toRecord(Person::class),
+            'declined_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -132,6 +135,7 @@ final class NoShowAppeal extends Model implements AuditedRecord, RecordOfPerson
             'event_registration_id' => 'integer',
             'declined_at' => 'immutable_datetime',
             'declined_by_person_id' => 'integer',
+            'declined_by_integration_key_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

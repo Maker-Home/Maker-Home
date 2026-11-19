@@ -12,7 +12,9 @@ use App\Jobs\NoShows\SendNoShowAppealNotice;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\People\StandingPeople;
+use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\NoShows\NoShow;
 use App\Support\Refusal;
@@ -43,6 +45,7 @@ final readonly class NoShowAppeals
      * @param  HookAnnouncer  $hooks  Announces an appeal.
      * @param  Dispatcher  $jobs  Pushes the notice of a decline.
      * @param  NoShowAppealsTable  $table  Whether the appeals' records are there yet.
+     * @param  KeyColumns  $keyColumns  Writes who declined it, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -53,6 +56,7 @@ final readonly class NoShowAppeals
         private HookAnnouncer $hooks,
         private Dispatcher $jobs,
         private NoShowAppealsTable $table,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -106,14 +110,14 @@ final readonly class NoShowAppeals
      * and not why.
      *
      * @param  NoShowAppeal  $appeal  The appeal.
-     * @param  Person  $by  The admin who declines it.
+     * @param  ActedBy  $by  The admin who declines it, or the integration key.
      * @param  string  $reason  Why.
      * @return NoShowAppeal|Refusal The appeal as stored now; a refusal with code `appealClosed` for one that no
      *                              longer waits.
      *
      * @throws RecordGone When the person was merged into another.
      */
-    public function decline(NoShowAppeal $appeal, Person $by, string $reason): NoShowAppeal|Refusal
+    public function decline(NoShowAppeal $appeal, ActedBy $by, string $reason): NoShowAppeal|Refusal
     {
         return $this->database->transaction(function () use ($appeal, $by, $reason): NoShowAppeal|Refusal {
             [$person, $registration] = $this->hold(Registration::query()->whereKey($appeal->event_registration_id)->firstOrFail());
@@ -121,7 +125,7 @@ final readonly class NoShowAppeals
             if ($this->statusOf($locked, $person, $registration) !== NoShowAppealStatus::Pending) {
                 return new Refusal(RefusalCode::AppealClosed, 'You can\'t decline this appeal, because it was already decided or withdrawn.', 'The appeal is not pending.');
             }
-            $locked->fill(['declined_at' => CarbonImmutable::instance($this->terms->now()), 'declined_by_person_id' => $by->id, 'decline_reason' => $reason]);
+            $locked->fill(['declined_at' => CarbonImmutable::instance($this->terms->now()), ...$this->keyColumns->columns($by, 'no_show_appeals', 'declined'), 'decline_reason' => $reason]);
             $locked->save();
             $this->jobs->dispatch(new SendNoShowAppealNotice(NoShowAppealNotices::DECLINED, $locked->public_id));
 

@@ -8,6 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Closures\ClosureBook;
@@ -29,15 +30,17 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $ends_at
  * @property string $reason
  * @property string $announcement
- * @property int $declared_by_person_id
+ * @property ?int $declared_by_person_id Who declared it; null where a key did.
+ * @property ?int $declared_by_integration_key_id The integration key that declared it, where a key called alone; null where a person did.
  * @property ?CarbonImmutable $lifted_at When it was lifted; null while it is not.
  * @property ?int $lifted_by_person_id Who lifted it; null while it is not lifted.
+ * @property ?int $lifted_by_integration_key_id The integration key that lifted it, where a key called alone; null otherwise.
  * @property ?string $reopening_announcement The reopening announcement; null while it is not lifted.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('closures')]
-#[Fillable(['starts_at', 'ends_at', 'reason', 'announcement', 'declared_by_person_id', 'lifted_at', 'lifted_by_person_id', 'reopening_announcement'])]
+#[Fillable(['starts_at', 'ends_at', 'reason', 'announcement', 'declared_by_person_id', 'declared_by_integration_key_id', 'lifted_at', 'lifted_by_person_id', 'lifted_by_integration_key_id', 'reopening_announcement'])]
 final class Closure extends Model implements AuditedRecord
 {
     use Audited;
@@ -56,7 +59,7 @@ final class Closure extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'starts_at', 'ends_at', 'reason', 'announcement', 'declared_by_person_id', 'lifted_at', 'lifted_by_person_id', 'reopening_announcement', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'starts_at', 'ends_at', 'reason', 'announcement', 'declared_by_person_id', 'declared_by_integration_key_id', 'lifted_at', 'lifted_by_person_id', 'lifted_by_integration_key_id', 'reopening_announcement', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -73,7 +76,9 @@ final class Closure extends Model implements AuditedRecord
     {
         return [
             'declared_by_person_id' => AuditReference::toRecord(Person::class),
+            'declared_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'lifted_by_person_id' => AuditReference::toRecord(Person::class),
+            'lifted_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -108,8 +113,10 @@ final class Closure extends Model implements AuditedRecord
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
             'declared_by_person_id' => 'integer',
+            'declared_by_integration_key_id' => 'integer',
             'lifted_at' => 'immutable_datetime',
             'lifted_by_person_id' => 'integer',
+            'lifted_by_integration_key_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

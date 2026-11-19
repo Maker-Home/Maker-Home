@@ -100,7 +100,7 @@ final class AttendanceDueTest extends AttendanceTestCase
         $this->registered($class);
         $due = $this->dueAt($class);
         $this->travelTo($due->modify('-1 hour'));
-        $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, $this->people->withSignIn()));
+        $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($this->people->withSignIn())));
 
         $this->runAt($due->modify('+1 hour'));
 
@@ -145,7 +145,7 @@ final class AttendanceDueTest extends AttendanceTestCase
         $this->assertEquals($due, $item->since);
         $this->assertSame(count($this->queue()->items()), $this->queue()->count());
 
-        $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, $this->people->withSignIn()));
+        $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($this->people->withSignIn())));
 
         $this->assertNull($this->item($class), 'Submitting takes it out.');
     }

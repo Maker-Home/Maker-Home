@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\EventChangeRequests;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\EventChangeRequests\EventChangeRequestState;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
@@ -28,6 +30,7 @@ final readonly class EventChangeRequest
      * @param  bool  $automatic  True for a move or a cancel made at once because nobody was signed up for the class: approved as it was made, and decided by no admin. False for every other request.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  ?PersonSummary  $decidedBy  Who approved, declined or withdrew it; left out while it waits, for one withdrawn because the class was moved or canceled, for one made at once, and to a caller who may not see their name.
+     * @param  ?PublicId  $decidedByIntegrationKeyId  The integration key that approved or declined it, where a key did; null otherwise. Given only to a caller who may see integration keys.
      * @param  ?\DateTimeInterface  $decidedAt  When it was decided; left out while it waits.
      * @param  ?string  $declineReason  An admin's words, for one declined; left out for any other.
      */
@@ -42,6 +45,7 @@ final readonly class EventChangeRequest
         public bool $automatic,
         public \DateTimeInterface $createdAt,
         #[MayBeLeftOut] public ?PersonSummary $decidedBy = null,
+        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $decidedByIntegrationKeyId = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $decidedAt = null,
         #[MayBeLeftOut] public ?string $declineReason = null,
     ) {}

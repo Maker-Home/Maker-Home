@@ -27,7 +27,6 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
-use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
@@ -68,29 +67,26 @@ Route::delete('/eventChangeRequests/{eventChangeRequestId}', [WithdrawEventChang
 ]);
 // The request by itself: to an admin who reads every request, and to the instructor who asked it.
 Route::get('/eventChangeRequests/{eventChangeRequestId}', [ReadEventChangeRequest::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::EventsChangeRequestView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// Decided by a person, who also holds what the move or the cancel itself asks; the change is made as an
+// Decided by a caller who also holds what the move or the cancel itself asks; the change is made as an
 // admin's own is.
 Route::post('/eventChangeRequests/{eventChangeRequestId}/approval', [ApproveEventChangeRequest::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::EventsChangeRequestDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::ChangeRequestDecided, RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::UnknownReference, RefusalCode::MeetingHasAttendance),
+    DeclareRefusals::using(RefusalCode::ChangeRequestDecided, RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::UnknownReference, RefusalCode::MeetingHasAttendance, RefusalCode::Unavailable),
     KeepIdempotency::class,
 ]);
 Route::post('/eventChangeRequests/{eventChangeRequestId}/decline', [DeclineEventChangeRequest::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::EventsChangeRequestDecide),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::ChangeRequestDecided),
+    DeclareRefusals::using(RefusalCode::ChangeRequestDecided, RefusalCode::Unavailable),
     KeepIdempotency::class,
 ]);

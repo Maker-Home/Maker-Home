@@ -12,6 +12,7 @@ use App\Models\NoShows\NoShowAppeal;
 use App\Models\Registrations\Registration;
 use App\Services\NoShows\NoShowAppeals;
 use App\Services\NoShows\NoShowExcuses;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -78,8 +79,8 @@ final class ConcurrentNoShowAppealAct
         $locks->releaseSession($gate);
         [$done, $word] = match ($act) {
             'appeal' => [$appeals->appeal($registration, 'Called ahead.'), 'appealed'],
-            'decline' => [$appeals->decline((new NoShowAppeal)->newQuery()->where('event_registration_id', $registration->id)->first() ?? throw new \RuntimeException('The appeal is not there.'), $admin, 'Nothing backs it.'), 'declined'],
-            'excuse' => [$excuses->excuse($registration, $admin, 'Was in hospital that day.'), 'excused'],
+            'decline' => [$appeals->decline((new NoShowAppeal)->newQuery()->where('event_registration_id', $registration->id)->first() ?? throw new \RuntimeException('The appeal is not there.'), ActedBy::person($admin), 'Nothing backs it.'), 'declined'],
+            'excuse' => [$excuses->excuse($registration, ActedBy::person($admin), 'Was in hospital that day.'), 'excused'],
             default => throw new \RuntimeException("No act {$act}."),
         };
         fwrite(STDOUT, $done instanceof Refusal ? $done->code->value : $word);

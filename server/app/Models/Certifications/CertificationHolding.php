@@ -10,6 +10,7 @@ use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Certifications\CertificationHoldings;
@@ -37,6 +38,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $certification_id What they hold.
  * @property ?CarbonImmutable $revoked_at When it was revoked; null while it is not.
  * @property ?int $revoked_by_person_id Who revoked it; null while it is not, or where nobody on record did.
+ * @property ?int $revoked_by_integration_key_id The integration key that revoked it, where a key called alone; null otherwise.
  * @property ?string $revocation_reason Why, in the words of whoever revoked it, 1 to 500 characters; null while it is not revoked.
  * @property CarbonImmutable $created_at When its first grant was made.
  * @property CarbonImmutable $updated_at
@@ -44,7 +46,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read Person $person
  */
 #[Table('certification_holdings')]
-#[Fillable(['person_id', 'certification_id', 'revoked_at', 'revoked_by_person_id', 'revocation_reason'])]
+#[Fillable(['person_id', 'certification_id', 'revoked_at', 'revoked_by_person_id', 'revoked_by_integration_key_id', 'revocation_reason'])]
 final class CertificationHolding extends Model implements AuditedRecord, HiddenOutsideLimits, RecordOfPerson
 {
     use Audited;
@@ -65,6 +67,7 @@ final class CertificationHolding extends Model implements AuditedRecord, HiddenO
             'certification_id' => AuditClass::Ordinary,
             'revoked_at' => AuditClass::Ordinary,
             'revoked_by_person_id' => AuditClass::Ordinary,
+            'revoked_by_integration_key_id' => AuditClass::Ordinary,
             'revocation_reason' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -83,6 +86,7 @@ final class CertificationHolding extends Model implements AuditedRecord, HiddenO
             'person_id' => AuditReference::toRecord(Person::class),
             'certification_id' => AuditReference::toRecord(Certification::class),
             'revoked_by_person_id' => AuditReference::toRecord(Person::class),
+            'revoked_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -138,6 +142,7 @@ final class CertificationHolding extends Model implements AuditedRecord, HiddenO
             'person_id' => 'integer',
             'certification_id' => 'integer',
             'revoked_by_person_id' => 'integer',
+            'revoked_by_integration_key_id' => 'integer',
             'revoked_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

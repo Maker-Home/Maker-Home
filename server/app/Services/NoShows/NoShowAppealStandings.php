@@ -122,6 +122,6 @@ final readonly class NoShowAppealStandings
     public static function endedEarly(array $registrationKeys): array
     {
         /** @var array<int, RegistrationBlock> */
-        return RegistrationBlock::query()->whereIn('event_registration_id', $registrationKeys)->whereNotNull('ended_by_person_id')->get()->keyBy('event_registration_id')->all();
+        return RegistrationBlock::query()->whereIn('event_registration_id', $registrationKeys)->whereNotNull('end_reason')->get()->keyBy('event_registration_id')->all();
     }
 }

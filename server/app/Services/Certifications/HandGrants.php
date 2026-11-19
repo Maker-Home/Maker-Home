@@ -14,6 +14,9 @@ use App\Enums\Certifications\RenewalMethod;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -39,7 +42,8 @@ final readonly class HandGrants implements CertificationGrants
      * @param  Certifications  $certifications  Defines a certification and finds one.
      * @param  CertificationHoldings  $holdings  Grants and revokes.
      * @param  CertificationStandings  $standings  The condition of a holding that counts.
-     * @param  CertificationReferences  $references  The person a caller stands for.
+     * @param  ActedByCaller  $actors  Who a caller grants and revokes as: its person, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether the grant and the holding keep the key yet.
      * @param  PermissionAnswer  $permissions  Whether the caller may grant, revoke and define.
      * @param  CursorPager  $pager  Pages the holders.
      */
@@ -47,7 +51,8 @@ final readonly class HandGrants implements CertificationGrants
         private Certifications $certifications,
         private CertificationHoldings $holdings,
         private CertificationStandings $standings,
-        private CertificationReferences $references,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
         private PermissionAnswer $permissions,
         private CursorPager $pager,
     ) {}
@@ -102,18 +107,29 @@ final readonly class HandGrants implements CertificationGrants
      * @param  ?Caller  $caller  Who is calling; null for none.
      * @param  Person  $person  Who is granted it.
      * @param  Certification  $certification  What.
-     * @return true|Refusal What {@see CertificationHoldings::grant()} refuses, or the caller's refusal.
+     * @return true|Refusal What {@see CertificationHoldings::grant()} refuses, the caller's refusal,
+     *                      `noCredential` for a caller that is neither a person on file nor a key alone, or
+     *                      `unavailable` for a key while the update that keeps it has not run.
      */
     #[\Override]
     public function grant(?Caller $caller, Person $person, Certification $certification): true|Refusal
     {
+        $by = ActedBy::system();
         if ($caller !== null) {
             $may = $this->permissions->forRecord($caller, Permission::CertificationsHoldingGrant, $certification);
             if ($may !== true) {
                 return self::refused($may, Permission::CertificationsHoldingGrant);
             }
+            $by = $this->actors->of($caller);
+            if ($by === null) {
+                return StandardRefusals::noCredential();
+            }
+            $pending = $this->keyColumns->refusal($by, 'grant certifications', ['certification_grants.granted_by_integration_key_id', 'certification_holdings.revoked_by_integration_key_id']);
+            if ($pending !== null) {
+                return $pending;
+            }
         }
-        $granted = $this->holdings->grant($person, $certification, GrantMethod::Hand, $caller === null ? null : $this->references->personOf($caller), null);
+        $granted = $this->holdings->grant($person, $certification, GrantMethod::Hand, $by, null);
 
         return $granted instanceof Refusal ? $granted : true;
     }
@@ -125,7 +141,9 @@ final readonly class HandGrants implements CertificationGrants
      * @param  Person  $person  The holder.
      * @param  Certification  $certification  What.
      * @param  string  $reason  Why.
-     * @return bool|Refusal False for none that counts.
+     * @return bool|Refusal False for none that counts. A refusal: the caller's; `noCredential` for a
+     *                      caller that is neither a person on file nor a key alone; `unavailable` for a key
+     *                      while the update that keeps it has not run.
      */
     #[\Override]
     public function revoke(Caller $caller, Person $person, Certification $certification, string $reason): bool|Refusal
@@ -138,7 +156,15 @@ final readonly class HandGrants implements CertificationGrants
         if ($may !== true) {
             return self::refused($may, Permission::CertificationsHoldingRevoke);
         }
-        $this->holdings->revoke($holding, $this->references->personOf($caller), $reason);
+        $by = $this->actors->of($caller);
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $pending = $this->keyColumns->refusal($by, 'revoke certifications', ['certification_holdings.revoked_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
+        }
+        $this->holdings->revoke($holding, $by, $reason);
 
         return true;
     }

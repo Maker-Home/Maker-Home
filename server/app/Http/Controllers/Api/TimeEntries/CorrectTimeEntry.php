@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\TimeEntries;
 
-use App\Contracts\People\PersonRecords;
 use App\Http\Requests\TimeEntries\CorrectTimeEntryRequest;
 use App\Http\Resources\TimeEntries\TimeEntry;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\TimeEntries\TimeEntries;
 use App\Services\TimeEntries\TimeEntryAnswers;
 use App\Support\Api\Caller;
@@ -19,19 +20,23 @@ use App\Support\Refusal;
  * Correct when an instructor started and stopped a meeting of a timed class (docs/design.md INS-2): an
  * admin who manages money sets both times as they should stand, either not recorded, with a reason, at any
  * time, attendance submitted or not. A class that is not timed is answered as not found. The audit trail keeps the times before and after and the reason. The admin's
- * page of a class's attendance draws it beside each meeting's times.
+ * page of a class's attendance draws it beside each meeting's times. An integration key given the
+ * permission corrects one, and the entry records the key as who corrected it (API-22); until the migration
+ * that keeps it has run, a key is refused as unavailable.
  */
 final readonly class CorrectTimeEntry
 {
     /**
      * @param  TimeEntries  $entries  Corrects the entry.
      * @param  TimeEntryAnswers  $answers  The answer.
-     * @param  PersonRecords  $people  Who corrects it.
+     * @param  ActedByCaller  $actors  Who corrects it: the caller's person, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether the entry keeps the key yet.
      */
     public function __construct(
         private TimeEntries $entries,
         private TimeEntryAnswers $answers,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -42,14 +47,18 @@ final readonly class CorrectTimeEntry
      * @param  Person  $personId  The instructor the path names.
      * @return TimeEntry|Refusal A refusal: `notFound` for a class that is not timed, and for a person who
      *                           does not teach the class and has no entry at the meeting; `eventCanceled`; `malformed` for a stop that is not
-     *                           after its start.
+     *                           after its start; `unavailable` for a key while the update that keeps it
+     *                           has not run.
      */
     public function __invoke(CorrectTimeEntryRequest $request, EventMeeting $meetingId, Person $personId): TimeEntry|Refusal
     {
-        $signedIn = Caller::of($request)->signedInPersonId();
-        $by = $signedIn === null ? null : $this->people->find($signedIn->value);
+        $by = $this->actors->signedIn(Caller::of($request));
         if ($by === null) {
             return StandardRefusals::notFound();
+        }
+        $pending = $this->keyColumns->refusal($by, 'correct time entries', ['event_time_entries.corrected_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
         }
         $entry = $this->entries->correct($meetingId, $personId, $request->startedAt(), $request->stoppedAt(), $request->reason(), $by);
         if ($entry instanceof Refusal) {

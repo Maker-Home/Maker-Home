@@ -20,6 +20,7 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventInstructors;
 use App\Services\Permissions\PermissionFunction;
+use App\Support\ActedBy;
 use App\Support\EventGround\CourseFacts;
 use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
@@ -107,7 +108,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         [, $admin] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView, Permission::CertificationsCertificationView, Permission::CertificationsCertificationManage, Permission::CertificationsHoldingGrant, Permission::CertificationsHoldingRevoke, Permission::MembersPersonView]);
         $this->callOperation('DELETE', '/api/v1/courses/'.$course->id.'/instructors/'.$takenOff->public_id, headers: $admin)->assertStatus(204);
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $revoked->id)->whereNull('revoked_at')->sole();
-        $this->app->make(CertificationHoldings::class)->revoke($holding, null, 'Unsafe at the machine.');
+        $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Unsafe at the machine.');
         $body = ['meetings' => [['startsAt' => self::iso($this->at(20))]], 'areaId' => $area->id];
 
         $this->schedule($course, $body, $asTakenOff)->assertStatus(404)->assertJsonPath('error.code', 'notFound');

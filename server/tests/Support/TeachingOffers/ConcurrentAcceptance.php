@@ -12,6 +12,7 @@ use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\TeachingOffers\TeachingOfferReader;
 use App\Services\TeachingOffers\TeachingOffers;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use App\Support\TeachingOffers\TeachingOfferAcceptance;
@@ -87,7 +88,7 @@ final class ConcurrentAcceptance
         $acceptance = $startsAt === ''
             ? new TeachingOfferAcceptance([], null, null, null, false)
             : new TeachingOfferAcceptance(['startsAt'], new \DateTimeImmutable($startsAt), null, null, false);
-        $answer = $offers->accept($offer, $by, $acceptance);
+        $answer = $offers->accept($offer, ActedBy::person($by), $acceptance);
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'accepted');
     }
 

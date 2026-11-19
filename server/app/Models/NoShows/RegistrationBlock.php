@@ -11,6 +11,7 @@ use App\Enums\NoShows\RegistrationBlockState;
 use App\Http\Resources\NoShows\RegistrationBlock as RegistrationBlockAnswer;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Models\Registrations\Registration;
@@ -38,19 +39,21 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $event_registration_id The no-show that called for it.
  * @property RegistrationBlockState $state
  * @property ?int $decided_by_person_id Who decided it; null while it is pending, and where the system withdrew it.
+ * @property ?int $decided_by_integration_key_id The integration key that decided it, where a key called alone; null otherwise.
  * @property ?CarbonImmutable $decided_at When it was decided or withdrawn; null while it is pending.
  * @property ?string $decline_reason An admin's words, for one declined; null for any other.
  * @property ?int $days How many days it runs, for one approved; null for any other.
  * @property ?CarbonImmutable $starts_at When it starts, for one approved; null for any other.
  * @property ?CarbonImmutable $ends_at When it ends, the moment itself counting as over, for one approved; null for any other.
  * @property ?int $ended_by_person_id Who ended it early; null for one not ended early.
+ * @property ?int $ended_by_integration_key_id The integration key that ended it early, where a key called alone; null otherwise.
  * @property ?string $end_reason Why it was ended early; null for one not ended early.
  * @property ?CarbonImmutable $end_announced_at When its end was announced; null while it is not.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('registration_blocks')]
-#[Fillable(['person_id', 'event_registration_id', 'state', 'decided_by_person_id', 'decided_at', 'decline_reason', 'days', 'starts_at', 'ends_at', 'ended_by_person_id', 'end_reason', 'end_announced_at'])]
+#[Fillable(['person_id', 'event_registration_id', 'state', 'decided_by_person_id', 'decided_by_integration_key_id', 'decided_at', 'decline_reason', 'days', 'starts_at', 'ends_at', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'end_announced_at'])]
 final class RegistrationBlock extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -70,7 +73,7 @@ final class RegistrationBlock extends Model implements AuditedRecord, RecordOfPe
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'event_registration_id', 'state', 'decided_by_person_id', 'decided_at', 'days', 'starts_at', 'ends_at', 'ended_by_person_id', 'end_announced_at', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'event_registration_id', 'state', 'decided_by_person_id', 'decided_by_integration_key_id', 'decided_at', 'days', 'starts_at', 'ends_at', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_announced_at', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
         $classes['decline_reason'] = AuditClass::Sensitive;
@@ -91,7 +94,9 @@ final class RegistrationBlock extends Model implements AuditedRecord, RecordOfPe
             'person_id' => AuditReference::toRecord(Person::class),
             'event_registration_id' => AuditReference::toRecord(Registration::class),
             'decided_by_person_id' => AuditReference::toRecord(Person::class),
+            'decided_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'ended_by_person_id' => AuditReference::toRecord(Person::class),
+            'ended_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -152,11 +157,13 @@ final class RegistrationBlock extends Model implements AuditedRecord, RecordOfPe
             'event_registration_id' => 'integer',
             'state' => RegistrationBlockState::class,
             'decided_by_person_id' => 'integer',
+            'decided_by_integration_key_id' => 'integer',
             'decided_at' => 'immutable_datetime',
             'days' => 'integer',
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
             'ended_by_person_id' => 'integer',
+            'ended_by_integration_key_id' => 'integer',
             'end_announced_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

@@ -197,10 +197,10 @@ final readonly class SignatureRequests
      * Make a code for a person who waits on the waiver, under the event's lock ({@see waitingUnderLock()}).
      *
      * @param  EventCheckIn  $checkIn  The check-in the path names.
-     * @param  Person  $by  The instructor or admin who pressed.
+     * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
      * @return MadeSignatureRequest|Refusal A refusal as {@see waitingUnderLock()} gives one.
      */
-    public function makeCode(EventCheckIn $checkIn, Person $by): MadeSignatureRequest|Refusal
+    public function makeCode(EventCheckIn $checkIn, ActedBy $by): MadeSignatureRequest|Refusal
     {
         return $this->database->transaction(function () use ($checkIn, $by): MadeSignatureRequest|Refusal {
             $waiting = $this->waitingUnderLock($checkIn, $by);
@@ -213,7 +213,7 @@ final readonly class SignatureRequests
                 'event_check_in_id' => $waiting->checkIn->id,
                 ...$this->checkInSubject($waiting),
                 'delivery' => SignatureRequestDelivery::Code,
-                'made_by_person_id' => $by->id,
+                ...$this->keyColumns->columns($by, 'signature_requests', 'made'),
                 'secret_fingerprint' => self::fingerprint($secret),
                 'sent_to_address' => null,
                 'address_typed' => false,
@@ -229,13 +229,14 @@ final readonly class SignatureRequests
     /**
      * A check-in that still waits on the waiver, for a request to be made for it, under the event's lock,
      * taken as a check-in takes it: the event for share, then the registration and the check-in for
-     * update. Its maker is asked again to teach the class or to take every class's attendance, and the
+     * update. Its maker is asked again to teach the class or to take every class's attendance, a key to
+     * hold the taking of every class's attendance as its permissions and its maker give it now, and the
      * class to be neither canceled nor submitted, the registration to be confirmed, today to be the day of
      * the check-in's meeting, and the person to wait on the waiver still. Called inside the transaction the
      * request is made in.
      *
      * @param  EventCheckIn  $checkIn  The check-in the path names.
-     * @param  Person  $by  The instructor or admin who pressed.
+     * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
      * @return WaitingCheckIn|Refusal A refusal: `notFound` for a maker who no longer may, as the permission
      *                                step answers one; `eventCanceled`; `attendanceSubmitted`;
      *                                `registrationNotValid` for a registration not confirmed;
@@ -243,12 +244,12 @@ final readonly class SignatureRequests
      *                                checked in, a meeting on another day than today, or an event that
      *                                asks no waiver.
      */
-    public function waitingUnderLock(EventCheckIn $checkIn, Person $by): WaitingCheckIn|Refusal
+    public function waitingUnderLock(EventCheckIn $checkIn, ActedBy $by): WaitingCheckIn|Refusal
     {
         $event = CheckIns::lockedEvent($checkIn->instructedEventKey());
         $registration = Registration::query()->whereKey($checkIn->event_registration_id)->lockForUpdate()->firstOrFail();
         $stored = EventCheckIn::query()->whereKey($checkIn->id)->lockForUpdate()->first();
-        if ($stored === null || ! $this->mayTake($by->id, $event->id)) {
+        if ($stored === null || ! $this->mayTake($by, $event->id)) {
             return StandardRefusals::notFound();
         }
         if ($event->canceled_at !== null) {
@@ -713,6 +714,7 @@ final readonly class SignatureRequests
         }
         $makerKeys = array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests))));
         $mayTake = $this->makersWhoMayTake($makerKeys, array_keys($events), $now);
+        $keysMayTake = $this->keysWhoMayTake(array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests)))));
 
         $statuses = [];
         foreach ($requests as $request) {
@@ -731,8 +733,7 @@ final readonly class SignatureRequests
                     && isset($waiting[$checkInKey])
                     && $event->canceled_at === null
                     && $event->attendance_submitted_at === null
-                    && $request->made_by_person_id !== null
-                    && isset($mayTake[$event->id.':'.$request->made_by_person_id])
+                    && ($request->made_by_person_id !== null ? isset($mayTake[$event->id.':'.$request->made_by_person_id]) : isset($keysMayTake[$request->made_by_integration_key_id ?? 0]))
                     && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$checkInKey] ?? null) === $request->id) => SignatureRequestStatus::Open,
                 default => SignatureRequestStatus::Ended,
             };
@@ -774,15 +775,20 @@ final readonly class SignatureRequests
     }
 
     /**
-     * Whether a person may make a request for a class now: they teach it, or a role gives them every
-     * class's attendance, as {@see makersWhoMayTake()} asks it.
+     * Whether a maker may make a request for a class now: a person who teaches it, or whom a role gives
+     * every class's attendance, as {@see makersWhoMayTake()} asks it; a key that holds every class's
+     * attendance, as {@see keysWhoMayTake()} asks it.
      *
-     * @param  int  $personKey  The person's row key.
+     * @param  ActedBy  $by  The person, or the integration key; the system makes none.
      * @param  int  $eventKey  The event's row key.
      */
-    private function mayTake(int $personKey, int $eventKey): bool
+    private function mayTake(ActedBy $by, int $eventKey): bool
     {
-        return isset($this->makersWhoMayTake([$personKey], [$eventKey], CarbonImmutable::instance($this->days->now()))[$eventKey.':'.$personKey]);
+        if ($by->key !== null) {
+            return $this->keysWhoMayTake([$by->key->id]) !== [];
+        }
+
+        return $by->person !== null && isset($this->makersWhoMayTake([$by->person->id], [$eventKey], CarbonImmutable::instance($this->days->now()))[$eventKey.':'.$by->person->id]);
     }
 
     /**
@@ -851,6 +857,26 @@ final readonly class SignatureRequests
         $may = [];
         foreach ($keyKeys === [] ? [] : IntegrationKey::query()->whereKey($keyKeys)->get() as $key) {
             if ($this->permissions->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::MembersAgreementRecordPaper) === true) {
+                $may[$key->id] = true;
+            }
+        }
+
+        return $may;
+    }
+
+    /**
+     * The integration keys that still may let a person sign at a check-in: each live, and holding
+     * `events.attendance.take` as its permissions and its maker give it now, which reaches every class,
+     * asked once for each key.
+     *
+     * @param  list<int>  $keyKeys  The keys' row keys.
+     * @return array<int, true> By the keys' row keys.
+     */
+    private function keysWhoMayTake(array $keyKeys): array
+    {
+        $may = [];
+        foreach ($keyKeys === [] ? [] : IntegrationKey::query()->whereKey($keyKeys)->get() as $key) {
+            if ($this->permissions->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::EventsAttendanceTake) === true) {
                 $may[$key->id] = true;
             }
         }

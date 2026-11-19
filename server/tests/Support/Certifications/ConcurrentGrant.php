@@ -11,6 +11,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Certifications\GrantMethod;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -75,7 +76,7 @@ final class ConcurrentGrant
         $locks->releaseSession($gate);
         $answer = $app->make(ConnectionInterface::class)->transaction(static function () use ($certifications, $holdings, $person, $certificationId): string {
             $certification = $certifications->inUseForUpdate($certificationId) ?? throw new \RuntimeException('The certification is not there.');
-            $holding = $holdings->grant($person, $certification, GrantMethod::Hand, null, 'Granted at the same moment.');
+            $holding = $holdings->grant($person, $certification, GrantMethod::Hand, ActedBy::system(), 'Granted at the same moment.');
 
             return $holding instanceof Refusal ? $holding->code->value : $holding->public_id;
         });

@@ -12,7 +12,10 @@ use App\Models\People\Person;
 use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationReferences;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -32,13 +35,17 @@ final readonly class GrantCertification
 {
     /**
      * @param  CertificationHoldings  $holdings  The holdings.
-     * @param  CertificationReferences  $references  The certification the body names, and who grants it.
+     * @param  CertificationReferences  $references  The certification the body names.
      * @param  CertificationAnswers  $answers  The answer.
+     * @param  ActedByCaller  $actors  Who grants it: the caller's person, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether the grant keeps the key yet.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private CertificationReferences $references,
         private CertificationAnswers $answers,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -49,7 +56,8 @@ final readonly class GrantCertification
      * @return CertificationHolding|Refusal The holding as it now stands, or a refusal with code
      *                                      `unknownReference` for a certification not found,
      *                                      `notGrantedByHand`, `identityCheckNeeded`, `certificationHeld` or
-     *                                      `renewalMethodNotAllowed`.
+     *                                      `renewalMethodNotAllowed`; `unavailable` for a key while the
+     *                                      update that keeps it has not run.
      */
     public function __invoke(GrantCertificationRequest $request, Person $personId): CertificationHolding|Refusal
     {
@@ -58,7 +66,15 @@ final readonly class GrantCertification
         if ($certification instanceof Refusal) {
             return $certification;
         }
-        $holding = $this->holdings->grant($personId, $certification, GrantMethod::Hand, $this->references->personOf($caller), $request->note());
+        $by = $this->actors->of($caller);
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $pending = $this->keyColumns->refusal($by, 'grant certifications', ['certification_grants.granted_by_integration_key_id', 'certification_holdings.revoked_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
+        }
+        $holding = $this->holdings->grant($personId, $certification, GrantMethod::Hand, $by, $request->note());
 
         return $holding instanceof Refusal ? $holding : $this->answers->holding($holding, $caller);
     }

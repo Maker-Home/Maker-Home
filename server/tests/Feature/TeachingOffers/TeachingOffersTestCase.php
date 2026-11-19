@@ -18,6 +18,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\TeachingOffers\TeachingOffer;
 use App\Services\Certifications\CertificationHoldings;
+use App\Support\ActedBy;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -225,6 +226,6 @@ abstract class TeachingOffersTestCase extends ClassDemandTestCase
         $certification = $this->stored(Course::class)->whereKey($courseKey)->value('instructor_certification_id');
         $holding = $this->stored(CertificationHolding::class)->where('certification_id', $certification)->where('person_id', $personKey)->whereNull('revoked_at')->sole();
         $this->assertInstanceOf(CertificationHolding::class, $holding);
-        $this->app->make(CertificationHoldings::class)->revoke($holding, null, 'Unsafe at the machine.');
+        $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Unsafe at the machine.');
     }
 }

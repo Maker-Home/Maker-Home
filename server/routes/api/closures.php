@@ -3,7 +3,7 @@
 /*
  * The operations of the closures tag (docs/design.md EVT-27): the board declaring the organization closed
  * for a period, with the events of it canceled or their instructors asked, lifting a closure, and reading
- * them. Declaring and lifting are for a person at the highest level of events, with a fresh
+ * them. Declaring and lifting are for a caller at the highest level of events, a person or a key, with a fresh
  * reauthentication. Loaded under /api/v1 in the api group.
  */
 
@@ -24,7 +24,6 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
-use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
@@ -44,9 +43,8 @@ $declare = [
 
 Route::get('/closures', [ListClosures::class, '__invoke'])->middleware($view);
 Route::post('/closures', [DeclareClosure::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     ...$declare,
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventEnded, RefusalCode::NotFound),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventEnded, RefusalCode::NotFound, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A closure sent twice declares once and cancels each class once.
     RequireIdempotencyKey::class,
@@ -54,8 +52,8 @@ Route::post('/closures', [DeclareClosure::class, '__invoke'])->middleware([
 ]);
 Route::get('/closures/{closureId}', [ReadClosure::class, '__invoke'])->middleware($view);
 Route::post('/closures/{closureId}/reopening', [LiftClosure::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     ...$declare,
+    DeclareRefusals::using(RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A lifting sent twice tells nobody twice.
     RequireIdempotencyKey::class,

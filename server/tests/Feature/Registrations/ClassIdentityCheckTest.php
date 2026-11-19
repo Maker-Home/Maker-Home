@@ -22,6 +22,7 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\People\PersonOrientationPhotos;
+use App\Support\ActedBy;
 use App\Support\Certifications\CertificationChange;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -223,12 +224,12 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $by = $this->member(null);
         $grants = $this->app->make(ClassCertifications::class);
 
-        $refused = DB::transaction(fn (): true|Refusal => $grants->grantForClass($person, $required->id, $event->id, $by));
+        $refused = DB::transaction(fn (): true|Refusal => $grants->grantForClass($person, $required->id, $event->id, ActedBy::person($by)));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::IdentityCheckNeeded, $refused->code);
         $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::Passport, $by);
-        $this->assertTrue(DB::transaction(fn (): true|Refusal => $grants->grantForClass($person, $required->id, $event->id, $by)));
+        $this->assertTrue(DB::transaction(fn (): true|Refusal => $grants->grantForClass($person, $required->id, $event->id, ActedBy::person($by))));
     }
 
     public function test_whom_a_check_is_lacking_for_is_read_in_a_fixed_number_of_statements(): void

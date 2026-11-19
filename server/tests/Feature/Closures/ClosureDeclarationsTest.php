@@ -15,6 +15,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Closures\ClosureBook;
 use App\Services\Events\EventBook;
 use App\Services\Hooks\HookOutbox;
+use App\Support\ActedBy;
 use App\Support\Closures\ClosureEventChoice;
 use App\Support\Closures\NewClosure;
 use App\Support\Hooks\HookAnnouncement;
@@ -165,7 +166,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $before = $counts();
 
         // Called as the operation calls it, but outside the API's own transaction, which would hide a book that does not undo.
-        $answer = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(ClosureBook::class)->declare($new, $admin));
+        $answer = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(ClosureBook::class)->declare($new, ActedBy::person($admin)));
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame('eventEnded', $answer->code->value);

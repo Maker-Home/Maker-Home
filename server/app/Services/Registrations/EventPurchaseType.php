@@ -19,6 +19,7 @@ use App\Models\Agreements\AgreementVersion;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
+use App\Support\ActedBy;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\PricedLine;
 use App\Support\People\NewPerson;
@@ -231,7 +232,7 @@ final readonly class EventPurchaseType implements PurchaseType
         if ($event->state() === EventState::Canceled) {
             $buyer = $purchase->buyer ?? throw new \LogicException('A placed purchase names its buyer.');
             foreach ($registrations as $registration) {
-                $canceled = $this->registrations->cancelForCanceledEvent($registration, $buyer, (string) ($event->cancel_reason ?? 'The event was canceled.'));
+                $canceled = $this->registrations->cancelForCanceledEvent($registration, ActedBy::person($buyer), (string) ($event->cancel_reason ?? 'The event was canceled.'));
                 if ($canceled instanceof Refusal) {
                     $this->log->error('A registration a purchase made for a canceled event was not canceled', ['eventRegistrationId' => $registration->public_id, 'code' => $canceled->code->value]);
                 }

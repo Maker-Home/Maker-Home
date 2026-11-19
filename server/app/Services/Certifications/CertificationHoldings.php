@@ -15,7 +15,9 @@ use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
 use App\Services\IdentityChecks\IdentityChecks;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -57,6 +59,7 @@ final readonly class CertificationHoldings
      * @param  HookAnnouncer  $hooks  Announces a grant and a revocation.
      * @param  IdentityChecks  $identityChecks  Whose identity check is on record.
      * @param  NewlyCertified  $newlyCertified  What follows a person newly holding a certification: active for the course it certifies teachers of.
+     * @param  KeyColumns  $keyColumns  Writes who granted or revoked, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -66,6 +69,7 @@ final readonly class CertificationHoldings
         private HookAnnouncer $hooks,
         private IdentityChecks $identityChecks,
         private NewlyCertified $newlyCertified,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -75,7 +79,7 @@ final readonly class CertificationHoldings
      * @param  Person  $person  Who is granted it.
      * @param  Certification  $certification  What, not deleted, taken for update in the caller's transaction.
      * @param  GrantMethod  $method  How.
-     * @param  ?Person  $by  Who grants it; null where nobody on record does, as for an import.
+     * @param  ActedBy  $by  Who grants it: a person, an integration key, or the system where nobody on record does.
      * @param  ?string  $note  What they wrote, 1 to 500 characters; null for none.
      * @param  ?int  $eventKey  The row key of the class it came from, for a grant by completing one (CERT-3); null for none.
      * @return CertificationHolding|Refusal The holding as it now stands, or a refusal with code
@@ -86,7 +90,7 @@ final readonly class CertificationHoldings
      *                                      renewal opens, or `renewalMethodNotAllowed` for a renewal by hand
      *                                      of one not renewed by a new grant.
      */
-    public function grant(Person $person, Certification $certification, GrantMethod $method, ?Person $by, ?string $note, ?int $eventKey = null): CertificationHolding|Refusal
+    public function grant(Person $person, Certification $certification, GrantMethod $method, ActedBy $by, ?string $note, ?int $eventKey = null): CertificationHolding|Refusal
     {
         if ($method === GrantMethod::Hand && ! $certification->granted_by_hand) {
             return new Refusal(RefusalCode::NotGrantedByHand, 'This certification is not granted by hand. It is granted by completing its course.', 'The certification is not granted by hand.');
@@ -121,7 +125,7 @@ final readonly class CertificationHoldings
                     'person_id' => $person->id,
                     'certification_id' => $certification->id,
                     'revoked_at' => null,
-                    'revoked_by_person_id' => null,
+                    ...$this->keyColumns->columns(ActedBy::system(), 'certification_holdings', 'revoked'),
                     'revocation_reason' => null,
                 ]);
                 $holding->save();
@@ -129,7 +133,7 @@ final readonly class CertificationHoldings
             $grant = new CertificationGrant([
                 'certification_holding_id' => $holding->id,
                 'method' => $method,
-                'granted_by_person_id' => $by?->id,
+                ...$this->keyColumns->columns($by, 'certification_grants', 'granted'),
                 'event_id' => $eventKey,
                 'note' => $note,
                 'granted_at' => $now,
@@ -182,14 +186,14 @@ final readonly class CertificationHoldings
                 'person_id' => $person->id,
                 'certification_id' => $certification->id,
                 'revoked_at' => null,
-                'revoked_by_person_id' => null,
+                ...$this->keyColumns->columns(ActedBy::system(), 'certification_holdings', 'revoked'),
                 'revocation_reason' => null,
             ]);
             $holding->save();
             (new CertificationGrant([
                 'certification_holding_id' => $holding->id,
                 'method' => GrantMethod::Import,
-                'granted_by_person_id' => null,
+                ...$this->keyColumns->columns(ActedBy::system(), 'certification_grants', 'granted'),
                 'event_id' => null,
                 'note' => null,
                 'granted_at' => $now,
@@ -273,10 +277,10 @@ final readonly class CertificationHoldings
      * set.
      *
      * @param  CertificationHolding  $holding  The holding the path named.
-     * @param  ?Person  $by  Who revokes it; null where nobody on record does.
+     * @param  ActedBy  $by  Who revokes it: a person, an integration key, or the system where nobody on record does.
      * @param  string  $reason  Why, 1 to 500 characters.
      */
-    public function revoke(CertificationHolding $holding, ?Person $by, string $reason): CertificationHolding
+    public function revoke(CertificationHolding $holding, ActedBy $by, string $reason): CertificationHolding
     {
         $now = CarbonImmutable::instance($this->days->now())->utc();
 
@@ -286,7 +290,7 @@ final readonly class CertificationHoldings
                 return $locked;
             }
             $locked->revoked_at = $now;
-            $locked->revoked_by_person_id = $by?->id;
+            $locked->fill($this->keyColumns->columns($by, 'certification_holdings', 'revoked'));
             $locked->revocation_reason = $reason;
             $locked->save();
             $this->hooks->announce(HookName::CertificationRevoked, [
@@ -633,7 +637,7 @@ final readonly class CertificationHoldings
                 $theirs = $this->standingOf($other, $other->certification, $last[$other->id], $today);
                 $loser = self::endsLater($mine, $theirs) ? $other : $holding;
                 $loser->revoked_at = $now;
-                $loser->revoked_by_person_id = $by?->id;
+                $loser->fill($this->keyColumns->columns(ActedBy::personOrSystem($by), 'certification_holdings', 'revoked'));
                 $loser->revocation_reason = 'Two records of the same person were merged, and the other holding of this certification was kept.';
                 $loser->save();
             }

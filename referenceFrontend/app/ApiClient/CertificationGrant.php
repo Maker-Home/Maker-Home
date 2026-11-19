@@ -17,6 +17,7 @@ final readonly class CertificationGrant
      * @param  string  $id  The grant's id.
      * @param  GrantMethod|string  $method  How it was made.
      * @param  PersonSummary|null  $grantedBy  Who granted it; null where nobody on record did, as for an import, or the caller may not see that person's name.
+     * @param  string|null  $grantedByIntegrationKeyId  The integration key that granted it, where a key did; null otherwise. Given only to a caller who may see integration keys.
      * @param  string|null  $note  What whoever granted it wrote, such as what the check covered; null for none.
      * @param  \DateTimeImmutable  $grantedAt  When it was made.
      * @param  string  $periodStartsOn  The first day of the period it gives: the day it was made, or for a renewal the day after the period before it ends, early or late.
@@ -26,6 +27,7 @@ final readonly class CertificationGrant
         public string $id,
         public GrantMethod|string $method,
         public ?PersonSummary $grantedBy,
+        public ?string $grantedByIntegrationKeyId,
         public ?string $note,
         public \DateTimeImmutable $grantedAt,
         public string $periodStartsOn,
@@ -45,6 +47,7 @@ final readonly class CertificationGrant
             id: Decode::asString(Decode::field($data, 'id')),
             method: Decode::caseOrValue(GrantMethod::class, Decode::asString(Decode::field($data, 'method'))),
             grantedBy: (Decode::field($data, 'grantedBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'grantedBy'))),
+            grantedByIntegrationKeyId: ($data['grantedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['grantedByIntegrationKeyId'] ?? null),
             note: (Decode::field($data, 'note')) === null ? null : Decode::asString(Decode::field($data, 'note')),
             grantedAt: Decode::asMoment(Decode::field($data, 'grantedAt')),
             periodStartsOn: Decode::asString(Decode::field($data, 'periodStartsOn')),
@@ -63,6 +66,7 @@ final readonly class CertificationGrant
         $fields['id'] = $this->id;
         $fields['method'] = ($this->method instanceof GrantMethod ? $this->method->value : $this->method);
         $fields['grantedBy'] = $this->grantedBy === null ? null : $this->grantedBy->toArray();
+        $fields['grantedByIntegrationKeyId'] = $this->grantedByIntegrationKeyId;
         $fields['note'] = $this->note;
         $fields['grantedAt'] = Decode::moment($this->grantedAt);
         $fields['periodStartsOn'] = $this->periodStartsOn;

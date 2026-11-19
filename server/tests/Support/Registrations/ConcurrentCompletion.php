@@ -10,6 +10,7 @@ use App\Contracts\SettingsReader;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\Completions;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclarations;
@@ -75,7 +76,7 @@ final class ConcurrentCompletion
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $completions->set($registration, null, $by, false);
+        $answer = $completions->set($registration, null, ActedBy::person($by), false);
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'marked');
     }
 }

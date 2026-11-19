@@ -23,6 +23,7 @@ use App\Services\NoShows\RegistrationBlockDecisions;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Registrations;
+use App\Support\ActedBy;
 use App\Support\NoShows\NoShow;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationAsk;
@@ -215,7 +216,7 @@ final readonly class NoShowSamples implements SampleChapter
                 }
                 $made++;
             }
-            $submitted = $this->submissions->submit($class, $context->admin());
+            $submitted = $this->submissions->submit($class, ActedBy::person($context->admin()));
             if ($submitted instanceof Refusal) {
                 throw new \LogicException('A sample class refused its attendance: '.$submitted->devMessage);
             }
@@ -246,7 +247,7 @@ final readonly class NoShowSamples implements SampleChapter
         $blocked = $context->people[self::PEOPLE['blocked']] ?? null;
         $block = $blocked === null ? null : $waiting($blocked);
         if ($block !== null) {
-            $approved = $this->decisions->approve($block, $context->admin());
+            $approved = $this->decisions->approve($block, ActedBy::person($context->admin()));
             if ($approved instanceof Refusal) {
                 throw new \LogicException('A sample block was not approved: '.$approved->devMessage);
             }
@@ -255,7 +256,7 @@ final readonly class NoShowSamples implements SampleChapter
         $declined = $context->people[self::PEOPLE['declined']] ?? null;
         $block = $declined === null ? null : $waiting($declined);
         if ($block !== null) {
-            $done = $this->decisions->decline($block, $context->admin(), self::DECLINE_REASON);
+            $done = $this->decisions->decline($block, ActedBy::person($context->admin()), self::DECLINE_REASON);
             if ($done instanceof Refusal) {
                 throw new \LogicException('A sample block was not declined: '.$done->devMessage);
             }
@@ -266,7 +267,7 @@ final readonly class NoShowSamples implements SampleChapter
         $counted = array_values(array_filter($ladder, static fn (NoShow $noShow): bool => $noShow->counts));
         $already = array_filter($ladder, static fn (NoShow $noShow): bool => $noShow->registration->no_show_excused_at !== null);
         if ($already === [] && $counted !== []) {
-            $done = $this->excuses->excuse($counted[count($counted) - 1]->registration, $context->admin(), self::EXCUSE_REASON);
+            $done = $this->excuses->excuse($counted[count($counted) - 1]->registration, ActedBy::person($context->admin()), self::EXCUSE_REASON);
             if ($done instanceof Refusal) {
                 throw new \LogicException('A sample no-show was not excused: '.$done->devMessage);
             }
@@ -348,7 +349,7 @@ final readonly class NoShowSamples implements SampleChapter
             }
             $made++;
             if ($declined) {
-                $done = $this->appeals->decline($appeal, $context->admin(), self::APPEAL_DECLINE_REASON);
+                $done = $this->appeals->decline($appeal, ActedBy::person($context->admin()), self::APPEAL_DECLINE_REASON);
                 if ($done instanceof Refusal) {
                     throw new \LogicException('A sample appeal was not declined: '.$done->devMessage);
                 }

@@ -21,6 +21,7 @@ use App\Services\Events\EventLists;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
+use App\Support\ActedBy;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Events\CalendarFilter;
@@ -155,11 +156,11 @@ final readonly class AttendanceSamples implements SampleChapter
             if ($done instanceof EventCheckIn && $done->checked_in_at !== null) {
                 $made += $this->identityChecks->before((new Person)->newQuery()->whereKey($registration->person_id)->firstOrFail(), $granted, $context->admin());
             }
-            if ($done instanceof EventCheckIn && $done->checked_in_at !== null && ! $this->completions->set($registration, null, $context->admin(), true) instanceof Refusal) {
+            if ($done instanceof EventCheckIn && $done->checked_in_at !== null && ! $this->completions->set($registration, null, ActedBy::person($context->admin()), true) instanceof Refusal) {
                 $made++;
             }
         }
-        $submitted = $this->submissions->submit($class, $context->admin());
+        $submitted = $this->submissions->submit($class, ActedBy::person($context->admin()));
         if ($submitted instanceof Refusal) {
             throw new \LogicException('A sample class refused its attendance: '.$submitted->devMessage);
         }
