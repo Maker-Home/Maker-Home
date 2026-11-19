@@ -7,7 +7,7 @@
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="Saved views" data-mh-modal-title-id="savedViewsTitle" aria-labelledby="savedViewsTitle" data-testid="savedViewList">
         <header class="mh-modal__header">
             <h1 class="mh-modal__title" id="savedViewsTitle">Saved views</h1>
-            <p class="mh-modal__line">Your saved views of {{ $report->name }}. Only you see them.</p>
+            <p class="mh-modal__line">Your saved views of {{ $report->name }}.</p>
         </header>
         <div class="mh-modal__answer">
             @if ($views === [])
