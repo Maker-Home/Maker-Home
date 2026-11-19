@@ -8,11 +8,16 @@ use App\Contracts\Agreements\Agreements;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Http\Requests\People\ChangePersonRequest;
+use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
 use App\Models\Registrations\SignatureRequest;
+use App\Services\Agreements\AgreementBook;
+use App\Support\Agreements\NewAgreement;
 use App\Support\People\NewPerson;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -22,7 +27,8 @@ use Symfony\Component\HttpFoundation\Response;
  * a person under 18, and takes their own part and a parent's or guardian's in the name typed, at the place
  * `onboarding`, reading signed once both are there. A person with no age on record is refused, with words
  * that say to save their age first; once the admin saves it, the request is made, for both parts where
- * the age saved is under 18 and for the person's alone where it is 18 or older.
+ * the age saved is under 18 and for the person's alone where it is 18 or older. One request takes each
+ * part once, even where the agreement's signatures run out, and a later request takes a renewal.
  */
 final class PersonSignatureRequestMinorTest extends PersonSignatureRequestsTestCase
 {
@@ -73,6 +79,25 @@ final class PersonSignatureRequestMinorTest extends PersonSignatureRequestsTestC
         $forAdult = $this->pressFor($adult, $as)->assertStatus(201)->assertJsonPath('stillToSign', ['person']);
         $this->signFor($forAdult)->assertStatus(200)->assertJsonPath('status', 'signed');
         $this->assertTrue($this->isCurrent($adult));
+    }
+
+    public function test_one_request_takes_a_guardians_part_once_and_a_later_request_takes_a_renewal(): void
+    {
+        $made = DB::transaction(fn (): Agreement|Refusal => $this->app->make(AgreementBook::class)->create(new NewAgreement('agreement'.bin2hex(random_bytes(5)), 'Waiver', 'The waiver text.', false, 365)));
+        $this->assertInstanceOf(Agreement::class, $made);
+        $this->agreement = $made;
+        ['as' => $as] = $this->onboarding();
+        $minor = $this->bornOn(CarbonImmutable::now()->subYears(15)->toDateTimeImmutable());
+        $first = $this->pressFor($minor, $as)->assertStatus(201);
+        $this->signFor($first, ['nameAsSigned' => 'First Parent', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('status', 'open');
+
+        $this->signFor($first, ['nameAsSigned' => 'Other Parent', 'signer' => 'guardian'])
+            ->assertStatus(409)->assertJsonPath('error.code', 'alreadySigned')->assertJsonPath('error.message', 'A parent or guardian has signed this already.');
+        $this->assertSame(1, $this->stored(AgreementSignature::class)->where('signature_request_id', $this->storedRequest($first)->id)->count());
+
+        $later = $this->pressFor($minor, $as)->assertStatus(201);
+        $this->signFor($later, ['nameAsSigned' => 'Other Parent', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('status', 'open');
+        $this->assertSame(2, $this->stored(AgreementSignature::class)->where('person_id', $minor->id)->count());
     }
 
     /**

@@ -10,8 +10,9 @@ use App\Support\Refusal;
 
 /**
  * Guardians on record (docs/design.md AGE-8): an adult tied to each child they answer for. A guardian
- * is an adult and a child is under 18, both by a recorded date of birth, so neither is assumed, and
- * neither side of a tie is answered once the child is 18 (AGE-7). What a guardian may reach is PRM-15's, through {@see PersonRelationships}. A change about a
+ * is an adult by a recorded date of birth, never assumed. A child is under 18 as {@see Minors} decides it:
+ * by the date of birth, else the age saved on them, else the band a plan added them as. Neither side of a
+ * tie is answered once {@see Minors} no longer says the child is under 18 (AGE-7). What a guardian may reach is PRM-15's, through {@see PersonRelationships}. A change about a
  * person merged into another writes nothing and throws {@see RecordGone}, which the
  * operation answers as not found.
  */
@@ -24,20 +25,20 @@ interface Guardianships
      * @param  Person  $person  The child.
      * @return true|Refusal A refusal: `sameRecord` when the two are one, `guardianNotAdult` when the
      *                      guardian is not 18 or more by a recorded date of birth, `notUnder18` when the
-     *                      child is not under 18 by one.
+     *                      child is not under 18 as {@see Minors} decides it.
      */
     public function add(Person $guardian, Person $person): true|Refusal;
 
     /**
      * Tie the payer of a plan to a child they add to it (MEM-2, AGE-8, D271): the child's date of birth is not
-     * asked of the payer, and is recorded by an admin at orientation, so the child is tied while none is on
-     * record, as one under 18 by a recorded one is. Tying them again changes nothing.
+     * asked of the payer, and is recorded by an admin at orientation, so the child is tied while no age is on
+     * record, as one under 18 by one on record is. Tying them again changes nothing.
      *
      * @param  Person  $guardian  The payer.
      * @param  Person  $child  The child.
      * @return true|Refusal A refusal: `sameRecord` when the two are one, `guardianNotAdult` when the payer is not
-     *                      18 or more by a recorded date of birth, `notUnder18` when a date of birth on record
-     *                      makes the child 18 or more.
+     *                      18 or more by a recorded date of birth, `notUnder18` when an age on record makes
+     *                      the child 18 or more.
      */
     public function addPlanChild(Person $guardian, Person $child): true|Refusal;
 
@@ -51,8 +52,8 @@ interface Guardianships
     public function remove(Person $guardian, Person $person): bool;
 
     /**
-     * The guardians on record for a person while they are under 18 by a recorded date of birth, by
-     * name; none from the eighteenth birthday on.
+     * The guardians on record for a person while they are under 18 as {@see Minors} decides it, by
+     * name; none once they are not.
      *
      * @param  Person  $person  The person.
      * @return list<Person>
@@ -60,7 +61,7 @@ interface Guardianships
     public function guardiansOf(Person $person): array;
 
     /**
-     * The children under 18 a person is a guardian of, by name.
+     * The children a person is a guardian of who are under 18 as {@see Minors} decides it, by name.
      *
      * @param  Person  $guardian  The guardian.
      * @return list<Person>

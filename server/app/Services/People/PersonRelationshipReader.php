@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
+use App\Contracts\People\Minors;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonRelationships;
@@ -13,6 +14,8 @@ use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Support\PublicId;
+use Illuminate\Database\Eloquent\Builder;
+use Psr\Clock\ClockInterface;
 
 /**
  * The relationships of PRM-15 between two people (docs/design.md PRM-15, SEC-10, AGE-7, D142), read
@@ -24,17 +27,22 @@ use App\Support\PublicId;
  * on the account who is 18 or more by a recorded date of birth is a household adult to the others, and
  * one who is under 18, or whose date of birth is not on record, is not known to be an adult and sees
  * what a person under 18 sees (D187, R75). A guardian and their child each hold a relationship to the
- * other while the child is under 18 by a recorded date of birth, and neither after (AGE-7).
+ * other while the child is under 18 as {@see Minors} decides it, by the date of birth, else the age saved
+ * on them, else the band a plan added them as, and neither after (AGE-7).
  */
 final readonly class PersonRelationshipReader implements PersonRelationships
 {
     /**
      * @param  PersonRecords  $people  Finds the caller's person.
-     * @param  PersonAges  $ages  Who is under 18 and who is an adult.
+     * @param  PersonAges  $ages  Who is an adult on a household's account, by a recorded date of birth.
+     * @param  Minors  $minors  Who is under 18, for a guardian's tie.
+     * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private PersonRecords $people,
         private PersonAges $ages,
+        private Minors $minors,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -65,12 +73,16 @@ final readonly class PersonRelationshipReader implements PersonRelationships
         if ($household !== null && $household->payer_person_id !== $caller->id) {
             $relationships[] = $this->ages->isKnownAdult($caller) ? Relationship::HouseholdAdult : Relationship::HouseholdUnder18;
         }
-        if ($this->ages->isKnownUnder18($subject)
-            && Guardianship::query()->where('guardian_person_id', $caller->id)->where('person_id', $subject->id)->exists()) {
+        // A person who is 18 or more by a recorded date of birth is under 18 by nothing else, since the date
+        // of birth is read first (Minors): no tie is looked for on their side. Where either may be
+        // under 18, the ties between the two are read once, both ways.
+        $subjectMayBeUnder18 = ! $this->ages->isKnownAdult($subject);
+        $callerMayBeUnder18 = ! $this->ages->isKnownAdult($caller);
+        $guardians = $subjectMayBeUnder18 || $callerMayBeUnder18 ? $this->guardiansBetween($caller, $subject) : [];
+        if ($subjectMayBeUnder18 && in_array($caller->id, $guardians, true) && $this->minors->isUnder18($subject)) {
             $relationships[] = Relationship::Guardian;
         }
-        if ($this->ages->isKnownUnder18($caller)
-            && Guardianship::query()->where('guardian_person_id', $subject->id)->where('person_id', $caller->id)->exists()) {
+        if ($callerMayBeUnder18 && in_array($subject->id, $guardians, true) && $this->minors->isUnder18($caller)) {
             $relationships[] = Relationship::Child;
         }
 
@@ -78,8 +90,8 @@ final readonly class PersonRelationshipReader implements PersonRelationships
     }
 
     /**
-     * The relationships that hold to each of many people, read at once: the caller, their household and
-     * the guardianships between them and the people, each once.
+     * The relationships that hold to each of many people, read at once: the caller, their household, the
+     * guardianships between them and the people, and whether the people tied are under 18, each once.
      *
      * @param  PublicId  $callerPersonId  The caller's person.
      * @param  list<Person>  $subjects  The people the records belong to.
@@ -103,7 +115,10 @@ final readonly class PersonRelationshipReader implements PersonRelationships
         $guardianOf = $keys === [] ? [] : Guardianship::query()->where('guardian_person_id', $caller->id)->whereIn('person_id', $keys)->pluck('person_id')->all();
         $childOf = $keys === [] ? [] : Guardianship::query()->where('person_id', $caller->id)->whereIn('guardian_person_id', $keys)->pluck('guardian_person_id')->all();
         $callerAdult = $this->ages->isKnownAdult($caller);
-        $callerUnder18 = $this->ages->isKnownUnder18($caller);
+        $tied = array_values(array_filter($subjects, static fn (Person $subject): bool => in_array($subject->id, $guardianOf, true)));
+        $ages = $this->minors->agesOnRecord($childOf === [] ? $tied : [$caller, ...$tied]);
+        $now = $this->clock->now();
+        $callerUnder18 = $childOf !== [] && $this->minors->isUnder18On($ages[$caller->id], $now);
         foreach ($subjects as $subject) {
             if ($subject->isMerged()) {
                 continue;
@@ -117,7 +132,7 @@ final readonly class PersonRelationshipReader implements PersonRelationships
             if ($household !== null && ($places[$subject->id] ?? null) === $household->id) {
                 $relationships[] = $household->payer_person_id === $caller->id ? Relationship::Payer : ($callerAdult ? Relationship::HouseholdAdult : Relationship::HouseholdUnder18);
             }
-            if ($this->ages->isKnownUnder18($subject) && in_array($subject->id, $guardianOf, true)) {
+            if (in_array($subject->id, $guardianOf, true) && $this->minors->isUnder18On($ages[$subject->id], $now)) {
                 $relationships[] = Relationship::Guardian;
             }
             if ($callerUnder18 && in_array($subject->id, $childOf, true)) {
@@ -152,6 +167,27 @@ final readonly class PersonRelationshipReader implements PersonRelationships
         ];
 
         return array_values(Person::query()->whereIn('id', array_values(array_unique($keys)))->whereNull('merged_into_person_id')->orderBy('id')->get()->all());
+    }
+
+    /**
+     * Which of two people is on record as a guardian of the other, read in one statement.
+     *
+     * @param  Person  $one  One of the two.
+     * @param  Person  $other  The other.
+     * @return list<int> The row keys of those of the two who are a guardian of the other.
+     */
+    private function guardiansBetween(Person $one, Person $other): array
+    {
+        return array_values(Guardianship::query()
+            ->where(static function (Builder $either) use ($one, $other): void {
+                $either->where(static function (Builder $tie) use ($one, $other): void {
+                    $tie->where('guardian_person_id', $one->id)->where('person_id', $other->id);
+                })->orWhere(static function (Builder $tie) use ($one, $other): void {
+                    $tie->where('guardian_person_id', $other->id)->where('person_id', $one->id);
+                });
+            })
+            ->pluck('guardian_person_id')
+            ->all());
     }
 
     /**

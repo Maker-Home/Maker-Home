@@ -11,6 +11,9 @@ use App\Enums\People\StatedAge;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Support\People\AgeOnRecord;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -28,11 +31,13 @@ final readonly class MinorService implements Minors
      * @param  PersonAges  $ages  A person's age on a day, by the date of birth.
      * @param  PlanChildren  $children  Whether a band a plan added a person as is a child's.
      * @param  ClockInterface  $clock  The time now.
+     * @param  StatedAgeColumn  $statedAge  Whether people keep a stated age yet.
      */
     public function __construct(
         private PersonAges $ages,
         private PlanChildren $children,
         private ClockInterface $clock,
+        private StatedAgeColumn $statedAge,
     ) {}
 
     /**
@@ -96,6 +101,41 @@ final readonly class MinorService implements Minors
         }
 
         return $age->savedUnder18 === true;
+    }
+
+    /**
+     * Narrow to those who may be under 18 now: a date of birth less than 18 years before today, in the
+     * organization's days; or none, and a stated age of under 18; or none of either, and a place a plan
+     * gave in a band, whose band {@see isUnder18On()} then judges.
+     *
+     * @param  Builder<Person>  $people  The query.
+     * @return Builder<Person>
+     */
+    #[\Override]
+    public function whereMaybeUnder18(Builder $people): Builder
+    {
+        $eighteenYearsAgo = CarbonImmutable::instance($this->ages->today())->subYearsNoOverflow(self::ADULT_AGE)->format('Y-m-d');
+        $stated = $this->statedAge->isThere();
+
+        return $people->where(static function (Builder $query) use ($eighteenYearsAgo, $stated): void {
+            $query->where('people.date_of_birth', '>', $eighteenYearsAgo)
+                ->orWhere(static function (Builder $saved) use ($stated): void {
+                    $saved->whereNull('people.date_of_birth')->where(static function (Builder $either) use ($stated): void {
+                        if ($stated) {
+                            $either->where('people.stated_age', StatedAge::Under18->value);
+                        }
+                        $either->orWhere(static function (Builder $band) use ($stated): void {
+                            if ($stated) {
+                                $band->whereNull('people.stated_age');
+                            }
+                            $band->whereExists(static function (QueryBuilder $places): void {
+                                $places->selectRaw('1')->from('household_members')->whereColumn('household_members.person_id', 'people.id')
+                                    ->whereNull('household_members.last_day')->whereNotNull('household_members.added_as_age_band');
+                            });
+                        });
+                    });
+                });
+        });
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\People\Guardianships;
+use App\Contracts\People\Minors;
 use App\Contracts\People\PersonAges;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Guardianship;
@@ -12,13 +13,16 @@ use App\Models\People\Person;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
+use Psr\Clock\ClockInterface;
 
 /**
  * Guardians on record (docs/design.md AGE-8): the one place a guardian is tied to a child or untied,
- * and the one answer to who a person's guardians and children are. Adulthood and being under 18 are
- * read from recorded dates of birth through {@see PersonAges}, never assumed, and a tie is answered on
- * both sides only while the child is under 18, so both sides empty on the eighteenth birthday by
- * themselves (AGE-7) and the row stays as history. Each change first reads both people's rows under a
+ * and the one answer to who a person's guardians and children are. A guardian's adulthood is read from a
+ * recorded date of birth through {@see PersonAges}, never assumed. Whether the child is under 18 is
+ * {@see Minors}' answer: the date of birth, else the age saved on them, else the band a plan added them as.
+ * A tie is answered on both sides only while the child is under 18 by it, so both sides empty by
+ * themselves on the eighteenth birthday, when a saved age is cleared or set to adult, or when the place a
+ * plan's band came from ends (AGE-7), and the row stays as history. Each change first reads both people's rows under a
  * lock, so a tie is never made to a person merged into another ({@see RecordGone}) and two ties of one
  * child take turns: the second finds the first and changes nothing.
  */
@@ -26,13 +30,17 @@ final readonly class GuardianshipService implements Guardianships
 {
     /**
      * @param  ConnectionInterface  $database  The transaction every change runs in.
-     * @param  PersonAges  $ages  Who is an adult and who is under 18.
+     * @param  PersonAges  $ages  Who is an adult by a recorded date of birth.
+     * @param  Minors  $minors  Who is under 18.
      * @param  StandingPeople  $standing  Checks both people still stand, under a lock.
+     * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private ConnectionInterface $database,
         private PersonAges $ages,
+        private Minors $minors,
         private StandingPeople $standing,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -50,8 +58,8 @@ final readonly class GuardianshipService implements Guardianships
     }
 
     /**
-     * Tie the payer of a plan to a child they add to it, while the child has no date of birth on record or is
-     * under 18 by the one they have.
+     * Tie the payer of a plan to a child they add to it, while the child has no age on record or is under 18
+     * by the one they have.
      *
      * @param  Person  $guardian  The payer.
      * @param  Person  $child  The child.
@@ -69,23 +77,24 @@ final readonly class GuardianshipService implements Guardianships
      *
      * @param  Person  $guardian  The adult.
      * @param  Person  $person  The child.
-     * @param  bool  $withoutDateOfBirth  Whether a child with no date of birth on record is tied.
+     * @param  bool  $withoutAge  Whether a child with no age on record is tied.
      *
      * @throws RecordGone When either was merged into another person.
      */
-    private function tieChecked(Person $guardian, Person $person, bool $withoutDateOfBirth): true|Refusal
+    private function tieChecked(Person $guardian, Person $person, bool $withoutAge): true|Refusal
     {
         if ($guardian->id === $person->id) {
             return new Refusal(RefusalCode::SameRecord, 'A person is not their own guardian.', 'The guardian and the person are one record.');
         }
 
-        return $this->database->transaction(function () use ($guardian, $person, $withoutDateOfBirth): true|Refusal {
+        return $this->database->transaction(function () use ($guardian, $person, $withoutAge): true|Refusal {
             $this->standing->hold($person, $guardian);
             if (! $this->ages->isKnownAdult($guardian)) {
                 return new Refusal(RefusalCode::GuardianNotAdult, 'A guardian must be 18 or older, by a recorded date of birth.', 'The guardian has no recorded date of birth that makes them 18 or older.');
             }
-            if (! $this->ages->isKnownUnder18($person) && ! ($withoutDateOfBirth && $this->ages->age($person) === null)) {
-                return new Refusal(RefusalCode::NotUnder18, 'A guardian is recorded only for a person under 18, by a recorded date of birth.', 'The person has no recorded date of birth that makes them under 18.');
+            $age = $this->minors->ageOnRecord($person);
+            if (! $this->minors->isUnder18On($age, $this->clock->now()) && ! ($withoutAge && ! $age->isKnown())) {
+                return new Refusal(RefusalCode::NotUnder18, 'A guardian is recorded only for a person under 18.', 'The person is not under 18 by their date of birth or the age saved on them.');
             }
             if ($this->tie($guardian, $person) === null) {
                 (new Guardianship(['guardian_person_id' => $guardian->id, 'person_id' => $person->id]))->save();
@@ -127,7 +136,7 @@ final readonly class GuardianshipService implements Guardianships
     #[\Override]
     public function guardiansOf(Person $person): array
     {
-        if (! $this->ages->isKnownUnder18($person)) {
+        if (! $this->minors->isUnder18($person)) {
             return [];
         }
         $ids = Guardianship::query()->where('person_id', $person->id)->pluck('guardian_person_id')->all();
@@ -136,7 +145,7 @@ final readonly class GuardianshipService implements Guardianships
     }
 
     /**
-     * The children under 18 a person is a guardian of.
+     * The children under 18 a person is a guardian of, whether each is under 18 read for them all at once.
      *
      * @param  Person  $guardian  The guardian.
      * @return list<Person>
@@ -146,7 +155,11 @@ final readonly class GuardianshipService implements Guardianships
     {
         $ids = Guardianship::query()->where('guardian_person_id', $guardian->id)->pluck('person_id')->all();
 
-        return array_values(array_filter($this->people($ids), $this->ages->isKnownUnder18(...)));
+        $children = $this->people($ids);
+        $ages = $this->minors->agesOnRecord($children);
+        $now = $this->clock->now();
+
+        return array_values(array_filter($children, fn (Person $child): bool => $this->minors->isUnder18On($ages[$child->id], $now)));
     }
 
     /**

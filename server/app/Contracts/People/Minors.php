@@ -6,6 +6,7 @@ namespace App\Contracts\People;
 
 use App\Models\People\Person;
 use App\Support\People\AgeOnRecord;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Whether a person is under 18 for an agreement's rule (docs/design.md AGR-8, MEM-22, AGE-7): the one place
@@ -37,6 +38,16 @@ interface Minors
      * @param  \DateTimeImmutable  $at  The moment; for a date of birth only its day in the organization's zone counts.
      */
     public function isUnder18On(AgeOnRecord $age, \DateTimeImmutable $at): bool;
+
+    /**
+     * A query of people narrowed, in the same statement, to those who may be under 18 now: under 18 by the
+     * date of birth, or with none and an age saved in its place. It may hold some who are not, such as a
+     * person a plan added in an adult's band, so {@see isUnder18On()} decides each of those it finds.
+     *
+     * @param  Builder<Person>  $people  The query.
+     * @return Builder<Person> The same query, narrowed.
+     */
+    public function whereMaybeUnder18(Builder $people): Builder;
 
     /**
      * Whether a person is under 18 now.

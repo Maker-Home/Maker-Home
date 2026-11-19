@@ -267,6 +267,32 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $this->assertCount(1, $this->handOut($hookId, AgreementNotices::SIGN_AGAIN_DUE_MINOR));
     }
 
+    public function test_the_guardian_on_record_of_a_child_under_18_by_a_saved_age_is_told_and_the_child_is_not_told_none_is_on_record(): void
+    {
+        $agreement = $this->agreement();
+        $child = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Child '.$this->ids->next()->value, email: 'child-'.$this->ids->next()->value.'@example.org'));
+        DB::transaction(static function () use ($child): void {
+            $child->setAttribute('stated_age', 'under18');
+            $child->save();
+        });
+        $child = $this->stored(Person::class)->whereKey($child->id)->firstOrFail();
+        $guardian = $this->people->person(42);
+        $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $child));
+        $this->sign($agreement, $child);
+        $this->sign($agreement, $child, $guardian);
+        $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
+
+        $this->runOn(CarbonImmutable::now(), 0);
+        $hookId = $this->hooksOf($child, $agreement)[0]['id'];
+
+        $toGuardian = $this->handOut($hookId, AgreementNotices::SIGN_AGAIN_DUE_GUARDIAN);
+        $this->assertCount(1, $toGuardian);
+        $this->assertSame($guardian->id, $toGuardian[0]->recipient->person?->id);
+        $toChild = $this->handOut($hookId, AgreementNotices::SIGN_AGAIN_DUE_MINOR);
+        $this->assertCount(1, $toChild);
+        $this->assertStringNotContainsString('If you have none on record', $this->filled(AgreementNotices::SIGN_AGAIN_DUE_MINOR, $toChild[0]));
+    }
+
     public function test_a_minor_with_no_address_is_not_told_and_their_guardian_still_is(): void
     {
         $agreement = $this->agreement();

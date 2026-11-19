@@ -390,8 +390,9 @@ final readonly class SignatureRequests
      *                                  for an agreement that is not the one the request asks, or a
      *                                  version not on file; `signerNeeded` naming `signer` for a person
      *                                  under 18 with no part said; `notUnder18` naming `signer` for a
-     *                                  guardian's part of an adult; `alreadySigned` for a part that counts
-     *                                  already, as the agreements part refuses one; `versionNotCurrent`.
+     *                                  guardian's part of an adult; `alreadySigned` for a part signed
+     *                                  through this request already, or one that counts already, as the
+     *                                  agreements part refuses one; `versionNotCurrent`.
      */
     public function sign(SignatureRequest $request, string $agreementKey, int $versionNumber, string $nameAsSigned, ?AgreementSigner $signer = null): SignatureRequest|Refusal
     {
@@ -431,8 +432,10 @@ final readonly class SignatureRequests
     /**
      * Record one part of a signature through a locked, open request, inside the transaction of
      * {@see sign()}: for a person under 18, as {@see Minors} decides it, the part said, the guardian's in
-     * the name typed with no guardian on record named; for anyone else their own. A part that counts
-     * already is refused as the agreements part's one rule refuses it.
+     * the name typed with no guardian on record named; for anyone else their own. A part signed through
+     * this request already is refused, so one request takes each part once, whether or not the agreement's
+     * signatures run out; a later request takes a renewal. A part that counts already is refused as the
+     * agreements part's one rule refuses it.
      *
      * @param  SignatureRequest  $locked  The request, locked.
      * @param  AgreementVersion  $version  The version signed.
@@ -452,6 +455,14 @@ final readonly class SignatureRequests
             return new Refusal(RefusalCode::NotUnder18, "{$person->display_name} signs this themselves.", 'The person is not under 18, so only their own part is signed.', ['signer' => 'An adult signs only their own part.']);
         }
         $part = new SignatureToRecord($version, $person, $nameAsSigned, $place, signatureRequestKey: $locked->id, guardianNotOnRecord: $signer === AgreementSigner::Guardian);
+        $own = $signer === AgreementSigner::Guardian ? AgreementSigner::Guardian : AgreementSigner::Person;
+        foreach (AgreementSignature::query()->where('signature_request_id', $locked->id)->whereDoesntHave('void')->get() as $given) {
+            if ($given->signer() === $own) {
+                $name = $own === AgreementSigner::Person ? $person->display_name : 'A parent or guardian';
+
+                return new Refusal(RefusalCode::AlreadySigned, "{$name} has signed this already.", "The {$own->value}'s part was signed through this signature request already.");
+            }
+        }
         $already = $this->signatures->alreadySigned($part);
         if ($already !== null) {
             return $already;

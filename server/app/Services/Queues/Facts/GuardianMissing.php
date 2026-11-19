@@ -6,6 +6,7 @@ namespace App\Services\Queues\Facts;
 
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\Households;
+use App\Contracts\People\Minors;
 use App\Contracts\People\PersonAges;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Memberships\Standing;
@@ -23,13 +24,14 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The items of the guardian missing queue (docs/design.md QUE-3, AGE-8, AGE-9): each member under 18 by
- * a recorded date of birth who has no guardian on record. A member is a person a membership covers now,
+ * The items of the guardian missing queue (docs/design.md QUE-3, AGE-8, AGE-9): each member under 18 as
+ * {@see Minors} decides it, by the date of birth, else the age saved on them, else the band a plan added
+ * them as, who has no guardian on record. A member is a person a membership covers now,
  * as holder or through a household, that has not ended, whatever its standing, as the memberships part
  * answers it: a young person on record who is no member, or whose membership has ended, is not listed
  * (a child who comes to an event is caught by the waivers it needs). A person leaves the queue when a
- * guardian is added, when they turn 18, when their membership ends, and when they are merged into
- * another record. A person with no date of birth is not assumed to be young.
+ * guardian is added, when they are no longer under 18, when their membership ends, and when they are
+ * merged into another record. A person with no age on record is not assumed to be young.
  *
  * The fact is taken to hold since the latest of: the person was recorded, they last lost a guardian, as
  * the audit trail records the guardianship's removal, and the newest membership that covers them as
@@ -47,7 +49,8 @@ use Psr\Clock\ClockInterface;
 final readonly class GuardianMissing implements QueueReader
 {
     /**
-     * @param  PersonAges  $ages  Says who is under 18 today.
+     * @param  PersonAges  $ages  Today, in the organization's days.
+     * @param  Minors  $minors  Says who is under 18.
      * @param  AuditReader  $trail  When a person last lost a guardian.
      * @param  MembershipStandings  $standings  Says who is a member now.
      * @param  Households  $households  The households people are in today.
@@ -55,6 +58,7 @@ final readonly class GuardianMissing implements QueueReader
      */
     public function __construct(
         private PersonAges $ages,
+        private Minors $minors,
         private AuditReader $trail,
         private MembershipStandings $standings,
         private Households $households,
@@ -93,18 +97,14 @@ final readonly class GuardianMissing implements QueueReader
     }
 
     /**
-     * The unmerged people under 18 by their date of birth with no guardian on record.
+     * The unmerged people who may be under 18 with no guardian on record.
      *
      * @return Builder<Person>
      */
     private function young(): Builder
     {
-        $eighteenYearsAgo = CarbonImmutable::instance($this->ages->today())->subYears(18)->format('Y-m-d');
-
-        return Person::query()
+        return $this->minors->whereMaybeUnder18(Person::query())
             ->whereNull('merged_into_person_id')
-            ->whereNotNull('date_of_birth')
-            ->where('date_of_birth', '>', $eighteenYearsAgo)
             ->whereNotExists(static function (QueryBuilder $guardians): void {
                 $guardians->selectRaw('1')->from('guardianships')->whereColumn('guardianships.person_id', 'people.id');
             });
@@ -118,7 +118,9 @@ final readonly class GuardianMissing implements QueueReader
      */
     private function factsOf(array $people): array
     {
-        $members = $this->membersOf(array_values(array_filter($people, fn (Person $person): bool => $this->ages->isKnownUnder18($person))));
+        $ages = $this->minors->agesOnRecord($people);
+        $now = $this->clock->now();
+        $members = $this->membersOf(array_values(array_filter($people, fn (Person $person): bool => $this->minors->isUnder18On($ages[$person->id], $now))));
         $lostGuardians = $this->trail->lastRemovalsReferring((new Guardianship)->auditRecordType(), 'personId', array_map(static fn (Person $person): string => $person->public_id, $members));
         $joined = $this->coveredSince($members);
         $items = [];
