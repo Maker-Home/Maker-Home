@@ -4,7 +4,8 @@
     are a guardian, and their agreements, the liability waiver among them, each on one line: signed, with
     the day, or not signed, with a link to the page that signs it, and where a newer version must be signed
     by a day, that day while they are current or "sign again" once it has come, with a link to sign it; under it a link for each signature
-    to the page that shows the text it signed ($agreements). For a person under 18 the line says who has
+    to the page that shows the text it signed ($agreements). After it, the certifications they hold
+    (portal.profile.certifications). For a person under 18 the line says who has
     signed its two parts, and offers nothing to sign while only a parent or guardian's is left. The cards stand side by side on a wide
     screen. The page's action, Edit your details, opens the form's own page
     (portal.profile.edit) in a modal over this one, and is that page with script off; while the old member
@@ -68,6 +69,7 @@
                 @endif
             </x-card>
         @endif
+        @include('portal.profile.certifications', ['own' => true, 'name' => $person->displayName, 'part' => \App\Http\Controllers\Portal\Profile\ShowProfile::CERTIFICATIONS])
         @if (($person->guardians ?? []) !== [])
             <x-card title="Your guardians" id="guardiansTitle" testid="guardians" flush>
                 <div class="list-group list-group-flush">

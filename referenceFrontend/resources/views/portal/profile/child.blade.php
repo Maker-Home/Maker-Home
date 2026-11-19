@@ -7,7 +7,8 @@
     of details in place (ShowChild::DETAILS, public/assets/parts.js). Agreements ($agreements) lists each
     agreement with who has signed its two parts and what is still to sign; where the guardian's part is
     to sign, Sign for {child} opens its page in the modal, and signing redraws the card
-    (ShowChild::AGREEMENTS). A part already signed offers nothing.
+    (ShowChild::AGREEMENTS). A part already signed offers nothing. After it, the child's certifications
+    (portal.profile.certifications), left out where the server does not let the guardian read them.
 --}}
 @php
     $edit = route('portal.profile.child.edit', ['personId' => $child->id]);
@@ -43,6 +44,9 @@
                     </div>
                 @endif
             </x-card>
+        @endif
+        @if ($certifications !== null)
+            @include('portal.profile.certifications', ['own' => false, 'name' => $child->displayName, 'part' => \App\Http\Controllers\Portal\Profile\ShowChild::CERTIFICATIONS, 'certificationsRefused' => null])
         @endif
     </x-grid>
 </x-layouts.portal>

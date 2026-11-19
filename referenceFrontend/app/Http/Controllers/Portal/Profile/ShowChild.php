@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Profile;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
 use App\ApiClient\Refusal;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
+use App\Support\Portal\CertificationLines;
 use App\Support\Portal\MinorSignatures;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -33,6 +36,11 @@ use Illuminate\Http\Response;
  * sign, or a newer version asks it again, Sign for {child} opens the agreement's text and the guardian's
  * part in the modal ({@see ShowChildAgreement}), and signing redraws the card ({@see self::AGREEMENTS}). A
  * part already signed says so and offers nothing.
+ *
+ * Certifications (POR-9, `listPersonCertificationHoldings`): the child's, drawn as on the guardian's own
+ * profile ({@see CertificationLines}), where the server lets the guardian read them. The server gives a
+ * person's certifications to the person and to an adult of their household, so where it refuses the
+ * guardian, as it does a guardian outside the child's household, the card is left out.
  */
 final readonly class ShowChild
 {
@@ -42,14 +50,18 @@ final readonly class ShowChild
     /** The part a signature for the child redraws: the card of their agreements. */
     public const string AGREEMENTS = 'childAgreements';
 
+    /** The card of the child's certifications, a part of the page with nothing to press. */
+    public const string CERTIFICATIONS = 'childCertifications';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  The guardian, and their children.
      * @param  PortalAnswers  $answers  The page when the child is not theirs or the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  RefusalsForPeople  $refusals  A refusal of the agreements, as the card shows it.
-     * @param  UrlGenerator  $urls  The page that signs for the child.
+     * @param  UrlGenerator  $urls  The page that signs for the child, and a refresher course's page.
      * @param  Factory  $views  Blade.
+     * @param  OrganizationTime  $time  The day a certification was revoked, in the organization's time.
      */
     public function __construct(
         private ApiClient $api,
@@ -59,6 +71,7 @@ final readonly class ShowChild
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
         private Factory $views,
+        private OrganizationTime $time,
     ) {}
 
     /**
@@ -77,12 +90,14 @@ final readonly class ShowChild
         }
 
         $agreements = $this->api->listPersonAgreements($personId);
+        $certifications = $this->api->listPersonCertificationHoldings($personId);
 
         return new Response($this->views->make('portal.profile.child', [
             'child' => $child,
             'agreements' => $agreements instanceof PersonAgreementList ? array_map(fn (PersonAgreement $agreement): array => $this->agreementLine($agreement, $child), $agreements->items) : [],
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'faults' => FormFaults::fromSession($this->session),
+            'certifications' => $certifications instanceof CertificationHoldingList ? CertificationLines::of($certifications, $this->time->zone(), $this->urls) : null,
         ])->render());
     }
 

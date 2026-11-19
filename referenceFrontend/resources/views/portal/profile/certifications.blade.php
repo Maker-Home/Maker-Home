@@ -1,0 +1,30 @@
+{{--
+    The card Certifications on a profile (App\Support\Portal\CertificationLines), the person's own or a
+    child's their guardian reads, a card to read with no press: one line for each certification held that
+    counts now, with "Expires {day}" or "Does not expire", then each that has stopped counting, muted, with
+    "Expired {day}" or "Revoked {day}". Where it may be renewed now, the line links its refresher course's
+    page. With none, a sentence and a link to the Classes page. Given $certifications, the lines; $own,
+    whether they are the reader's own; $name, whose they are otherwise; $part, the card's part; and
+    $certificationsRefused, the server's refusal, which the card says in its words.
+--}}
+<x-card title="Certifications" :id="$part.'Title'" :part="$part" :testid="$part" flush>
+    @if (($certificationsRefused ?? null) !== null)
+        <div class="card-body"><x-refusal :refusal="$certificationsRefused" /></div>
+    @elseif ($certifications === [])
+        <div class="card-body" data-testid="noCertifications">
+            <p>{{ $own ? 'You hold no certifications yet.' : $name.' holds no certifications yet.' }}</p>
+            <a href="{{ route('portal.classes') }}">See the classes</a>
+        </div>
+    @else
+        <div class="list-group list-group-flush">
+            @foreach ($certifications as $certification)
+                <div @class(['list-group-item', 'text-secondary' => ! $certification['counts']]) data-testid="{{ $certification['counts'] ? 'certificationLine' : 'certificationStopped' }}">
+                    <span class="fw-bold">{{ $certification['name'] }}</span>@if ($certification['when'] !== ''): {{ $certification['when'] }}@endif
+                    @if ($certification['renew'] !== null)
+                        <div><a href="{{ $certification['renew']['href'] }}" data-testid="renewCertification">Renew: {{ $certification['renew']['course'] }}</a></div>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+    @endif
+</x-card>

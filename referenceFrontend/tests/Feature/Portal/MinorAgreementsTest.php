@@ -123,6 +123,7 @@ final class MinorAgreementsTest extends PortalTestCase
         $this->signInAsMember(['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]);
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]));
         $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([]));
 
         return $child;
     }

@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use App\Http\Controllers\Portal\Profile\ShowChild;
+use App\Http\Controllers\Portal\Profile\ShowProfile;
+use App\Support\Admin\MembershipWords;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
+
+/**
+ * The card Certifications on the portal's profile and on a guardian's page of their child (docs/design.md
+ * POR-9, CERT-7): each certification held that counts now with when it ends, those that have stopped
+ * counting below them, muted, the refresher course's page where one may be renewed now, and a sentence with
+ * the Classes page where none is held, every state as `listPersonCertificationHoldings` answers it.
+ */
+final class ProfileCertificationsTest extends PortalTestCase
+{
+    public function test_the_certifications_that_count_stand_first_with_when_they_end_and_those_stopped_below_muted(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
+            self::holding('laser', 'Laser cutter', 'expired', self::day('-10 days')),
+            self::holding('lathe', 'Metal lathe', 'current', self::day('+200 days')),
+            self::holding('orient', 'Orientation', 'current', null),
+            self::holding('router', 'Router table', 'revoked', self::day('+100 days'), revocation: ['revokedAt' => self::day('-3 days').'T12:00:00Z', 'revokedBy' => null, 'reason' => 'Left it running.']),
+        ]));
+
+        $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::CERTIFICATIONS);
+
+        $this->assertMatchesRegularExpression('#^<section class="card mh-card" aria-labelledby="profileCertificationsTitle"#', $card);
+        $this->assertSame(2, substr_count($card, 'data-testid="certificationLine"'));
+        $this->assertSame(2, substr_count($card, 'data-testid="certificationStopped"'));
+        $this->assertSame(2, substr_count($card, 'class="list-group-item text-secondary"'), 'Those that stopped counting are muted.');
+        $order = ['Metal lathe', 'Expires '.MembershipWords::day(self::day('+200 days')), 'Orientation', 'Does not expire',
+            'Laser cutter', 'Expired '.MembershipWords::day(self::day('-10 days')), 'Router table', 'Revoked '.MembershipWords::day(self::day('-3 days'))];
+        $at = 0;
+        foreach ($order as $words) {
+            $found = strpos($card, $words, $at);
+            $this->assertNotFalse($found, $words.' stands in its place.');
+            $at = (int) $found;
+        }
+        $this->assertStringNotContainsString('Renew:', $card, 'None of these names a refresher course.');
+    }
+
+    public function test_a_certification_that_may_be_renewed_now_links_its_refresher_course(): void
+    {
+        $this->signInAsMember();
+        $refresher = ['course' => ['id' => A::id('laserRefresh'), 'name' => 'Laser refresher'], 'nextClass' => null];
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
+            self::holding('laser', 'Laser cutter', 'dueForRenewal', self::day('+20 days'), refresher: $refresher),
+            self::holding('lathe', 'Metal lathe', 'current', self::day('+200 days'), refresher: $refresher),
+            self::holding('mill', 'Milling machine', 'lapsed', self::day('-200 days'), refresher: $refresher),
+        ]));
+
+        $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::CERTIFICATIONS);
+
+        $this->assertSame(1, substr_count($card, 'data-testid="renewCertification"'), 'Only the one due for renewal is offered it.');
+        $this->assertStringContainsString('<a href="/portal/classes/'.A::id('laserRefresh').'" data-testid="renewCertification">Renew: Laser refresher</a>', $card);
+    }
+
+    public function test_a_person_with_none_is_told_so_and_pointed_at_the_classes(): void
+    {
+        $this->signInAsMember();
+
+        $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::CERTIFICATIONS);
+
+        $this->assertStringContainsString('You hold no certifications yet.', $card);
+        $this->assertStringContainsString('<a href="http://localhost/portal/classes">See the classes</a>', $card);
+    }
+
+    public function test_a_guardian_reads_their_childs_certifications_and_the_card_is_left_out_where_the_server_refuses(): void
+    {
+        $child = A::id('child');
+        $this->signInAsMember(['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([self::holding('orient', 'Orientation', 'current', null)]));
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/certificationHoldings', 404, A::refusal('notFound', 'There is no such person.'));
+
+        $card = InPlace::part((string) $this->get('/portal/profile/children/'.$child)->assertOk()->getContent(), ShowChild::CERTIFICATIONS);
+        $refused = $this->get('/portal/profile/children/'.$child)->assertOk();
+
+        $this->assertStringContainsString('Orientation', $card);
+        $this->assertStringContainsString('Does not expire', $card);
+        $refused->assertDontSee('data-testid="childCertifications"', false)->assertDontSee('There is no such person.');
+    }
+
+    /**
+     * A holding of the person's, as the contract gives it.
+     *
+     * @param  string  $word  The word its certification's id is made from.
+     * @param  string  $name  The certification's name.
+     * @param  string  $state  Where it stands.
+     * @param  ?string  $validUntil  The last day it counts; null where it never expires.
+     * @param  ?array<string, mixed>  $revocation  Its revocation; null for none.
+     * @param  ?array<string, mixed>  $refresher  Its refresher; null for none.
+     * @return array<string, mixed>
+     */
+    private static function holding(string $word, string $name, string $state, ?string $validUntil, ?array $revocation = null, ?array $refresher = null): array
+    {
+        $moment = self::day('-1 year').'T12:00:00Z';
+
+        return [
+            'id' => A::id($word.'Holding'), 'person' => ['id' => A::id('member'), 'name' => 'Sample Member'], 'certification' => ['id' => A::id($word), 'name' => $name],
+            'state' => $state, 'validFrom' => self::day('-1 year'), 'validUntil' => $validUntil,
+            'renewableFrom' => $validUntil === null ? null : self::day('-40 days'), 'renewableUntil' => $validUntil === null ? null : self::day('+110 days'),
+            'lastGrant' => ['id' => A::id($word.'Grant'), 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => $moment, 'periodStartsOn' => self::day('-1 year'), 'sourceEvent' => null],
+            'refresher' => $refresher, 'revocation' => $revocation, 'createdAt' => $moment, 'updatedAt' => $moment,
+        ];
+    }
+}

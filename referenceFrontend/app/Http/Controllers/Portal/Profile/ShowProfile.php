@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal\Profile;
 use App\ApiClient\AgreementSignature;
 use App\ApiClient\AgreementSigner;
 use App\ApiClient\ApiClient;
+use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\FileAnswer;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
@@ -20,6 +21,7 @@ use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\MembershipWords;
 use App\Support\Portal\AgreementDays;
+use App\Support\Portal\CertificationLines;
 use App\Support\Portal\MinorSignatures;
 use App\Support\Portal\PictureData;
 use App\Support\Portal\PortalRefusals;
@@ -47,8 +49,12 @@ use Illuminate\Http\Response;
  * Change and Remove, or Add a photo; under it their orientation photo, the one the organization took,
  * where it has one (`readPersonOrientationPhoto`, which answers not found where there is none), drawn
  * into the page alike with nothing to press (MEM-13, MEM-18); and their values of the fields the
- * organization defines for itself, as their record carries them (MEM-13), with Edit. Four calls, with the
- * read of the record that carries the agreements.
+ * organization defines for itself, as their record carries them (MEM-13), with Edit.
+ *
+ * The certifications they hold (POR-9, `listPersonCertificationHoldings`), each with when it ends, those
+ * that have stopped counting below, muted, and a link to the refresher course where one may be renewed
+ * now ({@see CertificationLines}); where the list is refused, the card says so in the server's words.
+ * Five calls, with the read of the record that carries the agreements.
  *
  * Every press acts in place (public/assets/parts.js), and each form opens in the modal: Edit your details
  * and Add one redraw the two cards of details ({@see self::DETAILS}), the photo's Change, Add and Remove
@@ -69,15 +75,18 @@ final readonly class ShowProfile
     /** The part an agreement signed from the profile redraws: the card of agreements. */
     public const string AGREEMENTS = 'profileAgreements';
 
+    /** The card of the certifications they hold, a part of the page with nothing to press. */
+    public const string CERTIFICATIONS = 'profileCertifications';
+
     /**
-     * @param  ApiClient  $api  The API, for the two photos.
+     * @param  ApiClient  $api  The API, for the two photos and the certifications.
      * @param  PortalPerson  $person  Whose profile it is.
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
-     * @param  OrganizationTime  $time  The day a signature was given, in the organization's time.
-     * @param  RefusalsForPeople  $refusals  A refusal of the agreements, as the card shows it.
-     * @param  UrlGenerator  $urls  The page that signs an agreement.
+     * @param  OrganizationTime  $time  The day a signature was given or a certification revoked, in the organization's time.
+     * @param  RefusalsForPeople  $refusals  A refusal of the agreements or the certifications, as the card shows it.
+     * @param  UrlGenerator  $urls  The page that signs an agreement, and a refresher course's page.
      */
     public function __construct(
         private ApiClient $api,
@@ -105,6 +114,7 @@ final readonly class ShowProfile
         $agreements = $this->person->agreements();
         $photo = $this->api->readPersonPhoto($record->id);
         $orientationPhoto = $this->api->readPersonOrientationPhoto($record->id);
+        $certifications = $this->api->listPersonCertificationHoldings($record->id);
 
         return new Response($this->views->make('portal.profile.show', [
             'person' => $record,
@@ -115,6 +125,8 @@ final readonly class ShowProfile
             'photoRefused' => $photo instanceof Refusal && $photo->error->code !== RefusalCode::NotFound->value ? $this->refusals->forPerson($photo, 'readPersonPhoto') : null,
             'orientationPhoto' => $orientationPhoto instanceof FileAnswer ? PictureData::of($orientationPhoto) : null,
             'fieldValues' => [...($record->nameFields ?? []), ...($record->profileFields ?? [])],
+            'certifications' => $certifications instanceof CertificationHoldingList ? CertificationLines::of($certifications, $this->time->zone(), $this->urls) : [],
+            'certificationsRefused' => $certifications instanceof Refusal ? $this->refusals->forPerson($certifications, 'listPersonCertificationHoldings') : null,
         ])->render());
     }
 
