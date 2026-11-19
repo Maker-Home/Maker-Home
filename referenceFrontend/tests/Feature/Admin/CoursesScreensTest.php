@@ -163,11 +163,25 @@ final class CoursesScreensTest extends AdminScreenTestCase
         return '/api/v1/courses/'.A::id($word);
     }
 
+    /**
+     * The form's Roster choice, from its opening to the waiver under it.
+     *
+     * @param  string  $html  The form's page.
+     */
+    private static function rosterChoice(string $html): string
+    {
+        $start = strpos($html, 'data-testid="courseRosterType"');
+        self::assertIsInt($start, 'The form draws Roster.');
+
+        return substr($html, $start, (int) strpos($html, 'name="waiverAsked"', $start) - $start);
+    }
+
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([['id' => A::id('woodwork'), 'name' => 'Woodworking'], ['id' => A::id('sewing'), 'name' => 'Sewing']]));
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
         foreach (['members', 'two'] as $word) {
             $this->api->fallback('GET', $this->coursePath($word).'/instructors', 200, A::list([]));
         }
@@ -188,7 +202,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page->assertSee('data-testid="addInstructor">Add an instructor</a>', false);
         $page->assertSee('action="http://localhost/admin/courses/'.A::id('members').'/instructors/'.A::id('avery').'"', false);
         $page->assertDontSee('disabled title="'.NoPermission::WORDS.'" data-testid="', false);
-        $this->assertSame(['GET '.$this->coursePath('members'), 'GET '.$this->coursePath('members').'/instructors'], $this->pageCalls());
+        $this->assertSame(['GET '.$this->coursePath('members'), 'GET '.$this->coursePath('members').'/instructors', 'GET /api/v1/rosterTypes'], $this->pageCalls());
     }
 
     public function test_mark_add_and_remove_are_drawn_disabled_for_an_admin_without_each_permission(): void
@@ -204,7 +218,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="'.$testid.'">/', (string) $page->getContent(), $testid.' is drawn disabled.');
         }
         $page->assertDontSee('/instructors/'.A::id('avery').'"', false)->assertDontSee('admin/courses/'.A::id('members').'/instructors/new', false);
-        $this->assertSame(['GET '.$this->coursePath('members'), 'GET '.$this->coursePath('members').'/instructors'], $this->pageCalls());
+        $this->assertSame(['GET '.$this->coursePath('members'), 'GET '.$this->coursePath('members').'/instructors', 'GET /api/v1/rosterTypes'], $this->pageCalls());
     }
 
     public function test_marking_works_with_only_its_own_permission_and_the_others_stay_disabled(): void
@@ -629,7 +643,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $start = (int) strpos($html, 'data-testid="courseWhoCanCome"');
         $section = substr($html, $start, (int) strpos($html, 'name="waiverAsked"', $start) - $start);
         $this->assertStringContainsString('<legend class="form-label">Who can attend</legend>', $html);
-        $this->assertSame(5, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, and the waiver.');
+        $this->assertSame(6, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster and the waiver.');
         foreach (['Members and nonmembers', 'Under 13', '13 to 17', '18 and over'] as $row) {
             $this->assertStringContainsString('<legend class="form-label">'.$row.'</legend>', $section);
         }
@@ -811,5 +825,86 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $sent = $this->from('/admin/courses/'.A::id('members'))->delete('/admin/courses/'.A::id('members'));
 
         $this->assertBackWithRefusal($sent, 'http://localhost/admin/courses/'.A::id('members'), 'You may not retire a course.');
+    }
+
+    public function test_the_course_form_offers_the_declared_roster_types_and_a_new_course_starts_on_the_standard_roster_and_sends_it_only_when_changed(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('POST', '/api/v1/courses', 201, self::course('made'));
+        $this->api->answer('POST', '/api/v1/courses', 201, self::course('made', ['rosterType' => 'onboarding']));
+
+        $html = (string) $this->get('/admin/courses/new', self::FROM_MODAL)->assertOk()->getContent();
+        $choice = self::rosterChoice($html);
+
+        $this->assertStringContainsString('<legend class="form-label">Roster</legend>', $choice);
+        $this->assertMatchesRegularExpression('#name="rosterType" value="onboarding"\s*>\s*<span>Onboarding</span>#', $choice);
+        $this->assertMatchesRegularExpression('#name="rosterType" value="standard" checked\s*>\s*<span>Standard roster</span>#', $choice);
+        $this->assertStringContainsString('The page this course&#039;s instructors use for each class&#039;s people. Onboarding opens the onboarding tool with them.', $choice);
+        $this->assertStringNotContainsString('disabled', $choice);
+
+        foreach (['standard', 'onboarding'] as $chosen) {
+            $this->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'rosterType' => $chosen, 'idempotencyKey' => str_repeat($chosen[0], 20)]);
+        }
+        $this->assertSame([['name' => 'Safety class one'], ['name' => 'Safety class one', 'rosterType' => 'onboarding']], array_column($this->api->callsTo('POST', '/api/v1/courses'), 'body'));
+    }
+
+    public function test_the_edit_form_sends_the_roster_type_only_when_it_changed(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
+
+        $this->get('/admin/courses/'.A::id('two').'/edit')->assertOk()->assertSee('name="drawn[rosterType]" value="standard"', false);
+        $drawn = [...self::edited([])['drawn'], 'rosterType' => 'standard'];
+        $this->patch('/admin/courses/'.A::id('two'), [...self::edited(['seats' => '10', 'rosterType' => 'standard']), 'drawn' => $drawn]);
+        $this->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterType' => 'onboarding']), 'drawn' => $drawn]);
+
+        $this->assertSame([['seats' => 10], ['rosterType' => 'onboarding']], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
+    }
+
+    public function test_the_roster_choice_is_drawn_disabled_with_its_words_for_an_admin_who_may_not_manage_courses(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
+
+        $html = (string) $this->get('/admin/courses/'.A::id('members').'/edit')->assertOk()->getContent();
+        $choice = self::rosterChoice($html);
+
+        $this->assertMatchesRegularExpression('#<fieldset class="mh-choices" disabled(="disabled")?>#', $choice);
+        $this->assertStringContainsString(NoPermission::WORDS, $choice);
+    }
+
+    public function test_the_course_page_names_its_roster_type_and_says_where_it_is_not_installed_and_the_form_keeps_that_key_marked(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['rosterType' => 'onboarding']));
+        $this->get('/admin/courses/'.A::id('members'))->assertOk()->assertSee('<p data-testid="rosterType">Roster: Onboarding</p>', false);
+
+        $this->api->forgetAnswers();
+        $gone = self::course('members', ['rosterType' => 'woodshop', 'rosterTypeDeclared' => false]);
+        $this->api->answer('GET', $this->coursePath('members'), 200, $gone);
+        $this->api->answer('GET', $this->coursePath('members'), 200, $gone);
+        $named = count($this->api->callsTo('GET', '/api/v1/rosterTypes'));
+        $this->get('/admin/courses/'.A::id('members'))->assertOk()
+            ->assertSee('<p data-testid="rosterType">Roster: woodshop. This roster type is not installed, so its classes use the standard roster.</p>', false);
+        $this->assertCount($named, $this->api->callsTo('GET', '/api/v1/rosterTypes'), 'A type that is not installed needs no name.');
+
+        $form = (string) $this->get('/admin/courses/'.A::id('members').'/edit')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#name="rosterType" value="woodshop" checked\s*>\s*<span>woodshop \(not installed\)</span>#', $form);
+        $this->assertMatchesRegularExpression('#name="rosterType" value="standard"\s*>\s*<span>Standard roster</span>#', $form);
+    }
+
+    public function test_a_roster_type_the_server_refuses_is_drawn_beside_the_choice_in_its_words(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->fallback('GET', $this->coursePath('two'), 200, self::twoPrices('two'));
+        $this->api->answer('PATCH', $this->coursePath('two'), 422, A::refusal('unknownReference', 'That is not a roster type of this system.', ['rosterType' => 'It is not a roster type of this system.']));
+
+        $this->from('/admin/courses/'.A::id('two').'/edit')->patch('/admin/courses/'.A::id('two'), [...self::edited(['rosterType' => 'woodshop']), 'drawn' => [...self::edited([])['drawn'], 'rosterType' => 'standard']]);
+        $html = (string) $this->get('/admin/courses/'.A::id('two').'/edit')->assertOk()->getContent();
+        $choice = self::rosterChoice($html);
+
+        $this->assertStringContainsString('data-testid="rosterTypeRefused">It is not a roster type of this system.</div>', $choice);
     }
 }

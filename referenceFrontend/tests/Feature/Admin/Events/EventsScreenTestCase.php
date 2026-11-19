@@ -39,7 +39,8 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
      * The clock stands still through each test, since a test builds its answers and what it expects to
      * see from the clock more than once, and a page shows a moment to the minute: read a second apart
      * across the turn of a minute, the two would not agree. The course's instructors, which an event's
-     * page reads for its Instructors card, are none unless a test says otherwise.
+     * page reads for its Instructors card, are none unless a test says otherwise, and the roster types are
+     * the two the server declares.
      */
     #[\Override]
     protected function setUp(): void
@@ -47,6 +48,17 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
         parent::setUp();
         $this->freezeSecond();
         $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, self::rosterTypes());
+    }
+
+    /**
+     * The roster types as listRosterTypes answers them: the two the server declares, in its order.
+     *
+     * @return array<string, mixed>
+     */
+    public static function rosterTypes(): array
+    {
+        return ['items' => [['key' => 'onboarding', 'name' => 'Onboarding'], ['key' => 'standard', 'name' => 'Standard roster']]];
     }
 
     /**

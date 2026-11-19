@@ -12,6 +12,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Events\EarlyCheckIns;
 use App\Services\Events\RosterActions;
@@ -24,6 +25,7 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\GuestWords;
 use App\Support\Events\MeetingChoice;
 use App\Support\Events\RosterLine;
+use App\Support\Events\RosterTypeWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -36,7 +38,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * `GET /admin/events/{eventId}/attendance`, and `/meetings/{meetingId}` under it: an event's roster on
  * the admin's side, where an admin takes its attendance (docs/design.md EVT-9, EVT-10, POR-12). The event
  * as the admins' read of it answers it (`readManagedEvent`), so a draft or a private event has the page
- * too: its title, with the way back to its page, then
+ * too: its title, with the way back to its page, and under it, for a class whose instructors use another
+ * roster type than the standard roster, the line that says which ({@see self::rosterLine()}); then
  * When, Where, Registered and Checked in. For an event of several meetings, the meetings as a choice by
  * date, chosen as the instructor's roster chooses ({@see MeetingChoice}). Then the roster
  * ({@see RosterReader}), each person a row of the kit with its one button, Check in, or Mark completed once
@@ -88,6 +91,7 @@ final readonly class ShowAttendance
      * @param  TeachingWalkIns  $walkIns  How many walk-ins are still paying.
      * @param  Session  $session  What the last form left.
      * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting on the waiver.
+     * @param  EventChoices  $choices  The roster types, for the name of the class's.
      */
     public function __construct(
         private ApiClient $api,
@@ -103,6 +107,7 @@ final readonly class ShowAttendance
         private TeachingWalkIns $walkIns,
         private Session $session,
         private TeachingSignatureRequests $signing,
+        private EventChoices $choices,
     ) {}
 
     /**
@@ -162,7 +167,35 @@ final readonly class ShowAttendance
             'early' => $early,
             'refused' => ShowTeachingCard::refusals($faults, $early !== null),
             'live' => $signing['live'] ?? false,
+            'rosterLine' => $this->rosterLine($event),
         ])->render());
+    }
+
+    /**
+     * The line under the title that says which roster type the class's instructors use, where it is not
+     * the standard roster this page is: "Its instructors use Onboarding.", by the name listRosterTypes
+     * gives; or, where the class's course keeps a type that is not declared, so that its classes fall
+     * back to the standard roster, the sentence that says so. The type in force is the event's; whether
+     * the course's type is declared is the course's, read only for a class on the standard roster, since
+     * a type in force other than it is always declared. Where a read is refused, or the server gives no
+     * type in force, no line is drawn: the page is the standard roster whatever the type.
+     *
+     * @param  CalendarEvent  $event  The event.
+     * @return ?string Null for no line.
+     */
+    private function rosterLine(CalendarEvent $event): ?string
+    {
+        if ($event->course === null || $event->rosterType === null) {
+            return null;
+        }
+        if ($event->rosterType !== RosterTypeWords::STANDARD) {
+            $name = RosterTypeWords::name($event->rosterType, $this->choices->rosterTypes());
+
+            return $name === null ? null : RosterTypeWords::inForce($name);
+        }
+        $course = $this->api->readCourse($event->course->id);
+
+        return $course instanceof Refusal || $course->rosterTypeDeclared ? null : RosterTypeWords::notInstalled($course->rosterType);
     }
 
     /**

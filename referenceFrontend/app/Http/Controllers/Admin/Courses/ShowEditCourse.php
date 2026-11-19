@@ -28,8 +28,8 @@ final readonly class ShowEditCourse
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  OrganizationTime  $organization  The organization's currency.
      * @param  Factory  $views  Blade.
-     * @param  EventChoices  $choices  The categories and the certifications to tick.
-     * @param  CurrentPerson  $access  Whether the person may manage certifications, and so choose what the course grants.
+     * @param  EventChoices  $choices  The categories and the certifications to tick, and the roster types to choose among.
+     * @param  CurrentPerson  $access  Whether the person may manage certifications, and so choose what the course grants, and courses, and so choose its roster type.
      */
     public function __construct(
         private ApiClient $api,
@@ -62,6 +62,8 @@ final readonly class ShowEditCourse
             'categories' => $this->choices->categories(),
             'certifications' => $this->access->holds(PermissionKey::CertificationsCertificationView) ? $this->choices->certifications() : null,
             'mayGrant' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
+            'rosterTypes' => $this->choices->rosterTypes(),
+            'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
         ])->render());
     }
 }

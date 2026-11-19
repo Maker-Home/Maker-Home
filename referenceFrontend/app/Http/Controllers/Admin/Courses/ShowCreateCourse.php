@@ -16,7 +16,8 @@ use Illuminate\Http\Request;
 /**
  * `GET /admin/courses/new`: the form for a new course (docs/design.md EVT-1, EVT-5, R570), its own page,
  * which the list opens in a modal: its name, text, categories, who it is for, the waiver and the usual
- * arrangements of a class, the categories from listEventCategories. Its prices are typed in the organization's currency, as readOrganization
+ * arrangements of a class and its roster type, the categories from listEventCategories and the roster types
+ * from listRosterTypes, starting on the standard roster. Its prices are typed in the organization's currency, as readOrganization
  * answers it. Whether the person may make one is the API's answer when the form is sent. The form carries
  * an idempotency key ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not
  * known, so a second press makes no second course (API-4).
@@ -27,8 +28,8 @@ final readonly class ShowCreateCourse
      * @param  Factory  $views  Blade.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  OrganizationTime  $organization  The organization's currency.
-     * @param  EventChoices  $choices  The categories and the certifications to tick.
-     * @param  CurrentPerson  $access  Whether the person may manage certifications, and so choose what the course grants.
+     * @param  EventChoices  $choices  The categories and the certifications to tick, and the roster types to choose among.
+     * @param  CurrentPerson  $access  Whether the person may manage certifications, and so choose what the course grants, and courses, and so choose its roster type.
      */
     public function __construct(
         private Factory $views,
@@ -51,6 +52,8 @@ final readonly class ShowCreateCourse
             'categories' => $this->choices->categories(),
             'certifications' => $this->access->holds(PermissionKey::CertificationsCertificationView) ? $this->choices->certifications() : null,
             'mayGrant' => $this->access->holds(PermissionKey::CertificationsCertificationManage),
+            'rosterTypes' => $this->choices->rosterTypes(),
+            'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
         ]);
     }
 }

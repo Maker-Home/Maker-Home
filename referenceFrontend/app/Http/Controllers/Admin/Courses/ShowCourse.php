@@ -11,9 +11,11 @@ use App\Http\Controllers\Admin\ClassDemand\ExpiringDemand;
 use App\Http\Controllers\Admin\InstructorPay\InstructorPayCard;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Events\RosterTypeWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -24,8 +26,10 @@ use Psr\Clock\ClockInterface;
  * `GET /admin/courses/{courseId}`: one course (docs/design.md EVT-1, EVT-5, AGE-4, R570, readCourse),
  * retired or not, leading with what can be done to it, drawn disabled for a person who may not manage
  * courses: Edit, in a modal, and Retire, behind a box that asks first. It shows what it is and its rules, its categories, who
- * can come and the waiver, and its prices, materials fee, duration and seats, which every class of it
- * follows, a price not set told apart from zero. Under them stand its coming classes, each a link to its
+ * can come, the waiver and its roster type, and its prices, materials fee, duration and seats, which every class of it
+ * follows, a price not set told apart from zero. Its roster type is said by the name listRosterTypes
+ * gives, read only where the course's type is declared, and by its key, with the sentence that its classes
+ * use the standard roster, where it is not ({@see RosterTypeWords}). Under them stand its coming classes, each a link to its
  * page (listManagedEvents for the course, from today), for a person who may see every event, and, on a
  * course not retired, Schedule a class, which opens the event form with the course chosen, drawn disabled
  * for one who may not manage events. Under its
@@ -56,6 +60,7 @@ final readonly class ShowCourse
      * @param  InstructorPayCard  $pay  The Instructor pay card.
      * @param  ExpiringDemand  $expiring  Whether the Demand card draws the expiring holders.
      * @param  UrlGenerator  $urls  The tabs of Class demand the Demand card leads to.
+     * @param  EventChoices  $choices  The roster types, for the name of the course's.
      */
     public function __construct(
         private ApiClient $api,
@@ -69,6 +74,7 @@ final readonly class ShowCourse
         private InstructorPayCard $pay,
         private ExpiringDemand $expiring,
         private UrlGenerator $urls,
+        private EventChoices $choices,
     ) {}
 
     /**
@@ -105,6 +111,9 @@ final readonly class ShowCourse
             'requestsLink' => $this->access->holds(PermissionKey::EventsClassRequestView) ? $this->urls->route('admin.classDemand.requests', ['courseId' => $course->id]) : null,
             'offersLink' => $this->access->holds(PermissionKey::EventsTeachingOfferView) ? $this->urls->route('admin.classDemand.offers', ['courseId' => $course->id]) : null,
             'expiring' => $course->demand !== null && $this->expiring->shown([$course->demand]),
+            'roster' => $course->rosterTypeDeclared
+                ? RosterTypeWords::line(RosterTypeWords::name($course->rosterType, $this->choices->rosterTypes()) ?? $course->rosterType)
+                : RosterTypeWords::notInstalled($course->rosterType),
         ])->render());
     }
 }

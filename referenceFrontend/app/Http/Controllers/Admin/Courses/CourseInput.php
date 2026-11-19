@@ -19,17 +19,21 @@ use App\ApiClient\RefusalError;
 use App\Support\Admin\Events\WhoCanComeForm;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\MoneyAmount;
+use App\Support\Events\RosterTypeWords;
 use Illuminate\Http\Request;
 
 /**
  * A course form's fields as the course operations take them (createCourse, changeCourse): its name, text,
  * categories, who can come ({@see WhoCanComeForm}), the waiver, the certifications it grants and those it
- * requires before registering, and the prices, materials fee, length and seats every class of it takes,
+ * requires before registering, its roster type, and the prices, materials fee, length and seats every class of it takes,
  * saved together. A group of certifications is sent whole, and on a change only where its ticks changed. A price is typed in whole units of the organization's
  * currency, which the form carries as the page drew it from readOrganization ({@see CURRENCY}), and is sent
  * as the minor units the API counts ({@see MoneyAmount}). A field left empty is not set: on a new
  * course it is left out, and on a change it is sent as null, which takes the value away. It is never
- * sent as zero, which is free. The length is typed in minutes and sent in seconds.
+ * sent as zero, which is free. The length is typed in minutes and sent in seconds. The roster type is
+ * sent only where it was chosen otherwise: on a new course, otherwise than the standard roster it starts
+ * on; on a change, otherwise than the page drew. A choice drawn disabled sends nothing, and so is never
+ * sent.
  *
  * What cannot be sent at all is answered here as the API answers a malformed field, on that field: an
  * amount or a number that cannot be read, a price when the organization's currency could not be read, a
@@ -66,6 +70,9 @@ final readonly class CourseInput
     /** The field the certifications it requires before registering are ticked in. */
     public const string REQUIRED = 'requiredCertificationIds';
 
+    /** The field the roster type is chosen in, by its key. */
+    public const string ROSTER_TYPE = 'rosterType';
+
     /** The field the waiver is chosen in, `1` or `0`. */
     public const string WAIVER = 'waiverAsked';
 
@@ -98,6 +105,7 @@ final readonly class CourseInput
         }
         $currency = $this->currency();
         $waiver = FormInput::text($this->request, self::WAIVER);
+        $rosterType = FormInput::text($this->request, self::ROSTER_TYPE);
 
         return new CreateCourseRequest(
             $read['name'],
@@ -112,6 +120,7 @@ final readonly class CourseInput
             grantedCertificationIds: FormInput::values($this->request, self::GRANTED) === [] ? Omitted::Field : FormInput::values($this->request, self::GRANTED),
             requiredCertificationIds: FormInput::values($this->request, self::REQUIRED) === [] ? Omitted::Field : FormInput::values($this->request, self::REQUIRED),
             whoCanCome: $whoCanCome ?? Omitted::Field,
+            rosterType: $rosterType === '' || $rosterType === RosterTypeWords::STANDARD ? Omitted::Field : $rosterType,
         );
     }
 
@@ -142,6 +151,7 @@ final readonly class CourseInput
         $currency = $this->currency();
         $categories = FormInput::values($this->request, self::CATEGORIES);
         $waiver = FormInput::text($this->request, self::WAIVER);
+        $rosterType = FormInput::text($this->request, self::ROSTER_TYPE);
         $change = new ChangeCourseRequest(
             $changed('name') ? $read['name'] : Omitted::Field,
             $changed('description') ? $read['description'] : Omitted::Field,
@@ -155,6 +165,7 @@ final readonly class CourseInput
             grantedCertificationIds: $this->ticksChanged(self::GRANTED) ? FormInput::values($this->request, self::GRANTED) : Omitted::Field,
             requiredCertificationIds: $this->ticksChanged(self::REQUIRED) ? FormInput::values($this->request, self::REQUIRED) : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
+            rosterType: $rosterType !== '' && $changed(self::ROSTER_TYPE) ? $rosterType : Omitted::Field,
         );
 
         return $change->toArray() === [] ? null : $change;

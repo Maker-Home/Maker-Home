@@ -5,7 +5,8 @@
     box that asks first, which a retired course does not draw.
     Beside it, its prices and seats, which every class of it takes, a price not set told apart from zero.
     Under its description, its rules, which every class of it follows from the moment they change:
-    its categories, who can come (<x-who-can-come>, read only here) and the waiver. Then its certifications:
+    its categories, who can come (<x-who-can-come>, read only here), the waiver and its roster type
+    ($roster: "Roster: Onboarding", or the sentence for a type that is not installed). Then its certifications:
     what completing a class of it grants, what it refreshes and what a person must hold to register, each
     a link to the certification's page, of those the admin may see. Above its rules, where the API gives
     it, its demand (admin/courses/demand.blade.php). Then its instructors ($instructors,
@@ -100,6 +101,7 @@
                     <dt class="col-6">Waiver required</dt>
                     <dd class="col-6" data-testid="waiverAsked">{{ $course->waiverAsked ? 'Yes' : 'No' }}</dd>
                 </dl>
+                <p data-testid="rosterType">{{ $roster }}</p>
                 <x-who-can-come form="course" :faults="$faults" :group="$course->whoCanCome" :read-only="true" class="mb-0" testid="courseWhoCanCome" />
             </x-card>
             <x-card title="Certifications" id="certificationsTitle" testid="certifications" class="mt-3">

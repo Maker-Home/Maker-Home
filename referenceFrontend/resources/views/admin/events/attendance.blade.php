@@ -1,6 +1,7 @@
 {{--
     An event's roster on the admin's side (App\Http\Controllers\Admin\Events\ShowAttendance, EVT-9,
-    EVT-10): the event's title with the way back to its page, its facts ($facts), the meetings as a choice
+    EVT-10): the event's title with the way back to its page, under it the line that says which roster
+    type the class's instructors use where it is not the standard roster ($rosterLine, null for none), its facts ($facts), the meetings as a choice
     by date ($meetings, for an event of several), then the roster ($rows), each a row of the kit
     (<x-roster.row>) with its one button and More, the person's sheet, whose forms post to this page's
     routes, and under it Submit attendance behind a box
@@ -34,7 +35,7 @@
             <script src="/assets/portal/walkIn.js?v={{ (int) filemtime(public_path('assets/portal/walkIn.js')) }}" defer></script>
         @endif
     </x-slot:scripts>
-    <x-page-header :title="$event->title" :back="$back" back-label="Event" />
+    <x-page-header :title="$event->title" :back="$back" back-label="Event">{{ $rosterLine ?? '' }}</x-page-header>
     @include('admin.shared.done')
     @if ($refused['page'] !== null)
         <x-refusal :refusal="$refused['page']" notice />

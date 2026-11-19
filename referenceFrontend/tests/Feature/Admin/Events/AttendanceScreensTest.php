@@ -536,4 +536,24 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $sheet->assertDontSee('name="guestsPresent"', false)->assertSeeText('Late');
         $sheet->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'"', false);
     }
+
+    public function test_the_page_says_under_its_title_which_roster_type_its_instructors_use_where_it_is_not_the_standard_roster(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $line = '<p class="mh-page-header__line">';
+
+        $this->scriptRoster(self::readable(true, null, ['rosterType' => 'onboarding']), []);
+        $this->get('/admin/events/'.self::EVENT.'/attendance')->assertOk()->assertSee($line.'Its instructors use Onboarding.</p>', false);
+
+        $this->api->forgetAnswers();
+        $this->scriptRoster(self::readable(true, null, ['rosterType' => 'standard']), []);
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(self::COURSE, 'Sample course'));
+        $this->get('/admin/events/'.self::EVENT.'/attendance')->assertOk()->assertDontSee($line, false);
+
+        $this->api->forgetAnswers();
+        $this->scriptRoster(self::readable(true, null, ['rosterType' => 'standard']), []);
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, [...self::course(self::COURSE, 'Sample course'), 'rosterType' => 'woodshop', 'rosterTypeDeclared' => false]);
+        $this->get('/admin/events/'.self::EVENT.'/attendance')->assertOk()
+            ->assertSee($line.'Roster: woodshop. This roster type is not installed, so its classes use the standard roster.</p>', false);
+    }
 }

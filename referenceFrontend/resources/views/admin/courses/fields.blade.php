@@ -11,10 +11,15 @@
     ShownRefusal, or null for an admin who may see none): what completing a class of it grants, and what a
     person must hold to register. A refusal is shown at its group. A group the admin may not change is
     drawn with the kit's sentence and never sent: Grants with its boxes disabled where $mayGrant is false,
-    and each group with its heading and no box where the admin may see no certification.
+    and each group with its heading and no box where the admin may see no certification. Roster is a
+    choice among the roster types the API declares ($rosterTypes, or a ShownRefusal), by name: a new
+    course starts on the standard roster, and a course keeps its own type chosen, a key no longer
+    declared listed by itself and marked "(not installed)". It is drawn disabled with the kit's sentence,
+    and never sent, for an admin who may not manage courses ($mayManage false).
 --}}
 @use('App\Http\Controllers\Admin\Courses\CourseInput')
 @use('App\Support\Admin\MoneyAmount')
+@use('App\Support\Events\RosterTypeWords')
 @php
     $form = 'course';
     $typedPrice = static fn (?\App\ApiClient\Money $price): string => $price === null ? '' : MoneyAmount::typed($price->amount, $price->currency);
@@ -28,6 +33,7 @@
         'seats' => $course->seats === null ? '' : (string) $course->seats,
         CourseInput::CATEGORIES => implode(' ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->id, $course->categories)),
         CourseInput::WAIVER => $course->waiverAsked ? '1' : '0',
+        CourseInput::ROSTER_TYPE => $course->rosterType,
     ];
     $certificationIds = static fn (array $named): array => array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => $certification->id, $named);
     $certificationGroups = [
@@ -52,6 +58,15 @@
     }
     $waiver = $refused && is_string(old(CourseInput::WAIVER)) ? old(CourseInput::WAIVER) : ($course === null || $course->waiverAsked ? '1' : '0');
     $categoryFault = $faults->fieldFor($form, CourseInput::CATEGORIES);
+    $rosterChoices = [];
+    foreach ($rosterTypes instanceof \App\Support\Api\ShownRefusal ? [] : $rosterTypes as $rosterType) {
+        $rosterChoices[$rosterType->key] = $rosterType->name;
+    }
+    if ($course !== null && ! isset($rosterChoices[$course->rosterType])) {
+        $rosterChoices[$course->rosterType] = $course->rosterTypeDeclared ? $course->rosterType : $course->rosterType.' '.RosterTypeWords::NOT_INSTALLED_MARK;
+    }
+    $rosterChosen = $refused && is_string(old(CourseInput::ROSTER_TYPE)) ? old(CourseInput::ROSTER_TYPE) : ($course?->rosterType ?? RosterTypeWords::STANDARD);
+    $rosterFault = $faults->fieldFor($form, CourseInput::ROSTER_TYPE);
     $prices = [
         'memberPrice' => ['A member\'s price', 'Empty is not set. 0 is free.'],
         'nonmemberPrice' => ['A nonmember\'s price', 'Empty is not set, as for a class for members. 0 is free.'],
@@ -118,6 +133,16 @@
         @endif
     </fieldset>
 @endforeach
+<div class="mb-3" data-testid="courseRosterType">
+    <x-choices :name="CourseInput::ROSTER_TYPE" :id="$form.'-rosterType'" label="Roster" :value="$rosterChosen" :choices="$rosterChoices" :disabled="! $mayManage || $rosterChoices === []" />
+    @if ($rosterFault !== null)
+        <div class="invalid-feedback d-block" data-testid="rosterTypeRefused">{{ $rosterFault }}</div>
+    @endif
+    <div class="form-hint">{{ $mayManage ? 'The page this course\'s instructors use for each class\'s people. Onboarding opens the onboarding tool with them.' : \App\Support\Kit\NoPermission::WORDS }}</div>
+    @if ($rosterTypes instanceof \App\Support\Api\ShownRefusal)
+        <x-refusal :refusal="$rosterTypes" />
+    @endif
+</div>
 <div class="mb-3">
     <x-choices :name="CourseInput::WAIVER" :id="$form.'-waiverAsked'" label="Waiver required" :value="$waiver" :choices="['1' => 'Yes', '0' => 'No']" />
     <div class="form-hint">For every class of it.</div>
