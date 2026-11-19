@@ -7,16 +7,20 @@ namespace App\Http\Controllers\Portal\Store;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Item;
+use App\ApiClient\ItemWaitlistEntry;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\PortalRecurring;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\StoreWords;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -30,6 +34,13 @@ use Illuminate\Http\Response;
  * pictures are fetched by the browser. A list the API refuses says so where the grids would stand, and
  * the rest is drawn. End and Stop act in place (public/assets/parts.js) and redraw the card
  * ({@see self::RECURRING}).
+ *
+ * First of all, above the grids, the card Offered to you (docs/design.md SVC-10), from one more read, the
+ * person's waitlist entries (`listPersonItemWaitlistEntries`, one page): a row for each that the server
+ * says holds a unit offered to them, until when, with Buy it, a link to the item's page, where its
+ * prices lead to the page that buys it, and No thanks behind an "are you sure" ({@see LeaveItemWaitlist}),
+ * which acts in place and redraws the card ({@see self::OFFERS}), its refusal drawn in its row. With no
+ * offer, or the read refused, the card is not drawn.
  */
 final readonly class ShowStore
 {
@@ -38,6 +49,9 @@ final readonly class ShowStore
 
     /** The parts End and Stop redraw: the card Recurring, with its refusal. */
     public const string RECURRING = RecurringPage::PART;
+
+    /** The part No thanks redraws: the card Offered to you, drawn empty where nothing is offered. */
+    public const string OFFERS = 'storeOffers';
 
     /** The name of the page's forms, for a refusal shown at the top. */
     public const string FORM = 'store';
@@ -48,12 +62,16 @@ final readonly class ShowStore
     /** How many items are read: one page, more than are offered. */
     public const int LIST_LIMIT = 50;
 
+    /** How many of the person's waitlist entries are read: one page, the most the API gives. */
+    public const int ENTRIES_LIMIT = 200;
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose Store it is.
      * @param  PortalRecurring  $recurring  What of the person's recurs, which the card Recurring draws.
      * @param  PortalAnswers  $answers  The page when the API refuses who is calling.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
+     * @param  IdempotencyKeys  $keys  The key of each form of the card Offered to you.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
      */
@@ -63,14 +81,17 @@ final readonly class ShowStore
         private PortalRecurring $recurring,
         private PortalAnswers $answers,
         private RefusalsForPeople $refusals,
+        private IdempotencyKeys $keys,
         private Session $session,
         private Factory $views,
     ) {}
 
     /**
      * The page.
+     *
+     * @param  Request  $request  The request, with what the last form left.
      */
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
@@ -79,12 +100,43 @@ final readonly class ShowStore
         $this->recurring->items();
         $items = $this->api->listItems(limit: self::LIST_LIMIT);
         $offered = $items instanceof Refusal ? [] : array_values(array_filter($items->items, StoreWords::offered(...)));
+        $faults = FormFaults::fromSession($this->session);
 
         return new Response($this->views->make('portal.store.show', [
             'items' => array_values(array_filter($offered, static fn (Item $item): bool => ! $item->donation)),
             'donations' => array_values(array_filter($offered, static fn (Item $item): bool => $item->donation)),
             'itemsRefused' => $items instanceof Refusal ? $this->refusals->forPerson($items, 'listItems') : null,
-            'faults' => FormFaults::fromSession($this->session),
+            'faults' => $faults,
+            'offers' => $this->offers($request, $token->personId, $faults),
         ])->render());
+    }
+
+    /**
+     * What the card Offered to you draws: each entry the server says holds a unit offered to the person,
+     * the key of each row's form, and the refusal of the last No thanks
+     * with the entry it was about.
+     *
+     * @param  Request  $request  The request, with what the last form left.
+     * @param  string  $personId  The person.
+     * @param  FormFaults  $faults  What the last form left.
+     * @return array{entries: list<ItemWaitlistEntry>, keys: array<string, string>, refused: ?ShownRefusal, refusedFor: ?string}
+     */
+    private function offers(Request $request, string $personId, FormFaults $faults): array
+    {
+        $read = $this->api->listPersonItemWaitlistEntries($personId, limit: self::ENTRIES_LIMIT);
+        $entries = $read instanceof Refusal ? [] : array_values(array_filter($read->items, StoreWords::isOffered(...)));
+        $refusedFor = $request->old(LeaveItemWaitlist::ENTRY);
+        $refusedFor = is_string($refusedFor) ? $refusedFor : null;
+        $keys = [];
+        foreach ($entries as $entry) {
+            $keys[$entry->id] = $this->keys->forForm($request, $entry->id === $refusedFor ? LeaveItemWaitlist::FORM : LeaveItemWaitlist::FORM.'.'.$entry->id);
+        }
+
+        return [
+            'entries' => $entries,
+            'keys' => $keys,
+            'refused' => $faults->refusalFor(LeaveItemWaitlist::FORM),
+            'refusedFor' => $refusedFor,
+        ];
     }
 }

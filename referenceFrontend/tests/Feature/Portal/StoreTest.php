@@ -165,15 +165,17 @@ final class StoreTest extends CheckoutTestCase
     }
 
     /**
-     * Script the Store's two reads.
+     * Script the Store's three reads.
      *
      * @param  list<array<string, mixed>>  $recurring  The member's recurring items.
      * @param  list<array<string, mixed>>  $items  The items.
+     * @param  list<array<string, mixed>>  $entries  The member's waitlist entries.
      */
-    private function scriptStore(array $recurring, array $items): void
+    private function scriptStore(array $recurring, array $items, array $entries = []): void
     {
         $this->api->answer('GET', $this->person().'/recurringItems', 200, A::list($recurring));
         $this->api->answer('GET', '/api/v1/items', 200, A::list($items));
+        $this->api->answer('GET', $this->person().'/itemWaitlistEntries', 200, A::list($entries));
     }
 
     /**
@@ -333,6 +335,7 @@ final class StoreTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet space', ['freeUnits' => 0]));
+        $this->api->answer('GET', $this->person().'/itemWaitlistEntries', 200, A::list([]));
 
         $this->get(self::itemPage('pallet'))->assertOk()->assertSee('data-testid="storeNoneFree">Sold out<', false)->assertDontSee('data-testid="storeBuy"', false);
     }
@@ -383,6 +386,7 @@ final class StoreTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->api->answer('GET', $this->person().'/recurringItems', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/items', 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.'));
+        $this->api->answer('GET', $this->person().'/itemWaitlistEntries', 200, A::list([]));
 
         $this->get('/portal/store')->assertOk()->assertSee('You have nothing recurring.')->assertSee('The member system is not answering. Try again in a minute.')
             ->assertDontSee('A developer\'s message the page never shows.')->assertDontSee('data-testid="storeBuy"', false);
@@ -766,7 +770,7 @@ final class StoreTest extends CheckoutTestCase
     public function test_no_view_of_the_store_says_service_or_take_to_a_person(): void
     {
         $views = [...(glob(resource_path('views/portal/store/*.blade.php')) ?: []), resource_path('views/components/recurring.blade.php')];
-        $this->assertCount(5, $views);
+        $this->assertCount(8, $views);
         foreach ($views as $view) {
             $text = (string) file_get_contents($view);
             $text = (string) preg_replace(['/\{\{--.*?--\}\}/s', '/^\s*@(use|inject)\(.*\)\s*$/m'], '', $text);

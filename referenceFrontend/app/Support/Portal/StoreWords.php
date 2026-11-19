@@ -9,6 +9,8 @@ use App\ApiClient\ItemPicture;
 use App\ApiClient\ItemPrice;
 use App\ApiClient\ItemPriceTerm;
 use App\ApiClient\ItemTakenBy;
+use App\ApiClient\ItemWaitlistEntry;
+use App\ApiClient\ItemWaitlistEntryState;
 use App\ApiClient\Money;
 use App\ApiClient\PlanTerm;
 use App\ApiClient\RecurringItem;
@@ -22,7 +24,8 @@ use App\Support\Admin\Words;
  * (docs/design.md POR-20, PAY-18, SVC-1 to SVC-12): each price's button, Buy for an item and Give for a
  * donation; the one line of price an item's tile shows; a price as the page that buys it shows it; how
  * often a recurring item is charged; when it is next charged; the words of End, or Stop for a donation;
- * and which picture the Store shows for an item. A value of a list this client does not know
+ * which picture the Store shows for an item; and the words of an item's waitlist and of a unit offered
+ * from it (docs/design.md SVC-10). A value of a list this client does not know
  * is written by {@see Words::of()}, never as the value.
  */
 final class StoreWords
@@ -41,6 +44,45 @@ final class StoreWords
 
     /** Where the giver chooses the amount: what the choice of one time says. */
     public const string ONE_TIME = 'One time';
+
+    /** The press that joins an item's waitlist. */
+    public const string JOIN_WAITLIST = 'Join the waitlist';
+
+    /** What is said once the person is on the waitlist. */
+    public const string JOINED_WAITLIST = 'You are on the waitlist.';
+
+    /** The words before the moment a unit offered is held until, on the item's page. */
+    public const string HELD_UNTIL = 'A unit is held for you until';
+
+    /** The press that leaves an item's waitlist. */
+    public const string LEAVE_WAITLIST = 'Leave the waitlist';
+
+    /** The question of the box that leaves an item's waitlist. */
+    public const string LEAVE_WAITLIST_TITLE = 'Leave the waitlist?';
+
+    /** What the box that leaves an item's waitlist says will happen. */
+    public const string LEAVE_WAITLIST_WARNING = 'You lose your place in line.';
+
+    /** What is said once the person left the waitlist. */
+    public const string LEFT_WAITLIST = 'You left the waitlist.';
+
+    /** The press that turns down a unit offered from the waitlist. */
+    public const string NO_THANKS = 'No thanks';
+
+    /** The question of the box that turns down a unit offered. */
+    public const string NO_THANKS_TITLE = 'Turn down this unit?';
+
+    /** What the box that turns down a unit offered says will happen. */
+    public const string NO_THANKS_WARNING = 'It is offered to the next person, and you leave the waitlist.';
+
+    /** What is said once the person turned down the unit offered. */
+    public const string TURNED_DOWN = 'You turned down the unit.';
+
+    /** The title of the Store's card of the units offered to the person. */
+    public const string OFFERED_TO_YOU = 'Offered to you';
+
+    /** The link of a row of the card Offered to you, to the item's page, where it is bought. */
+    public const string BUY_IT = 'Buy it';
 
     /**
      * Whether the Store offers an item: one offered that a member buys themselves, or that anyone may.
@@ -284,5 +326,45 @@ final class StoreWords
     public static function termValue(ItemPriceTerm|string $term): string
     {
         return $term instanceof ItemPriceTerm ? $term->value : $term;
+    }
+
+    /**
+     * Where the person stands on an item's waitlist: "You are number 3 on the waitlist."
+     *
+     * @param  ItemWaitlistEntry  $entry  Their entry, waiting.
+     */
+    public static function position(ItemWaitlistEntry $entry): string
+    {
+        return 'You are number '.($entry->position ?? 0).' on the waitlist.';
+    }
+
+    /**
+     * The words before the moment a unit offered is held until, in a row of the card Offered to you.
+     *
+     * @param  ItemWaitlistEntry  $entry  The entry, offered.
+     */
+    public static function heldOf(ItemWaitlistEntry $entry): string
+    {
+        return 'A unit of '.$entry->item->name.' is held for you until';
+    }
+
+    /**
+     * Whether the server says an entry holds a unit offered to its person.
+     *
+     * @param  ItemWaitlistEntry  $entry  The entry.
+     */
+    public static function isOffered(ItemWaitlistEntry $entry): bool
+    {
+        return $entry->state === ItemWaitlistEntryState::Offered;
+    }
+
+    /**
+     * Whether the server says an entry stands: waiting, or with a unit offered.
+     *
+     * @param  ItemWaitlistEntry  $entry  The entry.
+     */
+    public static function stands(ItemWaitlistEntry $entry): bool
+    {
+        return in_array($entry->state, [ItemWaitlistEntryState::Waiting, ItemWaitlistEntryState::Offered], true);
     }
 }

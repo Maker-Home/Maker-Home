@@ -3,10 +3,13 @@
     with a way back to the Store: $item's pictures, the one at $chosen (counted from nought) large with the
     item's name as its `alt`, and where it has more than one, each small under it as a link that chooses it,
     the one shown marked; its description and, for a numbered item, how many units are free. Then a button
-    for each price with an amount set, in the API's order, each a link to the page that buys it; and for a
-    donation whose giver chooses, the amount, how often, and Give, a form sent to
-    App\Http\Controllers\Portal\Store\ShowGiveAmount, which comes back here with what was wrong. A numbered
-    item with no unit free says Sold out and offers no button. Works with script switched off.
+    for each price with an amount set, in the API's order, each a link to the page that buys it
+    (portal.store.prices); and for a donation whose giver chooses, the amount, how often, and Give, a form
+    sent to App\Http\Controllers\Portal\Store\ShowGiveAmount, which comes back here with what was wrong.
+    A numbered item with no unit free draws its waitlist ($waitlist, portal.store.waitlist) in place of
+    the buttons. The buttons, or the waitlist, are the part ShowStoreItem::WAITLIST, which the waitlist's
+    presses redraw in place (public/assets/parts.js), with the refusal of the last press at its top in the
+    server's words ($waitlistRefusals), so one refused because a unit freed meanwhile shows the buttons. Works with script switched off.
 --}}
 @use('App\Http\Controllers\Portal\Store\ShowBuyItem')
 @use('App\Http\Controllers\Portal\Store\ShowGiveAmount')
@@ -49,40 +52,39 @@
         @if ($item->description !== null && $item->description !== '')
             <p class="mb-2" data-testid="storeDescription">{{ $item->description }}</p>
         @endif
-        @if (ItemWords::noneFree($item))
-            <p class="mb-0 fw-bold" data-testid="storeNoneFree">{{ StoreWords::SOLD_OUT }}</p>
-        @else
-            @if (ItemWords::freeUnits($item) !== null)
-                <p class="mb-2 text-secondary" data-testid="storeFree">{{ ItemWords::freeUnits($item) }}</p>
-            @endif
-            @if (StoreWords::setPrices($item) !== [])
-                <div class="d-flex flex-wrap gap-2">
-                    @foreach (StoreWords::setPrices($item) as $price)
-                        <a class="btn btn-primary" href="{{ route('portal.store.buy', ['itemId' => $item->id, 'itemPriceId' => $price->id]) }}" data-testid="storeBuy">{{ StoreWords::button($item, $price) }}</a>
-                    @endforeach
-                </div>
-            @endif
-            @if ($chosenTerms !== [])
-                <form method="get" action="{{ route('portal.store.give', ['itemId' => $item->id]) }}" class="mt-3" data-testid="storeGiveForm">
-                    <div class="mb-2">
-                        <label class="form-label" for="amount-{{ $item->id }}">Amount</label>
-                        <input @class(['form-control', 'is-invalid' => $amountFault !== null]) type="text" inputmode="decimal" id="amount-{{ $item->id }}" name="{{ ShowBuyItem::AMOUNT }}" required autocomplete="off"
-                               @if ($amountFault !== null) aria-invalid="true" aria-describedby="amount-{{ $item->id }}-error" @endif>
-                        @if ($amountFault !== null)
-                            <div class="invalid-feedback" id="amount-{{ $item->id }}-error">{{ $amountFault }}</div>
+        <div id="storeItemWaitlist" data-mh-part data-testid="storeBuying">
+            @foreach ($waitlistRefusals as $refusal)
+                <x-refusal :refusal="$refusal" />
+            @endforeach
+            @if ($waitlist !== null)
+                @include('portal.store.waitlist', ['item' => $item, 'waitlist' => $waitlist])
+            @else
+                @if (ItemWords::freeUnits($item) !== null)
+                    <p class="mb-2 text-secondary" data-testid="storeFree">{{ ItemWords::freeUnits($item) }}</p>
+                @endif
+                @include('portal.store.prices', ['item' => $item])
+                @if ($chosenTerms !== [])
+                    <form method="get" action="{{ route('portal.store.give', ['itemId' => $item->id]) }}" class="mt-3" data-testid="storeGiveForm">
+                        <div class="mb-2">
+                            <label class="form-label" for="amount-{{ $item->id }}">Amount</label>
+                            <input @class(['form-control', 'is-invalid' => $amountFault !== null]) type="text" inputmode="decimal" id="amount-{{ $item->id }}" name="{{ ShowBuyItem::AMOUNT }}" required autocomplete="off"
+                                   @if ($amountFault !== null) aria-invalid="true" aria-describedby="amount-{{ $item->id }}-error" @endif>
+                            @if ($amountFault !== null)
+                                <div class="invalid-feedback" id="amount-{{ $item->id }}-error">{{ $amountFault }}</div>
+                            @endif
+                        </div>
+                        @if (count($chosenTerms) > 1)
+                            <x-choices class="mb-2" :name="ShowGiveAmount::TERM" :id="'term-'.$item->id" label="How often" :choices="$chosenTerms" :value="array_key_first($chosenTerms)" />
+                        @else
+                            <input type="hidden" name="{{ ShowGiveAmount::TERM }}" value="{{ array_key_first($chosenTerms) }}">
                         @endif
-                    </div>
-                    @if (count($chosenTerms) > 1)
-                        <x-choices class="mb-2" :name="ShowGiveAmount::TERM" :id="'term-'.$item->id" label="How often" :choices="$chosenTerms" :value="array_key_first($chosenTerms)" />
-                    @else
-                        <input type="hidden" name="{{ ShowGiveAmount::TERM }}" value="{{ array_key_first($chosenTerms) }}">
-                    @endif
-                    @if ($termFault !== null)
-                        <p class="text-danger small mb-2">{{ $termFault }}</p>
-                    @endif
-                    <button type="submit" class="btn btn-primary">Give</button>
-                </form>
+                        @if ($termFault !== null)
+                            <p class="text-danger small mb-2">{{ $termFault }}</p>
+                        @endif
+                        <button type="submit" class="btn btn-primary">Give</button>
+                    </form>
+                @endif
             @endif
-        @endif
+        </div>
     </div>
 </x-layouts.portal>

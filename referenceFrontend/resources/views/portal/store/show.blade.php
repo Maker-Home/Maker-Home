@@ -1,5 +1,7 @@
 {{--
-    The member's Store, laid out as a shop (App\Http\Controllers\Portal\Store\ShowStore): under the
+    The member's Store, laid out as a shop (App\Http\Controllers\Portal\Store\ShowStore): first, the
+    card Offered to you (portal.store.offers, the part ShowStore::OFFERS), drawn only while a unit is
+    offered to the person from a waitlist ($offers); then under the
     heading Items, $items, and under Donations, $donations, each a grid of tiles (<x-item-tile>), each a
     link to the item's page. A heading with nothing under it is not drawn, and with nothing offered at
     all the page says so in one line. A list the API refused says so in the grids' place ($itemsRefused).
@@ -19,6 +21,8 @@
     @if ($faults->refusalFor(ShowStore::FORM) !== null)
         <x-refusal :refusal="$faults->refusalFor(ShowStore::FORM)" />
     @endif
+
+    @include('portal.store.offers', ['offers' => $offers])
 
     @if ($itemsRefused !== null)
         <x-refusal :refusal="$itemsRefused" />
