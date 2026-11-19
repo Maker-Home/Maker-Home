@@ -1,7 +1,7 @@
 {{--
     One discount code (App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode, PAY-17): $code as
     read, with its newest claims that stand, $today the organization's day, and $mayManage whether Edit, End
-    now and Release are offered. The summary gives what it takes off, of which type of line, for whom, its
+    now and Release work; each is drawn disabled where not. The summary gives what it takes off, of which type of line, for whom, its
     limits, its days and its uses; then its claims, leading to every claim of the code.
 --}}
 @use('App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode')
@@ -12,19 +12,21 @@
 <x-layouts.admin :title="'Discount code '.$code->code">
     <x-page-header :title="'Discount code '.$code->code" :back="route('admin.discountCodes.index')" back-label="Discount codes">
         <span class="{{ BillingWords::codeBadge($status) }}" data-testid="codeStatus">{{ $status }}</span>
-        @if ($mayManage)
-            <x-slot:actions>
-                <div class="btn-list">
+        <x-slot:actions>
+            <div class="btn-list">
+                <x-permitted-action :when="$mayManage" label="Edit" testid="editCode">
                     <a class="btn btn-outline-primary" href="{{ route('admin.discountCodes.edit', ['discountCodeId' => $code->id]) }}" data-mh-modal data-testid="editCode">Edit</a>
-                    @if ($code->endedAt === null)
+                </x-permitted-action>
+                @if ($code->endedAt === null)
+                    <x-permitted-action :when="$mayManage" label="End now" testid="endCode">
                         <x-confirm-action id="endCode" testid="endCode" label="End now" :title="'End '.$code->code.' now?'" confirm="End now"
                                           :action="route('admin.discountCodes.end', ['discountCodeId' => $code->id])">
                             <p class="text-secondary">Nobody can use it from now on, whatever its days say, and it cannot be started again. The uses claimed stand.</p>
                         </x-confirm-action>
-                    @endif
-                </div>
-            </x-slot:actions>
-        @endif
+                    </x-permitted-action>
+                @endif
+            </div>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => ShowDiscountCode::END_FORM])

@@ -3,7 +3,8 @@
     names its amount and whose card, with where it stands; a charge of a purchase whose buyer is not on record yet names no person, and says so with what it was for. While it waits for its outcome the page says so
     and offers to check again, a link to itself; once settled it leads to the payment it made, or says why
     it failed. A charge stuck at the payment company says so, and it, or one a later report of the payment
-    company contradicts, offers Settle by hand ($maySettle), its form in a modal. What it pays is listed by
+    company contradicts, offers Settle by hand ($needsSettling), its form in a modal, drawn disabled for a person who may not
+    settle charges by hand ($maySettle). What it pays is listed by
     invoice.
 --}}
 @use('App\ApiClient\PaymentsChargeState')
@@ -15,9 +16,11 @@
 <x-layouts.admin :title="'Charge of '.$amount">
     <x-page-header :title="'Charge of '.$amount.' to '.$whose">
         <span @class(['badge', 'bg-success-lt' => $charge->state === PaymentsChargeState::Succeeded, 'bg-danger-lt' => $charge->state === PaymentsChargeState::Failed, 'bg-warning-lt' => MoneyWords::chargeWaits($charge->state), 'bg-secondary-lt' => $charge->state === PaymentsChargeState::Dropped || is_string($charge->state)]) data-testid="chargeState">{{ MoneyWords::chargeState($charge->state) }}</span>
-        @if ($maySettle)
+        @if ($needsSettling)
             <x-slot:actions>
-                <a class="btn btn-outline-primary" href="{{ route('admin.charges.settle', ['chargeId' => $charge->id]) }}" data-mh-modal data-testid="settleCharge">Settle manually</a>
+                <x-permitted-action :when="$maySettle" label="Settle manually" testid="settleCharge">
+                    <a class="btn btn-outline-primary" href="{{ route('admin.charges.settle', ['chargeId' => $charge->id]) }}" data-mh-modal data-testid="settleCharge">Settle manually</a>
+                </x-permitted-action>
             </x-slot:actions>
         @endif
     </x-page-header>

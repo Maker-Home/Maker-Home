@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\BillingSwitch;
 
+use App\ApiClient\PermissionKey;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
@@ -41,15 +42,18 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
         $page->assertDontSee('Wild Apricot');
     }
 
-    public function test_a_caller_who_may_not_run_reports_or_view_invoices_is_given_neither_link(): void
+    public function test_a_caller_who_may_not_run_reports_or_view_invoices_is_drawn_the_report_disabled_and_the_invoice_as_words(): void
     {
         $this->signInHolding(['money.switch.view']);
         $this->api->answer('GET', self::LIST, 200, A::list([self::row('first', 'Sample Payer', expected: [5000, 0], charged: [5000, 0, 0])]));
 
         $page = $this->get(self::PAGE);
 
-        $page->assertDontSee('data-testid="openReport"', false)->assertDontSee('data-testid="shadowInvoice"', false);
-        $page->assertSee('$0.00 paid');
+        self::assertControlDisabled($page, 'openReport');
+        $page->assertDontSee('data-testid="shadowInvoice"', false)->assertSee('Invoice of ')->assertSee('$0.00 paid');
+        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MoneySwitchView], function (): void {
+            $this->api->answer('GET', self::LIST, 200, A::list([self::row('first', 'Sample Payer', expected: [5000, 0], charged: [5000, 0, 0])]));
+        }, ['shadowInvoice']);
     }
 
     public function test_each_difference_has_its_words(): void

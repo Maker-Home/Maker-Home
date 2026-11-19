@@ -18,8 +18,8 @@ use Illuminate\Http\Response;
  * `GET /admin/discountCodes/{discountCodeId}/claims`: every claim of a discount code, released ones
  * included, the newest first, a page of the API's list at a time, or only those of one order, the
  * operation's one filter (docs/design.md PAY-17, listDiscountCodeClaims), so a claim stranded by an order
- * that never ended is found however old it is. A person who may manage codes is offered Release on a
- * claim that counts. It makes one call.
+ * that never ended is found however old it is. A claim that counts offers Release, drawn disabled for a
+ * person who may not manage codes. It makes one call.
  */
 final readonly class ListDiscountCodeClaims
 {

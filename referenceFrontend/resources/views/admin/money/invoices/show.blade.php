@@ -3,11 +3,12 @@
     its head stands the way back to the list (<x-stepping>, $steps): opened from the list, Back, Previous
     and Next through that list, with its place, or that it is no longer in the list; opened any other way,
     Back alone, to the list with nothing set. The header names it by its reference, with where it stands.
-    The actions: Record a payment made outside ($mayRecordPayment) in a modal, and Charge the saved card
-    ($mayCharge), an "are you sure" box that names what is owed and the payer and carries $chargeKey. The
+    While it is owed here ($owes), the actions are Record a payment made outside ($mayRecordPayment) in a
+    modal, and Charge the saved card ($mayCharge), an "are you sure" box that names what is owed and the
+    payer and carries $chargeKey; each is drawn disabled for a person who lacks its permission. The
     summary stands beside the lines, each with its price, its taxes, what voids and amounts waived took
     off it, what was paid and given back of it and what is owed, each line's corrections under it, and
-    Adjust ($mayAdjust) opening its form in a modal; then the payments that paid it, each leading to its page.
+    Adjust ($mayAdjust, drawn disabled where not) opening its form in a modal; then the payments that paid it, each leading to its page.
 --}}
 @use('App\Http\Controllers\Admin\Money\Invoices\ShowInvoice')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -23,9 +24,11 @@
         @if ($invoice->overdue)
             <span class="badge bg-danger-lt" data-testid="overdue">Overdue</span>
         @endif
-        @if ($mayRecordPayment)
+        @if ($owes)
             <x-slot:actions>
-                <a class="btn btn-outline-primary" href="{{ route('admin.invoices.payment', ['invoiceId' => $invoice->id]) }}" data-mh-modal data-testid="recordPayment">Record a payment</a>
+                <x-permitted-action :when="$mayRecordPayment" label="Record a payment" testid="recordPayment">
+                    <a class="btn btn-outline-primary" href="{{ route('admin.invoices.payment', ['invoiceId' => $invoice->id]) }}" data-mh-modal data-testid="recordPayment">Record a payment</a>
+                </x-permitted-action>
             </x-slot:actions>
         @endif
     </x-page-header>
@@ -33,15 +36,17 @@
     @if ($invoice->broughtByImport)
         <div class="alert alert-info" role="status" data-testid="imported">This invoice was imported. While the system it came from still bills it, it takes no payment here.</div>
     @endif
-    @if ($mayCharge)
+    @if ($owes)
         <div class="mb-3" data-testid="chargeBox">
             @include('admin.shared.formRefusal', ['form' => ShowInvoice::CHARGE_FORM])
-            <x-confirm-action id="chargeInvoice" testid="chargeForm" label="Charge the saved card" tone="primary"
-                              :title="'Charge '.MoneyWords::money($invoice->owed).' to '.$invoice->payer->name.'\'s saved card?'" :confirm="'Charge '.MoneyWords::money($invoice->owed)"
-                              :action="route('admin.invoices.charge', ['invoiceId' => $invoice->id])" :open="$faults->refusalFor(ShowInvoice::CHARGE_FORM) !== null">
-                <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $chargeKey }}"></x-slot:fields>
-                <p class="text-secondary">The payment company charges the card {{ $invoice->payer->name }} saved for renewals, for what this invoice still owes. You may be asked to confirm it is you.</p>
-            </x-confirm-action>
+            <x-permitted-action :when="$mayCharge" label="Charge the saved card" testid="chargeForm">
+                <x-confirm-action id="chargeInvoice" testid="chargeForm" label="Charge the saved card" tone="primary"
+                                  :title="'Charge '.MoneyWords::money($invoice->owed).' to '.$invoice->payer->name.'\'s saved card?'" :confirm="'Charge '.MoneyWords::money($invoice->owed)"
+                                  :action="route('admin.invoices.charge', ['invoiceId' => $invoice->id])" :open="$faults->refusalFor(ShowInvoice::CHARGE_FORM) !== null">
+                    <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $chargeKey }}"></x-slot:fields>
+                    <p class="text-secondary">The payment company charges the card {{ $invoice->payer->name }} saved for renewals, for what this invoice still owes. You may be asked to confirm it is you.</p>
+                </x-confirm-action>
+            </x-permitted-action>
         </div>
     @endif
     <x-split>
@@ -63,7 +68,7 @@
             </x-card>
         </x-slot:side>
         <x-card title="Lines" id="linesTitle" flush testid="lines">
-            <x-table label="Lines" :headings="['Line', 'Price', 'Tax', 'Discount', 'Paid', 'Refunded', 'Owed', 'Status']" :actions="$mayAdjust">
+            <x-table label="Lines" :headings="['Line', 'Price', 'Tax', 'Discount', 'Paid', 'Refunded', 'Owed', 'Status']" :actions="true">
                 @foreach ($invoice->lines as $line)
                     <tr data-testid="line">
                         <td>
@@ -86,9 +91,11 @@
                         <td>{{ MoneyWords::money($line->refunded) }}</td>
                         <td data-testid="lineOwed">{{ MoneyWords::money($line->owed) }}</td>
                         <td>{{ MoneyWords::lineState($line->state) }}</td>
-                        @if ($mayAdjust)
-                            <td><a class="btn btn-sm btn-outline-primary" href="{{ route('admin.invoices.adjust', ['invoiceId' => $invoice->id, 'lineId' => $line->id]) }}" data-mh-modal data-testid="adjustLine">Adjust<span class="visually-hidden"> {{ $line->words }}</span></a></td>
-                        @endif
+                        <td>
+                            <x-permitted-action :when="$mayAdjust" label="Adjust" testid="adjustLine" small>
+                                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.invoices.adjust', ['invoiceId' => $invoice->id, 'lineId' => $line->id]) }}" data-mh-modal data-testid="adjustLine">Adjust<span class="visually-hidden"> {{ $line->words }}</span></a>
+                            </x-permitted-action>
+                        </td>
                     </tr>
                 @endforeach
             </x-table>

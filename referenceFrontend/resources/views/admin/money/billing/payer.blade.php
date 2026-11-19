@@ -1,12 +1,13 @@
 {{--
     The Billing tab of one person's page (App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling, ADM-2,
-    PAY-6, PAY-33, MIG-27, R636), under the person's head and tabs: $person and $account as read, $may each
-    permission the caller has, and $holds why each membership's renewal is on hold, by the membership's
+    PAY-6, PAY-33, MIG-27, R636), under the person's head and tabs: $person and $account as read, the head's
+    permissions ($mayViewAccount, $maySuspend, $mayResetSecondFactor, $mayMerge), and $holds why each membership's renewal is on hold, by the membership's
     id, null where it could not be read. The summary gives the billing day and what falls
     due next, and leads to their account. Each thing billed to them is a row: what it is, its term, the
-    last day paid for, the next day it falls due, how it is billed and how it stands. Where $mayRun, a
-    membership offers Bill by invoice or Charge the saved method, each an "are you sure" box, and one held
-    for a term refunded or voided says so and offers Resume renewal, which asks a reauthentication. A
+    last day paid for, the next day it falls due, how it is billed and how it stands. A membership
+    offers Bill by invoice or Charge the saved method, each an "are you sure" box, and one held for a term
+    refunded or voided says so and offers Resume renewal, which asks a reauthentication; each is drawn
+    disabled for a person who may not run billing ($mayRun). A
     refusal is drawn above the row it is about.
 --}}
 @use('App\ApiClient\InvoiceLineType')
@@ -18,10 +19,10 @@
 @use('App\Support\Admin\PersonTabs')
 <x-layouts.admin :title="$person->name">
     @include('admin.people.head', [
-        'tabs' => PersonTabs::of($person, $may['money.account.view']),
-        'maySuspend' => $may['members.person.suspend'] && $person->suspended !== null,
-        'mayReset' => $person->secondFactorSetUp === true && $may['members.secondFactor.reset'],
-        'mayMerge' => $may['members.person.list'] && ($may['members.person.merge'] || $may['members.person.mergeWithSignIn']),
+        'tabs' => PersonTabs::of($person, $mayViewAccount),
+        'maySuspend' => $maySuspend && $person->suspended !== null,
+        'mayReset' => $person->secondFactorSetUp === true && $mayResetSecondFactor,
+        'mayMerge' => $mayMerge,
     ])
 
     @include('admin.shared.done')
@@ -71,27 +72,33 @@
                             <td data-testid="billedBy">{{ $thing->renewsByInvoice ? 'Invoice, paid by hand' : 'Saved payment method' }}</td>
                             <td>{{ $thing->state }}</td>
                             <td>
-                                @if ($mayRun && $isMembership)
+                                @if ($isMembership)
                                     <div class="btn-list flex-nowrap">
                                         @if ($thing->renewsByInvoice)
-                                            <x-confirm-action :id="'bySaved'.$thing->forId" testid="chargeSavedMethod" label="Charge the saved method" tone="primary" small
-                                                              :title="'Charge '.$thing->words.' to the saved method?'" confirm="Charge the saved method"
-                                                              :action="route('admin.billing.bySavedMethod', ['personId' => $person->id, 'membershipId' => $thing->forId])">
-                                                <p class="text-secondary">From its next billing day, what falls due is charged to {{ $person->name }}'s saved payment method. Nothing is charged now.</p>
-                                            </x-confirm-action>
+                                            <x-permitted-action :when="$mayRun" label="Charge the saved method" testid="chargeSavedMethod" small>
+                                                <x-confirm-action :id="'bySaved'.$thing->forId" testid="chargeSavedMethod" label="Charge the saved method" tone="primary" small
+                                                                  :title="'Charge '.$thing->words.' to the saved method?'" confirm="Charge the saved method"
+                                                                  :action="route('admin.billing.bySavedMethod', ['personId' => $person->id, 'membershipId' => $thing->forId])">
+                                                    <p class="text-secondary">From its next billing day, what falls due is charged to {{ $person->name }}'s saved payment method. Nothing is charged now.</p>
+                                                </x-confirm-action>
+                                            </x-permitted-action>
                                         @else
-                                            <x-confirm-action :id="'byInvoice'.$thing->forId" testid="billByInvoice" label="Bill by invoice" tone="primary" small
-                                                              :title="'Bill '.$thing->words.' by invoice?'" confirm="Bill by invoice"
-                                                              :action="route('admin.billing.byInvoice', ['personId' => $person->id, 'membershipId' => $thing->forId])">
-                                                <p class="text-secondary">From its next billing day, what falls due is invoiced and sent to {{ $person->name }}, who pays it by cash, check or transfer. Nothing is charged to the saved method.</p>
-                                            </x-confirm-action>
+                                            <x-permitted-action :when="$mayRun" label="Bill by invoice" testid="billByInvoice" small>
+                                                <x-confirm-action :id="'byInvoice'.$thing->forId" testid="billByInvoice" label="Bill by invoice" tone="primary" small
+                                                                  :title="'Bill '.$thing->words.' by invoice?'" confirm="Bill by invoice"
+                                                                  :action="route('admin.billing.byInvoice', ['personId' => $person->id, 'membershipId' => $thing->forId])">
+                                                    <p class="text-secondary">From its next billing day, what falls due is invoiced and sent to {{ $person->name }}, who pays it by cash, check or transfer. Nothing is charged to the saved method.</p>
+                                                </x-confirm-action>
+                                            </x-permitted-action>
                                         @endif
                                         @if (array_filter($reasons ?? [], static fn (RenewalHoldReason|string $reason): bool => BillingWords::holdIsResumed($reason)) !== [])
-                                            <x-confirm-action :id="'resume'.$thing->forId" testid="resumeRenewal" label="Resume renewal" tone="primary" small
-                                                              :title="'Resume renewal of '.$thing->words.'?'" confirm="Resume renewal"
-                                                              :action="route('admin.billing.resume', ['personId' => $person->id, 'membershipId' => $thing->forId])">
-                                                <p class="text-secondary">The next term is invoiced at the next billing run. You may be asked to confirm it is you.</p>
-                                            </x-confirm-action>
+                                            <x-permitted-action :when="$mayRun" label="Resume renewal" testid="resumeRenewal" small>
+                                                <x-confirm-action :id="'resume'.$thing->forId" testid="resumeRenewal" label="Resume renewal" tone="primary" small
+                                                                  :title="'Resume renewal of '.$thing->words.'?'" confirm="Resume renewal"
+                                                                  :action="route('admin.billing.resume', ['personId' => $person->id, 'membershipId' => $thing->forId])">
+                                                    <p class="text-secondary">The next term is invoiced at the next billing run. You may be asked to confirm it is you.</p>
+                                                </x-confirm-action>
+                                            </x-permitted-action>
                                         @endif
                                     </div>
                                 @endif

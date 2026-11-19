@@ -1,15 +1,15 @@
 {{--
     One case of a failed payment (App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase, PAY-21 to
     PAY-26, PAY-35, R647, R172): $case as read, $today the organization's day. The header names the payer,
-    with where the case stands; an open case offers, where $mayAct, Log a contact and Hold, each a form in
-    a modal, Send a reminder (where $reminderKey, so not while held) or Release, each an "are you sure"
-    box, and Close. The summary gives the payer, what it is for, what it owes, the days overdue from the
+    with where the case stands; an open case offers Log a contact and Hold, each a form in a modal, Send a
+    reminder (where $reminderKey, so not while held) or Release, each an "are you sure" box, and Close,
+    each drawn disabled for a person who may not work cases ($mayWork). The summary gives the payer, what it is for, what it owes, the days overdue from the
     day it was due, why the charge failed, its hold, the next step, the next retry and when it was closed.
     $messages and $notes are the includes as given, a later page of one, a ShownRefusal where that page
     was refused, or null where the caller may not see them, which draws no card. The messages say when,
     the channel, the notification and its status, then whether the case's link was opened. The notes say
     who wrote each and when, and Contact where it is one; their words are plain text. Where $noteKey, the
-    notes' card holds the form that adds one. Then each line the case is about, with its invoice, and
+    notes' card holds the form that adds one, its fields and its submit drawn disabled without $mayWork. Then each line the case is about, with its invoice, and
     each charge that tried to pay them.
 --}}
 @use('App\ApiClient\InvoiceLineType')
@@ -30,27 +30,37 @@
         @if ($case->hold !== null)
             <span class="badge bg-info-lt" data-testid="onHold">On hold</span>
         @endif
-        @if ($mayAct)
+        @if ($open)
             <x-slot:actions>
-                <a class="btn btn-outline-primary" href="{{ route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-testid="logContact">Log a contact</a>
+                <x-permitted-action :when="$mayWork" label="Log a contact" testid="logContact">
+                    <a class="btn btn-outline-primary" href="{{ route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-testid="logContact">Log a contact</a>
+                </x-permitted-action>
                 @if ($reminderKey !== null)
-                    <x-confirm-action id="sendReminder" testid="sendReminder" label="Send a reminder" tone="primary"
-                                      :title="'Send '.$case->payer->name.' a reminder?'" confirm="Send the reminder"
-                                      :action="route('admin.recoveryCases.remind', ['recoveryCaseId' => $case->id])">
-                        <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $reminderKey }}"></x-slot:fields>
-                        <p class="text-secondary">They get the payment problem notice again, with a new link to pay {{ MoneyWords::money($case->owed) }}.</p>
-                    </x-confirm-action>
+                    <x-permitted-action :when="$mayWork" label="Send a reminder" testid="sendReminder">
+                        <x-confirm-action id="sendReminder" testid="sendReminder" label="Send a reminder" tone="primary"
+                                          :title="'Send '.$case->payer->name.' a reminder?'" confirm="Send the reminder"
+                                          :action="route('admin.recoveryCases.remind', ['recoveryCaseId' => $case->id])">
+                            <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $reminderKey }}"></x-slot:fields>
+                            <p class="text-secondary">They get the payment problem notice again, with a new link to pay {{ MoneyWords::money($case->owed) }}.</p>
+                        </x-confirm-action>
+                    </x-permitted-action>
                 @endif
                 @if ($case->hold === null)
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.recoveryCases.hold', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-testid="holdCase">Hold</a>
+                    <x-permitted-action :when="$mayWork" label="Hold" testid="holdCase">
+                        <a class="btn btn-outline-secondary" href="{{ route('admin.recoveryCases.hold', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-testid="holdCase">Hold</a>
+                    </x-permitted-action>
                 @else
-                    <x-confirm-action id="releaseHold" testid="releaseHold" label="Release" tone="primary" method="delete"
-                                      title="Release the hold?" confirm="Release the hold"
-                                      :action="route('admin.recoveryCases.release', ['recoveryCaseId' => $case->id])">
-                        <p class="text-secondary">The messages start again from the first, and the payment may be retried again.</p>
-                    </x-confirm-action>
+                    <x-permitted-action :when="$mayWork" label="Release" testid="releaseHold">
+                        <x-confirm-action id="releaseHold" testid="releaseHold" label="Release" tone="primary" method="delete"
+                                          title="Release the hold?" confirm="Release the hold"
+                                          :action="route('admin.recoveryCases.release', ['recoveryCaseId' => $case->id])">
+                            <p class="text-secondary">The messages start again from the first, and the payment may be retried again.</p>
+                        </x-confirm-action>
+                    </x-permitted-action>
                 @endif
-                <a class="btn btn-outline-danger" href="{{ route('admin.recoveryCases.close', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-testid="closeCase">Close</a>
+                <x-permitted-action :when="$mayWork" label="Close" testid="closeCase">
+                    <a class="btn btn-outline-danger" href="{{ route('admin.recoveryCases.close', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-testid="closeCase">Close</a>
+                </x-permitted-action>
             </x-slot:actions>
         @endif
     </x-page-header>
@@ -157,17 +167,21 @@
                         <div class="card-body">
                             @include('admin.shared.formRefusal', ['form' => $noteForm])
                             <form method="post" action="{{ route('admin.recoveryCases.notes', ['recoveryCaseId' => $case->id]) }}" data-testid="noteForm">
-                                @csrf
-                                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $noteKey }}">
-                                <input type="hidden" name="form" value="{{ $noteForm }}">
-                                @include('admin.shared.field', ['form' => $noteForm, 'field' => 'words', 'name' => 'words', 'label' => 'Note', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'For the admins. The payer is not shown it.'])
-                                <div class="mb-3">
-                                    <label class="form-check">
-                                        <input class="form-check-input" type="checkbox" name="contact" value="1" @checked($faults->form === $noteForm && old('contact') === '1')>
-                                        <span class="form-check-label">I contacted the payer</span>
-                                    </label>
-                                </div>
-                                <button type="submit" class="btn btn-primary" data-testid="addNote">Add note</button>
+                                <fieldset {{ $mayWork ? '' : 'disabled' }}>
+                                    @csrf
+                                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $noteKey }}">
+                                    <input type="hidden" name="form" value="{{ $noteForm }}">
+                                    @include('admin.shared.field', ['form' => $noteForm, 'field' => 'words', 'name' => 'words', 'label' => 'Note', 'type' => 'textarea', 'required' => true, 'value' => '', 'hint' => 'For the admins. The payer is not shown it.'])
+                                    <div class="mb-3">
+                                        <label class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="contact" value="1" @checked($faults->form === $noteForm && old('contact') === '1')>
+                                            <span class="form-check-label">I contacted the payer</span>
+                                        </label>
+                                    </div>
+                                    <x-permitted-action :when="$mayWork" label="Add note" testid="addNote">
+                                        <button type="submit" class="btn btn-primary" data-testid="addNote">Add note</button>
+                                    </x-permitted-action>
+                                </fieldset>
                             </form>
                         </div>
                     @endif

@@ -9,6 +9,7 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -19,8 +20,8 @@ use Illuminate\Http\Response;
  * charged for it beside what the source charged, and how the two differ, the newest first, a page of the
  * API's list at a time. The filters choose the first and the last day and a difference
  * ({@see ShadowChargeFilters}). A refusal is drawn in place of the list, under the filters. The page links
- * to the report `shadowBilling` for a person who may run reports, and a row's invoice for one who may view
- * invoices. It makes one call.
+ * to the report `shadowBilling`, drawn disabled for a person who may not run reports, and a row's invoice
+ * for one who may view invoices, whose name is plain words for anyone else. It makes one call.
  */
 final readonly class ListShadowCharges
 {
@@ -34,12 +35,14 @@ final readonly class ListShadowCharges
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $person  Who is calling, for the links they may follow.
      * @param  RefusalsForPeople  $refusals  A refused list, as the page shows it.
+     * @param  UrlGenerator  $urls  Each invoice's address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private CurrentPerson $person,
         private RefusalsForPeople $refusals,
+        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
@@ -53,11 +56,20 @@ final readonly class ListShadowCharges
         $filters = ShadowChargeFilters::fromQuery($request->query());
         $rows = $this->api->listShadowCharges($filters->from, $filters->until, $filters->differences(), null, $filters->cursor);
 
+        $invoiceLinks = [];
+        if (! $rows instanceof Refusal && $this->person->holds(PermissionKey::MoneyInvoiceView)) {
+            foreach ($rows->items as $row) {
+                if ($row->charged !== null) {
+                    $invoiceLinks[$row->charged->invoiceId] = $this->urls->route('admin.invoices.show', ['invoiceId' => $row->charged->invoiceId]);
+                }
+            }
+        }
+
         return new Response($this->views->make('admin.billingSwitch.shadowBilling', [
             'rows' => $rows instanceof Refusal ? $this->refusals->forPerson($rows, 'listShadowCharges') : $rows,
             'filters' => $filters,
             'mayRunReports' => $this->person->holds(PermissionKey::ReportsReportRun),
-            'mayViewInvoices' => $this->person->holds(PermissionKey::MoneyInvoiceView),
+            'invoiceLinks' => $invoiceLinks,
         ])->render());
     }
 }

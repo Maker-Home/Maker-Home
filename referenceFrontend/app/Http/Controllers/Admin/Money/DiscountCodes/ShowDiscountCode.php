@@ -18,8 +18,8 @@ use Illuminate\Http\Response;
  * what it takes off, of which type of line, for whom, its limits in all and for each person, its days, its
  * uses and its status today; and its newest claims that stand, each with the payer, the order that holds
  * it and whether it counts as a use, leading to every claim of the code ({@see ListDiscountCodeClaims}).
- * A person who may manage codes is offered Edit, End now for a code not ended, and Release on a claim
- * that counts, which asks a reauthentication. It makes one call.
+ * It offers Edit, End now for a code not ended, and Release on a claim that counts, which asks a
+ * reauthentication, each drawn disabled for a person who may not manage codes. It makes one call.
  */
 final readonly class ShowDiscountCode
 {

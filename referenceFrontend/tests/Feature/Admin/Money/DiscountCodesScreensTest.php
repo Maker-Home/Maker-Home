@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
+use App\ApiClient\PermissionKey;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -39,15 +40,24 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
             ->assertSee('href="http://localhost/admin/discountCodes?cursor=nextCodes"', false)->assertSee('data-testid="createCode"', false);
     }
 
-    public function test_a_person_who_may_only_view_is_offered_nothing_to_change(): void
+    public function test_a_person_who_may_only_view_is_drawn_every_change_disabled(): void
     {
         $this->signInHolding(['money.discountCode.view']);
         $this->api->answer('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')]));
         $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, [...B::discountCode('code'), 'claims' => [B::claim('claim')]]);
 
-        $this->get('/admin/discountCodes')->assertDontSee('data-testid="createCode"', false);
-        $this->get('/admin/discountCodes/'.A::id('code'))->assertDontSee('data-testid="editCode"', false)
-            ->assertDontSee('data-testid="endCode"', false)->assertDontSee('data-testid="releaseClaim"', false);
+        self::assertControlDisabled($this->get('/admin/discountCodes'), 'createCode');
+        $code = $this->get('/admin/discountCodes/'.A::id('code'));
+        foreach (['editCode', 'endCode', 'releaseClaim'] as $control) {
+            self::assertControlDisabled($code, $control);
+        }
+        $code->assertDontSee('/admin/discountCodes/'.A::id('code').'/edit', false);
+        $this->assertControlsDisabledNotLeftOut('/admin/discountCodes', [PermissionKey::MoneyDiscountCodeView], function (): void {
+            $this->api->answer('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')]));
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/discountCodes/'.A::id('code'), [PermissionKey::MoneyDiscountCodeView], function (): void {
+            $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, [...B::discountCode('code'), 'claims' => [B::claim('claim')]]);
+        });
     }
 
     public function test_a_code_shows_its_limits_and_its_claims_and_offers_edit_end_and_release(): void

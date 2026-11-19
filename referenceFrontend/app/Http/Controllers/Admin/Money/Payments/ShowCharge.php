@@ -48,8 +48,8 @@ final readonly class ShowCharge
 
         return new Response($this->views->make('admin.money.payments.charge', [
             'charge' => $charge,
-            'maySettle' => $this->access->holds(PermissionKey::MoneyChargeSettleByHand)
-                && ($charge->stuck || $charge->reportedOutcome !== null),
+            'needsSettling' => $charge->stuck || $charge->reportedOutcome !== null,
+            'maySettle' => $this->access->holds(PermissionKey::MoneyChargeSettleByHand),
         ])->render());
     }
 }

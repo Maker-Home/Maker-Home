@@ -234,14 +234,29 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors'), 'Opened alone, the page makes one call.');
     }
 
-    public function test_an_invoice_paid_offers_neither_a_payment_nor_a_charge_and_one_the_role_may_not_change_offers_nothing(): void
+    public function test_an_invoice_paid_offers_neither_a_payment_nor_a_charge_and_one_the_role_may_not_change_draws_adjust_disabled(): void
     {
         $this->signInHolding(['money.invoice.view']);
-        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
+        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['state' => 'paid', 'paid' => M::money(1500), 'owed' => M::money(0)]));
 
         $page = $this->get('/admin/invoices/'.A::id('invoice'));
 
-        $page->assertOk()->assertDontSee('data-testid="recordPayment"', false)->assertDontSee('data-testid="chargeForm"', false)->assertDontSee('data-testid="adjustLine"', false);
+        $page->assertOk()->assertDontSee('data-testid="recordPayment"', false)->assertDontSee('data-testid="chargeForm"', false);
+        self::assertControlDisabled($page, 'adjustLine');
+    }
+
+    public function test_an_invoice_owed_draws_record_a_payment_and_the_charge_disabled_for_a_role_that_may_not(): void
+    {
+        $this->signInHolding(['money.invoice.view']);
+        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['owed' => M::money(500)]));
+
+        $page = $this->get('/admin/invoices/'.A::id('invoice'));
+
+        self::assertControlDisabled($page, 'recordPayment');
+        self::assertControlDisabled($page, 'chargeForm');
+        $this->assertControlsDisabledNotLeftOut('/admin/invoices/'.A::id('invoice'), [PermissionKey::MoneyInvoiceView], function (): void {
+            $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['owed' => M::money(500)]));
+        });
     }
 
     public function test_opened_from_the_list_it_steps_through_it_with_the_same_filters_above_its_head(): void

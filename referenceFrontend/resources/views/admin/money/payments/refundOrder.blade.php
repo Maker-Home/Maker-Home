@@ -1,11 +1,12 @@
 {{--
     One order to give money back (App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder, PAY-10,
     PAY-16, SEC-59, W-15 step 2): $order as read, $payment the payment it gives back of, and $lineWords
-    each line's words and invoice, by the line's id. While it waits for its confirmation ($mayConfirm) the
-    page names the amount and the person and offers Confirm the refund, an "are you sure" box whose title
+    each line's words and invoice, by the line's id. While it waits for its confirmation the page names
+    the amount and the person and offers Confirm the refund, an "are you sure" box whose title
     and button carry the amount and the person, with $confirmKey; until then nothing moves. Once
     confirmed it says where the refund stands, and why it failed where it did. A refund stuck at the
-    payment company says so, and it, or one a later report contradicts, offers Settle by hand ($maySettle), its form in a modal.
+    payment company says so, and it, or one a later report contradicts, offers Settle by hand ($needsSettling), its form in a modal.
+    Both are drawn disabled for a person who may not refund ($mayRefund).
 --}}
 @use('App\ApiClient\PaymentReportsRefundState')
 @use('App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder')
@@ -19,9 +20,11 @@
 <x-layouts.admin :title="'Refund of '.$amount">
     <x-page-header :title="'Refund of '.$amount.' to '.$order->payer->name" :back="route('admin.payments.show', ['paymentId' => $order->paymentId])" :back-label="'Payment '.$payment->reference">
         <span @class(['badge', 'bg-warning-lt' => $waiting, 'bg-success-lt' => $order->state === PaymentReportsRefundState::Succeeded, 'bg-danger-lt' => $order->state === PaymentReportsRefundState::Failed, 'bg-secondary-lt' => ! $waiting && $order->state !== PaymentReportsRefundState::Succeeded && $order->state !== PaymentReportsRefundState::Failed]) data-testid="refundState">{{ MoneyWords::refundState($order->state) }}</span>
-        @if ($maySettle)
+        @if ($needsSettling)
             <x-slot:actions>
-                <a class="btn btn-outline-primary" href="{{ route('admin.refundOrders.settle', ['refundOrderId' => $order->id]) }}" data-mh-modal data-testid="settleRefund">Settle manually</a>
+                <x-permitted-action :when="$mayRefund" label="Settle manually" testid="settleRefund">
+                    <a class="btn btn-outline-primary" href="{{ route('admin.refundOrders.settle', ['refundOrderId' => $order->id]) }}" data-mh-modal data-testid="settleRefund">Settle manually</a>
+                </x-permitted-action>
             </x-slot:actions>
         @endif
     </x-page-header>
@@ -36,14 +39,14 @@
             <h2 class="h3">Nothing has gone back yet</h2>
             <p>Confirm it to refund {{ $amount }} to {{ $order->payer->name }}, through the payment company that charged the payment. You may be asked to confirm it is you.</p>
             @include('admin.shared.formRefusal', ['form' => ShowRefundOrder::CONFIRM_FORM])
-            @if ($mayConfirm)
+            <x-permitted-action :when="$mayRefund" label="Confirm the refund" testid="confirmRefund">
                 <x-confirm-action id="confirmRefund" testid="confirmRefund" label="Confirm the refund" tone="primary"
                                   :title="'Refund '.$amount.' to '.$order->payer->name.'?'" :confirm="'Refund '.$amount"
                                   :action="route('admin.refundOrders.confirm', ['refundOrderId' => $order->id])" :open="$faults->refusalFor(ShowRefundOrder::CONFIRM_FORM) !== null">
                     <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $confirmKey }}"></x-slot:fields>
                     <p class="text-secondary">The payment company sends the money back to the card the payment came from. It cannot be undone here.</p>
                 </x-confirm-action>
-            @endif
+            </x-permitted-action>
         </div>
     @elseif ($order->state === PaymentReportsRefundState::Lapsed)
         <div class="alert alert-warning" role="status" data-testid="lapsed">

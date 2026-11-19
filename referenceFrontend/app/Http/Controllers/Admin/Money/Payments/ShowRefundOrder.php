@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PaymentReportsRefundState;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -65,14 +64,13 @@ final readonly class ShowRefundOrder
         foreach ($payment->paidLines as $paid) {
             $words[$paid->lineId] = $paid->words.' ('.$paid->invoiceReference.')';
         }
-        $mayRefund = $this->access->holds(PermissionKey::MoneyPaymentRefund);
 
         return new Response($this->views->make('admin.money.payments.refundOrder', [
             'order' => $order,
             'payment' => $payment,
             'lineWords' => $words,
-            'mayConfirm' => $mayRefund && $order->state === PaymentReportsRefundState::AwaitingConfirmation,
-            'maySettle' => $mayRefund && ($order->stuck || $order->reportedOutcome !== null),
+            'needsSettling' => $order->stuck || $order->reportedOutcome !== null,
+            'mayRefund' => $this->access->holds(PermissionKey::MoneyPaymentRefund),
             'confirmKey' => $this->keys->forForm($request, self::CONFIRM_FORM),
         ])->render());
     }

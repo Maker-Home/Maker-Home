@@ -66,14 +66,14 @@ final readonly class ShowInvoice
             return $this->pages->refusedPage($invoice, 'readInvoice', 'Invoice');
         }
         $steps = $this->stepping->steps($request, InvoiceList::ROUTE, $invoiceId, 'admin.invoices.show', 'invoiceId') ?? Steps::backAlone($this->urls->route(InvoiceList::ROUTE));
-        $owes = $invoice->owed->amount > 0 && ! $invoice->broughtByImport;
 
         return new Response($this->views->make('admin.money.invoices.show', [
             'invoice' => $invoice,
             'steps' => $steps,
-            'mayRecordPayment' => $owes && $this->access->holds(PermissionKey::MoneyPaymentRecordOutside),
+            'owes' => $invoice->owed->amount > 0 && ! $invoice->broughtByImport,
+            'mayRecordPayment' => $this->access->holds(PermissionKey::MoneyPaymentRecordOutside),
             'mayAdjust' => $this->access->holds(PermissionKey::MoneyInvoiceAdjust),
-            'mayCharge' => $owes && $this->access->holds(PermissionKey::MoneyInvoicePay),
+            'mayCharge' => $this->access->holds(PermissionKey::MoneyInvoicePay),
             'chargeKey' => $this->keys->forForm($request, self::CHARGE_FORM),
         ])->render());
     }

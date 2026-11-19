@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
+use App\ApiClient\PermissionKey;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -43,7 +44,8 @@ final class RecoveryScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/people/'.A::id('payer').'/account');
 
-        $page->assertDontSee('Recovery cases')->assertDontSee('data-testid="theirBilling"', false);
+        $page->assertDontSee('Recovery cases');
+        self::assertControlDisabled($page, 'theirBilling');
         $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/people/'.A::id('payer').'/recoveryCases'));
     }
 
@@ -64,15 +66,21 @@ final class RecoveryScreensTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/recoveryCases/'.A::id('case')));
     }
 
-    public function test_a_recovered_case_offers_no_close_nor_does_one_to_a_person_who_may_not_work_cases(): void
+    public function test_a_recovered_case_offers_no_close(): void
     {
         $this->signInHolding(self::FOLLOWS);
         $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['standing' => 'recovered', 'nextRetryOn' => null]));
         $this->get('/admin/recoveryCases/'.A::id('case'))->assertSee('Recovered')->assertSee('None to come')->assertDontSee('data-testid="closeCase"', false);
+    }
 
+    public function test_an_open_case_draws_close_disabled_for_a_person_who_may_not_work_cases(): void
+    {
         $this->signInHolding(['money.recovery.view']);
         $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
-        $this->get('/admin/recoveryCases/'.A::id('case'))->assertDontSee('data-testid="closeCase"', false);
+        self::assertControlDisabled($this->get('/admin/recoveryCases/'.A::id('case')), 'closeCase');
+        $this->assertControlsDisabledNotLeftOut('/admin/recoveryCases/'.A::id('case'), [PermissionKey::MoneyRecoveryView], function (): void {
+            $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['held' => true, 'hold' => ['reason' => 'Pays Friday.', 'expectedPaymentOn' => null, 'heldAt' => A::MOMENT, 'heldBy' => null]]));
+        });
     }
 
     public function test_a_case_of_another_is_answered_as_the_api_answers_it(): void

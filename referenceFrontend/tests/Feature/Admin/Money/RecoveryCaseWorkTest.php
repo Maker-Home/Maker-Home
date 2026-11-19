@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
+use App\ApiClient\PermissionKey;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -115,15 +116,19 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->assertSame(['standing' => self::OPEN], $this->api->callsTo('GET', '/api/v1/recoveryCases')[1]['query']);
     }
 
-    public function test_a_person_who_may_only_list_is_offered_no_act_on_the_board(): void
+    public function test_a_person_who_may_only_list_is_drawn_each_act_on_the_board_disabled(): void
     {
         $this->signInHolding(['money.recovery.list']);
         $this->api->answer('GET', '/api/v1/recoveryCases', 200, A::list([self::workedCase('case')]));
 
         $page = $this->get('/admin/recoveryCases');
 
-        $page->assertSee('Sample Plan dues')->assertDontSee('data-testid="logContact"', false)->assertDontSee('data-testid="sendReminder"', false)
-            ->assertDontSee('data-testid="caseLink"', false);
+        $page->assertSee('Sample Plan dues')->assertDontSee('data-testid="caseLink"', false);
+        self::assertControlDisabled($page, 'logContact');
+        self::assertControlDisabled($page, 'sendReminder');
+        $this->assertControlsDisabledNotLeftOut('/admin/recoveryCases', [PermissionKey::MoneyRecoveryList], function (): void {
+            $this->api->answer('GET', '/api/v1/recoveryCases', 200, A::list([self::workedCase('case')]));
+        }, ['caseLink']);
     }
 
     public function test_a_case_shows_its_messages_its_link_its_notes_as_plain_text_and_the_note_form(): void
@@ -179,12 +184,17 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $this->assertSame(['cursor' => 'older'], $this->api->callsTo('GET', $notesPath)[0]['query']);
     }
 
-    public function test_a_caller_given_no_includes_sees_no_messages_or_notes_and_no_act(): void
+    public function test_a_caller_given_no_includes_sees_no_messages_or_notes_and_each_act_disabled(): void
     {
         $this->signInHolding(['money.recovery.view']);
         $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
-        $this->get('/admin/recoveryCases/'.A::id('case'))->assertDontSee('data-testid="caseMessages"', false)->assertDontSee('data-testid="caseNotes"', false)
-            ->assertDontSee('data-testid="logContact"', false);
+        $page = $this->get('/admin/recoveryCases/'.A::id('case'))->assertDontSee('data-testid="caseMessages"', false)->assertDontSee('data-testid="caseNotes"', false);
+        foreach (['logContact', 'sendReminder', 'holdCase', 'closeCase'] as $control) {
+            self::assertControlDisabled($page, $control);
+        }
+        $this->assertControlsDisabledNotLeftOut('/admin/recoveryCases/'.A::id('case'), [PermissionKey::MoneyRecoveryView], function (): void {
+            $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase('case', ['included' => ['messages' => A::list([]), 'notes' => A::list([])]]));
+        });
     }
 
     public function test_a_note_is_added_with_its_key_a_contact_when_ticked_and_an_empty_note_sends_nothing(): void

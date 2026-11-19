@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
+use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Money\Payments\PaymentList;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
@@ -99,6 +100,18 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         }
         $this->assertSame([['reportKey' => 'paymentList', 'mine' => 'false', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'), 'The page reads the payments and the saved views of their report.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/payments'));
+    }
+
+    public function test_to_recover_is_drawn_disabled_for_a_person_who_may_not_list_the_cases(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/payments', 200, A::list([]));
+
+        $html = (string) $this->get('/admin/payments')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<a class="opacity-50" aria-disabled="true" title="'.NoPermission::WORDS.'">To recover<', $html);
+        $this->assertStringNotContainsString('href="http://localhost/admin/recoveryCases"', $html);
+        $this->assertMatchesRegularExpression('#<a href="http://localhost/admin/payments"\s+aria-current="page"\s*>All payments<#', $html);
     }
 
     public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
@@ -198,14 +211,19 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->assertSame('The money is kept as credit. Sample Payer spends it on the next invoice they owe.', session('admin.done'));
     }
 
-    public function test_a_role_that_may_not_refund_is_offered_neither_refund(): void
+    public function test_a_role_that_may_not_refund_is_drawn_both_refunds_disabled(): void
     {
         $this->signInHolding(['money.payment.view']);
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
-        $page->assertOk()->assertDontSee('data-testid="refund"', false)->assertDontSee('data-testid="recordOutsideRefund"', false);
+        self::assertControlDisabled($page, 'refund');
+        self::assertControlDisabled($page, 'recordOutsideRefund');
+        $page->assertDontSee('href="http://localhost/admin/payments/'.A::id('payment').'/refund"', false);
+        $this->assertControlsDisabledNotLeftOut('/admin/payments/'.A::id('payment'), [PermissionKey::MoneyPaymentView], function (): void {
+            $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
+        });
     }
 
     public function test_the_refund_form_asks_whether_the_day_moves_back_only_for_dues_with_no_chosen(): void
@@ -432,7 +450,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
             '/admin/charges/'.A::id('charge').'/settle', 'This charge has not waited long enough to settle manually.');
     }
 
-    public function test_a_failed_or_contradicted_charge_says_so_and_a_role_that_may_not_settle_is_offered_nothing(): void
+    public function test_a_failed_or_contradicted_charge_says_so_and_a_role_that_may_not_settle_is_drawn_it_disabled(): void
     {
         $this->signInHolding(['money.payment.view']);
         $this->api->answer('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'failed', 'failureReason' => 'payerMustAct', 'paymentId' => null, 'reportedOutcome' => 'succeeded']));
@@ -441,7 +459,10 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         $page->assertSee('Nothing was charged. The payer must act first: confirm the payment with their bank, or update an expired card.');
         $page->assertSee('A later report from the payment company says this charge went through, which is not how it was settled here.');
-        $page->assertDontSee('data-testid="settleCharge"', false);
+        self::assertControlDisabled($page, 'settleCharge');
+        $this->assertControlsDisabledNotLeftOut('/admin/charges/'.A::id('charge'), [PermissionKey::MoneyPaymentView], function (): void {
+            $this->api->answer('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'failed', 'failureReason' => 'payerMustAct', 'paymentId' => null, 'reportedOutcome' => 'succeeded']));
+        });
     }
 
     public function test_a_charge_or_refund_waiting_but_not_stuck_is_not_offered_to_be_settled_by_hand(): void

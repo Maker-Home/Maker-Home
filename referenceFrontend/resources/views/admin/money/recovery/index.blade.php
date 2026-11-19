@@ -4,10 +4,11 @@
     filters on as the address carries them, $cursor the page's cursor and $today the organization's day.
     The chips choose a status; the filters a type, cases overdue more than some days, whether a contact
     was logged and whether a hold is in force. Each row names the payer, leading to their page, and what
-    is affected, leading to the case where $mayView; then what is owed, the days overdue, the status (and
-    "On hold"), the last message, when the link was opened, the last contact and the next step. Where
-    $mayWork an open row offers Log a contact, a form in a modal, and, where it is not held, Send a
-    reminder, an "are you sure" box carrying its key from $reminderKeys. On a phone the table is a stack
+    is affected, leading to the case where $caseLinks has its address; then what is owed, the days overdue,
+    the status (and "On hold"), the last message, when the link was opened, the last contact and the next
+    step. An open row offers Log a contact, a form in a modal, and, where it is not held, Send a reminder,
+    an "are you sure" box carrying its key from $reminderKeys, each drawn disabled where the person may
+    not work cases ($mayWork). On a phone the table is a stack
     of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Money\Recovery\ListRecoveryCases')
@@ -65,8 +66,8 @@
                     <tr data-testid="caseRow">
                         <td><a href="{{ route('admin.people.show', ['personId' => $case->payer->id]) }}">{{ $case->payer->name }}</a></td>
                         <td>
-                            @if ($mayView)
-                                <a href="{{ route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id]) }}" data-testid="caseLink">{{ $case->words }}</a>
+                            @if (isset($caseLinks[$case->id]))
+                                <a href="{{ $caseLinks[$case->id] }}" data-testid="caseLink">{{ $case->words }}</a>
                             @else
                                 {{ $case->words }}
                             @endif
@@ -84,19 +85,23 @@
                         <td>@if ($case->lastContactAt !== null)<x-moment :at="$case->lastContactAt" />@else None @endif</td>
                         <td>{{ $open ? RecoveryWords::nextStep($case->nextStep) : 'None' }}</td>
                         <td>
-                            @if ($mayWork && $open)
+                            @if ($open)
                                 <div class="btn-list">
-                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id, 'return' => 'board']) }}" data-mh-modal data-testid="logContact">Log a contact</a>
+                                    <x-permitted-action :when="$mayWork" label="Log a contact" testid="logContact" small>
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id, 'return' => 'board']) }}" data-mh-modal data-testid="logContact">Log a contact</a>
+                                    </x-permitted-action>
                                     @if (isset($reminderKeys[$case->id]))
-                                        <x-confirm-action :id="'remind'.$case->id" testid="sendReminder" label="Send a reminder" tone="primary" small
-                                                          :title="'Send '.$case->payer->name.' a reminder?'" confirm="Send the reminder"
-                                                          :action="route('admin.recoveryCases.remind', ['recoveryCaseId' => $case->id])">
-                                            <x-slot:fields>
-                                                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $reminderKeys[$case->id] }}">
-                                                <input type="hidden" name="return" value="board">
-                                            </x-slot:fields>
-                                            <p class="text-secondary">They get the payment problem notice again, with a new link to pay {{ MoneyWords::money($case->owed) }}.</p>
-                                        </x-confirm-action>
+                                        <x-permitted-action :when="$mayWork" label="Send a reminder" testid="sendReminder" small>
+                                            <x-confirm-action :id="'remind'.$case->id" testid="sendReminder" label="Send a reminder" tone="primary" small
+                                                              :title="'Send '.$case->payer->name.' a reminder?'" confirm="Send the reminder"
+                                                              :action="route('admin.recoveryCases.remind', ['recoveryCaseId' => $case->id])">
+                                                <x-slot:fields>
+                                                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $reminderKeys[$case->id] }}">
+                                                    <input type="hidden" name="return" value="board">
+                                                </x-slot:fields>
+                                                <p class="text-secondary">They get the payment problem notice again, with a new link to pay {{ MoneyWords::money($case->owed) }}.</p>
+                                            </x-confirm-action>
+                                        </x-permitted-action>
                                     @endif
                                 </div>
                             @endif

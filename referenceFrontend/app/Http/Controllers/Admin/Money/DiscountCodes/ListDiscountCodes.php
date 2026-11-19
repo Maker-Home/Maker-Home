@@ -19,8 +19,8 @@ use Illuminate\Http\Response;
  * `GET /admin/discountCodes`: the Discount codes page (docs/design.md PAY-17, listDiscountCodes): every
  * code, ended ones included, the newest first, a page of the API's list at a time: the code, what it is,
  * what it takes off and of which type of line, its uses against its limit, its days, and its status today.
- * Each leads to its own page; a person who may manage codes is offered Create a discount code. It makes
- * one call.
+ * Each leads to its own page. Create a discount code is drawn disabled for a person who may not manage
+ * codes. It makes one call.
  */
 final readonly class ListDiscountCodes
 {

@@ -1,7 +1,7 @@
 {{--
     The rows of a discount code's claims, for its page and the page of every claim: $claims the claims,
-    $discountCodeId the code's id, and $mayManage whether a claim that counts offers Release, an "are you
-    sure" box; releasing asks a reauthentication. The order reads its type beside its reference, and links
+    $discountCodeId the code's id, and a claim that counts offers Release, an "are you sure" box, drawn
+    disabled where the person may not manage codes ($mayManage); releasing asks a reauthentication. The order reads its type beside its reference, and links
     nowhere. A purchase's buyer not yet on record has no payer until the purchase is completed.
 --}}
 @use('App\Support\Admin\MoneyWords')
@@ -31,12 +31,14 @@
             @endif
         </td>
         <td>
-            @if ($mayManage && $claim->counts)
-                <x-confirm-action :id="'release'.$claim->id" testid="releaseClaim" label="Release" small
-                                  title="Release this use?" confirm="Release"
-                                  :action="route('admin.discountCodes.release', ['discountCodeId' => $discountCodeId, 'discountCodeClaimId' => $claim->id])">
-                    <p class="text-secondary">It no longer counts against the code's limits. The order is not changed: if it is charged later, it is charged at the price it was given. You may be asked to confirm it is you.</p>
-                </x-confirm-action>
+            @if ($claim->counts)
+                <x-permitted-action :when="$mayManage" label="Release" testid="releaseClaim" small>
+                    <x-confirm-action :id="'release'.$claim->id" testid="releaseClaim" label="Release" small
+                                      title="Release this use?" confirm="Release"
+                                      :action="route('admin.discountCodes.release', ['discountCodeId' => $discountCodeId, 'discountCodeClaimId' => $claim->id])">
+                        <p class="text-secondary">It no longer counts against the code's limits. The order is not changed: if it is charged later, it is charged at the price it was given. You may be asked to confirm it is you.</p>
+                    </x-confirm-action>
+                </x-permitted-action>
             @endif
         </td>
     </tr>

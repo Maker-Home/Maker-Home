@@ -1,13 +1,13 @@
 {{--
     The Payments page's first filter, drawn at the top of the list of payments and of the payments to
-    recover: every payment received, or the failed payments still being followed up. $at is `all` or
-    `toRecover`. The second is offered only to a person who may list them.
+    recover, as a strip of two tabs: every payment received, or the failed payments still being followed
+    up. $at is `all` or `toRecover`. A tab whose list the person may not open is drawn disabled, with the
+    kit's sentence.
 --}}
 @use('App\ApiClient\PermissionKey')
+@use('App\Support\Kit\NoPermission')
 @inject('person', 'App\Services\Admin\CurrentPerson')
-@if ($at === 'toRecover' || $person->holds(PermissionKey::MoneyRecoveryList))
-    <x-chips label="Show" :chips="[
-        ['label' => 'All payments', 'href' => route('admin.payments.index'), 'current' => $at === 'all'],
-        ['label' => 'To recover', 'href' => route('admin.recoveryCases.index'), 'current' => $at === 'toRecover'],
-    ]" class="mb-3" data-testid="paymentsFilter" />
-@endif
+<x-tabs label="Show" :tabs="['admin.payments.index' => 'All payments', 'admin.recoveryCases.index' => 'To recover']"
+        :current="$at === 'toRecover' ? 'admin.recoveryCases.index' : 'admin.payments.index'"
+        :disabled="NoPermission::tabs(['admin.payments.index' => PermissionKey::MoneyPaymentList, 'admin.recoveryCases.index' => PermissionKey::MoneyRecoveryList], $person->holds(...))"
+        class="mb-3" data-testid="paymentsFilter" />

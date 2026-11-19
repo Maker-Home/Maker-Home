@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
+use App\ApiClient\PermissionKey;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
@@ -63,7 +64,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/disputes/'.A::id('dispute')));
     }
 
-    public function test_a_won_dispute_says_the_money_stays_and_offers_nothing_to_record(): void
+    public function test_a_won_dispute_says_the_money_stays_offers_nothing_to_record_and_draws_the_note_disabled(): void
     {
         $this->signInHolding(['money.dispute.view']);
         $won = M::dispute('dispute', ['state' => 'won']);
@@ -73,7 +74,12 @@ final class DisputesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/disputes/'.A::id('dispute'));
 
         $page->assertSee('The bank decided for the organization, and the money stays.')->assertSee('The notes are not shown to you.');
-        $page->assertDontSee('data-testid="recordChargeback"', false)->assertDontSee('data-testid="noteForm"', false);
+        $page->assertDontSee('data-testid="recordChargeback"', false);
+        self::assertControlDisabled($page, 'addNote');
+        $this->assertControlsDisabledNotLeftOut('/admin/disputes/'.A::id('dispute'), [PermissionKey::MoneyDisputeView], function (): void {
+            $this->api->answer('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
+        });
+        $this->assertMatchesRegularExpression('/<textarea[^>]*name="words"[^>]*\sdisabled\s/', (string) $page->getContent(), 'The note is drawn disabled.');
     }
 
     public function test_a_note_is_added_with_its_key_and_a_refused_note_is_shown_in_the_apis_words(): void

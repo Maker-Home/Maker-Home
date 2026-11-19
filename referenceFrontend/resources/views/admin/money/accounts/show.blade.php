@@ -1,31 +1,31 @@
 {{--
     A person's account (App\Http\Controllers\Admin\Money\Accounts\ShowAccount, PAY-5, PAY-41): $person
     and $account as read. The header names the person and leads back to their page; its actions are
-    Raise an invoice ($mayRaise) and Pay out credit ($mayPayOut, while they have some), each opening its
-    form in a modal. The summary says what they owe, how much of it is overdue and what they have in
-    credit, with the ways to their invoices ($listsInvoices) and payments ($listsPayments), each list kept
-    to them. $orders is every order to pay their credit out, a page of the API's list ($cursor its cursor),
+    Raise an invoice ($mayRaise) and Pay out credit ($mayPayOut, while they have some: $inCredit), each
+    opening its form in a modal, and each drawn disabled for a person who lacks its permission. The
+    summary says what they owe, how much of it is overdue and what they have in credit, with the ways to
+    their invoices ($mayListInvoices) and payments ($mayListPayments), each list kept to them. $orders is every order to pay their credit out, a page of the API's list ($cursor its cursor),
     the refusal in its place where the API refused it, or null for a person who may not pay credit out.
     $cases is a page of their cases of a failed payment ($casesCursor its cursor), its refusal, or null
-    for a person who may not view them; $viewsBilling leads to their renewals.
+    for a person who may not view them; Billing ($mayViewBilling) leads to their renewals.
 --}}
 @use('App\Support\Admin\BillingWords')
 @use('App\Support\Admin\MoneyWords')
 @use('App\Support\Api\ShownRefusal')
 <x-layouts.admin :title="$person->name.': account'">
     <x-page-header :title="$person->name.'\'s account'" :back="route('admin.people.show', ['personId' => $person->id])" :back-label="$person->name">
-        @if ($mayRaise || $mayPayOut)
-            <x-slot:actions>
-                <div class="btn-list">
-                    @if ($mayRaise)
-                        <a class="btn btn-outline-primary" href="{{ route('admin.invoices.create', ['personId' => $person->id]) }}" data-mh-modal data-testid="raiseInvoice">Create an invoice</a>
-                    @endif
-                    @if ($mayPayOut)
+        <x-slot:actions>
+            <div class="btn-list">
+                <x-permitted-action :when="$mayRaise" label="Create an invoice" testid="raiseInvoice">
+                    <a class="btn btn-outline-primary" href="{{ route('admin.invoices.create', ['personId' => $person->id]) }}" data-mh-modal data-testid="raiseInvoice">Create an invoice</a>
+                </x-permitted-action>
+                @if ($inCredit)
+                    <x-permitted-action :when="$mayPayOut" label="Pay out credit" testid="payOut">
                         <a class="btn btn-primary" href="{{ route('admin.accounts.payout', ['personId' => $person->id]) }}" data-mh-modal data-testid="payOut">Pay out credit</a>
-                    @endif
-                </div>
-            </x-slot:actions>
-        @endif
+                    </x-permitted-action>
+                @endif
+            </div>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     <x-split>
@@ -37,21 +37,19 @@
                     <dt>In credit</dt><dd class="mb-0" data-testid="inCredit">{{ MoneyWords::money($account->inCredit) }}</dd>
                 </dl>
             </x-card>
-            @if ($listsInvoices || $listsPayments || $viewsBilling)
-                <x-card title="Records" id="recordsTitle" testid="records">
-                    <div class="btn-list">
-                        @if ($listsInvoices)
-                            <a class="btn btn-outline-secondary" href="{{ route('admin.invoices.index', ['personId' => $person->id]) }}" data-testid="theirInvoices">Their invoices</a>
-                        @endif
-                        @if ($listsPayments)
-                            <a class="btn btn-outline-secondary" href="{{ route('admin.payments.index', ['personId' => $person->id]) }}" data-testid="theirPayments">Their payments</a>
-                        @endif
-                        @if ($viewsBilling)
-                            <a class="btn btn-outline-secondary" href="{{ route('admin.billing.payer', ['personId' => $person->id]) }}" data-testid="theirBilling">Billing</a>
-                        @endif
-                    </div>
-                </x-card>
-            @endif
+            <x-card title="Records" id="recordsTitle" testid="records">
+                <div class="btn-list">
+                    <x-permitted-action :when="$mayListInvoices" label="Their invoices" testid="theirInvoices">
+                        <a class="btn btn-outline-secondary" href="{{ route('admin.invoices.index', ['personId' => $person->id]) }}" data-testid="theirInvoices">Their invoices</a>
+                    </x-permitted-action>
+                    <x-permitted-action :when="$mayListPayments" label="Their payments" testid="theirPayments">
+                        <a class="btn btn-outline-secondary" href="{{ route('admin.payments.index', ['personId' => $person->id]) }}" data-testid="theirPayments">Their payments</a>
+                    </x-permitted-action>
+                    <x-permitted-action :when="$mayViewBilling" label="Billing" testid="theirBilling">
+                        <a class="btn btn-outline-secondary" href="{{ route('admin.billing.payer', ['personId' => $person->id]) }}" data-testid="theirBilling">Billing</a>
+                    </x-permitted-action>
+                </div>
+            </x-card>
         </x-slot:side>
         @if ($cases !== null)
             <x-card title="Recovery cases" id="casesTitle" flush testid="recoveryCases">

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
+use App\ApiClient\PermissionKey;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
@@ -45,8 +46,25 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/people/'.A::id('payer').'/account');
 
-        $page->assertOk()->assertDontSee('data-testid="payOut"', false)->assertDontSee('data-testid="payoutOrders"', false)->assertDontSee('data-testid="raiseInvoice"', false);
+        $page->assertOk()->assertDontSee('data-testid="payOut"', false)->assertDontSee('data-testid="payoutOrders"', false);
+        self::assertControlDisabled($page, 'raiseInvoice');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders'));
+    }
+
+    public function test_the_account_and_a_waiting_payout_draw_what_the_person_may_not_do_disabled(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/people/'.A::id('payer').'/account', [PermissionKey::MoneyAccountView], function (): void {
+            $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
+            $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account(2000));
+            $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 200, A::list([]));
+            $this->api->answer('GET', '/api/v1/people/'.A::id('payer').'/recoveryCases', 200, A::list([]));
+        });
+
+        $this->signInHolding(['money.account.view']);
+        $this->api->answer('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
+        $order = $this->get('/admin/creditPayouts/'.A::id('order'))->assertSee('Nothing has been spent yet')
+            ->assertDontSee('action="http://localhost/admin/creditPayouts/'.A::id('order').'/confirmation"', false);
+        self::assertControlDisabled($order, 'confirmPayout');
     }
 
     public function test_ordering_a_payout_spends_nothing_and_goes_on_to_the_confirmation_naming_the_amount_and_the_person(): void

@@ -1,19 +1,19 @@
 {{--
     One payment (App\Http\Controllers\Admin\Money\Payments\ShowPayment, PAY-5, PAY-10, PAY-11, PAY-24,
-    W-15, W-123). The header names it by its reference and leads back to the payments. Its actions:
-    Refund ($mayRefund: a payment made through the payment company, with something left to give back and
-    no dispute that stops it, $refundsHere) and Record a refund made outside ($mayRecordOutside), each
-    opening its form in a modal. $disputes are the disputes that stop a refund: then the page says why no
+    W-15, W-123). The header names it by its reference and leads back to the payments. While something is
+    left to give back ($left), its actions are Refund (a payment made through the payment company, with no
+    dispute that stops it, $refundable) and Record a refund made outside, each opening its form in a modal,
+    and each drawn disabled for a person who may not refund ($mayRefund). $disputes are the disputes that stop a refund: then the page says why no
     refund is offered and leads to each. A payment that waits for the treasurer's decision says so first
-    and offers its two ways out: Refund, of its credit, and Keep it as credit ($mayRelease), an "are you
-    sure" box that names the amount and the person and carries $releaseKey. The summary stands beside the
+    and offers its two ways out: Refund, of its credit, and Keep it as credit, drawn disabled for a person who
+    may not pay credit out ($mayRelease), an "are you sure" box that names the amount and the person and carries $releaseKey. The summary stands beside the
     receipt, each line it paid on its invoice, and its refunds, each with the dispute it answers and what
     of it nothing could take, and the purchase it paid for, where it paid one: what it bought, where that
     stands and, for one not given, why. The summary leads to the charge that took it and names the
     dispute of that charge, where the read gives one; Refunds waiting lists each refund ordered and not
     yet settled, each leading to its own page. $left is what is left to give back. A payment the import
     brought ($asksCompanyReference) asks for its charge's id at the payment company until one is given and
-    matched, then says so and offers to change it while nothing is refunded; a refusal of the id is the
+    matched, its field and Check this charge drawn disabled for a person who may not refund, then says so and offers to change it while nothing is refunded; a refusal of the id is the
     server's sentence, with the way to refund it at the company and record that here.
 --}}
 @use('App\Http\Controllers\Admin\Money\Payments\ShowPayment')
@@ -23,15 +23,17 @@
 <x-layouts.admin :title="'Payment '.$payment->reference">
     <x-page-header :title="'Payment '.$payment->reference" :back="route('admin.payments.index')" back-label="Payments">
         {{ MoneyWords::money($payment->amount) }} from {{ $payment->payer->name }}, received {{ MembershipWords::day($payment->receivedOn) }}.
-        @if (! $payment->awaitingDecision && ($mayRefund && $refundsHere || $mayRecordOutside))
+        @if (! $payment->awaitingDecision && $left->amount > 0)
             <x-slot:actions>
                 <div class="btn-list">
-                    @if ($mayRefund && $refundsHere)
-                        <a class="btn btn-primary" href="{{ route('admin.payments.refund', ['paymentId' => $payment->id]) }}" data-mh-modal data-testid="refund">Refund</a>
+                    @if ($refundable)
+                        <x-permitted-action :when="$mayRefund" label="Refund" testid="refund">
+                            <a class="btn btn-primary" href="{{ route('admin.payments.refund', ['paymentId' => $payment->id]) }}" data-mh-modal data-testid="refund">Refund</a>
+                        </x-permitted-action>
                     @endif
-                    @if ($mayRecordOutside)
+                    <x-permitted-action :when="$mayRefund" label="Record a refund made outside" testid="recordOutsideRefund">
                         <a class="btn btn-outline-primary" href="{{ route('admin.payments.outsideRefund', ['paymentId' => $payment->id]) }}" data-mh-modal data-testid="recordOutsideRefund">Record a refund made outside</a>
-                    @endif
+                    </x-permitted-action>
                 </div>
             </x-slot:actions>
         @endif
@@ -58,22 +60,22 @@
                 </p>
             @endif
             @include('admin.shared.formRefusal', ['form' => ShowPayment::RELEASE_FORM])
-            @if ($mayRefund || $mayRelease)
-                <div class="d-flex flex-wrap gap-2">
-                    @if ($mayRefund && $refundsHere)
+            <div class="d-flex flex-wrap gap-2">
+                @if ($refundable)
+                    <x-permitted-action :when="$mayRefund" label="Refund it" testid="refundCredit">
                         <a class="btn btn-primary" href="{{ route('admin.payments.refund', ['paymentId' => $payment->id]) }}" data-mh-modal data-testid="refundCredit">Refund it</a>
-                    @endif
-                    @if ($mayRelease)
-                        <x-confirm-action id="releaseCredit" testid="releaseForm" label="Keep it as credit" tone="primary"
-                                          :title="'Keep '.MoneyWords::money($payment->leftAsCredit).' as credit for '.$payment->payer->name.'?'" confirm="Keep it as credit"
-                                          :action="route('admin.payments.release', ['paymentId' => $payment->id])" :open="$faults->refusalFor(ShowPayment::RELEASE_FORM) !== null">
-                            <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $releaseKey }}"></x-slot:fields>
-                            <p class="text-secondary">The next invoice {{ $payment->payer->name }} owes spends it, and nothing is refunded to the card. You may be asked to confirm it is you.</p>
-                            @include('admin.shared.field', ['form' => ShowPayment::RELEASE_FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])
-                        </x-confirm-action>
-                    @endif
-                </div>
-            @endif
+                    </x-permitted-action>
+                @endif
+                <x-permitted-action :when="$mayRelease" label="Keep it as credit" testid="releaseForm">
+                    <x-confirm-action id="releaseCredit" testid="releaseForm" label="Keep it as credit" tone="primary"
+                                      :title="'Keep '.MoneyWords::money($payment->leftAsCredit).' as credit for '.$payment->payer->name.'?'" confirm="Keep it as credit"
+                                      :action="route('admin.payments.release', ['paymentId' => $payment->id])" :open="$faults->refusalFor(ShowPayment::RELEASE_FORM) !== null">
+                        <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $releaseKey }}"></x-slot:fields>
+                        <p class="text-secondary">The next invoice {{ $payment->payer->name }} owes spends it, and nothing is refunded to the card. You may be asked to confirm it is you.</p>
+                        @include('admin.shared.field', ['form' => ShowPayment::RELEASE_FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])
+                    </x-confirm-action>
+                </x-permitted-action>
+            </div>
         </div>
     @endif
     @if ($asksCompanyReference)
@@ -95,9 +97,11 @@
                     @endif
                     <form method="post" action="{{ route('admin.payments.companyReference', ['paymentId' => $payment->id]) }}" data-testid="companyReferenceForm">
                         @csrf
-                        @include('admin.shared.field', ['form' => ShowPayment::COMPANY_REFERENCE_FORM, 'field' => 'companyReference', 'name' => 'companyReference', 'label' => 'Charge ID', 'required' => true, 'value' => ''])
+                        @include('admin.shared.field', ['form' => ShowPayment::COMPANY_REFERENCE_FORM, 'field' => 'companyReference', 'name' => 'companyReference', 'label' => 'Charge ID', 'required' => true, 'value' => '', 'noPermission' => ! $mayRefund])
                         <p class="text-secondary">You may be asked to confirm it is you.</p>
-                        <button type="submit" class="btn btn-primary" data-testid="companyReferenceCheck">Check this charge</button>
+                        <x-permitted-action :when="$mayRefund" label="Check this charge" testid="companyReferenceCheck">
+                            <button type="submit" class="btn btn-primary" data-testid="companyReferenceCheck">Check this charge</button>
+                        </x-permitted-action>
                     </form>
                 </details>
             @endif

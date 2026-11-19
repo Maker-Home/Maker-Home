@@ -26,8 +26,9 @@ use Illuminate\Http\Response;
  * (listPersonCreditPayoutOrders), a page at a time. It makes two calls, the person and the account, and
  * a third, the orders, for a person who may pay credit out. For a person who may view cases of a failed
  * payment it lists theirs (listPersonRecoveryCases), a page at a time, each leading to its own page
- * ({@see ShowRecoveryCase}), and for one who may view billing it leads to their renewals
- * ({@see ShowPayerBilling}).
+ * ({@see ShowRecoveryCase}). It leads to their renewals ({@see ShowPayerBilling}), invoices and
+ * payments, and offers raising an invoice and paying credit out, each drawn disabled for a person who
+ * lacks its permission.
  */
 final readonly class ShowAccount
 {
@@ -83,11 +84,12 @@ final readonly class ShowAccount
             'cursor' => $cursor,
             'cases' => $cases,
             'casesCursor' => $casesCursor,
-            'viewsBilling' => $this->access->holds(PermissionKey::MoneyBillingView),
-            'mayPayOut' => $mayPayOut && $account->inCredit->amount > 0,
+            'inCredit' => $account->inCredit->amount > 0,
+            'mayViewBilling' => $this->access->holds(PermissionKey::MoneyBillingView),
+            'mayPayOut' => $this->access->holds(PermissionKey::MoneyCreditPayOut),
             'mayRaise' => $this->access->holds(PermissionKey::MoneyInvoiceRaise),
-            'listsInvoices' => $this->access->holds(PermissionKey::MoneyInvoiceList),
-            'listsPayments' => $this->access->holds(PermissionKey::MoneyPaymentList),
+            'mayListInvoices' => $this->access->holds(PermissionKey::MoneyInvoiceList),
+            'mayListPayments' => $this->access->holds(PermissionKey::MoneyPaymentList),
         ])->render());
     }
 }

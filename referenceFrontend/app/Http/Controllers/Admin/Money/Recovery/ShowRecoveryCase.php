@@ -27,9 +27,10 @@ use Illuminate\Http\Response;
  * retries done, each a charge with where it stands and why it failed, and the next one to come, and each
  * invoice line it is about. Beside it, the messages sent to the payer with whether the case's link was
  * opened, and the notes the admins wrote, each a contact or not, with the form that adds one. An open
- * case offers, to a person who may work cases, Log a contact ({@see ShowLogContact}), Send a reminder
- * ({@see SendRecoveryCaseReminder}), Hold ({@see ShowHoldRecoveryCase}) or Release
- * ({@see ReleaseRecoveryCase}), and Close ({@see ShowCloseRecoveryCase}). It reads the case once with its
+ * case offers Log a contact ({@see ShowLogContact}), Send a reminder ({@see SendRecoveryCaseReminder}),
+ * Hold ({@see ShowHoldRecoveryCase}) or Release ({@see ReleaseRecoveryCase}), and Close
+ * ({@see ShowCloseRecoveryCase}); these and the note's form are drawn disabled for a person who may not
+ * work cases. It reads the case once with its
  * messages and notes; a later page of either (`messagesCursor`, `notesCursor`) is read by its own list.
  */
 final readonly class ShowRecoveryCase
@@ -89,7 +90,6 @@ final readonly class ShowRecoveryCase
             $page = $this->api->listRecoveryCaseNotes($recoveryCaseId, $cursors['notes']);
             $notes = $page instanceof Refusal ? ShownRefusal::of($page) : $page;
         }
-        $mayWork = $this->access->holds(PermissionKey::MoneyRecoveryWork);
         $open = BillingWords::caseIsOpen($case->standing);
 
         return new Response($this->views->make('admin.money.recovery.show', [
@@ -98,9 +98,9 @@ final readonly class ShowRecoveryCase
             'notes' => $notes,
             'cursors' => $cursors,
             'today' => $this->days->today(),
-            'mayAct' => $mayWork && $open,
-            'noteKey' => $mayWork && $notes !== null ? $this->keys->forForm($request, self::NOTE_FORM) : null,
-            'reminderKey' => $mayWork && $open && $case->hold === null ? $this->keys->forForm($request, self::REMINDER_FORM) : null,
+            'mayWork' => $this->access->holds(PermissionKey::MoneyRecoveryWork),
+            'noteKey' => $notes !== null ? $this->keys->forForm($request, self::NOTE_FORM) : null,
+            'reminderKey' => $open && $case->hold === null ? $this->keys->forForm($request, self::REMINDER_FORM) : null,
         ])->render());
     }
 

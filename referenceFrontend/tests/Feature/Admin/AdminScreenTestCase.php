@@ -206,6 +206,25 @@ abstract class AdminScreenTestCase extends TestCase
     }
 
     /**
+     * Assert that a page draws a control disabled for want of a permission, as `<x-permitted-action>`
+     * draws it (docs/codingStandards.md, Pages): every element of its `data-testid` is a button that
+     * cannot be pressed, with the kit's sentence as its title, so no working control of it is drawn.
+     *
+     * @param  TestResponse<Response>  $response  The page.
+     * @param  string  $testid  The control's `data-testid`.
+     */
+    protected static function assertControlDisabled(TestResponse $response, string $testid): void
+    {
+        $controls = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR)->querySelectorAll('[data-testid="'.$testid.'"]');
+        self::assertGreaterThan(0, count($controls), 'The page draws '.$testid.'.');
+        foreach ($controls as $control) {
+            self::assertSame('BUTTON', $control->tagName, $testid.' is drawn as a disabled button.');
+            self::assertTrue($control->hasAttribute('disabled'), $testid.' is disabled.');
+            self::assertSame(NoPermission::WORDS, $control->getAttribute('title'), $testid.' says the person does not have permission for it.');
+        }
+    }
+
+    /**
      * Assert where the admin menu draws an entry: under a group's heading, or with no heading.
      *
      * @param  TestResponse<Response>  $response  The page.

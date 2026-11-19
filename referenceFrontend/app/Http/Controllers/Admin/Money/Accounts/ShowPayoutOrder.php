@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Accounts;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\LedgerPayoutOrderState;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
@@ -57,7 +56,7 @@ final readonly class ShowPayoutOrder
 
         return new Response($this->views->make('admin.money.accounts.payoutOrder', [
             'order' => $order,
-            'mayConfirm' => $order->state === LedgerPayoutOrderState::Waiting && $this->access->holds(PermissionKey::MoneyCreditPayOut),
+            'mayConfirm' => $this->access->holds(PermissionKey::MoneyCreditPayOut),
             'confirmKey' => $this->keys->forForm($request, self::CONFIRM_FORM),
         ])->render());
     }

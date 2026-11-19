@@ -20,8 +20,9 @@ use Illuminate\Http\Response;
  * with every rate of its taxes, the day each starts and whether it is in force today; the class each type
  * of invoice line is in; and the class each service's lines are set apart in, read from the services
  * (listItems), which give it only to a person who may manage services, so for anyone else the page
- * says so in place of the services. A person who may manage the table is offered Add a class, Edit and
- * Add a rate on each class, and Edit on each type and service, each a form in a modal. It makes one call,
+ * says so in place of the services. It offers Add a class, Edit and Add a rate on each class, and Edit
+ * on each type and service, each a form in a modal, drawn disabled for a person who may not manage the
+ * table. It makes one call,
  * and a second, the services, for a person who may manage them.
  */
 final readonly class ShowTaxTable

@@ -70,18 +70,16 @@ final readonly class ShowPayment
         }
         $disputes = self::disputesStoppingRefunds($payment);
         $left = self::leftToGiveBack($payment);
-        $mayRefund = $this->access->holds(PermissionKey::MoneyPaymentRefund);
 
         return new Response($this->views->make('admin.money.payments.show', [
             'payment' => $payment,
             'disputes' => $disputes,
             'left' => $left,
-            'refundsHere' => self::refundsHere($payment),
-            'mayRefund' => $mayRefund && $disputes === [] && $left->amount > 0,
-            'mayRecordOutside' => $mayRefund && $left->amount > 0,
-            'mayRelease' => $payment->awaitingDecision && $this->access->holds(PermissionKey::MoneyCreditPayOut),
+            'refundable' => $disputes === [] && $left->amount > 0 && self::refundsHere($payment),
+            'mayRefund' => $this->access->holds(PermissionKey::MoneyPaymentRefund),
+            'mayRelease' => $this->access->holds(PermissionKey::MoneyCreditPayOut),
             'releaseKey' => $this->keys->forForm($request, self::RELEASE_FORM),
-            'asksCompanyReference' => $mayRefund && $payment->broughtByImport && $payment->method === LedgerPaymentMethod::Plugin,
+            'asksCompanyReference' => $payment->broughtByImport && $payment->method === LedgerPaymentMethod::Plugin,
         ])->render());
     }
 

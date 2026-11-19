@@ -18,9 +18,10 @@ use Illuminate\Http\Response;
  * `GET /admin/people/{personId}/billing`: one payer's renewals (docs/design.md PAY-6, PAY-33, MIG-27,
  * R636, readAccount): their billing day and next charge, and each thing billed to them, with its term,
  * the last day paid for, the next day it falls due, and whether it is invoiced and paid by hand or
- * charged to the saved method. For a person who may run billing, a membership offers Bill by invoice
- * or Charge the saved method, each behind an "are you sure", and one whose renewal is on hold because
- * its last term was refunded or voided says so and offers Resume renewal, which asks a reauthentication.
+ * charged to the saved method. A membership offers Bill by invoice or Charge the saved method, each
+ * behind an "are you sure", and one whose renewal is on hold because its last term was refunded or
+ * voided says so and offers Resume renewal, which asks a reauthentication; each is drawn disabled for a
+ * person who may not run billing.
  * It makes two calls, the person and the account, and one more for each membership among the things,
  * to read why its renewal is on hold; a membership the caller may not read is drawn without it.
  */
@@ -73,17 +74,15 @@ final readonly class ShowPayerBilling
             }
         }
 
-        $may = [];
-        foreach (PermissionKey::cases() as $permission) {
-            $may[$permission->value] = $this->access->holds($permission);
-        }
-
         return new Response($this->views->make('admin.money.billing.payer', [
             'person' => $person,
-            'may' => $may,
             'account' => $account,
             'holds' => $holds,
             'mayRun' => $this->access->holds(PermissionKey::MoneyBillingRun),
+            'mayViewAccount' => $this->access->holds(PermissionKey::MoneyAccountView),
+            'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),
+            'mayResetSecondFactor' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
+            'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
         ])->render());
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
+use App\ApiClient\PermissionKey;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -49,8 +50,14 @@ final class TaxScreensTest extends AdminScreenTestCase
 
         $page->assertSee('Tax is charged now on the lines of: Goods.')->assertSee('Set on the advice of The accountant.');
         $page->assertSee('Which class each item is in is shown to a person who may manage items.');
-        $page->assertDontSee('data-testid="editClass"', false)->assertDontSee('data-testid="addClass"', false);
+        foreach (['editClass', 'addRate', 'addClass', 'editLineType'] as $control) {
+            self::assertControlDisabled($page, $control);
+        }
         $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/items'));
+        $this->assertControlsDisabledNotLeftOut('/admin/taxes', [PermissionKey::MoneyTaxTableView], function (): void {
+            $this->api->answer('GET', '/api/v1/taxTable', 200, B::taxTable(['taxed' => true, 'advisedBy' => 'The accountant']));
+            $this->api->answer('GET', '/api/v1/items', 200, A::list([]));
+        });
     }
 
     public function test_the_table_is_refused_in_the_apis_words(): void

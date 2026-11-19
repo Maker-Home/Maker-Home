@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
+use App\ApiClient\PermissionKey;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -113,7 +114,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('mh-page-header__back', $html);
     }
 
-    public function test_a_payers_billing_page_offers_nothing_to_a_person_who_may_not_run_billing(): void
+    public function test_a_payers_billing_page_draws_its_acts_disabled_for_a_person_who_may_not_run_billing(): void
     {
         $this->signInHolding(['money.billing.view', 'money.account.view', 'members.person.view']);
         $this->scriptPayer([B::billedThing(['renewsByInvoice' => true])], ['termVoided']);
@@ -121,7 +122,12 @@ final class BillingScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/people/'.A::id('payer').'/billing');
 
         $page->assertSee('Renewal is on hold: the last term was voided.')->assertSee('Invoice, paid by hand');
-        $page->assertDontSee('data-testid="chargeSavedMethod"', false)->assertDontSee('data-testid="resumeRenewal"', false);
+        self::assertControlDisabled($page, 'chargeSavedMethod');
+        self::assertControlDisabled($page, 'resumeRenewal');
+        $page->assertDontSee('/billing/memberships/'.A::id('membership').'/bySavedMethod', false)->assertDontSee('/billing/memberships/'.A::id('membership').'/resume', false);
+        $this->assertControlsDisabledNotLeftOut('/admin/people/'.A::id('payer').'/billing', [PermissionKey::MoneyBillingView, PermissionKey::MoneyAccountView, PermissionKey::MembersPersonView], function (): void {
+            $this->scriptPayer([B::billedThing(['renewsByInvoice' => true])], ['termVoided']);
+        }, ['merge']);
     }
 
     public function test_a_membership_is_billed_by_invoice_and_charged_to_the_saved_method_again(): void

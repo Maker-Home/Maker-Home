@@ -1,8 +1,9 @@
 {{--
     The Shadow billing page (App\Http\Controllers\Admin\BillingSwitch\ListShadowCharges, MIG-15, MIG-40):
     $rows a page of the API's list, or its refusal, drawn in place of the list; $filters the first and the
-    last day and the difference chosen; $mayRunReports whether the header links to the report;
-    $mayViewInvoices whether a row links to the source's invoice. Each row is one term: its day, who pays,
+    last day and the difference chosen; $mayRunReports whether the header's link to the report works, and
+    it is drawn disabled where not; $invoiceLinks the address of each invoice the person may open, by its
+    id, where a row's invoice is a link, and plain words otherwise. Each row is one term: its day, who pays,
     what this system would have charged, what the source charged, with tax as its own amount, and how the
     two differ. A row with nothing expected, or nothing charged yet, says so. On a phone the table is a
     stack of blocks.
@@ -21,11 +22,11 @@
 <x-layouts.admin :title="ListShadowCharges::TITLE">
     <x-page-header :title="ListShadowCharges::TITLE">
         What this system would have charged for each membership the source still bills, beside what the source charged. Nothing is charged here.
-        @if ($mayRunReports)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-permitted-action :when="$mayRunReports" label="Open report" testid="openReport">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.reports.show', ['reportKey' => ListShadowCharges::REPORT]) }}" data-testid="openReport">Open report</a>
-            </x-slot:actions>
-        @endif
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     <x-filters :action="route('admin.billingSwitch.shadowBilling')" id="shadowFilters" :active="$filters->active()" label="Filter the shadow billing" data-testid="shadowFilters">
         <div>
@@ -73,8 +74,8 @@
                                 {{ MoneyWords::money($row->charged->total) }}
                                 <div class="small text-secondary">{{ MoneyWords::money($row->charged->beforeTax) }} before tax, {{ MoneyWords::money($row->charged->tax) }} tax</div>
                                 <div class="small text-secondary">
-                                    @if ($mayViewInvoices)
-                                        <a href="{{ route('admin.invoices.show', ['invoiceId' => $row->charged->invoiceId]) }}" data-testid="shadowInvoice">Invoice of {{ MembershipWords::day($row->charged->raisedOn) }}</a>,
+                                    @if (isset($invoiceLinks[$row->charged->invoiceId]))
+                                        <a href="{{ $invoiceLinks[$row->charged->invoiceId] }}" data-testid="shadowInvoice">Invoice of {{ MembershipWords::day($row->charged->raisedOn) }}</a>,
                                     @else
                                         Invoice of {{ MembershipWords::day($row->charged->raisedOn) }},
                                     @endif

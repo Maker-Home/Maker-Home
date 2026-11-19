@@ -15,6 +15,7 @@ use App\Support\Admin\BillingWords;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecoveryWords;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -26,9 +27,10 @@ use Illuminate\Http\Response;
  * to the case, what is owed, the days overdue from the day it was due, where the case stands, the last
  * message, when its link was last opened, the last contact and the next step. The chips choose a status,
  * open cases by default; the filters choose a type, cases overdue more than some days, whether a contact
- * was logged and whether a hold is in force. For a person who may work cases, an open row offers Log a
- * contact ({@see ShowLogContact}) and, where it is not held, Send a reminder
- * ({@see SendRecoveryCaseReminder}). It makes one call.
+ * was logged and whether a hold is in force. An open row offers Log a contact ({@see ShowLogContact})
+ * and, where it is not held, Send a reminder ({@see SendRecoveryCaseReminder}), each drawn disabled for a
+ * person who may not work cases. What is affected leads to the case for a person who may view cases, and
+ * is plain words for anyone else. It makes one call.
  */
 final readonly class ListRecoveryCases
 {
@@ -41,6 +43,7 @@ final readonly class ListRecoveryCases
      * @param  OrganizationDays  $days  Today.
      * @param  IdempotencyKeys  $keys  The key each reminder carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
+     * @param  UrlGenerator  $urls  Each case's address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -49,6 +52,7 @@ final readonly class ListRecoveryCases
         private OrganizationDays $days,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
+        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
@@ -90,13 +94,15 @@ final readonly class ListRecoveryCases
         if ($cases instanceof Refusal) {
             return $this->pages->refusedPage($cases, 'listRecoveryCases', 'Payments');
         }
-        $mayWork = $this->access->holds(PermissionKey::MoneyRecoveryWork);
         $keys = [];
-        if ($mayWork) {
-            foreach ($cases->items as $case) {
-                if (BillingWords::caseIsOpen($case->standing) && $case->hold === null) {
-                    $keys[$case->id] = $this->keys->forForm($request, self::reminderForm($case->id));
-                }
+        $caseLinks = [];
+        $mayView = $this->access->holds(PermissionKey::MoneyRecoveryView);
+        foreach ($cases->items as $case) {
+            if (BillingWords::caseIsOpen($case->standing) && $case->hold === null) {
+                $keys[$case->id] = $this->keys->forForm($request, self::reminderForm($case->id));
+            }
+            if ($mayView) {
+                $caseLinks[$case->id] = $this->urls->route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id]);
             }
         }
 
@@ -112,8 +118,8 @@ final readonly class ListRecoveryCases
             'status' => $status,
             'cursor' => $cursor,
             'today' => $this->days->today(),
-            'mayWork' => $mayWork,
-            'mayView' => $this->access->holds(PermissionKey::MoneyRecoveryView),
+            'mayWork' => $this->access->holds(PermissionKey::MoneyRecoveryWork),
+            'caseLinks' => $caseLinks,
             'reminderKeys' => $keys,
         ])->render());
     }

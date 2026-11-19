@@ -2,7 +2,7 @@
     The Tax rates page (App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable, PAY-65 to PAY-72): $table as
     read, $items the services with the class each is set apart in, their refusal, or null for a person
     who may not manage services, $today the organization's day, and $mayManage whether the person may
-    change the table. It leads with what is taxed now: nothing, until a class is taxed and a rate of it is
+    change the table: each action is drawn disabled where not. It leads with what is taxed now: nothing, until a class is taxed and a rate of it is
     in force. Each class is a card: taxed or not, on whose advice, and its rates, each with the day it
     starts and whether it is in force. Then the class of each type of invoice line, and of each service.
     Each form opens in a modal.
@@ -26,11 +26,11 @@
 <x-layouts.admin title="Tax rates">
     <x-page-header title="Tax rates">
         Each type of invoice line is in a tax class. A class charges tax only once it is switched on and one of its rates has started.
-        @if ($mayManage)
-            <x-slot:actions>
+        <x-slot:actions>
+            <x-permitted-action :when="$mayManage" label="Add a class" testid="addClass">
                 <a class="btn btn-primary" href="{{ route('admin.taxes.classes.create') }}" data-mh-modal data-testid="addClass">Add a class</a>
-            </x-slot:actions>
-        @endif
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     <div @class(['alert', 'alert-info' => $taxedNow === [], 'alert-warning' => $taxedNow !== []]) role="status" data-testid="taxedNow">
@@ -53,12 +53,14 @@
                 @if ($class->advisedBy !== null)
                     <span class="text-secondary" data-testid="advisedBy">Set on the advice of {{ $class->advisedBy }}.</span>
                 @endif
-                @if ($mayManage)
-                    <span class="btn-list ms-auto">
+                <span class="btn-list ms-auto">
+                    <x-permitted-action :when="$mayManage" label="Edit" testid="editClass" small>
                         <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.taxes.classes.edit', ['taxClassKey' => $class->key]) }}" data-mh-modal data-testid="editClass">Edit</a>
+                    </x-permitted-action>
+                    <x-permitted-action :when="$mayManage" label="Add a rate" testid="addRate" small>
                         <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.taxes.rates.create', ['taxClassKey' => $class->key]) }}" data-mh-modal data-testid="addRate">Add a rate</a>
-                    </span>
-                @endif
+                    </x-permitted-action>
+                </span>
             </div>
             @if ($class->taxes === [])
                 <x-empty testid="noRates">No rate yet. Add one before switching the class on.</x-empty>
@@ -83,8 +85,10 @@
                     <td>{{ MoneyWords::lineType($row->lineType) }}</td>
                     <td>{{ $className($row->taxClassKey) }}</td>
                     <td>
-                        @if ($mayManage && $row->lineType instanceof InvoiceLineType)
-                            <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.taxes.lineTypes.edit', ['lineType' => $row->lineType->value]) }}" data-mh-modal data-testid="editLineType">Edit</a>
+                        @if ($row->lineType instanceof InvoiceLineType)
+                            <x-permitted-action :when="$mayManage" label="Edit" testid="editLineType" small>
+                                <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.taxes.lineTypes.edit', ['lineType' => $row->lineType->value]) }}" data-mh-modal data-testid="editLineType">Edit</a>
+                            </x-permitted-action>
                         @endif
                     </td>
                 </tr>
@@ -105,9 +109,9 @@
                         <td>{{ $item->name }}</td>
                         <td>{{ $item->taxClassKey === null ? 'As recurring items' : $className($item->taxClassKey) }}</td>
                         <td>
-                            @if ($mayManage)
+                            <x-permitted-action :when="$mayManage" label="Edit" testid="editItem" small>
                                 <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.taxes.items.edit', ['itemId' => $item->id]) }}" data-mh-modal data-testid="editItem">Edit</a>
-                            @endif
+                            </x-permitted-action>
                         </td>
                     </tr>
                 @endforeach
