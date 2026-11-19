@@ -20,6 +20,7 @@ final readonly class PersonIncluded
         public ?IdentityCheckList $identityChecks,
         public ?AccessCardList $accessCards,
         public ?CertificationHoldingList $certificationHoldings,
+        public ?SignatureRequestList $signatureRequests,
     ) {}
 
     /**
@@ -37,6 +38,7 @@ final readonly class PersonIncluded
             identityChecks: ($data['identityChecks'] ?? null) === null ? null : IdentityCheckList::fromArray(Decode::asObject($data['identityChecks'] ?? null)),
             accessCards: ($data['accessCards'] ?? null) === null ? null : AccessCardList::fromArray(Decode::asObject($data['accessCards'] ?? null)),
             certificationHoldings: ($data['certificationHoldings'] ?? null) === null ? null : CertificationHoldingList::fromArray(Decode::asObject($data['certificationHoldings'] ?? null)),
+            signatureRequests: ($data['signatureRequests'] ?? null) === null ? null : SignatureRequestList::fromArray(Decode::asObject($data['signatureRequests'] ?? null)),
         );
     }
 
@@ -53,6 +55,7 @@ final readonly class PersonIncluded
         $fields['identityChecks'] = $this->identityChecks === null ? null : $this->identityChecks->toArray();
         $fields['accessCards'] = $this->accessCards === null ? null : $this->accessCards->toArray();
         $fields['certificationHoldings'] = $this->certificationHoldings === null ? null : $this->certificationHoldings->toArray();
+        $fields['signatureRequests'] = $this->signatureRequests === null ? null : $this->signatureRequests->toArray();
 
         return $fields;
     }

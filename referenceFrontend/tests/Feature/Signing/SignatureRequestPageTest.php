@@ -58,6 +58,20 @@ final class SignatureRequestPageTest extends SigningTestCase
             ->assertSeeInOrder(['For Sample Child · Sample class', 'A parent or guardian signs for Sample Child.', ShowSignatureRequest::GUARDIAN_NAME_LABEL]);
     }
 
+    public function test_a_request_made_for_a_person_draws_whom_it_is_for_with_no_class_and_once_signed_says_they_may_close_it(): void
+    {
+        $this->holdCode();
+        $this->scriptRequest('open', fields: ['event' => null]);
+        $this->scriptText();
+
+        $page = $this->get('/sign/'.$this->requestId)->assertOk();
+        $page->assertSeeInOrder(['Sample waiver', 'For Sample Person', 'First paragraph of the waiver.', '>Sign</button>'], false)->assertDontSee('Sample class')->assertDontSee('For Sample Person ·');
+
+        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed', fields: ['event' => null]));
+        $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
+        $this->get('/sign/'.$this->requestId)->assertOk()->assertSeeInOrder(['Sample waiver', 'For Sample Person', SignSignatureRequest::DONE_FOR_PERSON])->assertDontSee(SignSignatureRequest::DONE)->assertDontSee('Sample class');
+    }
+
     public function test_a_request_signed_already_says_so_and_draws_no_form(): void
     {
         $this->holdCode();

@@ -174,6 +174,7 @@ final class RefusalCodes
         'notWaiting' => 409,
         'signatureRequestRefused' => 422,
         'emailNeeded' => 422,
+        'alreadySigned' => 409,
         'tooEarly' => 409,
         'ageLineExcludes' => 422,
         // The plugins part.

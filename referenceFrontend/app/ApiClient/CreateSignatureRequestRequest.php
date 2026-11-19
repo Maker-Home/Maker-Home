@@ -12,11 +12,11 @@ final readonly class CreateSignatureRequestRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  CreateSignatureRequestRequestDelivery  $delivery  How the request reaches the person: `code`, shown on the card for them to scan with their own phone; `email`, a link to sign sent to their address, and for a person under 18 to each parent or guardian on record as well.
+     * @param  SignatureRequestDelivery  $delivery  How the request reaches the person: `code`, shown on the card for them to scan with their own phone; `email`, a link to sign sent to their address, and for a person under 18 to each parent or guardian on record as well.
      * @param  string|null|Omitted  $email  The address to send the link to in place of the one on record, for this one message: it changes nothing on the person's record and proves nothing about the address. Left out, the link goes to the address the person's messages go to. Taken by `email` alone.
      */
     public function __construct(
-        public CreateSignatureRequestRequestDelivery $delivery,
+        public SignatureRequestDelivery $delivery,
         public string|null|Omitted $email = Omitted::Field,
     ) {}
 
@@ -30,7 +30,7 @@ final readonly class CreateSignatureRequestRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            delivery: Decode::case(CreateSignatureRequestRequestDelivery::class, Decode::asString(Decode::field($data, 'delivery'))),
+            delivery: Decode::case(SignatureRequestDelivery::class, Decode::asString(Decode::field($data, 'delivery'))),
             email: array_key_exists('email', $data) ? (($data['email']) === null ? null : Decode::asString($data['email'])) : Omitted::Field,
         );
     }

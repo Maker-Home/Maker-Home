@@ -658,6 +658,12 @@ enum RefusalCode: string
     case EmailNeeded = 'emailNeeded';
 
     /**
+     * The person is current in the agreement already, so no signature request is made for them to sign it
+     * at onboarding (MEM-22).
+     */
+    case AlreadySigned = 'alreadySigned';
+
+    /**
      * The meeting starts later than the organization's minutes from now, so a check-in at it, or Start
      * class, is not taken yet, and nothing changed. The words give the meeting's day and time, so a class
      * opened on the wrong day is caught. Send allowEarly to take it anyway.
@@ -1074,6 +1080,7 @@ enum RefusalCode: string
             self::AttendanceSubmitted,
             self::PriceChanged,
             self::NotWaiting,
+            self::AlreadySigned,
             self::TooEarly,
             self::MeetingHasAttendance => RefusalType::Conflict,
             self::RegistrationNotValid,

@@ -27,4 +27,7 @@ enum AgreementSigningPlace: string
 
     /** At a class's check-in, on the person's own phone, through a signature request the instructor made (AGR-6). */
     case CheckIn = 'checkIn';
+
+    /** At onboarding, on the person's own phone, through a signature request made for them by an admin who brings them on (MEM-22). */
+    case Onboarding = 'onboarding';
 }

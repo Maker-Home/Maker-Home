@@ -28,6 +28,9 @@ enum PersonInclude: string implements RecordIncludeName
     /** The person's certifications the caller may see, revoked ones included, by the certification's name, fifty to a page, as listPersonCertificationHoldings lists them. */
     case CertificationHoldings = 'certificationHoldings';
 
+    /** The signature requests made for the person at onboarding, newest first, fifty to a page, as listPersonSignatureRequests lists them. */
+    case SignatureRequests = 'signatureRequests';
+
     /**
      * The person's read.
      */

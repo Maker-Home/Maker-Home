@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\Registrations\ClearRegistrationCompletion;
 use App\Http\Controllers\Api\Registrations\ClearRegistrationNoShow;
 use App\Http\Controllers\Api\Registrations\ConfirmRegistrationAddress;
 use App\Http\Controllers\Api\Registrations\CreateEventWalkInCode;
+use App\Http\Controllers\Api\Registrations\CreatePersonSignatureRequest;
 use App\Http\Controllers\Api\Registrations\CreateSignatureRequest;
 use App\Http\Controllers\Api\Registrations\JoinEventWaitlist;
 use App\Http\Controllers\Api\Registrations\LeaveEventWaitlist;
@@ -38,6 +39,7 @@ use App\Http\Controllers\Api\Registrations\ListEventWaitlistEntries;
 use App\Http\Controllers\Api\Registrations\ListEventWalkInCodes;
 use App\Http\Controllers\Api\Registrations\ListPersonEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ListPersonEventWaitlistEntries;
+use App\Http\Controllers\Api\Registrations\ListPersonSignatureRequests;
 use App\Http\Controllers\Api\Registrations\MarkRegistrationNoShow;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistration;
 use App\Http\Controllers\Api\Registrations\ReadEventRegistrationPhoto;
@@ -361,6 +363,29 @@ Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatur
     // A press sent twice with one key makes one request and sends one link, and the secret the first answer gave stands (API-4).
     KeepIdempotency::class,
     AnswerStatus::using(201),
+]);
+// Show a code to sign, or email the link, at onboarding, for a person to sign one agreement on their own
+// phone: only a role gives the permission, no relationship does, and only a person signed in presses. A
+// person the caller may not see is answered not found, as an id that names nobody (R129). An address typed
+// is counted by the operation, as for a check-in's request (SEC-14).
+Route::post('/people/{personId}/signatureRequests', [CreatePersonSignatureRequest::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersAgreementRecordPaper),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    // noCredential: a key, which has no person behind the press. overLimit: the address typed, the person's
+    // number of links for the agreement in a day, or the maker's in an hour.
+    DeclareRefusals::using(RefusalCode::NoCredential, RefusalCode::UnknownReference, RefusalCode::GuardianNeeded, RefusalCode::AlreadySigned, RefusalCode::EmailNeeded, RefusalCode::OverLimit, RefusalCode::Unavailable),
+    // A press sent twice with one key makes one request and sends one link, and the secret the first answer gave stands (API-4).
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+]);
+// The requests made for a person at onboarding, to an admin who records paper signatures for them.
+Route::get('/people/{personId}/signatureRequests', [ListPersonSignatureRequests::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersAgreementRecordPaper),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
 ]);
 // A class's signature requests, to its instructors and an admin who reads its roster.
 Route::get('/events/{eventId}/signatureRequests', [ListEventSignatureRequests::class, '__invoke'])->middleware([

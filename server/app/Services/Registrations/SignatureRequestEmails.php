@@ -12,6 +12,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\Registrations\SendSignatureRequestLink;
+use App\Models\Agreements\Agreement;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
@@ -48,6 +49,13 @@ use Psr\Log\LoggerInterface;
  * them. The counts are taken holding the event's row for update, as a class's seats are counted, so two
  * presses of one class are counted one after the other and cannot be raced.
  *
+ * At onboarding one press makes one request for a person to sign one agreement, with no check-in: to the
+ * address typed, or else to the address the person's own messages go to. Holding the person's row and the
+ * maker's for update, the lower key first, the person is sent at most
+ * {@see RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON} links for that agreement in 24 hours, a
+ * typed address counted as theirs, and the maker sends at most
+ * {@see RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_MAKER_PER_HOUR} such links in an hour.
+ *
  * Until the migration that keeps whom a link went to has run, the email way is answered as not offered.
  *
  * Each request runs out with the link type's lifetime. After the commit one job for each request makes its
@@ -60,6 +68,9 @@ final readonly class SignatureRequestEmails
 
     /** The window the count of a class's requests is taken over, in seconds. */
     private const int HOUR = 3_600;
+
+    /** The window the count of a person's links for one agreement is taken over, in seconds. */
+    private const int DAY = 86_400;
 
     /**
      * @param  ConnectionInterface  $database  The transaction the requests are made in.
@@ -124,11 +135,13 @@ final readonly class SignatureRequestEmails
             if (! is_array($targets)) {
                 return $targets;
             }
+            $subject = $this->requests->checkInSubject($waiting);
             $now = CarbonImmutable::instance($this->days->now());
             $expiresAt = $now->addSeconds($this->settings->integer(SinglePurposeLinkSettings::lifetime(SinglePurposeLinkType::SignatureRequest)));
             foreach ($targets as [$to, $address]) {
                 $made = new SignatureRequest([
                     'event_check_in_id' => $waiting->checkIn->id,
+                    ...$subject,
                     'delivery' => SignatureRequestDelivery::Email,
                     'made_by_person_id' => $by->id,
                     'secret_fingerprint' => null,
@@ -144,6 +157,102 @@ final readonly class SignatureRequestEmails
 
             return $made;
         });
+    }
+
+    /**
+     * Send the link for a person to sign an agreement at onboarding.
+     *
+     * @param  Person  $person  The person the path names.
+     * @param  Agreement  $agreement  The agreement to sign.
+     * @param  Person  $by  The admin who pressed.
+     * @param  ?string  $typed  The address typed in place of the person's own; null for none.
+     * @return SignatureRequest|Refusal|RefusalResponse The request made. A refusal as
+     *                                                  {@see SignatureRequests::personUnderLock()} gives
+     *                                                  one; `emailNeeded`, naming `email`, where the person
+     *                                                  has no address and none was typed; `overLimit` past
+     *                                                  the person's number for the agreement in 24 hours;
+     *                                                  the answer `overLimit`, with `Retry-After`, past the
+     *                                                  maker's number in an hour; and `unavailable` while
+     *                                                  the migration that keeps whom a link went to is
+     *                                                  pending.
+     */
+    public function sendToPerson(Person $person, Agreement $agreement, Person $by, ?string $typed): SignatureRequest|Refusal|RefusalResponse
+    {
+        $notOffered = $this->notOffered();
+        if ($notOffered !== null) {
+            return $notOffered;
+        }
+
+        return $this->database->transaction(function () use ($person, $agreement, $by, $typed): SignatureRequest|Refusal|RefusalResponse {
+            // The person's row and the maker's for update, the lower key first, so that both counts are taken one press after the other.
+            $refused = $this->requests->personUnderLock($person, $agreement, $by);
+            if ($refused !== null) {
+                return $refused;
+            }
+            $address = $typed ?? $this->people->email($person)?->value;
+            if ($address === null) {
+                return new Refusal(RefusalCode::EmailNeeded, "You can't send {$person->display_name} the link without an email address. Type one.", 'No address was typed, and the person has none.', ['email' => 'An email address is needed.']);
+            }
+            $over = $this->personOverLimit($person, $agreement, $by);
+            if ($over !== null) {
+                return $over;
+            }
+            $made = new SignatureRequest([
+                'event_check_in_id' => null,
+                'person_id' => $person->id,
+                'agreement_id' => $agreement->id,
+                'delivery' => SignatureRequestDelivery::Email,
+                'made_by_person_id' => $by->id,
+                'secret_fingerprint' => null,
+                'sent_to_address' => $address,
+                'address_typed' => $typed !== null,
+                'sent_to_person_id' => $typed === null ? $person->id : null,
+                'expires_at' => CarbonImmutable::instance($this->days->now())->addSeconds($this->settings->integer(SinglePurposeLinkSettings::lifetime(SinglePurposeLinkType::SignatureRequest))),
+            ]);
+            $made->save();
+            $this->jobs->dispatch(new SendSignatureRequestLink($made->public_id));
+            $this->log->info('A signature request was sent by email for a person', ['signatureRequestId' => $made->public_id, 'personId' => $person->public_id, 'agreementId' => $agreement->public_id]);
+
+            return $made;
+        });
+    }
+
+    /**
+     * Whether a press at onboarding passes a limit, counted from the requests stored while the person's row
+     * and the maker's are held for update: the person's links for the agreement in the last 24 hours, with
+     * this one, past the person's number; or the maker's links for people in the last hour, with this one,
+     * past the maker's number. Null within both.
+     *
+     * @param  Person  $person  The person.
+     * @param  Agreement  $agreement  The agreement.
+     * @param  Person  $by  The maker.
+     * @return Refusal|RefusalResponse|null The refusal `overLimit`, the maker's with `Retry-After`.
+     */
+    private function personOverLimit(Person $person, Agreement $agreement, Person $by): Refusal|RefusalResponse|null
+    {
+        $now = CarbonImmutable::instance($this->days->now());
+        $over = StandardRefusals::overLimit();
+        $ofPeople = SignatureRequest::query()->whereNull('event_check_in_id')->where('delivery', SignatureRequestDelivery::Email->value);
+        $perPerson = max(1, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON));
+        $sent = (clone $ofPeople)->where('person_id', $person->id)->where('agreement_id', $agreement->id)->where('created_at', '>', $now->subSeconds(self::DAY))->count();
+        if ($sent + 1 > $perPerson) {
+            return new Refusal($over->code, "You can't send {$person->display_name} the link again today. Show them the code instead.", 'The person was sent the most signature requests by email for the agreement in 24 hours (signatureRequestEmailsPerPerson).');
+        }
+        $perMaker = max(1, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_MAKER_PER_HOUR));
+        $inTheHour = (clone $ofPeople)->where('made_by_person_id', $by->id)->where('created_at', '>', $now->subSeconds(self::HOUR))->orderBy('created_at')
+            ->get(['created_at'])->map(static fn (SignatureRequest $request): CarbonImmutable => $request->created_at)->all();
+        if (count($inTheHour) + 1 <= $perMaker) {
+            return null;
+        }
+        // Room is made as the oldest of the hour's links age out of it: as many as this press passes the limit by.
+        $oldest = $inTheHour[min(count($inTheHour) + 1 - $perMaker, count($inTheHour)) - 1] ?? null;
+        $until = $oldest === null ? $now->addSeconds(self::HOUR) : $oldest->addSeconds(self::HOUR);
+        $time = $this->days->local($until)->format('g:i a');
+
+        return new RefusalResponse(
+            new Refusal($over->code, "You can't send more links until {$time}. Show the code instead.", 'The admin sent the most signature requests by email for people in an hour (signatureRequestEmailsPerMakerPerHour). Retry-After gives the seconds to wait.'),
+            ['Retry-After' => (string) max(1, (int) ceil($until->getTimestamp() - $now->getTimestamp()))],
+        );
     }
 
     /**

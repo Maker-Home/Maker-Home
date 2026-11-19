@@ -88,7 +88,7 @@ final class RecordIncludesTest extends TestCase
     {
         $includes = $this->app->make(RecordIncludes::class);
 
-        $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards', 'certificationHoldings'], array_map(static fn (RecordInclude $include): string => (string) $include->name()->value, $includes->of('readPerson')));
+        $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards', 'certificationHoldings', 'signatureRequests'], array_map(static fn (RecordInclude $include): string => (string) $include->name()->value, $includes->of('readPerson')));
     }
 
     /**

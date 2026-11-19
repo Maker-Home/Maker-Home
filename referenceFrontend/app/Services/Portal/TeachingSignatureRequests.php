@@ -7,7 +7,6 @@ namespace App\Services\Portal;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CreateSignatureRequestRequest;
-use App\ApiClient\CreateSignatureRequestRequestDelivery;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\SignatureRequest;
@@ -187,10 +186,10 @@ final readonly class TeachingSignatureRequests
      */
     public function make(Request $request, string $eventId, string $registrationId, string $checkInId, string $backTo, string $sheetAt): RedirectResponse
     {
-        $email = FormInput::sent($request, self::DELIVERY) === CreateSignatureRequestRequestDelivery::Email->value;
+        $email = FormInput::sent($request, self::DELIVERY) === SignatureRequestDelivery::Email->value;
         $body = $email
-            ? new CreateSignatureRequestRequest(CreateSignatureRequestRequestDelivery::Email, FormInput::filled($request, self::EMAIL) ?? Omitted::Field)
-            : new CreateSignatureRequestRequest(CreateSignatureRequestRequestDelivery::Code);
+            ? new CreateSignatureRequestRequest(SignatureRequestDelivery::Email, FormInput::filled($request, self::EMAIL) ?? Omitted::Field)
+            : new CreateSignatureRequestRequest(SignatureRequestDelivery::Code);
         $made = $this->api->createSignatureRequest($checkInId, $body, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
             $fromSheet = FormInput::sent($request, RosterActions::FROM_SHEET) === '1';

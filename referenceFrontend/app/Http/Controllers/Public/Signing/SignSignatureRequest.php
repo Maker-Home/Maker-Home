@@ -53,6 +53,9 @@ final readonly class SignSignatureRequest
     /** What the page says once it is signed. */
     public const string DONE = '✓ Signed. Your instructor will see you checked in. You can close this page.';
 
+    /** The line after signing a request made for a person at onboarding, which checks nobody in. */
+    public const string DONE_FOR_PERSON = 'Signed. You can close this page.';
+
     /** The name under which the request's words are kept for the page that says it is signed. */
     public const string SIGNED = 'signing.signed';
 
@@ -113,7 +116,7 @@ final readonly class SignSignatureRequest
         }
         $this->credentials->forget($signatureRequestId);
         $this->feedback->keep(self::SIGNED, ShowSignatureRequest::heading($signed, $this->time->zone()));
-        $this->feedback->done(self::DONE);
+        $this->feedback->done($signed->event === null ? self::DONE_FOR_PERSON : self::DONE);
 
         return new RedirectResponse($page, 303);
     }

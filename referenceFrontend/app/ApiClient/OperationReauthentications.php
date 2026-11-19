@@ -503,6 +503,8 @@ final class OperationReauthentications
         'listPersonEventRegistrations' => Reauthentication::None,
         'registerForEvent' => Reauthentication::None,
         'listPersonEventWaitlistEntries' => Reauthentication::None,
+        'listPersonSignatureRequests' => Reauthentication::None,
+        'createPersonSignatureRequest' => Reauthentication::None,
         'readSignatureRequest' => Reauthentication::None,
         'signSignatureRequestAgreement' => Reauthentication::None,
         'listClassRequests' => Reauthentication::None,

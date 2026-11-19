@@ -25,7 +25,8 @@ use App\Support\Refusal;
  * whose token the emailed link was exchanged for reads that one request with no secret, and any other
  * request is answered as one that does not exist, counted as nothing (SEC-32). A caller who reads the
  * class's roster reads it with no secret, and is also given how it was sent, who made it, when, and when it
- * was signed.
+ * was signed; for a request made for a person at onboarding, so does a caller who records paper signatures
+ * for that person (MEM-22). A request made for a person has no class.
  */
 final readonly class ReadSignatureRequest
 {
@@ -59,7 +60,7 @@ final readonly class ReadSignatureRequest
             if ($byLink instanceof Refusal) {
                 return $byLink;
             }
-            if ($byLink === null && ($caller->isNobody() || $this->permissions->forRecord($caller, Permission::EventsRosterView, $this->requests->eventOf($signatureRequestId)) !== true)) {
+            if ($byLink === null && ($caller->isNobody() || ! $this->staffReads($caller, $signatureRequestId))) {
                 return StandardRefusals::notFound();
             }
         } else {
@@ -70,5 +71,23 @@ final readonly class ReadSignatureRequest
         }
 
         return $this->answers->one($signatureRequestId);
+    }
+
+    /**
+     * Whether a caller reads a request with no secret: one who reads the class's roster, for a check-in's
+     * request; one who records paper signatures for the person, for a request made for a person.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  SignatureRequest  $request  The request.
+     */
+    private function staffReads(Caller $caller, SignatureRequest $request): bool
+    {
+        $event = $this->requests->eventOf($request);
+        if ($event !== null) {
+            return $this->permissions->forRecord($caller, Permission::EventsRosterView, $event) === true;
+        }
+        $subject = $this->requests->subjectOf($request);
+
+        return $subject !== null && $this->permissions->forRecord($caller, Permission::MembersAgreementRecordPaper, $subject['person']) === true;
     }
 }

@@ -7,11 +7,13 @@ namespace App\Models\Registrations;
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Enums\Registrations\SignatureRequestDelivery;
+use App\Models\Agreements\Agreement;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Registrations\SignatureRequestEmails;
+use App\Services\Registrations\SignatureRequestReferenceHolder;
 use App\Services\Registrations\SignatureRequests;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -20,8 +22,10 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A signature request (docs/design.md AGR-6): an ask that a person waiting on the waiver at a class's
- * check-in sign it on their own phone, made by the instructor's press. It names the waiting check-in, how
+ * A signature request (docs/design.md AGR-6, MEM-22): an ask that one person sign one agreement on their
+ * own phone, made by a press: the instructor's, for a person waiting on the waiver at a class's check-in,
+ * or that of an admin who brings a person on at onboarding, for a request made for the person, with no
+ * check-in. It names the person and the agreement, the waiting check-in where there is one, how
  * it reaches the person, who made it, the fingerprint of a code's secret, the address an email went to,
  * whether it was typed and the person it belongs to, and when it runs out. A code's secret is shown once
  * and never kept; an email's link keeps its own. Where it stands is worked out each time
@@ -30,7 +34,9 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property int $event_check_in_id The check-in that waits on the waiver.
+ * @property ?int $event_check_in_id The check-in that waits on the waiver; null for a request made for a person.
+ * @property int $person_id The person asked to sign: for a check-in's request, the person of its registration.
+ * @property int $agreement_id The agreement asked: for a check-in's request, the waiver its class asked.
  * @property SignatureRequestDelivery $delivery How it reaches the person.
  * @property int $made_by_person_id The instructor or admin whose press made it.
  * @property ?string $secret_fingerprint The fingerprint of a code's secret; null for an email, whose link keeps its own.
@@ -42,15 +48,18 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('signature_requests')]
-#[Fillable(['event_check_in_id', 'delivery', 'made_by_person_id', 'secret_fingerprint', 'sent_to_address', 'address_typed', 'sent_to_person_id', 'expires_at'])]
+#[Fillable(['event_check_in_id', 'person_id', 'agreement_id', 'delivery', 'made_by_person_id', 'secret_fingerprint', 'sent_to_address', 'address_typed', 'sent_to_person_id', 'expires_at'])]
 final class SignatureRequest extends Model implements AuditedRecord
 {
     use Audited;
     use HasPublicId;
     use WritesMoments;
 
-    /** The columns that name a person, which a merge moves. */
-    public const array PERSON_COLUMNS = ['made_by_person_id', 'sent_to_person_id'];
+    /**
+     * The columns that name a person, which a merge moves: `person_id` only for a check-in's request,
+     * whose person follows its registration ({@see SignatureRequestReferenceHolder}).
+     */
+    public const array PERSON_COLUMNS = ['made_by_person_id', 'sent_to_person_id', 'person_id'];
 
     /**
      * Each column's audit class: the fingerprint of a secret is a secret, and an address is a contact detail.
@@ -63,6 +72,8 @@ final class SignatureRequest extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'event_check_in_id' => AuditClass::Ordinary,
+            'person_id' => AuditClass::Ordinary,
+            'agreement_id' => AuditClass::Ordinary,
             'delivery' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,
             'secret_fingerprint' => AuditClass::Secret,
@@ -85,9 +96,19 @@ final class SignatureRequest extends Model implements AuditedRecord
     {
         return [
             'event_check_in_id' => AuditReference::toRecord(EventCheckIn::class),
+            'person_id' => AuditReference::toRecord(Person::class),
+            'agreement_id' => AuditReference::toRecord(Agreement::class),
             'made_by_person_id' => AuditReference::toRecord(Person::class),
             'sent_to_person_id' => AuditReference::toRecord(Person::class),
         ];
+    }
+
+    /**
+     * Whether it was made for a person, at onboarding, with no check-in.
+     */
+    public function isForPerson(): bool
+    {
+        return $this->event_check_in_id === null;
     }
 
     /**
@@ -119,6 +140,8 @@ final class SignatureRequest extends Model implements AuditedRecord
     {
         return [
             'event_check_in_id' => 'integer',
+            'person_id' => 'integer',
+            'agreement_id' => 'integer',
             'delivery' => SignatureRequestDelivery::class,
             'made_by_person_id' => 'integer',
             'address_typed' => 'boolean',

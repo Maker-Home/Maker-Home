@@ -136,7 +136,8 @@ final readonly class ShowSignatureRequest
 
     /**
      * The words at the head of the page: the agreement's name, and whom it is for with the class and its
-     * day, "For Sample Person · Sample class, Wed 18 November", in the organization's time zone.
+     * day, "For Sample Person · Sample class, Wed 18 November", in the organization's time zone; for a
+     * request made for a person at onboarding, which has no class, "For Sample Person" alone.
      *
      * @param  SignatureRequest  $request  The request, as the server answered it.
      * @param  \DateTimeZone  $zone  The organization's time zone.
@@ -147,7 +148,7 @@ final readonly class ShowSignatureRequest
         return [
             'title' => $request->agreement->name ?? self::PLAIN_TITLE,
             'forName' => $request->forName,
-            'for' => 'For '.$request->forName.' · '.$request->event->title.', '.$request->event->startsAt->setTimezone($zone)->format(self::DAY),
+            'for' => $request->event === null ? 'For '.$request->forName : 'For '.$request->forName.' · '.$request->event->title.', '.$request->event->startsAt->setTimezone($zone)->format(self::DAY),
         ];
     }
 

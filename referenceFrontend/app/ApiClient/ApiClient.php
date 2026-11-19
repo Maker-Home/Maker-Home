@@ -11440,6 +11440,59 @@ final readonly class ApiClient
     }
 
     /**
+     * List the signature requests made for a person at onboarding, never a class's, newest first, each with where it stands, how it was sent and who made it.
+     *
+     * `GET /api/v1/people/{personId}/signatureRequests`, permission members.agreement.recordPaper.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonSignatureRequests(string $personId, ?string $cursor = null, ?int $limit = null): SignatureRequestList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/signatureRequests', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SignatureRequestList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Show a code to sign, or email the link, at onboarding.
+     *
+     * `POST /api/v1/people/{personId}/signatureRequests`, permission members.agreement.recordPaper.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  CreatePersonSignatureRequestRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createPersonSignatureRequest(string $personId, CreatePersonSignatureRequestRequest $body, ?string $idempotencyKey = null): SignatureRequest|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/signatureRequests', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SignatureRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read a signature request.
      *
      * `GET /api/v1/signatureRequests/{signatureRequestId}`, public.

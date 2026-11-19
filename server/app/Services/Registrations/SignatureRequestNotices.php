@@ -18,17 +18,22 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 
 /**
- * The notice of a signature request sent by email (docs/design.md AGR-6, MSG-2, SEC-14, SEC-32): the link
- * to sign the class's waiver on one's own phone. It cannot be turned off, goes by email alone, and names
- * nobody and carries nothing a person typed, since a typed address is no one's on record: only the
- * agreement's name, the class and when it meets, and the link, a secret parameter made in the worker that
- * sends it. It goes to the person the request names, at the address it went to, or to the typed address
- * alone, and only while the request is open; the notifier sends nothing twice for one request.
+ * The notices of a signature request sent by email (docs/design.md AGR-6, MEM-22, MSG-2, SEC-14, SEC-32):
+ * the link to sign on one's own phone, the class's waiver for a check-in's request and the request's own
+ * agreement for one made for a person at onboarding. Each cannot be turned off, goes by email alone, and
+ * names nobody and carries nothing a person typed, since a typed address is no one's on record: only the
+ * agreement's name, for a check-in's the class and when it meets, and the link, a secret parameter made in
+ * the worker that sends it. It goes to the person the request names, at the address it went to, or to the
+ * typed address alone, and only while the request is open; the notifier sends nothing twice for one
+ * request.
  */
 final readonly class SignatureRequestNotices
 {
     /** The link to sign the waiver. */
     public const string REQUESTED = 'events.signatureRequested';
+
+    /** The link to sign an agreement, sent at onboarding. */
+    public const string PERSON_REQUESTED = 'members.signatureRequested';
 
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = [
@@ -77,6 +82,19 @@ final readonly class SignatureRequestNotices
                 samples: self::SAMPLES,
                 secretParameters: ['link'],
             ),
+            new NotificationEntry(
+                key: self::PERSON_REQUESTED,
+                hook: null,
+                receivers: null,
+                audience: Audience::Person,
+                channels: [Channel::Email],
+                canBeTurnedOff: false,
+                everywhere: false,
+                timing: Timing::AtOnce,
+                defaults: [Wording::long('Sign the {agreement}', 'Sign the {agreement}: {link}')],
+                samples: ['agreement' => self::SAMPLES['agreement'], 'link' => self::SAMPLES['link']],
+                secretParameters: ['link'],
+            ),
         ];
     }
 
@@ -93,12 +111,16 @@ final readonly class SignatureRequestNotices
         if ($request === null || $request->sent_to_address === null || $this->requests->statusesOf([$request])[$request->id] !== SignatureRequestStatus::Open) {
             return false;
         }
-        $event = $this->requests->eventOf($request);
-        $version = $this->checks->waiverVersion($event);
-        if (! $version instanceof AgreementVersion) {
-            return false;
+        $event = $request->isForPerson() ? null : $this->requests->eventOf($request);
+        if ($event === null) {
+            $agreement = Agreement::query()->whereKey($request->agreement_id)->firstOrFail();
+        } else {
+            $version = $this->checks->waiverVersion($event);
+            if (! $version instanceof AgreementVersion) {
+                return false;
+            }
+            $agreement = Agreement::query()->whereKey($version->agreement_id)->firstOrFail();
         }
-        $agreement = Agreement::query()->whereKey($version->agreement_id)->firstOrFail();
         $recipient = Recipient::address($request->sent_to_address);
         if ($request->sent_to_person_id !== null) {
             $person = Person::query()->whereKey($request->sent_to_person_id)->first();
@@ -110,6 +132,11 @@ final readonly class SignatureRequestNotices
         $link = $this->links->link($request);
         if ($link === null) {
             return false;
+        }
+        if ($event === null) {
+            $this->notifier->send(self::PERSON_REQUESTED, new NotificationTarget($recipient, ['agreement' => $agreement->name], ['link' => $link]), self::PERSON_REQUESTED.'.'.$request->public_id);
+
+            return true;
         }
         $facts = $this->registrationNotices->eventFacts($event);
         $parameters = ['agreement' => $agreement->name, 'event' => $facts['event'], 'when' => $facts['when']];

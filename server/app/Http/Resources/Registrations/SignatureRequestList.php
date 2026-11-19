@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 /**
- * A page of a class's signature requests (docs/design.md AGR-6), newest first.
+ * A page of a class's signature requests, or of those made for a person (docs/design.md AGR-6, MEM-22), newest first.
  */
 final readonly class SignatureRequestList
 {
