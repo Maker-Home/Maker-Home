@@ -5,8 +5,8 @@
     interested, the holders whose certification it refreshes are due or expired, as "Certifications
     expiring" and only while the setting that counts them is on ($expiring, ExpiringDemand), the places on
     the waiting lists, how many of its recent classes had a waitlist, when it was last taught, its next class and its
-    status. A course's name leads to its page where the person may open courses ($mayOpenCourse), and the
-    next class to its page where they may see every event ($mayOpenClass).
+    status. A course's name leads to its page where $courseLinks has its address, and the next class to
+    its page where $classLinks has its (ClassDemandLinks), and is plain words where not.
 --}}
 @use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
 @use('App\Http\Controllers\Admin\ClassDemand\ExpiringDemand')
@@ -26,8 +26,8 @@
                 @foreach ($courses->items as $course)
                     <tr data-testid="demandRow">
                         <td>
-                            @if ($mayOpenCourse)
-                                <a href="{{ route('admin.courses.show', ['courseId' => $course->id]) }}">{{ $course->name }}</a>
+                            @if (isset($courseLinks[$course->id]))
+                                <a href="{{ $courseLinks[$course->id] }}">{{ $course->name }}</a>
                             @else
                                 {{ $course->name }}
                             @endif
@@ -52,8 +52,8 @@
                         <td>
                             @if ($course->nextClass === null)
                                 None
-                            @elseif ($mayOpenClass)
-                                <a href="{{ route('admin.events.show', ['eventId' => $course->nextClass->id]) }}">{{ $course->nextClass->title }}</a>, <x-moment :at="$course->nextClass->startsAt" />
+                            @elseif (isset($classLinks[$course->nextClass->id]))
+                                <a href="{{ $classLinks[$course->nextClass->id] }}">{{ $course->nextClass->title }}</a>, <x-moment :at="$course->nextClass->startsAt" />
                             @else
                                 {{ $course->nextClass->title }}, <x-moment :at="$course->nextClass->startsAt" />
                             @endif

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\ClassDemand;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\InstructorApplication;
 use App\ApiClient\InstructorApplicationStatus;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
@@ -31,6 +32,7 @@ final readonly class ShowApplications
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  ClassDemandTabs  $tabs  The tabs the person may not open.
+     * @param  ClassDemandLinks  $links  Where a course's or a class's name leads.
      * @param  IdempotencyKeys  $keys  The key each row's forms carry.
      * @param  Factory  $views  Blade.
      */
@@ -39,6 +41,7 @@ final readonly class ShowApplications
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private ClassDemandTabs $tabs,
+        private ClassDemandLinks $links,
         private IdempotencyKeys $keys,
         private Factory $views,
     ) {}
@@ -74,7 +77,7 @@ final readonly class ShowApplications
             'keys' => $keys,
             'disabledTabs' => $this->tabs->disabled(),
             'mayDecide' => $this->access->holds(PermissionKey::EventsInstructorApplicationDecide),
-            'mayOpenCourse' => $this->access->holds(PermissionKey::EventsCourseView),
+            'courseLinks' => $this->links->courses(array_map(static fn (InstructorApplication $application): string => $application->course->id, $listed->items)),
         ])->render());
     }
 }

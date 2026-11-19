@@ -37,7 +37,6 @@ final class DisabledControlsTest extends TestCase
         'app/Http/Controllers/Portal/Home',
         'app/Http/Controllers/Portal/Notifications',
         'app/Http/Controllers/Portal/Registrations',
-        'resources/views/admin/classDemand',
         'resources/views/admin/closures',
         'resources/views/admin/courses',
         'resources/views/admin/eventCategories',

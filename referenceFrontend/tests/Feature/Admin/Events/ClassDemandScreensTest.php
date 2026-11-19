@@ -185,6 +185,24 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->get('/admin/courses/'.self::COURSE)->assertOk()->assertSeeTextInOrder(['Interested', '5', 'Certifications expiring', '0', 'Waitlist']);
     }
 
+    public function test_the_demand_tab_leaves_out_no_control_and_names_a_course_and_a_class_in_plain_words_where_their_pages_may_not_be_opened(): void
+    {
+        $next = ['id' => self::EVENT, 'title' => 'Safety class one', 'startsAt' => self::at('+2 days')];
+        $script = function () use ($next): void {
+            $this->api->fallback('GET', '/api/v1/settings/classDemandCountsExpiring', 200, ['key' => 'classDemandCountsExpiring', 'secret' => false, 'isSet' => false, 'type' => 'boolean', 'keyed' => false,
+                'value' => false, 'updatedAt' => null, 'default' => false]);
+            $this->api->answer('GET', '/api/v1/courses', 200, A::list([[...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(), 'nextClass' => $next]]));
+        };
+        $this->assertControlsDisabledNotLeftOut('/admin/classDemand', [PermissionKey::EventsDemandView], $script);
+        $this->holding(PermissionKey::EventsDemandView);
+        $script();
+
+        $page = $this->get('/admin/classDemand')->assertOk();
+
+        $page->assertSeeText('Sample course')->assertSeeText('Safety class one');
+        $page->assertDontSee('href="http://localhost/admin/courses/'.self::COURSE.'"', false)->assertDontSee('href="http://localhost/admin/events/'.self::EVENT.'"', false);
+    }
+
     public function test_the_demand_tab_with_no_course_says_so(): void
     {
         $this->holding(...self::EVERY);
@@ -539,6 +557,9 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_without_the_permission_to_decide_offers_accept_and_decline_are_drawn_disabled(): void
     {
+        $this->assertControlsDisabledNotLeftOut('/admin/classDemand/offers', [PermissionKey::EventsTeachingOfferView], function (): void {
+            $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([self::offer(), self::classOffer()]));
+        });
         $this->holding(PermissionKey::EventsTeachingOfferView, PermissionKey::EventsCourseView);
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([self::offer(), self::classOffer()]));
 
@@ -552,6 +573,12 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_without_the_permission_to_manage_requests_close_and_set_course_are_drawn_disabled(): void
     {
+        $this->assertControlsDisabledNotLeftOut('/admin/classDemand/suggestions', [PermissionKey::EventsClassRequestView], function (): void {
+            $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::suggestion()]));
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/classDemand/requests', [PermissionKey::EventsClassRequestView], function (): void {
+            $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::asked()]));
+        });
         $this->holding(PermissionKey::EventsClassRequestView);
         $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::suggestion()]));
 

@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Settings;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\Setting;
 use App\ApiClient\SettingType;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use Illuminate\Contracts\View\Factory;
@@ -24,7 +26,8 @@ use Illuminate\Http\Response;
  * R133), behind a confirm. Each asks for a reauthentication each time, which the API says when the form is
  * sent. A secret's value is never shown: only whether it is set. The setting's declared default is shown
  * beside its value and again in the confirm that puts it back (R133), and the page leads to the setting's
- * entries in the audit trail, found by its key (AUD-7).
+ * entries in the audit trail, found by its key (AUD-7). A person who may read settings and not change them
+ * is drawn every control disabled, with the kit's sentence (docs/codingStandards.md, Pages).
  */
 final readonly class ShowSetting
 {
@@ -33,6 +36,7 @@ final readonly class ShowSetting
      * @param  OrganizationTime  $time  The organization's time zone.
      * @param  AdminFeedback  $feedback  What the page before left.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
+     * @param  CurrentPerson  $access  What the person may do.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -40,6 +44,7 @@ final readonly class ShowSetting
         private OrganizationTime $time,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
+        private CurrentPerson $access,
         private Factory $views,
     ) {}
 
@@ -62,6 +67,7 @@ final readonly class ShowSetting
             'zone' => $this->time->zone(),
             'done' => $this->feedback->notice(),
             'refusal' => $this->feedback->refusal(),
+            'mayManage' => $this->access->holds(PermissionKey::SystemSettingManage),
         ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
     }
 

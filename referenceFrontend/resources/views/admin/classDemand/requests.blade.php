@@ -1,7 +1,8 @@
 {{--
     The Interested tab of Class demand (App\Http\Controllers\Admin\ClassDemand\ShowClassRequests, EVT-17):
     each open request for a course ($listed, paged by the API's cursor), narrowed to one course where
-    $courseId names it, with the course, the person as the server names them or nothing where it names
+    $courseId names it, with the course, leading to its page where $courseLinks has its address
+    (ClassDemandLinks) and plain words where not, the person as the server names them or nothing where it names
     nobody, the days and the times that suit, since when, and Close (admin.classDemand.close).
 --}}
 @use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
@@ -20,8 +21,8 @@
                         <td>
                             @if ($asked->course === null)
                                 —
-                            @elseif ($mayOpenCourse)
-                                <a href="{{ route('admin.courses.show', ['courseId' => $asked->course->id]) }}">{{ $asked->course->name }}</a>
+                            @elseif (isset($courseLinks[$asked->course->id]))
+                                <a href="{{ $courseLinks[$asked->course->id] }}">{{ $asked->course->name }}</a>
                             @else
                                 {{ $asked->course->name }}
                             @endif

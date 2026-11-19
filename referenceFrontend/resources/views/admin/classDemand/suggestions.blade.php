@@ -23,11 +23,9 @@
                         <td><x-moment :at="$asked->createdAt" /></td>
                         <td>
                             <div class="btn-list flex-nowrap">
-                                @if ($mayManage)
+                                <x-permitted-action :when="$mayManage" label="Set course" testid="setCourse" small>
                                     <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.classDemand.suggestions.course', ['classRequestId' => $asked->id]) }}" data-mh-modal data-testid="setCourse">Set course</a>
-                                @else
-                                    @include('admin.classDemand.disabled', ['label' => 'Set course', 'testid' => 'setCourse'])
-                                @endif
+                                </x-permitted-action>
                                 @include('admin.classDemand.close', ['asked' => $asked, 'from' => 'suggestions'])
                             </div>
                         </td>

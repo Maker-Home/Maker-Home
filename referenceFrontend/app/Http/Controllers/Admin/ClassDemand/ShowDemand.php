@@ -10,7 +10,6 @@ use App\ApiClient\CourseDemand;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -34,18 +33,18 @@ final readonly class ShowDemand
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  ClassDemandTabs  $tabs  The tabs the person may not open.
+     * @param  ClassDemandLinks  $links  Where a course's or a class's name leads.
      * @param  ExpiringDemand  $expiring  Whether the expiring holders are drawn.
      * @param  UrlGenerator  $urls  The tab the person is led to.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private CurrentPerson $access,
         private AdminAnswers $pages,
         private ClassDemandTabs $tabs,
+        private ClassDemandLinks $links,
         private ExpiringDemand $expiring,
         private UrlGenerator $urls,
         private Factory $views,
@@ -87,8 +86,8 @@ final readonly class ShowDemand
             'courses' => $courses,
             'filters' => $filters,
             'disabledTabs' => $this->tabs->disabled(),
-            'mayOpenCourse' => $this->access->holds(PermissionKey::EventsCourseView),
-            'mayOpenClass' => $this->access->holds(PermissionKey::EventsEventViewAll),
+            'courseLinks' => $this->links->courses(array_map(static fn (Course $course): string => $course->id, $courses->items)),
+            'classLinks' => $this->links->classes(array_map(static fn (Course $course): ?string => $course->nextClass?->id, $courses->items)),
             'expiring' => $this->expiring->shown(array_map(static fn (Course $course): ?CourseDemand => $course->demand, $courses->items)),
         ])->render());
     }

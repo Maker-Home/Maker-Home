@@ -10,7 +10,9 @@
     setting kept by key is changed only one entry at a time, whatever its value holds, a hidden one
     included: it is offered no whole value, no hiding and no reset, each of which the API refuses. The API
     may ask the person to confirm it is them when a form is sent, and they come back here once they have.
-    A field the API finds at fault is marked.
+    A field the API finds at fault is marked. For a person who may not change settings ($mayManage), Reset
+    to default and Save as a secret are drawn disabled with the kit's sentence, and each form is drawn
+    inside a disabled fieldset with its value, its submit drawn disabled.
 
     The box that asks before a value is saved hidden is drawn as <x-confirm-action> draws one, by hand,
     because its button sends the value typed into the form around it (`form="settingSet"`), where the
@@ -41,16 +43,18 @@
             <x-slot:actions>
                 <a class="btn btn-outline-secondary" href="{{ route('admin.audit', ['settingKey' => $settingKey]) }}" data-testid="settingHistory">History</a>
                 @if ($setting->isSet && ! $setting->keyed)
-                    <x-confirm-action id="unset" testid="unsetConfirm" label="Reset to default" :title="'Reset '.$name.' to its default?'"
-                                      confirm="Reset to default" :action="route('admin.settings.unset', ['settingKey' => $settingKey])">
-                        <dl class="row" data-testid="unsetValues">
-                            <dt class="col-sm-4">Now</dt>
-                            <dd class="col-sm-8">@include('admin.settings.value', ['setting' => $setting])</dd>
-                            <dt class="col-sm-4">The default</dt>
-                            <dd class="col-sm-8">@include('admin.settings.default', ['setting' => $setting])</dd>
-                        </dl>
-                        <p class="mb-0">The current value is removed and the setting uses its default.{{ $setting->secret ? ' After that it stays hidden only if this setting is always hidden.' : '' }}</p>
-                    </x-confirm-action>
+                    <x-permitted-action :when="$mayManage" label="Reset to default" testid="unsetConfirm">
+                        <x-confirm-action id="unset" testid="unsetConfirm" label="Reset to default" :title="'Reset '.$name.' to its default?'"
+                                          confirm="Reset to default" :action="route('admin.settings.unset', ['settingKey' => $settingKey])">
+                            <dl class="row" data-testid="unsetValues">
+                                <dt class="col-sm-4">Now</dt>
+                                <dd class="col-sm-8">@include('admin.settings.value', ['setting' => $setting])</dd>
+                                <dt class="col-sm-4">The default</dt>
+                                <dd class="col-sm-8">@include('admin.settings.default', ['setting' => $setting])</dd>
+                            </dl>
+                            <p class="mb-0">The current value is removed and the setting uses its default.{{ $setting->secret ? ' After that it stays hidden only if this setting is always hidden.' : '' }}</p>
+                        </x-confirm-action>
+                    </x-permitted-action>
                 @endif
             </x-slot:actions>
         @endif
@@ -75,68 +79,74 @@
             @if (! $setting->keyed)
                 <form method="post" action="{{ route('admin.settings.set', ['settingKey' => $settingKey]) }}" id="settingSet" data-testid="settingSet" novalidate>
                     @csrf
-                    <input type="hidden" name="type" value="{{ $type->value }}">
-                    @if ($setting->secret)
-                        <input type="hidden" name="wasSecret" value="1">
-                    @endif
-                    <div class="mb-3">
-                        @if ($type === SettingType::Boolean)
-                            <x-choices name="value" id="value" label="New value" :choices="['true' => 'On', 'false' => 'Off']" :value="old('value', $current) === 'true' ? 'true' : 'false'" />
-                        @elseif ($type === SettingType::Structured)
-                            <label class="form-label required" for="value">The whole value</label>
-                            <textarea @class(['form-control', 'font-monospace', 'is-invalid' => $valueFault]) id="value" name="value" rows="8" spellcheck="false" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" aria-describedby="valueHelp{{ $valueFault ? ' valueError' : '' }}">{{ $setting->secret ? '' : old('value', $current) }}</textarea>
-                            <div class="form-hint" id="valueHelp">Write the whole value in JSON, such as {"name": "value"} or ["one", "two"]. It replaces the current value.</div>
-                        @elseif ($type === SettingType::Text && \App\Support\Admin\SettingWords::severalLines($settingKey))
-                            <label class="form-label required" for="value">New value</label>
-                            <textarea @class(['form-control', 'is-invalid' => $valueFault]) id="value" name="value" rows="6" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" aria-describedby="valueHelp{{ $valueFault ? ' valueError' : '' }}" @if ($valueFault) aria-invalid="true" @endif>{{ $setting->secret ? '' : old('value', $current) }}</textarea>
-                            <div class="form-hint" id="valueHelp">Plain text. Each line you write is shown as its own line.</div>
-                        @else
-                            <label class="form-label required" for="value">New value</label>
-                            <input @class(['form-control', 'is-invalid' => $valueFault])
-                                   type="{{ $type === SettingType::Integer ? 'number' : 'text' }}"
-                                   @if ($type === SettingType::Integer) step="1" @endif
-                                   id="value" name="value" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" spellcheck="false"
-                                   value="{{ $setting->secret ? '' : old('value', $current) }}"
-                                   @if ($unit !== null || $valueFault) aria-describedby="{{ trim(($unit !== null ? 'valueUnit' : '').($valueFault ? ' valueError' : '')) }}" @endif
-                                   @if ($valueFault) aria-invalid="true" @endif>
-                            @if ($unit !== null)
-                                <div class="form-hint" id="valueUnit">{{ $unit }}</div>
+                    <fieldset {{ $mayManage ? '' : 'disabled' }}>
+                        <input type="hidden" name="type" value="{{ $type->value }}">
+                        @if ($setting->secret)
+                            <input type="hidden" name="wasSecret" value="1">
+                        @endif
+                        <div class="mb-3">
+                            @if ($type === SettingType::Boolean)
+                                <x-choices name="value" id="value" label="New value" :choices="['true' => 'On', 'false' => 'Off']" :value="old('value', $current) === 'true' ? 'true' : 'false'" />
+                            @elseif ($type === SettingType::Structured)
+                                <label class="form-label required" for="value">The whole value</label>
+                                <textarea @class(['form-control', 'font-monospace', 'is-invalid' => $valueFault]) id="value" name="value" rows="8" spellcheck="false" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" aria-describedby="valueHelp{{ $valueFault ? ' valueError' : '' }}">{{ $setting->secret ? '' : old('value', $current) }}</textarea>
+                                <div class="form-hint" id="valueHelp">Write the whole value in JSON, such as {"name": "value"} or ["one", "two"]. It replaces the current value.</div>
+                            @elseif ($type === SettingType::Text && \App\Support\Admin\SettingWords::severalLines($settingKey))
+                                <label class="form-label required" for="value">New value</label>
+                                <textarea @class(['form-control', 'is-invalid' => $valueFault]) id="value" name="value" rows="6" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" aria-describedby="valueHelp{{ $valueFault ? ' valueError' : '' }}" @if ($valueFault) aria-invalid="true" @endif>{{ $setting->secret ? '' : old('value', $current) }}</textarea>
+                                <div class="form-hint" id="valueHelp">Plain text. Each line you write is shown as its own line.</div>
+                            @else
+                                <label class="form-label required" for="value">New value</label>
+                                <input @class(['form-control', 'is-invalid' => $valueFault])
+                                       type="{{ $type === SettingType::Integer ? 'number' : 'text' }}"
+                                       @if ($type === SettingType::Integer) step="1" @endif
+                                       id="value" name="value" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" spellcheck="false"
+                                       value="{{ $setting->secret ? '' : old('value', $current) }}"
+                                       @if ($unit !== null || $valueFault) aria-describedby="{{ trim(($unit !== null ? 'valueUnit' : '').($valueFault ? ' valueError' : '')) }}" @endif
+                                       @if ($valueFault) aria-invalid="true" @endif>
+                                @if ($unit !== null)
+                                    <div class="form-hint" id="valueUnit">{{ $unit }}</div>
+                                @endif
+                            @endif
+                            @if ($valueFault)
+                                <div class="invalid-feedback d-block" id="valueError">{{ $refusal->fields['value'] }}</div>
+                            @endif
+                        </div>
+                        @if ($setting->secret)
+                            <p class="form-hint" data-testid="secretHint">This value is hidden: once saved it is never shown again. Leave the field empty to keep the current value. Resetting to the default removes it.</p>
+                            @if ($setting->isSet && $type === SettingType::Text)
+                                <label class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" name="clear" value="1">
+                                    <span class="form-check-label">Clear the value and save it as empty</span>
+                                </label>
                             @endif
                         @endif
-                        @if ($valueFault)
-                            <div class="invalid-feedback d-block" id="valueError">{{ $refusal->fields['value'] }}</div>
-                        @endif
-                    </div>
-                    @if ($setting->secret)
-                        <p class="form-hint" data-testid="secretHint">This value is hidden: once saved it is never shown again. Leave the field empty to keep the current value. Resetting to the default removes it.</p>
-                        @if ($setting->isSet && $type === SettingType::Text)
-                            <label class="form-check mb-3">
-                                <input class="form-check-input" type="checkbox" name="clear" value="1">
-                                <span class="form-check-label">Clear the value and save it as empty</span>
-                            </label>
-                        @endif
-                    @endif
-                    <div class="btn-list">
-                        <button type="submit" class="btn btn-primary">Save the value</button>
-                        @if (! $setting->secret && $type === SettingType::Text)
-                            <details class="mh-confirm-action" id="secretConfirm" data-mh-confirm-action data-testid="secretConfirm">
-                                <summary class="btn btn-outline-secondary">Save as a secret</summary>
-                                <div class="mh-confirm-action__body" data-mh-confirm-action-body data-mh-modal-title-id="secretConfirmTitle">
-                                    <header class="mh-modal__header">
-                                        <h2 class="mh-modal__title" id="secretConfirmTitle">Save {{ $name }} as a secret?</h2>
-                                    </header>
-                                    <div class="mh-modal__fields">
-                                        <p>The value you typed is saved and never shown again, here or anywhere else.</p>
-                                        <p class="mb-0">Every later value is hidden too. Only resetting the setting to its default makes it visible again.</p>
-                                    </div>
-                                    <footer class="mh-modal__actions">
-                                        <a class="btn btn-link" href="{{ request()->getPathInfo() }}" data-mh-modal-close>Go back</a>
-                                        <button type="submit" class="btn btn-primary" form="settingSet" name="secret" value="1">Save as a secret</button>
-                                    </footer>
-                                </div>
-                            </details>
-                        @endif
-                    </div>
+                        <div class="btn-list">
+                            <x-permitted-action :when="$mayManage" label="Save the value" testid="saveValue">
+                                <button type="submit" class="btn btn-primary" data-testid="saveValue">Save the value</button>
+                            </x-permitted-action>
+                            @if (! $setting->secret && $type === SettingType::Text)
+                                <x-permitted-action :when="$mayManage" label="Save as a secret" testid="secretConfirm">
+                                    <details class="mh-confirm-action" id="secretConfirm" data-mh-confirm-action data-testid="secretConfirm">
+                                        <summary class="btn btn-outline-secondary">Save as a secret</summary>
+                                        <div class="mh-confirm-action__body" data-mh-confirm-action-body data-mh-modal-title-id="secretConfirmTitle">
+                                            <header class="mh-modal__header">
+                                                <h2 class="mh-modal__title" id="secretConfirmTitle">Save {{ $name }} as a secret?</h2>
+                                            </header>
+                                            <div class="mh-modal__fields">
+                                                <p>The value you typed is saved and never shown again, here or anywhere else.</p>
+                                                <p class="mb-0">Every later value is hidden too. Only resetting the setting to its default makes it visible again.</p>
+                                            </div>
+                                            <footer class="mh-modal__actions">
+                                                <a class="btn btn-link" href="{{ request()->getPathInfo() }}" data-mh-modal-close>Go back</a>
+                                                <button type="submit" class="btn btn-primary" form="settingSet" name="secret" value="1">Save as a secret</button>
+                                            </footer>
+                                        </div>
+                                    </details>
+                                </x-permitted-action>
+                            @endif
+                        </div>
+                    </fieldset>
                 </form>
             @endif
             @if ($setting->keyed)
@@ -145,15 +155,19 @@
             @if ($setting->keyed || ($type === SettingType::Structured && $setting->value instanceof \stdClass))
                 <form method="post" action="{{ route('admin.settings.patch', ['settingKey' => $settingKey]) }}" @class(['mt-4' => ! $setting->keyed]) data-testid="settingPatch" novalidate>
                     @csrf
-                    <div class="mb-3">
-                        <label class="form-label required" for="patch">Entries to change</label>
-                        <textarea @class(['form-control', 'font-monospace', 'is-invalid' => $refusal?->concerns('patch')]) id="patch" name="patch" rows="6" spellcheck="false" required aria-describedby="patchHelp{{ $refusal?->concerns('patch') ? ' patchError' : '' }}">{{ old('patch', '') }}</textarea>
-                        <div class="form-hint" id="patchHelp">Write only the entries to change, in JSON, such as {"name": "value"}. An entry set to null is removed. The rest stays as it is.</div>
-                        @if ($refusal?->concerns('patch'))
-                            <div class="invalid-feedback" id="patchError">{{ $refusal->fields['patch'] }}</div>
-                        @endif
-                    </div>
-                    <button type="submit" class="btn btn-primary">Save these entries</button>
+                    <fieldset {{ $mayManage ? '' : 'disabled' }}>
+                        <div class="mb-3">
+                            <label class="form-label required" for="patch">Entries to change</label>
+                            <textarea @class(['form-control', 'font-monospace', 'is-invalid' => $refusal?->concerns('patch')]) id="patch" name="patch" rows="6" spellcheck="false" required aria-describedby="patchHelp{{ $refusal?->concerns('patch') ? ' patchError' : '' }}">{{ old('patch', '') }}</textarea>
+                            <div class="form-hint" id="patchHelp">Write only the entries to change, in JSON, such as {"name": "value"}. An entry set to null is removed. The rest stays as it is.</div>
+                            @if ($refusal?->concerns('patch'))
+                                <div class="invalid-feedback" id="patchError">{{ $refusal->fields['patch'] }}</div>
+                            @endif
+                        </div>
+                        <x-permitted-action :when="$mayManage" label="Save these entries" testid="saveEntries">
+                            <button type="submit" class="btn btn-primary" data-testid="saveEntries">Save these entries</button>
+                        </x-permitted-action>
+                    </fieldset>
                 </form>
             @endif
             <p class="form-hint mt-3 mb-0">You may be asked to confirm it is you.</p>

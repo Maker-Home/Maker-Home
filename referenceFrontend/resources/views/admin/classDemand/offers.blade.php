@@ -3,7 +3,8 @@
     offer to teach ($listed, paged by the API's cursor), narrowed to one course where $courseId names it,
     each row its own anchor (`offer-` and its id). Its course, or its class with the class's first start;
     the instructor as the server names them, or nothing; for an offer for a course, the starts offered;
-    the note; and when it was offered. Accept: for a class's offer behind the confirm box, for a course's
+    the note; and when it was offered. A course's or a class's name leads to its page where $courseLinks or
+    $classLinks has its address (ClassDemandLinks), and is plain words where not. Accept: for a class's offer behind the confirm box, for a course's
     a link to its form (admin.classDemand.offers.accept), opened in a modal. Decline asks the reason
     behind the confirm box. Each form sends its row's key ($keys). Both are drawn disabled for a person
     who may not decide offers ($mayDecide).
@@ -24,14 +25,14 @@
                     <tr id="offer-{{ $offer->id }}" data-testid="offerRow">
                         <td>
                             @if ($forClass)
-                                @if ($mayOpenClass)
-                                    <a href="{{ route('admin.events.show', ['eventId' => $offer->event->id]) }}">{{ $offer->event->title }}</a>,
+                                @if (isset($classLinks[$offer->event->id]))
+                                    <a href="{{ $classLinks[$offer->event->id] }}">{{ $offer->event->title }}</a>,
                                 @else
                                     {{ $offer->event->title }},
                                 @endif
                                 <x-moment :at="$offer->event->startsAt" />
-                            @elseif ($mayOpenCourse)
-                                <a href="{{ route('admin.courses.show', ['courseId' => $offer->course->id]) }}">{{ $offer->course->name }}</a>
+                            @elseif (isset($courseLinks[$offer->course->id]))
+                                <a href="{{ $courseLinks[$offer->course->id] }}">{{ $offer->course->name }}</a>
                             @else
                                 {{ $offer->course->name }}
                             @endif
@@ -46,10 +47,7 @@
                         <td><x-moment :at="$offer->createdAt" /></td>
                         <td>
                             <div class="btn-list flex-nowrap">
-                                @if (! $mayDecide)
-                                    @include('admin.classDemand.disabled', ['label' => 'Accept', 'testid' => 'accept'])
-                                    @include('admin.classDemand.disabled', ['label' => 'Decline', 'testid' => 'decline'])
-                                @else
+                                <x-permitted-action :when="$mayDecide" label="Accept" testid="accept" small>
                                     @if ($forClass)
                                         <x-confirm-action :id="'accept-'.$offer->id" testid="accept" label="Accept" small tone="primary" title="Accept this offer?" confirm="Accept"
                                                           :action="route('admin.classDemand.offers.acceptance', ['teachingOfferId' => $offer->id])">
@@ -59,6 +57,8 @@
                                     @else
                                         <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.classDemand.offers.accept', ['teachingOfferId' => $offer->id]) }}" data-mh-modal data-testid="accept">Accept</a>
                                     @endif
+                                </x-permitted-action>
+                                <x-permitted-action :when="$mayDecide" label="Decline" testid="decline" small>
                                     <x-confirm-action :id="'decline-'.$offer->id" testid="decline" label="Decline" small title="Decline this offer?" confirm="Decline"
                                                       :action="route('admin.classDemand.offers.decline', ['teachingOfferId' => $offer->id])">
                                         <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$offer->id]['decline'] }}"></x-slot:fields>
@@ -67,7 +67,7 @@
                                             <textarea class="form-control" id="decline-{{ $offer->id }}-reason" name="reason" rows="3" required></textarea>
                                         </div>
                                     </x-confirm-action>
-                                @endif
+                                </x-permitted-action>
                             </div>
                         </td>
                     </tr>

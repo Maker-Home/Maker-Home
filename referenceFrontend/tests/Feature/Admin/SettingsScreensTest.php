@@ -196,7 +196,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_setting_shows_its_default_beside_its_value_and_the_confirm_shows_both_and_its_history_is_one_search(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/backupStaleAfterHours', 200, self::setting('backupStaleAfterHours', 48, type: 'integer', overrides: ['default' => 26]));
 
@@ -399,7 +399,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_keeping_a_value_a_secret_is_a_confirm_that_says_it_is_never_shown_again_and_how_it_becomes_plain(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place'));
 
@@ -416,7 +416,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
     public function test_a_setting_that_is_set_offers_its_default_behind_a_confirm_and_one_that_is_not_does_not(): void
     {
-        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place'));
         $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600, isSet: false, type: 'integer'));
@@ -427,6 +427,30 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $set->assertSee('data-testid="unsetConfirm"', false)->assertSee('<summary class="btn btn-outline-danger">Reset to default</summary>', false);
         $set->assertSee('action="http://localhost/admin/settings/organization.name/unset"', false)->assertSee('The current value is removed and the setting uses its default.');
         $notSet->assertDontSee('unsetConfirm', false)->assertDontSee('/unset"', false);
+    }
+
+    public function test_a_person_who_may_not_change_settings_is_drawn_every_control_disabled_with_the_value(): void
+    {
+        $text = function (): void {
+            $this->organizationIn();
+            $this->answer('GET', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place'));
+        };
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $text();
+
+        $response = $this->get('/admin/settings/organization.name')->assertOk();
+
+        $words = NoPermission::WORDS;
+        $response->assertSee('<button type="button" class="btn btn-outline-secondary" disabled title="'.$words.'" data-testid="unsetConfirm">Reset to default', false);
+        $response->assertSee('<button type="button" class="btn btn-outline-secondary" disabled title="'.$words.'" data-testid="secretConfirm">Save as a secret', false);
+        $response->assertSee('<button type="button" class="btn btn-outline-secondary" disabled title="'.$words.'" data-testid="saveValue">Save the value', false);
+        $this->assertMatchesRegularExpression('#id="settingSet"[^>]*>\s*<input type="hidden" name="_token"[^>]*>\s*<fieldset disabled>#', (string) $response->getContent());
+        $response->assertSee('value="A sample place"', false)->assertDontSee('/unset"', false)->assertDontSee('<details class="mh-confirm-action" id="secretConfirm"', false);
+        $this->assertControlsDisabledNotLeftOut('/admin/settings/organization.name', [PermissionKey::SystemSettingView], $text);
+        $this->assertControlsDisabledNotLeftOut('/admin/settings/organization.colors', [PermissionKey::SystemSettingView], function (): void {
+            $this->organizationIn();
+            $this->answer('GET', '/api/v1/settings/organization.colors', 200, self::setting('organization.colors', ['primary' => 'blue'], type: 'structured'));
+        });
     }
 
     public function test_putting_a_setting_back_to_its_default_goes_through_the_reauthentication_and_is_sent_once(): void

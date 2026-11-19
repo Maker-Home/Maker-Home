@@ -2,7 +2,7 @@
     The Applications tab of Class demand (App\Http\Controllers\Admin\ClassDemand\ShowApplications, EVT-41):
     each open instructor application ($listed, paged by the API's cursor), narrowed to one course where
     $courseId names it, each row its own anchor (`application-` and its id). Its course, to the course's
-    page where the person may open it ($mayOpenCourse); the person, to their page, as the server names
+    page where $courseLinks has its address (ClassDemandLinks), plain words where not; the person, to their page, as the server names
     them, or nothing; what they know; and when they applied. Accept asks first behind the confirm box;
     Decline asks the reason behind it. Each form sends its row's key ($keys). Both are drawn disabled for a
     person who may not decide applications ($mayDecide).
@@ -21,8 +21,8 @@
                 @foreach ($listed->items as $application)
                     <tr id="application-{{ $application->id }}" data-testid="applicationRow">
                         <td>
-                            @if ($mayOpenCourse)
-                                <a href="{{ route('admin.courses.show', ['courseId' => $application->course->id]) }}">{{ $application->course->name }}</a>
+                            @if (isset($courseLinks[$application->course->id]))
+                                <a href="{{ $courseLinks[$application->course->id] }}">{{ $application->course->name }}</a>
                             @else
                                 {{ $application->course->name }}
                             @endif

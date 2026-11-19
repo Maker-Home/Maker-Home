@@ -4,7 +4,7 @@
     disabled for a person who may not manage the requests ($mayManage).
 --}}
 @use('App\Http\Controllers\Admin\ClassDemand\CloseRequest')
-@if ($mayManage)
+<x-permitted-action :when="$mayManage" label="Close" testid="close" small>
     <x-confirm-action :id="'close-'.$asked->id" testid="close" label="Close" small title="Close this request?" confirm="Close it" method="delete"
                       :action="route('admin.classDemand.requests.close', ['classRequestId' => $asked->id])">
         <x-slot:fields><input type="hidden" name="from" value="{{ $from }}"></x-slot:fields>
@@ -13,6 +13,4 @@
             <textarea class="form-control" id="close-{{ $asked->id }}-reason" name="reason" rows="3" required></textarea>
         </div>
     </x-confirm-action>
-@else
-    @include('admin.classDemand.disabled', ['label' => 'Close', 'testid' => 'close'])
-@endif
+</x-permitted-action>
