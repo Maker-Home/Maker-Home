@@ -48,7 +48,7 @@ abstract class EventsTestCase extends MembershipsTestCase
 
     protected EventFixture $events;
 
-    /** The day the test started, at its start in UTC; every moment {@see at()} gives counts from it. */
+    /** The day the test started, at its start in UTC. */
     protected CarbonImmutable $today;
 
     #[\Override]
@@ -136,15 +136,15 @@ abstract class EventsTestCase extends MembershipsTestCase
     }
 
     /**
-     * A moment some whole days from the day the test started, at an hour of the day in UTC. It reads the
-     * clock never again, so a later travel does not move it.
+     * A moment some whole days from the clock's day, at an hour of the day in UTC. The clock stands still
+     * from setUp on, so the day moves only where the test travels.
      *
      * @param  int  $days  How many days on.
      * @param  int  $hour  The hour, in UTC.
      */
     protected function at(int $days, int $hour = 18): \DateTimeImmutable
     {
-        return $this->today->addDays($days)->setTime($hour, 0)->toDateTimeImmutable();
+        return CarbonImmutable::now()->utc()->startOfDay()->addDays($days)->setTime($hour, 0)->toDateTimeImmutable();
     }
 
     /**

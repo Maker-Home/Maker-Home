@@ -28,6 +28,8 @@ final class CourseDemandReportTest extends ClassDemandTestCase
         $course = $this->demandCourse();
         $this->asked($course);
         $this->asked($course);
+        // The clock stands still in a test: the classes are published a minute after the two asked, as they would be.
+        $this->travel(1)->minutes();
         $quick = $this->classIn($course, 100);
         $slow = $this->classIn($course, 102);
         $missed = $this->classIn($course, 104);

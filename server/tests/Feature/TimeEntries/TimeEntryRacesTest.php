@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
 use Tests\Support\Registrations\ConcurrentAttendanceSubmission;
+use Tests\Support\TestClock;
 use Tests\Support\TimeEntries\ConcurrentTimeEntryPress;
 
 /**
@@ -34,10 +35,10 @@ final class TimeEntryRacesTest extends TimeEntriesTestCase
         $meeting = $this->startedAnHourAgo($event);
         $gate = 'test.gate:timeEntryStart-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, [
+        $answers = $this->runTogether($gate, array_map(TestClock::carriedInto(...), [
             ConcurrentTimeEntryPress::command('start', $meeting->public_id, $teacher->public_id, $this->money(0)->currency, $gate),
             ConcurrentTimeEntryPress::command('start', $meeting->public_id, $teacher->public_id, $this->money(0)->currency, $gate),
-        ]);
+        ]));
 
         $entry = $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->sole();
         $this->assertNotNull($entry->started_at);
@@ -51,10 +52,10 @@ final class TimeEntryRacesTest extends TimeEntriesTestCase
         $this->start($meeting, $teacher, $this->signedIn(person: $teacher)[1])->assertStatus(200);
         $gate = 'test.gate:timeEntryEnd-'.bin2hex(random_bytes(4));
 
-        [$ended, $submitted] = $this->runTogether($gate, [
+        [$ended, $submitted] = $this->runTogether($gate, array_map(TestClock::carriedInto(...), [
             ConcurrentTimeEntryPress::command('end', $meeting->public_id, $teacher->public_id, $this->money(0)->currency, $gate),
             ConcurrentAttendanceSubmission::command($event->public_id, $teacher->public_id, $this->money(0)->currency, $gate),
-        ]);
+        ]));
 
         $this->assertSame('submitted', $submitted);
         $entry = $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->sole();
@@ -71,8 +72,8 @@ final class TimeEntryRacesTest extends TimeEntriesTestCase
     }
 
     /**
-     * Move a class's one meeting by hand to have started an hour ago and to end in an hour, since the
-     * processes read the real clock.
+     * Move a class's one meeting by hand to have started an hour before the test's clock, which the
+     * processes run on from, and to end an hour after it.
      *
      * @param  Event  $event  The class.
      * @return EventMeeting The meeting, as stored after.
