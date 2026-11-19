@@ -189,7 +189,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $views = self::between($plain, 'data-testid="views"', '</details>');
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
         $at = 0;
-        foreach (['?standing=retrying%2CwaitingOnMember%2CwithAdmins&amp;view=built-in-open" >Open', '?standing=withAdmins&amp;view=built-in-with-admins" >With admins', '?standing=waitingOnMember&amp;view=built-in-waiting-on-member" >Waiting on member', '?standing=retrying&amp;view=built-in-retrying" >Retrying', '?standing=recovered&amp;view=built-in-recovered" >Recovered', '?standing=ended&amp;view=built-in-ended" >Ended'] as $view) {
+        foreach (['?standing=retrying%2CwaitingOnMember%2CwithAdmins&amp;view=built-in-open" data-mh-target="listBar listResults" >Open', '?standing=withAdmins&amp;view=built-in-with-admins" data-mh-target="listBar listResults" >With admins', '?standing=waitingOnMember&amp;view=built-in-waiting-on-member" data-mh-target="listBar listResults" >Waiting on member', '?standing=retrying&amp;view=built-in-retrying" data-mh-target="listBar listResults" >Retrying', '?standing=recovered&amp;view=built-in-recovered" data-mh-target="listBar listResults" >Recovered', '?standing=ended&amp;view=built-in-ended" data-mh-target="listBar listResults" >Ended'] as $view) {
             $here = strpos($views, '<a class="mh-bar__choice" href="'.self::BOARD.$view.'</a>');
             $this->assertNotFalse($here, $view);
             $this->assertGreaterThan($at, $here, 'In the order declared.');

@@ -15,8 +15,9 @@
     shows is counted.
 
     Below, the run the address names ($run): its rows, a Total row, and the previous period's totals where
-    asked. A run still being worked says Running, with a link to this page that public/assets/checkAgain.js
-    follows by itself; a run that failed says so.
+    asked. A run still being worked says Running, with a link to this page; the run is then a part of the
+    page that public/assets/parts.js reads again by itself after $checkAgainSeconds, a set number of times
+    for the run, and draws in place once it is done. A run that failed says so.
 --}}
 @use('App\Http\Controllers\Admin\Reports\ReportChoices')
 @use('App\Http\Controllers\Admin\Reports\ReportWords')
@@ -45,11 +46,6 @@
     $result = $done ? $run->result : null;
 @endphp
 <x-layouts.admin :title="$report->name">
-    @if ($waiting)
-        <x-slot:scripts>
-            <script src="/assets/checkAgain.js?v={{ (int) filemtime(public_path('assets/checkAgain.js')) }}" defer></script>
-        </x-slot:scripts>
-    @endif
     <x-page-header :title="$report->name" :back="route('admin.reports.index')" back-label="Reports">
         {{ $report->description }}
         <x-slot:actions>
@@ -165,12 +161,12 @@
         </x-card>
     </x-split>
     @if ($run !== null)
-        <section class="card mt-3" aria-labelledby="resultTitle" data-testid="reportResult">
+        <section class="card mt-3" aria-labelledby="resultTitle" data-testid="reportResult" id="reportResult" data-mh-part @if ($waiting) data-mh-read-again="{{ $checkAgainSeconds }}" data-mh-read-again-for="{{ $run->id }}" @endif>
             <div class="card-header">
                 <h2 class="card-title" id="resultTitle">{{ ReportWords::runFor($report, $run) }}</h2>
             </div>
             @if ($waiting)
-                <div class="card-body" data-testid="runWaiting" data-mh-check-again="{{ $checkAgainSeconds }}" data-mh-check-again-for="{{ $run->id }}" role="status">
+                <div class="card-body" data-testid="runWaiting" role="status">
                     <p>Running. This page updates by itself when the report is ready, and you are also told when it is.</p>
                     <a class="btn btn-outline-secondary" href="{{ $here }}">Check again</a>
                 </div>

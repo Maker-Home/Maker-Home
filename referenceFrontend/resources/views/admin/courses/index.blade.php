@@ -15,7 +15,7 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    <section class="card" aria-labelledby="coursesTitle">
+    <section id="coursesList" data-mh-part class="card" aria-labelledby="coursesTitle">
         <div class="card-header"><h2 class="card-title" id="coursesTitle">Every course</h2></div>
         @if ($courses->items === [])
             <div class="card-body">
@@ -42,6 +42,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.courses.index') : null" :next="$courses->nextCursor !== null ? route('admin.courses.index', ['cursor' => $courses->nextCursor]) : null" label="Pages of the courses" />
+        <x-admin.pager target="coursesList" footer :first="$cursor !== null ? route('admin.courses.index') : null" :next="$courses->nextCursor !== null ? route('admin.courses.index', ['cursor' => $courses->nextCursor]) : null" label="Pages of the courses" />
     </section>
 </x-layouts.admin>

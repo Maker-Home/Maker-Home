@@ -52,7 +52,7 @@
             </x-card>
         </x-slot:side>
         @if ($cases !== null)
-            <x-card title="Recovery cases" id="casesTitle" flush testid="recoveryCases">
+            <x-card title="Recovery cases" id="casesTitle" part="casesList" flush testid="recoveryCases">
                 @if ($cases instanceof ShownRefusal)
                     <div class="card-body"><x-refusal :refusal="$cases" /></div>
                 @elseif ($cases->items === [])
@@ -69,13 +69,13 @@
                             </tr>
                         @endforeach
                     </x-table>
-                    <x-admin.pager footer :first="$casesCursor !== null ? route('admin.accounts.show', ['personId' => $person->id]) : null"
+                    <x-admin.pager target="casesList payoutsList" footer :first="$casesCursor !== null ? route('admin.accounts.show', ['personId' => $person->id]) : null"
                                    :next="$cases->nextCursor !== null ? route('admin.accounts.show', ['personId' => $person->id, 'casesCursor' => $cases->nextCursor]) : null" label="Pages of the recovery cases" />
                 @endif
             </x-card>
         @endif
         @if ($orders !== null)
-            <x-card title="Credit paid out" id="payoutsTitle" flush testid="payoutOrders">
+            <x-card title="Credit paid out" id="payoutsTitle" part="payoutsList" flush testid="payoutOrders">
                 @if ($orders instanceof ShownRefusal)
                     <div class="card-body"><x-refusal :refusal="$orders" /></div>
                 @elseif ($orders->items === [])
@@ -91,7 +91,7 @@
                             </tr>
                         @endforeach
                     </x-table>
-                    <x-admin.pager footer :first="$cursor !== null ? route('admin.accounts.show', ['personId' => $person->id]) : null"
+                    <x-admin.pager target="casesList payoutsList" footer :first="$cursor !== null ? route('admin.accounts.show', ['personId' => $person->id]) : null"
                                    :next="$orders->nextCursor !== null ? route('admin.accounts.show', ['personId' => $person->id, 'cursor' => $orders->nextCursor]) : null" label="Pages of the credit paid out" />
                 @endif
             </x-card>

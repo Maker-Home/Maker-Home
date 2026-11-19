@@ -11,7 +11,7 @@
         Refunds the payment company has not answered for longer than it should. Look at the payment company's own records, then open one to settle it manually.
     </x-page-header>
     @include('admin.shared.done')
-    <x-card title="Stuck refunds" id="stuckRefundsTitle" flush testid="stuckRefunds">
+    <x-card title="Stuck refunds" id="stuckRefundsTitle" part="stuckRefundsList" flush testid="stuckRefunds">
         @if ($orders->items === [])
             <x-empty testid="noStuckRefunds">No refund is stuck.</x-empty>
         @else
@@ -26,7 +26,7 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.refundOrders.stuck') : null"
+        <x-admin.pager target="stuckRefundsList" footer :first="$cursor !== null ? route('admin.refundOrders.stuck') : null"
                        :next="$orders->nextCursor !== null ? route('admin.refundOrders.stuck', ['cursor' => $orders->nextCursor]) : null" label="Pages of the stuck refunds" />
     </x-card>
 </x-layouts.admin>

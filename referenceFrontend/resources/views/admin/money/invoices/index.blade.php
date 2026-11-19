@@ -30,7 +30,7 @@
     </x-page-header>
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
-    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM])
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
     @foreach ($bar->setElsewhere as $payer)
         <p class="mb-3" data-testid="payerFilter">
             {{ $invoices->items !== [] ? 'Showing the invoices of '.$invoices->items[0]->payer->name.'.' : 'Showing the invoices of one person.' }}
@@ -40,30 +40,32 @@
 
     <x-list-bar :bar="$bar" label="Invoices" class="mb-3" />
 
-    <x-card title="Invoices" id="invoicesTitle" flush testid="invoices">
-        @if ($invoices->items === [])
-            <x-empty testid="noInvoices">{{ $filtered ? 'No invoice is in this list.' : 'No invoice yet.' }}</x-empty>
-        @else
-            <x-table label="Invoices" :headings="['Invoice', 'Payer', 'Type', 'Due', 'Total', 'Owed', 'Status']">
-                @foreach ($invoices->items as $invoice)
-                    <tr data-testid="invoiceRow">
-                        <td><a href="{{ route('admin.invoices.show', ['invoiceId' => $invoice->id, ...$bar->from]) }}" data-testid="invoiceLink">{{ $invoice->reference }}</a></td>
-                        <td>{{ $invoice->payer->name }}</td>
-                        <td>{{ MoneyWords::invoiceType($invoice->type) }}</td>
-                        <td>{{ MembershipWords::day($invoice->dueOn) }}</td>
-                        <td data-testid="invoiceTotal">{{ MoneyWords::money($invoice->total) }}</td>
-                        <td data-testid="invoiceOwed">{{ MoneyWords::money($invoice->owed) }}</td>
-                        <td>
-                            <span class="{{ MoneyWords::invoiceBadge($invoice->state) }}">{{ MoneyWords::invoiceState($invoice->state) }}</span>
-                            @if ($invoice->overdue)
-                                <span class="badge bg-danger-lt" data-testid="overdue">Overdue</span>
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-            </x-table>
-        @endif
-        <x-admin.pager footer :first="$firstPage"
-                       :next="$invoices->nextCursor !== null ? route('admin.invoices.index', [...$kept, 'cursor' => $invoices->nextCursor]) : null" label="Pages of the invoices" />
-    </x-card>
+    <x-list-bar.results>
+        <x-card title="Invoices" id="invoicesTitle" flush testid="invoices">
+            @if ($invoices->items === [])
+                <x-empty testid="noInvoices">{{ $filtered ? 'No invoice is in this list.' : 'No invoice yet.' }}</x-empty>
+            @else
+                <x-table label="Invoices" :headings="['Invoice', 'Payer', 'Type', 'Due', 'Total', 'Owed', 'Status']">
+                    @foreach ($invoices->items as $invoice)
+                        <tr data-testid="invoiceRow">
+                            <td><a href="{{ route('admin.invoices.show', ['invoiceId' => $invoice->id, ...$bar->from]) }}" data-testid="invoiceLink">{{ $invoice->reference }}</a></td>
+                            <td>{{ $invoice->payer->name }}</td>
+                            <td>{{ MoneyWords::invoiceType($invoice->type) }}</td>
+                            <td>{{ MembershipWords::day($invoice->dueOn) }}</td>
+                            <td data-testid="invoiceTotal">{{ MoneyWords::money($invoice->total) }}</td>
+                            <td data-testid="invoiceOwed">{{ MoneyWords::money($invoice->owed) }}</td>
+                            <td>
+                                <span class="{{ MoneyWords::invoiceBadge($invoice->state) }}">{{ MoneyWords::invoiceState($invoice->state) }}</span>
+                                @if ($invoice->overdue)
+                                    <span class="badge bg-danger-lt" data-testid="overdue">Overdue</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage"
+                           :next="$invoices->nextCursor !== null ? route('admin.invoices.index', [...$kept, 'cursor' => $invoices->nextCursor]) : null" label="Pages of the invoices" />
+        </x-card>
+    </x-list-bar.results>
 </x-layouts.admin>

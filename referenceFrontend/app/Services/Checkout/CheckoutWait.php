@@ -14,8 +14,8 @@ use App\Contracts\Pause;
  * The wait for a payment to settle before the page says what came of it (docs/design.md D222, PAY-16,
  * PAY-24). A worker carries the charge out after the request that ordered it, so the page reads it again a
  * few times, a moment apart, and shows the result the first time it is settled. Where it is still not
- * settled after those reads, the page says so with a link that checks again, which public/assets/checkAgain.js
- * follows by itself. A read never charges anything.
+ * settled after those reads, the page says so with a link that checks again, which public/assets/parts.js
+ * reads again by itself. A read never charges anything.
  */
 final readonly class CheckoutWait
 {

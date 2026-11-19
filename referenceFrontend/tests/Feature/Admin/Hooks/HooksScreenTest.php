@@ -314,7 +314,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $views = self::between($plain, 'data-testid="views"', '</details>');
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
         $at = 0;
-        foreach (['?state=waiting&amp;view=built-in-waiting" >Waiting', '?state=delivered&amp;view=built-in-delivered" >Delivered', '?state=failed&amp;view=built-in-failed" >Failed'] as $view) {
+        foreach (['?state=waiting&amp;view=built-in-waiting" data-mh-target="listBar listResults" >Waiting', '?state=delivered&amp;view=built-in-delivered" data-mh-target="listBar listResults" >Delivered', '?state=failed&amp;view=built-in-failed" data-mh-target="listBar listResults" >Failed'] as $view) {
             $here = strpos($views, '<a class="mh-bar__choice" href="http://localhost/admin/webhookDeliveries'.$view.'</a>');
             $this->assertNotFalse($here, $view);
             $this->assertGreaterThan($at, $here);
@@ -467,7 +467,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $views = self::between($html, 'data-testid="views"', '</details>');
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Rejected<', $views);
         foreach (['waiting' => 'Waiting', 'processed' => 'Processed', 'failed' => 'Failed', 'refused' => 'Rejected'] as $state => $name) {
-            $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="http://localhost/admin/incomingWebhooks\?state='.$state.'&amp;view=built-in-'.strtolower($name).'"\s+(aria-current="true"\s*)?>'.$name.'</a>#', $views);
+            $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="http://localhost/admin/incomingWebhooks\?state='.$state.'&amp;view=built-in-'.strtolower($name).'" data-mh-target="listBar listResults"\s+(aria-current="true"\s*)?>'.$name.'</a>#', $views);
         }
         foreach (['incomingFilters', 'data-testid="chips"', '>Show all<', 'data-testid="saveAsNewView"'] as $none) {
             $this->assertStringNotContainsString($none, $html, 'Nothing of the old filters.');

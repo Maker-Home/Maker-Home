@@ -102,7 +102,7 @@
                 @endforeach
             </dl>
         </x-card>
-        <section class="card mt-3" aria-labelledby="instructorsTitle" data-testid="instructors">
+        <section id="instructorsList" data-mh-part class="card mt-3" aria-labelledby="instructorsTitle" data-testid="instructors">
             <div class="card-header">
                 <h2 class="card-title" id="instructorsTitle">Instructors</h2>
                 @if ($course->retiredAt === null)
@@ -156,7 +156,7 @@
                         </tr>
                     @endforeach
                 </x-table>
-                <x-admin.pager :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
+                <x-admin.pager target="instructorsList" :cursor="$instructors['list']->nextCursor" :name="CourseInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
             @endif
         </section>
         @if ($pay !== null)

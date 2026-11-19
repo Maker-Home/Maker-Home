@@ -194,7 +194,7 @@ final class CheckoutPageTest extends CheckoutTestCase
 
         $page = $this->get($this->path());
 
-        $page->assertOk()->assertSee('data-mh-check-again="3"', false)->assertSee('/assets/checkAgain.js', false)
+        $page->assertOk()->assertSee('id="checkout" data-mh-part', false)->assertSee('data-mh-read-again="3"', false)->assertSee('data-mh-read-again-for="'.$this->checkoutId.'"', false)->assertDontSee('checkAgain.js', false)
             ->assertSee('Your payment is being processed. This page updates by itself in a moment. Do not pay again.')->assertDontSee('payment company');
         $this->assertCount(CheckoutWait::READS, $this->api->callsTo('GET', $this->api()));
         $this->assertCount(CheckoutWait::READS - 1, $this->pause->asked);

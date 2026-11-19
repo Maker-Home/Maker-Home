@@ -8,7 +8,7 @@
 @use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
 <x-layouts.admin title="Class demand">
     @include('admin.classDemand.head')
-    <x-card title="Suggestions" id="suggestionsTitle" flush testid="suggestions">
+    <x-card title="Suggestions" id="suggestionsTitle" part="suggestionsList" flush testid="suggestions">
         @if ($listed->items === [])
             <x-empty icon="inbox" testid="noSuggestions">No open suggestions.</x-empty>
         @else
@@ -33,6 +33,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :cursor="$listed->nextCursor" :filters="[]" label="Pages of the suggestions" footer />
+        <x-admin.pager target="suggestionsList" :cursor="$listed->nextCursor" :filters="[]" label="Pages of the suggestions" footer />
     </x-card>
 </x-layouts.admin>

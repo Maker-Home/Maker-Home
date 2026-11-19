@@ -40,7 +40,7 @@
             <dd class="col-7 col-md-9 mb-0" data-testid="checkoutWhy">{{ CheckoutGuardWords::why($state) }}</dd>
         </dl>
     </x-card>
-    <section class="card" aria-labelledby="checkoutAlertsTitle" data-testid="checkoutAlerts">
+    <section id="checkoutAlertsList" data-mh-part class="card" aria-labelledby="checkoutAlertsTitle" data-testid="checkoutAlerts">
         <div class="card-header"><h2 class="card-title" id="checkoutAlertsTitle">Alerts</h2></div>
         @if ($alerts->items === [])
             <div class="card-body"><x-empty testid="noCheckoutAlerts">No alerts. No source has reached a limit.</x-empty></div>
@@ -71,6 +71,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :cursor="$alerts->nextCursor" label="Pages of the checkout alerts" footer />
+        <x-admin.pager target="checkoutAlertsList" :cursor="$alerts->nextCursor" label="Pages of the checkout alerts" footer />
     </section>
 </x-layouts.admin>

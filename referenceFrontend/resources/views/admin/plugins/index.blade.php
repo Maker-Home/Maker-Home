@@ -25,7 +25,7 @@
         <x-chips label="Show plugins by status" :chips="$chips" class="mb-3" data-testid="pluginFilters" />
     @endif
 
-    <section class="card" aria-labelledby="pluginsTitle">
+    <section id="pluginsList" data-mh-part class="card" aria-labelledby="pluginsTitle">
         <div class="card-header"><h2 class="card-title" id="pluginsTitle">Installed plugins</h2></div>
         @if ($plugins === [])
             <div class="card-body">
@@ -68,6 +68,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :first="$firstPage" :next="$nextPage" label="Pages of the plugins" footer />
+        <x-admin.pager target="pluginsList" :first="$firstPage" :next="$nextPage" label="Pages of the plugins" footer />
     </section>
 </x-layouts.admin>

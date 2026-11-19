@@ -13,93 +13,96 @@
     that asks the reason. A refused read is shown in its table's place in the server's words. Each form
     carries $from, the page it goes back to, and $tableId makes each box's id unique on its page. Each act
     is drawn disabled where the person may not decide blocks ($mayDecide). $zone is the organization's
-    time zone, which a day is told in.
+    time zone, which a day is told in. The no-shows are a part of the page, `{$tableId}NoShowsList`, which
+    their pager redraws, with every other paged part of the page that $pagedParts names where given.
 --}}
 @use('App\ApiClient\RegistrationBlockStatus')
 @use('App\Http\Controllers\Admin\NoShows\NoShowHistory')
 @use('App\Support\Admin\NoShowWords')
 @use('App\Support\Api\ShownRefusal')
-<h3 class="h4 mt-3 mb-2">No-shows</h3>
-@if ($noShows instanceof ShownRefusal)
-    <x-refusal :refusal="$noShows" />
-@elseif ($noShows->items === [])
-    <x-empty testid="noNoShowRows">No no-shows</x-empty>
-@else
-    <x-table label="No-shows" :headings="['Class', 'Day', 'Counts', 'What became of it', 'Actions']" actions>
-        @foreach ($noShows->items as $row)
-            @php
-                $registration = $row->registration;
-                $isCurrent = $row->block !== null && $row->block->id === $current;
-                $excused = NoShowWords::excused($row);
-            @endphp
-            <tr data-testid="noShowRow" @if ($isCurrent) class="table-active" aria-current="true" @endif>
-                <td>
-                    <a href="{{ route('admin.events.show', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a>
-                    @if ($isCurrent)
-                        <span class="badge bg-primary-lt ms-1" data-testid="thisBlock">This block</span>
-                    @endif
-                </td>
-                <td>{{ NoShowWords::calendarDay($registration->endsOn) }}</td>
-                <td data-testid="noShowCounts">{{ NoShowWords::counts($row->noShow) }}</td>
-                <td data-testid="noShowOutcome">
-                    @if ($excused)
-                        <div>Excused</div>
-                        @if ($row->noShowExcuse?->excusedBy !== null)
-                            <div class="text-secondary small">By {{ $row->noShowExcuse->excusedBy->name }}@if ($row->noShow->excusedAt !== null) on {{ NoShowWords::day($row->noShow->excusedAt, $zone) }}@endif</div>
-                        @elseif ($row->noShow->excusedAt !== null)
-                            <div class="text-secondary small">On {{ NoShowWords::day($row->noShow->excusedAt, $zone) }}</div>
-                        @endif
-                        @if ($row->noShowExcuse !== null)
-                            <div class="text-secondary small">{{ $row->noShowExcuse->reason }}</div>
-                        @endif
-                    @elseif ($row->block !== null)
+<div id="{{ $tableId }}NoShowsList" data-mh-part>
+    <h3 class="h4 mt-3 mb-2">No-shows</h3>
+    @if ($noShows instanceof ShownRefusal)
+        <x-refusal :refusal="$noShows" />
+    @elseif ($noShows->items === [])
+        <x-empty testid="noNoShowRows">No no-shows</x-empty>
+    @else
+        <x-table label="No-shows" :headings="['Class', 'Day', 'Counts', 'What became of it', 'Actions']" actions>
+            @foreach ($noShows->items as $row)
+                @php
+                    $registration = $row->registration;
+                    $isCurrent = $row->block !== null && $row->block->id === $current;
+                    $excused = NoShowWords::excused($row);
+                @endphp
+                <tr data-testid="noShowRow" @if ($isCurrent) class="table-active" aria-current="true" @endif>
+                    <td>
+                        <a href="{{ route('admin.events.show', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a>
                         @if ($isCurrent)
-                            {{ NoShowWords::status($row->block->status) }}
-                        @else
-                            <a href="{{ route('admin.noShows.show', ['registrationBlockId' => $row->block->id]) }}" data-testid="noShowBlock">{{ NoShowWords::status($row->block->status) }}</a>
+                            <span class="badge bg-primary-lt ms-1" data-testid="thisBlock">This block</span>
                         @endif
-                    @elseif ($row->noShow->acknowledgedAt !== null)
-                        <div>Warning acknowledged</div>
-                        <div class="text-secondary small">{{ NoShowWords::day($row->noShow->acknowledgedAt, $zone) }}</div>
-                    @else
-                        Warning
-                    @endif
-                </td>
-                <td>
-                    @if (! $excused)
-                        <x-permitted-action :when="$mayDecide" label="Excuse" testid="excuseNoShow" small>
-                            <x-confirm-action :id="'excuse-'.$tableId.'-'.$registration->id" testid="excuseNoShow" label="Excuse" small tone="primary" title="Excuse this no-show?" confirm="Excuse" method="put"
-                                              :action="route('admin.noShows.excuse', ['eventRegistrationId' => $registration->id])">
-                                <x-slot:fields>
-                                    @foreach ($from as $field => $value)
-                                        <input type="hidden" name="{{ $field }}" value="{{ $value }}">
-                                    @endforeach
-                                </x-slot:fields>
-                                <div class="mb-0">
-                                    <label class="form-label required" for="excuse-{{ $tableId }}-{{ $registration->id }}-reason">Reason</label>
-                                    <textarea class="form-control" id="excuse-{{ $tableId }}-{{ $registration->id }}-reason" name="reason" rows="3" required></textarea>
-                                </div>
-                            </x-confirm-action>
-                        </x-permitted-action>
-                    @else
-                        <x-permitted-action :when="$mayDecide" label="Clear excuse" testid="clearExcuse" small>
-                            <x-confirm-action :id="'clearExcuse-'.$tableId.'-'.$registration->id" testid="clearExcuse" label="Clear excuse" small title="Clear the excuse?" confirm="Clear excuse" method="delete"
-                                              :action="route('admin.noShows.excuse.clear', ['eventRegistrationId' => $registration->id])">
-                                <x-slot:fields>
-                                    @foreach ($from as $field => $value)
-                                        <input type="hidden" name="{{ $field }}" value="{{ $value }}">
-                                    @endforeach
-                                </x-slot:fields>
-                                <p class="mb-0">{{ $registration->eventTitle }} counts as a no-show again.</p>
-                            </x-confirm-action>
-                        </x-permitted-action>
-                    @endif
-                </td>
-            </tr>
-        @endforeach
-    </x-table>
-    <x-admin.pager :cursor="$noShows->nextCursor" :name="NoShowHistory::CURSOR" :filters="[]" label="Pages of the no-shows" />
-@endif
+                    </td>
+                    <td>{{ NoShowWords::calendarDay($registration->endsOn) }}</td>
+                    <td data-testid="noShowCounts">{{ NoShowWords::counts($row->noShow) }}</td>
+                    <td data-testid="noShowOutcome">
+                        @if ($excused)
+                            <div>Excused</div>
+                            @if ($row->noShowExcuse?->excusedBy !== null)
+                                <div class="text-secondary small">By {{ $row->noShowExcuse->excusedBy->name }}@if ($row->noShow->excusedAt !== null) on {{ NoShowWords::day($row->noShow->excusedAt, $zone) }}@endif</div>
+                            @elseif ($row->noShow->excusedAt !== null)
+                                <div class="text-secondary small">On {{ NoShowWords::day($row->noShow->excusedAt, $zone) }}</div>
+                            @endif
+                            @if ($row->noShowExcuse !== null)
+                                <div class="text-secondary small">{{ $row->noShowExcuse->reason }}</div>
+                            @endif
+                        @elseif ($row->block !== null)
+                            @if ($isCurrent)
+                                {{ NoShowWords::status($row->block->status) }}
+                            @else
+                                <a href="{{ route('admin.noShows.show', ['registrationBlockId' => $row->block->id]) }}" data-testid="noShowBlock">{{ NoShowWords::status($row->block->status) }}</a>
+                            @endif
+                        @elseif ($row->noShow->acknowledgedAt !== null)
+                            <div>Warning acknowledged</div>
+                            <div class="text-secondary small">{{ NoShowWords::day($row->noShow->acknowledgedAt, $zone) }}</div>
+                        @else
+                            Warning
+                        @endif
+                    </td>
+                    <td>
+                        @if (! $excused)
+                            <x-permitted-action :when="$mayDecide" label="Excuse" testid="excuseNoShow" small>
+                                <x-confirm-action :id="'excuse-'.$tableId.'-'.$registration->id" testid="excuseNoShow" label="Excuse" small tone="primary" title="Excuse this no-show?" confirm="Excuse" method="put"
+                                                  :action="route('admin.noShows.excuse', ['eventRegistrationId' => $registration->id])">
+                                    <x-slot:fields>
+                                        @foreach ($from as $field => $value)
+                                            <input type="hidden" name="{{ $field }}" value="{{ $value }}">
+                                        @endforeach
+                                    </x-slot:fields>
+                                    <div class="mb-0">
+                                        <label class="form-label required" for="excuse-{{ $tableId }}-{{ $registration->id }}-reason">Reason</label>
+                                        <textarea class="form-control" id="excuse-{{ $tableId }}-{{ $registration->id }}-reason" name="reason" rows="3" required></textarea>
+                                    </div>
+                                </x-confirm-action>
+                            </x-permitted-action>
+                        @else
+                            <x-permitted-action :when="$mayDecide" label="Clear excuse" testid="clearExcuse" small>
+                                <x-confirm-action :id="'clearExcuse-'.$tableId.'-'.$registration->id" testid="clearExcuse" label="Clear excuse" small title="Clear the excuse?" confirm="Clear excuse" method="delete"
+                                                  :action="route('admin.noShows.excuse.clear', ['eventRegistrationId' => $registration->id])">
+                                    <x-slot:fields>
+                                        @foreach ($from as $field => $value)
+                                            <input type="hidden" name="{{ $field }}" value="{{ $value }}">
+                                        @endforeach
+                                    </x-slot:fields>
+                                    <p class="mb-0">{{ $registration->eventTitle }} counts as a no-show again.</p>
+                                </x-confirm-action>
+                            </x-permitted-action>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </x-table>
+        <x-admin.pager :target="$pagedParts ?? $tableId.'NoShowsList'" :cursor="$noShows->nextCursor" :name="NoShowHistory::CURSOR" :filters="[]" label="Pages of the no-shows" />
+    @endif
+</div>
 
 <h3 class="h4 mt-3 mb-2">Blocks</h3>
 @if ($blocks instanceof ShownRefusal)

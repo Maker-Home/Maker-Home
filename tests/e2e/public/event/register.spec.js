@@ -108,7 +108,17 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
 
             const registered = page.getByTestId('eventYoursMark');
             await expect(registered.or(page.getByTestId('eventWaiting')), 'the press answers once the charge is settled, or says it is taking longer').toBeVisible();
+            const waited = await page.getByTestId('eventWaiting').isVisible();
+            if (waited) {
+                await page.evaluate(() => {
+                    window.mhNotLoaded = true;
+                });
+                await expect(page.locator('#eventYours'), 'the wait is a polite live region').toHaveAttribute('aria-live', 'polite');
+            }
             await expect(registered).toBeVisible({ timeout: 9000 });
+            if (waited) {
+                expect(await page.evaluate(() => window.mhNotLoaded === true), 'the wait read its side in place and drew the result it answered').toBe(true);
+            }
             await expect(async () => {
                 await page.reload();
                 await expect(page.getByTestId('eventYoursMark')).toBeVisible({ timeout: 1000 });

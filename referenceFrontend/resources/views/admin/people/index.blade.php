@@ -45,60 +45,62 @@
     </x-page-header>
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
-    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM])
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
 
     <x-list-bar :bar="$bar" label="People" class="mb-3" />
 
-    @if ($refusal !== null)
-        <x-refusal :refusal="$refusal" />
-    @elseif ($items === [])
-        <div class="card">
-            <x-empty icon="user" testid="noPeople">
-                {{ $filtered ? 'No results.' : 'Nobody is on record yet.' }}
-                @if ($filtered)
-                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.people.index') }}">Show everyone</a></x-slot:action>
-                @else
-                    <x-slot:action><x-permitted-action :when="$mayCreate" label="Add the first person" testid="addFirstPerson"><a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal data-testid="addFirstPerson">Add the first person</a></x-permitted-action></x-slot:action>
-                @endif
-            </x-empty>
-            <x-admin.pager footer :first="$firstPage" label="Pages of people" />
-        </div>
-    @else
-        <div class="card">
-            <x-table label="People" :headings="['Display name', ...array_values($columns)]" data-testid="people">
-                @foreach ($items as $listed)
-                    <tr>
-                        <td>
-                            <a href="{{ route('admin.people.show', ['personId' => $listed->id, ...$bar->from]) }}">{{ $listed->displayName }}</a>
-                            @if ($listed->suspended === true)
-                                <span class="badge bg-danger-lt ms-1">Suspended</span>
-                            @endif
-                        </td>
-                        @isset($columns['legalName'])
-                            <td>{{ $listed->legalName ?? '' }}</td>
-                        @endisset
-                        @isset($columns['plan'])
-                            <td>{{ $listed->plan?->name ?? '' }}</td>
-                        @endisset
-                        @isset($columns['paidThrough'])
-                            <td>{{ $listed->paidThrough === null ? '' : MembershipWords::day($listed->paidThrough) }}</td>
-                        @endisset
-                        @isset($columns['standing'])
-                            <td>@if ($listed->standing !== null)@include('admin.people.standing', ['standing' => $listed->standing])@endif</td>
-                        @endisset
-                        @isset($columns['email'])
-                            <td>{{ $listed->email ?? '' }}</td>
-                        @endisset
-                        @isset($columns['phone'])
-                            <td data-minor>{{ $listed->phone ?? '' }}</td>
-                        @endisset
-                        @isset($columns['createdAt'])
-                            <td data-minor>@if ($listed->createdAt !== null)<x-moment :at="$listed->createdAt" />@endif</td>
-                        @endisset
-                    </tr>
-                @endforeach
-            </x-table>
-            <x-admin.pager footer :first="$firstPage" :next="$people->nextCursor !== null ? route('admin.people.index', [...$kept, 'cursor' => $people->nextCursor]) : null" label="Pages of people" />
-        </div>
-    @endif
+    <x-list-bar.results>
+        @if ($refusal !== null)
+            <x-refusal :refusal="$refusal" />
+        @elseif ($items === [])
+            <div class="card">
+                <x-empty icon="user" testid="noPeople">
+                    {{ $filtered ? 'No results.' : 'Nobody is on record yet.' }}
+                    @if ($filtered)
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.people.index') }}">Show everyone</a></x-slot:action>
+                    @else
+                        <x-slot:action><x-permitted-action :when="$mayCreate" label="Add the first person" testid="addFirstPerson"><a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal data-testid="addFirstPerson">Add the first person</a></x-permitted-action></x-slot:action>
+                    @endif
+                </x-empty>
+                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage" label="Pages of people" />
+            </div>
+        @else
+            <div class="card">
+                <x-table label="People" :headings="['Display name', ...array_values($columns)]" data-testid="people">
+                    @foreach ($items as $listed)
+                        <tr>
+                            <td>
+                                <a href="{{ route('admin.people.show', ['personId' => $listed->id, ...$bar->from]) }}">{{ $listed->displayName }}</a>
+                                @if ($listed->suspended === true)
+                                    <span class="badge bg-danger-lt ms-1">Suspended</span>
+                                @endif
+                            </td>
+                            @isset($columns['legalName'])
+                                <td>{{ $listed->legalName ?? '' }}</td>
+                            @endisset
+                            @isset($columns['plan'])
+                                <td>{{ $listed->plan?->name ?? '' }}</td>
+                            @endisset
+                            @isset($columns['paidThrough'])
+                                <td>{{ $listed->paidThrough === null ? '' : MembershipWords::day($listed->paidThrough) }}</td>
+                            @endisset
+                            @isset($columns['standing'])
+                                <td>@if ($listed->standing !== null)@include('admin.people.standing', ['standing' => $listed->standing])@endif</td>
+                            @endisset
+                            @isset($columns['email'])
+                                <td>{{ $listed->email ?? '' }}</td>
+                            @endisset
+                            @isset($columns['phone'])
+                                <td data-minor>{{ $listed->phone ?? '' }}</td>
+                            @endisset
+                            @isset($columns['createdAt'])
+                                <td data-minor>@if ($listed->createdAt !== null)<x-moment :at="$listed->createdAt" />@endif</td>
+                            @endisset
+                        </tr>
+                    @endforeach
+                </x-table>
+                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage" :next="$people->nextCursor !== null ? route('admin.people.index', [...$kept, 'cursor' => $people->nextCursor]) : null" label="Pages of people" />
+            </div>
+        @endif
+    </x-list-bar.results>
 </x-layouts.admin>

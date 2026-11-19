@@ -22,7 +22,7 @@
         : ($person->memberships ?? []);
 @endphp
 @if ($allMemberships ? $memberships !== null : $person->memberships !== null)
-    <section class="card" aria-labelledby="membershipsTitle" data-testid="memberships">
+    <section id="membershipsList" data-mh-part class="card" aria-labelledby="membershipsTitle" data-testid="memberships">
         <div class="card-header">
             <h2 class="card-title" id="membershipsTitle">Memberships</h2>
             <div class="card-actions"><x-permitted-action :when="$mayAssignMembership" label="Assign membership" testid="assignMembership"><a class="btn btn-outline-primary" href="{{ route('admin.people.memberships.create', ['personId' => $person->id]) }}" data-mh-modal data-testid="assignMembership">Assign membership</a></x-permitted-action></div>
@@ -50,7 +50,7 @@
             </x-table>
         @endif
         @if ($allMemberships && $memberships !== null && ! $memberships instanceof ShownRefusal)
-            <x-admin.pager footer :first="$cursors['memberships'] !== null ? route('admin.people.show', $pageQuery(null)) : null" :next="$memberships->nextCursor !== null ? route('admin.people.show', $pageQuery($memberships->nextCursor)) : null" label="Pages of the memberships" />
+            <x-admin.pager :target="$pagedParts ?? 'membershipsList'" footer :first="$cursors['memberships'] !== null ? route('admin.people.show', $pageQuery(null)) : null" :next="$memberships->nextCursor !== null ? route('admin.people.show', $pageQuery($memberships->nextCursor)) : null" label="Pages of the memberships" />
         @elseif (! $allMemberships)
             <div class="card-footer"><x-permitted-action :when="$mayViewMemberships" label="Show ended memberships" testid="endedMemberships" small><a href="{{ route('admin.people.show', ['personId' => $person->id, ...ShowPerson::ALL_MEMBERSHIPS]) }}" data-testid="endedMemberships">Show ended memberships</a></x-permitted-action></div>
         @endif

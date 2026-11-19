@@ -13,7 +13,7 @@
     </x-page-header>
     @include('admin.jobs.tabs')
     <x-admin-notices :done="$done" :refusal="$refusal" />
-    <x-card title="The schedule" id="scheduleTitle" testid="schedule" flush>
+    <x-card title="The schedule" id="scheduleTitle" part="scheduleList" testid="schedule" flush>
         @if ($listRefusal !== null)
             <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
         @elseif ($jobs === [])
@@ -57,7 +57,7 @@
             </x-table>
         @endif
         <div class="card-footer">
-            <x-admin.pager :next="$next" :first="$first" />
+            <x-admin.pager target="scheduleList" :next="$next" :first="$first" />
         </div>
     </x-card>
 </x-layouts.admin>

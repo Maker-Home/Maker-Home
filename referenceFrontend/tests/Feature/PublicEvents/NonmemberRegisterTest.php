@@ -637,7 +637,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['data-mh-check-again="'.MemberSide::CHECK_AGAIN_SECONDS.'"', MemberSide::PAYING_WORDS, 'href="/events/'.$this->eventId.'"', 'Check again']);
+        $this->assertInOrder($side, ['data-mh-read-again="'.MemberSide::CHECK_AGAIN_SECONDS.'"', 'id="eventNonmember" data-mh-part', MemberSide::PAYING_WORDS, 'href="/events/'.$this->eventId.'"', 'Check again']);
         $this->assertStringNotContainsString('<form', $side);
         $this->assertNotNull($this->app->make(HeldPurchases::class)->find($this->eventId), 'Kept until it is settled.');
     }

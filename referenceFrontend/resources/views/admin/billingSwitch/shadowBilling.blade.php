@@ -30,53 +30,55 @@
 
     <x-list-bar :bar="$bar" label="Shadow billing" class="mb-3" />
 
-    <x-card :title="ListShadowCharges::TITLE" id="shadowTitle" flush testid="shadowCharges">
-        @if ($refusal !== null)
-            <div class="card-body"><x-refusal :refusal="$refusal" /></div>
-        @elseif ($rows->items === [])
-            <x-empty testid="noShadowCharges">{{ $filtered ? 'No row fits these filters.' : 'Shadow billing has nothing to compare yet.' }}</x-empty>
-        @else
-            <x-table label="Shadow billing" :headings="['Day', 'Member', 'Expected', 'Charged at the source', 'Difference']">
-                @foreach ($rows->items as $row)
-                    <tr data-testid="shadowRow">
-                        <td>{{ MembershipWords::day($row->onDay) }}</td>
-                        <td data-testid="shadowPayer">{{ $row->payer->name }}</td>
-                        <td data-testid="shadowExpected">
-                            @if ($row->expected === null)
-                                <span class="text-secondary">Nothing expected</span>
-                            @else
-                                {{ MoneyWords::money($row->expected->total) }}
-                                <div class="small text-secondary">{{ MoneyWords::money($row->expected->beforeTax) }} before tax, {{ MoneyWords::money($row->expected->tax) }} tax</div>
-                            @endif
-                        </td>
-                        <td data-testid="shadowCharged">
-                            @if ($row->charged === null)
-                                <span class="text-secondary">Not charged yet</span>
-                            @else
-                                {{ MoneyWords::money($row->charged->total) }}
-                                <div class="small text-secondary">{{ MoneyWords::money($row->charged->beforeTax) }} before tax, {{ MoneyWords::money($row->charged->tax) }} tax</div>
-                                <div class="small text-secondary">
-                                    @if (isset($invoiceLinks[$row->charged->invoiceId]))
-                                        <a href="{{ $invoiceLinks[$row->charged->invoiceId] }}" data-testid="shadowInvoice">Invoice of {{ MembershipWords::day($row->charged->raisedOn) }}</a>,
-                                    @else
-                                        Invoice of {{ MembershipWords::day($row->charged->raisedOn) }},
-                                    @endif
-                                    {{ MoneyWords::money($row->charged->paid) }} paid
-                                </div>
-                            @endif
-                        </td>
-                        <td data-testid="shadowDifference">
-                            @forelse ($row->differences as $difference)
-                                <span class="{{ ShadowChargeWords::badge($difference) }}">{{ ShadowChargeWords::difference($difference) }}</span>
-                            @empty
-                                <span class="badge {{ $row->charged === null ? 'bg-secondary-lt' : 'bg-success-lt' }}">{{ ShadowChargeWords::noDifference($row) }}</span>
-                            @endforelse
-                        </td>
-                    </tr>
-                @endforeach
-            </x-table>
-        @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.billingSwitch.shadowBilling', $kept) : null"
-                       :next="$rows !== null && $rows->nextCursor !== null ? route('admin.billingSwitch.shadowBilling', [...$kept, 'cursor' => $rows->nextCursor]) : null" label="Pages of the shadow billing" />
-    </x-card>
+    <x-list-bar.results>
+        <x-card :title="ListShadowCharges::TITLE" id="shadowTitle" flush testid="shadowCharges">
+            @if ($refusal !== null)
+                <div class="card-body"><x-refusal :refusal="$refusal" /></div>
+            @elseif ($rows->items === [])
+                <x-empty testid="noShadowCharges">{{ $filtered ? 'No row fits these filters.' : 'Shadow billing has nothing to compare yet.' }}</x-empty>
+            @else
+                <x-table label="Shadow billing" :headings="['Day', 'Member', 'Expected', 'Charged at the source', 'Difference']">
+                    @foreach ($rows->items as $row)
+                        <tr data-testid="shadowRow">
+                            <td>{{ MembershipWords::day($row->onDay) }}</td>
+                            <td data-testid="shadowPayer">{{ $row->payer->name }}</td>
+                            <td data-testid="shadowExpected">
+                                @if ($row->expected === null)
+                                    <span class="text-secondary">Nothing expected</span>
+                                @else
+                                    {{ MoneyWords::money($row->expected->total) }}
+                                    <div class="small text-secondary">{{ MoneyWords::money($row->expected->beforeTax) }} before tax, {{ MoneyWords::money($row->expected->tax) }} tax</div>
+                                @endif
+                            </td>
+                            <td data-testid="shadowCharged">
+                                @if ($row->charged === null)
+                                    <span class="text-secondary">Not charged yet</span>
+                                @else
+                                    {{ MoneyWords::money($row->charged->total) }}
+                                    <div class="small text-secondary">{{ MoneyWords::money($row->charged->beforeTax) }} before tax, {{ MoneyWords::money($row->charged->tax) }} tax</div>
+                                    <div class="small text-secondary">
+                                        @if (isset($invoiceLinks[$row->charged->invoiceId]))
+                                            <a href="{{ $invoiceLinks[$row->charged->invoiceId] }}" data-testid="shadowInvoice">Invoice of {{ MembershipWords::day($row->charged->raisedOn) }}</a>,
+                                        @else
+                                            Invoice of {{ MembershipWords::day($row->charged->raisedOn) }},
+                                        @endif
+                                        {{ MoneyWords::money($row->charged->paid) }} paid
+                                    </div>
+                                @endif
+                            </td>
+                            <td data-testid="shadowDifference">
+                                @forelse ($row->differences as $difference)
+                                    <span class="{{ ShadowChargeWords::badge($difference) }}">{{ ShadowChargeWords::difference($difference) }}</span>
+                                @empty
+                                    <span class="badge {{ $row->charged === null ? 'bg-secondary-lt' : 'bg-success-lt' }}">{{ ShadowChargeWords::noDifference($row) }}</span>
+                                @endforelse
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.billingSwitch.shadowBilling', $kept) : null"
+                           :next="$rows !== null && $rows->nextCursor !== null ? route('admin.billingSwitch.shadowBilling', [...$kept, 'cursor' => $rows->nextCursor]) : null" label="Pages of the shadow billing" />
+        </x-card>
+    </x-list-bar.results>
 </x-layouts.admin>

@@ -10,6 +10,20 @@
 // and focused when an answer first draws it. The done line and the page's refusal are marked
 // data-mh-notice.
 //
+// A part that reads itself again may name other parts in data-mh-target, which are redrawn from the same
+// answer. The read waits while a dialog or a box is open, while the focus is in a field of a part it
+// would redraw (something a person types or chooses in; a button or the part itself holding the focus
+// does not hold it), while the tab is hidden and while a press works; after the redraw the focus is put
+// back on the same control, by its id, or else on the part. An answer is drawn only where no press
+// redrew its parts while it was out, so two parts reading on one page never drop each other's answers.
+// It stops at an answer that is not this page with the part. A part that is a wait for one thing to
+// settle (a charge, a report's run) also names it in data-mh-read-again-for: it is a polite live region,
+// so a screen reader hears what came of it; it is read at most MOST_READS times for that thing, counted
+// in the tab's session storage, and then its link is left to be pressed by hand. Its answer is never
+// thrown away: where it no longer draws the part as a wait it is drawn at once, and otherwise it is kept
+// and drawn when the wait clears. An answer that leads elsewhere, or that is not this page with the
+// part, loads the page whole, so the person sees what came of it.
+//
 // A POST form with a target is sent with fetch and the header MH-Target, in the order the presses were
 // made, with its own values and idempotency key as drawn, to the address, the method and the encoding
 // the pressed button names where it names them (formaction, formmethod, formenctype). Its answer is read by its status, as
@@ -23,14 +37,19 @@
 // or an address of javascript: removed. The sentences marked data-mh-notice go
 // into the shell's one place for notices, and are not drawn again inside the parts.
 //
-// A GET form with a target (the list's bar) and a link with one (a pager's link, an order) read the
+// A GET form with a target (the list's bar) and a link with one (a pager's link, a view) read the
 // address they name, redraw their parts from it and add it to the history; Back redraws them from the
-// address it comes back to.
+// address it comes back to, together with the parts of the entry it leaves. The address added is the one the list itself writes: a GET form with an id
+// whose element in the answer says the address it stands at (data-mh-address, the list's bar) adds
+// that, with no empty field and its fields in the list's own order; a link adds the address it read. A
+// link inside the modal's dialog is the modal's, and is left to it.
 //
 // While a press works, its button shows the kit's busy look and cannot be pressed again
 // (assets/sendOnce.js switches it off), and each part it redraws is marked aria-busy. After the redraw
 // the pressed control, or its nearest ancestor with an id, stands where it stood on the screen and holds
-// the focus; where it is gone, the first part's heading does. A part newly marked data-mh-reveal is
+// the focus; where it is gone, the heading of the first part redrawn does (the first heading in it, or
+// the element its aria-labelledby, or that of the nearest element around it with one, names), made
+// focusable for that moment, once the modal's dialog has closed. A part newly marked data-mh-reveal is
 // scrolled to and focused instead. Then the event mh:parts is fired on the document with the ids, so a
 // part's own script can draw it again.
 //
@@ -81,6 +100,12 @@
     /** What is never taken into the page from an answer, since it would run, load or lead elsewhere. */
     const UNSAFE = 'script, meta, base, object, embed, iframe[srcdoc]';
 
+    /** How many times a wait for one thing to settle (data-mh-read-again-for) is read again by itself. */
+    const MOST_READS = 20;
+
+    /** The start of the key a wait's count of reads is kept under in the tab's session storage, with the thing after it. */
+    const READS_KEY = 'mhReadAgain:';
+
     /** What makes a form a page of its own, which this script never sends. */
     const PAGE_FORM = '[data-mh-page], [data-mh-shown-once], [data-mh-sign-out], [data-mh-passkey]';
 
@@ -96,8 +121,17 @@
     /** What the presses under way will redraw once the last is answered; null while none is. */
     let round = null;
 
-    /** Counts each redraw, so a part read again before one is not drawn over it. */
-    let generation = 0;
+    /** How many times a press or a list redrew each part, by its id, so a read begun before is not drawn over it. */
+    const pressed = new Map();
+
+    /** The answers of waits kept until the wait clears, by the id of the wait's part. */
+    const held = new Map();
+
+    /** The parts the history entry shown now redraws, which Back redraws too as it leaves it. */
+    let shownIds = window.history.state && Array.isArray(window.history.state.mhParts) ? window.history.state.mhParts : [];
+
+    /** The fields a person types or chooses in, whose focus holds a read of the part they stand in. */
+    const FIELDS = 'input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="hidden"]), select, textarea, [contenteditable]:not([contenteditable="false"])';
 
     /** The address the parts were last drawn from. */
     let drawnAt = window.location.href;
@@ -379,15 +413,57 @@
     };
 
     /**
-     * Give an element the focus without moving the page, letting it take the focus where it cannot.
+     * Give an element the focus without moving the page, letting it take the focus for that moment where
+     * it cannot: it is made focusable until the focus leaves it.
      *
      * @param {HTMLElement} element The element.
      */
     const focusOn = (element) => {
         if (!element.matches('a[href], button, input, select, textarea, summary, [tabindex]')) {
             element.setAttribute('tabindex', '-1');
+            element.addEventListener('blur', () => element.removeAttribute('tabindex'), { once: true });
         }
         element.focus({ preventScroll: true });
+    };
+
+    /**
+     * Give an element the focus, and give it again where the focus is then lost: a modal's dialog still
+     * open keeps it from the page until it has closed, and closing it gives the focus back to what opened
+     * it, which a redraw may have taken away.
+     *
+     * @param {HTMLElement} element The element.
+     */
+    const settle = (element) => {
+        focusOn(element);
+        const again = () => {
+            const active = document.activeElement;
+            if (element.isConnected && active !== element && (active === null || active === document.body || !active.isConnected)) {
+                focusOn(element);
+            }
+        };
+        window.setTimeout(again, 0);
+        const dialog = document.querySelector('dialog[data-mh-modal]');
+        if (dialog instanceof HTMLDialogElement && dialog.open) {
+            document.addEventListener('mh:modal-closed', again, { once: true });
+        }
+    };
+
+    /**
+     * The heading of a part, which holds the focus where the control pressed in it is gone: the first
+     * heading in it; else the element its aria-labelledby names, or that of the nearest element around it
+     * with one; else the part itself.
+     *
+     * @param {HTMLElement} part The part.
+     * @returns {HTMLElement}
+     */
+    const headingOf = (part) => {
+        const inside = part.querySelector('h1, h2, h3, h4, h5, h6');
+        if (inside instanceof HTMLElement) {
+            return inside;
+        }
+        const labelled = part.closest('[aria-labelledby]');
+        const named = labelled ? document.getElementById((labelled.getAttribute('aria-labelledby') || '').trim().split(/\s+/)[0]) : null;
+        return named instanceof HTMLElement ? named : part;
     };
 
     /**
@@ -400,7 +476,8 @@
     /**
      * After a redraw: a part newly marked data-mh-reveal is scrolled to and focused; otherwise the pressed
      * control, or its row, is put back where it stood on the screen and focused; where it is gone, the
-     * first part's heading is focused.
+     * heading of the first part is focused. Where no control was pressed (Back), the focus is moved only
+     * where it was lost.
      *
      * @param {HTMLElement[]} parts The parts redrawn.
      * @param {{id: string, top: number, words: string}|null} spot Where the pressed control stood.
@@ -411,7 +488,7 @@
             .find((element) => element instanceof HTMLElement && element.hasAttribute('data-mh-reveal') && !before.has(element.id));
         if (revealed instanceof HTMLElement) {
             revealed.scrollIntoView({ block: 'start' });
-            focusOn(revealed);
+            settle(revealed);
             return;
         }
         const found = spot ? document.getElementById(spot.id) : null;
@@ -419,14 +496,13 @@
             window.scrollBy(0, found.getBoundingClientRect().top - spot.top);
             const control = controlIn(found, spot.words, parts.includes(found));
             if (control !== null) {
-                focusOn(control);
+                settle(control);
                 return;
             }
         }
         const active = document.activeElement;
-        if (active === null || active === document.body || !active.isConnected || parts.some((part) => part.contains(active)) || found !== null) {
-            const heading = parts[0].querySelector('h1, h2, h3, h4, h5, h6');
-            focusOn(heading instanceof HTMLElement ? heading : parts[0]);
+        if (spot !== null || active === null || active === document.body || !active.isConnected || parts.some((part) => part.contains(active))) {
+            settle(headingOf(parts[0]));
         }
     };
 
@@ -449,10 +525,16 @@
         pairs.forEach(([here, there]) => {
             clean(there);
             there.querySelectorAll('[data-mh-notice]').forEach((notice) => notice.remove());
+            const wasWait = here.hasAttribute('data-mh-read-again-for');
             syncAttributes(here, there);
+            if (wasWait || here.hasAttribute('data-mh-read-again-for')) {
+                here.setAttribute('aria-live', 'polite');
+            }
             here.replaceChildren(...Array.from(there.childNodes).map((node) => document.adoptNode(node)));
+            if (!how.quiet) {
+                pressed.set(here.id, (pressed.get(here.id) || 0) + 1);
+            }
         });
-        generation += 1;
         const whole = parts.length === ids.length;
         if (!how.quiet) {
             noticesIn(page).forEach(say);
@@ -751,8 +833,10 @@
      * @param {string[]} ids The parts.
      * @param {Element|null} control The control pressed.
      * @param {boolean} push Whether the address is added to the history.
+     * @param {string|null} declaredBy The id of the form whose element in the answer says the address the
+     *     list stands at (data-mh-address), which is added in place of the address read; null for none.
      */
-    const browse = (address, ids, control, push) => {
+    const browse = (address, ids, control, push, declaredBy = null) => {
         queued += 1;
         markBusy(ids, true);
         const spot = spotOf(control);
@@ -774,7 +858,8 @@
                     if (!(window.history.state && window.history.state.mhParts)) {
                         window.history.replaceState({ ...(window.history.state || {}), mhParts: ids }, '', window.location.href);
                     }
-                    window.history.pushState({ mhParts: ids }, '', read.answer.url || address);
+                    window.history.pushState({ mhParts: ids }, '', declaredAddress(read.page, declaredBy) || read.answer.url || address);
+                    shownIds = ids;
                 }
                 drawnAt = window.location.href;
             } catch {
@@ -787,6 +872,20 @@
                 queued -= 1;
             }
         });
+    };
+
+    /**
+     * The address the list stands at as the answer says it: the attribute data-mh-address of the element
+     * with the given id, where it is this page; null where there is none.
+     *
+     * @param {Document} page The answer.
+     * @param {string|null} id The id of the element that says it.
+     * @returns {string|null}
+     */
+    const declaredAddress = (page, id) => {
+        const element = id ? page.getElementById(id) : null;
+        const address = element ? element.getAttribute('data-mh-address') : null;
+        return address && thisPage(address) ? new URL(address, window.location.href).href : null;
     };
 
     /**
@@ -803,18 +902,95 @@
     };
 
     /**
-     * Whether a part that reads itself again must wait: the tab is hidden, a dialog or a box is open,
-     * the focus is in the part, or a press works.
+     * The parts of this page that ids name, those that are not here left out.
+     *
+     * @param {string[]} ids The ids.
+     * @returns {HTMLElement[]}
+     */
+    const partsOf = (ids) => ids.map((id) => document.getElementById(id))
+        .filter((part) => part instanceof HTMLElement && part.hasAttribute('data-mh-part'));
+
+    /**
+     * The ids a part that reads itself again redraws: its own, then those it names in data-mh-target.
+     *
+     * @param {HTMLElement} part The part.
+     * @returns {string[]}
+     */
+    const readsWith = (part) => [part.id, ...idsOf(part.getAttribute('data-mh-target')).filter((id) => id !== part.id)];
+
+    /**
+     * Whether a read must wait: the tab is hidden, a dialog or a box is open, the focus is in a field of
+     * one of the parts it would redraw, or a press works.
+     *
+     * @param {HTMLElement[]} parts The parts it would redraw.
+     * @returns {boolean}
+     */
+    const waiting = (parts) => {
+        const active = document.activeElement;
+        return document.hidden || queued > 0 || document.querySelector('dialog[open]') !== null
+            || parts.some((part) => part.querySelector('details[open]') !== null)
+            || (active instanceof Element && active.matches(FIELDS) && parts.some((part) => part.contains(active)));
+    };
+
+    /**
+     * Whether an answer still draws a part as a wait for something to settle.
+     *
+     * @param {Element|null} there The part in the answer.
+     * @returns {boolean}
+     */
+    const stillWaits = (there) => there !== null && there.hasAttribute('data-mh-read-again') && there.hasAttribute('data-mh-read-again-for');
+
+    /**
+     * Draw the parts a read redraws from its answer, and put the focus back on the control that held it,
+     * by its id, or else on the part it stood in.
+     *
+     * @param {Document} page The answer.
+     * @param {string[]} ids The parts.
+     */
+    const drawRead = (page, ids) => {
+        const active = document.activeElement;
+        const holder = active instanceof HTMLElement ? partsOf(ids).find((part) => part !== active && part.contains(active)) : undefined;
+        const id = active instanceof HTMLElement ? active.id : '';
+        apply(page, ids, { spot: null, quiet: true });
+        if (holder instanceof HTMLElement) {
+            const again = id !== '' ? document.getElementById(id) : null;
+            const target = again instanceof HTMLElement && holder.contains(again) ? again : holder;
+            if (document.activeElement !== target) {
+                focusOn(target);
+            }
+        }
+    };
+
+    /**
+     * Whether a part may be read again once more, counting the read where it is a wait for one thing to
+     * settle (data-mh-read-again-for): at most MOST_READS reads for that thing in the tab's session, and
+     * none where the storage is refused, so its link is left to be pressed by hand.
      *
      * @param {HTMLElement} part The part.
      * @returns {boolean}
      */
-    const waiting = (part) => document.hidden || queued > 0 || document.querySelector('dialog[open]') !== null
-        || part.querySelector('details[open]') !== null || (document.activeElement !== document.body && part.contains(document.activeElement));
+    const mayRead = (part) => {
+        const wait = part.getAttribute('data-mh-read-again-for');
+        if (wait === null) {
+            return true;
+        }
+        try {
+            const key = READS_KEY + wait;
+            const count = Number(window.sessionStorage.getItem(key) || '0');
+            if (!(count < MOST_READS)) {
+                return false;
+            }
+            window.sessionStorage.setItem(key, String(count + 1));
+            return true;
+        } catch {
+            return false;
+        }
+    };
 
     /**
      * Read a part again from this page's address, and plan the next read. An answer that is not this
-     * page with the part stops its reads.
+     * page with the part stops its reads, and for a wait loads the page whole; the redirect of a wait's
+     * read is not followed, so the page loaded whole is led where its answer leads.
      *
      * @param {string} id The part.
      */
@@ -822,18 +998,42 @@
         const part = document.getElementById(id);
         if (!(part instanceof HTMLElement) || !part.hasAttribute('data-mh-read-again')) {
             watched.delete(id);
+            held.delete(id);
             return;
         }
-        if (!waiting(part)) {
-            const begun = generation;
-            const read = await fetchPage(window.location.href, { headers: { Accept: 'text/html' } });
-            if (read !== null && (read.page === null || !read.answer.ok || !thisPage(read.answer.url || window.location.href) || read.page.getElementById(id) === null
-            || read.page.querySelector('dialog[data-mh-confirm]') !== null)) {
+        const ids = readsWith(part);
+        const kept = held.get(id);
+        if (kept !== undefined && !waiting(partsOf(ids))) {
+            held.delete(id);
+            drawRead(kept, ids);
+            plan(id);
+            return;
+        }
+        if (kept === undefined && !waiting(partsOf(ids))) {
+            if (!mayRead(part)) {
                 watched.delete(id);
                 return;
             }
-            if (read !== null && begun === generation && !waiting(part)) {
-                apply(read.page, [id], { spot: null, quiet: true });
+            const wait = part.hasAttribute('data-mh-read-again-for');
+            const begun = ids.map((one) => pressed.get(one) || 0);
+            const read = await fetchPage(window.location.href, { headers: { Accept: 'text/html' }, redirect: wait ? 'manual' : 'follow' });
+            if (read !== null && (read.page === null || !read.answer.ok || !thisPage(read.answer.url || window.location.href) || read.page.getElementById(id) === null
+            || read.page.querySelector('dialog[data-mh-confirm]') !== null)) {
+                watched.delete(id);
+                if (wait) {
+                    window.location.assign(window.location.href);
+                }
+                return;
+            }
+            if (read !== null) {
+                const fresh = ids.every((one, at) => (pressed.get(one) || 0) === begun[at]);
+                if (wait && !stillWaits(read.page.getElementById(id))) {
+                    drawRead(read.page, ids);
+                } else if (fresh && !waiting(partsOf(ids))) {
+                    drawRead(read.page, ids);
+                } else if (wait) {
+                    held.set(id, read.page);
+                }
             }
         }
         plan(id);
@@ -860,6 +1060,9 @@
      */
     const watchAgain = () => {
         for (const part of document.querySelectorAll('[data-mh-part][data-mh-read-again][id]')) {
+            if (part.hasAttribute('data-mh-read-again-for')) {
+                part.setAttribute('aria-live', 'polite');
+            }
             if (!watched.has(part.id)) {
                 plan(part.id);
             }
@@ -883,7 +1086,7 @@
         if (sending.method === 'get') {
             const address = addressOf(form, submitter);
             event.preventDefault();
-            browse(address, idsOf(form.getAttribute('data-mh-target')), submitter, true);
+            browse(address, idsOf(form.getAttribute('data-mh-target')), submitter, true, form.id || null);
             return;
         }
         const data = formData(form, submitter);
@@ -898,11 +1101,12 @@
     window.addEventListener('click', (event) => {
         const link = event.target instanceof Element ? event.target.closest('a[href][data-mh-target]') : null;
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-            || !(link instanceof HTMLAnchorElement) || link.matches('[data-mh-modal], [data-mh-page], [target], [download]') || !ownAddress(link.href)) {
+            || !(link instanceof HTMLAnchorElement) || link.matches('[data-mh-modal], [data-mh-page], [target], [download]') || link.closest('dialog') !== null
+            || !ownAddress(link.href)) {
             return;
         }
-        const ids = idsOf(link.getAttribute('data-mh-target'));
-        if (partsHere(ids) === null) {
+        const ids = partsOf(idsOf(link.getAttribute('data-mh-target'))).map((part) => part.id);
+        if (ids.length === 0) {
             return;
         }
         event.preventDefault();
@@ -910,15 +1114,17 @@
     });
 
     window.addEventListener('popstate', (event) => {
-        const ids = event.state && Array.isArray(event.state.mhParts) ? event.state.mhParts : null;
-        if (ids === null || window.location.href === drawnAt) {
+        const arrived = event.state && Array.isArray(event.state.mhParts) ? event.state.mhParts : null;
+        if (arrived === null || window.location.href === drawnAt) {
             return;
         }
-        if (partsHere(ids) === null) {
+        const left = shownIds;
+        shownIds = arrived;
+        if (partsHere(arrived) === null) {
             window.location.reload();
             return;
         }
-        browse(window.location.href, ids, null, false);
+        browse(window.location.href, partsOf([...new Set([...arrived, ...left])]).map((part) => part.id), null, false);
     });
 
     document.addEventListener('mh:redraw', (event) => {

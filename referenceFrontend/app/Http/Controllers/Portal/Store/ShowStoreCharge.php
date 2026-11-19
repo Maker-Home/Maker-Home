@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
  * moment apart ({@see CheckoutWait}). Paid, the browser goes back to the Store with a line that says so,
  * where a recurring one stands under Recurring and one paid once holds nothing. Not paid, it says why in
  * plain words, and the item was not bought. While it is still not settled it says so with a link that
- * checks again, which public/assets/checkAgain.js follows by itself. Reading never charges again. A
+ * checks again, which public/assets/parts.js reads again by itself. Reading never charges again. A
  * charge of someone else's is answered by the API as not found.
  */
 final readonly class ShowStoreCharge

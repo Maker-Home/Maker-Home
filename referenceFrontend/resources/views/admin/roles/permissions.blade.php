@@ -8,7 +8,7 @@
         Each level includes the permissions of the levels below it. Extra permissions are added to a role one by one.
     </x-page-header>
     @include('admin.roles.tabs')
-    <x-card title="Every permission" id="catalogueTitle" testid="permissions" flush>
+    <x-card title="Every permission" id="catalogueTitle" part="catalogueList" testid="permissions" flush>
         @if ($permissions->items === [])
             <x-empty>There are no permissions to show.</x-empty>
         @else
@@ -40,6 +40,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :cursor="$permissions->nextCursor" label="Pages of the permissions" :footer="true" />
+        <x-admin.pager target="catalogueList" :cursor="$permissions->nextCursor" label="Pages of the permissions" :footer="true" />
     </x-card>
 </x-layouts.admin>

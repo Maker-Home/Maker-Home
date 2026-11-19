@@ -108,8 +108,8 @@ final class ChargeWaitTest extends PortalTestCase
         $side = $this->side();
         $this->assertStringContainsString(e(ChargeOutcome::WAITING), $side);
         $this->assertStringContainsString('href="/events/'.$this->eventId.'" data-testid="eventCheckAgain">Check again</a>', $side);
-        $this->assertMatchesRegularExpression('#<script src="/assets/checkAgain\.js\?v=\d+" defer(="")?></script>#', $side);
-        $this->assertStringContainsString('data-mh-check-again-for="'.$this->chargeId.'"', $side);
+        $this->assertStringNotContainsString('checkAgain.js', $side, 'The parts\' script reads the side again.');
+        $this->assertStringContainsString('data-mh-read-again-for="'.$this->chargeId.'"', $side);
         $this->assertStringNotContainsString('<form', $side, 'Nothing to press that would charge again.');
 
         $this->api->answer('GET', '/api/v1/charges/'.$this->chargeId, 200, $this->charge('succeeded'));

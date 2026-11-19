@@ -7,7 +7,7 @@
 <x-layouts.admin title="Schedule a task">
     <x-page-header title="Schedule a task">Tasks you can put on a schedule or run now.</x-page-header>
     @include('admin.jobs.tabs')
-    <x-card title="Tasks you can schedule" id="schedulableTitle" testid="schedulableJobs" flush>
+    <x-card title="Tasks you can schedule" id="schedulableTitle" part="schedulableList" testid="schedulableJobs" flush>
         @if ($listRefusal !== null)
             <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
         @elseif ($jobs === [])
@@ -29,7 +29,7 @@
             </x-table>
         @endif
         <div class="card-footer">
-            <x-admin.pager :next="$next" :first="$first" />
+            <x-admin.pager target="schedulableList" :next="$next" :first="$first" />
         </div>
     </x-card>
 </x-layouts.admin>

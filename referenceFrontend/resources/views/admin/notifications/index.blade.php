@@ -19,7 +19,7 @@
 <x-layouts.admin title="Notifications">
     <x-page-header title="Notifications">The messages the system sends by itself: who gets each one, how, and when.</x-page-header>
 
-    <section class="card" aria-labelledby="notificationsTitle">
+    <section id="notificationsList" data-mh-part class="card" aria-labelledby="notificationsTitle">
         <div class="card-header"><h2 class="card-title" id="notificationsTitle">All notifications</h2></div>
         @if ($notifications === [])
             <x-empty testid="noNotifications">There are no notifications.</x-empty>
@@ -38,7 +38,7 @@
             </x-table>
         @endif
         <div class="card-footer">
-            <x-admin.pager :first="$firstPage" :next="$nextPage" label="Pages of the notifications" />
+            <x-admin.pager target="notificationsList" :first="$firstPage" :next="$nextPage" label="Pages of the notifications" />
         </div>
     </section>
 </x-layouts.admin>

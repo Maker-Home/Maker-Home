@@ -21,7 +21,7 @@
         <x-refusal :refusal="$refusal" />
     @endif
     @if ($people !== null)
-        <x-card title="Found" id="foundTitle" testid="peopleFound" flush>
+        <x-card title="Found" id="foundTitle" part="foundList" testid="peopleFound" flush>
             @if ($people->items === [])
                 <x-empty icon="user">No results.</x-empty>
             @else
@@ -36,7 +36,7 @@
                     @endforeach
                 </div>
             @endif
-            <x-admin.pager :cursor="$people->nextCursor" label="Pages of the people found" :footer="true" />
+            <x-admin.pager target="foundList" :cursor="$people->nextCursor" label="Pages of the people found" :footer="true" />
         </x-card>
     @endif
 </x-layouts.admin>

@@ -302,7 +302,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
         $at = 0;
         foreach (['waiting' => 'Waiting', 'running' => 'Running', 'done' => 'Done', 'failed' => 'Failed'] as $state => $name) {
-            $here = strpos($views, '<a class="mh-bar__choice" href="http://localhost/admin/jobs/queue?state='.$state.'&amp;view=built-in-'.$state.'" >'.$name.'</a>');
+            $here = strpos($views, '<a class="mh-bar__choice" href="http://localhost/admin/jobs/queue?state='.$state.'&amp;view=built-in-'.$state.'" data-mh-target="listBar listResults" >'.$name.'</a>');
             $this->assertNotFalse($here, $name);
             $this->assertGreaterThan($at, $here);
             $at = $here;
@@ -348,7 +348,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $failed = (string) $this->get('/admin/jobs/runs?state=failed')->assertOk()->getContent();
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Failed<', $failed, 'The failed runs, as a needs-attention item links to them.');
         foreach (['running' => 'Running', 'succeeded' => 'Succeeded', 'failed' => 'Failed'] as $state => $name) {
-            $here = strpos($html, '<a class="mh-bar__choice" href="http://localhost/admin/jobs/runs?state='.$state.'&amp;view=built-in-'.$state.'" >'.$name.'</a>');
+            $here = strpos($html, '<a class="mh-bar__choice" href="http://localhost/admin/jobs/runs?state='.$state.'&amp;view=built-in-'.$state.'" data-mh-target="listBar listResults" >'.$name.'</a>');
             $this->assertNotFalse($here, $name);
             $this->assertGreaterThan($at, $here);
             $at = $here;

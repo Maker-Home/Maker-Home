@@ -10,6 +10,8 @@ use App\Http\Controllers\Kit\ShowInPlaceParts;
 use App\Http\Middleware\AnswerModal;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\Lists\BarField;
+use App\Support\Admin\Lists\ListBar;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\InPlaceSamples;
 use Dom\HTMLDocument;
@@ -66,6 +68,14 @@ final class KitInPlaceTest extends TestCase
         return $document->saveHtml($element);
     }
 
+    /**
+     * A bar of a sample list with a search set, as the kit's own page draws one.
+     */
+    private function sampleBar(): ListBar
+    {
+        return new ListBar('/list', new BarField('search', 'Search', 'ada', 'search'), 'Views', [], [], null, null, null, null, null, [], [], 1, '/list', [], '/list?search=ada');
+    }
+
     public function test_the_kit_parts_draw_a_part_a_target_and_a_page_where_asked_and_nothing_where_not(): void
     {
         $card = (string) $this->blade('<x-card title="Note" id="noteTitle" part="noteCard" testid="note">A note.</x-card>');
@@ -116,7 +126,7 @@ final class KitInPlaceTest extends TestCase
         $response->assertHeader('Content-Security-Policy', ContentSecurityHeaders::POLICY);
         $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
         $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
-        foreach (['inPlaceCount', 'inPlaceRoster', 'inPlaceNote', 'inPlaceGuests', 'inPlaceFiles', 'listBar', 'listResults', 'inPlaceClock', 'inPlaceRefusal', 'inPlaceLost'] as $id) {
+        foreach (['inPlaceCount', 'inPlaceRoster', 'inPlaceNote', 'inPlaceGuests', 'inPlaceFiles', 'listBar', 'listResults', 'inPlaceClock', 'inPlaceClockEcho', 'inPlaceFocus', 'inPlaceRefusal', 'inPlaceLost'] as $id) {
             self::part($html, $id);
         }
         $this->assertSame(InPlaceSamples::PEOPLE, substr_count($html, 'data-mh-target="'.ShowInPlaceParts::ROSTER.'"'), 'Each check-in names the list and its count.');
@@ -124,9 +134,12 @@ final class KitInPlaceTest extends TestCase
         $this->assertStringContainsString('data-mh-modal data-mh-target="inPlaceNote"', $html);
         $this->assertStringContainsString('data-mh-modal data-mh-target="inPlaceGuests"', $html);
         $this->assertSame(3, substr_count($html, 'data-mh-target="inPlaceFiles" >'), 'Each file\'s confirm box names the list.');
-        $this->assertStringContainsString('data-testid="listForm" data-mh-target="'.ShowInPlaceParts::LIST.'">', $html);
+        $this->assertStringContainsString('data-testid="listForm" data-mh-target="'.ShowInPlaceParts::LIST.'" data-mh-address="'.self::PAGE.'">', $html);
         $this->assertStringContainsString('data-mh-target="'.ShowInPlaceParts::LIST.'">Next page</a>', $html);
-        $this->assertStringContainsString('id="inPlaceClock" data-mh-part data-mh-read-again="'.ShowInPlaceParts::READ_AGAIN_SECONDS.'"', $html);
+        $this->assertStringContainsString('id="inPlaceClock" data-mh-part data-mh-read-again="'.ShowInPlaceParts::READ_AGAIN_SECONDS.'" data-mh-target="inPlaceClockEcho"', $html, 'The first part that reads itself again names a third.');
+        $this->assertStringContainsString('id="inPlaceFocus" data-mh-part data-mh-read-again="'.ShowInPlaceParts::READ_AGAIN_SECONDS.'"', $html, 'A second reads beside it.');
+        $this->assertStringContainsString('id="inPlaceFocusButton"', self::part($html, 'inPlaceFocus'));
+        $this->assertStringContainsString('id="inPlaceFocusField"', self::part($html, 'inPlaceFocus'));
     }
 
     public function test_a_check_in_in_place_moves_the_row_to_here_and_the_count_and_sentence_follow(): void
@@ -219,6 +232,21 @@ final class KitInPlaceTest extends TestCase
         $this->assertStringContainsString('href="'.self::PAGE.'?order=nameDesc" data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="'.ShowInPlaceParts::LIST.'">Clear all</a>', $here);
 
         $this->assertStringContainsString('Sample Person 26<', self::part((string) $this->get(self::PAGE.'?search=2&page=2')->getContent(), 'listResults'));
+
+        $applied = (string) $this->get(self::PAGE.'?search=2&status=&order=')->getContent();
+        $this->assertStringContainsString('data-mh-address="'.self::PAGE.'?search=2"', self::part($applied, 'listBar'), 'The bar says the address with only what is set, which the script adds to the history.');
+        $this->assertStringContainsString('href="'.self::PAGE.'?search=2&amp;page=2" rel="next"', $applied, 'The list\'s own links write the same fields in the same order.');
+        $this->assertStringContainsString('data-mh-address="'.self::PAGE.'?search=2&amp;order=nameDesc"', self::part((string) $this->get(self::PAGE.'?order=nameDesc&status=&search=2')->getContent(), 'listBar'), 'In the order the list writes them.');
+    }
+
+    public function test_the_lists_bar_and_results_are_parts_and_the_bars_own_presses_redraw_it_or_stay_pages(): void
+    {
+        $bar = (string) $this->blade('<x-list-bar :bar="$bar" label="Sample people" />', ['bar' => $this->sampleBar()]);
+        $results = (string) $this->blade('<x-list-bar.results><p>None.</p></x-list-bar.results>');
+
+        $this->assertStringContainsString('data-testid="listBar" id="'.ListBar::PART.'" data-mh-part ', $bar);
+        $this->assertStringContainsString('data-mh-target="'.ListBar::TARGET.'" data-mh-address="/list?search=ada">', $bar);
+        $this->assertStringContainsString('<div id="'.ListBar::RESULTS.'" data-mh-part data-testid="listResults">', $results);
     }
 
     public function test_the_press_answered_with_a_fault_counts_each_time_its_route_is_reached(): void

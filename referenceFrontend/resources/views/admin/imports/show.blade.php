@@ -94,7 +94,7 @@
             @endif
         </x-card>
 
-        <x-card title="Records that need a look" id="unplacedTitle" class="mt-3" flush>
+        <x-card title="Records that need a look" id="unplacedTitle" part="unplacedList" class="mt-3" flush>
             @if ($unplacedRefusal !== null)
                 <div class="card-body"><x-refusal :refusal="$unplacedRefusal" /></div>
             @elseif ($unplaced === [])
@@ -110,7 +110,7 @@
                         </tr>
                     @endforeach
                 </x-table>
-                <x-admin.pager :first="$firstUnplaced" :next="$nextUnplaced" label="Pages of the records that need a look" footer />
+                <x-admin.pager target="unplacedList" :first="$firstUnplaced" :next="$nextUnplaced" label="Pages of the records that need a look" footer />
             @endif
         </x-card>
     </x-split>

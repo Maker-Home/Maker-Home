@@ -5,8 +5,11 @@
 // press sends once, and two rows pressed one after the other each send their own key. The note's modal
 // is refused in place and saved into its card, and Escape and Back close it. The guests' sheet stays
 // open through its steps, is refused at its edge, and its card is drawn again when it closes. A file's
-// confirm box removes its row. The list's Apply and its next page draw the list in place with the
-// address following, and Back draws it as it was. The part that reads itself again changes by itself.
+// confirm box removes its row, and the focus, whose row is gone, goes to the heading of the part. The
+// list's Apply and its next page draw the list in place with the address following, with only what is
+// set in it and in the order the list writes it, and Back draws it as it was. The part that reads itself again changes by itself; two
+// read side by side, the first drawing the third it names, and a button holding the focus keeps the
+// reads going while a field holding it holds them.
 // A refusal is drawn beside its press. An answer that does not arrive says it may have gone through and
 // the part is read again. A press the sample answers with a fault is sent once, says so in a notice
 // that stays, and its part is read again. A part whose answer holds a script, an inline handler, a
@@ -143,7 +146,7 @@ test('the guests\' sheet stays open through its steps, is refused at its edge, a
     expect(await notLoaded(page)).toBe(true);
 });
 
-test('a confirm box\'s Delete closes it and removes the row, and Put them back lists it again', async ({ page }) => {
+test('a confirm box\'s Delete closes it and removes the row, the focus goes to the part\'s heading, and Put them back lists it again', async ({ page }) => {
     await openMarked(page);
     const modal = page.getByTestId('modalDialog');
     const files = page.getByTestId('inPlaceFiles');
@@ -155,6 +158,7 @@ test('a confirm box\'s Delete closes it and removes the row, and Put them back l
     await expect(modal).toBeHidden();
     await expect(files.getByTestId('inPlaceFile')).toHaveCount(2);
     await expect(notice(page, 'The price list was deleted.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'A confirm that removes a row' })).toBeFocused();
     await files.getByTestId('inPlacePutBack').click();
     await expect(files.getByTestId('inPlaceFile')).toHaveCount(3);
     expect(await notLoaded(page)).toBe(true);
@@ -181,12 +185,62 @@ test('Apply and the next page draw the list in place with the address following,
     expect(await notLoaded(page)).toBe(true);
 });
 
+test('the address Apply adds holds only what is set, in the order the list\'s own links write it', async ({ page }) => {
+    await openMarked(page);
+
+    await page.getByTestId('sort').locator('summary').click();
+    await page.getByRole('radio', { name: 'Name, last to first' }).check();
+    await page.getByRole('searchbox', { name: 'Search the sample people' }).fill('2');
+    await page.getByTestId('apply').click();
+
+    await expect(page).toHaveURL(new RegExp(`${PAGE}\\?search=2&order=nameDesc$`));
+    await expect(page.getByTestId('listResults').getByTestId('nextPage')).toHaveAttribute('href', `${PAGE}?search=2&order=nameDesc&page=2`);
+    expect(await notLoaded(page)).toBe(true);
+});
+
 test('the part that reads itself again changes by itself, with the page not loaded', async ({ page }) => {
     await openMarked(page);
     const readAt = page.getByTestId('inPlaceReadAt');
     const first = await readAt.textContent();
 
     await expect(readAt).not.toHaveText(first ?? '', { timeout: 8000 });
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('two parts read side by side each draw their answer, and the first draws the third it names', async ({ page }) => {
+    await openMarked(page);
+    const clock = page.getByTestId('inPlaceReadAt');
+    const echo = page.getByTestId('inPlaceEchoAt');
+    const focus = page.getByTestId('inPlaceFocusAt');
+    const [firstClock, firstEcho, firstFocus] = [await clock.textContent(), await echo.textContent(), await focus.textContent()];
+
+    await expect(clock).not.toHaveText(firstClock ?? '', { timeout: 8000 });
+    await expect(echo).not.toHaveText(firstEcho ?? '', { timeout: 8000 });
+    await expect(focus).not.toHaveText(firstFocus ?? '', { timeout: 8000 });
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('a button holding the focus keeps the reads going and keeps the focus; a field holding it holds the reads', async ({ page }) => {
+    await openMarked(page);
+    const at = page.getByTestId('inPlaceFocusAt');
+    const button = page.getByTestId('inPlaceFocusButton');
+    const field = page.getByTestId('inPlaceFocusField');
+
+    await button.focus();
+    const before = await at.textContent();
+    await expect(at).not.toHaveText(before ?? '', { timeout: 8000 });
+    await expect(button).toBeFocused();
+
+    await field.fill('Half typed');
+    const held = await at.textContent();
+    const clock = page.getByTestId('inPlaceReadAt');
+    for (let read = 0; read < 2; read += 1) {
+        const shown = await clock.textContent();
+        await expect(clock, 'the part beside it reads on, so the time passes').not.toHaveText(shown ?? '', { timeout: 8000 });
+    }
+    await expect(at).toHaveText(held ?? '');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('Half typed');
     expect(await notLoaded(page)).toBe(true);
 });
 

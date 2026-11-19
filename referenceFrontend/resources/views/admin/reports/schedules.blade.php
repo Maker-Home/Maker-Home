@@ -35,7 +35,7 @@
     </x-page-header>
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\RemoveReportSchedule::FORM])
-    <section class="card" aria-labelledby="schedulesTitle">
+    <section id="schedulesList" data-mh-part class="card" aria-labelledby="schedulesTitle">
         <div class="card-header"><h2 class="card-title" id="schedulesTitle">Every schedule</h2></div>
         @if ($schedules === [])
             <div class="card-body">
@@ -85,6 +85,6 @@
                 <div class="card-body"><x-refusal :refusal="$unread" /></div>
             @endif
         @endforeach
-        <x-admin.pager footer :first="$first" :next="$next" label="Pages of the schedules" />
+        <x-admin.pager target="schedulesList" footer :first="$first" :next="$next" label="Pages of the schedules" />
     </section>
 </x-layouts.admin>

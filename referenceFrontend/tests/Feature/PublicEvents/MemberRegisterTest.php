@@ -224,7 +224,7 @@ final class MemberRegisterTest extends PortalTestCase
             ->answer('GET', '/api/v1/purchases/'.$purchaseId, 200, self::purchase($purchaseId, $this->eventId, ['state' => 'completed']));
 
         $waiting = $this->side();
-        $this->assertInOrder($waiting, ['data-mh-check-again="'.MemberSide::CHECK_AGAIN_SECONDS.'"', ChargeOutcome::WAITING, 'Check again']);
+        $this->assertInOrder($waiting, ['data-mh-read-again="'.MemberSide::CHECK_AGAIN_SECONDS.'"', 'id="eventYours" data-mh-part', ChargeOutcome::WAITING, 'Check again']);
 
         $side = $this->side();
         $this->assertStringContainsString('<h2 class="mh-register__title" id="eventYoursTitle">Your registration</h2>', $side);

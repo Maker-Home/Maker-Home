@@ -33,7 +33,7 @@
     @include('admin.shared.done')
     @include('admin.money.payments.filter', ['at' => 'all'])
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
-    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM])
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
     @foreach ($bar->setElsewhere as $payer)
         <p class="mb-3" data-testid="payerFilter">
             {{ $payments->items !== [] ? 'Showing the payments of '.$payments->items[0]->payer->name.'.' : 'Showing the payments of one person.' }}
@@ -43,30 +43,32 @@
 
     <x-list-bar :bar="$bar" label="Payments" class="mb-3" />
 
-    <x-card title="Payments" id="paymentsTitle" flush testid="payments">
-        @if ($payments->items === [])
-            <x-empty testid="noPayments">{{ $bar->setElsewhere !== [] ? 'This person has made no payment.' : 'No payment yet.' }}</x-empty>
-        @else
-            <x-table label="Payments" :headings="['Payment', 'Payer', 'Received', 'Method', 'Amount', 'Refunded', 'Credit']">
-                @foreach ($payments->items as $payment)
-                    <tr data-testid="paymentRow">
-                        <td>
-                            <a href="{{ route('admin.payments.show', ['paymentId' => $payment->id]) }}" data-testid="paymentLink">{{ $payment->reference }}</a>
-                            @if ($payment->awaitingDecision)
-                                <span class="badge bg-warning-lt ms-1" data-testid="awaitingDecision">Waiting for a decision</span>
-                            @endif
-                        </td>
-                        <td>{{ $payment->payer->name }}</td>
-                        <td>{{ MembershipWords::day($payment->receivedOn) }}</td>
-                        <td>{{ MoneyWords::method($payment->method) }}</td>
-                        <td data-testid="paymentAmount">{{ MoneyWords::money($payment->amount) }}</td>
-                        <td>{{ MoneyWords::isNothing($payment->refunded) ? '—' : MoneyWords::money($payment->refunded) }}</td>
-                        <td>{{ MoneyWords::isNothing($payment->leftAsCredit) ? '—' : MoneyWords::money($payment->leftAsCredit) }}</td>
-                    </tr>
-                @endforeach
-            </x-table>
-        @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.payments.index', $kept) : null"
-                       :next="$payments->nextCursor !== null ? route('admin.payments.index', [...$kept, 'cursor' => $payments->nextCursor]) : null" label="Pages of the payments" />
-    </x-card>
+    <x-list-bar.results>
+        <x-card title="Payments" id="paymentsTitle" flush testid="payments">
+            @if ($payments->items === [])
+                <x-empty testid="noPayments">{{ $bar->setElsewhere !== [] ? 'This person has made no payment.' : 'No payment yet.' }}</x-empty>
+            @else
+                <x-table label="Payments" :headings="['Payment', 'Payer', 'Received', 'Method', 'Amount', 'Refunded', 'Credit']">
+                    @foreach ($payments->items as $payment)
+                        <tr data-testid="paymentRow">
+                            <td>
+                                <a href="{{ route('admin.payments.show', ['paymentId' => $payment->id]) }}" data-testid="paymentLink">{{ $payment->reference }}</a>
+                                @if ($payment->awaitingDecision)
+                                    <span class="badge bg-warning-lt ms-1" data-testid="awaitingDecision">Waiting for a decision</span>
+                                @endif
+                            </td>
+                            <td>{{ $payment->payer->name }}</td>
+                            <td>{{ MembershipWords::day($payment->receivedOn) }}</td>
+                            <td>{{ MoneyWords::method($payment->method) }}</td>
+                            <td data-testid="paymentAmount">{{ MoneyWords::money($payment->amount) }}</td>
+                            <td>{{ MoneyWords::isNothing($payment->refunded) ? '—' : MoneyWords::money($payment->refunded) }}</td>
+                            <td>{{ MoneyWords::isNothing($payment->leftAsCredit) ? '—' : MoneyWords::money($payment->leftAsCredit) }}</td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.payments.index', $kept) : null"
+                           :next="$payments->nextCursor !== null ? route('admin.payments.index', [...$kept, 'cursor' => $payments->nextCursor]) : null" label="Pages of the payments" />
+        </x-card>
+    </x-list-bar.results>
 </x-layouts.admin>

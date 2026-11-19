@@ -95,7 +95,7 @@
         @endif
     </x-card>
     @if ($holders !== null)
-        <section class="card" aria-labelledby="certificationHoldersTitle" data-testid="certificationHolders">
+        <section id="certificationHoldersList" data-mh-part class="card" aria-labelledby="certificationHoldersTitle" data-testid="certificationHolders">
             <div class="card-header">
                 <h2 class="card-title" id="certificationHoldersTitle">Holders</h2>
                 @if ($certification->grantedByHand && ! $deleted)
@@ -141,7 +141,7 @@
                 </x-table>
             @endif
             @if (! $holders instanceof ShownRefusal)
-                <x-admin.pager footer :first="$cursor !== null ? route('admin.certifications.show', ['certificationId' => $certification->id]) : null"
+                <x-admin.pager target="certificationHoldersList" footer :first="$cursor !== null ? route('admin.certifications.show', ['certificationId' => $certification->id]) : null"
                                :next="$holders->nextCursor !== null ? route('admin.certifications.show', ['certificationId' => $certification->id, ShowCertification::HOLDERS_CURSOR => $holders->nextCursor]) : null" label="Pages of the holders" />
             @endif
         </section>

@@ -19,7 +19,7 @@
     </x-page-header>
     @include('admin.shared.done')
     <x-chips label="Which disputes" :chips="$chips" class="mb-3" data-testid="disputeChips" />
-    <x-card title="Disputes" id="disputesTitle" flush testid="disputes">
+    <x-card title="Disputes" id="disputesTitle" part="disputesList" flush testid="disputes">
         @if ($disputes->items === [])
             <x-empty testid="noDisputes">{{ $all ? 'No payment has been disputed.' : 'No dispute is open.' }}</x-empty>
         @else
@@ -43,7 +43,7 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.disputes.index', $kept) : null"
+        <x-admin.pager target="disputesList" footer :first="$cursor !== null ? route('admin.disputes.index', $kept) : null"
                        :next="$disputes->nextCursor !== null ? route('admin.disputes.index', [...$kept, 'cursor' => $disputes->nextCursor]) : null" label="Pages of the disputes" />
     </x-card>
 </x-layouts.admin>

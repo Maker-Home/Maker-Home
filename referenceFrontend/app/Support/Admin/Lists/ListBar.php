@@ -14,9 +14,24 @@ namespace App\Support\Admin\Lists;
  * Clear all clears every filter and the search, and keeps the order and the filters another page set,
  * which have no pill and which the form carries in hidden fields. Each part is left out where the
  * person is not shown its field. Every person who may open the list keeps views of it.
+ *
+ * The bar and the list's results are each a part of the page (public/assets/parts.js): Apply, a view,
+ * Clear all and the list's pages redraw both in place, and the address follows.
  */
 final readonly class ListBar
 {
+    /** The id of the bar as a part of its page. */
+    public const string PART = 'listBar';
+
+    /** The id of the list's results as a part of its page (<x-list-bar.results>). */
+    public const string RESULTS = 'listResults';
+
+    /** The parts a list's pages redraw, and Apply, a view and Clear all with Export where the list has it: the bar and the results. */
+    public const string TARGET = self::PART.' '.self::RESULTS;
+
+    /** The id of Export as a part of its page (<x-admin.list-export>), which carries the list's filters. */
+    public const string EXPORT = 'listExport';
+
     /**
      * @param  string  $action  The list's address with no query, where the form is sent.
      * @param  ?BarField  $search  The search field; null where the list has none or the person is not shown it.

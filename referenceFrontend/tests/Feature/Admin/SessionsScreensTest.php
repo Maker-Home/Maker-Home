@@ -37,6 +37,8 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['A browser on a laptop', 'This browser', 'Sign out here', 'A browser on a phone', 'Sign out']);
         $page->assertSee('Calendar script')->assertSee('15 Apr 2030, 09:30 UTC');
         $page->assertSee('cursor=moreSessions', false);
+        $page->assertSee('rel="next" data-testid="nextPage" data-mh-target="sessionsList tokensList">Next page</a>', false);
+        $page->assertSee('id="sessionsList" data-mh-part', false)->assertSee('id="tokensList" data-mh-part', false);
         $page->assertSeeInOrder(['class="mh-page-header__actions"', 'data-testid="endAll"', '<summary class="btn btn-outline-danger">Sign out everywhere</summary>', 'Where you are signed in'], false);
         $page->assertSee('Revoke Calendar script?')->assertSee('data-label="Last used"', false)->assertDontSee('data-bs-toggle="modal"', false);
         $this->assertSame('secondPage', $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/personalTokens')[0]['query']['cursor']);

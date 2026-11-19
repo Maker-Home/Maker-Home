@@ -36,26 +36,30 @@
     `data-mh-tour-target`; a step whose control is not drawn, or not shown, is left out, and a list with no
     saved views draws the tour without its step for Save view.
 
-    `target` names the parts of the page that Apply, a view and Clear all redraw in place
-    (public/assets/parts.js): the bar itself and the list's results, which the page draws as a part of its
-    own. Where it is given, the bar is drawn as a part, with the id `part` (`listBar` unless given) and
-    the mark data-mh-part, and the form and those links carry data-mh-target, so the list is read and
-    drawn again without loading the page and its address is added to the history. Nothing more is drawn
-    where none is given, and the bar is the plain GET form it always was.
+    The bar and the list's results are each a part of the page (public/assets/parts.js): the bar is drawn
+    with the id `listBar` and the mark data-mh-part, and the page draws its results in
+    <x-list-bar.results>. Apply, a view and Clear all name both (`target`, App\Support\Admin\Lists\ListBar::TARGET
+    unless given), so the list is read and drawn again without loading the page and its address is added
+    to the history. The form says the address the list stands at (data-mh-address, the bar's `address`), so
+    the address added is the one the list itself writes, with no empty field. Where the list has Export,
+    they redraw it too (`listExport`), so it exports what the list shows. Share, Unshare and the
+    delete of a view redraw the bar alone. Save view and Save as new view are pages of their own, as is
+    Export (<x-admin.list-export>). With script off the bar is the plain GET form it always was.
 --}}
-@props(['bar', 'label', 'target' => null, 'part' => 'listBar'])
+@props(['bar', 'label', 'target' => \App\Support\Admin\Lists\ListBar::TARGET])
 @php
     $from = \App\Support\Admin\Lists\ListAddress::FIELD;
     $form = 'listBarForm';
+    $applies = $target === \App\Support\Admin\Lists\ListBar::TARGET && $bar->export !== null ? $target.' '.\App\Support\Admin\Lists\ListBar::EXPORT : $target;
 @endphp
-<div {{ $attributes->class(['mh-bar']) }} data-testid="listBar"@if ($target !== null) id="{{ $part }}" data-mh-part @endif data-mh-list-bar>
+<div {{ $attributes->class(['mh-bar']) }} data-testid="listBar" id="{{ \App\Support\Admin\Lists\ListBar::PART }}" data-mh-part data-mh-list-bar>
     <div class="mh-bar__row">
         @if ($bar->views !== [] || $bar->saved !== [] || $bar->saveAsNew !== null)
             <details class="mh-bar__menu" data-testid="views" data-mh-tour-target="barViews">
                 <summary class="btn btn-outline-secondary">{{ $bar->viewButton }}<x-icon name="chevron-down" /></summary>
                 <div class="mh-bar__list">
                     @foreach ($bar->views as $view)
-                        <a class="mh-bar__choice" href="{{ $view->href }}"@if ($target !== null) data-mh-target="{{ $target }}"@endif @if ($view->current) aria-current="true" @endif>{{ $view->label }}</a>
+                        <a class="mh-bar__choice" href="{{ $view->href }}" data-mh-target="{{ $applies }}" @if ($view->current) aria-current="true" @endif>{{ $view->label }}</a>
                     @endforeach
                     @if ($bar->saveAsNew !== null)
                         @if ($bar->views !== [])
@@ -63,17 +67,17 @@
                         @endif
                         @forelse ($bar->saved as $view)
                             <div class="mh-bar__view" data-testid="view-{{ $view->id }}">
-                                <a class="mh-bar__choice" href="{{ $view->href }}" @if ($view->current) aria-current="true" @endif>{{ $view->label }}</a>
+                                <a class="mh-bar__choice" href="{{ $view->href }}" data-mh-target="{{ $applies }}" @if ($view->current) aria-current="true" @endif>{{ $view->label }}</a>
                                 @if ($view->mine)
                                     <div class="mh-bar__view-actions">
-                                        <form method="post" action="{{ $view->share }}" data-testid="shareView">
+                                        <form method="post" action="{{ $view->share }}" data-testid="shareView" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::PART }}">
                                             @csrf
                                             @method('PATCH')
                                             <input type="hidden" name="{{ \App\Http\Controllers\Admin\Lists\ShareListView::SHARED }}" value="{{ $view->shared ? '0' : '1' }}">
                                             <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
                                             <button type="submit" class="btn btn-link btn-sm">{{ $view->shared ? 'Unshare' : 'Share' }}</button>
                                         </form>
-                                        <x-confirm-action :id="'deleteView-'.$view->id" testid="deleteView" small label="×" title="Delete this view?" confirm="Delete" :action="$view->delete" method="delete" :keep="$bar->address" :level="3">
+                                        <x-confirm-action :id="'deleteView-'.$view->id" testid="deleteView" small label="×" title="Delete this view?" confirm="Delete" :action="$view->delete" method="delete" :keep="$bar->address" :level="3" :target="\App\Support\Admin\Lists\ListBar::PART">
                                             <x-slot:fields><input type="hidden" name="{{ $from }}" value="{{ $bar->address }}"></x-slot:fields>
                                             <p class="mb-0">{{ $view->label }}</p>
                                         </x-confirm-action>
@@ -87,20 +91,20 @@
                         @endforelse
                         <hr class="mh-bar__divider">
                         @if ($bar->saveView !== null)
-                            <form method="post" action="{{ $bar->saveView }}" data-testid="saveView" data-mh-bar-save>
+                            <form method="post" action="{{ $bar->saveView }}" data-testid="saveView" data-mh-bar-save data-mh-page>
                                 @csrf
                                 @method('PATCH')
                                 <input type="hidden" name="{{ $from }}" value="{{ $bar->address }}">
                                 <button type="submit" class="mh-bar__choice btn btn-link">Save view</button>
                             </form>
                         @endif
-                        <a class="mh-bar__choice" href="{{ $bar->saveAsNew }}" data-mh-modal data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>
+                        <a class="mh-bar__choice" href="{{ $bar->saveAsNew }}" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>
                     @endif
                 </div>
             </details>
         @endif
         @if ($bar->search !== null || $bar->pills !== [] || $bar->more !== [] || $bar->sort !== null)
-            <form method="get" action="{{ $bar->action }}" class="mh-bar__main" id="{{ $form }}" role="search" aria-label="Filter the {{ strtolower($label) }}" data-testid="listForm"@if ($target !== null) data-mh-target="{{ $target }}"@endif>
+            <form method="get" action="{{ $bar->action }}" class="mh-bar__main" id="{{ $form }}" role="search" aria-label="Filter the {{ strtolower($label) }}" data-testid="listForm" data-mh-target="{{ $applies }}" data-mh-address="{{ $bar->address }}">
                 @if ($bar->openView !== null)
                     <input type="hidden" name="{{ \App\Support\Admin\Lists\ListDeclaration::VIEW }}" value="{{ $bar->openView }}">
                 @endif
@@ -154,7 +158,7 @@
             </form>
         @endif
         @if ($bar->clear !== null)
-            <a class="btn btn-link mh-bar__clear" href="{{ $bar->clear }}" data-testid="clearAll" data-mh-tour-target="barClearAll"@if ($target !== null) data-mh-target="{{ $target }}"@endif>Clear all</a>
+            <a class="btn btn-link mh-bar__clear" href="{{ $bar->clear }}" data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="{{ $applies }}">Clear all</a>
         @endif
         <x-tour.start />
     </div>

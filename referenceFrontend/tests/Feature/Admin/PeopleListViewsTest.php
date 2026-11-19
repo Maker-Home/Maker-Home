@@ -52,7 +52,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->assertLessThan(strpos($views, '<hr class="mh-bar__divider">'), strpos($views, '>No sign-in</a>'), 'The built-in views, then a rule.');
         $this->assertLessThan(strpos($views, 'My lapsed'), strpos($views, 'Anonymous'), 'One list by name, the person\'s own among the shared.');
         $this->assertLessThan(strpos($views, 'Their suspended'), strpos($views, 'My lapsed'));
-        $this->assertStringContainsString('href="'.self::LIST.'?standing=lapsed&amp;suspended=no&amp;sort=-displayName&amp;view='.self::MINE.'" >My lapsed</a>', $views, 'A view\'s link carries its filters as the list writes them, its order and its id.');
+        $this->assertStringContainsString('href="'.self::LIST.'?standing=lapsed&amp;suspended=no&amp;sort=-displayName&amp;view='.self::MINE.'" data-mh-target="listBar listResults listExport" >My lapsed</a>', $views, 'A view\'s link carries its filters as the list writes them, its order and its id.');
         $their = self::between($views, 'data-testid="view-'.self::THEIRS.'"', '</div>');
         $this->assertStringContainsString('<span class="mh-bar__by text-secondary">Shared by Sample Sharer</span>', $their);
         $this->assertStringNotContainsString('<form', $their, 'Another person\'s view carries no control.');
@@ -131,7 +131,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $own = self::views((string) $this->get('/admin/people?standing=grace&savedMethod=none&sort=displayName&view='.self::MINE)->assertOk()->getContent());
         $theirs = self::views((string) $this->get('/admin/people?view='.self::THEIRS)->assertOk()->getContent());
 
-        $save = self::between($own, '<form method="post" action="http://localhost/admin/listViews/'.self::MINE.'/filters" data-testid="saveView" data-mh-bar-save>', '</form>');
+        $save = self::between($own, '<form method="post" action="http://localhost/admin/listViews/'.self::MINE.'/filters" data-testid="saveView" data-mh-bar-save data-mh-page>', '</form>');
         $this->assertStringContainsString('<input type="hidden" name="from" value="/admin/people?standing=grace&amp;savedMethod=none&amp;sort=displayName&amp;view='.self::MINE.'">', $save, 'With script off it saves the address as last applied.');
         $this->assertStringContainsString('>Save view</button>', $save);
         $this->assertStringNotContainsString('data-testid="saveView"', $theirs, 'Another person\'s view is not saved into.');
@@ -154,7 +154,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $address = '/admin/people?search=ada&standing=lapsed&suspended=yes&sort=-displayName';
 
         $views = self::views((string) $this->get($address.'&cursor=pageTwo')->assertOk()->getContent());
-        $this->assertStringContainsString('<a class="mh-bar__choice" href="http://localhost/admin/listViews/new?from='.rawurlencode($address).'" data-mh-modal data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>', $views);
+        $this->assertStringContainsString('<a class="mh-bar__choice" href="http://localhost/admin/listViews/new?from='.rawurlencode($address).'" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>', $views);
 
         $form = $this->get('/admin/listViews/new?from='.rawurlencode($address))->assertOk();
         $form->assertSee('<input type="hidden" name="from" value="'.e($address).'">', false);
@@ -235,6 +235,18 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->assertSame([['shared' => true], ['shared' => false]], array_column($this->api->callsTo('PATCH', self::VIEWS.'/'.self::MINE), 'body'));
     }
 
+    public function test_a_refused_share_is_drawn_as_the_pages_notice_so_a_press_in_place_says_it(): void
+    {
+        $this->listed([self::savedView(self::MINE, 'Mine', ['standing' => 'lapsed'], null, true, null, false)]);
+        $this->api->answer('PATCH', self::VIEWS.'/'.self::MINE, 404, self::refusal('notFound', 'There is no such view.'));
+
+        $this->patch('/admin/listViews/'.self::MINE.'/sharing', ['shared' => '1', 'from' => '/admin/people'])->assertRedirect(self::LIST);
+        $html = (string) $this->get('/admin/people')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="refusal" data-code="notFound" data-mh-notice\s*>#', $html, 'The refusal is marked a notice, which the parts\' script says.');
+        $this->assertStringContainsString('There is no such view.', $html);
+    }
+
     public function test_delete_removes_the_view_and_goes_back_to_the_list(): void
     {
         $this->holding(...self::KEEPS_VIEWS);
@@ -297,7 +309,7 @@ final class PeopleListViewsTest extends AdminTestCase
 
         $views = self::views((string) $this->get('/admin/people')->assertOk()->getContent());
 
-        $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="[^"]+" data-mh-modal data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $views, 'No role gives keeping one\'s own views, and every person keeps them.');
+        $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="[^"]+" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $views, 'No role gives keeping one\'s own views, and every person keeps them.');
         $this->assertStringContainsString('>Mine</a>', $views);
         $this->assertStringContainsString('>Unshare</button>', $views);
         $this->assertStringNotContainsString('disabled', $views);

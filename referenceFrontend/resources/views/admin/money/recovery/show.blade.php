@@ -109,7 +109,7 @@
             </x-card>
         </x-slot:side>
         @if ($messages !== null)
-            <x-card title="Messages" id="messagesTitle" flush testid="caseMessages">
+            <x-card title="Messages" id="messagesTitle" part="messagesList" flush testid="caseMessages">
                 @if ($messages instanceof ShownRefusal)
                     <div class="card-body"><x-refusal :refusal="$messages" /></div>
                 @else
@@ -134,13 +134,13 @@
                             Link not opened
                         @endif
                     </div>
-                    <x-admin.pager footer :first="$cursors['messages'] !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'messages', null)) : null"
+                    <x-admin.pager target="messagesList notesList" footer :first="$cursors['messages'] !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'messages', null)) : null"
                                    :next="$messages->nextCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'messages', $messages->nextCursor)) : null" label="Pages of the messages" />
                 @endif
             </x-card>
         @endif
         @if ($notes !== null)
-            <x-card title="Notes" id="notesTitle" flush testid="caseNotes">
+            <x-card title="Notes" id="notesTitle" part="notesList" flush testid="caseNotes">
                 @if ($notes instanceof ShownRefusal)
                     <div class="card-body"><x-refusal :refusal="$notes" /></div>
                 @else
@@ -161,7 +161,7 @@
                             @endforeach
                         </ul>
                     @endif
-                    <x-admin.pager footer :first="$cursors['notes'] !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'notes', null)) : null"
+                    <x-admin.pager target="messagesList notesList" footer :first="$cursors['notes'] !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'notes', null)) : null"
                                    :next="$notes->nextCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'notes', $notes->nextCursor)) : null" label="Pages of the notes" />
                     @if ($noteKey !== null)
                         <div class="card-body">

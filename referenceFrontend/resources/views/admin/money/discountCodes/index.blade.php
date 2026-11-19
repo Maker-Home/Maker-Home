@@ -18,7 +18,7 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    <x-card title="Discount codes" id="codesTitle" flush testid="discountCodes">
+    <x-card title="Discount codes" id="codesTitle" part="codesList" flush testid="discountCodes">
         @if ($codes->items === [])
             <x-empty testid="noCodes">No discount code yet.</x-empty>
         @else
@@ -37,7 +37,7 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.discountCodes.index') : null"
+        <x-admin.pager target="codesList" footer :first="$cursor !== null ? route('admin.discountCodes.index') : null"
                        :next="$codes->nextCursor !== null ? route('admin.discountCodes.index', ['cursor' => $codes->nextCursor]) : null" label="Pages of the discount codes" />
     </x-card>
 </x-layouts.admin>

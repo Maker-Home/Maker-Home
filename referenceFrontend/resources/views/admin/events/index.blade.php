@@ -34,54 +34,56 @@
 
     <x-list-bar :bar="$bar" label="Events" class="mb-3" />
 
-    @if ($events->items === [])
-        <div class="card">
-            @if ($filtered)
-                <x-empty icon="calendar-event" testid="noEventsMatch">
-                    No results.
-                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.events.index') }}">Show every event</a></x-slot:action>
-                </x-empty>
-            @else
-                <x-empty icon="calendar-event" testid="noEvents">
-                    No event yet. A new event starts as a draft, which nobody else sees until it is published.
-                    <x-slot:action>
-                        <x-permitted-action :when="$mayManage" label="New event" testid="newEventEmpty">
-                            <a class="btn btn-primary" href="{{ route('admin.events.new') }}" data-mh-modal data-testid="newEventEmpty">New event</a>
-                        </x-permitted-action>
-                    </x-slot:action>
-                </x-empty>
-            @endif
-            <x-admin.pager footer :first="$firstPage" label="Pages of the events" />
-        </div>
-    @else
-        <div class="card">
-            <x-table label="Events" :headings="['Event', 'First meets', 'Location', 'Status', 'Who it is for', 'Registration']" data-testid="events">
-                @foreach ($events->items as $managed)
-                    @php($event = $managed->event)
-                    <tr data-testid="eventRow">
-                        <td>
-                            <a href="{{ route('admin.events.show', ['eventId' => $event->id, ...$bar->from]) }}" data-testid="eventLink">{{ $event->title }}</a>
-                            <div class="text-secondary small">{{ EventWords::type($event) }}</div>
-                            @if ($managed->runEndsOn !== null)
-                                <div class="text-secondary small" data-testid="runEnds">Its run ends on {{ EventWords::day($managed->runEndsOn) }}</div>
-                            @endif
-                        </td>
-                        <td>
-                            @if ($event->meetings === [])
-                                <span class="text-secondary">No time yet</span>
-                            @else
-                                <x-moment :at="$event->meetings[0]->startsAt" />
-                            @endif
-                        </td>
-                        <td>{{ EventWords::place($event->place) }}</td>
-                        <td><span class="badge {{ EventWords::stateBadge($managed->state) }}">{{ EventWords::state($managed->state) }}</span></td>
-                        <td>{{ $managed->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</td>
-                        <td data-minor>{{ EventWords::registration($event->registration) }}</td>
-                    </tr>
-                @endforeach
-            </x-table>
-            <x-admin.pager footer :first="$firstPage"
-                           :next="$events->nextCursor !== null ? route('admin.events.index', [...$kept, 'cursor' => $events->nextCursor]) : null" label="Pages of the events" />
-        </div>
-    @endif
+    <x-list-bar.results>
+        @if ($events->items === [])
+            <div class="card">
+                @if ($filtered)
+                    <x-empty icon="calendar-event" testid="noEventsMatch">
+                        No results.
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.events.index') }}">Show every event</a></x-slot:action>
+                    </x-empty>
+                @else
+                    <x-empty icon="calendar-event" testid="noEvents">
+                        No event yet. A new event starts as a draft, which nobody else sees until it is published.
+                        <x-slot:action>
+                            <x-permitted-action :when="$mayManage" label="New event" testid="newEventEmpty">
+                                <a class="btn btn-primary" href="{{ route('admin.events.new') }}" data-mh-modal data-testid="newEventEmpty">New event</a>
+                            </x-permitted-action>
+                        </x-slot:action>
+                    </x-empty>
+                @endif
+                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage" label="Pages of the events" />
+            </div>
+        @else
+            <div class="card">
+                <x-table label="Events" :headings="['Event', 'First meets', 'Location', 'Status', 'Who it is for', 'Registration']" data-testid="events">
+                    @foreach ($events->items as $managed)
+                        @php($event = $managed->event)
+                        <tr data-testid="eventRow">
+                            <td>
+                                <a href="{{ route('admin.events.show', ['eventId' => $event->id, ...$bar->from]) }}" data-testid="eventLink">{{ $event->title }}</a>
+                                <div class="text-secondary small">{{ EventWords::type($event) }}</div>
+                                @if ($managed->runEndsOn !== null)
+                                    <div class="text-secondary small" data-testid="runEnds">Its run ends on {{ EventWords::day($managed->runEndsOn) }}</div>
+                                @endif
+                            </td>
+                            <td>
+                                @if ($event->meetings === [])
+                                    <span class="text-secondary">No time yet</span>
+                                @else
+                                    <x-moment :at="$event->meetings[0]->startsAt" />
+                                @endif
+                            </td>
+                            <td>{{ EventWords::place($event->place) }}</td>
+                            <td><span class="badge {{ EventWords::stateBadge($managed->state) }}">{{ EventWords::state($managed->state) }}</span></td>
+                            <td>{{ $managed->private ? EventWords::PRIVATE : EventWords::audience($event->whoCanCome->audience) }}</td>
+                            <td data-minor>{{ EventWords::registration($event->registration) }}</td>
+                        </tr>
+                    @endforeach
+                </x-table>
+                <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$firstPage"
+                               :next="$events->nextCursor !== null ? route('admin.events.index', [...$kept, 'cursor' => $events->nextCursor]) : null" label="Pages of the events" />
+            </div>
+        @endif
+    </x-list-bar.results>
 </x-layouts.admin>

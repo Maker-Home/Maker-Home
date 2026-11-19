@@ -12,7 +12,7 @@
     <x-page-header :title="$title" :back="route('admin.pages.show', ['pageId' => $page->id])" :back-label="$page->title">
         Every change to the page is a version, with who made it. The page stands at version {{ $page->version }}.
     </x-page-header>
-    <x-card title="Versions" id="versionsTitle" flush testid="pageVersions">
+    <x-card title="Versions" id="versionsTitle" part="versionsList" flush testid="pageVersions">
         @if ($versions->items === [])
             <x-empty testid="noVersions">No version on this page of the list.</x-empty>
         @else
@@ -34,6 +34,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.pages.versions', ['pageId' => $page->id]) : null" :next="$versions->nextCursor !== null ? route('admin.pages.versions', ['pageId' => $page->id, 'cursor' => $versions->nextCursor]) : null" label="Pages of the versions" />
+        <x-admin.pager target="versionsList" footer :first="$cursor !== null ? route('admin.pages.versions', ['pageId' => $page->id]) : null" :next="$versions->nextCursor !== null ? route('admin.pages.versions', ['pageId' => $page->id, 'cursor' => $versions->nextCursor]) : null" label="Pages of the versions" />
     </x-card>
 </x-layouts.admin>

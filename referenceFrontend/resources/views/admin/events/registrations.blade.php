@@ -27,7 +27,7 @@
     @php
         $cancelRefused = $faults->refusalFor(CancelRegistrant::FORM);
     @endphp
-    <section class="card mt-3" aria-labelledby="registrantsTitle" data-testid="registrants">
+    <section id="registrantsList" data-mh-part class="card mt-3" aria-labelledby="registrantsTitle" data-testid="registrants">
         <div class="card-header">
             <h2 class="card-title" id="registrantsTitle">Who is registered</h2>
             <div class="card-actions">
@@ -90,7 +90,7 @@
                     </tr>
                 @endforeach
             </x-table>
-            <x-admin.pager :cursor="$registrants['list']->nextCursor" :name="EventRegistrants::CURSOR" label="More of who is registered" footer />
+            <x-admin.pager target="registrantsList" :cursor="$registrants['list']->nextCursor" :name="EventRegistrants::CURSOR" label="More of who is registered" footer />
         @endif
     </section>
 @endif

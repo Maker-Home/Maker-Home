@@ -127,7 +127,7 @@ final class PeopleListBarTest extends AdminTestCase
         $sortedOnly = (string) $this->get('/admin/people?sort=displayName')->assertOk()->getContent();
         $searched = (string) $this->get('/admin/people?search=ada')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<a class="btn btn-link mh-bar__clear" href="'.self::LIST.'?sort=displayName" data-testid="clearAll" data-mh-tour-target="barClearAll">Clear all</a>', $page);
+        $this->assertStringContainsString('<a class="btn btn-link mh-bar__clear" href="'.self::LIST.'?sort=displayName" data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults listExport">Clear all</a>', $page);
         $this->assertStringContainsString('href="'.self::LIST.'" data-testid="clearAll"', $searched);
         $this->assertStringNotContainsString('data-testid="clearAll"', $sortedOnly, 'An order alone is kept by Clear all, so there is nothing to clear.');
         $this->assertStringNotContainsString('Clear filters', $page);
@@ -247,7 +247,7 @@ final class PeopleListBarTest extends AdminTestCase
 
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Lapsed', $lapsed, 'The page is no part of a view.');
         $this->assertStringNotContainsString('Built-in', $lapsed, 'The built-in views have no heading.');
-        foreach (['?standing=good&amp;view=built-in-good-standing" >Good standing', '?standing=grace&amp;view=built-in-in-grace" >In grace', '?standing=lapsed&amp;view=built-in-lapsed"  aria-current="true" >Lapsed', '?suspended=yes&amp;view=built-in-suspended" >Suspended', '?hasSignIn=no&amp;view=built-in-no-sign-in" >No sign-in'] as $view) {
+        foreach (['?standing=good&amp;view=built-in-good-standing" data-mh-target="listBar listResults listExport" >Good standing', '?standing=grace&amp;view=built-in-in-grace" data-mh-target="listBar listResults listExport" >In grace', '?standing=lapsed&amp;view=built-in-lapsed" data-mh-target="listBar listResults listExport"  aria-current="true" >Lapsed', '?suspended=yes&amp;view=built-in-suspended" data-mh-target="listBar listResults listExport" >Suspended', '?hasSignIn=no&amp;view=built-in-no-sign-in" data-mh-target="listBar listResults listExport" >No sign-in'] as $view) {
             $this->assertStringContainsString('<a class="mh-bar__choice" href="'.self::LIST.$view.'</a>', $lapsed);
         }
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $sorted, 'An order beside the view is another list.');
@@ -430,7 +430,7 @@ final class PeopleListBarTest extends AdminTestCase
     private static function part(string $html, string $part): string
     {
         $pattern = match ($part) {
-            'bar' => '#<div class="mh-bar[^"]*" data-testid="listBar" data-mh-list-bar>.*?(?=<ol class="mh-tour")#s',
+            'bar' => '#<div class="mh-bar[^"]*" data-testid="listBar" id="listBar" data-mh-part data-mh-list-bar>.*?(?=<ol class="mh-tour")#s',
             'pills' => '#<div class="mh-bar__pills".*?(?=<div class="card">)#s',
             default => '#<nav class="mh-steps[^"]*"[^>]*data-testid="stepping">.*?</nav>#s',
         };

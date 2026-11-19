@@ -19,7 +19,7 @@
 
     <x-admin.feedback :refusal="$refusal" :notice="$notice" />
 
-    <section class="card" aria-labelledby="subscriptionsTitle">
+    <section id="subscriptionsList" data-mh-part class="card" aria-labelledby="subscriptionsTitle">
         <div class="card-header"><h2 class="card-title" id="subscriptionsTitle">Webhooks</h2></div>
         @if ($subscriptions === [])
             <div class="card-body"><x-empty testid="noSubscriptions">No outgoing webhooks yet.</x-empty></div>
@@ -41,6 +41,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :first="$firstPage" :next="$nextPage" label="Pages of the outgoing webhooks" footer />
+        <x-admin.pager target="subscriptionsList" :first="$firstPage" :next="$nextPage" label="Pages of the outgoing webhooks" footer />
     </section>
 </x-layouts.admin>

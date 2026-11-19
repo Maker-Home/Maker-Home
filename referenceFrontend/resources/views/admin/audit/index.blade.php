@@ -182,103 +182,105 @@
     </x-page-header>
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
-    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM])
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
 
     <x-list-bar :bar="$bar" label="Audit trail" class="mb-3" />
 
-    <section class="card" aria-labelledby="entriesTitle" data-testid="auditEntries">
-        <div class="card-header"><h2 class="card-title" id="entriesTitle">Entries</h2></div>
-        @if ($refusal !== null)
-            <div class="card-body"><x-refusal :refusal="$refusal" /></div>
-        @elseif ($items === [])
-            <x-empty testid="noEntries">
-                No entries found.
-                @if ($filtered)
-                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.audit') }}">Show all entries</a></x-slot:action>
-                @endif
-            </x-empty>
-        @else
-            <x-table label="Audit entries" :headings="['When', 'Type', 'Who', 'What', 'Changes', 'IP address']">
-                @foreach ($items as $entry)
-                    @php
-                        $actor = $actorWords($entry->actor->type);
-                        $credential = $credentialWords($entry->credential->type);
-                        $scope = $scopeWords($entry->credential->scope);
-                        $how = trim($credential.($scope === '' ? '' : ($credential === '' ? 'Limited to ' : ', limited to ').$scope));
-                    @endphp
-                    <tr data-testid="auditEntry" data-id="{{ $entry->id }}">
-                        <td><x-moment :at="$entry->at" /></td>
-                        <td><span class="badge {{ $typeBadge($named($entry->type)) }}">{{ AuditWords::entryType($entry->type) }}</span></td>
-                        <td>
-                            <div>{{ $actor }}
-                                @if ($entry->actor->personId !== null)
-                                    <a href="{{ route('admin.audit', ['actorPersonId' => $entry->actor->personId]) }}"><code>{{ $entry->actor->personId }}</code></a>
-                                @endif
-                                @if ($entry->actor->integrationKeyId !== null)
-                                    <a href="{{ route('admin.audit', ['integrationKeyId' => $entry->actor->integrationKeyId]) }}"><code>{{ $entry->actor->integrationKeyId }}</code></a>
-                                @endif
-                            </div>
-                            @if ($entry->actor->forPersonId !== null)
-                                <div class="small">For <code>{{ $entry->actor->forPersonId }}</code></div>
-                            @endif
-                            @if ($entry->actor->cause !== null)
-                                <div class="small" data-testid="auditCause">{{ $causeWords($entry->actor->cause) }}</div>
-                            @endif
-                            @if ($how !== '')
-                                <div class="small text-secondary" data-testid="auditCredential">{{ $how }}</div>
-                            @endif
-                        </td>
-                        <td>
-                            @if ($entry->operationId !== null)
-                                <div><a href="{{ route('admin.audit', ['operationId' => $entry->operationId]) }}">{{ Words::of($entry->operationId) }}</a></div>
-                            @endif
-                            <div @class(['small text-secondary' => $entry->operationId !== null])>
-                                {{ $recordWords($entry->record->type) }}
-                                @if ($entry->record->id !== null)
-                                    <a href="{{ route('admin.audit', ['recordType' => $entry->record->type, 'recordId' => $entry->record->id]) }}"><code>{{ $entry->record->id }}</code></a>
-                                @elseif ($entry->record->name !== null)
-                                    <code data-testid="auditRecordName">{{ $entry->record->name }}</code>
-                                @endif
-                            </div>
-                        </td>
-                        <td>
-                            @if ($entry->changes === [])
-                                <span class="text-secondary">None</span>
-                                @if ($entry->requestId !== null)
-                                    <div class="small"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}">Everything done in the same step</a></div>
-                                @endif
-                            @else
-                                <details data-testid="auditChanges">
-                                    <summary class="link-primary">{{ count($entry->changes) === 1 ? '1 change' : count($entry->changes).' changes' }}</summary>
-                                    <ul class="list-unstyled mb-0 mt-1">
-                                        @foreach ($entry->changes as $change)
-                                            <li data-testid="auditChange">
-                                                <strong>{{ $words($change->field) }}</strong>
-                                                @if ($named($change->auditClass) === 'secret')
-                                                    changed (a secret, never recorded)
-                                                @elseif ($named($change->auditClass) === 'sensitive' && $change->before === null && $change->after === null)
-                                                    changed (the values were removed, or you do not have permission to see them)
-                                                @else
-                                                    {{ $value($change->before) }} → {{ $value($change->after) }}
-                                                    @if ($named($change->auditClass) === 'sensitive')
-                                                        <span class="text-secondary small">(sensitive)</span>
-                                                    @endif
-                                                @endif
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                    @if ($entry->requestId !== null)
-                                        <div class="small mt-1"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}">Everything done in the same step</a></div>
+    <x-list-bar.results>
+        <section class="card" aria-labelledby="entriesTitle" data-testid="auditEntries">
+            <div class="card-header"><h2 class="card-title" id="entriesTitle">Entries</h2></div>
+            @if ($refusal !== null)
+                <div class="card-body"><x-refusal :refusal="$refusal" /></div>
+            @elseif ($items === [])
+                <x-empty testid="noEntries">
+                    No entries found.
+                    @if ($filtered)
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.audit') }}">Show all entries</a></x-slot:action>
+                    @endif
+                </x-empty>
+            @else
+                <x-table label="Audit entries" :headings="['When', 'Type', 'Who', 'What', 'Changes', 'IP address']">
+                    @foreach ($items as $entry)
+                        @php
+                            $actor = $actorWords($entry->actor->type);
+                            $credential = $credentialWords($entry->credential->type);
+                            $scope = $scopeWords($entry->credential->scope);
+                            $how = trim($credential.($scope === '' ? '' : ($credential === '' ? 'Limited to ' : ', limited to ').$scope));
+                        @endphp
+                        <tr data-testid="auditEntry" data-id="{{ $entry->id }}">
+                            <td><x-moment :at="$entry->at" /></td>
+                            <td><span class="badge {{ $typeBadge($named($entry->type)) }}">{{ AuditWords::entryType($entry->type) }}</span></td>
+                            <td>
+                                <div>{{ $actor }}
+                                    @if ($entry->actor->personId !== null)
+                                        <a href="{{ route('admin.audit', ['actorPersonId' => $entry->actor->personId]) }}"><code>{{ $entry->actor->personId }}</code></a>
                                     @endif
-                                </details>
-                            @endif
-                        </td>
-                        <td>{{ $entry->from->statedAddress ?? '—' }}</td>
-                    </tr>
-                @endforeach
-            </x-table>
-        @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.audit', $kept) : null"
-                       :next="$entries !== null && $entries->nextCursor !== null ? route('admin.audit', [...$kept, 'cursor' => $entries->nextCursor]) : null" label="Pages of the audit trail" />
-    </section>
+                                    @if ($entry->actor->integrationKeyId !== null)
+                                        <a href="{{ route('admin.audit', ['integrationKeyId' => $entry->actor->integrationKeyId]) }}"><code>{{ $entry->actor->integrationKeyId }}</code></a>
+                                    @endif
+                                </div>
+                                @if ($entry->actor->forPersonId !== null)
+                                    <div class="small">For <code>{{ $entry->actor->forPersonId }}</code></div>
+                                @endif
+                                @if ($entry->actor->cause !== null)
+                                    <div class="small" data-testid="auditCause">{{ $causeWords($entry->actor->cause) }}</div>
+                                @endif
+                                @if ($how !== '')
+                                    <div class="small text-secondary" data-testid="auditCredential">{{ $how }}</div>
+                                @endif
+                            </td>
+                            <td>
+                                @if ($entry->operationId !== null)
+                                    <div><a href="{{ route('admin.audit', ['operationId' => $entry->operationId]) }}">{{ Words::of($entry->operationId) }}</a></div>
+                                @endif
+                                <div @class(['small text-secondary' => $entry->operationId !== null])>
+                                    {{ $recordWords($entry->record->type) }}
+                                    @if ($entry->record->id !== null)
+                                        <a href="{{ route('admin.audit', ['recordType' => $entry->record->type, 'recordId' => $entry->record->id]) }}"><code>{{ $entry->record->id }}</code></a>
+                                    @elseif ($entry->record->name !== null)
+                                        <code data-testid="auditRecordName">{{ $entry->record->name }}</code>
+                                    @endif
+                                </div>
+                            </td>
+                            <td>
+                                @if ($entry->changes === [])
+                                    <span class="text-secondary">None</span>
+                                    @if ($entry->requestId !== null)
+                                        <div class="small"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}">Everything done in the same step</a></div>
+                                    @endif
+                                @else
+                                    <details data-testid="auditChanges">
+                                        <summary class="link-primary">{{ count($entry->changes) === 1 ? '1 change' : count($entry->changes).' changes' }}</summary>
+                                        <ul class="list-unstyled mb-0 mt-1">
+                                            @foreach ($entry->changes as $change)
+                                                <li data-testid="auditChange">
+                                                    <strong>{{ $words($change->field) }}</strong>
+                                                    @if ($named($change->auditClass) === 'secret')
+                                                        changed (a secret, never recorded)
+                                                    @elseif ($named($change->auditClass) === 'sensitive' && $change->before === null && $change->after === null)
+                                                        changed (the values were removed, or you do not have permission to see them)
+                                                    @else
+                                                        {{ $value($change->before) }} → {{ $value($change->after) }}
+                                                        @if ($named($change->auditClass) === 'sensitive')
+                                                            <span class="text-secondary small">(sensitive)</span>
+                                                        @endif
+                                                    @endif
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                        @if ($entry->requestId !== null)
+                                            <div class="small mt-1"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}">Everything done in the same step</a></div>
+                                        @endif
+                                    </details>
+                                @endif
+                            </td>
+                            <td>{{ $entry->from->statedAddress ?? '—' }}</td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.audit', $kept) : null"
+                           :next="$entries !== null && $entries->nextCursor !== null ? route('admin.audit', [...$kept, 'cursor' => $entries->nextCursor]) : null" label="Pages of the audit trail" />
+        </section>
+    </x-list-bar.results>
 </x-layouts.admin>

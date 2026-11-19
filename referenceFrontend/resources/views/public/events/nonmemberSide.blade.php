@@ -20,7 +20,8 @@
       "Finish registering" where there is nothing to pay; and
       "Let my seat go";
     - the payment still going through, or the seats that cannot be read now: so, with a link that checks
-      again, which assets/checkAgain.js presses by itself after a few seconds;
+      again; the side is then a part of the page that assets/parts.js reads again by itself after a few
+      seconds, a set number of times, and in the panel's modal assets/modal.js reads the panel again;
     - registered: so, what the email holds, and "Register someone else";
     - paid and not given: the server's words, and "Done";
     - the event's waiting list open: "This class is full." where its seats stand full, the email address
@@ -34,7 +35,8 @@
 @use('App\Http\Controllers\Public\Events\StartEventPurchase')
 @use('App\Http\Controllers\Public\Events\MemberSide')
 @use('App\Support\Admin\IdempotencyKeys')
-<x-register.side id="eventNonmemberTitle" :title="$side->title()" :line="match ($side->state) { NonmemberSide::FORM, NonmemberSide::WAITLIST => NonmemberSide::LINE, NonmemberSide::HELD => $side->heldUntil, default => null }"
+@php($waiting = $side->state === NonmemberSide::PAYING || $side->state === NonmemberSide::UNKNOWN)
+<x-register.side id="eventNonmemberTitle" part="eventNonmember" :data-mh-read-again="$waiting ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$waiting ? ($side->purchaseId ?? $event->id) : null" :title="$side->title()" :line="match ($side->state) { NonmemberSide::FORM, NonmemberSide::WAITLIST => NonmemberSide::LINE, NonmemberSide::HELD => $side->heldUntil, default => null }"
                  :price="$side->state === NonmemberSide::HELD ? $side->total : (in_array($side->state, [NonmemberSide::FORM, NonmemberSide::WAITLIST], true) ? $panel->nonmemberPrice : null)" level="2">
     @if ($side->done !== null)
         <div class="alert alert-success" role="status" data-testid="eventNonmemberDone">{{ $side->done }}</div>
@@ -165,13 +167,12 @@
             <button type="submit" class="btn btn-link w-100" data-testid="eventPurchaseLetGoButton">{{ NonmemberSide::LET_GO_BUTTON }}</button>
         </form>
     @elseif ($side->state === NonmemberSide::PAYING || $side->state === NonmemberSide::UNKNOWN)
-        <div data-testid="eventNonmemberWaiting" data-mh-check-again="{{ MemberSide::CHECK_AGAIN_SECONDS }}" data-mh-check-again-for="{{ $side->purchaseId ?? $event->id }}" role="status">
+        <div data-testid="eventNonmemberWaiting" role="status">
             @if ($side->state === NonmemberSide::PAYING)
                 <p>{{ MemberSide::PAYING_WORDS }}</p>
             @endif
             <a class="btn mh-btn--soft w-100" href="{{ route('events.event', ['eventId' => $event->id], false) }}" data-testid="eventNonmemberCheckAgain">Check again</a>
         </div>
-        <script src="/assets/checkAgain.js?v={{ (int) filemtime(public_path('assets/checkAgain.js')) }}" defer></script>
     @elseif ($side->state === NonmemberSide::DONE)
         <p data-testid="eventNonmemberEmail">{{ $side->doneWords() }}</p>
         <form method="post" action="{{ route('events.purchaseDone', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-testid="eventNonmemberAgainForm">

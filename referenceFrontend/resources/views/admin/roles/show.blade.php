@@ -25,7 +25,7 @@
             </x-card>
         </div>
         <div class="col-12 col-xl-5">
-            <x-card title="Who has this role" id="holdersTitle" testid="roleHolders" flush>
+            <x-card title="Who has this role" id="holdersTitle" part="holdersList" testid="roleHolders" flush>
                 @if ($holders->items === [])
                     <x-empty icon="user">Nobody has this role.</x-empty>
                 @else
@@ -39,7 +39,7 @@
                         @endforeach
                     </x-table>
                 @endif
-                <x-admin.pager :cursor="$holders->nextCursor" label="Pages of who has the role" :footer="true" />
+                <x-admin.pager target="holdersList" :cursor="$holders->nextCursor" label="Pages of who has the role" :footer="true" />
             </x-card>
         </div>
     </div>

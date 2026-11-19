@@ -25,7 +25,7 @@
     @endif
     @include('admin.shared.formRefusal', ['form' => 'guardians'])
     @if ($found !== null)
-        <x-card title="Results" id="foundTitle" testid="found" flush>
+        <x-card title="Results" id="foundTitle" part="foundList" testid="found" flush>
             @if ($found->items === [])
                 <x-empty icon="user">No results.</x-empty>
             @else
@@ -53,7 +53,7 @@
                     @endforeach
                 </ul>
             @endif
-            <x-admin.pager :cursor="$found->nextCursor" :name="PersonSearch::CURSOR" :filters="[PersonSearch::FIND]" label="Pages of the people found" :footer="true" />
+            <x-admin.pager target="foundList" :cursor="$found->nextCursor" :name="PersonSearch::CURSOR" :filters="[PersonSearch::FIND]" label="Pages of the people found" :footer="true" />
         </x-card>
     @endif
 </x-layouts.admin>

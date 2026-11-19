@@ -1,8 +1,10 @@
 {{--
     What came of the charge for an item just bought or a gift just given, while it is not paid
     (App\Http\Controllers\Portal\Store\ShowStoreCharge): not paid, with why in plain words ($failure), and the item was
-    not bought; or still waiting, with a link that checks again, which public/assets/checkAgain.js follows by
-    itself. Paid, the browser is already back at the Store. Each leads back to the Store.
+    not bought; or still waiting, with a link that checks again. While it waits, the card is a part of the
+    page that public/assets/parts.js reads again by itself after $checkAgainSeconds, a set number of times
+    for the charge: not paid, it is drawn in place; paid, the page is loaded whole and the browser is sent
+    back to the Store. With script off the link is pressed by hand. Each leads back to the Store.
 --}}
 @use('App\Http\Controllers\Portal\Store\ShowStoreCharge')
 @use('App\Services\Checkout\CheckoutWords')
@@ -11,15 +13,10 @@
     $waiting = CheckoutWords::chargeWaiting($charge->state);
 @endphp
 <x-layouts.portal :title="ShowStoreCharge::TITLE" width="reading">
-    @if ($waiting)
-        <x-slot:scripts>
-            <script src="/assets/checkAgain.js?v={{ (int) filemtime(public_path('assets/checkAgain.js')) }}" defer></script>
-        </x-slot:scripts>
-    @endif
     <x-page-header :title="ShowStoreCharge::TITLE" :back="route('portal.store')" back-label="Store" />
-    <x-card title="{{ MembershipWords::money($charge->amount) }} for {{ $charge->description }}" id="chargeTitle" testid="storeCharge">
+    <x-card title="{{ MembershipWords::money($charge->amount) }} for {{ $charge->description }}" id="chargeTitle" testid="storeCharge" part="charge" :data-mh-read-again="$waiting ? (string) $checkAgainSeconds : null" :data-mh-read-again-for="$waiting ? $charge->id : null">
         @if ($waiting)
-            <div data-testid="chargeWaiting" data-mh-check-again="{{ $checkAgainSeconds }}" data-mh-check-again-for="{{ $charge->id }}" role="status">
+            <div data-testid="chargeWaiting" role="status">
                 <p>Your payment is being processed. This page updates by itself in a moment. Do not pay again.</p>
                 <a class="btn mh-btn--soft w-100" href="{{ route('portal.store.charge', ['chargeId' => $charge->id]) }}" data-testid="chargeCheckAgain">Check again</a>
             </div>

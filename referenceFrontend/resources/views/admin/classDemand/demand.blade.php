@@ -21,58 +21,60 @@
 
     <x-list-bar :bar="$bar" label="Courses" class="mb-3" />
 
-    <x-card title="Demand" id="demandTitle" flush testid="demand">
-        @if ($refusal !== null)
-            <div class="card-body"><x-refusal :refusal="$refusal" /></div>
-        @elseif ($courses->items === [])
-            <x-empty icon="calendar-event" testid="noDemand">{{ $filtered ? 'No results.' : 'No courses yet.' }}</x-empty>
-        @else
-            <x-table label="The demand for each course" :headings="['Course', 'Interested', ...($expiring ? [ExpiringDemand::LABEL] : []), 'Waitlist', 'Recent classes', 'Last taught', 'Next class', 'Status']">
-                @foreach ($courses->items as $course)
-                    <tr data-testid="demandRow">
-                        <td>
-                            @if (isset($courseLinks[$course->id]))
-                                <a href="{{ $courseLinks[$course->id] }}">{{ $course->name }}</a>
-                            @else
-                                {{ $course->name }}
-                            @endif
-                        </td>
-                        @if ($course->demand === null)
-                            <td>—</td>@if ($expiring)<td>—</td>@endif<td>—</td><td>—</td><td>—</td><td>—</td>
-                        @else
-                            <td>{{ $course->demand->requestCount }}</td>
-                            @if ($expiring)
-                                <td>{{ $course->demand->expiringCount }}</td>
-                            @endif
-                            <td>{{ $course->demand->waitlistCount }}</td>
-                            <td>{{ ClassDemandWords::recent($course->demand) }}</td>
+    <x-list-bar.results>
+        <x-card title="Demand" id="demandTitle" flush testid="demand">
+            @if ($refusal !== null)
+                <div class="card-body"><x-refusal :refusal="$refusal" /></div>
+            @elseif ($courses->items === [])
+                <x-empty icon="calendar-event" testid="noDemand">{{ $filtered ? 'No results.' : 'No courses yet.' }}</x-empty>
+            @else
+                <x-table label="The demand for each course" :headings="['Course', 'Interested', ...($expiring ? [ExpiringDemand::LABEL] : []), 'Waitlist', 'Recent classes', 'Last taught', 'Next class', 'Status']">
+                    @foreach ($courses->items as $course)
+                        <tr data-testid="demandRow">
                             <td>
-                                @if ($course->demand->lastTaughtAt === null)
-                                    Never
+                                @if (isset($courseLinks[$course->id]))
+                                    <a href="{{ $courseLinks[$course->id] }}">{{ $course->name }}</a>
                                 @else
-                                    <x-moment :at="$course->demand->lastTaughtAt" />
+                                    {{ $course->name }}
                                 @endif
                             </td>
-                        @endif
-                        <td>
-                            @if ($course->nextClass === null)
-                                None
-                            @elseif (isset($classLinks[$course->nextClass->id]))
-                                <a href="{{ $classLinks[$course->nextClass->id] }}">{{ $course->nextClass->title }}</a>, <x-moment :at="$course->nextClass->startsAt" />
+                            @if ($course->demand === null)
+                                <td>—</td>@if ($expiring)<td>—</td>@endif<td>—</td><td>—</td><td>—</td><td>—</td>
                             @else
-                                {{ $course->nextClass->title }}, <x-moment :at="$course->nextClass->startsAt" />
+                                <td>{{ $course->demand->requestCount }}</td>
+                                @if ($expiring)
+                                    <td>{{ $course->demand->expiringCount }}</td>
+                                @endif
+                                <td>{{ $course->demand->waitlistCount }}</td>
+                                <td>{{ ClassDemandWords::recent($course->demand) }}</td>
+                                <td>
+                                    @if ($course->demand->lastTaughtAt === null)
+                                        Never
+                                    @else
+                                        <x-moment :at="$course->demand->lastTaughtAt" />
+                                    @endif
+                                </td>
                             @endif
-                        </td>
-                        <td data-testid="demandStatus">
-                            @foreach (ClassDemandWords::status($course->demand) as $status)
-                                <span @class(['badge', 'bg-warning-lt' => $status === ClassDemandWords::NEEDS_TEACHER, 'bg-danger-lt' => $status !== ClassDemandWords::NEEDS_TEACHER])>{{ $status }}</span>
-                            @endforeach
-                        </td>
-                    </tr>
-                @endforeach
-            </x-table>
-        @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.classDemand.index', $kept) : null"
-                       :next="$courses !== null && $courses->nextCursor !== null ? route('admin.classDemand.index', [...$kept, 'cursor' => $courses->nextCursor]) : null" label="Pages of the courses" />
-    </x-card>
+                            <td>
+                                @if ($course->nextClass === null)
+                                    None
+                                @elseif (isset($classLinks[$course->nextClass->id]))
+                                    <a href="{{ $classLinks[$course->nextClass->id] }}">{{ $course->nextClass->title }}</a>, <x-moment :at="$course->nextClass->startsAt" />
+                                @else
+                                    {{ $course->nextClass->title }}, <x-moment :at="$course->nextClass->startsAt" />
+                                @endif
+                            </td>
+                            <td data-testid="demandStatus">
+                                @foreach (ClassDemandWords::status($course->demand) as $status)
+                                    <span @class(['badge', 'bg-warning-lt' => $status === ClassDemandWords::NEEDS_TEACHER, 'bg-danger-lt' => $status !== ClassDemandWords::NEEDS_TEACHER])>{{ $status }}</span>
+                                @endforeach
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.classDemand.index', $kept) : null"
+                           :next="$courses !== null && $courses->nextCursor !== null ? route('admin.classDemand.index', [...$kept, 'cursor' => $courses->nextCursor]) : null" label="Pages of the courses" />
+        </x-card>
+    </x-list-bar.results>
 </x-layouts.admin>

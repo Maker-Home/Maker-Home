@@ -21,7 +21,7 @@
             </dl>
         @endif
     </x-card>
-    <x-card title="Every setting" id="settingsTitle" testid="settings" flush class="mt-3">
+    <x-card title="Every setting" id="settingsTitle" part="settingsList" testid="settings" flush class="mt-3">
         @if ($listRefusal !== null)
             <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
         @elseif ($settings === [])
@@ -43,7 +43,7 @@
             </x-table>
         @endif
         <div class="card-footer">
-            <x-admin.pager :next="$next" :first="$first" />
+            <x-admin.pager target="settingsList" :next="$next" :first="$first" />
         </div>
     </x-card>
 </x-layouts.admin>

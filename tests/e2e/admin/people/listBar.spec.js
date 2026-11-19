@@ -154,3 +154,23 @@ for (const javaScriptEnabled of [true, false]) {
         });
     });
 }
+
+test('a view and Back redraw the list and Export in place, so Export never keeps another entry\'s filters', async ({ page, request }) => {
+    await signInAsAdmin(page, request, AS_ADMIN);
+    await openPage(page, '/admin/people');
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
+    const exported = page.getByTestId('exportForm').locator('input[name="parameters[standing]"]');
+    await expect(exported).toHaveCount(0);
+
+    await page.getByTestId('views').locator('summary').click();
+    await page.getByTestId('views').getByRole('link', { name: 'Lapsed' }).click();
+    await expect(page).toHaveURL(/\/admin\/people\?standing=lapsed&view=built-in-lapsed$/);
+    await expect(exported).toHaveValue('lapsed');
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/admin\/people$/);
+    await expect(exported).toHaveCount(0);
+    expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
+});

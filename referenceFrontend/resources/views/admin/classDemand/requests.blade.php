@@ -8,7 +8,7 @@
 @use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
 <x-layouts.admin title="Class demand">
     @include('admin.classDemand.head')
-    <x-card title="People interested" id="requestsTitle" flush testid="requests">
+    <x-card title="People interested" id="requestsTitle" part="requestsList" flush testid="requests">
         @if ($courseId !== null)
             <div class="card-body pb-0"><a href="{{ route('admin.classDemand.requests') }}" data-testid="everyCourse">Show every course</a></div>
         @endif
@@ -36,6 +36,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :cursor="$listed->nextCursor" :filters="['courseId']" label="Pages of the requests" footer />
+        <x-admin.pager target="requestsList" :cursor="$listed->nextCursor" :filters="['courseId']" label="Pages of the requests" footer />
     </x-card>
 </x-layouts.admin>

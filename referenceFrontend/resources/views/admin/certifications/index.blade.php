@@ -18,7 +18,7 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    <x-card title="Certifications" id="certificationsTitle" flush testid="certifications">
+    <x-card title="Certifications" id="certificationsTitle" part="certificationsList" flush testid="certifications">
         @if ($certifications->items === [])
             <x-empty testid="noCertifications">No certifications yet.</x-empty>
         @else
@@ -34,6 +34,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.certifications.index') : null" :next="$certifications->nextCursor !== null ? route('admin.certifications.index', ['cursor' => $certifications->nextCursor]) : null" label="Pages of the certifications" />
+        <x-admin.pager target="certificationsList" footer :first="$cursor !== null ? route('admin.certifications.index') : null" :next="$certifications->nextCursor !== null ? route('admin.certifications.index', ['cursor' => $certifications->nextCursor]) : null" label="Pages of the certifications" />
     </x-card>
 </x-layouts.admin>

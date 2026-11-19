@@ -21,7 +21,7 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    <x-card title="Every page" id="pagesTitle" flush testid="pages">
+    <x-card title="Every page" id="pagesTitle" part="pagesList" flush testid="pages">
         @if ($list->items === [])
             <x-empty testid="noPages">
                 No page yet.
@@ -53,6 +53,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.pages.index') : null" :next="$list->nextCursor !== null ? route('admin.pages.index', ['cursor' => $list->nextCursor]) : null" label="Pages of the list of pages" />
+        <x-admin.pager target="pagesList" footer :first="$cursor !== null ? route('admin.pages.index') : null" :next="$list->nextCursor !== null ? route('admin.pages.index', ['cursor' => $list->nextCursor]) : null" label="Pages of the list of pages" />
     </x-card>
 </x-layouts.admin>

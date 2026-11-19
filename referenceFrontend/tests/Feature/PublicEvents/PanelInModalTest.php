@@ -102,7 +102,7 @@ final class PanelInModalTest extends PortalTestCase
         $this->scriptEvent('awaitingPayment');
         $panel = $this->panel($modal);
         $this->assertStringContainsString(e(ChargeOutcome::WAITING), $panel);
-        $this->assertStringContainsString('data-mh-check-again-for="'.$this->chargeId.'"', $panel);
+        $this->assertStringContainsString('data-mh-read-again-for="'.$this->chargeId.'"', $panel);
         $this->assertStringContainsString('href="/events/'.$this->eventId.'" data-testid="eventCheckAgain">Check again</a>', $panel, 'The link is the panel\'s own page, which the modal reads again in itself.');
     }
 

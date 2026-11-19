@@ -12,7 +12,7 @@
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin title="Class demand">
     @include('admin.classDemand.head')
-    <x-card title="Offers" id="offersTitle" flush testid="offers">
+    <x-card title="Offers" id="offersTitle" part="offersList" flush testid="offers">
         @if ($courseId !== null)
             <div class="card-body pb-0"><a href="{{ route('admin.classDemand.offers') }}" data-testid="everyCourse">Show every course</a></div>
         @endif
@@ -74,6 +74,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :cursor="$listed->nextCursor" :filters="['courseId']" label="Pages of the offers" footer />
+        <x-admin.pager target="offersList" :cursor="$listed->nextCursor" :filters="['courseId']" label="Pages of the offers" footer />
     </x-card>
 </x-layouts.admin>

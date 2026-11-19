@@ -20,17 +20,19 @@
 
     <x-list-bar :bar="$bar" label="Claims" class="mb-3" />
 
-    <x-card title="Claims" id="claimsTitle" flush testid="claims">
-        @if ($refusal !== null)
-            <div class="card-body"><x-refusal :refusal="$refusal" /></div>
-        @elseif ($claims->items === [])
-            <x-empty testid="noClaims">No claim is in this list.</x-empty>
-        @else
-            <x-table label="Claims" :headings="['Claimed', 'Payer', 'Order', 'Status', '']" actions>
-                @include('admin.money.discountCodes.claimRows', ['claims' => $claims->items])
-            </x-table>
-        @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.discountCodes.claims', $kept) : null"
-                       :next="$claims !== null && $claims->nextCursor !== null ? route('admin.discountCodes.claims', [...$kept, 'cursor' => $claims->nextCursor]) : null" label="Pages of the claims" />
-    </x-card>
+    <x-list-bar.results>
+        <x-card title="Claims" id="claimsTitle" flush testid="claims">
+            @if ($refusal !== null)
+                <div class="card-body"><x-refusal :refusal="$refusal" /></div>
+            @elseif ($claims->items === [])
+                <x-empty testid="noClaims">No claim is in this list.</x-empty>
+            @else
+                <x-table label="Claims" :headings="['Claimed', 'Payer', 'Order', 'Status', '']" actions>
+                    @include('admin.money.discountCodes.claimRows', ['claims' => $claims->items])
+                </x-table>
+            @endif
+            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.discountCodes.claims', $kept) : null"
+                           :next="$claims !== null && $claims->nextCursor !== null ? route('admin.discountCodes.claims', [...$kept, 'cursor' => $claims->nextCursor]) : null" label="Pages of the claims" />
+        </x-card>
+    </x-list-bar.results>
 </x-layouts.admin>

@@ -44,118 +44,120 @@
         </div>
     @endif
 
-    @if ($items->items === [])
-        <div class="card"><x-empty testid="emptyQueue">Nothing is in this list now.</x-empty></div>
-    @else
-        <x-grid data-testid="queueItems">
-            @foreach ($items->items as $item)
-                @php
-                    $type = $item->record->type instanceof \BackedEnum ? (string) $item->record->type->value : $item->record->type;
-                    $takenByMe = $item->takenBy !== null && $item->takenBy->id === $personId;
-                @endphp
-                    <section class="card" aria-labelledby="item-{{ $item->id }}" data-testid="queueItem">
-                        <div class="card-header">
-                            <h2 class="card-title" id="item-{{ $item->id }}">
-                                @if ($item->person !== null)
-                                    <a href="{{ route('admin.people.show', ['personId' => $item->person->id]) }}">{{ $item->person->name }}</a>
-                                @elseif ($item->securityEvent !== null)
-                                    {{ $word('event', $item->securityEvent->type) }}, {{ $item->securityEvent->count === 1 ? 'once' : $item->securityEvent->count.' times' }}
-                                @else
-                                    {{ QueueWords::record($queue, $type) ?? $word('record', $type) }}
-                                @endif
-                            </h2>
-                            @if ($links[$item->id] !== null)
-                                <div class="card-actions"><a class="btn btn-outline-primary" href="{{ $links[$item->id]['address'] }}" data-testid="itemLeadsTo">{{ $links[$item->id]['label'] }}</a></div>
-                            @endif
-                        </div>
-                        <div class="card-body">
-                            @include('admin.shared.formRefusal', ['form' => QueueItemForm::name('take', $item->id)])
-                            @include('admin.shared.formRefusal', ['form' => QueueItemForm::name('release', $item->id)])
-                            @include('admin.shared.formRefusal', ['form' => QueueItemForm::name('note', $item->id)])
-                            @if (($notEarned[$item->id]['line'] ?? null) !== null)
-                                <p data-testid="itemRegistration">{{ $notEarned[$item->id]['line'] }}</p>
-                            @endif
-                            <dl class="row mb-3">
-                                @if ($item->securityEvent !== null)
-                                    <dt class="col-5">What happened</dt>
-                                    <dd class="col-7" data-testid="eventType">{{ $word('event', $item->securityEvent->type) }}</dd>
-                                    @if ($item->securityEvent->rateLimitClass !== null)
-                                        <dt class="col-5">Limit</dt>
-                                        <dd class="col-7">{{ Words::of($item->securityEvent->rateLimitClass) }}{{ $item->securityEvent->countedBy !== null ? ', per '.(str_starts_with($word('per', $item->securityEvent->countedBy), 'IP') ? $word('per', $item->securityEvent->countedBy) : lcfirst($word('per', $item->securityEvent->countedBy))) : '' }}</dd>
+    <div id="queueItemsList" data-mh-part>
+        @if ($items->items === [])
+            <div class="card"><x-empty testid="emptyQueue">Nothing is in this list now.</x-empty></div>
+        @else
+            <x-grid data-testid="queueItems">
+                @foreach ($items->items as $item)
+                    @php
+                        $type = $item->record->type instanceof \BackedEnum ? (string) $item->record->type->value : $item->record->type;
+                        $takenByMe = $item->takenBy !== null && $item->takenBy->id === $personId;
+                    @endphp
+                        <section class="card" aria-labelledby="item-{{ $item->id }}" data-testid="queueItem">
+                            <div class="card-header">
+                                <h2 class="card-title" id="item-{{ $item->id }}">
+                                    @if ($item->person !== null)
+                                        <a href="{{ route('admin.people.show', ['personId' => $item->person->id]) }}">{{ $item->person->name }}</a>
+                                    @elseif ($item->securityEvent !== null)
+                                        {{ $word('event', $item->securityEvent->type) }}, {{ $item->securityEvent->count === 1 ? 'once' : $item->securityEvent->count.' times' }}
+                                    @else
+                                        {{ QueueWords::record($queue, $type) ?? $word('record', $type) }}
                                     @endif
-                                    <dt class="col-5">Who or what</dt>
-                                    <dd class="col-7" data-testid="eventSubject">
-                                        @if ($item->securityEvent->subject !== null)
-                                            <code>{{ $item->securityEvent->subject }}</code>
+                                </h2>
+                                @if ($links[$item->id] !== null)
+                                    <div class="card-actions"><a class="btn btn-outline-primary" href="{{ $links[$item->id]['address'] }}" data-testid="itemLeadsTo">{{ $links[$item->id]['label'] }}</a></div>
+                                @endif
+                            </div>
+                            <div class="card-body">
+                                @include('admin.shared.formRefusal', ['form' => QueueItemForm::name('take', $item->id)])
+                                @include('admin.shared.formRefusal', ['form' => QueueItemForm::name('release', $item->id)])
+                                @include('admin.shared.formRefusal', ['form' => QueueItemForm::name('note', $item->id)])
+                                @if (($notEarned[$item->id]['line'] ?? null) !== null)
+                                    <p data-testid="itemRegistration">{{ $notEarned[$item->id]['line'] }}</p>
+                                @endif
+                                <dl class="row mb-3">
+                                    @if ($item->securityEvent !== null)
+                                        <dt class="col-5">What happened</dt>
+                                        <dd class="col-7" data-testid="eventType">{{ $word('event', $item->securityEvent->type) }}</dd>
+                                        @if ($item->securityEvent->rateLimitClass !== null)
+                                            <dt class="col-5">Limit</dt>
+                                            <dd class="col-7">{{ Words::of($item->securityEvent->rateLimitClass) }}{{ $item->securityEvent->countedBy !== null ? ', per '.(str_starts_with($word('per', $item->securityEvent->countedBy), 'IP') ? $word('per', $item->securityEvent->countedBy) : lcfirst($word('per', $item->securityEvent->countedBy))) : '' }}</dd>
+                                        @endif
+                                        <dt class="col-5">Who or what</dt>
+                                        <dd class="col-7" data-testid="eventSubject">
+                                            @if ($item->securityEvent->subject !== null)
+                                                <code>{{ $item->securityEvent->subject }}</code>
+                                            @else
+                                                <span class="text-secondary">Not shown to you</span>
+                                            @endif
+                                        </dd>
+                                        <dt class="col-5">How many times</dt>
+                                        <dd class="col-7" data-testid="eventCount">{{ $item->securityEvent->count }}</dd>
+                                    @endif
+                                    <dt class="col-5">Waiting since</dt>
+                                    <dd class="col-7"><x-moment :at="$item->since" /></dd>
+                                    <dt class="col-5">Taken by</dt>
+                                    <dd class="col-7" data-testid="takenBy">
+                                        @if ($item->takenAt === null)
+                                            Nobody
+                                        @elseif ($item->takenBy === null)
+                                            Taken by someone you may not see, <x-moment :at="$item->takenAt" />
                                         @else
-                                            <span class="text-secondary">Not shown to you</span>
+                                            {{ $item->takenBy->name }}, <x-moment :at="$item->takenAt" />
                                         @endif
                                     </dd>
-                                    <dt class="col-5">How many times</dt>
-                                    <dd class="col-7" data-testid="eventCount">{{ $item->securityEvent->count }}</dd>
+                                </dl>
+                                @if ($item->takenAt === null)
+                                    <form method="post" action="{{ route('admin.queues.take', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}" class="mb-3">
+                                        @csrf
+                                        @include('admin.queues.backTo')
+                                        <button type="submit" class="btn btn-primary">Take it</button>
+                                    </form>
+                                @elseif ($takenByMe)
+                                    <p class="text-secondary" data-testid="takeLapses">The item stops being yours after a while. Press Keep it to hold on to it.</p>
+                                    <div class="btn-list mb-3">
+                                        <form method="post" action="{{ route('admin.queues.take', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}">
+                                            @csrf
+                                            @include('admin.queues.backTo')
+                                            <button type="submit" class="btn btn-primary">Keep it</button>
+                                        </form>
+                                        <form method="post" action="{{ route('admin.queues.release', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}">
+                                            @csrf
+                                            @include('admin.queues.backTo')
+                                            <button type="submit" class="btn btn-secondary">Let it go</button>
+                                        </form>
+                                    </div>
                                 @endif
-                                <dt class="col-5">Waiting since</dt>
-                                <dd class="col-7"><x-moment :at="$item->since" /></dd>
-                                <dt class="col-5">Taken by</dt>
-                                <dd class="col-7" data-testid="takenBy">
-                                    @if ($item->takenAt === null)
-                                        Nobody
-                                    @elseif ($item->takenBy === null)
-                                        Taken by someone you may not see, <x-moment :at="$item->takenAt" />
-                                    @else
-                                        {{ $item->takenBy->name }}, <x-moment :at="$item->takenAt" />
-                                    @endif
-                                </dd>
-                            </dl>
-                            @if ($item->takenAt === null)
-                                <form method="post" action="{{ route('admin.queues.take', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}" class="mb-3">
+                                <h3 class="h4">Notes</h3>
+                                @if ($item->notes === [])
+                                    <p class="text-secondary">No notes yet.</p>
+                                @else
+                                    <ul class="list-unstyled" data-testid="notes">
+                                        @foreach ($item->notes as $note)
+                                            <li class="mb-2">
+                                                <div class="text-secondary small">@if ($note->by !== null){{ $note->by->name }}, @endif<x-moment :at="$note->at" /></div>
+                                                <div>{{ $note->text }}</div>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                                <form method="post" action="{{ route('admin.queues.note', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}">
                                     @csrf
                                     @include('admin.queues.backTo')
-                                    <button type="submit" class="btn btn-primary">Take it</button>
+                                    <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), QueueItemForm::name('note', $item->id)) }}">
+                                    @include('admin.shared.field', ['form' => QueueItemForm::name('note', $item->id), 'field' => 'text', 'name' => 'text', 'label' => 'Add a note', 'type' => 'textarea', 'required' => true, 'value' => ''])
+                                    <button type="submit" class="btn btn-outline-primary">Add the note</button>
                                 </form>
-                            @elseif ($takenByMe)
-                                <p class="text-secondary" data-testid="takeLapses">The item stops being yours after a while. Press Keep it to hold on to it.</p>
-                                <div class="btn-list mb-3">
-                                    <form method="post" action="{{ route('admin.queues.take', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}">
-                                        @csrf
-                                        @include('admin.queues.backTo')
-                                        <button type="submit" class="btn btn-primary">Keep it</button>
-                                    </form>
-                                    <form method="post" action="{{ route('admin.queues.release', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}">
-                                        @csrf
-                                        @include('admin.queues.backTo')
-                                        <button type="submit" class="btn btn-secondary">Let it go</button>
-                                    </form>
-                                </div>
-                            @endif
-                            <h3 class="h4">Notes</h3>
-                            @if ($item->notes === [])
-                                <p class="text-secondary">No notes yet.</p>
-                            @else
-                                <ul class="list-unstyled" data-testid="notes">
-                                    @foreach ($item->notes as $note)
-                                        <li class="mb-2">
-                                            <div class="text-secondary small">@if ($note->by !== null){{ $note->by->name }}, @endif<x-moment :at="$note->at" /></div>
-                                            <div>{{ $note->text }}</div>
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            @endif
-                            <form method="post" action="{{ route('admin.queues.note', ['queueKey' => $queue->value, 'queueItemId' => $item->id]) }}">
-                                @csrf
-                                @include('admin.queues.backTo')
-                                <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), QueueItemForm::name('note', $item->id)) }}">
-                                @include('admin.shared.field', ['form' => QueueItemForm::name('note', $item->id), 'field' => 'text', 'name' => 'text', 'label' => 'Add a note', 'type' => 'textarea', 'required' => true, 'value' => ''])
-                                <button type="submit" class="btn btn-outline-primary">Add the note</button>
-                            </form>
-                        </div>
-                    </section>
-            @endforeach
-        </x-grid>
-    @endif
-    @if ($items->items !== [] || $cursor !== null)
-        <div class="card mt-3">
-            <x-admin.pager footer :first="$cursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery]) : null" :next="$items->nextCursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery, 'cursor' => $items->nextCursor]) : null" label="Pages of the list" />
-        </div>
-    @endif
+                            </div>
+                        </section>
+                @endforeach
+            </x-grid>
+        @endif
+        @if ($items->items !== [] || $cursor !== null)
+            <div class="card mt-3">
+                <x-admin.pager target="queueItemsList" footer :first="$cursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery]) : null" :next="$items->nextCursor !== null ? route('admin.queues.show', ['queueKey' => $queue->value, ...$filterQuery, 'cursor' => $items->nextCursor]) : null" label="Pages of the list" />
+            </div>
+        @endif
+    </div>
 </x-layouts.admin>

@@ -118,7 +118,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
         $views = self::between($plain, 'data-testid="views"', '</details>');
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
-        foreach (['?state=open&amp;view=built-in-unpaid" >Unpaid', '?state=partPaid&amp;view=built-in-partially-paid" >Partially paid', '?overdue=yes&amp;view=built-in-overdue" >Overdue'] as $view) {
+        foreach (['?state=open&amp;view=built-in-unpaid" data-mh-target="listBar listResults listExport" >Unpaid', '?state=partPaid&amp;view=built-in-partially-paid" data-mh-target="listBar listResults listExport" >Partially paid', '?overdue=yes&amp;view=built-in-overdue" data-mh-target="listBar listResults listExport" >Overdue'] as $view) {
             $this->assertStringContainsString('<a class="mh-bar__choice" href="http://localhost/admin/invoices'.$view.'</a>', $views);
         }
         $this->assertLessThan(strpos($views, '>Partially paid<'), strpos($views, '>Unpaid<'));
@@ -173,7 +173,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine', ['raisedFrom' => '2030-01-01T05:00:00Z', 'overdue' => 'true'])]));
 
         $html = (string) $this->get('/admin/invoices')->assertOk()->getContent();
-        $this->assertStringContainsString('href="http://localhost/admin/invoices?overdue=yes&amp;raisedFrom=2030-01-01&amp;view='.A::id('mine').'" >Unpaid and late</a>', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/invoices?overdue=yes&amp;raisedFrom=2030-01-01&amp;view='.A::id('mine').'" data-mh-target="listBar listResults listExport" >Unpaid and late</a>', $html);
         $open = (string) $this->get('/admin/invoices?overdue=yes&raisedFrom=2030-01-01')->assertOk()->getContent();
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Unpaid and late<', $open);
 
@@ -192,7 +192,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="exportForm">Export', $html);
         $this->assertStringNotContainsString('action="http://localhost/admin/reports/invoiceList/export"', $html);
-        $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="[^"]+" data-mh-modal data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $html, 'Every person who may open the list keeps views of it.');
+        $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="[^"]+" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $html, 'Every person who may open the list keeps views of it.');
         $this->assertControlsDisabledNotLeftOut('/admin/invoices', [PermissionKey::MoneyInvoiceList, PermissionKey::MoneyAccountView], function (): void {
             $this->api->answer('GET', '/api/v1/invoices', 200, A::list([M::invoice('invoice')]));
         });

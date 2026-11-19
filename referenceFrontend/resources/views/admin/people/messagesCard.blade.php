@@ -26,7 +26,7 @@
     };
 @endphp
 @if ($messages !== null)
-    <section class="card" aria-labelledby="messagesTitle" data-testid="messages">
+    <section id="messagesList" data-mh-part class="card" aria-labelledby="messagesTitle" data-testid="messages">
         <div class="card-header"><h2 class="card-title" id="messagesTitle">Messages</h2></div>
         @if ($messages instanceof IncludeStatus)
             <div class="card-body"><p class="mb-0" data-testid="messagesNotShown">{{ $messages->sentence() }}</p></div>
@@ -52,7 +52,7 @@
             </x-table>
         @endif
         @if (! $messages instanceof ShownRefusal && ! $messages instanceof IncludeStatus)
-            <x-admin.pager footer
+            <x-admin.pager target="messagesList" footer
                            :first="$cursor !== null ? route('admin.people.messages', ['personId' => $person->id]) : null"
                            :next="$messages->nextCursor !== null ? route('admin.people.messages', ['personId' => $person->id, ShowPersonMessages::CURSOR => $messages->nextCursor]) : null"
                            label="Pages of the messages" />

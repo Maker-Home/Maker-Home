@@ -42,7 +42,7 @@ final readonly class ShowInPlaceParts
     public const string ROSTER = 'inPlaceRoster inPlaceCount';
 
     /** The parts the list's bar and its pages redraw: the bar and the results. */
-    public const string LIST = 'listBar listResults';
+    public const string LIST = ListBar::TARGET;
 
     /** The form refused beside its press. */
     public const string REFUSED_FORM = 'inPlaceRefusal';

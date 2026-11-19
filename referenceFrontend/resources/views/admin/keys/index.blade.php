@@ -51,7 +51,7 @@
     </x-page-header>
     <x-admin.flash />
     <x-chips label="Show the keys" :chips="$chips" class="mb-3" data-testid="keyFilters" />
-    <x-card title="Keys" id="keysTitle" flush testid="integrationKeys">
+    <x-card title="Keys" id="keysTitle" part="keysList" flush testid="integrationKeys">
         @if ($keys->items === [])
             @if ($chosen !== [])
                 <x-empty testid="noKeys">
@@ -81,6 +81,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :cursor="$keys->nextCursor" label="Pages of the keys" footer />
+        <x-admin.pager target="keysList" :cursor="$keys->nextCursor" label="Pages of the keys" footer />
     </x-card>
 </x-layouts.admin>

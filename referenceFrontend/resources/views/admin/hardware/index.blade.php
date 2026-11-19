@@ -13,8 +13,9 @@
     it, for a piece not set up or revoked; a piece that is set up says nothing of setting up, and where Set
     up is sent for one all the same, the server's refusal says to revoke it first. Move opens the form that
     locates a piece at a tool or an area. A piece whose location is out of service says so, with the
-    reason. An area's steward is shown their own area's hardware alone. The card is marked to be read again
-    every $readAgain seconds (readAgain.js); with script off a person reads the page again. $more says
+    reason. An area's steward is shown their own area's hardware alone. The card is a part of the page
+    marked to be read again every $readAgain seconds (public/assets/parts.js); with script off a person
+    reads the page again. $more says
     pieces were left unread. On a phone the table's rows stack.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
@@ -24,7 +25,6 @@
 <x-layouts.admin title="Hardware">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
-        <script src="/assets/readAgain.js?v={{ (int) filemtime(public_path('assets/readAgain.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header title="Hardware">
         Everything attached or placed here: readers, tablets, stations and screens.
@@ -35,7 +35,7 @@
         </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
-    <div id="hardwareList" data-mh-read-again="{{ $readAgain }}">
+    <div id="hardwareList" data-mh-part data-mh-read-again="{{ $readAgain }}">
         <x-card title="Hardware" id="hardwareTitle" flush testid="hardware">
             @if ($hardware === [])
                 <x-empty testid="noHardware">

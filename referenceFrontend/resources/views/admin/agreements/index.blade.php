@@ -20,7 +20,7 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    <x-card title="Agreements" id="agreementsTitle" flush testid="agreements">
+    <x-card title="Agreements" id="agreementsTitle" part="agreementsList" flush testid="agreements">
         @if ($agreements->items === [])
             <x-empty testid="noAgreements">No agreement yet. Nobody is asked to sign anything.</x-empty>
         @else
@@ -48,6 +48,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.agreements.index') : null" :next="$agreements->nextCursor !== null ? route('admin.agreements.index', ['cursor' => $agreements->nextCursor]) : null" label="Pages of the agreements" />
+        <x-admin.pager target="agreementsList" footer :first="$cursor !== null ? route('admin.agreements.index') : null" :next="$agreements->nextCursor !== null ? route('admin.agreements.index', ['cursor' => $agreements->nextCursor]) : null" label="Pages of the agreements" />
     </x-card>
 </x-layouts.admin>

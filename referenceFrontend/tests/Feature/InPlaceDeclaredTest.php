@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Support\Admin\Lists\ListBar;
 use Tests\TestCase;
 
 /**
@@ -26,8 +27,9 @@ use Tests\TestCase;
  * - No form is itself a part: the script leaves a sent form that its answer did not replace switched
  *   off where it carries a key, and a form that is a part keeps its own element when it is redrawn.
  * - Every part a target names by its literal id, or by a constant of a class of the frontend, is drawn
- *   as a part in some view: an element with that id and data-mh-part, a card given it as `part`, or the
- *   list's bar, which is the part `listBar` unless it is given another.
+ *   as a part in some view: an element with that id and data-mh-part, a card or a side of the
+ *   registration panel given it as `part`, the list's bar, which is the part `listBar`, or the list's
+ *   results (<x-list-bar.results>), the part `listResults`.
  * - No form that is a page by its secret names a target, so the script never sends it.
  * - No script but parts.js and modal.js reads an answer as a document or writes markup as text
  *   (DOMParser, innerHTML, outerHTML, insertAdjacentHTML, createContextualFragment).
@@ -154,13 +156,11 @@ final class InPlaceDeclaredTest extends TestCase
         'resources/views/admin/store/show.blade.php',
         'resources/views/admin/store/unit.blade.php',
         'resources/views/checkout/show.blade.php',
-        'resources/views/components/admin/list-export.blade.php',
         'resources/views/components/calendar/event.blade.php',
         'resources/views/components/calendar/month.blade.php',
         'resources/views/components/certification.blade.php',
         'resources/views/components/confirm-dialog.blade.php',
         'resources/views/components/dev-bar.blade.php',
-        'resources/views/components/list-bar.blade.php',
         'resources/views/components/recurring.blade.php',
         'resources/views/components/register/waiver.blade.php',
         'resources/views/confirmLink/opened.blade.php',
@@ -211,7 +211,6 @@ final class InPlaceDeclaredTest extends TestCase
 
     /** @var list<string> Each script, from the frontend's folder, that still reads an answer as a document. */
     private const array STILL_PARSING = [
-        'public/assets/readAgain.js',
         'public/assets/search.js',
     ];
 
@@ -377,12 +376,13 @@ final class InPlaceDeclaredTest extends TestCase
             <x-admin.pager :first="$first" :next="$next" :target="\App\Http\Controllers\Kit\ShowInPlaceParts::LIST" />
             <div id="inPlaceRoster" data-mh-part></div>
             <x-card title="Note" id="noteTitle" part="inPlaceNote">A note.</x-card>
-            <x-list-bar :bar="$bar" label="People" target="listBar listResults" />
+            <x-list-bar :bar="$bar" label="People" />
+            <x-list-bar.results><p>None.</p></x-list-bar.results>
             <form method="post" action="/signOut" data-mh-sign-out data-mh-target="cardRoster">@csrf</form>
             BLADE;
 
-        $this->assertSame(['inPlaceRoster', 'inPlaceCount', 'listBar', 'listResults', 'listBar', 'listResults', 'cardRoster'], self::targetsNamed($source));
-        $this->assertSame(['inPlaceRoster', 'inPlaceNote', 'listBar'], self::partsDrawn($source));
+        $this->assertSame(['inPlaceRoster', 'inPlaceCount', 'listBar', 'listResults', 'cardRoster'], self::targetsNamed($source));
+        $this->assertSame(['inPlaceRoster', 'inPlaceNote', 'listBar', 'listResults'], self::partsDrawn($source));
         $this->assertCount(1, self::secretsWithTargets($source));
     }
 
@@ -508,8 +508,8 @@ final class InPlaceDeclaredTest extends TestCase
     }
 
     /**
-     * The ids a view draws as parts: an element with an id and data-mh-part, a card's `part`, and the
-     * list's bar given a target.
+     * The ids a view draws as parts: an element with an id and data-mh-part, a card's or a side's
+     * `part`, the list's bar, and the list's results.
      *
      * @param  string  $source  The view.
      * @return list<string>
@@ -520,10 +520,12 @@ final class InPlaceDeclaredTest extends TestCase
         $ids = [];
         preg_match_all('/<[a-z][\w.-]*\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/i', $markup, $tags);
         foreach ($tags[0] as $tag) {
-            if (preg_match('/^<x-card\b/', $tag) === 1 && preg_match('/\spart="([^"'.self::BLANK.']+)"/', $tag, $part) === 1) {
+            if (preg_match('/^<x-(?:card|register\.side)\b/', $tag) === 1 && preg_match('/\spart="([^"'.self::BLANK.']+)"/', $tag, $part) === 1) {
                 $ids[] = $part[1];
-            } elseif (preg_match('/^<x-list-bar\b/', $tag) === 1 && preg_match('/\s:?target=/', $tag) === 1) {
-                $ids[] = preg_match('/\spart="([^"]+)"/', $tag, $part) === 1 ? $part[1] : 'listBar';
+            } elseif (preg_match('/^<x-list-bar(?=[\s>\/])/', $tag) === 1) {
+                $ids[] = ListBar::PART;
+            } elseif (preg_match('/^<x-list-bar\.results(?=[\s>\/])/', $tag) === 1) {
+                $ids[] = ListBar::RESULTS;
             } elseif (preg_match('/\sdata-mh-part(?=[\s>])/', $tag) === 1 && preg_match('/\sid="([^"'.self::BLANK.']+)"/', $tag, $id) === 1) {
                 $ids[] = $id[1];
             }

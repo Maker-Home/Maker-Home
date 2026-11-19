@@ -26,47 +26,49 @@
     @include('admin.shared.done')
 
     <x-list-bar :bar="$bar" label="Billing runs" class="mb-3" />
-    @if ($byDefault)
-        <p class="text-secondary" data-testid="daysShown">Showing the runs from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($until) }}.</p>
-    @endif
-    <x-card title="Billing runs" id="runsTitle" flush testid="billingRuns">
-        @if ($refusal !== null)
-            <div class="card-body"><x-refusal :refusal="$refusal" /></div>
-        @elseif ($runs->items === [])
-            <x-empty testid="noRuns">No billing ran for anyone from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($until) }}.</x-empty>
-        @else
-            <x-table label="Billing runs" :headings="['Day', 'Payer', 'Result', 'Why', 'Invoice', 'Charge']">
-                @foreach ($runs->items as $run)
-                    <tr data-testid="runRow">
-                        <td>{{ MembershipWords::day($run->onDay) }}</td>
-                        <td>
-                            @if ($run->payer !== null)
-                                <a href="{{ route('admin.billing.payer', ['personId' => $run->payer->id]) }}" data-testid="runPayer">The payer</a>
-                            @else
-                                <span class="text-secondary">Not shown to you</span>
-                            @endif
-                        </td>
-                        <td><span class="{{ BillingWords::runBadge($run->outcome) }}" data-testid="runOutcome">{{ BillingWords::runOutcome($run->outcome) }}</span></td>
-                        <td>{{ $run->words }}</td>
-                        <td>
-                            @if ($run->invoiceId !== null)
-                                <a href="{{ route('admin.invoices.show', ['invoiceId' => $run->invoiceId]) }}" data-testid="runInvoice">The invoice</a>
-                            @else
-                                <span class="text-secondary">None</span>
-                            @endif
-                        </td>
-                        <td>
-                            @if ($run->chargeId !== null)
-                                <a @class(['text-danger' => $run->chargeState === PaymentsChargeState::Failed]) href="{{ route('admin.charges.show', ['chargeId' => $run->chargeId]) }}" data-testid="runCharge">{{ $run->chargeState !== null ? MoneyWords::chargeState($run->chargeState) : 'The charge' }}</a>
-                            @else
-                                <span class="text-secondary">None</span>
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-            </x-table>
+    <x-list-bar.results>
+        @if ($byDefault)
+            <p class="text-secondary" data-testid="daysShown">Showing the runs from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($until) }}.</p>
         @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.billing.runs', $kept) : null"
-                       :next="$runs !== null && $runs->nextCursor !== null ? route('admin.billing.runs', [...$kept, 'cursor' => $runs->nextCursor]) : null" label="Pages of the billing runs" />
-    </x-card>
+        <x-card title="Billing runs" id="runsTitle" flush testid="billingRuns">
+            @if ($refusal !== null)
+                <div class="card-body"><x-refusal :refusal="$refusal" /></div>
+            @elseif ($runs->items === [])
+                <x-empty testid="noRuns">No billing ran for anyone from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($until) }}.</x-empty>
+            @else
+                <x-table label="Billing runs" :headings="['Day', 'Payer', 'Result', 'Why', 'Invoice', 'Charge']">
+                    @foreach ($runs->items as $run)
+                        <tr data-testid="runRow">
+                            <td>{{ MembershipWords::day($run->onDay) }}</td>
+                            <td>
+                                @if ($run->payer !== null)
+                                    <a href="{{ route('admin.billing.payer', ['personId' => $run->payer->id]) }}" data-testid="runPayer">The payer</a>
+                                @else
+                                    <span class="text-secondary">Not shown to you</span>
+                                @endif
+                            </td>
+                            <td><span class="{{ BillingWords::runBadge($run->outcome) }}" data-testid="runOutcome">{{ BillingWords::runOutcome($run->outcome) }}</span></td>
+                            <td>{{ $run->words }}</td>
+                            <td>
+                                @if ($run->invoiceId !== null)
+                                    <a href="{{ route('admin.invoices.show', ['invoiceId' => $run->invoiceId]) }}" data-testid="runInvoice">The invoice</a>
+                                @else
+                                    <span class="text-secondary">None</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if ($run->chargeId !== null)
+                                    <a @class(['text-danger' => $run->chargeState === PaymentsChargeState::Failed]) href="{{ route('admin.charges.show', ['chargeId' => $run->chargeId]) }}" data-testid="runCharge">{{ $run->chargeState !== null ? MoneyWords::chargeState($run->chargeState) : 'The charge' }}</a>
+                                @else
+                                    <span class="text-secondary">None</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.billing.runs', $kept) : null"
+                           :next="$runs !== null && $runs->nextCursor !== null ? route('admin.billing.runs', [...$kept, 'cursor' => $runs->nextCursor]) : null" label="Pages of the billing runs" />
+        </x-card>
+    </x-list-bar.results>
 </x-layouts.admin>

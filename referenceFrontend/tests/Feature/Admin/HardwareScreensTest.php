@@ -56,7 +56,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['New reader', 'Not set up', 'A set-up code works until', 'Set up']);
         $page->assertSeeInOrder(['Old door', 'Revoked', 'Last seen 2 hours ago', 'Unknown', 'Default', 'Set up']);
         $page->assertSeeInOrder(['Gone reader', 'Deleted']);
-        $page->assertSee('data-mh-read-again="5"', false)->assertSee('/assets/readAgain.js', false);
+        $page->assertSee('<div id="hardwareList" data-mh-part data-mh-read-again="5">', false)->assertDontSee('readAgain.js', false);
         $page->assertSee('href="http://localhost/admin/hardware/new" data-mh-modal', false);
         $page->assertDontSee('not built yet');
         $this->assertSame(5, substr_count((string) $page->getContent(), 'data-testid="moveHardware"'), 'Move is offered for every piece that is not retired.');

@@ -7,7 +7,9 @@
     ($nonceAttribute), which the controller has checked is a data- name; the form refuses the
     browser's saved values. Its button shows once the fields are drawn; where they do not load in time,
     or the browser runs no script, the page says so and offers to try again or to go back. Open at the company's own page: a link the payer presses. Pending: a sentence
-    and a link that checks again, which public/assets/checkAgain.js follows by itself. Settled: what came
+    and a link that checks again; the card is then a part of the page that public/assets/parts.js reads
+    again by itself after $checkAgainSeconds, a set number of times for the checkout, and draws what came
+    of it in place, or loads the page whole where the answer leads elsewhere. Settled: what came
     of it, and the way back; a failure offers another try. Nothing here is the frontend's own card field.
     A purchase's checkout ($forPurchase) is never drawn paid, since the controller sends the browser back
     to the purchase's page; refused because of where the purchase stands, it says what to do next beside
@@ -34,10 +36,6 @@
             <script src="{{ route('checkout.script', ['pluginId' => $checkout->pluginId], false) }}" integrity="{{ $script->integrity }}" defer></script>
             <script src="/assets/checkout.js?v={{ (int) filemtime(public_path('assets/checkout.js')) }}" defer></script>
         </x-slot:scripts>
-    @elseif ($state === CheckoutsState::Pending)
-        <x-slot:scripts>
-            <script src="/assets/checkAgain.js?v={{ (int) filemtime(public_path('assets/checkAgain.js')) }}" defer></script>
-        </x-slot:scripts>
     @endif
     <x-page-header :title="\App\Http\Controllers\Checkout\ShowCheckout::TITLE" :back="$kept->backTo" :back-label="$kept->backLabel" />
     @php($refused = $faults->refusalFor(\App\Http\Controllers\Checkout\ShowCheckout::FORM))
@@ -54,7 +52,7 @@
             </div>
         @endif
     @endif
-    <x-card title="{{ $savesOnly ? 'Save a card' : 'What you pay' }}" id="checkoutTitle" testid="checkout">
+    <x-card title="{{ $savesOnly ? 'Save a card' : 'What you pay' }}" id="checkoutTitle" testid="checkout" part="checkout" :data-mh-read-again="$state === CheckoutsState::Pending ? (string) $checkAgainSeconds : null" :data-mh-read-again-for="$state === CheckoutsState::Pending ? $kept->id : null">
         @if ($readRefusal !== null)
             <x-refusal :refusal="$readRefusal" />
         @else
@@ -106,7 +104,7 @@
                     <p class="mb-0" data-testid="checkoutCannotShow">This payment cannot be shown again here. Go back and start it again.</p>
                 @endif
             @elseif ($state === CheckoutsState::Pending)
-                <div data-testid="checkoutWaiting" data-mh-check-again="{{ $checkAgainSeconds }}" data-mh-check-again-for="{{ $kept->id }}" role="status">
+                <div data-testid="checkoutWaiting" role="status">
                     <p>{{ $savesOnly ? 'Your card is being saved. This page updates by itself in a moment.' : 'Your payment is being processed. This page updates by itself in a moment. Do not pay again.' }}</p>
                     <a class="btn mh-btn--soft w-100" href="{{ $page }}" data-testid="checkoutCheckAgain">Check again</a>
                 </div>

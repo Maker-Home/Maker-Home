@@ -18,6 +18,8 @@
     form, which it opens in a modal.
 --}}
 @use('App\Support\Admin\PersonTabs')
+{{-- Every paged part of the page, which each pager redraws together, so the address describes the screen. --}}
+@php($pagedParts = 'membershipsList personNoShowsList')
 <x-layouts.admin :title="$person->displayName">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>

@@ -23,7 +23,7 @@
         </x-slot:actions>
     </x-page-header>
     <x-chips label="Show by limit type" :chips="$chips" class="mb-3" data-testid="limitFilters" />
-    <section class="card" aria-labelledby="hitsTitle" data-testid="rateLimitHits">
+    <section id="hitsList" data-mh-part class="card" aria-labelledby="hitsTitle" data-testid="rateLimitHits">
         <div class="card-header"><h2 class="card-title" id="hitsTitle">Over a limit now</h2></div>
         @if ($hits->items === [])
             <div class="card-body">
@@ -47,6 +47,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :cursor="$hits->nextCursor" label="Pages of who is over a limit" footer />
+        <x-admin.pager target="hitsList" :cursor="$hits->nextCursor" label="Pages of who is over a limit" footer />
     </section>
 </x-layouts.admin>

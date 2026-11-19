@@ -15,7 +15,7 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    <div class="card">
+    <div class="card" id="plansList" data-mh-part>
         @if ($plans->items === [])
             <x-empty testid="noPlans">
                 No plan yet.
@@ -39,6 +39,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.plans.index') : null" :next="$plans->nextCursor !== null ? route('admin.plans.index', ['cursor' => $plans->nextCursor]) : null" label="Pages of the plans" />
+        <x-admin.pager target="plansList" footer :first="$cursor !== null ? route('admin.plans.index') : null" :next="$plans->nextCursor !== null ? route('admin.plans.index', ['cursor' => $plans->nextCursor]) : null" label="Pages of the plans" />
     </div>
 </x-layouts.admin>

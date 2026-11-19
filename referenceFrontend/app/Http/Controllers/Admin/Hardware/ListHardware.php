@@ -18,7 +18,7 @@ use Psr\Clock\ClockInterface;
  * organization has attached or placed, by name, each with its type, its location, its status and when
  * it was last seen, its version, its screen and its demonstration. The pieces are read from `listHardware` a page at a
  * time, up to {@see MOST_PAGES} pages; the page says so where more were left unread. While the page is
- * open, readAgain.js reads it again every {@see READ_AGAIN_SECONDS} seconds, through this frontend, and
+ * open, public/assets/parts.js reads it again every {@see READ_AGAIN_SECONDS} seconds, through this frontend, and
  * puts the new table in place of the old. For a person who may manage hardware, each piece is set up,
  * given its screen, put in a demonstration, revoked and retired here, and a piece is added.
  */

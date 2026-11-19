@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
  * MEM-7, PAY-40, `readCharge`). The page reads the charge a few times, a moment apart ({@see CheckoutWait}). Paid,
  * it says "Your plan is now Family", with the plan as the member's record now gives it; not paid, it says why in
  * plain words and that the plan has not changed; still waiting, it says so with a link that checks again, which
- * public/assets/checkAgain.js follows by itself. Reading never charges again. A charge of someone else's is
+ * public/assets/parts.js reads again by itself. Reading never charges again. A charge of someone else's is
  * answered by the API as not found.
  */
 final readonly class ShowPlanChangeCharge

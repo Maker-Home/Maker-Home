@@ -24,7 +24,7 @@
         <x-refusal :refusal="$refusal" />
     @endif
     @if ($people !== null)
-        <x-card title="Found" id="foundTitle" flush data-testid="peopleFound">
+        <x-card title="Found" id="foundTitle" part="foundList" flush data-testid="peopleFound">
             <div class="list-group list-group-flush">
                 @forelse ($people->items as $person)
                     <a class="list-group-item list-group-item-action" href="{{ route('admin.plugins.runs.confirmLink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $person->id, 'sourceReference' => $sourceReference]) }}" data-testid="personFound">
@@ -37,7 +37,7 @@
                     <div class="list-group-item"><x-empty>No results.</x-empty></div>
                 @endforelse
             </div>
-            <x-admin.pager :cursor="$people->nextCursor" label="Pages of the people found" footer />
+            <x-admin.pager target="foundList" :cursor="$people->nextCursor" label="Pages of the people found" footer />
         </x-card>
     @endif
 </x-layouts.admin>

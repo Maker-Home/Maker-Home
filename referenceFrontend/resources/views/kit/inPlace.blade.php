@@ -10,8 +10,10 @@
     Here, with the count above the list redrawn with it; a card redrawn by a modal's save (the note,
     $noteForm); a card redrawn when a sheet closes whose Fewer and More are steps that keep it open (the
     guests, $guestsSheet); a confirm box whose Delete removes a row ($files); a list with the list's bar,
-    its order and its pages ($bar, $rows, $firstPage, $nextPage, ShowInPlaceParts::LIST), whose address
-    follows; a part that reads itself again ($readAt); a refusal drawn beside its press, inside the part;
+    its order and its pages ($bar, $rows, $firstPage, $nextPage, App\Support\Admin\Lists\ListBar::TARGET), whose
+    address follows with only what is set; two parts that read themselves again ($readAt), the first
+    naming a third drawn from its answer, the second holding a button, which keeps the reads going, and a
+    field, which holds them; a refusal drawn beside its press, inside the part;
     a press whose answer a person can lose by turning the network off in the browser's tools ($sent); a
     press the sample answers with a fault, with how many times its route was reached ($reached), which
     the script never sends twice; a part whose answer, after its press ($hostile), holds a script ($mark),
@@ -84,7 +86,7 @@
 
     <section class="mh-kit-part" aria-labelledby="inPlaceFilesTitle" data-testid="inPlaceFilesPart">
         <h2 class="mh-kit-part__title" id="inPlaceFilesTitle">A confirm that removes a row</h2>
-        <p class="mh-kit-part__line">Delete asks first, in the modal. Its Delete closes it and the row is gone.</p>
+        <p class="mh-kit-part__line">Delete asks first, in the modal. Its Delete closes it and the row is gone, and the focus is on this part's heading, since the row that held it is gone.</p>
         <div id="inPlaceFiles" data-mh-part data-testid="inPlaceFiles">
             @if ($files === [])
                 <p class="text-secondary">No files.</p>
@@ -112,9 +114,9 @@
 
     <section class="mh-kit-part" aria-labelledby="inPlaceBrowseTitle" data-testid="inPlaceBrowsePart">
         <h2 class="mh-kit-part__title" id="inPlaceBrowseTitle">A list with Apply, order and pages</h2>
-        <p class="mh-kit-part__line">Apply, the order and the pages draw the list again in place. The address follows, and Back draws the list as it was.</p>
-        <x-list-bar :bar="$bar" label="Sample people" :target="\App\Http\Controllers\Kit\ShowInPlaceParts::LIST" class="mb-3" />
-        <div id="listResults" data-mh-part data-testid="listResults">
+        <p class="mh-kit-part__line">Apply, the order and the pages draw the list again in place. The address follows, with only what is set in it, in the order the list's own links write it, and Back draws the list as it was.</p>
+        <x-list-bar :bar="$bar" label="Sample people" class="mb-3" />
+        <x-list-bar.results>
             @if ($rows === [])
                 <p class="text-secondary" data-testid="inPlaceNoRows">Nobody matches.</p>
             @else
@@ -124,15 +126,24 @@
                     @endforeach
                 </ul>
             @endif
-            <x-admin.pager :first="$firstPage" :next="$nextPage" label="Pages of the sample list" :target="\App\Http\Controllers\Kit\ShowInPlaceParts::LIST" />
-        </div>
+            <x-admin.pager :first="$firstPage" :next="$nextPage" label="Pages of the sample list" :target="\App\Support\Admin\Lists\ListBar::TARGET" />
+        </x-list-bar.results>
     </section>
 
     <section class="mh-kit-part" aria-labelledby="inPlaceAgainTitle" data-testid="inPlaceAgainPart">
         <h2 class="mh-kit-part__title" id="inPlaceAgainTitle">A part that reads itself again</h2>
-        <p class="mh-kit-part__line">It is read again every {{ $kit::READ_AGAIN_SECONDS }} seconds while it is shown, and waits while a dialog is open or the focus is in it.</p>
-        <div id="inPlaceClock" data-mh-part data-mh-read-again="{{ $kit::READ_AGAIN_SECONDS }}" data-testid="inPlaceClock">
+        <p class="mh-kit-part__line">Two parts are read again every {{ $kit::READ_AGAIN_SECONDS }} seconds while they are shown, side by side, and neither drops the other's answer. The first names a third part, which is drawn from the same answer. A read waits while a dialog is open or a field of its part holds the focus, and goes on while a button holds it, which keeps the focus.</p>
+        <div id="inPlaceClock" data-mh-part data-mh-read-again="{{ $kit::READ_AGAIN_SECONDS }}" data-mh-target="inPlaceClockEcho" data-testid="inPlaceClock">
             <p class="mb-0">Read at <span data-testid="inPlaceReadAt">{{ $readAt }}</span></p>
+        </div>
+        <div id="inPlaceClockEcho" data-mh-part data-testid="inPlaceClockEcho">
+            <p class="mb-0">Drawn with the first at <span data-testid="inPlaceEchoAt">{{ $readAt }}</span></p>
+        </div>
+        <div id="inPlaceFocus" data-mh-part data-mh-read-again="{{ $kit::READ_AGAIN_SECONDS }}" data-testid="inPlaceFocus">
+            <p>Read at <span data-testid="inPlaceFocusAt">{{ $readAt }}</span></p>
+            <button type="button" class="btn btn-outline-secondary mb-2" id="inPlaceFocusButton" data-testid="inPlaceFocusButton">A button that keeps the reads going</button>
+            <label class="form-label" for="inPlaceFocusField">A field that holds the reads</label>
+            <input type="text" class="form-control" id="inPlaceFocusField" data-testid="inPlaceFocusField">
         </div>
     </section>
 

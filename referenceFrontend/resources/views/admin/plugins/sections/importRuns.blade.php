@@ -31,7 +31,7 @@
     <x-chips label="Show runs by status" :chips="$stateChips" />
 </div>
 
-<section class="card mb-3" aria-labelledby="runsTitle">
+<section id="runsList" data-mh-part class="card mb-3" aria-labelledby="runsTitle">
     <div class="card-header"><h2 class="card-title" id="runsTitle">Import runs</h2></div>
     @if ($runsRefusal !== null)
         <div class="card-body"><x-refusal :refusal="$runsRefusal" /></div>
@@ -58,5 +58,5 @@
             @endforeach
         </x-table>
     @endif
-    <x-admin.pager :first="$firstRuns" :next="$nextRuns" label="Pages of the runs" footer />
+    <x-admin.pager target="faultsList runsList" :first="$firstRuns" :next="$nextRuns" label="Pages of the runs" footer />
 </section>

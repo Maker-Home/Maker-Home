@@ -11,7 +11,7 @@
         Charges the payment company has not answered for longer than it should. Look at the payment company's own records, then open one to settle it manually.
     </x-page-header>
     @include('admin.shared.done')
-    <x-card title="Stuck charges" id="stuckChargesTitle" flush testid="stuckCharges">
+    <x-card title="Stuck charges" id="stuckChargesTitle" part="stuckChargesList" flush testid="stuckCharges">
         @if ($charges->items === [])
             <x-empty testid="noStuckCharges">No charge is stuck.</x-empty>
         @else
@@ -26,7 +26,7 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.charges.stuck') : null"
+        <x-admin.pager target="stuckChargesList" footer :first="$cursor !== null ? route('admin.charges.stuck') : null"
                        :next="$charges->nextCursor !== null ? route('admin.charges.stuck', ['cursor' => $charges->nextCursor]) : null" label="Pages of the stuck charges" />
     </x-card>
 </x-layouts.admin>

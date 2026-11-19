@@ -18,8 +18,10 @@
       that it is too late, and no cancel; while the payment goes through, that sentence and no cancel; straight after registering without having signed, the confirmation reminds them once,
       with the way to sign it;
     - the charge of the last press still being settled: that it is taking longer than usual and nothing
-      needs paying again, with a link that checks again, which assets/checkAgain.js presses by itself
-      after a few seconds; with script off the link is pressed by hand;
+      needs paying again, with a link that checks again; the side is then a part of the page that
+      assets/parts.js reads again by itself after a few seconds, a set number of times for the charge,
+      and in the panel's modal assets/modal.js reads the panel again; with script off the link is
+      pressed by hand;
     - the event full with its waiting list open to them: "This class is full." where its seats stand full,
       and "Join the waiting list" (public/events/waitlistButtons.blade.php);
     - on its waiting list: their place in line, or the seat offered and until when with "Take the seat",
@@ -43,7 +45,7 @@
     $ticked = old('who');
     $chosen = is_array($ticked) ? array_values(array_filter($ticked, 'is_string')) : null;
 @endphp
-<x-register.side id="eventYoursTitle" :title="$side->title()" :line="$personName !== null ? 'As '.$personName : null" :price="$panel->yourPrice" :price-note="$panel->yourPriceIsMembers ? 'member price' : null" level="2" :good="$panel->yourFree">
+<x-register.side id="eventYoursTitle" part="eventYours" :data-mh-read-again="$side->state === MemberSide::WAITING ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$side->state === MemberSide::WAITING ? ($side->chargeId ?? '') : null" :title="$side->title()" :line="$personName !== null ? 'As '.$personName : null" :price="$panel->yourPrice" :price-note="$panel->yourPriceIsMembers ? 'member price' : null" level="2" :good="$panel->yourFree">
     @if ($side->shownDone() !== null)
         <div class="alert alert-success" role="status" data-testid="eventDone">{{ $side->shownDone() }}</div>
     @endif
@@ -125,11 +127,10 @@
             <p class="mh-register__after" data-testid="eventTerms">{{ $side->closing }}</p>
         @endif
     @elseif ($side->state === MemberSide::WAITING)
-        <div data-testid="eventWaiting" data-mh-check-again="{{ MemberSide::CHECK_AGAIN_SECONDS }}" data-mh-check-again-for="{{ $side->chargeId }}" role="status">
+        <div data-testid="eventWaiting" role="status">
             <p>{{ $side->sentence() }}</p>
             <a class="btn mh-btn--soft w-100" href="{{ route('events.event', ['eventId' => $event->id], false) }}" data-testid="eventCheckAgain">Check again</a>
         </div>
-        <script src="/assets/checkAgain.js?v={{ (int) filemtime(public_path('assets/checkAgain.js')) }}" defer></script>
     @elseif ($side->state === MemberSide::BLOCKED)
         <button type="button" class="btn btn-primary w-100" disabled data-testid="eventRegisterButton">Register</button>
         @if ($side->blockedWords() !== null)

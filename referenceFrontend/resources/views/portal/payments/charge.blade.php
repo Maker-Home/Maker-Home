@@ -1,7 +1,9 @@
 {{--
     What came of a charge to the member's saved card (App\Http\Controllers\Portal\Payments\ShowCharge):
-    paid, not paid with why in plain words, or still waiting with a link that checks again, which
-    public/assets/checkAgain.js follows by itself. Each leads back to the Billing page.
+    paid, not paid with why in plain words, or still waiting with a link that checks again. While it
+    waits, the card is a part of the page that public/assets/parts.js reads again by itself after
+    $checkAgainSeconds, a set number of times for the charge, and draws what came of it in place; with
+    script off the link is pressed by hand. Each leads back to the Billing page.
 --}}
 @use('App\Services\Checkout\CheckoutWords')
 @use('App\Support\Admin\MoneyAmount')
@@ -10,15 +12,10 @@
     $waiting = CheckoutWords::chargeWaiting($charge->state);
 @endphp
 <x-layouts.portal :title="\App\Http\Controllers\Portal\Payments\ShowCharge::TITLE" width="reading">
-    @if ($waiting)
-        <x-slot:scripts>
-            <script src="/assets/checkAgain.js?v={{ (int) filemtime(public_path('assets/checkAgain.js')) }}" defer></script>
-        </x-slot:scripts>
-    @endif
     <x-page-header :title="\App\Http\Controllers\Portal\Payments\ShowCharge::TITLE" :back="route('portal.payments')" back-label="Payments" />
-    <x-card title="{{ MoneyAmount::shown($charge->amount->amount, $charge->amount->currency) }} for {{ $charge->description }}" id="chargeTitle" testid="charge">
+    <x-card title="{{ MoneyAmount::shown($charge->amount->amount, $charge->amount->currency) }} for {{ $charge->description }}" id="chargeTitle" testid="charge" part="charge" :data-mh-read-again="$waiting ? (string) $checkAgainSeconds : null" :data-mh-read-again-for="$waiting ? $charge->id : null">
         @if ($waiting)
-            <div data-testid="chargeWaiting" data-mh-check-again="{{ $checkAgainSeconds }}" data-mh-check-again-for="{{ $charge->id }}" role="status">
+            <div data-testid="chargeWaiting" role="status">
                 <p>Your payment is being processed. This page updates by itself in a moment. Do not pay again.</p>
                 <a class="btn mh-btn--soft w-100" href="{{ route('portal.payments.charge', ['chargeId' => $charge->id]) }}" data-testid="chargeCheckAgain">Check again</a>
             </div>

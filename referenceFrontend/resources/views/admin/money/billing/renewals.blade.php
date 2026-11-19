@@ -24,43 +24,45 @@
     @include('admin.shared.done')
 
     <x-list-bar :bar="$bar" label="Upcoming renewals" class="mb-3" />
-    @if ($byDefault)
-        <p class="text-secondary" data-testid="daysShown">Showing what falls due from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($until) }}.</p>
-    @endif
-    <div class="alert alert-info" role="status" data-testid="heldNote">
-        A renewal on hold is not listed here. The billing runs list it as skipped on the day it fell due, with why, and the payer's billing page offers to resume it.
-    </div>
-    <x-card title="Upcoming renewals" id="renewalsTitle" flush testid="upcomingRenewals">
-        @if ($refusal !== null)
-            <div class="card-body"><x-refusal :refusal="$refusal" /></div>
-        @elseif ($renewals->items === [])
-            <x-empty testid="noRenewals">Nothing falls due from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($until) }}.</x-empty>
-        @else
-            <x-table label="Upcoming renewals" :headings="['Day', 'Payer', 'What falls due', 'Amount']">
-                @foreach ($renewals->items as $renewal)
-                    <tr data-testid="renewalRow">
-                        <td>{{ MembershipWords::day($renewal->dueOn) }}</td>
-                        <td>
-                            @if ($renewal->payer !== null)
-                                <a href="{{ route('admin.billing.payer', ['personId' => $renewal->payer->id]) }}" data-testid="renewalPayer">The payer</a>
-                            @else
-                                <span class="text-secondary">Not shown to you</span>
-                            @endif
-                        </td>
-                        <td>
-                            <ul class="list-unstyled mb-0">
-                                @foreach ($renewal->things as $thing)
-                                    <li data-testid="renewalThing">
-                                        {{ $thing->words }}
-                                        <span class="text-secondary small">{{ MoneyWords::lineType($thing->type) }}@if ($thing->termStartsOn !== null), {{ MembershipWords::day($thing->termStartsOn) }} to {{ MembershipWords::day($thing->termEndsOn) }}@endif, {{ MoneyWords::money($thing->listPrice) }}</span>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        </td>
-                        <td data-testid="renewalTotal">{{ MoneyWords::money($renewal->listTotal) }}</td>
-                    </tr>
-                @endforeach
-            </x-table>
+    <x-list-bar.results>
+        @if ($byDefault)
+            <p class="text-secondary" data-testid="daysShown">Showing what falls due from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($until) }}.</p>
         @endif
-    </x-card>
+        <div class="alert alert-info" role="status" data-testid="heldNote">
+            A renewal on hold is not listed here. The billing runs list it as skipped on the day it fell due, with why, and the payer's billing page offers to resume it.
+        </div>
+        <x-card title="Upcoming renewals" id="renewalsTitle" flush testid="upcomingRenewals">
+            @if ($refusal !== null)
+                <div class="card-body"><x-refusal :refusal="$refusal" /></div>
+            @elseif ($renewals->items === [])
+                <x-empty testid="noRenewals">Nothing falls due from {{ MembershipWords::day($from) }} to {{ MembershipWords::day($until) }}.</x-empty>
+            @else
+                <x-table label="Upcoming renewals" :headings="['Day', 'Payer', 'What falls due', 'Amount']">
+                    @foreach ($renewals->items as $renewal)
+                        <tr data-testid="renewalRow">
+                            <td>{{ MembershipWords::day($renewal->dueOn) }}</td>
+                            <td>
+                                @if ($renewal->payer !== null)
+                                    <a href="{{ route('admin.billing.payer', ['personId' => $renewal->payer->id]) }}" data-testid="renewalPayer">The payer</a>
+                                @else
+                                    <span class="text-secondary">Not shown to you</span>
+                                @endif
+                            </td>
+                            <td>
+                                <ul class="list-unstyled mb-0">
+                                    @foreach ($renewal->things as $thing)
+                                        <li data-testid="renewalThing">
+                                            {{ $thing->words }}
+                                            <span class="text-secondary small">{{ MoneyWords::lineType($thing->type) }}@if ($thing->termStartsOn !== null), {{ MembershipWords::day($thing->termStartsOn) }} to {{ MembershipWords::day($thing->termEndsOn) }}@endif, {{ MoneyWords::money($thing->listPrice) }}</span>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </td>
+                            <td data-testid="renewalTotal">{{ MoneyWords::money($renewal->listTotal) }}</td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+        </x-card>
+    </x-list-bar.results>
 </x-layouts.admin>

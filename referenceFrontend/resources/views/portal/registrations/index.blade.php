@@ -77,7 +77,7 @@
 
     @include('portal.registrations.waitlists')
 
-    <x-card title="Past and canceled" id="earlierTitle" testid="earlierRegistrations" flush>
+    <x-card title="Past and canceled" id="earlierTitle" part="earlierList" testid="earlierRegistrations" flush>
         @if ($earlierRefused !== null)
             <div class="card-body"><x-refusal :refusal="$earlierRefused" /></div>
         @elseif ($earlier === [])
@@ -95,7 +95,7 @@
             </x-table>
         @endif
         @if ($earlierRefused === null)
-            <x-admin.pager :cursor="$nextCursor" label="More of your registrations" footer />
+            <x-admin.pager target="earlierList" :cursor="$nextCursor" label="More of your registrations" footer />
         @endif
     </x-card>
 

@@ -15,7 +15,7 @@
         </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
-    <x-card title="Apps" id="clientsTitle" flush testid="clients">
+    <x-card title="Apps" id="clientsTitle" part="clientsList" flush testid="clients">
         @if ($clients->items === [])
             <x-empty testid="noClients">
                 No app is registered yet.
@@ -42,6 +42,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :cursor="$clients->nextCursor" label="Pages of the apps" footer />
+        <x-admin.pager target="clientsList" :cursor="$clients->nextCursor" label="Pages of the apps" footer />
     </x-card>
 </x-layouts.admin>

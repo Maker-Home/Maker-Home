@@ -8,13 +8,15 @@
     of the API's list or the refusal of its read.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
+{{-- Every paged part of the page, which each pager redraws together, so the address describes the screen. --}}
+@php($pagedParts = 'holdingsList keysReadingPersonalDataList keysOutlivingMakerList subscriptionsCarryingList')
 <x-layouts.admin title="Who has which role">
     <x-page-header title="Who has which role">
         When each role ends and when it was last used, so a role nobody uses can be taken back.
     </x-page-header>
     @include('admin.roles.tabs')
     <x-admin.flash />
-    <x-card title="Everyone with a role" id="holdingsTitle" testid="holdings" class="mb-3" flush>
+    <x-card title="Everyone with a role" id="holdingsTitle" part="holdingsList" testid="holdings" class="mb-3" flush>
         @if ($holdings->items === [])
             <x-empty icon="user">Nobody has a role.</x-empty>
         @else
@@ -30,7 +32,7 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :cursor="$holdings->nextCursor" label="Pages of the people and their roles" :footer="true" />
+        <x-admin.pager :target="$pagedParts" :cursor="$holdings->nextCursor" label="Pages of the people and their roles" :footer="true" />
     </x-card>
     @if ($readingKeys !== null)
         @include('admin.roles.keysCard', ['keys' => $readingKeys, 'cardId' => 'keysReadingPersonalData', 'title' => 'Keys that can see personal data', 'empty' => 'No key can see personal data.', 'hint' => 'Every key, revoked ones left out, with a permission that lets it see personal data.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::READING_KEYS_CURSOR])
@@ -39,7 +41,7 @@
         @include('admin.roles.keysCard', ['keys' => $outlivingKeys, 'cardId' => 'keysOutlivingMaker', 'title' => 'Keys whose maker can no longer back them', 'empty' => 'Every active key still has its maker behind it.', 'hint' => 'Active keys whose maker has left, is suspended or has lost a permission the key was given.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::OUTLIVING_KEYS_CURSOR])
     @endif
     @if ($carryingSubscriptions !== null)
-        <x-card title="Outgoing webhooks that send personal data" id="subscriptionsCarryingTitle" testid="subscriptionsCarryingPersonalData" class="mb-3" flush>
+        <x-card title="Outgoing webhooks that send personal data" id="subscriptionsCarryingTitle" part="subscriptionsCarryingList" testid="subscriptionsCarryingPersonalData" class="mb-3" flush>
             @if ($carryingSubscriptions instanceof \App\Support\Api\ShownRefusal)
                 <div class="card-body"><x-refusal :refusal="$carryingSubscriptions" /></div>
             @elseif ($carryingSubscriptions->items === [])
@@ -56,7 +58,7 @@
                 </x-table>
             @endif
             @unless ($carryingSubscriptions instanceof \App\Support\Api\ShownRefusal)
-                <x-admin.pager :cursor="$carryingSubscriptions->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::CARRYING_SUBSCRIPTIONS_CURSOR" label="Pages of the outgoing webhooks that send personal data" :footer="true" />
+                <x-admin.pager :target="$pagedParts" :cursor="$carryingSubscriptions->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::CARRYING_SUBSCRIPTIONS_CURSOR" label="Pages of the outgoing webhooks that send personal data" :footer="true" />
             @endunless
         </x-card>
     @endif

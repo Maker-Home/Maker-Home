@@ -18,24 +18,26 @@
 
     <x-list-bar :bar="$bar" label="No-shows" class="mb-3" />
 
-    <x-card title="Blocks" id="blocksTitle" flush testid="blocks">
-        @if ($blocks->items === [])
-            <x-empty testid="noBlocks">No blocks</x-empty>
-        @else
-            <x-table label="Blocks" :headings="['Person', 'Missed class', 'No-shows', 'Status', 'Until', 'Decided by']">
-                @foreach ($blocks->items as $block)
-                    <tr data-testid="blockRow">
-                        <td><a href="{{ route('admin.people.show', ['personId' => $block->person->id]) }}">{{ $block->person->name }}</a></td>
-                        <td><a href="{{ route('admin.noShows.show', ['registrationBlockId' => $block->id]) }}" data-testid="blockLink">{{ $block->registration->eventTitle }}, {{ NoShowWords::calendarDay($block->registration->endsOn) }}</a></td>
-                        <td>{{ $block->noShowCount ?? '—' }}</td>
-                        <td><span class="{{ NoShowWords::badge($block->status) }}">{{ NoShowWords::status($block->status) }}</span></td>
-                        <td>{{ NoShowWords::day($block->endsAt, $zone) }}</td>
-                        <td>{{ $block->decidedBy?->name ?? '—' }}</td>
-                    </tr>
-                @endforeach
-            </x-table>
-        @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.noShows.index', $kept) : null"
-                       :next="$blocks->nextCursor !== null ? route('admin.noShows.index', [...$kept, 'cursor' => $blocks->nextCursor]) : null" label="Pages of the blocks" />
-    </x-card>
+    <x-list-bar.results>
+        <x-card title="Blocks" id="blocksTitle" flush testid="blocks">
+            @if ($blocks->items === [])
+                <x-empty testid="noBlocks">No blocks</x-empty>
+            @else
+                <x-table label="Blocks" :headings="['Person', 'Missed class', 'No-shows', 'Status', 'Until', 'Decided by']">
+                    @foreach ($blocks->items as $block)
+                        <tr data-testid="blockRow">
+                            <td><a href="{{ route('admin.people.show', ['personId' => $block->person->id]) }}">{{ $block->person->name }}</a></td>
+                            <td><a href="{{ route('admin.noShows.show', ['registrationBlockId' => $block->id]) }}" data-testid="blockLink">{{ $block->registration->eventTitle }}, {{ NoShowWords::calendarDay($block->registration->endsOn) }}</a></td>
+                            <td>{{ $block->noShowCount ?? '—' }}</td>
+                            <td><span class="{{ NoShowWords::badge($block->status) }}">{{ NoShowWords::status($block->status) }}</span></td>
+                            <td>{{ NoShowWords::day($block->endsAt, $zone) }}</td>
+                            <td>{{ $block->decidedBy?->name ?? '—' }}</td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.noShows.index', $kept) : null"
+                           :next="$blocks->nextCursor !== null ? route('admin.noShows.index', [...$kept, 'cursor' => $blocks->nextCursor]) : null" label="Pages of the blocks" />
+        </x-card>
+    </x-list-bar.results>
 </x-layouts.admin>

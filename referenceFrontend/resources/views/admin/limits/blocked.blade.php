@@ -16,7 +16,7 @@
         </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
-    <section class="card" aria-labelledby="blockedTitle" data-testid="blockedAddresses">
+    <section id="blockedList" data-mh-part class="card" aria-labelledby="blockedTitle" data-testid="blockedAddresses">
         <div class="card-header"><h2 class="card-title" id="blockedTitle">Blocked now</h2></div>
         @if ($blocked->items === [])
             <div class="card-body"><x-empty testid="noBlocks">Nothing is blocked.</x-empty></div>
@@ -39,6 +39,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :cursor="$blocked->nextCursor" label="Pages of the blocked IP addresses" footer />
+        <x-admin.pager target="blockedList" :cursor="$blocked->nextCursor" label="Pages of the blocked IP addresses" footer />
     </section>
 </x-layouts.admin>

@@ -339,12 +339,12 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/reports/incomeByType/runs/'.A::id('run'));
 
         self::assertAdminPage($page);
-        $page->assertSee('data-mh-check-again="3" data-mh-check-again-for="'.A::id('run').'"', false)->assertSee('/assets/checkAgain.js', false);
+        $page->assertSee('id="reportResult" data-mh-part  data-mh-read-again="3" data-mh-read-again-for="'.A::id('run').'"', false)->assertDontSee('checkAgain.js', false);
         $page->assertSee('href="http://localhost/admin/reports/incomeByType/runs/'.A::id('run').'">Check again</a>', false);
         $page->assertDontSee('data-testid="exportForm"', false);
 
         $failed = $this->get('/admin/reports/incomeByType/runs/'.A::id('run'));
-        $failed->assertSee('data-testid="runFailed"', false)->assertDontSee('/assets/checkAgain.js', false);
+        $failed->assertSee('data-testid="runFailed"', false)->assertDontSee('data-mh-read-again', false);
     }
 
     public function test_a_run_cut_short_says_to_narrow_it_and_offers_no_export(): void

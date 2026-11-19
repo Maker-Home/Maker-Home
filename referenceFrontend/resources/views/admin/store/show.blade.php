@@ -89,7 +89,7 @@
             </form>
         </x-card>
         @if ($units !== null)
-            <x-card title="Units" id="unitsTitle" flush testid="units">
+            <x-card title="Units" id="unitsTitle" part="unitsList" flush testid="units">
                 @if ($units instanceof ShownRefusal)
                     <div class="card-body"><x-refusal :refusal="$units" /></div>
                 @elseif ($units->items === [])
@@ -122,7 +122,7 @@
                     </x-table>
                 @endif
                 @if (! $units instanceof ShownRefusal)
-                    <x-admin.pager footer :first="$cursor !== null ? route('admin.store.show', ['itemId' => $item->id]) : null" :next="$units->nextCursor !== null ? route('admin.store.show', ['itemId' => $item->id, 'cursor' => $units->nextCursor]) : null" label="Pages of the units" />
+                    <x-admin.pager target="unitsList" footer :first="$cursor !== null ? route('admin.store.show', ['itemId' => $item->id]) : null" :next="$units->nextCursor !== null ? route('admin.store.show', ['itemId' => $item->id, 'cursor' => $units->nextCursor]) : null" label="Pages of the units" />
                 @endif
             </x-card>
         @endif

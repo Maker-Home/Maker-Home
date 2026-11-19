@@ -132,7 +132,7 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
         $at = 0;
         foreach (['?state=draft&amp;view=built-in-drafts">Drafts', '?state=private&amp;view=built-in-private">Private', '?state=canceled&amp;view=built-in-canceled">Canceled', '?needsTeacher=yes&amp;view=built-in-needs-a-teacher">Needs a teacher'] as $view) {
-            $found = strpos($views, '<a class="mh-bar__choice" href="'.self::LIST.str_replace('">', '" >', $view).'</a>');
+            $found = strpos($views, '<a class="mh-bar__choice" href="'.self::LIST.str_replace('">', '" data-mh-target="listBar listResults" >', $view).'</a>');
             $this->assertNotFalse($found, $view);
             $this->assertGreaterThan($at, $found, 'In the order declared.');
             $at = $found;

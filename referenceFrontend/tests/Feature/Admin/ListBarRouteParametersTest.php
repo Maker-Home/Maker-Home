@@ -39,7 +39,7 @@ final class ListBarRouteParametersTest extends AdminTestCase
         $this->assertStringContainsString('<form method="get" action="'.$at.'"', $html);
         $this->assertStringContainsString('href="'.$at.'?state=counts" data-mh-bar-remove>Remove filter</a>', $html);
         $this->assertStringContainsString('href="'.$at.'" data-testid="clearAll"', $html);
-        $this->assertStringContainsString('<a class="mh-bar__choice" href="'.$at.'?state=released&amp;view=built-in-released" >Released</a>', $html);
+        $this->assertStringContainsString('<a class="mh-bar__choice" href="'.$at.'?state=released&amp;view=built-in-released" data-mh-target="listBar listResults" >Released</a>', $html);
         $this->assertSame($at.'?state=counts&orderReference=ORDER-1', $bars->mended($list, ['state' => 'counts', 'orderReference' => 'ORDER-1', 'bogus' => '1'], $query, null, $code));
         $this->assertNull($bars->mended($list, ['state' => 'counts', 'orderReference' => 'ORDER-1'], $query, null, $code));
         $this->assertSame($at.'?state=counts&orderReference=ORDER-1', $bars->address($list, $query, null, $code));

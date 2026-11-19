@@ -23,44 +23,46 @@
     @include('admin.jobs.tabs')
     <x-admin-notices :done="$done" :refusal="$refusal" />
     <x-list-bar :bar="$bar" label="Background tasks" class="mb-3" />
-    <x-card title="Tasks" id="queueTitle" testid="queue" flush>
-        @if ($listRefusal !== null)
-            <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
-        @elseif ($rows === [])
-            <x-empty testid="noQueueItems">No tasks found.</x-empty>
-        @else
-            <x-table label="The tasks" :headings="['Task', 'Status', 'Attempts', 'Next attempt', 'Error', 'Added', 'Log', 'Actions']" actions>
-                @foreach ($rows as $item)
-                    @php($itemState = is_string($item->state) ? $item->state : $item->state->value)
-                    <tr data-testid="queueItem" data-id="{{ $item->id }}">
-                        <td>{{ Words::of($item->type) }}</td>
-                        <td><span @class(['badge', 'bg-success-lt' => $itemState === 'done', 'bg-danger-lt' => $itemState === 'failed', 'bg-info-lt' => $itemState === 'running', 'bg-secondary-lt' => $itemState === 'waiting'])>{{ JobWords::queueState($item->state) }}</span></td>
-                        <td>{{ $item->attempts }}</td>
-                        <td data-minor><x-moment :at="$item->nextAttemptAt" /></td>
-                        <td>{{ $item->lastError ?? '—' }}</td>
-                        <td data-minor><x-moment :at="$item->createdAt" /></td>
-                        <td data-minor>
-                            @if ($item->requestId !== null)
-                                <a href="{{ route('admin.log', ['requestId' => $item->requestId]) }}">See the log</a>
-                            @else
-                                <span class="text-secondary">—</span>
-                            @endif
-                        </td>
-                        <td>
-                            @if ($itemState === 'failed')
-                                <x-permitted-action :when="$mayRetry" label="Try again" :testid="'retry-'.$item->id" small>
-                                    <form method="post" action="{{ route('admin.jobs.retry', ['jobQueueItemId' => $item->id]) }}">
-                                        @csrf
-                                        <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="retry-{{ $item->id }}">Try again<span class="visually-hidden">: {{ Words::of($item->type) }}</span></button>
-                                    </form>
-                                </x-permitted-action>
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-            </x-table>
-        @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.jobs.queue', $kept) : null"
-                       :next="$items !== null && $items->nextCursor !== null ? route('admin.jobs.queue', [...$kept, 'cursor' => $items->nextCursor]) : null" label="Pages of the background tasks" />
-    </x-card>
+    <x-list-bar.results>
+        <x-card title="Tasks" id="queueTitle" testid="queue" flush>
+            @if ($listRefusal !== null)
+                <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
+            @elseif ($rows === [])
+                <x-empty testid="noQueueItems">No tasks found.</x-empty>
+            @else
+                <x-table label="The tasks" :headings="['Task', 'Status', 'Attempts', 'Next attempt', 'Error', 'Added', 'Log', 'Actions']" actions>
+                    @foreach ($rows as $item)
+                        @php($itemState = is_string($item->state) ? $item->state : $item->state->value)
+                        <tr data-testid="queueItem" data-id="{{ $item->id }}">
+                            <td>{{ Words::of($item->type) }}</td>
+                            <td><span @class(['badge', 'bg-success-lt' => $itemState === 'done', 'bg-danger-lt' => $itemState === 'failed', 'bg-info-lt' => $itemState === 'running', 'bg-secondary-lt' => $itemState === 'waiting'])>{{ JobWords::queueState($item->state) }}</span></td>
+                            <td>{{ $item->attempts }}</td>
+                            <td data-minor><x-moment :at="$item->nextAttemptAt" /></td>
+                            <td>{{ $item->lastError ?? '—' }}</td>
+                            <td data-minor><x-moment :at="$item->createdAt" /></td>
+                            <td data-minor>
+                                @if ($item->requestId !== null)
+                                    <a href="{{ route('admin.log', ['requestId' => $item->requestId]) }}">See the log</a>
+                                @else
+                                    <span class="text-secondary">—</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if ($itemState === 'failed')
+                                    <x-permitted-action :when="$mayRetry" label="Try again" :testid="'retry-'.$item->id" small>
+                                        <form method="post" action="{{ route('admin.jobs.retry', ['jobQueueItemId' => $item->id]) }}">
+                                            @csrf
+                                            <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="retry-{{ $item->id }}">Try again<span class="visually-hidden">: {{ Words::of($item->type) }}</span></button>
+                                        </form>
+                                    </x-permitted-action>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.jobs.queue', $kept) : null"
+                           :next="$items !== null && $items->nextCursor !== null ? route('admin.jobs.queue', [...$kept, 'cursor' => $items->nextCursor]) : null" label="Pages of the background tasks" />
+        </x-card>
+    </x-list-bar.results>
 </x-layouts.admin>

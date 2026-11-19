@@ -29,9 +29,10 @@
 // a 204 whose MH-Go names the page the dialog was opened at, or the page it shows now, is fetched and
 // drawn in the dialog in place of closing it; a link inside it
 // to either page, or marked data-mh-modal, opens its page in the same dialog, a page that holds the
-// dialog that confirms it is you excepted, which the browser goes to; and an element of it marked
-// data-mh-check-again, the wait for a charge, has its link read again in the dialog after the seconds it
-// names, a set number of times for one charge, as public/assets/checkAgain.js does on a page of its own.
+// dialog that confirms it is you excepted, which the browser goes to; and a part of it that is a wait for
+// a charge (data-mh-read-again with its seconds, data-mh-read-again-for with the charge) has the page
+// the dialog shows read again in the dialog after those seconds, a set number of times for one charge,
+// as public/assets/parts.js reads it on a page of its own.
 // When a modal in which something was saved, by a step or by a page that stays, closes, the parts its
 // opener names are redrawn.
 //
@@ -251,18 +252,18 @@
     };
 
     /**
-     * Where the dialog shows the wait for a charge, read its link again in the dialog after the seconds
-     * it names, until the charge has been read the set number of times; then the link is left to be
-     * pressed.
+     * Where the dialog shows the wait for a charge, read the page it shows again in the dialog after the
+     * seconds the wait names, until the charge has been read the set number of times; then its link is
+     * left to be pressed.
      */
     const watchAgain = () => {
-        const marked = home === null ? null : frame.querySelector('[data-mh-check-again]');
-        const link = marked ? marked.querySelector('a[href]') : null;
-        const seconds = marked ? Number(marked.getAttribute('data-mh-check-again')) : 0;
-        if (!(link instanceof HTMLAnchorElement) || !(seconds > 0) || !staysHere(link.href)) {
+        const marked = home === null ? null : frame.querySelector('[data-mh-read-again][data-mh-read-again-for]');
+        const address = current;
+        const seconds = marked ? Number(marked.getAttribute('data-mh-read-again')) : 0;
+        if (address === null || !(seconds > 0) || !staysHere(address)) {
             return;
         }
-        const charge = marked.getAttribute('data-mh-check-again-for') || '';
+        const charge = marked.getAttribute('data-mh-read-again-for') || '';
         const count = checks.get(charge) || 0;
         if (!(count < MOST_CHECKS)) {
             return;
@@ -270,8 +271,8 @@
         checks.set(charge, count + 1);
         again = window.setTimeout(() => {
             again = null;
-            if (dialog.open && link.isConnected && !busy) {
-                readInto(link.href);
+            if (dialog.open && marked.isConnected && !busy) {
+                readInto(address);
             }
         }, seconds * 1000);
     };

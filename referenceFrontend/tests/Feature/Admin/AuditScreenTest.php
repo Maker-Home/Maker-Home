@@ -161,7 +161,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
         $open = (string) $this->get('/admin/audit?type=security&from=2030-01-01')->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="http://localhost/admin/audit?type=security&amp;from=2030-01-01&amp;view='.A::id('mine').'" >Alerts this year</a>', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/audit?type=security&amp;from=2030-01-01&amp;view='.A::id('mine').'" data-mh-target="listBar listResults listExport" >Alerts this year</a>', $html);
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Alerts this year<', $open);
     }
 
@@ -176,7 +176,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $views = self::between($plain, 'data-testid="views"', '</details>');
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
         $at = 0;
-        foreach (['?type=signIn&amp;view=built-in-sign-ins" >Sign-ins', '?type=security&amp;view=built-in-security-alerts" >Security alerts', '?type=sensitiveRead&amp;view=built-in-sensitive-details-viewed" >Sensitive details viewed'] as $view) {
+        foreach (['?type=signIn&amp;view=built-in-sign-ins" data-mh-target="listBar listResults listExport" >Sign-ins', '?type=security&amp;view=built-in-security-alerts" data-mh-target="listBar listResults listExport" >Security alerts', '?type=sensitiveRead&amp;view=built-in-sensitive-details-viewed" data-mh-target="listBar listResults listExport" >Sensitive details viewed'] as $view) {
             $here = strpos($views, '<a class="mh-bar__choice" href="http://localhost/admin/audit'.$view.'</a>');
             $this->assertNotFalse($here, $view);
             $this->assertGreaterThan($at, $here);
@@ -246,7 +246,7 @@ final class AuditScreenTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="exportForm">Export', $html);
         $this->assertStringNotContainsString('action="http://localhost/admin/reports/auditTrail/export"', $html);
-        $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="[^"]+" data-mh-modal data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $html, 'Every person who may open the list keeps views of it.');
+        $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="[^"]+" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $html, 'Every person who may open the list keeps views of it.');
         $this->assertControlsDisabledNotLeftOut('/admin/audit', [PermissionKey::SystemAuditView], function (): void {
             $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()]));
         });

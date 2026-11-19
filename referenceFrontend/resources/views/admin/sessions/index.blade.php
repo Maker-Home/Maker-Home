@@ -19,7 +19,7 @@
         </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
-    <section class="card mb-3" aria-labelledby="sessionsTitle" data-testid="signInSessions">
+    <section id="sessionsList" data-mh-part class="card mb-3" aria-labelledby="sessionsTitle" data-testid="signInSessions">
         <div class="card-header"><h2 class="card-title" id="sessionsTitle">Where you are signed in</h2></div>
         <x-table label="Where you are signed in" :headings="['Device', 'Signed in', 'Last used', 'Sign out']" actions>
             @foreach ($sessions->items as $signInSession)
@@ -37,10 +37,10 @@
                 </tr>
             @endforeach
         </x-table>
-        <x-admin.pager :cursor="$sessions->nextCursor" label="Pages of your sign-ins" footer />
+        <x-admin.pager target="sessionsList tokensList" :cursor="$sessions->nextCursor" label="Pages of your sign-ins" footer />
     </section>
     <x-grid>
-        <x-card title="Personal access tokens" id="tokensTitle" flush data-testid="personalTokens">
+        <x-card title="Personal access tokens" id="tokensTitle" part="tokensList" flush data-testid="personalTokens">
             @if ($tokens->items === [])
                 <div class="card-body"><x-empty testid="noTokens">You have created no personal access tokens.</x-empty></div>
             @else
@@ -60,7 +60,7 @@
                     @endforeach
                 </x-table>
             @endif
-            <x-admin.pager :cursor="$tokens->nextCursor" name="tokensCursor" label="Pages of the personal access tokens" footer />
+            <x-admin.pager target="sessionsList tokensList" :cursor="$tokens->nextCursor" name="tokensCursor" label="Pages of the personal access tokens" footer />
         </x-card>
         <x-card title="Create a personal access token" id="makeTokenTitle">
             <form method="post" action="{{ route('admin.sessions.makeToken') }}" novalidate data-testid="makeTokenForm">

@@ -1,8 +1,10 @@
 {{--
     What came of the payment for a change of plan (App\Http\Controllers\Portal\Membership\ShowPlanChangeCharge):
     paid, and the plan is $plan now; not paid, with why in plain words, and the plan has not changed; or still
-    waiting, with a link that checks again, which public/assets/checkAgain.js follows by itself. Each leads back
-    to Billing.
+    waiting, with a link that checks again. While it waits, the card is a part of the page that
+    public/assets/parts.js reads again by itself after $checkAgainSeconds, a set number of times for the
+    charge, and draws what came of it in place; with script off the link is pressed by hand. Each leads
+    back to Billing.
 --}}
 @use('App\ApiClient\PaymentsChargeState')
 @use('App\Http\Controllers\Portal\Membership\ShowPlanChangeCharge')
@@ -12,15 +14,10 @@
     $waiting = CheckoutWords::chargeWaiting($charge->state);
 @endphp
 <x-layouts.portal :title="ShowPlanChangeCharge::TITLE" width="reading">
-    @if ($waiting)
-        <x-slot:scripts>
-            <script src="/assets/checkAgain.js?v={{ (int) filemtime(public_path('assets/checkAgain.js')) }}" defer></script>
-        </x-slot:scripts>
-    @endif
     <x-page-header :title="ShowPlanChangeCharge::TITLE" :back="route('portal.payments')" back-label="Billing" />
-    <x-card title="{{ MembershipWords::money($charge->amount) }} for {{ $charge->description }}" id="chargeTitle" testid="planCharge">
+    <x-card title="{{ MembershipWords::money($charge->amount) }} for {{ $charge->description }}" id="chargeTitle" testid="planCharge" part="charge" :data-mh-read-again="$waiting ? (string) $checkAgainSeconds : null" :data-mh-read-again-for="$waiting ? $charge->id : null">
         @if ($waiting)
-            <div data-testid="chargeWaiting" data-mh-check-again="{{ $checkAgainSeconds }}" data-mh-check-again-for="{{ $charge->id }}" role="status">
+            <div data-testid="chargeWaiting" role="status">
                 <p>Your payment is being processed. This page updates by itself in a moment. Do not confirm the change again.</p>
                 <a class="btn mh-btn--soft w-100" href="{{ route('portal.membership.planCharge', ['chargeId' => $charge->id]) }}" data-testid="chargeCheckAgain">Check again</a>
             </div>

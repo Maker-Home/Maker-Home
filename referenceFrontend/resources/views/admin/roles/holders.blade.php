@@ -6,7 +6,7 @@
     <x-page-header title="Who has this permission" :back="route('admin.roles.permissions')" back-label="Permissions">
         {{ $meaning ?? $permissionKey }}
     </x-page-header>
-    <x-card title="People with this permission" id="holdersTitle" testid="permissionHolders" flush>
+    <x-card title="People with this permission" id="holdersTitle" part="holdersList" testid="permissionHolders" flush>
         @if ($holders->items === [])
             <x-empty icon="user">Nobody has this permission.</x-empty>
         @else
@@ -23,6 +23,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :cursor="$holders->nextCursor" label="Pages of the people" :footer="true" />
+        <x-admin.pager target="holdersList" :cursor="$holders->nextCursor" label="Pages of the people" :footer="true" />
     </x-card>
 </x-layouts.admin>

@@ -33,7 +33,7 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    <x-card :title="$plural" id="placesTitle" flush testid="places">
+    <x-card :title="$plural" id="placesTitle" part="placesList" flush testid="places">
         @if ($rows === [])
             <x-empty testid="noPlaces">No {{ strtolower($plural) }} yet. Add the first one, then locate a reader there.</x-empty>
         @else
@@ -86,7 +86,7 @@
             </x-table>
         @endif
         @if ($tools)
-            <x-admin.pager footer :first="$cursor !== null ? route($routes.'index') : null" :next="$nextCursor !== null ? route($routes.'index', ['cursor' => $nextCursor]) : null" :label="'Pages of the '.strtolower($plural)" />
+            <x-admin.pager target="placesList" footer :first="$cursor !== null ? route($routes.'index') : null" :next="$nextCursor !== null ? route($routes.'index', ['cursor' => $nextCursor]) : null" :label="'Pages of the '.strtolower($plural)" />
         @endif
     </x-card>
 </x-layouts.admin>

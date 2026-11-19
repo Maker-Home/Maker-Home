@@ -27,58 +27,60 @@
 
     <x-list-bar :bar="$bar" label="Access record" class="mb-3" />
 
-    <section class="card" aria-labelledby="accessRecordsTitle" data-testid="accessRecords">
-        <div class="card-header"><h2 class="card-title" id="accessRecordsTitle">Scans</h2></div>
-        @if ($listRefusal !== null)
-            <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
-        @elseif ($items === [])
-            <x-empty testid="noAccessRecords">No scans found.</x-empty>
-        @else
-            <x-table label="Scans" :headings="['Time', 'Person', 'Place', 'Result', 'Reason', 'Credential', 'Hardware']">
-                @foreach ($items as $record)
-                    @php
-                        $reason = AccessRecordWords::reason($record->reason);
-                        $credential = AccessRecordWords::credentialType($record->credentialType);
-                    @endphp
-                    <tr data-testid="accessRecord" data-id="{{ $record->id }}">
-                        <td><x-moment :at="$record->checkedAt" /></td>
-                        <td data-testid="accessRecordPerson">
-                            @if ($record->person !== null)
-                                <a href="{{ route('admin.accessRecords', ['personId' => $record->person->id]) }}">{{ $record->person->name }}</a>
-                            @else
-                                <span class="text-secondary">—</span>
-                            @endif
-                        </td>
-                        <td data-testid="accessRecordPlace">
-                            @if ($record->tool !== null)
-                                <a href="{{ route('admin.accessRecords', ['toolId' => $record->tool->id]) }}">{{ $record->tool->name }}</a>
-                            @elseif ($record->area !== null)
-                                <a href="{{ route('admin.accessRecords', ['areaId' => $record->area->id]) }}">{{ $record->area->name }}</a>
-                            @else
-                                <span class="text-secondary">—</span>
-                            @endif
-                        </td>
-                        <td>
-                            @if ($record->allowed)
-                                <span class="badge bg-success-lt">Allowed</span>
-                            @else
-                                <span class="badge bg-danger-lt">Refused</span>
-                            @endif
-                        </td>
-                        <td>{{ $reason === '' ? '—' : $reason }}</td>
-                        <td>{{ $credential === '' ? '—' : $credential }}</td>
-                        <td data-testid="accessRecordHardware">
-                            @if ($record->hardware !== null)
-                                <a href="{{ route('admin.accessRecords', ['hardwareId' => $record->hardware->id]) }}">{{ $record->hardware->name }}</a>
-                            @else
-                                <span class="text-secondary">—</span>
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-            </x-table>
-        @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.accessRecords', $kept) : null"
-                       :next="$records !== null && $records->nextCursor !== null ? route('admin.accessRecords', [...$kept, 'cursor' => $records->nextCursor]) : null" label="Pages of the access record" />
-    </section>
+    <x-list-bar.results>
+        <section class="card" aria-labelledby="accessRecordsTitle" data-testid="accessRecords">
+            <div class="card-header"><h2 class="card-title" id="accessRecordsTitle">Scans</h2></div>
+            @if ($listRefusal !== null)
+                <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
+            @elseif ($items === [])
+                <x-empty testid="noAccessRecords">No scans found.</x-empty>
+            @else
+                <x-table label="Scans" :headings="['Time', 'Person', 'Place', 'Result', 'Reason', 'Credential', 'Hardware']">
+                    @foreach ($items as $record)
+                        @php
+                            $reason = AccessRecordWords::reason($record->reason);
+                            $credential = AccessRecordWords::credentialType($record->credentialType);
+                        @endphp
+                        <tr data-testid="accessRecord" data-id="{{ $record->id }}">
+                            <td><x-moment :at="$record->checkedAt" /></td>
+                            <td data-testid="accessRecordPerson">
+                                @if ($record->person !== null)
+                                    <a href="{{ route('admin.accessRecords', ['personId' => $record->person->id]) }}">{{ $record->person->name }}</a>
+                                @else
+                                    <span class="text-secondary">—</span>
+                                @endif
+                            </td>
+                            <td data-testid="accessRecordPlace">
+                                @if ($record->tool !== null)
+                                    <a href="{{ route('admin.accessRecords', ['toolId' => $record->tool->id]) }}">{{ $record->tool->name }}</a>
+                                @elseif ($record->area !== null)
+                                    <a href="{{ route('admin.accessRecords', ['areaId' => $record->area->id]) }}">{{ $record->area->name }}</a>
+                                @else
+                                    <span class="text-secondary">—</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if ($record->allowed)
+                                    <span class="badge bg-success-lt">Allowed</span>
+                                @else
+                                    <span class="badge bg-danger-lt">Refused</span>
+                                @endif
+                            </td>
+                            <td>{{ $reason === '' ? '—' : $reason }}</td>
+                            <td>{{ $credential === '' ? '—' : $credential }}</td>
+                            <td data-testid="accessRecordHardware">
+                                @if ($record->hardware !== null)
+                                    <a href="{{ route('admin.accessRecords', ['hardwareId' => $record->hardware->id]) }}">{{ $record->hardware->name }}</a>
+                                @else
+                                    <span class="text-secondary">—</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.accessRecords', $kept) : null"
+                           :next="$records !== null && $records->nextCursor !== null ? route('admin.accessRecords', [...$kept, 'cursor' => $records->nextCursor]) : null" label="Pages of the access record" />
+        </section>
+    </x-list-bar.results>
 </x-layouts.admin>

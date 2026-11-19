@@ -27,7 +27,7 @@
     </x-page-header>
     @include('admin.roles.tabs')
     <x-admin.flash />
-    <x-card title="Every role" id="rolesTitle" testid="roles" flush>
+    <x-card title="Every role" id="rolesTitle" part="rolesList" testid="roles" flush>
         @if ($roles->items === [])
             <x-empty icon="user">No roles yet.</x-empty>
         @else
@@ -43,6 +43,6 @@
                 @endforeach
             </x-table>
         @endif
-        <x-admin.pager :cursor="$roles->nextCursor" :filters="[]" label="Pages of the roles" :footer="true" />
+        <x-admin.pager target="rolesList" :cursor="$roles->nextCursor" :filters="[]" label="Pages of the roles" :footer="true" />
     </x-card>
 </x-layouts.admin>

@@ -108,7 +108,7 @@
         @endif
     </x-card>
 
-    <x-card title="Recent problems" id="faultsTitle" class="mt-3" flush>
+    <x-card title="Recent problems" id="faultsTitle" part="faultsList" class="mt-3" flush>
         @if ($faultsRefusal !== null)
             <div class="card-body"><x-refusal :refusal="$faultsRefusal" /></div>
         @elseif ($faults === [])
@@ -125,7 +125,7 @@
                     </tr>
                 @endforeach
             </x-table>
-            <x-admin.pager :first="$firstFaults" :next="$nextFaults" label="Pages of the problems" footer />
+            <x-admin.pager target="faultsList runsList" :first="$firstFaults" :next="$nextFaults" label="Pages of the problems" footer />
         @endif
     </x-card>
 </x-split>

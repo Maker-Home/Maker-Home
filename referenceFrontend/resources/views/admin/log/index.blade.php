@@ -24,43 +24,45 @@
 
     <x-list-bar :bar="$bar" label="System log" class="mb-3" />
 
-    <section class="card" aria-labelledby="linesTitle" data-testid="logEntries">
-        <div class="card-header"><h2 class="card-title" id="linesTitle">Lines</h2></div>
-        @if ($listRefusal !== null)
-            <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
-        @elseif ($items === [])
-            <x-empty testid="noLines">No lines found.</x-empty>
-        @else
-            <x-table label="Log lines" :headings="['When', 'Level', 'Message', 'Details', 'Request']">
-                @foreach ($items as $entry)
-                    @php $entryLevel = is_string($entry->level) ? $entry->level : $entry->level->value; @endphp
-                    <tr data-testid="logEntry">
-                        <td><a href="{{ route('admin.log', ['id' => $entry->id]) }}"><x-moment :at="$entry->at" /><span class="visually-hidden">, this line alone</span></a></td>
-                        <td><span @class(['badge', 'bg-danger-lt' => $entryLevel === 'error', 'bg-warning-lt' => $entryLevel === 'warning', 'bg-info-lt' => $entryLevel === 'info', 'bg-secondary-lt' => $entryLevel === 'debug'])>{{ Words::of($entry->level) }}</span></td>
-                        <td>{{ $entry->message }}</td>
-                        <td>
-                            @if ($entry->context === [])
-                                <span class="text-secondary">None</span>
-                            @else
-                                <details data-testid="logContext">
-                                    <summary class="link-primary">{{ count($entry->context) === 1 ? '1 detail' : count($entry->context).' details' }}</summary>
-                                    <pre class="mb-0 mt-1 small">{{ json_encode($entry->context, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}</pre>
-                                </details>
-                            @endif
-                        </td>
-                        <td>
-                            @if ($entry->requestId !== null)
-                                <a href="{{ route('admin.log', ['requestId' => $entry->requestId]) }}"><code>{{ $entry->requestId }}</code></a>
-                                <div class="small"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}">In the audit trail</a></div>
-                            @else
-                                <span class="text-secondary">None</span>
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-            </x-table>
-        @endif
-        <x-admin.pager footer :first="$cursor !== null ? route('admin.log', $kept) : null"
-                       :next="$entries !== null && $entries->nextCursor !== null ? route('admin.log', [...$kept, 'cursor' => $entries->nextCursor]) : null" label="Pages of the system log" />
-    </section>
+    <x-list-bar.results>
+        <section class="card" aria-labelledby="linesTitle" data-testid="logEntries">
+            <div class="card-header"><h2 class="card-title" id="linesTitle">Lines</h2></div>
+            @if ($listRefusal !== null)
+                <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
+            @elseif ($items === [])
+                <x-empty testid="noLines">No lines found.</x-empty>
+            @else
+                <x-table label="Log lines" :headings="['When', 'Level', 'Message', 'Details', 'Request']">
+                    @foreach ($items as $entry)
+                        @php $entryLevel = is_string($entry->level) ? $entry->level : $entry->level->value; @endphp
+                        <tr data-testid="logEntry">
+                            <td><a href="{{ route('admin.log', ['id' => $entry->id]) }}"><x-moment :at="$entry->at" /><span class="visually-hidden">, this line alone</span></a></td>
+                            <td><span @class(['badge', 'bg-danger-lt' => $entryLevel === 'error', 'bg-warning-lt' => $entryLevel === 'warning', 'bg-info-lt' => $entryLevel === 'info', 'bg-secondary-lt' => $entryLevel === 'debug'])>{{ Words::of($entry->level) }}</span></td>
+                            <td>{{ $entry->message }}</td>
+                            <td>
+                                @if ($entry->context === [])
+                                    <span class="text-secondary">None</span>
+                                @else
+                                    <details data-testid="logContext">
+                                        <summary class="link-primary">{{ count($entry->context) === 1 ? '1 detail' : count($entry->context).' details' }}</summary>
+                                        <pre class="mb-0 mt-1 small">{{ json_encode($entry->context, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}</pre>
+                                    </details>
+                                @endif
+                            </td>
+                            <td>
+                                @if ($entry->requestId !== null)
+                                    <a href="{{ route('admin.log', ['requestId' => $entry->requestId]) }}"><code>{{ $entry->requestId }}</code></a>
+                                    <div class="small"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}">In the audit trail</a></div>
+                                @else
+                                    <span class="text-secondary">None</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @endif
+            <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.log', $kept) : null"
+                           :next="$entries !== null && $entries->nextCursor !== null ? route('admin.log', [...$kept, 'cursor' => $entries->nextCursor]) : null" label="Pages of the system log" />
+        </section>
+    </x-list-bar.results>
 </x-layouts.admin>
