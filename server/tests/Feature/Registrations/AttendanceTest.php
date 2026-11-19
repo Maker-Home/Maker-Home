@@ -16,6 +16,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Agreements\AgreementBook;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\Memberships\MembershipDays;
 use App\Support\Agreements\NewAgreement;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookListeners;
@@ -135,6 +136,26 @@ final class AttendanceTest extends AttendanceTestCase
         $stored = $this->stored(EventCheckIn::class)->where('public_id', $arrived->json('id'))->sole();
         $this->assertNotNull($stored->checked_in_at);
         $this->assertSame(1, $this->hooksOf('registration.checkedIn', $registration->public_id), 'A hook delivered twice checks in once.');
+    }
+
+    public function test_a_registrant_who_signed_the_earlier_waiver_arrives_on_the_day_everyone_must_sign_again_waits_and_is_checked_in_the_moment_they_sign(): void
+    {
+        $event = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
+        $person = $this->member(null);
+        $registration = $this->registered($event, $person);
+        [$meeting] = $this->meetings($event);
+        $this->app->make(AgreementBook::class)->publish($this->waiver, 'The second text.', $this->app->make(MembershipDays::class)->dayOf($meeting->starts_at));
+        $this->travelTo($meeting->starts_at);
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
+
+        $arrived = $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null)->assertJsonPath('waiverCurrent', false);
+        $this->assertSame(0, $this->hooksOf('registration.checkedIn', $registration->public_id), 'A signature of the earlier version no longer counts on the day.');
+
+        $this->signWaiver($person);
+        $this->app->make(CheckInOnceWaiverSigned::class)->handle(new HookAnnouncement(PublicId::fromBits(random_bytes(16)), HookName::AgreementSigned, 1, new \DateTimeImmutable, ['personId' => $person->public_id], [], [], null, null, null));
+
+        $this->assertNotNull($this->stored(EventCheckIn::class)->where('public_id', $arrived->json('id'))->sole()->checked_in_at, 'Signing the new version checks them in.');
+        $this->assertSame(1, $this->hooksOf('registration.checkedIn', $registration->public_id));
     }
 
     public function test_the_roster_counts_and_the_persons_own_read_follow_attendance_and_submission(): void

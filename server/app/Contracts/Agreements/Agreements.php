@@ -22,7 +22,10 @@ use App\Support\Refusal;
  * then or before that still counts: one that has not run out, where the agreement's signatures run out;
  * one a guardian gave only while the person is known to be under 18, so it stops counting on the
  * eighteenth birthday; and one they gave themselves only where the date of birth on record does not show
- * them under 18 on the day they gave it (AGR-3, AGR-8, AGE-7). A new version ends nobody's currency (D70).
+ * them under 18 on the day they gave it (AGR-3, AGR-8, AGE-7). A new version published without a day
+ * ends nobody's currency. One published to require everyone to sign again keeps a day: from that day, in
+ * the organization's time zone, a signature of an earlier version no longer counts, and the person is
+ * current again once they sign that version or a later one (AGR-3).
  */
 interface Agreements
 {

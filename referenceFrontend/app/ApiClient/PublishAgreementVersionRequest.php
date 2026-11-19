@@ -13,7 +13,7 @@ final readonly class PublishAgreementVersionRequest
      * The fields, as the contract names them.
      *
      * @param  string  $text  The exact text of the new version, which takes effect at once and is never changed. It holds more than white space.
-     * @param  string|null|Omitted  $signAgainBy  The day by which everyone who signed an earlier version must sign this one, to require everyone to sign again. From that day, in the organization's time zone, a signature of an earlier version no longer counts. It is after today in the organization's time zone, so that people have time to sign. Null or left out where earlier signatures still count.
+     * @param  string|null|Omitted  $signAgainBy  The day by which everyone who signed an earlier version must sign this one, to require everyone to sign again. From that day, in the organization's time zone, a signature of an earlier version no longer counts. It is after today in the organization's time zone, so that people have time to sign, and it is refused while the server's update has not finished. Null or left out where earlier signatures still count.
      */
     public function __construct(
         public string $text,

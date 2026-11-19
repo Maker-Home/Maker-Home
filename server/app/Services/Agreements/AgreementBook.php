@@ -144,6 +144,8 @@ final readonly class AgreementBook
      * @param  Agreement  $agreement  The agreement.
      * @param  string  $text  The exact text.
      * @param  ?string  $signAgainBy  The day by which everyone must sign it again, `Y-m-d`; null for none.
+     *
+     * @throws \LogicException When a day is given while the migration that keeps it has not run.
      */
     public function publish(Agreement $agreement, string $text, ?string $signAgainBy = null): AgreementVersion
     {
@@ -320,12 +322,17 @@ final readonly class AgreementBook
      * @param  Agreement  $agreement  The agreement, locked or new in this transaction.
      * @param  string  $text  The exact text.
      * @param  int  $number  Its number.
-     * @param  ?string  $signAgainBy  The day by which everyone must sign it again; null for none. It is
-     *                                written only once the column is there, and announced as written.
+     * @param  ?string  $signAgainBy  The day by which everyone must sign it again; null for none. The
+     *                                column is written only once it is there.
+     *
+     * @throws \LogicException When a day is given while the column is not there, which the request refuses.
      */
     private function publishLocked(Agreement $agreement, string $text, int $number, ?string $signAgainBy): AgreementVersion
     {
-        $kept = $this->signAgainBy->isThere() ? $signAgainBy : null;
+        if ($signAgainBy !== null && ! $this->signAgainBy->isThere()) {
+            throw new \LogicException('A day to sign again by is kept only once the migration that adds it has run.');
+        }
+        $kept = $signAgainBy;
         $version = new AgreementVersion([
             'agreement_id' => $agreement->id,
             'number' => $number,

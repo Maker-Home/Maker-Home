@@ -268,7 +268,7 @@ final class SignAgainTest extends AgreementsTestCase
         $this->assertSame(['current' => true, 'signAgainBy' => null], $this->listed($self, $agreement, $asSelf), 'The person themselves is given theirs.');
     }
 
-    public function test_the_migration_keeps_no_day_on_a_version_there_already_is_and_leaves_who_is_current_as_it_was_while_it_is_pending(): void
+    public function test_the_migration_keeps_no_day_on_a_version_there_already_is_and_while_it_is_pending_a_day_is_refused_and_who_is_current_is_as_it_was(): void
     {
         $agreement = $this->agreement();
         $person = $this->people->person();
@@ -283,7 +283,10 @@ final class SignAgainTest extends AgreementsTestCase
             });
             $this->guardedAgain();
 
-            $published = $this->callOperation('POST', "/api/v1/agreements/{$agreement->key}/versions", ['text' => 'Published while pending.', 'signAgainBy' => $this->dayAhead(2)], $as)->assertStatus(201);
+            $refused = $this->callOperation('POST', "/api/v1/agreements/{$agreement->key}/versions", ['text' => 'Refused while pending.', 'signAgainBy' => $this->dayAhead(2)], $as)->assertStatus(400);
+            $this->assertSame('You can\'t require everyone to sign again until the update finishes.', $refused->json('error.fields.signAgainBy'), 'A day is refused, not dropped, since a version is never changed.');
+            $this->assertSame(1, $this->currentOf($agreement)->number);
+            $published = $this->callOperation('POST', "/api/v1/agreements/{$agreement->key}/versions", ['text' => 'Published while pending.'], $as)->assertStatus(201);
             $published->assertJsonPath('number', 2)->assertJsonPath('signAgainBy', null);
             $this->callOperation('GET', '/api/v1/agreements?limit=200')->assertStatus(200);
             $this->callOperation('GET', "/api/v1/agreements/{$agreement->key}/versions/2")->assertStatus(200)->assertJsonPath('signAgainBy', null);

@@ -11,9 +11,12 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementBook;
 use App\Services\Events\EventBook;
+use App\Services\Memberships\MembershipDays;
 use App\Support\Agreements\AgreementChange;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\Events\EventInput;
+use App\Support\Memberships\MembershipFacts;
+use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Illuminate\Testing\TestResponse;
@@ -194,6 +197,22 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $this->travelTo(CarbonImmutable::now()->addDays(31));
         [, $again] = $this->signedIn(person: $unsigned);
         $this->assertSame($this->waiver->key, $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->json('yours.toSign.agreementKey'), 'A signature that has run out counts no more.');
+    }
+
+    public function test_from_the_day_everyone_must_sign_again_the_new_version_is_named_to_a_person_who_signed_only_the_earlier_one(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->fixture->inGoodStanding(holder: $person);
+        $event = $this->membersClass(price: 0, days: 60);
+        $this->signWaiver($person);
+        $day = MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), 2);
+        $this->app->make(AgreementBook::class)->publish($this->waiver, 'The second text.', $day);
+        [, $as] = $this->signedIn(person: $person);
+        $this->assertNull($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.toSign'), 'Before the day nothing is named.');
+
+        $this->travelTo(CarbonImmutable::createFromFormat('!Y-m-d', $day, $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)));
+        [, $again] = $this->signedIn(person: $person);
+        $this->assertSame(['agreementKey' => $this->waiver->key, 'agreementVersionNumber' => 2], $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $again)->assertStatus(200)->json('yours.toSign'));
     }
 
     public function test_an_event_that_asks_no_waiver_names_none_to_sign(): void
