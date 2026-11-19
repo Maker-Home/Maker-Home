@@ -104,6 +104,21 @@ final readonly class AccessRecords
     }
 
     /**
+     * Keep a query of the entries to those that belong to some areas: the area each was made at, or its
+     * tool's area now.
+     *
+     * @param  Builder<AccessRecord>  $query  The query; changed in place.
+     * @param  ?list<int>  $areaKeys  The areas, by row key; null keeps every entry, and none keeps none.
+     */
+    public static function keepToAreas(Builder $query, ?array $areaKeys): void
+    {
+        if ($areaKeys === null) {
+            return;
+        }
+        $areaKeys === [] ? $query->whereRaw('false') : $query->whereRaw(self::AREA_SQL.' IN ('.implode(', ', array_fill(0, count($areaKeys), '?')).')', $areaKeys);
+    }
+
+    /**
      * One page of the entries, newest first.
      *
      * @param  PageRequest  $page  The page asked for.
@@ -114,9 +129,7 @@ final readonly class AccessRecords
     {
         $query = AccessRecord::query();
         foreach ([$filters->within, $filters->inAreas] as $keys) {
-            if ($keys !== null) {
-                $keys === [] ? $query->whereRaw('false') : $query->whereRaw(self::AREA_SQL.' IN ('.implode(', ', array_fill(0, count($keys), '?')).')', $keys);
-            }
+            self::keepToAreas($query, $keys);
         }
         if ($filters->classPasses !== null) {
             $filters->classPasses === [] ? $query->whereRaw('false') : $query->whereIn('class_pass_id', $filters->classPasses);
@@ -215,7 +228,7 @@ final readonly class AccessRecords
      * @param  ?list<int>  $reach  The areas reached, by row key; null for every record.
      * @param  ?int  $areaId  The record's area; null for none, which only a reach of every record takes in.
      */
-    private static function reaches(?array $reach, ?int $areaId): bool
+    public static function reaches(?array $reach, ?int $areaId): bool
     {
         return $reach === null || ($areaId !== null && in_array($areaId, $reach, true));
     }

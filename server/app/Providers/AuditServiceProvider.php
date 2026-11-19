@@ -5,20 +5,27 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Console\Front\SystemHostFacts;
+use App\Contracts\Activity\ActivitySource;
 use App\Contracts\ActorContext;
 use App\Contracts\OperatorFacts;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Enums\Activity\ActivityType;
+use App\Services\Activity\ActivitySources;
 use App\Services\Audit\AuditChainWriter;
 use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\AuditFingerprinter;
 use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditSensitiveValueSecrets;
 use App\Services\Audit\AuditTrailColumns;
+use App\Services\Audit\ChangeActivitySource;
 use App\Services\Audit\ChangedRecordsSeam;
 use App\Services\Audit\CurrentActorContext;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\StatementClassifier;
 use App\Services\Audit\SystemOperatorFacts;
 use App\Services\Audit\WriteGuard;
+use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecordsListeners;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
@@ -27,9 +34,11 @@ use App\Support\PublicIdGenerator;
 use App\Support\Settings\ReencryptableStores;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Database\Connection;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Events\MigrationsStarted;
 use Illuminate\Database\Events\MigrationStarted;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -37,7 +46,7 @@ use Illuminate\Support\ServiceProvider;
  * The audit part: the one path a record is written by, the guard that makes it the only one, the actor
  * context and the command line's actors, the working store, the trail's reader and verifier, and the
  * types of record whose kept-apart values are a person's, which each part registers its own models with,
- * the listeners told at each commit which records changed, and the kept-apart values as a store `mh oneoff reencrypt-secrets` encrypts again (docs/design.md
+ * the listeners told at each commit which records changed, the change lines of a person's activity, and the kept-apart values as a store `mh oneoff reencrypt-secrets` encrypts again (docs/design.md
  * AUD-1, AUD-6, AUD-7, AUD-9, D154, OPS-31, SEC-64).
  *
  * Every PostgreSQL connection the application makes is an {@see AuditedConnection}, each with its own
@@ -94,11 +103,19 @@ final class AuditServiceProvider extends ServiceProvider
     }
 
     /**
-     * Open the migration window while the migrator runs, and register the kept-apart values as a
-     * re-encryptable store.
+     * Open the migration window while the migrator runs, register the kept-apart values as a
+     * re-encryptable store, and add the activity source of the changes to a person's record, which asks
+     * the caller of the request it is asked in.
      */
     public function boot(): void
     {
+        $this->app->make(ActivitySources::class)->add(ActivityType::Change, fn (): ActivitySource => new ChangeActivitySource(
+            $this->app->make(ConnectionResolverInterface::class),
+            $this->app->make(PersonRecords::class),
+            $this->app->make(VisibleClassesOfMany::class),
+            fn (): Caller => Caller::of($this->app->make(Request::class)),
+        ));
+
         // Once every part has booted, so the settings' own store stays the first the command walks.
         $this->app->booted(function (): void {
             $this->app->make(ReencryptableStores::class)->add('auditSensitiveValues', fn (): AuditSensitiveValueSecrets => $this->app->make(AuditSensitiveValueSecrets::class));
