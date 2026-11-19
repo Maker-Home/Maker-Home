@@ -9,6 +9,7 @@ use App\Http\Middleware\AnswerModal;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
@@ -17,7 +18,8 @@ use Tests\Support\InPlace;
  * step as its record says it, to do and done, with who did it and when; the orientation left out where
  * entering requires nothing; each step's button drawn disabled without its permission; and each step's
  * form, its call and its answer, sent from the modal, after which the page read again holds the head and
- * the steps with the new state and the notice.
+ * the steps with the new state and the notice. Opened from a class, "Back to {class}" above the steps,
+ * which a page opened from the tool's own first page does not draw.
  */
 final class OnboardingPersonTest extends PortalTestCase
 {
@@ -212,6 +214,39 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="stepPhotoLine">Photo taken at 10:03</span>', $steps, 'Nobody is named where the server names nobody.');
         $this->assertStringContainsString('data-testid="stepPhotoAction">Replace</a>', $steps);
         $this->assertStringContainsString('data-testid="stepOrientationLine">Granted at 10:06 by Sample Admin</span>', $steps);
+    }
+
+    public function test_opened_from_a_class_the_page_leads_back_to_it_above_the_steps(): void
+    {
+        $this->scriptPage(self::newMember([self::waiver(false)]));
+        $event = C::event('tourClass', 'New member tour', $this->now->setTime(18, 0));
+        $this->api->answer('GET', '/api/v1/events/'.A::id('tourClass'), 200, $event);
+
+        $html = (string) $this->get(self::PAGE.'?'.ShowOnboardingPerson::FROM_CLASS.'='.A::id('tourClass').'&'.ShowOnboardingPerson::FROM_MEETING.'='.A::id('tourClassm0'))->assertOk()->getContent();
+
+        $back = 'href="http://localhost/portal/teaching/'.A::id('tourClass').'/meetings/'.A::id('tourClassm0').'" data-testid="onboardingBackToClass">';
+        $this->assertStringContainsString($back, $html);
+        $this->assertMatchesRegularExpression('#data-testid="onboardingBackToClass">.*?Back to New member tour</a>.*id="onboardingSteps"#s', $html);
+    }
+
+    public function test_a_class_the_server_refuses_or_a_malformed_id_leads_back_to_no_class(): void
+    {
+        $this->scriptPage(self::newMember([self::waiver(false)]));
+        $this->api->answer('GET', '/api/v1/events/'.A::id('hiddenClass'), 404, A::refusal('notFound', 'There is no such event.'));
+
+        $this->get(self::PAGE.'?'.ShowOnboardingPerson::FROM_CLASS.'='.A::id('hiddenClass'))->assertOk()->assertDontSee('data-testid="onboardingBackToClass"', false);
+        $this->get(self::PAGE.'?'.ShowOnboardingPerson::FROM_CLASS.'=not-an-id')->assertOk()->assertDontSee('data-testid="onboardingBackToClass"', false);
+
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events/'.A::id('hiddenClass')));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/not-an-id'), 'A malformed id is never read.');
+    }
+
+    public function test_opened_from_the_tools_first_page_it_leads_back_to_no_class(): void
+    {
+        $this->scriptPage(self::newMember([self::waiver(false)]));
+
+        $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="onboardingBackToClass"', false)->assertDontSee('Back to', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.A::id('tourClass')));
     }
 
     public function test_the_orientation_is_not_drawn_where_entering_requires_nothing(): void

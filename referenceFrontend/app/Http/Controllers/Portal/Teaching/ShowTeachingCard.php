@@ -27,6 +27,8 @@ use App\Support\Events\ChangeRequestWords;
 use App\Support\Events\GuestWords;
 use App\Support\Events\MeetingChoice;
 use App\Support\Events\RosterLine;
+use App\Support\Portal\RosterScreen;
+use App\Support\Portal\RosterScreens;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -38,7 +40,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * `GET /portal/teaching/{eventId}`, and `/meetings/{meetingId}` under it: a class's roster, on the
  * member's side, laid out in the order an instructor works (docs/design.md POR-12, EVT-9, EVT-10, EVT-11,
- * EVT-40, INS-2, AGR-6), for a phone first. The class as the server answers it (`readEvent`).
+ * EVT-40, INS-2, AGR-6), for a phone first. The class as the server answers it (`readEvent`), drawn by
+ * the screen of its roster type (`rosterType`, EVT-1, {@see RosterScreens}), and by the standard roster's
+ * for a type that has none or an event that answers none: the screen says what each row gives beyond the
+ * card's own, how Submit's box counts, and whether the card's guided tour is offered. Everything below is
+ * the same on every screen.
  *
  * The top, always: the title, one line of when the meeting chosen is and where ({@see self::whenWhere()}),
  * for a class of several meetings the meetings as a choice by date, the one on today chosen, or else the
@@ -154,6 +160,7 @@ final readonly class ShowTeachingCard
      * @param  TeachingTime  $time  The person's own time at the meeting.
      * @param  TeachingWalkIns  $walkIns  The event walk-in.
      * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting on the waiver.
+     * @param  RosterScreens  $screens  The screen of each roster type.
      */
     public function __construct(
         private ApiClient $api,
@@ -170,6 +177,7 @@ final readonly class ShowTeachingCard
         private TeachingTime $time,
         private TeachingWalkIns $walkIns,
         private TeachingSignatureRequests $signing,
+        private RosterScreens $screens,
     ) {}
 
     /**
@@ -189,6 +197,7 @@ final readonly class ShowTeachingCard
         if ($event instanceof Refusal) {
             return $this->answers->refusedPage($event, 'readEvent', self::TITLE);
         }
+        $screen = $this->screens->for($event->rosterType);
         $zone = $this->organization->zone();
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
         $meeting = MeetingChoice::chosen($event->meetings, $meetingId, $now, $zone);
@@ -216,11 +225,11 @@ final readonly class ShowTeachingCard
             'whenWhere' => self::whenWhere($event, $meeting, $zone),
             'summary' => self::summary($event, $meeting, $roster ? $lines : null, $time['line']['words'] ?? null),
             'meetings' => $meeting === null ? [] : $this->meetingChoices($event, $meeting, $zone),
-            'groups' => $roster ? self::groups($lines, $event->attendanceSubmittedAt !== null, fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line, $completes, $signing['rows'][$line->checkInId ?? ''] ?? null)) : [],
+            'groups' => $roster ? self::groups($lines, $event->attendanceSubmittedAt !== null, fn (RosterLine $line): array => $this->row($request, $screen, $event, $meeting, $line, $completes, $signing['rows'][$line->checkInId ?? ''] ?? null)) : [],
             'rosterRefused' => is_array($lines) || $event->attendanceSubmittedAt !== null ? null : $lines,
             'editable' => $permitted || $event->attendanceSubmittedAt === null,
             'permitted' => $permitted,
-            'submit' => $submittable && $roster ? $this->submit($request, $event, $meeting, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null,
+            'submit' => $submittable && $roster ? $this->submit($request, $screen, $event, $meeting, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null,
             'scan' => $roster && $event->attendanceSubmittedAt === null ? $this->scan($event, $meeting, $walkIn['make'] ?? null) : null,
             'walkIn' => $walkIn,
             'walkInWithheld' => ! $permitted && $roster && $event->attendanceSubmittedAt === null && $event->cancellation === null,
@@ -233,6 +242,7 @@ final readonly class ShowTeachingCard
             'back' => $this->urls->route('portal.teaching'),
             'pending' => $this->pending($event),
             'ask' => $this->ask($event),
+            'tour' => $screen->offersTour(),
         ])->render());
     }
 
@@ -418,9 +428,11 @@ final readonly class ShowTeachingCard
      * What one row of the kit's roster is given: the person's marks, Check in with its key, More, and,
      * where the row offers it ($completes), Mark completed: where the course grants more than one
      * certification, it opens the form that names which were earned, and a row marked completed names
-     * those earned where they are fewer than it grants.
+     * those earned where they are fewer than it grants. Then what the screen gives the row beyond them
+     * ({@see RosterScreen::row()}).
      *
      * @param  Request  $request  The request, for the key the row's Check in carries.
+     * @param  RosterScreen  $screen  The screen of the class's roster type.
      * @param  CalendarEvent  $event  The class.
      * @param  CalendarMeeting  $meeting  The meeting chosen.
      * @param  RosterLine  $line  The person.
@@ -428,7 +440,7 @@ final readonly class ShowTeachingCard
      * @param  ?array{action: string, key: string, permitted: bool, sent: ?string}  $signing  Show code to sign and the line of the newest link, for a person waiting on the waiver; null for none.
      * @return array<string, mixed>
      */
-    private function row(Request $request, CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line, bool $completes, ?array $signing): array
+    private function row(Request $request, RosterScreen $screen, CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line, bool $completes, ?array $signing): array
     {
         $at = ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => $line->registrationId];
         $granted = $event->grantedCertifications ?? [];
@@ -444,14 +456,16 @@ final readonly class ShowTeachingCard
             'more' => $this->urls->route('portal.teaching.person', $at),
             'signing' => $signing,
             'sent' => $signing['sent'] ?? null,
+            ...$screen->row($event, $meeting, $line),
         ];
     }
 
     /**
      * Submit attendance: where it goes, its key, what its button reads, the words that count what is
-     * about to be submitted, and the line that says where a walk-in is still paying.
+     * about to be submitted, in the screen's words, and the line that says where a walk-in is still paying.
      *
      * @param  Request  $request  The request, for the form's key.
+     * @param  RosterScreen  $screen  The screen of the class's roster type.
      * @param  CalendarEvent  $event  The class.
      * @param  CalendarMeeting  $meeting  The meeting chosen, which a refusal comes back to.
      * @param  list<RosterLine>  $lines  The roster.
@@ -459,13 +473,13 @@ final readonly class ShowTeachingCard
      * @param  int  $paying  How many people are paying with an event walk-in code.
      * @return array{action: string, key: string, label: string, words: string, paying: ?string}
      */
-    private function submit(Request $request, CalendarEvent $event, CalendarMeeting $meeting, array $lines, bool $timed, int $paying): array
+    private function submit(Request $request, RosterScreen $screen, CalendarEvent $event, CalendarMeeting $meeting, array $lines, bool $timed, int $paying): array
     {
         return [
             'label' => RosterActions::submitLabel($timed),
             'action' => $this->urls->route('portal.teaching.submit', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
             'key' => $this->keys->forForm($request, RosterActions::SUBMIT_FORM),
-            'words' => RosterActions::counts($lines),
+            'words' => $screen->counts($lines),
             'paying' => RosterActions::stillPaying($paying),
         ];
     }

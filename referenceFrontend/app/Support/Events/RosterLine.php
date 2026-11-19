@@ -29,6 +29,9 @@ final readonly class RosterLine
      * @param  ?int  $guestsPresent  How many of their guests came, as their check-in at the meeting says; null for no check-in there.
      * @param  ?string  $waiverAddressHint  The address the link to sign the waiver goes to, in part; null where the waiver is current or no address is on record.
      * @param  bool  $waiverGuardianOnRecord  Whether the link goes to a parent or guardian on record as well.
+     * @param  ?string  $personId  The person's id; null where the page made the line up.
+     * @param  ?bool  $onboarded  Whether they hold every certification required to enter (MEM-22); null where
+     *                            the server does not show it to this person.
      */
     public function __construct(
         public string $registrationId,
@@ -48,5 +51,7 @@ final readonly class RosterLine
         public ?int $guestsPresent,
         public ?string $waiverAddressHint = null,
         public bool $waiverGuardianOnRecord = false,
+        public ?string $personId = null,
+        public ?bool $onboarded = null,
     ) {}
 }

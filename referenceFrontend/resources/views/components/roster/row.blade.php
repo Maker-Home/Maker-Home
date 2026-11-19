@@ -27,6 +27,13 @@
     left out, and More still opens the sheet, whose acts are drawn disabled the same way. Where no button
     is drawn for a person here, the time stands on the right in its place.
 
+    On a class of an Onboarding course the page gives two more (App\Services\Portal\OnboardingRosterScreen).
+    `onboarded`: the line of a person not here yet whose waiver is signed says "Onboarded", and the line of a person here adds
+    "· Onboarded" after the time. `onboard`, for a person here (its `href`, `permitted` and `onboarded`):
+    Onboard, a link to the person's page of steps, or the quiet Open in its place once they are onboarded,
+    drawn before Mark completed where the row offers that too, whether or not the marks can be changed,
+    and disabled with the kit's sentence where `permitted` is false. The time then stays in the line.
+
     More (`more`, the person's sheet, <x-roster.sheet>) is a quiet button with three dots, "More for" and
     the name to a screen reader, a link the modal opens; with script off it is a page of its own.
 
@@ -45,13 +52,14 @@
         <x-roster.row name="Sample Person" :check-in="$checkIn" :key="$key" :more="$sheet" />
         <x-roster.row name="Waiting Person" :waiver-signed="false" :arrived="true" :signing="$signing" sent="Link sent to s•••@g•••.com at 9:58" :more="$sheet" />
         <x-roster.row name="Here Person" :guests="3" :guests-present="3" :checked-in-at="$at" :completion="$completion" :more="$sheet" />
+        <x-roster.row name="Onboarding Person" :checked-in-at="$at" :onboard="['href' => $steps, 'permitted' => true, 'onboarded' => false]" :more="$sheet" />
 
     Classes: .mh-roster__row, .mh-roster__row--photo, .mh-roster__row--waiting, .mh-roster__photo,
     .mh-roster__who, .mh-roster__name, .mh-roster__line, .mh-roster__waiver, .mh-roster__mark,
     .mh-roster__mark--in, .mh-roster__mark--done, .mh-roster__mark--absent, .mh-roster__mark--waiting,
     .mh-roster__hint, .mh-roster__aside, .mh-roster__form, .mh-roster__more.
 --}}
-@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow'])
+@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow', 'onboard' => null, 'onboarded' => false])
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
     $checkedIn = $checkedInAt instanceof \DateTimeInterface;
@@ -66,8 +74,10 @@
     $offersCompletion = $editable && $checkedIn && $given($completion);
     $opensForm = $offersCompletion && ! $completed && $given($completionForm);
     $offersMore = $editable && $given($more);
+    $offersOnboard = $checkedIn && is_array($onboard) && $given($onboard['href'] ?? null);
+    $onboardedShown = $onboarded === true;
     $present = $checkedIn && $guestCount > 0 ? max(0, min($guestCount, (int) ($guestsPresent ?? $guestCount))) : null;
-    $timeAside = $checkedIn && ! $offersCompletion && ! ($completed && ! $editable);
+    $timeAside = $checkedIn && ! $offersCompletion && ! $offersOnboard && ! ($completed && ! $editable);
     $signs = $waiting && is_array($signing) && $given($signing['action'] ?? null);
     $signsPermitted = $signs && $permitted === true && ($signing['permitted'] ?? true) === true;
     $offersSigning = $signs && (! $signsPermitted || $editable);
@@ -91,6 +101,9 @@
                 @unless ($timeAside)
                     <span class="mh-roster__mark mh-roster__mark--in"><x-icon name="circle-check" /> <span class="visually-hidden">Checked in </span><time datetime="{{ $inAt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z') }}">{{ $inAt->setTimezone($organizationTime->zone())->format('g:i') }}</time></span>
                 @endunless
+                @if ($onboardedShown)
+                    <span class="mh-roster__mark" data-testid="{{ $testid }}Onboarded">{{ $timeAside ? 'Onboarded' : '· Onboarded' }}</span>
+                @endif
                 @if ($late)
                     <span class="mh-roster__mark">Late</span>
                 @endif
@@ -104,8 +117,11 @@
                     <span class="mh-roster__mark" data-testid="{{ $testid }}Earned">{{ implode(', ', $earnedNames) }}</span>
                 @endif
             </span>
-        @elseif ($guestCount > 0 || ! $waiverSigned || $absent)
+        @elseif ($guestCount > 0 || ! $waiverSigned || $absent || ($onboardedShown && $waiverSigned))
             <span class="mh-roster__line" data-testid="{{ $testid }}State">
+                @if ($onboardedShown && $waiverSigned)
+                    <span class="mh-roster__mark" data-testid="{{ $testid }}Onboarded">Onboarded</span>
+                @endif
                 @if ($guestCount > 0)
                     <span>with {{ $guestCount }} {{ $guestCount === 1 ? 'guest' : 'guests' }}</span>
                 @endif
@@ -122,6 +138,12 @@
         @endif
     </div>
     <div class="mh-roster__aside">
+        @if ($offersOnboard)
+            @php($opens = ($onboard['onboarded'] ?? false) === true)
+            <x-permitted-action :when="($onboard['permitted'] ?? false) === true" :label="$opens ? 'Open' : 'Onboard'" :testid="$testid.'Onboard'">
+                <a class="btn {{ $opens ? 'btn-outline-secondary' : 'btn-primary' }}" href="{{ $onboard['href'] }}" data-testid="{{ $testid }}Onboard">{{ $opens ? 'Open' : 'Onboard' }}<span class="visually-hidden"> {{ $name }}</span></a>
+            </x-permitted-action>
+        @endif
         @if ($offersSigning)
             <x-permitted-action :when="$signsPermitted" label="Show code to sign" :testid="$testid.'SigningCode'">
                 <form method="post" action="{{ $signing['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}SigningCode" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}">

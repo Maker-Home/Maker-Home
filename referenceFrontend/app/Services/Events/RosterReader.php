@@ -120,6 +120,8 @@ final readonly class RosterReader
             $checkIn?->guestsPresent,
             $registrant->waiverAddressHint,
             $registrant->waiverGuardianOnRecord === true,
+            $registrant->person->id,
+            $registrant->certifications?->holdsCertificationsToEnter,
         );
     }
 }

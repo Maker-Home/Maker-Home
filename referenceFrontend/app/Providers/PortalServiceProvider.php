@@ -10,13 +10,14 @@ use App\Support\Portal\PortalMenu;
 use App\Support\Portal\PortalMenuEntry;
 use App\Support\Portal\PortalShell;
 use App\Support\Portal\PortalSlots;
+use App\Support\Portal\RosterScreens;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The member portal's frame (docs/design.md section 12): one menu and one set of slots for the
- * application, which later portal packages add to in their own service providers, the portal's own two
+ * The member portal's frame (docs/design.md section 12): one menu, one set of slots and one set of the
+ * roster types' screens for the application, which later portal packages add to in their own service providers, the portal's own two
  * entries (the home along the bar, the profile in the account menu under the person's name), the
  * signed-in person as the API answers them, read once a request, and the files of the installable,
  * offline shell. The person's sign-in and security is no entry of the menu: the account menu always ends
@@ -32,7 +33,7 @@ final class PortalServiceProvider extends ServiceProvider
     public const int PROFILE_POSITION = 10;
 
     /**
-     * Make the menu, the slots and the shell one for the application, the signed-in person one for each
+     * Make the menu, the slots, the roster types' screens and the shell one for the application, the signed-in person one for each
      * request, and add the portal's own entries.
      */
     #[\Override]
@@ -40,6 +41,7 @@ final class PortalServiceProvider extends ServiceProvider
     {
         $this->app->singleton(PortalMenu::class);
         $this->app->singleton(PortalSlots::class);
+        $this->app->singleton(RosterScreens::class);
         $this->app->singleton(PortalShell::class, static fn (): PortalShell => new PortalShell(public_path(), resource_path('views')));
         $this->app->scoped(PortalPerson::class);
         $this->callAfterResolving(PortalMenu::class, static function (PortalMenu $menu): void {

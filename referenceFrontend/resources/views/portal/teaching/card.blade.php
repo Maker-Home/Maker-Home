@@ -76,7 +76,12 @@
     A real class's card draws nothing of the tour but, at the top, the notice that offers it on the practice
     class (<x-tour.offer>), shown once in a browser, and in the head the small "?" link
     (<x-tour.again>), shown once the offer has ended; both lead to the practice class set for the tour, and
-    load public/assets/tour.js alone, never the library.
+    load public/assets/tour.js alone, never the library. Both are drawn only where the class's roster type
+    offers the tour ($tour), which is written for the standard roster.
+
+    The screen of the class's roster type gives each row what it draws beyond the card's own
+    (ShowTeachingCard, App\Support\Portal\RosterScreen): on an Onboarding class, "Onboarded" in the line
+    ($row['onboarded']) and, for a person here, Onboard or Open ($row['onboard']); and it words Submit's box.
 --}}
 @use('App\Enums\CodePanelState')
 @use('App\Http\Controllers\Portal\Teaching\ShowTeachingCard')
@@ -92,6 +97,7 @@
     $walkInWithheld ??= false;
     $live ??= false;
     $refused ??= ShowTeachingCard::refusals(new \App\Support\Admin\FormFaults, false);
+    $tour ??= true;
 @endphp
 <x-layouts.portal :title="$event->title">
     <x-slot:scripts>
@@ -114,11 +120,11 @@
                 </form>
             </div>
         </div>
-    @else
+    @elseif ($tour)
         <x-tour.offer :tour="TeachingCardTour::tour()" :href="route('portal.teaching.practice.tour')" class="mb-3">{{ TeachingCardTour::OFFER }}</x-tour.offer>
     @endif
     <x-page-header :title="$event->title" :back="$back" back-label="Teaching">@if ($whenWhere !== '')<span data-testid="classWhen">{{ $whenWhere }}</span>@endif
-        @if ($practice === null)
+        @if ($practice === null && $tour)
             <x-slot:actions><x-tour.again :tour="TeachingCardTour::tour()" :href="route('portal.teaching.practice.tour')" /></x-slot:actions>
         @endif
     </x-page-header>
@@ -265,7 +271,8 @@
                                               :completion="$row['completion']" :completion-form="$row['completionForm']" :earned="$row['earned']"
                                               :guests-present="$row['line']->guestsPresent" :more="$row['more']"
                                               :signing="$row['signing'] ?? null" :sent="$row['sent'] ?? null" :permitted="$permitted"
-                                              :refusal="$refused['rows'][$row['line']->registrationId] ?? null" />
+                                              :refusal="$refused['rows'][$row['line']->registrationId] ?? null"
+                                              :onboard="$row['onboard'] ?? null" :onboarded="$row['onboarded'] ?? false" />
                             @endforeach
                         </x-roster>
                     @endforeach

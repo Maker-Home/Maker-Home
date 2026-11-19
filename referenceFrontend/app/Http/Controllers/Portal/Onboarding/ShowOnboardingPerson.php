@@ -56,6 +56,11 @@ use Psr\Clock\ClockInterface;
  * code is shown on the page, the steps read themselves again every few seconds, with the code's part, so
  * a signature on the person's phone turns the row without a reload; an emailed link alone reads nothing.
  * Step 5 has Grant, which opens the confirm, drawn disabled until the ID is checked where step 2 is drawn.
+ *
+ * Opened from a class of an Onboarding course ({@see self::FROM_CLASS} and {@see self::FROM_MEETING} in
+ * the address, App\Services\Portal\OnboardingRosterScreen), the page reads that class (`readEvent`) and
+ * draws "Back to {class}" above the steps, leading to the class's page at the same meeting; where the class
+ * cannot be read, or the page was opened from the tool's own first page, it draws no such link.
  */
 final readonly class ShowOnboardingPerson
 {
@@ -82,6 +87,15 @@ final readonly class ShowOnboardingPerson
 
     /** What Grant says while the ID is not checked. */
     public const string CHECK_ID_FIRST = 'Check the ID first.';
+
+    /** The field of the address that names the class the page was opened from. */
+    public const string FROM_CLASS = 'class';
+
+    /** The field of the address that names the meeting of that class the page leads back to. */
+    public const string FROM_MEETING = 'meeting';
+
+    /** What an id in the address looks like. */
+    private const string ID = '/^[A-Za-z0-9]{22}$/';
 
     /** The most certifications required to enter read: the largest page the API gives. */
     private const int REQUIRED = 200;
@@ -142,8 +156,36 @@ final readonly class ShowOnboardingPerson
             'steps' => $steps,
             'done' => count(array_filter($steps, static fn (array $step): bool => $step['mark'] === OnboardingMark::Done)),
             'back' => $this->urls->route('portal.onboarding'),
+            'fromClass' => $this->fromClass($request),
             'signing' => $signing,
         ])->render());
+    }
+
+    /**
+     * "Back to {class}": the class the page was opened from, by its title, and its page at the meeting
+     * named; null where the address names no class, or the class cannot be read.
+     *
+     * @param  Request  $request  The request, whose address may name the class and the meeting.
+     * @return ?array{words: string, href: string}
+     */
+    private function fromClass(Request $request): ?array
+    {
+        $eventId = $request->query(self::FROM_CLASS);
+        if (! is_string($eventId) || preg_match(self::ID, $eventId) !== 1) {
+            return null;
+        }
+        $event = $this->api->readEvent($eventId);
+        if ($event instanceof Refusal) {
+            return null;
+        }
+        $meetingId = $request->query(self::FROM_MEETING);
+
+        return [
+            'words' => 'Back to '.$event->title,
+            'href' => is_string($meetingId) && preg_match(self::ID, $meetingId) === 1
+                ? $this->urls->route('portal.teaching.meeting', ['eventId' => $event->id, 'meetingId' => $meetingId])
+                : $this->urls->route('portal.teaching.class', ['eventId' => $event->id]),
+        ];
     }
 
     /**

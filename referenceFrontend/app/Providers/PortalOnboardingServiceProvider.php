@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\ApiClient\PermissionKey;
+use App\Services\Portal\OnboardingRosterScreen;
 use App\Support\Admin\FormFaults;
 use App\Support\Portal\PortalMenu;
 use App\Support\Portal\PortalMenuEntry;
+use App\Support\Portal\RosterScreens;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -18,21 +20,28 @@ use Illuminate\View\View as BladeView;
  * an entry of the member's menu along the bar, right after Teaching. The entry is for everyone signed in,
  * so the offline page draws it too, greyed as every entry is there; a person who may not record an ID
  * check finds it drawn disabled with the kit's sentence, since that is what the tool is for. Each of its
- * views is given what its last form left ({@see FormFaults}).
+ * views is given what its last form left ({@see FormFaults}). A class of an Onboarding course draws its
+ * people as the tool's rows, by the screen it adds for the roster type `onboarding` ({@see RosterScreens}).
  */
 final class PortalOnboardingServiceProvider extends ServiceProvider
 {
     /** Where the page stands in the member's menu: right after Teaching. */
     public const int PORTAL_POSITION = PortalTeachingServiceProvider::PORTAL_POSITION + 1;
 
+    /** The key of the roster type whose classes the tool's rows draw. */
+    public const string ROSTER_TYPE = 'onboarding';
+
     /**
-     * Add the page to the member's menu.
+     * Add the page to the member's menu, and the screen of a class of an Onboarding course.
      */
     #[\Override]
     public function register(): void
     {
         $this->callAfterResolving(PortalMenu::class, static function (PortalMenu $menu): void {
             $menu->add(new PortalMenuEntry('Onboarding', 'portal.onboarding', self::PORTAL_POSITION, permission: PermissionKey::MembersIdentityCheckRecord));
+        });
+        $this->callAfterResolving(RosterScreens::class, static function (RosterScreens $screens): void {
+            $screens->add(self::ROSTER_TYPE, OnboardingRosterScreen::class);
         });
     }
 

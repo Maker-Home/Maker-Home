@@ -16,6 +16,9 @@
     draws its QR code. While a code is shown ($signing['live']), the steps read themselves again every few seconds with the
     code's part. Step 5, while not done, has Grant, which opens the confirm in the modal, drawn disabled
     until the ID is checked.
+
+    Opened from a class ($fromClass), "Back to {class}" stands under the header, above the steps, a link
+    to the class's page; it is no part, so a save that redraws the parts keeps it.
 --}}
 @use('App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson')
 @use('App\Services\Portal\OnboardingSignatureRequests')
@@ -27,6 +30,9 @@
         <script src="/assets/portal/walkIn.js?v={{ (int) filemtime(public_path('assets/portal/walkIn.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header :title="$person->displayName" :back="$back" back-label="Onboarding" />
+    @if ($fromClass !== null)
+        <a class="btn mh-btn--soft w-100 mb-3" href="{{ $fromClass['href'] }}" data-testid="onboardingBackToClass"><x-icon name="arrow-left" /> {{ $fromClass['words'] }}</a>
+    @endif
     @include('admin.shared.done')
     <div id="onboardingHead" class="d-flex flex-wrap align-items-center gap-3 mb-3" data-mh-part data-testid="onboardingHead">
         @if ($picture !== null)
