@@ -107,6 +107,9 @@ enum HookName: string
     /** An access card stopped being a person's: unassigned by itself, or replaced. It carries the person's id and the card's, and never its number (ACC-6, ACC-18, NTF-9). */
     case AccessCardUnassigned = 'accessCard.unassigned';
 
+    /** A personal token was revoked through the API. It carries the person's id, the token's, whether someone other than the person revoked it, and whether an integration key alone did (API-18). */
+    case PersonalTokenRevoked = 'personalToken.revoked';
+
     /** An outgoing webhook subscription was added, changed or removed (INT-8, R143, R219). */
     case WebhookSubscriptionChanged = 'webhookSubscription.changed';
 
@@ -441,7 +444,8 @@ enum HookName: string
             self::IntegrationKeyReplaced,
             self::BadgeEnrollmentCreated,
             self::AccessCardAssigned,
-            self::AccessCardUnassigned => HookArea::SignInAndSecurity,
+            self::AccessCardUnassigned,
+            self::PersonalTokenRevoked => HookArea::SignInAndSecurity,
             // The agreements part.
             self::AgreementSigned,
             self::AgreementVersionPublished,

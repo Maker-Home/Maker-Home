@@ -161,7 +161,7 @@ final class NotificationEntryTest extends TestCase
             $catalogue->declare($entry);
         }
 
-        $this->assertCount(22, $catalogue->all());
+        $this->assertCount(24, $catalogue->all());
         $this->assertSame([], array_filter($entries, static fn (NotificationEntry $entry): bool => $entry->canBeTurnedOff));
         $this->assertSame(['security.accessCardAssigned', 'security.accessCardUnassigned', 'security.badgeEnrollmentCreated', 'security.secondFactorReset', 'security.signInAddressChanged'], array_values(array_map(static fn (NotificationEntry $entry): string => $entry->key, array_filter($catalogue->all(), static fn (NotificationEntry $entry): bool => $entry->everywhere))));
         foreach ($entries as $entry) {

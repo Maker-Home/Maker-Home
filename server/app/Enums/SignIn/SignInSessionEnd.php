@@ -17,6 +17,9 @@ enum SignInSessionEnd: string
     /** The person ended this one session from elsewhere. */
     case EndedByPerson = 'endedByPerson';
 
+    /** Someone other than the person ended this session, or signed them out everywhere: an admin, through the person's page (SEC-21, API-18). */
+    case EndedByAdmin = 'endedByAdmin';
+
     /** The person signed out everywhere. */
     case SignedOutEverywhere = 'signedOutEverywhere';
 

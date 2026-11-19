@@ -43,6 +43,7 @@ final class Hooks
         'badgeEnrollment.created' => 'signInAndSecurity',
         'accessCard.assigned' => 'signInAndSecurity',
         'accessCard.unassigned' => 'signInAndSecurity',
+        'personalToken.revoked' => 'signInAndSecurity',
         'webhookSubscription.changed' => 'integrations',
         'agreement.signed' => 'people',
         'agreement.versionPublished' => 'people',

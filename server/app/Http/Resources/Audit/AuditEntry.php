@@ -7,6 +7,7 @@ namespace App\Http\Resources\Audit;
 use App\Enums\AuditEntryType;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
+use App\Models\SignIn\SignInSession;
 use App\Support\Audit\Actor;
 use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFieldChange;
@@ -52,7 +53,7 @@ final readonly class AuditEntry
      *                                          the id of the person kept, which the answer names in its
      *                                          place; the entry as stored is never changed (R73).
      * @param  array<string, string>  $tokenNames  The name of each personal token the entries were made
-     *                                             with, by its id ({@see personalTokenIds()}).
+     *                                             with or are about, by its id ({@see personalTokenIds()}).
      *
      * @throws \LogicException When an id the trail keeps is not a public id, which only a broken row can be:
      *                         a database migration's record alone is named by its name ({@see AuditEntryView::recordName()}).
@@ -69,7 +70,7 @@ final readonly class AuditEntry
             new AuditActor($actor->type, $person($actor->personId), self::idOrNull($actor->integrationKeyId), $person($actor->forPersonId), $actor->cause),
             new AuditCredential($actor->credentialType, self::scopesOf($actor->scope), self::personalToken($actor, $tokenNames)),
             $actor->operationId,
-            new AuditRecord($entry->recordType, self::idOrNull($entry->recordPublicId()), $entry->recordName()),
+            new AuditRecord($entry->recordType, self::idOrNull($entry->recordPublicId()), $entry->recordName() ?? self::tokenNameOf($entry, $tokenNames)),
             array_map(static fn (AuditFieldChange $change): AuditChange => new AuditChange(
                 $change->field,
                 $change->auditClass,
@@ -98,22 +99,40 @@ final readonly class AuditEntry
     }
 
     /**
-     * The ids of the personal tokens a page's entries were made with, each once: an entry of a personal
-     * token's call names the token's own sign-in session, whose id is the token's (API-18).
+     * The ids of the personal tokens a page's entries were made with or are about, each once: an entry of a
+     * personal token's call names the token's own sign-in session, whose id is the token's, and an entry
+     * whose record is a sign-in session may be a token's revoking or end (API-18). A browser's session is
+     * among them and is given no name, since only a personal token's is read.
      *
      * @param  list<AuditEntryView>  $entries  The page's entries.
      * @return list<string>
      */
     public static function personalTokenIds(array $entries): array
     {
+        $sessionType = (new SignInSession)->auditRecordType();
         $ids = [];
         foreach ($entries as $entry) {
             if ($entry->actor->credentialType === CredentialType::PersonalToken && $entry->actor->signInSessionId !== null) {
                 $ids[$entry->actor->signInSessionId] = true;
             }
+            if ($entry->recordType === $sessionType) {
+                $ids[$entry->recordId] = true;
+            }
         }
 
         return array_map('strval', array_keys($ids));
+    }
+
+    /**
+     * The name of the personal token an entry's record is, or null for any other record: a browser's
+     * session is never named, since its device is sensitive (API-18).
+     *
+     * @param  AuditEntryView  $entry  The entry.
+     * @param  array<string, string>  $tokenNames  The tokens' names by their ids.
+     */
+    private static function tokenNameOf(AuditEntryView $entry, array $tokenNames): ?string
+    {
+        return $entry->recordType === (new SignInSession)->auditRecordType() ? ($tokenNames[$entry->recordId] ?? null) : null;
     }
 
     /**

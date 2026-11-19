@@ -14,7 +14,8 @@ final readonly class AuditRecord
     /**
      * @param  string  $type  The type of record, such as person or membership.
      * @param  ?PublicId  $id  The record's public id; null for a record that has none, which is a database migration alone.
-     * @param  ?string  $name  Null for a record with a public id; for a database migration, the migration's name as the trail keeps it.
+     * @param  ?string  $name  For a database migration, the migration's name as the trail keeps it; for a personal
+     *                         token's sign-in session, the token's name; null for any other record.
      */
     public function __construct(
         public string $type,

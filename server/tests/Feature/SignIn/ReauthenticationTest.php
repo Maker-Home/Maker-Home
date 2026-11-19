@@ -299,7 +299,7 @@ final class ReauthenticationTest extends SignInTestCase
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::RecentForOthers, 'registerClient', []));
         $this->assertSame(0, DB::table('reauthentications')->where('sign_in_session_id', $personal['session']->id)->count(), 'Nothing is recorded for it.');
 
-        $this->app->make(PersonalTokenService::class)->revoke($personal['session']);
+        $this->app->make(PersonalTokenService::class)->revoke($personal['person'], $personal['session'], $personal['person']->publicId());
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'registerClient', []));
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Recent, 'registerClient', []));
     }

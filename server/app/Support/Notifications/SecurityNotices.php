@@ -99,6 +99,12 @@ final readonly class SecurityNotices
             self::notice('security.accessCardUnassigned', HookName::AccessCardUnassigned, 'An access card of yours was unassigned',
                 'Hello {name}. An access card of yours at {organization} was unassigned at {when}, so it stops working. If you did not ask for this, tell an admin at once.',
                 everywhere: true),
+            self::notice('security.personalTokenRevoked', HookName::PersonalTokenRevoked, 'A personal access token of yours was revoked',
+                'Hello {name}. A personal access token of your {organization} account was revoked by an admin at {when}. Scripts that used it stop working. If you did not ask for this, tell an admin.',
+                onlyWhen: ['byAnother' => true, 'byIntegrationKey' => false]),
+            self::notice('security.personalTokenRevokedByKey', HookName::PersonalTokenRevoked, 'A personal access token of yours was revoked',
+                'Hello {name}. A personal access token of your {organization} account was revoked through an API key at {when}. Scripts that used it stop working. If you did not ask for this, tell an admin.',
+                onlyWhen: ['byIntegrationKey' => true]),
             self::notice('people.merged', HookName::PersonMerged, 'Your records were merged',
                 'Hello {name}. Two records of yours at {organization} were merged into one at {when}. Where one of them signed in with an address of its own, that address no longer signs in. If this is wrong, tell an admin.',
                 MergeReceivers::class),
@@ -128,8 +134,9 @@ final readonly class SecurityNotices
      * @param  string  $body  Its body on both channels.
      * @param  class-string<NotificationReceivers>  $receivers  Who it tells.
      * @param  bool  $everywhere  Whether it goes on every channel the person has.
+     * @param  array<string, bool>  $onlyWhen  The facts the hook carries when the person is told; empty for every hook of its name.
      */
-    private static function notice(string $key, HookName $hook, string $subject, string $body, string $receivers = PersonOfHook::class, bool $everywhere = false): NotificationEntry
+    private static function notice(string $key, HookName $hook, string $subject, string $body, string $receivers = PersonOfHook::class, bool $everywhere = false, array $onlyWhen = []): NotificationEntry
     {
         return new NotificationEntry(
             key: $key,
@@ -143,6 +150,7 @@ final readonly class SecurityNotices
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: NoticeValues::SAMPLES,
             typedParameters: NoticeValues::TYPED,
+            onlyWhen: $onlyWhen,
             security: true,
         );
     }

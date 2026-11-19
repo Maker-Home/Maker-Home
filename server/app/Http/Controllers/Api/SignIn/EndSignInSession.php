@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
  * as signed out, and the browser it was made in is no longer signed in at the sign-in pages, so the
  * authorization address sends it to sign in again. A client signs a person out by reading the current
  * token's session (readCurrentToken) and ending it here. Ending any other is recorded as ended by the
- * person.
+ * person, or, when the caller is not the person the path names, as ended by an admin (API-18).
  */
 final readonly class EndSignInSession
 {
@@ -37,8 +37,13 @@ final readonly class EndSignInSession
      */
     public function __invoke(Request $request, Person $personId, SignInSession $signInSessionId): null
     {
-        $own = Caller::of($request)->signInSessionId?->value === $signInSessionId->public_id;
-        $this->sessions->end($signInSessionId, $own ? SignInSessionEnd::SignedOut : SignInSessionEnd::EndedByPerson);
+        $caller = Caller::of($request);
+        $reason = match (true) {
+            $caller->signInSessionId?->value === $signInSessionId->public_id => SignInSessionEnd::SignedOut,
+            $caller->personId?->value === $personId->public_id => SignInSessionEnd::EndedByPerson,
+            default => SignInSessionEnd::EndedByAdmin,
+        };
+        $this->sessions->end($signInSessionId, $reason);
 
         return null;
     }

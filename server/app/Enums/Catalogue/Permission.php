@@ -89,8 +89,8 @@ enum Permission: string
     case MembersPlanView = 'members.plan.view';
 
     /**
-     * Read and end one's own tokens and sign-in sessions, create and revoke one's own personal access tokens,
-     * and ask for a reauthentication.
+     * Make one's own personal access tokens, read and end the token and the session in use, and ask for a
+     * reauthentication.
      *
      * @see docs/design.md SEC-21, API-18, SEC-59
      */
@@ -109,6 +109,14 @@ enum Permission: string
      * @see docs/design.md SEC-61, PRM-2
      */
     case MembersSecondFactorReset = 'members.secondFactor.reset';
+
+    /**
+     * Read a person's sign-in sessions and personal tokens, never a token itself, end any of them and revoke
+     * any token: a person their own, and a role that carries it, apart from the levels, for anyone.
+     *
+     * @see docs/design.md API-18, SEC-21, PRM-15
+     */
+    case MembersSignInRevoke = 'members.signIn.revoke';
 
     /**
      * Create a plan, and change a plan and its price.
@@ -1706,7 +1714,8 @@ enum Permission: string
             self::MembersPlanView,
             self::MembersSignInOwn,
             self::MembersSignInAddressChangeForAnother,
-            self::MembersSecondFactorReset => Area::Members,
+            self::MembersSecondFactorReset,
+            self::MembersSignInRevoke => Area::Members,
             self::MoneyPlanManage => Area::Money,
             self::MessagesNotificationView,
             self::MessagesNotificationManage,
@@ -2011,6 +2020,7 @@ enum Permission: string
             self::MembersPersonSuspend,
             self::MembersSignInAddressChangeForAnother,
             self::MembersSecondFactorReset,
+            self::MembersSignInRevoke,
             self::ReportsPersonalDataExport,
             self::SystemGlobalAdmin,
             self::SystemPluginChangeKeys,
@@ -2249,6 +2259,7 @@ enum Permission: string
     {
         return match ($this) {
             self::MembersSignInOwn,
+            self::MembersSignInRevoke,
             self::MessagesRecordView,
             self::SystemRoleView => [Relationship::Own],
             self::MembersPersonUpdate => [Relationship::Own, Relationship::Guardian],

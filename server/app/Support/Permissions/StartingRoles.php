@@ -99,6 +99,7 @@ final class StartingRoles
                 Permission::SystemPluginChangeKeys,
                 Permission::ReportsPersonalDataExport,
                 Permission::MembersSecondFactorReset,
+                Permission::MembersSignInRevoke,
                 Permission::MembersPersonMergeWithSignIn,
                 Permission::MembersSignInAddressChangeForAnother,
                 Permission::SystemCallerAddressState,

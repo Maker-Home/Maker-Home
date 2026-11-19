@@ -178,7 +178,7 @@ final readonly class ApiClient
     /**
      * List a person's personal tokens.
      *
-     * `GET /api/v1/people/{personId}/personalTokens`, permission members.signIn.own.
+     * `GET /api/v1/people/{personId}/personalTokens`, permission members.signIn.revoke.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -226,7 +226,7 @@ final readonly class ApiClient
     /**
      * Revoke a personal token.
      *
-     * `DELETE /api/v1/people/{personId}/personalTokens/{personalTokenId}`, permission members.signIn.own.
+     * `DELETE /api/v1/people/{personId}/personalTokens/{personalTokenId}`, permission members.signIn.revoke.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $personalTokenId  The personal token's id.
@@ -290,7 +290,7 @@ final readonly class ApiClient
     /**
      * List a person's sign-in sessions.
      *
-     * `GET /api/v1/people/{personId}/signInSessions`, permission members.signIn.own.
+     * `GET /api/v1/people/{personId}/signInSessions`, permission members.signIn.revoke.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -318,7 +318,7 @@ final readonly class ApiClient
     /**
      * Sign the person out everywhere.
      *
-     * `DELETE /api/v1/people/{personId}/signInSessions`, permission members.signIn.own.
+     * `DELETE /api/v1/people/{personId}/signInSessions`, permission members.signIn.revoke.
      *
      * @param  string  $personId  The person's id.
      *
@@ -337,7 +337,7 @@ final readonly class ApiClient
     /**
      * End one sign-in session of the person.
      *
-     * `DELETE /api/v1/people/{personId}/signInSessions/{signInSessionId}`, permission members.signIn.own.
+     * `DELETE /api/v1/people/{personId}/signInSessions/{signInSessionId}`, permission members.signIn.revoke.
      *
      * @param  string  $personId  The person's id.
      * @param  string  $signInSessionId  The sign in session's id.

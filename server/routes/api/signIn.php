@@ -15,6 +15,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Controllers\Api\SignIn\ChangeClient;
 use App\Http\Controllers\Api\SignIn\EndAllSignInSessions;
 use App\Http\Controllers\Api\SignIn\EndSignInSession;
@@ -39,11 +40,21 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
-// A person's own sessions and tokens, named in the path and checked against it.
+// Making a person's own personal token, and listing the choices for one: named in the path and checked
+// against it. No role and no key holds the permission, so nobody makes a token for another person.
 $own = static fn (Reauthentication $reauthentication = Reauthentication::None): array => [
     CheckPermission::using(Permission::MembersSignInOwn),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using($reauthentication),
+    CheckScope::using(TokenScope::Everything),
+];
+// A person's sessions and tokens, listed, ended and revoked by the person or by a role that carries the
+// permission (API-18, SEC-21). A caller not shown the person's sign-in, as a payer, a guardian or another
+// adult of the household is not, is answered not found on all five, as for an id that names nobody (R129).
+$revoke = static fn (): array => [
+    CheckPermission::namingPerson(Permission::MembersSignInRevoke, VisibilityClass::SignIn),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ];
 // The token and the session in use: the caller's own, so the path names no record. Reading and ending the
@@ -72,11 +83,11 @@ Route::post('/reauthenticationRequests', [RequestReauthentication::class, '__inv
     AnswerStatus::using(201),
 ]);
 
-Route::get('/people/{personId}/signInSessions', [ListSignInSessions::class, '__invoke'])->middleware($own());
-Route::delete('/people/{personId}/signInSessions', [EndAllSignInSessions::class, '__invoke'])->middleware($own());
-Route::delete('/people/{personId}/signInSessions/{signInSessionId}', [EndSignInSession::class, '__invoke'])->middleware($own());
+Route::get('/people/{personId}/signInSessions', [ListSignInSessions::class, '__invoke'])->middleware($revoke());
+Route::delete('/people/{personId}/signInSessions', [EndAllSignInSessions::class, '__invoke'])->middleware($revoke());
+Route::delete('/people/{personId}/signInSessions/{signInSessionId}', [EndSignInSession::class, '__invoke'])->middleware($revoke());
 
-Route::get('/people/{personId}/personalTokens', [ListPersonalTokens::class, '__invoke'])->middleware($own());
+Route::get('/people/{personId}/personalTokens', [ListPersonalTokens::class, '__invoke'])->middleware($revoke());
 Route::get('/people/{personId}/personalTokenScopes', [ListPersonalTokenScopes::class, '__invoke'])->middleware($own());
 // Making a personal token asks a reauthentication each time (R63), and no personal token or key makes one (PRM-14).
 Route::post('/people/{personId}/personalTokens', [MakePersonalToken::class, '__invoke'])->middleware([
@@ -85,7 +96,7 @@ Route::post('/people/{personId}/personalTokens', [MakePersonalToken::class, '__i
     DeclareRefusals::using(RefusalCode::PermissionNotHeld),
     AnswerStatus::using(201),
 ]);
-Route::delete('/people/{personId}/personalTokens/{personalTokenId}', [RevokePersonalToken::class, '__invoke'])->middleware($own());
+Route::delete('/people/{personId}/personalTokens/{personalTokenId}', [RevokePersonalToken::class, '__invoke'])->middleware($revoke());
 
 Route::get('/clients', [ListClients::class, '__invoke'])->middleware($clients(Permission::SystemClientView, Reauthentication::None));
 Route::post('/clients', [RegisterClient::class, '__invoke'])->middleware([

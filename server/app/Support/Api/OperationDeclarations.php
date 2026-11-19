@@ -255,6 +255,7 @@ final readonly class OperationDeclarations
     {
         $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'asksEachRecord' => false, 'namesPathPerson' => false, 'pathPersonClasses' => [], 'rateLimitClass' => null, 'reauthentication' => null,
             'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false, 'rateLimitTarget' => null, 'requiresIdempotencyKey' => false, 'credentialChange' => null];
+        $namedClasses = [];
         $seen = [];
         foreach ($this->middlewareOf($route) as $middleware) {
             [$name, $parameters] = array_pad(explode(':', $middleware, 2), 2, '');
@@ -271,7 +272,7 @@ final readonly class OperationDeclarations
             }
             $seen[$name] = true;
             match ($name) {
-                CheckPermission::class => [$found['permissionDeclared'], $found['permission'], $found['ownRecordsOnly'], $found['namesPathPerson'], $found['asksEachRecord']] = $this->readPermission($values, $found['problems']),
+                CheckPermission::class => [$found['permissionDeclared'], $found['permission'], $found['ownRecordsOnly'], $found['namesPathPerson'], $found['asksEachRecord'], $namedClasses] = $this->readPermission($values, $found['problems']),
                 RateLimit::class => $found['rateLimitClass'] = $this->one(RateLimitClass::class, $values, 'rate limit class', $found['problems']),
                 CheckReauthentication::class => $found['reauthentication'] = $this->one(Reauthentication::class, $values, 'reauthentication', $found['problems']),
                 CheckScope::class => $found['scopes'] = $this->many(TokenScope::class, $values, 'scope', $found['problems']),
@@ -307,7 +308,7 @@ final readonly class OperationDeclarations
         if ($found['namesPathPerson'] && $derived !== []) {
             $found['problems'][] = 'declares that it names the person its path names, which its answer, one person\'s record, says already';
         }
-        $found['pathPersonClasses'] = $found['namesPathPerson'] ? [VisibilityClass::Name] : array_values($derived);
+        $found['pathPersonClasses'] = $found['namesPathPerson'] ? ($namedClasses === [] ? [VisibilityClass::Name] : $namedClasses) : array_values($derived);
         if ($found['permissionDeclared'] && $found['scopes'] !== null && ($found['permission'] === null) !== ($found['scopes'] === [])) {
             $found['problems'][] = 'a public operation lists no scope, and every other lists at least one';
         }
@@ -622,21 +623,26 @@ final readonly class OperationDeclarations
      *
      * @param  list<string>  $values  The middleware's parameters.
      * @param  list<string>  $problems  The problems met so far.
-     * @return array{0: bool, 1: ?Permission, 2: bool, 3: bool, 4: bool} Whether it is declared, the
-     *                                                                   permission (null for public), whether
-     *                                                                   it is for own records alone, whether
-     *                                                                   it names its path's person, and
-     *                                                                   whether its own code asks each record.
+     * @return array{0: bool, 1: ?Permission, 2: bool, 3: bool, 4: bool, 5: list<VisibilityClass>} Whether it
+     *                                                                                             is declared, the permission (null for public), whether it is for
+     *                                                                                             own records alone, whether it names its path's person, whether
+     *                                                                                             its own code asks each record, and the classes of that person
+     *                                                                                             it names as needed; none for their name alone.
      *
      * @param-out list<string> $problems
      */
     private function readPermission(array $values, array &$problems): array
     {
         if ($values === [CheckPermission::PUBLIC]) {
-            return [true, null, false, false, false];
+            return [true, null, false, false, false, []];
         }
         $ownRecords = count($values) === 2 && $values[1] === CheckPermission::OWN_RECORDS;
-        $namesPerson = count($values) === 2 && $values[1] === CheckPermission::NAMES_PERSON;
+        $namesPerson = count($values) >= 2 && $values[1] === CheckPermission::NAMES_PERSON;
+        $classes = [];
+        if ($namesPerson) {
+            $classes = $this->many(VisibilityClass::class, array_slice($values, 2), 'visibility class', $problems);
+            $values = array_slice($values, 0, 2);
+        }
         $eachRecord = count($values) === 2 && $values[1] === CheckPermission::EACH_RECORD;
         $byRoleAlone = count($values) === 2 && $values[1] === CheckPermission::BY_ROLE_ALONE;
         $permission = $this->one(Permission::class, $ownRecords || $namesPerson || $eachRecord || $byRoleAlone ? [$values[0]] : $values, 'permission', $problems);
@@ -650,7 +656,7 @@ final readonly class OperationDeclarations
             $problems[] = "declares {$permission->value} for own records alone, which none of the relationships own, queueRole, audience and scopeSubject gives";
         }
 
-        return [$permission !== null, $permission, $ownRecords, $namesPerson, $eachRecord];
+        return [$permission !== null, $permission, $ownRecords, $namesPerson, $eachRecord, $classes];
     }
 
     /**

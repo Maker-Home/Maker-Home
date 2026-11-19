@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\SignIn;
 
+use App\Contracts\HookAnnouncer;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignIn\SignInSessionType;
@@ -49,6 +51,7 @@ final readonly class PersonalTokenService
      * @param  SignInSessions  $sessions  Ends a token's session.
      * @param  CursorPager  $pager  Pages the list.
      * @param  PersonalTokenScopesColumn  $scopesColumn  Whether a token's record keeps its choice yet.
+     * @param  HookAnnouncer  $hooks  Announces each token revoked.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -58,6 +61,7 @@ final readonly class PersonalTokenService
         private SignInSessions $sessions,
         private CursorPager $pager,
         private PersonalTokenScopesColumn $scopesColumn,
+        private HookAnnouncer $hooks,
     ) {}
 
     /**
@@ -165,13 +169,26 @@ final readonly class PersonalTokenService
     }
 
     /**
-     * Revoke a personal token: it stops working at once.
+     * Revoke a personal token: it stops working at once, and the revoking is announced in the same
+     * transaction, so its person is told when someone else revoked it, and whether a person or an
+     * integration key did (API-18).
      *
+     * @param  Person  $person  The token's person.
      * @param  SignInSession  $token  The token's session.
+     * @param  ?PublicId  $byPersonId  The person who revoked it, through any token of theirs; null for an
+     *                                 integration key alone.
      */
-    public function revoke(SignInSession $token): void
+    public function revoke(Person $person, SignInSession $token, ?PublicId $byPersonId): void
     {
-        $this->sessions->end($token, SignInSessionEnd::Revoked);
+        $this->database->transaction(function () use ($person, $token, $byPersonId): void {
+            $this->sessions->end($token, SignInSessionEnd::Revoked);
+            $this->hooks->announce(HookName::PersonalTokenRevoked, [
+                'personId' => $person->public_id,
+                'personalTokenId' => $token->public_id,
+                'byAnother' => $byPersonId?->value !== $person->public_id,
+                'byIntegrationKey' => $byPersonId === null,
+            ]);
+        });
     }
 
     /**

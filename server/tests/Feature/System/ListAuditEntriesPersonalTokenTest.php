@@ -76,7 +76,8 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
         [, $as] = $this->person([Permission::SystemAuditView]);
         $token = $this->token('Old script');
         $thing = $this->write($this->tokenActor($token));
-        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): null => $this->app->make(PersonalTokenService::class)->revoke($token));
+        $owner = (new Person)->newQuery()->whereKey($token->person_id)->sole();
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): null => $this->app->make(PersonalTokenService::class)->revoke($owner, $token, $owner->publicId()));
 
         $this->assertSame(['id' => $token->public_id, 'name' => 'Old script'], $this->credentialOf($thing, $as)['personalToken']);
         $this->assertCount(1, (array) $this->callOperation('GET', '/api/v1/auditEntries?personalTokenId='.$token->public_id, headers: $as)->assertStatus(200)->json('items'));

@@ -29,6 +29,7 @@ enum PermissionKey: string
     case MembersSignInOwn = 'members.signIn.own';
     case MembersSignInAddressChangeForAnother = 'members.signInAddress.changeForAnother';
     case MembersSecondFactorReset = 'members.secondFactor.reset';
+    case MembersSignInRevoke = 'members.signIn.revoke';
     case MoneyPlanManage = 'money.plan.manage';
     case MessagesNotificationView = 'messages.notification.view';
     case MessagesNotificationManage = 'messages.notification.manage';

@@ -8,6 +8,7 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
@@ -46,7 +47,9 @@ use Symfony\Component\HttpFoundation\Response;
  * An operation whose answer is one person's record is about the person its path names by its answer's
  * type, and declares nothing more. One that is about that person and answers with no such record, such as
  * a list of the roles a person holds or an end of one of them, says so:
- * `CheckPermission::namingPerson(Permission::SystemRoleView)`. Either way the step for records answers a
+ * `CheckPermission::namingPerson(Permission::SystemRoleView)`, and names the classes of that person's fields
+ * it lists or acts on where their name is not enough, as a person's sign-in sessions:
+ * `CheckPermission::namingPerson(Permission::MembersSignInRevoke, VisibilityClass::SignIn)`. Either way the step for records answers a
  * person the caller may not see exactly as one that does not exist, before the input or a reauthentication is
  * looked at (R129, SEC-10).
  *
@@ -108,13 +111,15 @@ final readonly class CheckPermission
     /**
      * The declaration of the permission a route requires, for an operation about the person its path
      * names whose answer is not that person's record, given only to a caller who may see that person's
-     * name (R129).
+     * name (R129), or, where it names them, the classes of that person's fields the operation lists or
+     * acts on, so that its list and its act reach the same people.
      *
      * @param  Permission  $permission  The permission.
+     * @param  VisibilityClass  ...$classes  What the caller must see of the person; their name when none.
      */
-    public static function namingPerson(Permission $permission): string
+    public static function namingPerson(Permission $permission, VisibilityClass ...$classes): string
     {
-        return self::class.':'.$permission->value.','.self::NAMES_PERSON;
+        return self::class.':'.implode(',', [$permission->value, self::NAMES_PERSON, ...array_map(static fn (VisibilityClass $class): string => $class->value, $classes)]);
     }
 
     /**
@@ -158,8 +163,10 @@ final readonly class CheckPermission
      *                         `namesPerson` for one about the person its path names, or `eachRecord` for
      *                         one whose own code asks each record, each read by the step for records;
      *                         `byRoleAlone` for one where only a role gives the permission, read here.
+     * @param  string  ...$classes  For `namesPerson`, the classes of the person's fields it needs, which the
+     *                              step for records reads.
      */
-    public function handle(Request $request, Closure $next, string $permission, string $reach = ''): Response
+    public function handle(Request $request, Closure $next, string $permission, string $reach = '', string ...$classes): Response
     {
         if ($permission === self::PUBLIC) {
             return $next($request);

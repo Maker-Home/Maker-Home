@@ -57,6 +57,7 @@ final class StartingRolesTest extends TestCase
         $this->assertSame(['Board member'], $holders[Permission::MembersPersonSuspend->value] ?? []);
         $this->assertSame(['System admin', 'Board member'], $holders[Permission::ReportsPersonalDataExport->value] ?? []);
         $this->assertSame(['System admin'], $holders[Permission::MembersSecondFactorReset->value] ?? []);
+        $this->assertSame(['System admin'], $holders[Permission::MembersSignInRevoke->value] ?? []);
         $this->assertSame(['System admin'], $holders[Permission::MembersPersonMergeWithSignIn->value] ?? []);
         $this->assertSame(['System admin', 'Membership', 'Employee'], $holders[Permission::MembersSignInAddressChangeForAnother->value] ?? []);
         $this->assertSame(['System admin'], $holders[Permission::SystemCallerAddressState->value] ?? [], 'So a system admin can make a frontend\'s key (PRM-12).');
