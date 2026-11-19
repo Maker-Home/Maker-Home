@@ -124,13 +124,14 @@ final readonly class RegistrationChecks
      * @param  bool  $certificationsAsked  Whether what a class's course requires is asked; false for an admin's registration alone.
      * @param  bool  $lock  Whether the earlier registrations that give a certification on its way are taken for share, as they are where a seat is given; false for a read, which locks nothing.
      * @param  bool  $walkIn  Whether an event walk-in code that works lets the person in, lifting what it lifts.
+     * @param  bool  $offerOfPerson  Whether the offer the seats may take is the one the person the call names holds, as where an admin or a key registers them; false for the registrar's own.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded` or `registrationClosed` for
      *                  the event; `registrationBlocked`, `audienceExcludes`, `ageLineExcludes`, `guardianNeeded` or
      *                  `certificationRequired` naming the person; `guestsNotAllowed` naming `guestCount` for more guests than it takes;
      *                  `agreementNeeded` where the event asks a waiver that is not set up;
      *                  `alreadyRegistered`; `eventFull` for the people and the guests together.
      */
-    public function firstRefusal(Event $event, array $people, ?Person $registrar, int $guestCount = 0, bool $certificationsAsked = true, bool $lock = false, bool $walkIn = false): ?Refusal
+    public function firstRefusal(Event $event, array $people, ?Person $registrar, int $guestCount = 0, bool $certificationsAsked = true, bool $lock = false, bool $walkIn = false, bool $offerOfPerson = false): ?Refusal
     {
         $meetings = $this->events->meetingsOf([$event])[$event->id] ?? [];
         $refusal = $this->open($event, $meetings, $walkIn) ?? $this->blockedRefusal($people, $registrar, ! $certificationsAsked);
@@ -165,7 +166,9 @@ final readonly class RegistrationChecks
             return $version;
         }
 
-        return $this->twiceOrFull($event, $people, $registrar, $guestCount, $registrar === null ? null : $this->waitlist->liveOfferOf($event, $registrar), $walkIn);
+        $waiting = $offerOfPerson ? ($people[0] ?? null) : $registrar;
+
+        return $this->twiceOrFull($event, $people, $registrar, $guestCount, $waiting === null ? null : $this->waitlist->liveOfferOf($event, $waiting), $walkIn);
     }
 
     /**
@@ -648,7 +651,7 @@ final readonly class RegistrationChecks
      * @param  list<Person>  $people  The people.
      * @param  ?Person  $registrar  Who registers them; null for an integration key.
      * @param  int  $guestCount  How many guests come with them.
-     * @param  ?EventWaitlistEntry  $offer  The registrar's place on the waitlist with an offer; null for none.
+     * @param  ?EventWaitlistEntry  $offer  The place on the waitlist with an offer the seats may take; null for none.
      * @param  bool  $walkIn  Whether an event walk-in code lets the person in.
      */
     private function twiceOrFull(Event $event, array $people, ?Person $registrar, int $guestCount, ?EventWaitlistEntry $offer, bool $walkIn): ?Refusal

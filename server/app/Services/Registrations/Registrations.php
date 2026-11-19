@@ -473,21 +473,28 @@ final readonly class Registrations
         if ($code !== null && $ask->seats() > 1) {
             throw new RegistrationRefused(StandardRefusals::malformed($ask->children !== [] ? ['childIds' => 'An event walk-in code seats one person, so no child is registered with it.'] : ['guestCount' => 'An event walk-in code seats one person, so no guest comes with it.'], 'An event walk-in code seats the person the path names alone.'));
         }
-        // A key holds no place on the waiting list and no offer, so it takes none, as nobody would.
-        $offer = $ask->registrar === null ? null : $this->waitlist->liveOfferOf($event, $ask->registrar);
-        $standing = $offer ?? ($ask->registrar === null ? null : $this->waitlist->standingOf($event, $ask->registrar));
+        // The place read is the one under which the seat's taker waits: the registrar's own where a person
+        // or their guardian registers, since they joined it, and the person's where an admin or a key
+        // registers them, so an admin's own place is never touched by registering somebody else.
+        $byAdmin = $ask->adminReason !== null;
+        $waiting = $byAdmin ? $ask->person : $ask->registrar;
+        $offer = $waiting === null ? null : $this->waitlist->liveOfferOf($event, $waiting);
+        $standing = $offer ?? ($waiting === null ? null : $this->waitlist->standingOf($event, $waiting));
         $refusal = $this->purchases->letGoSeatsOf($event, $people)
             // Asked once the person's own earlier purchase with the code is let go, so they keep its seat.
             ?? ($code === null ? null : $this->walkInCodes->refusalAt($code, $event))
-            ?? $this->checks->firstRefusal($event, $people, $ask->registrar, $ask->guestCount, $ask->adminReason === null, true, $code !== null)
+            ?? $this->checks->firstRefusal($event, $people, $ask->registrar, $ask->guestCount, ! $byAdmin, true, $code !== null, $byAdmin)
             // An admin's registration goes on within the time a seat is for those waiting, as it does past a
             // required certification, and so does one with a walk-in code; a person's own is held to it.
             ?? ($ask->adminReason === null && $code === null ? $this->openings->refusal($event, $standing !== null) : null);
         if ($refusal !== null) {
             throw new RegistrationRefused($refusal);
         }
-        if ($offer !== null) {
-            $this->waitlists->accepted($offer, $ask->registrar, null);
+        // An admin's registration takes the person's seat whether or not their place holds an offer, so it
+        // ends their place, and those behind them move up; it names the admin, and a key's names nobody.
+        $taking = $offer ?? ($byAdmin ? $standing : null);
+        if ($taking !== null) {
+            $this->waitlists->accepted($taking, $ask->registrar, null);
         }
         $registrations = [];
         // The prices as they stand at this moment, a class's its course's: what each registration is given
@@ -517,7 +524,7 @@ final readonly class Registrations
             $registrations[] = [$registration, $person];
         }
         $made = array_map(static fn (array $pair): Registration => $pair[0], $registrations);
-        $this->waitlists->taken($event, $offer === null ? $standing : null, $ask->registrar, null);
+        $this->waitlists->taken($event, $taking === null ? $standing : null, $ask->registrar, null);
         if ($ask->withoutCharge) {
             array_map($this->confirm(...), $made);
 

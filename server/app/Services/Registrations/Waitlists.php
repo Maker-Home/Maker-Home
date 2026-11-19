@@ -205,12 +205,13 @@ final readonly class Waitlists
     /**
      * End, as accepted, the place a person holds at an event with a live offer, or, where everyone waiting is
      * told, the place they hold waiting, where they took the seat by registering or by a purchase of their
-     * own: inside that act's transaction, under the event's lock.
+     * own; or any place the person holds, where an admin or a key registers them: inside that act's
+     * transaction, under the event's lock.
      * Taking the seat ends the place whether or not the purchase is then paid (question 2 of the design,
      * as recommended): a purchase that runs out leaves the person off the list, and the seat goes on.
      *
-     * @param  EventWaitlistEntry  $entry  The place, its offer live.
-     * @param  ?Person  $by  Who took the seat; null for a link's token of an address.
+     * @param  EventWaitlistEntry  $entry  The place, its offer live unless an admin or a key registers its person.
+     * @param  ?Person  $by  Who took the seat, or the admin who registered the person; null for a link's token of an address, or for a key.
      * @param  ?int  $purchaseKey  The purchase opened for the seat; null for a registration made at once.
      */
     public function accepted(EventWaitlistEntry $entry, ?Person $by, ?int $purchaseKey): void
