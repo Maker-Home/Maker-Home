@@ -9,6 +9,7 @@ use App\ApiClient\InvoiceLineType;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RenewalHoldReason;
+use App\Http\Controllers\Admin\People\PersonSignIns;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
@@ -85,6 +86,7 @@ final readonly class ShowPayerBilling
             'currentPerson' => $this->access,
             'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),
             'mayResetSecondFactor' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
+            'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
             'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
         ])->render());
     }

@@ -5,7 +5,8 @@
     the day it is paid through; while they are suspended, when and why under it. Its actions are the acts on
     the whole person, each an "are you sure" box: Suspend or Reinstate where the read answered whether they
     are suspended, and Reset second factor where it answered that one is set up, whose box says that the
-    person's personal access tokens keep working. Merge opens Merge
+    person's personal access tokens keep working and, for a caller who may revoke them ($signInsRevocable,
+    false where not given), that they are revoked on the Sign-ins and tokens card. Merge opens Merge
     records, the search for the record to merge into this one, in a modal, whose Review leads on to the
     page that compares the two, a page of its own. Each is drawn disabled for a caller without
     its permission: $maySuspend, $mayReset and $mayMerge. Under it, the tabs ($tabs, an App\Support\Admin\PersonTabs), drawn where there is
@@ -75,7 +76,7 @@
                                   :action="route('admin.sessions.reset', ['personId' => $person->id])"
                                   :target="\App\Http\Controllers\Admin\People\ShowPerson::SECOND_FACTOR">
                     <p>They are signed out everywhere and set up a new one at their next sign-in.</p>
-                    <p class="mb-0" data-testid="tokensKeepWorking">Their personal access tokens keep working.</p>
+                    <p class="mb-0" data-testid="tokensKeepWorking">Their personal access tokens keep working.@if ($signInsRevocable ?? false) Revoke them on the Sign-ins and tokens card if this account may be in the wrong hands.@endif</p>
                 </x-confirm-action>
             </x-permitted-action>
         @endif

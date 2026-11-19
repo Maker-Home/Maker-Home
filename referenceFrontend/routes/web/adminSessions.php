@@ -2,13 +2,16 @@
 
 /*
  * The admin screens for sign-in sessions (docs/design.md SEC-21, API-18, SEC-61): the signed-in person's
- * own sessions and personal tokens, ending one or all and making or revoking a token, and resetting
- * another person's second factor, which is done from that person's page and has no page or menu entry
- * of its own (D238). The person's own sessions are reached from the account menu, not the admin menu.
+ * own sessions and personal tokens, ending one or all and making or revoking a token; and, from another
+ * person's page alone, resetting their second factor (D238), ending one or all of their sessions and
+ * revoking one of their tokens, none of which has a page or menu entry of its own. The person's own sessions are reached from the account menu, not the admin menu.
  */
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\People\EndPersonSignInSession;
+use App\Http\Controllers\Admin\People\EndPersonSignInSessions;
+use App\Http\Controllers\Admin\People\RevokePersonPersonalToken;
 use App\Http\Controllers\Admin\Sessions\EndAllSignInSessions;
 use App\Http\Controllers\Admin\Sessions\EndSignInSession;
 use App\Http\Controllers\Admin\Sessions\MakePersonalToken;
@@ -26,5 +29,8 @@ Route::prefix('admin/sessions')->middleware(RequireSignIn::ALIAS)->name('admin.s
     Route::post('/personalTokens', MakePersonalToken::class)->name('makeToken');
     Route::delete('/personalTokens/{personalTokenId}', RevokePersonalToken::class)->where('personalTokenId', $id)->name('revokeToken');
     Route::post('/secondFactorResets/{personId}', ResetSecondFactor::class)->where('personId', $id)->name('reset');
+    Route::delete('/people/{personId}', EndPersonSignInSessions::class)->where('personId', $id)->name('personEndAll');
+    Route::delete('/people/{personId}/signInSessions/{signInSessionId}', EndPersonSignInSession::class)->where(['personId' => $id, 'signInSessionId' => $id])->name('personEnd');
+    Route::delete('/people/{personId}/personalTokens/{personalTokenId}', RevokePersonPersonalToken::class)->where(['personId' => $id, 'personalTokenId' => $id])->name('personRevokeToken');
     Route::delete('/{signInSessionId}', EndSignInSession::class)->where('signInSessionId', $id)->name('end');
 });

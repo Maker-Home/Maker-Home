@@ -33,6 +33,7 @@
         'tabs' => PersonTabs::of($person, $currentPerson),
         'maySuspend' => $maySuspend,
         'mayReset' => $mayResetSecondFactor,
+        'signInsRevocable' => $signInsRevocable,
         'mayMerge' => $mayMerge,
     ])
 

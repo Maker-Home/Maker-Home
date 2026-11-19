@@ -22,7 +22,8 @@
     Every value of the contract's lists is put in words here, the type of entry by
     App\Support\Admin\AuditWords as the bar's choices are, and with App\Support\Admin\Words for a value
     this page does not know. The API names a person, a key and a record by its id alone, so those are
-    shown as ids until it gives their names. A database migration has no id and no page: it is named by
+    shown as ids until it gives their names. Where it gives a record's name beside its id, as the name of
+    a personal token revoked, the name follows the id's link as plain text. A database migration has no id and no page: it is named by
     the name the trail keeps, as plain text with no link.
 --}}
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
@@ -247,6 +248,9 @@
                                     {{ $recordWords($entry->record->type) }}
                                     @if ($entry->record->id !== null)
                                         <a href="{{ route('admin.audit', ['recordType' => $entry->record->type, 'recordId' => $entry->record->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}"><code>{{ $entry->record->id }}</code></a>
+                                        @if ($entry->record->name !== null)
+                                            <span data-testid="auditRecordName">{{ $entry->record->name }}</span>
+                                        @endif
                                     @elseif ($entry->record->name !== null)
                                         <code data-testid="auditRecordName">{{ $entry->record->name }}</code>
                                     @endif

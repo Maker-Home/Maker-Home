@@ -75,6 +75,18 @@ final class AuditScreenTest extends AdminScreenTestCase
         $response->assertSee('href="http://localhost/admin/audit?recordType=person&amp;recordId='.A::id('record').'"', false);
     }
 
+    public function test_a_records_name_given_beside_its_id_is_drawn_after_the_ids_link_as_plain_text(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $revoked = ['record' => ['type' => 'signInSession', 'id' => A::id('token'), 'name' => 'Calendar script'], 'operationId' => 'revokePersonalToken'];
+        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::entries([[...self::entry(), ...$revoked, 'id' => A::id('revoked')], self::entry()]));
+
+        $response = $this->get('/admin/audit');
+
+        $response->assertOk()->assertSeeInOrder(['href="http://localhost/admin/audit?recordType=signInSession&amp;recordId='.A::id('token').'"', '<code>'.A::id('token').'</code></a>', '<span data-testid="auditRecordName">Calendar script</span>'], false);
+        $this->assertSame(1, substr_count((string) $response->getContent(), 'data-testid="auditRecordName"'), 'A record answered with no name draws none.');
+    }
+
     public function test_entry_type_and_when_are_on_the_bar_from_the_start_not_set_and_the_rest_under_add_filter(): void
     {
         $this->signInHolding([self::VIEW]);

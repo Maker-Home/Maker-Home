@@ -17,6 +17,7 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\Lists\Stepping;
@@ -38,7 +39,11 @@ use Illuminate\Http\Response;
  * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12). The person's orientation photo
  * (readPersonOrientationPhoto, MEM-13, MEM-18) is read where the caller may read people, and drawn into
  * the page as the member's own photo is ({@see PictureData}); the API answers not found where there is
- * none, and where the caller may not see it. The page reads nothing else when it opens (R582): the certifications are the Access tab's, the registrations and the no-shows the Registrations tab's, the messages and the channels the Messages tab's, the chat
+ * none, and where the caller may not see it. Where the Sign-in card is drawn, the record is not the caller's own,
+ * and the caller may end a person's sign-ins and revoke their tokens (`members.signIn.revoke`, with the
+ * reach to see the person), the first page of where the person is signed in and of their personal tokens
+ * is read ({@see PersonSignIns}), and the card is drawn disabled where the API answers that the caller is
+ * not shown the person's sign-in. The page reads nothing else when it opens (R582): the certifications are the Access tab's, the registrations and the no-shows the Registrations tab's, the messages and the channels the Messages tab's, the chat
  * services are read by the form that links a chat account, the roll is searched by the forms that add a
  * guardian and that merge, and the history is read on the audit trail's screen. A part the API refuses
  * shows its refusal in its place.
@@ -67,8 +72,11 @@ final readonly class ShowPerson
      */
     public const string STANDING = 'personHead membershipsList';
 
-    /** Reset second factor: the head's button and the Sign-in card's line. */
-    public const string SECOND_FACTOR = 'personHead personSignIn';
+    /**
+     * Reset second factor: the head's button, the Sign-in card's line, and the Sign-ins and tokens card,
+     * since a reset ends the person's other sign-ins.
+     */
+    public const string SECOND_FACTOR = 'personHead personSignIn personSignIns';
 
     /** Edit details: the Details card and the names in the head. */
     public const string DETAILS = 'personDetails personHead';
@@ -85,8 +93,14 @@ final readonly class ShowPerson
     /** Record a paper waiver and Attach the scan: the Agreements card. */
     public const string AGREEMENTS = 'personAgreements';
 
-    /** Add sign-in email and Change sign-in email: the Sign-in card. */
-    public const string SIGN_IN = 'personSignIn';
+    /**
+     * Add sign-in email and Change sign-in email: the Sign-in card, and the Sign-ins and tokens card, since
+     * a change ends the person's other sign-ins.
+     */
+    public const string SIGN_IN = 'personSignIn personSignIns';
+
+    /** End, Revoke and Sign out everywhere: the Sign-ins and tokens card. */
+    public const string SIGN_INS = 'personSignIns';
 
     /** Add or remove a guardian: the Guardians card. */
     public const string GUARDIANS = 'personGuardians';
@@ -94,8 +108,11 @@ final readonly class ShowPerson
     /** Import now: the Import card, which shows the run it started. */
     public const string IMPORT = 'personImport';
 
-    /** The paged parts of the page, the memberships, which its pager redraws, so the address describes the screen. */
-    public const string PAGED = 'membershipsList';
+    /**
+     * The paged parts of the page, the memberships and the sign-ins and tokens, which each of its pagers
+     * redraws together, so the address describes the screen.
+     */
+    public const string PAGED = 'membershipsList personSignIns';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -105,6 +122,7 @@ final readonly class ShowPerson
      * @param  IdempotencyKeys  $keys  The idempotency keys of the forms that take one.
      * @param  OrganizationTime  $time  The organization's time zone, which times are shown in.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  PersonSignIns  $signIns  The person's sign-in sessions and personal tokens, for the Sign-ins and tokens card.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -115,13 +133,14 @@ final readonly class ShowPerson
         private IdempotencyKeys $keys,
         private OrganizationTime $time,
         private Stepping $stepping,
+        private PersonSignIns $signIns,
         private Factory $views,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the memberships' cursor, the run a refresh started and the list's address in its query.
+     * @param  Request  $request  The request, with the memberships', the sign-in sessions' and the personal tokens' cursors, the run a refresh started and the list's address in its query.
      * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): Response
@@ -137,13 +156,21 @@ final readonly class ShowPerson
         }
         $agreements = self::included($person, PersonInclude::Agreements, $person->included?->agreements);
         $allMemberships = $request->query(array_key_first(self::ALL_MEMBERSHIPS)) === self::ALL_MEMBERSHIPS['memberships'] || $cursors['memberships'] !== null;
+        $may = $this->may();
+        $signInShown = $person->secondFactorSetUp !== null || $this->access->holds(PermissionKey::MembersSignInAddressChangeForAnother);
+        $ownRecord = $this->access->id() === $person->id;
+        $signIns = $signInShown && $may['mayRevokeSignIns'] && ! $ownRecord
+            ? $this->signIns->of($personId, $this->access->id(), FormInput::query($request, PersonSignIns::SESSIONS_CURSOR), FormInput::query($request, PersonSignIns::TOKENS_CURSOR))
+            : null;
 
         return new Response($this->views->make('admin.people.show', [
             'person' => $person,
-            ...$this->may(),
+            ...$may,
+            'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
             'currentPerson' => $this->access,
             'birthShown' => $person->dateOfBirth !== null || $this->access->holds(PermissionKey::MembersPersonViewAge),
-            'signInShown' => $person->secondFactorSetUp !== null || $this->access->holds(PermissionKey::MembersSignInAddressChangeForAnother),
+            'signInShown' => $signInShown,
+            'signIns' => $signIns,
             'agreementsShown' => $agreements !== null || $this->access->holds(PermissionKey::MembersAgreementRecordPaper),
             'cursors' => $cursors,
             'looksLike' => self::looksLike($request),
@@ -154,7 +181,7 @@ final readonly class ShowPerson
                 ? $this->part($this->api->listPersonRecurringItems($personId), 'listPersonRecurringItems') : null,
             'agreements' => $agreements,
             'identityChecks' => self::included($person, PersonInclude::IdentityChecks, $person->included?->identityChecks),
-            'ownRecord' => $this->access->id() === $person->id,
+            'ownRecord' => $ownRecord,
             'orientationPhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->orientationPhoto($personId) : null,
             'refreshRun' => $this->refreshRun($request, $personId),
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
@@ -225,6 +252,7 @@ final readonly class ShowPerson
             'mayRecord' => $this->access->holds(PermissionKey::MembersAgreementRecordPaper),
             'mayCheckIdentity' => $this->access->holds(PermissionKey::MembersIdentityCheckRecord),
             'mayChangeSignIn' => $this->access->holds(PermissionKey::MembersSignInAddressChangeForAnother),
+            'mayRevokeSignIns' => $this->access->holds(PermissionKey::MembersSignInRevoke) && $this->access->holds(PermissionKey::MembersPersonView),
             'mayAddGuardian' => $this->access->holds(PermissionKey::MembersGuardianManage) && $this->access->holds(PermissionKey::MembersPersonList),
             'mayRemoveGuardian' => $this->access->holds(PermissionKey::MembersGuardianManage),
             'mayRefresh' => $this->access->holds(PermissionKey::MembersPersonRefresh),

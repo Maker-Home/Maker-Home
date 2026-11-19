@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -29,12 +30,14 @@ final readonly class ShowChangeSignInAddress
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
+     * @param  CurrentPerson  $access  What the admin may do, which says whether the form points to the Sign-ins and tokens card.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $pages,
         private IdempotencyKeys $keys,
+        private CurrentPerson $access,
         private Factory $views,
     ) {}
 
@@ -55,6 +58,7 @@ final readonly class ShowChangeSignInAddress
             'person' => $person,
             'title' => $person->secondFactorSetUp !== null && $person->signInAddress === null ? 'Add sign-in email' : 'Change sign-in email',
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
+            'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
         ])->render());
     }
 }

@@ -37,6 +37,8 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(...PermissionKey::cases());
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['householdId' => 'HouseHouseHouseHouse01', 'contactPoints' => [self::chatPoint()], 'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::OTHER, 'name' => 'Sample Person'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person']], 'plan' => null], 'roles' => [], 'memberships' => [], ...self::included([])]));
         $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
+        $this->api->answer('GET', self::PERSON.'/signInSessions', 200, self::page([]));
+        $this->api->answer('GET', self::PERSON.'/personalTokens', 200, self::page([]));
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -44,6 +46,8 @@ final class PersonPageTest extends AdminTestCase
         $this->assertSame([
             'GET /api/v1/people/'.self::OTHER,
             'GET /api/v1/tokens/current',
+            'GET /api/v1/people/'.self::OTHER.'/signInSessions',
+            'GET /api/v1/people/'.self::OTHER.'/personalTokens',
             'GET /api/v1/people/'.self::OTHER.'/recurringItems',
             'GET /api/v1/people/'.self::OTHER.'/orientationPhoto',
             'GET /api/v1/organization',
@@ -63,6 +67,8 @@ final class PersonPageTest extends AdminTestCase
             ...self::included([]),
         ]));
         $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
+        $this->api->answer('GET', self::PERSON.'/signInSessions', 200, self::page([]));
+        $this->api->answer('GET', self::PERSON.'/personalTokens', 200, self::page([]));
 
         $page = $this->get(self::PAGE)->assertOk();
         $html = (string) $page->getContent();
@@ -119,6 +125,8 @@ final class PersonPageTest extends AdminTestCase
                 $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
                 $this->api->answer('GET', self::PERSON.'/noShows', 200, self::page([]));
                 $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
+                $this->api->answer('GET', self::PERSON.'/signInSessions', 200, self::page([]));
+                $this->api->answer('GET', self::PERSON.'/personalTokens', 200, self::page([]));
             }, ['giveItem']);
         }
         $this->assertControlsDisabledNotLeftOut(self::MESSAGES, [PermissionKey::MembersPersonView], function (): void {
@@ -514,7 +522,7 @@ final class PersonPageTest extends AdminTestCase
         $all = $this->get(self::PAGE.'?memberships=all')->assertOk();
         $this->get(self::PAGE.'?membershipsCursor=moreMemberships&memberships=all')->assertOk();
 
-        $now->assertSee('href="http://localhost/admin/people/'.self::OTHER.'?memberships=all" data-mh-target="membershipsList" data-testid="endedMemberships">Show ended memberships</a>', false);
+        $now->assertSee('href="http://localhost/admin/people/'.self::OTHER.'?memberships=all" data-mh-target="'.ShowPerson::PAGED.'" data-testid="endedMemberships">Show ended memberships</a>', false);
         $all->assertDontSee('data-testid="endedMemberships"', false)->assertSee('membershipsCursor=moreMemberships', false)->assertSee('memberships=all', false);
         $this->assertSame([[], ['cursor' => 'moreMemberships']], array_column($this->api->callsTo('GET', self::PERSON.'/memberships'), 'query'));
     }
@@ -662,13 +670,13 @@ final class PersonPageTest extends AdminTestCase
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 202);
 
-        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPerson::SIGN_IN);
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personSignIn');
         $this->call('POST', self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idTypeSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::SIGN_IN))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-mh-target="'.ShowPerson::SIGN_IN.'" data-testid="changeSignIn"', $card);
-        $this->assertStringContainsString('data-testid="signsInWith">None</dd>', InPlace::part($html, ShowPerson::SIGN_IN), 'The sign-in email changes only once the person confirms it.');
+        $this->assertStringContainsString('data-testid="signsInWith">None</dd>', InPlace::part($html, 'personSignIn'), 'The sign-in email changes only once the person confirms it.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">If the new email address can be used, a message was sent to it.', $html);
     }
 

@@ -76,6 +76,8 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $this->api->answer('GET', '/api/v1/people/'.$id.'/certificationHoldings', 200, self::page([]));
         $this->api->answer('GET', '/api/v1/people/'.$id.'/noShows', 200, self::page([]));
         $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/people/'.$id.'/signInSessions', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/people/'.$id.'/personalTokens', 200, self::page([]));
     }
 
     /**

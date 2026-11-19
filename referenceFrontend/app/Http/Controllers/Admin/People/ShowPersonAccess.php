@@ -85,6 +85,7 @@ final readonly class ShowPersonAccess
             'currentPerson' => $this->access,
             'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),
             'mayReset' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
+            'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
             'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
             'mayGrant' => $this->access->holds(PermissionKey::CertificationsHoldingGrant),
             'mayRevoke' => $this->access->holds(PermissionKey::CertificationsHoldingRevoke),

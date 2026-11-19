@@ -7,7 +7,7 @@
     ($mayChangeSignIn). Resetting the
     second factor is an act on the whole person, in the head. The card is the part personSignIn, drawn
     empty and hidden where there is no card, which the form's save and Reset second factor redraw
-    (ShowPerson::SIGN_IN, ShowPerson::SECOND_FACTOR).
+    (ShowPerson::SIGN_IN, ShowPerson::SECOND_FACTOR), each with the Sign-ins and tokens card after it.
 --}}
 @php
     $shown = $person->secondFactorSetUp !== null;

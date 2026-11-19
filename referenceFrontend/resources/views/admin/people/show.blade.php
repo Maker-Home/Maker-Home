@@ -9,8 +9,8 @@
     holds its one button, which opens a form of its own, and a row's act is a confirm on the row. Each act is
     drawn disabled for a caller without its permission, which a flag named may… holds; $currentPerson is
     what the caller may do, which the tabs are drawn from; $birthShown,
-    $signInShown and $agreementsShown say whether the date of birth, the Sign-in card and the Agreements card
-    are drawn; $cursors the memberships' cursor; $allMemberships whether the ended ones
+    $signInShown and $agreementsShown say whether the date of birth, the Sign-in card with the Sign-ins and
+    tokens card and the Agreements card are drawn; $signIns the Sign-ins and tokens card's read; $cursors the memberships' cursor; $allMemberships whether the ended ones
     are shown, with $memberships every membership ever held, read only then; $recurringItems and
     $agreements and $identityChecks their own cards' reads, and $ownRecord whether the
     person is the caller; $orientationPhoto the orientation photo's read; $refreshRun the run a refresh from the import source started;
@@ -66,6 +66,7 @@
 
                 <x-grid>
                     @include('admin.people.signInCard')
+                    @include('admin.people.signInsCard')
                     @include('admin.people.rolesCard')
                     @include('admin.people.householdCard')
                     @include('admin.people.guardiansCard')
