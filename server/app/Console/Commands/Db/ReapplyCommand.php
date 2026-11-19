@@ -8,18 +8,19 @@ use App\Contracts\DeferredStepScheduler;
 use App\Contracts\NamedLock;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Database\MigrationCatalogue;
+use App\Services\Database\MigrationRecord;
 use App\Services\Database\RecordedSteps;
 use App\Support\Database\RuntimeEnvironment;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
-use Illuminate\Database\Migrations\Migrator;
 
 /**
  * `mh db reapply [name]`: run one applied migration's `up()` again, then schedule its deferred steps
  * again. For development only, and refused in production.
  *
  * Nothing makes `up()` safe to run twice, so this usually needs the migration's changes taken out by
- * hand first. When `up()` fails, the migration is put back in Laravel's record as it was.
+ * hand first. A migration that runs again is recorded with the moment of that run. When `up()` fails,
+ * the migration is put back in Laravel's record as it was, with the moment it had.
  */
 #[Signature('mh:db:reapply
     {name? : The migration, or enough of its name to pick it out}
@@ -33,7 +34,7 @@ final class ReapplyCommand extends DatabaseCommand
      * @param  RuntimeEnvironment  $environment  Where this runs.
      * @param  NamedLock  $locks  The upgrade lock.
      * @param  MigrationCatalogue  $catalogue  The migrations.
-     * @param  Migrator  $migrator  Laravel's record of applied migrations.
+     * @param  MigrationRecord  $record  Laravel's record of applied migrations.
      * @param  RecordedSteps  $recorded  What the run recorded.
      * @param  DeferredStepScheduler  $scheduler  Schedules the steps.
      * @param  MigrationWindow  $migrations  Lets the migration's statements through.
@@ -42,7 +43,7 @@ final class ReapplyCommand extends DatabaseCommand
         RuntimeEnvironment $environment,
         NamedLock $locks,
         MigrationCatalogue $catalogue,
-        Migrator $migrator,
+        MigrationRecord $record,
         RecordedSteps $recorded,
         DeferredStepScheduler $scheduler,
         MigrationWindow $migrations,
@@ -57,15 +58,15 @@ final class ReapplyCommand extends DatabaseCommand
             return self::FAILURE;
         }
 
-        return $this->holdingUpgradeLock($locks, function () use ($migration, $files, $migrator, $recorded, $scheduler, $migrations): int {
-            $repository = $migrator->getRepository();
-            $batch = $repository->getMigrationBatches()[$migration] ?? 1;
-            $repository->delete((object) ['migration' => $migration]);
+        return $this->holdingUpgradeLock($locks, function () use ($migration, $files, $record, $recorded, $scheduler, $migrations): int {
+            $batch = $record->getMigrationBatches()[$migration] ?? 1;
+            $at = $record->momentOf($migration);
+            $record->delete((object) ['migration' => $migration]);
             $recorded->take();
             $this->line("Running {$migration} again.");
             $failure = $this->migrate($migrations, ['--path' => [$files[$migration]], '--realpath' => true]);
             if ($failure !== null) {
-                $repository->log($migration, $batch);
+                $record->logAt($migration, $batch, $at);
                 $this->error("{$migration} failed again and is recorded as applied, as it was. {$failure}");
 
                 return self::FAILURE;

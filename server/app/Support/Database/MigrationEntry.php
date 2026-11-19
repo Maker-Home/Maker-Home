@@ -7,7 +7,7 @@ namespace App\Support\Database;
 use App\Enums\MigrationState;
 
 /**
- * One database migration as it stands: applied or waiting, the upgrade that applied it, whether the code
+ * One database migration as it stands: applied or waiting, the upgrade that applied it and when, whether the code
  * holds its file, and its deferred steps where it has them and they were read.
  */
 final readonly class MigrationEntry
@@ -17,6 +17,7 @@ final readonly class MigrationEntry
      * @param  MigrationState  $state  Applied or waiting.
      * @param  ?int  $upgrade  The number of the upgrade that applied it, as Laravel's record numbers its batches; null while it waits.
      * @param  bool  $inCode  Whether the code holds its file.
+     * @param  ?\DateTimeImmutable  $appliedAt  When it applied; null while it waits, and for one applied before the record kept the moment.
      * @param  ?MigrationStepsStatus  $steps  Its deferred steps; null where it has none, or they were not read.
      */
     public function __construct(
@@ -24,6 +25,7 @@ final readonly class MigrationEntry
         public MigrationState $state,
         public ?int $upgrade,
         public bool $inCode,
+        public ?\DateTimeImmutable $appliedAt = null,
         public ?MigrationStepsStatus $steps = null,
     ) {}
 
@@ -34,6 +36,6 @@ final readonly class MigrationEntry
      */
     public function withSteps(?MigrationStepsStatus $steps): self
     {
-        return new self($this->name, $this->state, $this->upgrade, $this->inCode, $steps);
+        return new self($this->name, $this->state, $this->upgrade, $this->inCode, $this->appliedAt, $steps);
     }
 }

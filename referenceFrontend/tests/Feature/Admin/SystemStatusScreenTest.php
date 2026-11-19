@@ -226,6 +226,25 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
         $this->assertStringContainsString('<td data-label="Step">3</td>', $results);
     }
 
+    public function test_each_migration_shows_when_it_applied_or_that_it_was_not_recorded(): void
+    {
+        $appliedAt = gmdate('Y-m-d\TH:i:s\Z', time() - 900);
+        $this->signInHolding(PermissionKey::SystemJobView);
+        $this->answer('GET', '/api/v1/systemStatus', 200, self::systemStatus(plugins: false));
+        $this->answer('GET', '/api/v1/migrations', 200, ['items' => [
+            self::migration(self::WAITING, 'waiting', null),
+            self::migration(self::RUNNING, 'applied', 6, appliedAt: $appliedAt),
+            self::migration(self::APPLIED, 'applied', 5),
+        ], 'nextCursor' => null]);
+
+        $results = InPlace::part((string) $this->get('/admin/system')->assertOk()->getContent(), ListBar::RESULTS);
+
+        $this->assertMatchesRegularExpression('#<th[^>]*>Upgrade</th>\s*<th[^>]*>Applied</th>#', $results);
+        $this->assertMatchesRegularExpression('#data-name="'.self::RUNNING.'">.*?data-testid="appliedAt"[^>]*>\s*<time datetime="'.$appliedAt.'">#s', $results);
+        $this->assertMatchesRegularExpression('#data-name="'.self::APPLIED.'">.*?data-testid="appliedAt"[^>]*>\s*<span class="text-secondary">Not recorded</span>#s', $results);
+        $this->assertSame(1, substr_count($results, 'Not recorded'), 'A migration that waits has no moment to record.');
+    }
+
     public function test_the_list_sends_its_filters_by_apply_keeps_them_on_the_next_page_and_offers_its_views(): void
     {
         $this->signInHolding(PermissionKey::SystemJobView);
@@ -374,11 +393,12 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
      * @param  bool  $inCode  Whether the code holds its file.
      * @param  ?string  $stepsState  How its steps stand; null for none.
      * @param  list<array<string, mixed>>  $steps  Its steps.
+     * @param  ?string  $appliedAt  When it applied; null where that is not recorded.
      * @return array<string, mixed>
      */
-    private static function migration(string $name, string $state = 'applied', ?int $upgrade = 5, bool $inCode = true, ?string $stepsState = null, array $steps = []): array
+    private static function migration(string $name, string $state = 'applied', ?int $upgrade = 5, bool $inCode = true, ?string $stepsState = null, array $steps = [], ?string $appliedAt = null): array
     {
-        return ['name' => $name, 'state' => $state, 'upgrade' => $upgrade, 'inCode' => $inCode, 'stepsState' => $stepsState, 'steps' => $steps];
+        return ['name' => $name, 'state' => $state, 'upgrade' => $upgrade, 'inCode' => $inCode, 'appliedAt' => $appliedAt, 'stepsState' => $stepsState, 'steps' => $steps];
     }
 
     /**

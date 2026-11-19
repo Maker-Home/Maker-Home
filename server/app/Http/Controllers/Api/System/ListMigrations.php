@@ -18,7 +18,7 @@ use Illuminate\Pagination\Cursor;
  * List the database's migrations (docs/design.md ADM-17, OPS-11): the admin's page of the system's status
  * calls it when it opens, and again while a migration's steps run or wait. It lists every migration the
  * database has applied and every one the code holds that waits, the newest first by name, each with the
- * upgrade that applied it, whether the code still holds its file, and its deferred steps and cleanup with
+ * upgrade that applied it and when, null where that was never recorded, whether the code still holds its file, and its deferred steps and cleanup with
  * each one's state, attempts, start, end and error; only those in one state, or whose steps stand one way,
  * when asked. A step recorded as running that no process runs is shown as interrupted. The list is the
  * record of migrations and the code's files, so it is paged by the name it stopped at, sealed as every

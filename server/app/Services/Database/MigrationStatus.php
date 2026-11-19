@@ -14,11 +14,10 @@ use App\Support\Database\MigrationEntry;
 use App\Support\Database\MigrationPage;
 use App\Support\Database\MigrationStepsStatus;
 use App\Support\Database\MigrationStepStatus;
-use Illuminate\Database\Migrations\MigrationRepositoryInterface;
 
 /**
- * Where the database's migrations stand (docs/design.md OPS-11, ADM-17): which have applied and in which
- * upgrade, which the code holds and wait, whether the code still holds each one's file, and how each
+ * Where the database's migrations stand (docs/design.md OPS-11, ADM-17): which have applied, in which
+ * upgrade and when, where that was recorded, which the code holds and wait, whether the code still holds each one's file, and how each
  * one's deferred steps stand. `mh db status`, `readSystemStatus` and `listMigrations` read through it, so
  * they show the same.
  *
@@ -35,14 +34,14 @@ final readonly class MigrationStatus
 {
     /**
      * @param  MigrationCatalogue  $catalogue  The migrations' files.
-     * @param  MigrationRepositoryInterface  $record  Laravel's record of the migrations applied, with the
-     *                                                number of the upgrade, its batch, that applied each.
+     * @param  MigrationRecord  $record  Laravel's record of the migrations applied, with the number of the
+     *                                   upgrade, its batch, that applied each, and when each applied.
      * @param  DeferredStepStore  $store  The deferred steps.
      * @param  NamedLock  $locks  Whether a process is running a migration's steps.
      */
     public function __construct(
         private MigrationCatalogue $catalogue,
-        private MigrationRepositoryInterface $record,
+        private MigrationRecord $record,
         private DeferredStepStore $store,
         private NamedLock $locks,
     ) {}
@@ -63,6 +62,17 @@ final readonly class MigrationStatus
         }
 
         return $applied;
+    }
+
+    /**
+     * When each migration applied, for those whose moment was recorded: none applied before the record
+     * kept moments has one.
+     *
+     * @return array<string, string> The moment as the database wrote it, in UTC, by migration's name.
+     */
+    public function appliedAt(): array
+    {
+        return $this->record->moments();
     }
 
     /**
@@ -142,10 +152,12 @@ final readonly class MigrationStatus
     public function page(?MigrationState $state, ?MigrationStepsState $stepsState, ?string $before, int $limit): MigrationPage
     {
         $applied = $this->applied();
+        $moments = $this->appliedAt();
         $files = $this->catalogue->files();
         $entries = [];
         foreach ($applied as $name => $upgrade) {
-            $entries[$name] = new MigrationEntry($name, MigrationState::Applied, $upgrade, array_key_exists($name, $files));
+            $at = $moments[$name] ?? null;
+            $entries[$name] = new MigrationEntry($name, MigrationState::Applied, $upgrade, array_key_exists($name, $files), $at === null ? null : new \DateTimeImmutable($at));
         }
         foreach (array_keys($files) as $name) {
             $entries[$name] ??= new MigrationEntry($name, MigrationState::Waiting, null, true);

@@ -119,7 +119,7 @@ final class ReadSystemStatusTest extends SystemTestCase
 
         $this->assertFalse($status->json('database.upToDate'));
         $this->assertSame([1, [$name]], [$status->json('database.waitingCount'), $status->json('database.waiting')]);
-        $this->assertSame([['name' => $name, 'state' => 'waiting', 'upgrade' => null, 'inCode' => true, 'stepsState' => null, 'steps' => []]], $waiting->json('items'));
+        $this->assertSame([['name' => $name, 'state' => 'waiting', 'upgrade' => null, 'inCode' => true, 'appliedAt' => null, 'stepsState' => null, 'steps' => []]], $waiting->json('items'));
         $this->assertNull($waiting->json('nextCursor'));
         $this->assertNotContains($name, array_column((array) $applied->json('items'), 'name'));
     }
@@ -208,6 +208,23 @@ final class ReadSystemStatusTest extends SystemTestCase
 
         $this->assertNotContains($name, [...(array) $status->json('database.stepsRunning'), ...(array) $status->json('database.stepsFailed'), ...(array) $status->json('database.stepsWaiting')]);
         $this->assertNotContains($name, array_column((array) $list->json('items'), 'name'));
+    }
+
+    public function test_each_applied_migration_answers_when_it_applied_and_null_where_that_was_not_recorded(): void
+    {
+        [, $as] = $this->person([Permission::SystemJobView]);
+        $recorded = $this->appliedWithoutItsFile('600000', 'recorded', 1);
+        $before = $this->appliedWithoutItsFile('600000', 'before', 1);
+        $at = CarbonImmutable::now('UTC')->startOfSecond()->subHour();
+        DB::table('migrations')->where('migration', $recorded)->update(['applied_at' => $at->format('Y-m-d H:i:sP')]);
+
+        $list = $this->callOperation('GET', '/api/v1/migrations?state=applied&limit=200', headers: $as);
+
+        $this->assertAnswersAsDeclared($list);
+        $rows = array_column((array) $list->json('items'), 'appliedAt', 'name');
+        $this->assertSame($at->format('Y-m-d\TH:i:s\Z'), $rows[$recorded] ?? 'missing');
+        $this->assertArrayHasKey($before, $rows);
+        $this->assertNull($rows[$before]);
     }
 
     public function test_the_migrations_are_listed_newest_first_by_name_and_a_second_page_follows_the_first(): void

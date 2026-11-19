@@ -15,7 +15,7 @@ use App\Services\Database\DeferredStepStore;
 use App\Services\Database\DiskGuard;
 use App\Services\Database\ForegroundStepScheduler;
 use App\Services\Database\MigrationCatalogue;
-use App\Services\Database\MigrationStatus;
+use App\Services\Database\MigrationRecord;
 use App\Services\Database\PostgresHostDisk;
 use App\Services\Database\RecordedSteps;
 use App\Support\Database\DatabaseFailure;
@@ -26,20 +26,22 @@ use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\System\AlertHandler;
 use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\MigrationEnded;
 use Illuminate\Database\Events\SchemaLoaded;
-use Illuminate\Database\Migrations\MigrationRepositoryInterface;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * The database part: database migrations with deferred steps (docs/design.md OPS-11, D162), the disk
  * guard, the named lock, and the `mh db` commands.
  *
- * The scheduler of deferred steps is bound only when no part has bound one; this part's own runs the
+ * Laravel's record of migrations is {@see MigrationRecord}, which keeps when each one applied. The
+ * scheduler of deferred steps is bound only when no part has bound one; this part's own runs the
  * steps at once in the process that asked ({@see ForegroundStepScheduler}). Laravel's commands that
  * roll migrations back or wipe the database are refused: migrations go forward only.
  */
@@ -65,7 +67,15 @@ final class DatabaseServiceProvider extends ServiceProvider
         $this->app->bind(MigrationCatalogue::class, function (): MigrationCatalogue {
             return new MigrationCatalogue($this->app->make('migrator'), $this->app->make(Filesystem::class), database_path('migrations'));
         });
-        $this->app->when(MigrationStatus::class)->needs(MigrationRepositoryInterface::class)->give(fn (): MigrationRepositoryInterface => $this->app->make('migration.repository'));
+        // Laravel's record of migrations, which its migrator writes, keeps the moment each one applied.
+        $this->app->extend('migration.repository', function (): MigrationRecord {
+            $table = config('database.migrations.table');
+
+            return new MigrationRecord($this->app->make(ConnectionResolverInterface::class), is_string($table) ? $table : 'migrations', $this->app->make(ClockInterface::class));
+        });
+        $this->app->bind(MigrationRecord::class, function (): MigrationRecord {
+            return $this->app->make('migration.repository');
+        });
     }
 
     /**

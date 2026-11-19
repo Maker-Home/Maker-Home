@@ -7,7 +7,8 @@
     cursor and $kept the address's filters, for the pager and for Try again.
 
     Each migration by its name, with "Its file is not in this code." where the code no longer holds it; its
-    status; the upgrade that applied it; and how its deferred steps stand. A migration with deferred steps
+    status; the upgrade that applied it; when it applied, as every page draws a moment, or "Not recorded"
+    where it applied before that was kept, and a dash while it waits; and how its deferred steps stand. A migration with deferred steps
     is followed by a row across the table that holds them, with the cleanup last. Try again is offered on
     a migration whose deferred steps failed, and on no other: drawn disabled, with the kit's sentence,
     where $mayRetry says the person may not schedule a job. Its refusal ($rowRefusal, for $refusedFor) is
@@ -28,7 +29,7 @@
         @elseif ($rows === [])
             <x-empty testid="noMigrations">No migrations found.</x-empty>
         @else
-            <x-table label="The migrations" :headings="['Migration', 'Status', 'Upgrade', 'Deferred steps', 'Actions']" actions>
+            <x-table label="The migrations" :headings="['Migration', 'Status', 'Upgrade', 'Applied', 'Deferred steps', 'Actions']" actions>
                 @foreach ($rows as $migration)
                     @php
                         $state = is_string($migration->state) ? $migration->state : $migration->state->value;
@@ -43,6 +44,15 @@
                         </td>
                         <td><span class="badge {{ SystemWords::badge($state) }}">{{ SystemWords::migrationState($migration->state) }}</span></td>
                         <td>{{ $migration->upgrade ?? '—' }}</td>
+                        <td data-testid="appliedAt">
+                            @if ($migration->appliedAt !== null)
+                                <x-moment :at="$migration->appliedAt" />
+                            @elseif ($state === 'applied')
+                                <span class="text-secondary">Not recorded</span>
+                            @else
+                                <span class="text-secondary">—</span>
+                            @endif
+                        </td>
                         <td>
                             @if ($migration->stepsState === null)
                                 <span class="text-secondary">—</span>
@@ -66,12 +76,12 @@
                     </tr>
                     @if ($refusedFor === $migration->name && $rowRefusal !== null)
                         <tr data-testid="retryRefused">
-                            <td colspan="5" data-label="Try again"><x-refusal :refusal="$rowRefusal" /></td>
+                            <td colspan="6" data-label="Try again"><x-refusal :refusal="$rowRefusal" /></td>
                         </tr>
                     @endif
                     @if ($migration->steps !== [])
                         <tr data-testid="steps" data-name="{{ $migration->name }}">
-                            <td colspan="5" data-label="Deferred steps">
+                            <td colspan="6" data-label="Deferred steps">
                                 <x-table :label="'The deferred steps of '.$migration->name" :headings="['Step', 'What it does', 'Status', 'Attempts', 'Started', 'Ended', 'Error']" :card="false" class="mb-0">
                                     @foreach ($migration->steps as $step)
                                         @php($stepState = is_string($step->state) ? $step->state : $step->state->value)
