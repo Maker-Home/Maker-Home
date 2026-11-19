@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Teaching;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `DELETE /portal/teaching/offers/{teachingOfferId}`: Withdraw, on a row of "Classes that need a teacher"
+ * that the person offered to teach (`withdrawTeachingOffer`, docs/design.md EVT-18), behind the kit's
+ * "are you sure". Teaching comes back and says "Offer withdrawn" once; a refusal is shown at its top, in
+ * the server's words.
+ */
+final readonly class WithdrawTeachingOffer
+{
+    /** The press's name, as its refusal names it. */
+    public const string FORM = 'withdrawTeachingOffer';
+
+    /** What Teaching says once the offer is withdrawn. */
+    public const string WITHDRAWN = 'Offer withdrawn';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  UrlGenerator  $urls  The Teaching page.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private FormOutcome $outcome,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * The press.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $teachingOfferId  The offer.
+     */
+    public function __invoke(Request $request, string $teachingOfferId): RedirectResponse
+    {
+        $teaching = $this->urls->route('portal.teaching');
+        $withdrawn = $this->api->withdrawTeachingOffer($teachingOfferId);
+        if ($withdrawn instanceof Refusal) {
+            return $this->outcome->refused($request, $withdrawn, 'withdrawTeachingOffer', self::FORM, $teaching);
+        }
+
+        return $this->outcome->done($request, $teaching, self::WITHDRAWN);
+    }
+}

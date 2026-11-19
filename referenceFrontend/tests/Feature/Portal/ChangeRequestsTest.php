@@ -36,6 +36,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->travelTo($this->now);
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/walkInCodes', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
     }
 
     /**

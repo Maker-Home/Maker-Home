@@ -35,6 +35,7 @@ final class PracticeClassTest extends PortalTestCase
         parent::setUp();
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
+        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
     }
 
     public function test_the_list_draws_the_practice_class_first_for_an_instructor_and_alone_where_they_teach_nothing(): void

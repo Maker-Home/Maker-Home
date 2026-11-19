@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Teaching;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CurrentToken;
+use App\ApiClient\OfferToTeachRequest;
+use App\ApiClient\Omitted;
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\ApiClient\RefusalError;
+use App\Services\Admin\FormOutcome;
+use App\Services\Admin\OrganizationTime;
+use App\Services\Portal\PortalPerson;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
+use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * `POST /portal/teaching/offers`: Submit, from Offer to teach ({@see ShowOfferToTeach}), which calls
+ * `offerToTeach` for the signed-in person (docs/design.md EVT-18) with the key the form drew, so a second
+ * press offers once. The form names a course (`courseId`) or a class (`eventId`), one of the two, and a
+ * form that names both or neither is not found. For a course it sends the dates filled in, each read in
+ * the organization's time zone as the admin's Accept reads a start, the first required; for a class,
+ * none. The note goes where one was typed. A refusal goes back to the form in the server's words, at its
+ * field, what was typed kept; done, Teaching says "Offer sent" once.
+ */
+final readonly class OfferToTeach
+{
+    /** The form's name on its page. */
+    public const string FORM = 'offerToTeach';
+
+    /** What Teaching says once the offer is sent. */
+    public const string SENT = 'Offer sent';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalPerson  $person  Who offers.
+     * @param  OrganizationTime  $time  Reads the dates typed.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  UrlGenerator  $urls  The form's page and Teaching.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PortalPerson $person,
+        private OrganizationTime $time,
+        private FormOutcome $outcome,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form's request.
+     */
+    public function __invoke(Request $request): RedirectResponse
+    {
+        $courseId = FormInput::text($request, 'courseId');
+        $eventId = FormInput::text($request, 'eventId');
+        if (($courseId === '') === ($eventId === '')) {
+            throw new NotFoundHttpException;
+        }
+        $backTo = $this->urls->route('portal.teaching.offers.new', $courseId !== '' ? ['courseId' => $courseId] : ['eventId' => $eventId]);
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
+        }
+        $body = $courseId !== '' ? $this->forCourse($request, $courseId) : self::forClass($request, $eventId);
+        $offered = $body instanceof Refusal ? $body : $this->api->offerToTeach($token->personId, $body, FormInput::text($request, IdempotencyKeys::FIELD));
+        if ($offered instanceof Refusal) {
+            return $this->outcome->refused($request, $offered, 'offerToTeach', self::FORM, $backTo);
+        }
+
+        return $this->outcome->done($request, $this->urls->route('portal.teaching'), self::SENT);
+    }
+
+    /**
+     * What an offer for a course asks the server, or the dates it cannot send, each marked.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  string  $courseId  The course.
+     */
+    private function forCourse(Request $request, string $courseId): OfferToTeachRequest|Refusal
+    {
+        $typed = FormInput::group($request, 'starts');
+        $starts = [];
+        $faults = [];
+        for ($at = 0; $at < ShowOfferToTeach::DATES; $at++) {
+            $value = $typed[$at] ?? null;
+            $read = $this->time->fromField(is_string($value) ? $value : '', 'starts.'.$at);
+            if ($read instanceof ShownRefusal) {
+                $faults = [...$faults, ...$read->fields];
+            } elseif ($read !== null) {
+                $starts[] = $read;
+            } elseif ($at === 0) {
+                $faults['starts.0'] = 'Give a date and a time you can teach.';
+            }
+        }
+        if ($faults !== []) {
+            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was sent is not right.', 'The frontend did not send the form: the first date is missing or a date is not a date and time.', $faults, null, null, null, null, null, null, null, null, null, null, null));
+        }
+
+        return new OfferToTeachRequest(courseId: $courseId, starts: $starts, note: self::note($request));
+    }
+
+    /**
+     * What an offer for a class asks the server.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  string  $eventId  The class.
+     */
+    private static function forClass(Request $request, string $eventId): OfferToTeachRequest
+    {
+        return new OfferToTeachRequest(eventId: $eventId, note: self::note($request));
+    }
+
+    /**
+     * The note typed; left out where none was.
+     *
+     * @param  Request  $request  The form's request.
+     */
+    private static function note(Request $request): string|Omitted
+    {
+        $note = trim(FormInput::text($request, 'note'));
+
+        return $note === '' ? Omitted::Field : $note;
+    }
+}

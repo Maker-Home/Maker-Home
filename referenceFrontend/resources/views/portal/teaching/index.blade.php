@@ -12,6 +12,11 @@
     where the list was refused or Teaching is not offered. public/assets/portal/practice.js moves it to the
     foot of the list and dims it once the browser keeps that it was done, which it writes where the page
     says practice attendance was just submitted ($practiceDone, marked data-mh-practice-done).
+
+    Under Classes, the instructor's cards (App\Services\Portal\TeachingBoard): "Classes that need a
+    teacher" ($needs, portal.teaching.needTeacher) and "Courses you teach" ($taught,
+    portal.teaching.coursesYouTeach), each drawn only where it is not null. A refusal of Withdraw or of
+    Mark active ($pressRefused) is drawn at the top, in the server's words.
 --}}
 @use('App\Http\Controllers\Portal\Teaching\ShowTeaching')
 @use('App\Services\Portal\PracticeClass')
@@ -29,6 +34,9 @@
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
+    @if ($pressRefused !== null)
+        <div class="mb-3" data-testid="pressRefused"><x-refusal :refusal="$pressRefused" /></div>
+    @endif
     @if ($practiceDone !== null)
         <div class="alert alert-success" role="status" data-testid="practiceDone" data-mh-practice-done>{{ $practiceDone }}</div>
     @endif
@@ -71,4 +79,10 @@
             </div>
         @endif
     </x-card>
+    @if ($needs !== null)
+        @include('portal.teaching.needTeacher')
+    @endif
+    @if ($taught !== null)
+        @include('portal.teaching.coursesYouTeach')
+    @endif
 </x-layouts.portal>

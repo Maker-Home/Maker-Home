@@ -12,6 +12,9 @@
  * The practice class (POR-21) is its card under `portal/teaching/practice`, with a person's sheet, one route
  * for each form the real card sends, the press that stands for a person signing the waiver, and Start over;
  * each changes the session alone, calls no operation, and comes back to the practice card.
+ * Offer to teach is its form, for a course or a class that needs a teacher, and the press that sends it;
+ * Withdraw takes back an offer still open, and Mark active or Mark not active marks the person for a
+ * course they teach; each lands on Teaching.
  * Every route passes the sign-in door. App\Providers\PortalTeachingServiceProvider adds the list to the
  * member's menu and the card to their home.
  */
@@ -19,6 +22,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Portal\Teaching\AddWalkIn;
+use App\Http\Controllers\Portal\Teaching\ChangeActive;
 use App\Http\Controllers\Portal\Teaching\ChangeCheckIn;
 use App\Http\Controllers\Portal\Teaching\CheckIn;
 use App\Http\Controllers\Portal\Teaching\ClearCompleted;
@@ -27,6 +31,7 @@ use App\Http\Controllers\Portal\Teaching\CloseWalkInCode;
 use App\Http\Controllers\Portal\Teaching\EndClass;
 use App\Http\Controllers\Portal\Teaching\MarkCompleted;
 use App\Http\Controllers\Portal\Teaching\MarkNoShow;
+use App\Http\Controllers\Portal\Teaching\OfferToTeach;
 use App\Http\Controllers\Portal\Teaching\Practice\PracticeChangeRequests;
 use App\Http\Controllers\Portal\Teaching\Practice\PracticeMarks;
 use App\Http\Controllers\Portal\Teaching\Practice\PracticePresses;
@@ -38,6 +43,7 @@ use App\Http\Controllers\Portal\Teaching\ScheduleClass;
 use App\Http\Controllers\Portal\Teaching\ShowAskToCancel;
 use App\Http\Controllers\Portal\Teaching\ShowAskToMove;
 use App\Http\Controllers\Portal\Teaching\ShowMarkCompleted;
+use App\Http\Controllers\Portal\Teaching\ShowOfferToTeach;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPerson;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPhoto;
 use App\Http\Controllers\Portal\Teaching\ShowScheduleClass;
@@ -46,6 +52,7 @@ use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Controllers\Portal\Teaching\StartClass;
 use App\Http\Controllers\Portal\Teaching\SubmitAttendance;
 use App\Http\Controllers\Portal\Teaching\WithdrawChangeRequest;
+use App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer;
 use App\Http\Middleware\RequireSignIn;
 use App\Services\Portal\PracticeClass;
 use Illuminate\Support\Facades\Route;
@@ -84,6 +91,10 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
         Route::post('/changeRequests', [PracticeChangeRequests::class, 'send'])->name('.changeRequests.send');
         Route::delete('/changeRequests', [PracticeChangeRequests::class, 'withdraw'])->name('.changeRequests.withdraw');
     });
+    Route::get('/offers/new', ShowOfferToTeach::class)->name('.offers.new');
+    Route::post('/offers', OfferToTeach::class)->name('.offers.send');
+    Route::delete('/offers/{teachingOfferId}', WithdrawTeachingOffer::class)->where('teachingOfferId', $id)->name('.offers.withdraw');
+    Route::patch('/courses/{courseId}/instructor', ChangeActive::class)->where('courseId', $id)->name('.courses.instructor');
     Route::get('/{eventId}', ShowTeachingCard::class)->where($event)->name('.class');
     Route::get('/{eventId}/meetings/{meetingId}', ShowTeachingCard::class)->where($meeting)->name('.meeting');
     Route::get('/{eventId}/registrations/{eventRegistrationId}/photo', ShowRosterPhoto::class)->where([...$event, 'eventRegistrationId' => $id])->name('.photo');
