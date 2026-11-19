@@ -70,6 +70,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-128 | Orientation by video, with the ID checked in person (*Next*) | New member, admin |
 | W-129 | Setting up an online course (*Next*) | Events |
 | W-38 | Revoking a certification | Board, shop steward |
+| W-132 | Setting up a trained orientation instructor | System admin, membership, instructor |
 | **Events and classes** | | |
 | W-39 | Scheduling a class or an event | Events, instructor |
 | W-40 | A member registers | Member |
@@ -182,8 +183,8 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 **Needs:** MEM-3, MEM-4, MEM-5, AGR-1 to AGR-5, PAY-1 to PAY-5, PAY-16, SLK-3, MIG-42. **Open:** question 8.
 
 ### W-3 Orientation, the access card and first entry
-**Who:** a new member and the person who brings them on, who holds the Membership role (`design.md` PRM-3). **Starts when:** the tour of the space is over, or during it. The tour is a class of an Onboarding course, registered for as any class, and its completion grants nothing (MEM-5). Orientation is done in the onboarding tool (MEM-22).
-1. At the tour's class, its instructor checks the member in on the class's page, which shows the tool's rows for the class's people, and Onboard opens the member's steps for a holder of the Membership role (POR-12). Otherwise the person who brings the member on opens Onboarding in the member's menu. They find the member by their name, by a scan of the member's own code, or in the list of the people still waiting: members in good standing who do not yet hold the orientation certification, newest first.
+**Who:** a new member and the person who brings them on, who holds the Membership role (`design.md` PRM-3) or the orientation course's instructor certification where it carries the steps (MEM-22, W-132). **Starts when:** the tour of the space is over, or during it. The tour is a class of an Onboarding course, registered for as any class, and its roster has no mark of completion (MEM-5). Orientation is done in the onboarding tool (MEM-22).
+1. At the tour's class, its instructor checks the member in on the class's page, which shows the tool's rows for the class's people, and Onboard opens the member's steps for a holder of the steps, through the Membership role or the orientation course's instructor certification (POR-12, MEM-22). Otherwise the person who brings the member on opens Onboarding in the member's menu. They find the member by their name, by a scan of the member's own code, or in the list of the people still waiting: members in good standing who do not yet hold the orientation certification, newest first.
 2. Opening the member shows the steps in order, each marked as done or not. First the agreements: the member signs on their own phone, from a code on the screen or a link sent to their email, or a paper one is recorded. Where the member's age is not on record, the step first asks 18 or older or under 18, and saves the answer. A member under 18 signs their own part on the phone, and a parent or guardian standing there signs theirs in any name they type (AGR-8).
 3. The member shows their ID, and proof of a local address if the ID does not show it. The person checks the document itself against the member, and records the check with the type of document. The system records who checked it and when. No image of the document is taken. The check is also where the member's legal name is accepted. Where the name on record does not match the ID, the person who checks corrects it, or an admin who may correct names does, and the member does not. From then on it is locked, and only an admin who may correct names changes it, with a reason (MEM-13).
 4. They take the member's orientation photo. It is asked for and not required.
@@ -197,7 +198,7 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 **Goes wrong:** the member's ID was checked before, as for a person who rejoins (the step shows it as done, and nothing is asked again); the certification is granted with no ID check on record (refused, and the tool says the ID check is needed); no certification is required to enter (nobody is marked onboarded, and the list of people waiting says why it is empty); the card is already bound to someone (refused, ACC-18); the member is a child on a plan who has not set up their own way to sign in (no card is bound: they come in with their parent, by the parent's card, until they have, ACC-18); the member already has a card (the new one is bound beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
 The onboarding tool is built but for the card step (MEM-22): the search, the scan, the list of people waiting, the agreements step with its code, its emailed link and a paper signature, the ID check, the photo and the grant on the last step. The Membership role holds the grant (PRM-3), and the refusal to grant without the check is built (CERT-15), as are accepting, correcting and locking the legal name at the check (MEM-13). Not built yet: the card step, the tour's class opening the tool, the question of the age, and a member under 18 signing here with a parent or guardian. The orientation given as a video is W-128.
 
-**Needs:** MEM-5, MEM-6, MEM-13, MEM-18, MEM-22, EVT-1, POR-12, AGR-5, AGR-7, AGR-8, POR-4, CERT-3, CERT-15, ACC-6, ACC-18, PRM-3, NTF-9, QUE-3.
+**Needs:** MEM-5, MEM-6, MEM-13, MEM-18, MEM-22, EVT-1, POR-12, AGR-5, AGR-7, AGR-8, POR-4, CERT-3, CERT-11, CERT-15, ACC-6, ACC-18, PRM-3, NTF-9, QUE-3.
 
 ### W-4 Adding a person to a Family plan
 **Who:** the payer and the person being added. **Starts when:** the payer adds them in the portal.
@@ -726,7 +727,7 @@ Asking with no scan comes with phase 4: the first slice of access does not build
 ## Certifications
 
 ### W-34 Setting up a certification, its course and what it unlocks
-1. Create the certification: name, how long it stays valid, the area it is managed from or none (CERT-1), who may grant it by hand, whether it requires an ID check (CERT-15), and whether its expiry or revocation takes a person out of the course's Slack channel. Both options start as no.
+1. Create the certification: name, how long it stays valid, the area it is managed from or none (CERT-1), who may grant it by hand, what permissions it carries, which only a system admin sets (PRM-3, PRM-7, W-132), whether it requires an ID check (CERT-15), and whether its expiry or revocation takes a person out of the course's Slack channel. Both options start as no.
 2. Create the course that grants it: description, the certifications required first, the prices, materials fee, length and seats that every class of it takes, and the certification its teacher must hold. A course may grant more than one certification. Name a Slack channel for the people who complete it, if it should have one.
 3. If it expires, name its refresher course.
 4. Attach it to each tool and each area it is for (CERT-2). Who may come into an area follows from that, and nothing more is set for a door. On an area it can also be marked as required, as the building marks the orientation.
@@ -734,22 +735,23 @@ Asking with no scan comes with phase 4: the first slice of access does not build
 
 A course's name, description, prices, materials fee, length and seats are built with the first slice of events (W-39). What it requires, what it grants, its channel and its pay arrangement come with the rest of phase 3 (EVT-1).
 
-**Needs:** CERT-1, CERT-2, CERT-3, CERT-5, CERT-7, CERT-11, EVT-1, AGE-4, AGE-10, PRM-13, SLK-12.
+**Needs:** CERT-1, CERT-2, CERT-3, CERT-5, CERT-7, CERT-11, EVT-1, AGE-4, AGE-10, PRM-3, PRM-7, PRM-13, SLK-12.
 
 ### W-35 Signing a person off by hand
 1. A person allowed to grant the certification opens the member, chooses it, adds a note and confirms.
 2. The member is told and can use what it unlocks at once.
 
-**Needs:** CERT-4, CERT-13. **Open:** question 24.
+**Goes wrong:** the certification carries permissions that the person granting does not hold through a role, or they try to grant it to themselves (refused, PRM-7).
+**Needs:** CERT-4, CERT-13, PRM-7. **Open:** question 24.
 
 ### W-36 Renewing a certification, before or after it expires
 1. When the renewal window opens, the member is told that the certification is due for renewal, with the ways to renew it and the next refresher class. It still counts.
 2. If no refresher is scheduled, their need counts on the demand board, and the events role sees it.
 3. The member renews: by the refresher, by retaking the course, or by a new grant from someone permitted to give it. Renewing early costs nothing (CERT-7).
-4. If they do not, it expires by the date. The reader refuses with `certificationExpired`. Where the certification is set to, they are also taken out of the course's Slack channel. For a set time it can still be renewed in the same way.
+4. If they do not, it expires by the date. The reader refuses with `certificationExpired`. Where the certification is set to, they are also taken out of the course's Slack channel. What it carried stops at the next call, and so does a role that needs it (CERT-6, PRM-7). For a set time it can still be renewed in the same way.
 5. After that it has lapsed, and has to be earned again from the start.
 
-**Needs:** CERT-6, CERT-7, CERT-8, CERT-13, EVT-20, SLK-12. **Open:** question 24.
+**Needs:** CERT-6, CERT-7, CERT-8, CERT-13, EVT-20, SLK-12, PRM-7. **Open:** question 24.
 
 ### W-37 Earning a certification from an online course (*Next*)
 **Who:** a member. **Starts when:** a certification they want is granted by an online course.
@@ -790,9 +792,25 @@ Not built: earning a certification from an online course is Next (CERT-14). What
 
 ### W-38 Revoking a certification
 1. Admins open the member, choose the certification, give the reason and confirm.
-2. What it unlocked is refused from that moment. The member is told. Where the certification is set to, they are also taken out of the course's Slack channel.
+2. What it unlocked, and any permissions it carried, are refused from that moment. The member is told. Where the certification is set to, they are also taken out of the course's Slack channel.
 
-**Needs:** CERT-9, CERT-13, SLK-12.
+**Needs:** CERT-9, CERT-13, SLK-12, PRM-3.
+
+### W-132 Setting up a trained orientation instructor
+**Who:** a system admin, a holder of the Membership role, and the person who is to bring new members on. **Starts when:** the hackerspace wants people outside the membership team to onboard new members.
+1. A system admin opens the orientation course's instructor certification and attaches the permissions of onboarding's steps to it, within its course. The screen shows before saving who holds it now and what they would gain. They reauthenticate (W-108), and every system admin is told (PRM-3, PRM-5, PRM-7).
+2. A holder of the Membership role opens the orientation course and adds the person to its instructors, which grants the certification (CERT-11). Anyone who does not hold the steps through a role is refused, and so is the person adding themselves (PRM-7).
+3. The person sets up a second factor before those permissions start (SEC-2).
+4. The person onboards new members, at a class of the orientation course or with the tool started by itself (W-3).
+5. Before the certification runs out, the person is told what stops with it (CERT-8), and renews it as any certification is renewed (W-36).
+6. If it runs out, the steps are refused to them at the next call, in words that say so, and come back when it is renewed (CERT-6). Taking them off the course's instructors ends it at once (CERT-11).
+
+**Ends with:** an instructor of the orientation course who onboards new members for as long as the certification counts.
+**Goes wrong:** the instructor tries to add another instructor to the course (refused: they hold the steps only through the certification, PRM-7); the global admin permission is to be attached (refused: a certification can run out, PRM-7); a scheduled class's instructor's certification runs out (the class keeps them, and its page says they are not certified to teach the course now, CERT-11).
+
+Not built: a certification that carries permissions, and the guards on it (PRM-3, PRM-7).
+
+**Needs:** PRM-3, PRM-5, PRM-7, CERT-6, CERT-8, CERT-11, MEM-22, SEC-2, SEC-59.
 
 ## Events and classes
 
@@ -1095,10 +1113,10 @@ Steps 1 and 3 are built, on the server and in the portal (EVT-17).
 5. The person is told either way.
 
 **Ends with:** a new instructor of the course, active for it, or an application declined with its reason.
-**Goes wrong:** the person is on the course's list and not active (the button reads Mark active, and they mark themselves active again with no evaluation, CERT-11); the course's certification requires an ID check the person lacks (accepting is refused, and the application stays open, CERT-15); the admin who decides applied themselves (they may accept their own, since they could add themselves to the course directly).
-Built, on the server and on the screens (`design.md` EVT-41).
+**Goes wrong:** the person is on the course's list and not active (the button reads Mark active, and they mark themselves active again with no evaluation, CERT-11); the course's certification requires an ID check the person lacks (accepting is refused, and the application stays open, CERT-15); the admin who decides applied themselves (they may accept their own, since they could add themselves to the course directly, except where the course's instructor certification carries permissions, PRM-7); the course's instructor certification carries permissions the admin does not hold through a role (accepting is refused, PRM-7).
+Built, on the server and on the screens (`design.md` EVT-41), but for the guard on a course whose instructor certification carries permissions (PRM-7).
 
-**Needs:** EVT-41, CERT-11, CERT-15, POR-12, QUE-3, SEC-59.
+**Needs:** EVT-41, CERT-11, CERT-15, POR-12, PRM-7, QUE-3, SEC-59.
 
 ### W-52 Proposing a new class (*Next*)
 1. A person describes the class they want to teach.
@@ -1217,7 +1235,7 @@ A course's own channel is named in W-34 and filled in W-95.
 4. An admin then gives their second factor, and so does a member who has turned one on (W-109).
 5. The server gives the frontend a one-time code for the signed-in browser, which the frontend exchanges for the person's token. They land signed in, where they were going. Any other registered client makes the standard round trip of OAuth 2 instead: it sends the browser to the server's own sign-in pages, where steps 2 to 4 happen, and the browser comes back with the code.
 6. The person is told when the sign-in is from a device not seen before.
-7. The browser stays signed in while it is used: a member's phone for weeks. A role's powers lapse sooner, and return with the second factor (W-62).
+7. The browser stays signed in while it is used: a member's phone for weeks. An admin's powers, held through a role or a certification, lapse sooner, and return with the second factor (W-62).
 8. In the portal the person sees where they are signed in, and can end any one of them or all of them. Signing out on a phone also discards that phone's badge key (W-25).
 
 A person with no sign-in yet sets one up from a link sent to them: on joining (W-2), on being added to a Family plan (W-4), after the move from Wild Apricot (W-72), or from the command line tool (W-113), whose link opens a page of the server. A page that asks for a new password says the least length and suggests a longer one (SEC-20).
@@ -1246,7 +1264,7 @@ For now the install asks none (`design.md` SEC-59): the action is done at once, 
 
 ### W-109 Setting up, losing and resetting a second factor
 **Who:** an admin or a member; a system admin for a reset. **Starts when:** a person is given a role (W-65), a member chooses to turn a second factor on, or a person has lost theirs.
-1. A person given a role is told so. The next time they sign in they are led to the page that sets a second factor up, before they are sent on to where they were going. The role's powers do not start until they have set one up. A member who wants one turns it on from the sign-in and security page of the portal.
+1. A person given a role is told so. The next time they sign in they are led to the page that sets a second factor up, before they are sent on to where they were going. The permissions they hold through a role or a certification do not start until they have set one up. A member who wants one turns it on from the sign-in and security page of the portal.
 2. On the portal's own security pages (`design.md` D199) they reauthenticate and choose the type: a code from an authenticator app, or a passkey or security key. Setting a second factor up changes how the person signs in, so the reauthentication is asked each time, in the page's own form (W-108). A passkey belongs to the address it was made at, so one made there works on the frontend. A code sent by email or by text does not count as one.
 3. They are shown recovery codes, once.
 4. From then on they sign in with it (W-107). They are told that it was set up.
@@ -1279,7 +1297,7 @@ This is also how a person brought over whose address is dead or shared is given 
 **Who:** a member who writes their own scripts. **Starts when:** they want a script to act for them.
 1. Signed in, they open the sign-in and security page of the portal and make a personal token. They give it a name and tick what it may do, up to everything they may do themselves, and nothing more than the script needs. The form says that a token can do anything they can do here, paying and any admin work of theirs included, but cannot change their password, sign-in email address or second factor or make tokens or keys, and that anyone who has it can do the same until it ends or is revoked. They reauthenticate (W-108).
 2. The token is shown once, with the date it ends. They keep it wherever their script runs.
-3. The script calls the published API with it. It does what was ticked and nothing else, which can be everything the member may do: reading their own records and the public calendar, acting for them (registering for an event, paying, changing their plan, updating their own details), and, for a person who holds a role, what that role allows while they have a second factor set up. A script cannot answer a prompt, so the token stands for a reauthentication and for that second factor.
+3. The script calls the published API with it. It does what was ticked and nothing else, which can be everything the member may do: reading their own records and the public calendar, acting for them (registering for an event, paying, changing their plan, updating their own details), and, for a person who holds permissions through a role or a certification, what those allow while they have a second factor set up. A script cannot answer a prompt, so the token stands for a reauthentication and for that second factor.
 4. Everything it does is recorded as done with that token, and it is rate-limited as a source of its own.
 5. The token is listed with the member's sign-in sessions, with its name, what it may do and when it was last used. A system admin sees it too, among every personal token, on the page that lists the apps and their keys. It lasts until its end date or until the member revokes it, which they can do at any time. A change of password does not end it, and neither does signing out everywhere. When it has ended they make a new one.
 
@@ -1332,7 +1350,7 @@ Pages and their files are built on the server, with the marks, the naming of the
 1. They sign in with their second factor (W-107) and see their role's queues with a count on each.
 2. They open a queue, take an item so nobody else duplicates the work, and act on it. A take holds for a set time and is then free again, so an item is never stuck with someone who forgot it.
 3. The item leaves the queue when the fact behind it changes.
-4. The role's powers stay live for a set time after the second factor was last given, and for a shorter time when they sit idle. After that the sign-in is a member's: the portal goes on working, and using the role again asks for the second factor. A dialog asks for it over the page they are on, and on a right answer the page is shown or the form is sent, with no further press. Where the action also asks for a reauthentication, the one answer does both (W-108). A browser that is no longer signed in is shown the sign-in form, and is offered the form again afterwards.
+4. The admin's powers, the permissions held through a role or a certification, stay live for a set time after the second factor was last given, and for a shorter time when they sit idle. After that the sign-in is a member's: the portal goes on working, and using those permissions again asks for the second factor. A dialog asks for it over the page they are on, and on a right answer the page is shown or the form is sent, with no further press. Where the action also asks for a reauthentication, the one answer does both (W-108). A browser that is no longer signed in is shown the sign-in form, and is offered the form again afterwards.
 5. An action that asks for a reauthentication asks only where none stands: one that was given covers, for a set time, every other action that asks for one. The actions that change how a person signs in ask each time (W-108).
 
 Which roles work a queue, and whether and where it posts, are set on the queue's settings screen, by an admin who holds the permission for it. The screen that lists every queue leads there, also for an admin who works none.
@@ -1365,7 +1383,7 @@ The reports engine and its schedules are built on the server and have no screen 
 1. A fresh install has no admin, and no set-up page is open to the web.
 2. On the server, the command line tool adds the system admin, naming the person, and prints a one-time link for them. A first system admin is made in no other way, and a later one can be added the same way. The same tool registers the first client, the frontend, for that person, and prints the client's id and its secret once. Asked to, it makes the frontend's own key in the same step and prints that once too (proposed, API-17), and with a further option gives that key the mark that lets the frontend sign people in. Where a working frontend's key already has that name, as after a lost server, the tool says so and offers to revoke it in the same step.
 3. The audit trail records it as done from the command line: the host, the operating-system account, and the person it was done for.
-4. That person opens the link, and sets their password and a second factor on the server's own pages. They then sign in on the frontend (W-107, W-109). The role's powers wait for the second factor. A passkey made on the server's pages is of no use on the frontend, so the page says to make one on the frontend after signing in.
+4. That person opens the link, and sets their password and a second factor on the server's own pages. They then sign in on the frontend (W-107, W-109). The admin's powers wait for the second factor. A passkey made on the server's pages is of no use on the frontend, so the page says to make one on the frontend after signing in.
 5. Signed in, they are asked for what makes the install the hackerspace's own: its name, its logo and the rest. They give the other roles (W-65). The plans are entered by the treasurer's role, which alone creates and changes them.
 6. Later, when no system admin can sign in, as when the only one has lost their second factor, the same tool restores access. Run for that person, it asks to confirm, resets their second factor and prints a new one-time link. Only the named holders of a shell on the server can run it, and it is recorded the same way.
 
@@ -1395,7 +1413,7 @@ Getting a copy off the premises is left to how that folder is set up, and a dest
 2. The screen shows what the role allows: its level in each area (view, edit or manage).
 3. They limit it to one shop, course or mailing list if that is all it is for, and give it an end if it is temporary.
 4. They reauthenticate (W-108). The role is given at once and recorded. When the role is system admin, the board is told afterwards.
-5. The person sets up a second factor before the role's powers start: a code from an authenticator app, or a passkey or security key, whichever they choose (W-109).
+5. The person sets up a second factor before the admin's powers start: a code from an authenticator app, or a passkey or security key, whichever they choose (W-109).
 
 When a role ends or its holder is suspended, an integration key they made with chosen permissions holds only what they still hold. A system admin who holds those permissions replaces the key to take it over (PRM-12).
 
@@ -1405,7 +1423,7 @@ When a role ends or its holder is suspended, an integration key they made with c
 ### W-88 Changing what a role or an age band may do
 **Who:** a system admin. **Starts when:** the board changes who is permitted what.
 1. They open the permission screen: roles and age bands across the top, areas down the side.
-2. For a role, they set its level in each area and tick any of the permissions that stand apart, such as exporting personal data.
+2. For a role, they set its level in each area and tick any of the permissions that stand apart, such as exporting personal data. They may also say which certifications the role needs: it then counts only while they do, and the screen names the holders who would stop now (PRM-7).
 3. For the age bands, they set where the lines between them fall and each band's default for a newly added tool, area or class. The lines for one particular tool, area or class are set on that thing (W-34).
 4. Before saving, the screen shows who is affected and what each gains or loses. They confirm with a reauthentication (W-108).
 5. The change applies at once, everywhere: screens, the API and the readers.

@@ -22,7 +22,7 @@ The migration is done when Wild Apricot is switched off and its subscription can
 | Written result | A short note at the end of a stage: what was checked, what was found, what is still open (rule 4). |
 | Hook | The member system's announcement that something happened. Notifications and Slack posts are sent because of hooks. |
 
-Roles are the design's (ADM-3): system admin, board member, membership, treasurer, events, instructor, shop steward, communications, employee. "Board" means the board deciding as a body. The project lead answers the open questions. The developer is whoever builds the member system (question 5).
+Roles are the design's (ADM-3): system admin, board member, membership, treasurer, events, shop steward, communications, employee. An instructor holds no role and acts through their course (PRM-3). "Board" means the board deciding as a body. The project lead answers the open questions. The developer is whoever builds the member system (question 5).
 
 ## 2. The rules the migration runs by
 
@@ -151,7 +151,7 @@ Members are not asked to sign in during the mirror: they are told how in stage 4
 | 3.9 | Signed release forms on the shared drive: record each against its person as a waiver signed on paper, with the scan. Waits for the phase that builds waivers (MIG-6). | Membership | MIG-9, AGR-7, W-19, MIG-6; question 30; gap 37 |
 | 3.10 | Identity documents: confirm whether any copies exist today, and where. The member system keeps no image of an identity document, so no copy is brought in. | Membership, system admin | MEM-18; gap 28 |
 | 3.11 | Produce the monthly reports the board and the treasurer use from the mirror, and compare them with Wild Apricot's. Waits for the reports: phase 2 builds the money reports and phase 3 the rest (MIG-6). | Treasurer, board | MIG-6, REP-1; question 36; gap 37 |
-| 3.12 | Give each admin who works in the member system during the mirror their role, once they have a first sign-in. Each sets up a second factor before the role's powers start. This is done before the first real import (step 3.3) and before any step here that a role other than the system admin carries out. | System admin | ADM-3, PRM-7, SEC-2, MIG-4, MIG-30, W-65; question 52 |
+| 3.12 | Give each admin who works in the member system during the mirror their role, once they have a first sign-in. Each sets up a second factor before the admin's powers start. This is done before the first real import (step 3.3) and before any step here that a role other than the system admin carries out. | System admin | ADM-3, PRM-7, SEC-2, MIG-4, MIG-30, W-65; question 52 |
 
 ### Stage 4. Sign-in and billing
 
@@ -169,7 +169,7 @@ Two steps of stage 6 bear on this stage. The automatic emails about dues are che
 
 | Step | What | Owner | Relies on |
 |---|---|---|---|
-| 4.1 | Give admins their roles, where step 3.12 has not already. Each sets up a second factor (a second proof at sign-in: a code from an authenticator app, or a passkey or security key) before the role's powers start. Train them on the person page and the queues. | System admin | ADM-3, PRM-7, W-65, SEC-2, MIG-31; question 52 |
+| 4.1 | Give admins their roles, where step 3.12 has not already. Each sets up a second factor (a second proof at sign-in: a code from an authenticator app, or a passkey or security key) before the admin's powers start. Train them on the person page and the queues. | System admin | ADM-3, PRM-7, W-65, SEC-2, MIG-31; question 52 |
 | 4.2 | Start sending admin alerts and queue summaries to a private admin channel in Slack. | System admin | SLK-6, QUE-4 |
 | 4.3 | Tell members what is coming, and how to get in. Each signs in with the email address on their record in Wild Apricot, and sets a password by the ordinary "forgot password" link, which is sent to that address. Signed in, they confirm their details, sign any agreement not on file and install the portal. This is built (`design.md` MIG-4, D283). | Communications, membership | MIG-4, MEM-20, W-72, MSG-10; gap 18 |
 | 4.4 | Help the people the link does not reach: a dead address, an address shared with another person, no reply, or someone not seen for so long that no link was sent. At the door an admin checks a photo ID and gives the person a sign-in at an address of their own. Signed in, the person brings their other details up to date themselves. | Membership, employee | MIG-4, MEM-20, MEM-21, NTF-6 |
