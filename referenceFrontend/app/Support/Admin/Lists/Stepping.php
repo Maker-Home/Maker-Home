@@ -13,8 +13,9 @@ use Illuminate\Http\Request;
 /**
  * Stepping from a record's page to its neighbors in the list it was opened from (docs/design.md ADM-1,
  * R559): the page's query carries the list's address in one field ({@see ListAddress::FIELD}), which is
- * read only where it is the address of a list registered to step through ({@see ListRegistry::steppable()})
- * and then by that list's reader. The list's read of neighbors is asked with the same filters and order,
+ * read only where it is the address of the record's own list, registered to step through
+ * ({@see ListRegistry::steppable()}), and then by that list's reader, so a record's id is never sent to
+ * the read of another list's neighbors. The list's read of neighbors is asked with the same filters and order,
  * and no page. The record's links carry the same address, so stepping keeps the view, since the view is
  * in the address. Given anything it cannot check, or where the read fails, there is no way to step and,
  * for an address it cannot check, nothing is called. Nothing is kept anywhere.
@@ -36,15 +37,16 @@ final readonly class Stepping
      * The way to step from a record, where its page was opened from a list.
      *
      * @param  Request  $request  The record page's request, with the list's address in its query.
+     * @param  string  $listRoute  The named route of the record's own list, the only list whose address is read.
      * @param  string  $recordId  The record's id.
      * @param  string  $routeName  The named route of the record's page.
      * @param  string  $parameter  The route's parameter that takes the record's id.
      * @return ?Steps Null where there is no way to step.
      */
-    public function steps(Request $request, string $recordId, string $routeName, string $parameter): ?Steps
+    public function steps(Request $request, string $listRoute, string $recordId, string $routeName, string $parameter): ?Steps
     {
         $from = $this->lists->steppable(FormInput::query($request, ListAddress::FIELD), $this->urls);
-        if ($from === null || $from->list->neighbors === null) {
+        if ($from === null || $from->list->routeName !== $listRoute || $from->list->neighbors === null) {
             return null;
         }
         $read = $this->container->make($from->list->neighbors);

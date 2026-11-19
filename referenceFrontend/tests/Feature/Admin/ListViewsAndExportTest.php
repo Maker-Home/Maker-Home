@@ -12,12 +12,12 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * Saved views and Export in the header of the admin's lists not yet drawn with the list's bar
- * (docs/design.md ADM-1, REP-3, REP-7): Invoices, Payments and the Audit trail, each drawn by the one
- * part for such a list with its filters as its report takes them, and all three drawn disabled for a
- * person who may not run reports; a view opened on a list, read by its report's key, goes to the list
- * with the view's filters; Save view from a list keeps its filters and comes back to it; and Export runs
- * the list's report with them and gives the file, a report that names people after the dialog that
- * confirms it is you.
+ * (docs/design.md ADM-1, REP-3, REP-7): the Audit trail, drawn by the one part for such a list with its
+ * filters as its report takes them, and drawn disabled for a person who may not run reports; a view
+ * opened on such a list, read by its report's key, goes to the list with the view's filters; the pages
+ * of a report's saved views, and Save view, each coming back to the list; and Export, which every list
+ * draws, running the list's report with its filters and giving the file, a report that names people
+ * after the dialog that confirms it is you.
  */
 final class ListViewsAndExportTest extends AdminScreenTestCase
 {
@@ -108,62 +108,31 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
         return new \DateTimeImmutable(A::MOMENT)->format('Y-m-d');
     }
 
-    /**
-     * The moment a day of the organization begins, as the API writes a moment.
-     *
-     * @param  string  $day  The day.
-     */
-    private static function dayBegins(string $day): string
+    public function test_the_audit_trails_header_offers_saved_views_save_view_and_export_with_the_filters_as_the_report_takes_them(): void
     {
-        return new \DateTimeImmutable($day, new \DateTimeZone(self::ZONE))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
-    }
-
-    public function test_the_invoices_header_offers_saved_views_save_view_and_export_with_the_filters_as_the_report_takes_them(): void
-    {
-        $this->signInHolding(['money.invoice.list', self::RUN], self::ZONE);
-        $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
-        $day = self::today();
-
-        $page = $this->get('/admin/invoices?state=open&overdue=yes&raisedFrom='.$day);
-
-        self::assertAdminPage($page);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/savedViews'), 'The list reads no view until one is chosen.');
-        $html = (string) $page->getContent();
-        $this->assertStringContainsString('href="http://localhost/admin/reports/invoiceList/savedViews?list=%2Fadmin%2Finvoices" data-mh-modal data-testid="savedViews"', $html);
-        $saveView = 'http://localhost/admin/reports/invoiceList/savedViews/new?'.http_build_query(['parameters' => ['state' => 'open', 'overdue' => 'true', 'raisedFrom' => self::dayBegins($day)], 'list' => '/admin/invoices']);
-        $this->assertStringContainsString('href="'.e($saveView).'" data-mh-modal data-testid="saveView"', $html);
-        $this->assertStringContainsString('action="http://localhost/admin/reports/invoiceList/export" data-testid="exportForm"', $html);
-        $this->assertStringContainsString('<input type="hidden" name="parameters[state]" value="open">', $html);
-        $this->assertStringContainsString('<input type="hidden" name="parameters[overdue]" value="true">', $html);
-        $this->assertStringContainsString('<input type="hidden" name="parameters[raisedFrom]" value="'.self::dayBegins($day).'">', $html);
-        $this->assertStringContainsString('<input type="hidden" name="list" value="/admin/invoices">', $html);
-    }
-
-    public function test_the_payments_and_audit_trail_headers_carry_their_reports_and_the_filters_each_takes(): void
-    {
-        $this->signInHolding(['money.payment.list', 'system.audit.view', self::RUN], self::ZONE);
-        $this->api->answer('GET', '/api/v1/payments', 200, A::list([]));
+        $this->signInHolding(['system.audit.view', self::RUN], self::ZONE);
         $this->api->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
         $typed = self::today().'T08:00';
 
-        $payments = (string) $this->get('/admin/payments?personId='.A::id('payer'))->assertOk()->getContent();
         $audit = (string) $this->get('/admin/audit?'.http_build_query(['from' => $typed, 'type' => 'sensitiveRead']))->assertOk()->getContent();
 
-        $this->assertStringContainsString('action="http://localhost/admin/reports/paymentList/export"', $payments);
-        $this->assertStringContainsString('<input type="hidden" name="parameters[personId]" value="'.A::id('payer').'">', $payments);
-        $this->assertStringContainsString('href="http://localhost/admin/reports/paymentList/savedViews?list=%2Fadmin%2Fpayments"', $payments);
-        $this->assertStringContainsString('action="http://localhost/admin/reports/auditTrail/export"', $audit);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/savedViews'), 'The list reads no view until one is chosen.');
         $moment = new \DateTimeImmutable($typed, new \DateTimeZone(self::ZONE))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+        $this->assertStringContainsString('href="http://localhost/admin/reports/auditTrail/savedViews?list=%2Fadmin%2Faudit" data-mh-modal data-testid="savedViews"', $audit);
+        $saveView = 'http://localhost/admin/reports/auditTrail/savedViews/new?'.http_build_query(['parameters' => ['type' => 'sensitiveRead', 'from' => $moment], 'list' => '/admin/audit']);
+        $this->assertStringContainsString('href="'.e($saveView).'" data-mh-modal data-testid="saveView"', $audit);
+        $this->assertStringContainsString('action="http://localhost/admin/reports/auditTrail/export"', $audit);
         $this->assertStringContainsString('<input type="hidden" name="parameters[from]" value="'.$moment.'">', $audit);
         $this->assertStringContainsString('<input type="hidden" name="parameters[type]" value="sensitiveRead">', $audit);
+        $this->assertStringContainsString('<input type="hidden" name="list" value="/admin/audit">', $audit);
     }
 
     public function test_a_list_draws_saved_views_save_view_and_export_disabled_for_who_may_not_run_reports(): void
     {
-        $this->signInHolding(['money.invoice.list']);
-        $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
+        $this->signInHolding(['system.audit.view']);
+        $this->api->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
 
-        $page = $this->get('/admin/invoices');
+        $page = $this->get('/admin/audit');
 
         self::assertAdminPage($page);
         $document = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR);
@@ -180,25 +149,24 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
 
     public function test_a_view_chosen_on_a_list_is_read_by_its_reports_key_and_opens_the_list_with_its_filters(): void
     {
-        $this->signInHolding(['money.invoice.list'], self::ZONE);
-        $day = self::today();
-        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine', 'invoiceList', ['state' => 'open', 'overdue' => 'true', 'raisedFrom' => self::dayBegins($day)])]));
+        $this->signInHolding(['system.audit.view']);
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine', 'auditTrail', ['type' => 'sensitiveRead'])]));
 
-        $opened = $this->get('/admin/invoices?savedViewId='.A::id('mine'));
+        $opened = $this->get('/admin/audit?savedViewId='.A::id('mine'));
 
-        $opened->assertRedirect('/admin/invoices?state=open&overdue=yes&raisedFrom='.$day);
-        $this->assertSame([['reportKey' => 'invoiceList', 'mine' => 'true', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'));
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices'));
+        $opened->assertRedirect('/admin/audit?type=sensitiveRead');
+        $this->assertSame([['reportKey' => 'auditTrail', 'mine' => 'true', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/auditEntries'));
     }
 
     public function test_a_view_that_is_not_one_of_the_callers_is_not_found_on_the_list(): void
     {
-        $this->signInHolding(['money.payment.list']);
-        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine', 'paymentList', [])]));
+        $this->signInHolding(['system.audit.view']);
+        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine', 'auditTrail', [])]));
 
-        $this->get('/admin/payments?savedViewId='.A::id('someoneElses'))->assertNotFound()->assertSee('This saved view was not found.');
+        $this->get('/admin/audit?savedViewId='.A::id('someoneElses'))->assertNotFound()->assertSee('This saved view was not found.');
 
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/payments'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/auditEntries'));
     }
 
     public function test_the_saved_views_of_a_list_each_open_the_list(): void
@@ -243,9 +211,6 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
 
         $sent->assertRedirect('/admin/invoices?savedViewId='.A::id('made'))->assertSessionHas(AdminFeedback::DONE, 'The view was saved.');
         $this->assertSame(['reportKey' => 'invoiceList', 'name' => 'Open', 'parameters' => ['state' => 'open']], $this->api->callsTo('POST', '/api/v1/savedViews')[0]['body']);
-
-        $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([self::savedView('made', 'invoiceList', ['state' => 'open'])]));
-        $this->get('/admin/invoices?savedViewId='.A::id('made'))->assertRedirect('/admin/invoices?state=open')->assertSessionHas(AdminFeedback::DONE, 'The view was saved.');
     }
 
     public function test_export_runs_the_lists_report_with_its_filters_and_sends_the_form_on_to_that_runs_export(): void

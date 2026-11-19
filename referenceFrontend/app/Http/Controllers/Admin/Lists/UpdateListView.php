@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeSavedViewRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Lists\ListDeclaration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,11 +26,13 @@ final readonly class UpdateListView
     /**
      * @param  ApiClient  $api  The API.
      * @param  ListViewForms  $forms  The list the view is of.
+     * @param  OrganizationTime  $time  The organization's time zone, which a day of the list's filters is in.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
         private ListViewForms $forms,
+        private OrganizationTime $time,
         private FormOutcome $outcome,
     ) {}
 
@@ -47,7 +50,7 @@ final readonly class UpdateListView
         }
         $changed = $this->api->changeSavedView($savedViewId, new ChangeSavedViewRequest(
             sort: $list->query->get(ListDeclaration::SORT),
-            parameters: $list->list->reportParameters($list->query),
+            parameters: $list->list->reportParameters($list->query, $this->time->zone()),
         ));
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeSavedView', ListViewForms::FORM, $this->forms->back($list));

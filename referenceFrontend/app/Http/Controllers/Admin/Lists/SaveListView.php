@@ -9,6 +9,7 @@ use App\ApiClient\CreateSavedViewRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\ListAddress;
@@ -37,12 +38,14 @@ final readonly class SaveListView
     /**
      * @param  ApiClient  $api  The API.
      * @param  ListViewForms  $forms  The list the view is saved of.
+     * @param  OrganizationTime  $time  The organization's time zone, which a day of the list's filters is in.
      * @param  UrlGenerator  $urls  The form's address.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
         private ApiClient $api,
         private ListViewForms $forms,
+        private OrganizationTime $time,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
     ) {}
@@ -58,7 +61,7 @@ final readonly class SaveListView
         if ($list === null) {
             return $this->forms->noList(ShowSaveListView::TITLE);
         }
-        $parameters = $list->list->reportParameters($list->query);
+        $parameters = $list->list->reportParameters($list->query, $this->time->zone());
         $sort = $list->query->get(ListDeclaration::SORT);
         $made = $this->api->createSavedView(new CreateSavedViewRequest(
             (string) $list->list->report,

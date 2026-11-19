@@ -1,26 +1,24 @@
 {{--
-    One invoice (App\Http\Controllers\Admin\Money\Invoices\ShowInvoice, PAY-5, PAY-19, ADM-1, W-15). The
-    header names it by its reference, with where it stands, and leads back to the list it was opened from
-    ($list, or the whole list). Opened from the list, $neighbors steps to the invoice before and after,
-    with its place and the total, or says it is no longer in the list. The actions: Record a payment made
-    outside ($mayRecordPayment) in a modal, and Charge the saved card ($mayCharge), an "are you sure" box
-    that names what is owed and the payer and carries $chargeKey. The summary stands beside the lines,
-    each with its price, its taxes, what voids and amounts waived took off it, what was paid and given
-    back of it and what is owed, each line's corrections under it, and Adjust ($mayAdjust) opening its
-    form in a modal; then the payments that paid it, each leading to its page.
+    One invoice (App\Http\Controllers\Admin\Money\Invoices\ShowInvoice, PAY-5, PAY-19, ADM-1, W-15). Above
+    its head stands the way back to the list (<x-stepping>, $steps): opened from the list, Back, Previous
+    and Next through that list, with its place, or that it is no longer in the list; opened any other way,
+    Back alone, to the list with nothing set. The header names it by its reference, with where it stands.
+    The actions: Record a payment made outside ($mayRecordPayment) in a modal, and Charge the saved card
+    ($mayCharge), an "are you sure" box that names what is owed and the payer and carries $chargeKey. The
+    summary stands beside the lines, each with its price, its taxes, what voids and amounts waived took
+    off it, what was paid and given back of it and what is owed, each line's corrections under it, and
+    Adjust ($mayAdjust) opening its form in a modal; then the payments that paid it, each leading to its page.
 --}}
-@use('App\Http\Controllers\Admin\Money\Invoices\InvoiceFilters')
 @use('App\Http\Controllers\Admin\Money\Invoices\ShowInvoice')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
 @php
     $title = 'Invoice '.$invoice->reference;
-    $backTo = $list !== null ? $list->address() : route('admin.invoices.index');
-    $from = $list !== null ? [InvoiceFilters::FROM => $list->address()] : [];
 @endphp
 <x-layouts.admin :title="$title">
-    <x-page-header :title="$title" :back="$backTo" back-label="Invoices">
+    <x-stepping :steps="$steps" class="mb-2" />
+    <x-page-header :title="$title">
         <span class="{{ MoneyWords::invoiceBadge($invoice->state) }}" data-testid="invoiceState">{{ MoneyWords::invoiceState($invoice->state) }}</span>
         @if ($invoice->overdue)
             <span class="badge bg-danger-lt" data-testid="overdue">Overdue</span>
@@ -31,23 +29,6 @@
             </x-slot:actions>
         @endif
     </x-page-header>
-    @if ($list !== null && $neighbors !== null)
-        <nav class="d-flex flex-wrap align-items-center gap-2 mb-3" aria-label="Step through the list" data-testid="stepping">
-            @if ($neighbors->previous !== null)
-                <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.invoices.show', ['invoiceId' => $neighbors->previous->id, ...$from]) }}" rel="prev" data-testid="previous">Previous: {{ $neighbors->previous->name }}</a>
-            @endif
-            <span class="text-secondary" data-testid="place">
-                @if (! $neighbors->inList)
-                    This invoice is no longer in the list.
-                @elseif ($neighbors->place !== null && $neighbors->total !== null)
-                    {{ $neighbors->place }} of {{ $neighbors->totalIsMore ? 'more than '.number_format($neighbors->total) : number_format($neighbors->total) }}
-                @endif
-            </span>
-            @if ($neighbors->next !== null)
-                <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.invoices.show', ['invoiceId' => $neighbors->next->id, ...$from]) }}" rel="next" data-testid="next">Next: {{ $neighbors->next->name }}</a>
-            @endif
-        </nav>
-    @endif
     @include('admin.shared.done')
     @if ($invoice->broughtByImport)
         <div class="alert alert-info" role="status" data-testid="imported">This invoice was imported. While the system it came from still bills it, it takes no payment here.</div>

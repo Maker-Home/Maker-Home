@@ -4,7 +4,8 @@
 // is owed; the payment opened from the invoice, every amount read as money; the credit it left paid out
 // from the person's account in two steps, the order spending nothing and the confirmation naming the
 // amount and the person; and money given back outside recorded on the payment. Then a line of a second
-// invoice waived, and an invoice raised by hand from the account.
+// invoice waived, an invoice raised by hand from the account, and the payer's invoices stepped through
+// from the list, back to it, filtered on the list's bar by its one Apply and opened on a built-in view.
 //
 // The specs share one database, so each makes its own invoices and finds them by their own ids.
 
@@ -95,7 +96,7 @@ for (const width of [null, NARROWEST]) {
     });
 }
 
-test('a line is waived, an invoice raised by hand, and the list steps through what it shows', async ({ page, request }) => {
+test('a line is waived, an invoice raised by hand, the list steps through what it shows, and its bar filters it', async ({ page, request }) => {
     const first = await runFixture(request, 'ledger', 'invoice', { amounts: [1500, 700] });
     const admin = await signInAsAdmin(page, request, AS_ADMIN);
     const modal = page.getByTestId('modalDialog');
@@ -135,4 +136,30 @@ test('a line is waived, an invoice raised by hand, and the list steps through wh
     await expect(page.getByTestId('place')).toHaveText('1 of 2');
     await page.getByTestId('next').click();
     await expect(page.getByTestId('place')).toHaveText('2 of 2');
+    await expect(page.getByTestId('next')).toHaveAttribute('aria-disabled', 'true');
+    await page.getByTestId('previous').click();
+    await expect(page.getByTestId('place')).toHaveText('1 of 2');
+
+    // Back returns to the list as it stood, kept to the payer, which has no pill on the bar.
+    await page.getByTestId('back').click();
+    await expect(page).toHaveURL(/\/admin\/invoices\?personId=[A-Za-z0-9]{22,64}$/);
+    await expect(page.getByTestId('payerFilter')).toContainText('Showing the invoices of');
+    await expect(page.getByTestId('pill-personId')).toHaveCount(0);
+    await checkAccessibility(page);
+
+    // Nothing set on the bar is sent until Apply, and Apply keeps the payer.
+    await page.getByTestId('pill-state').locator('summary').click();
+    await page.getByTestId('pill-state').getByLabel('Unpaid').check();
+    await expect(page.getByTestId('pill-state').locator('summary')).toContainText('Status: Unpaid');
+    await expect(page).not.toHaveURL(/state=/);
+    await page.getByTestId('apply').click();
+    await expect(page).toHaveURL(/\/admin\/invoices\?personId=[A-Za-z0-9]{22,64}&state=open$/);
+
+    // A built-in view is one press from Views.
+    await page.getByTestId('views').locator('summary').click();
+    await page.getByTestId('views').getByRole('link', { name: 'Overdue' }).click();
+    await expect(page).toHaveURL(/\/admin\/invoices\?overdue=yes&personId=[A-Za-z0-9]{22,64}&view=built-in-overdue$/);
+    await expect(page.getByTestId('views').locator('summary')).toHaveText('View: Overdue');
+    await page.getByTestId('payerFilter').getByRole('link', { name: 'Show everyone\'s' }).click();
+    await expect(page).toHaveURL(/\/admin\/invoices\?overdue=yes&view=built-in-overdue$/);
 });

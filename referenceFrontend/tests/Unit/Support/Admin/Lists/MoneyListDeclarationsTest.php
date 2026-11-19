@@ -1,0 +1,146 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Support\Admin\Lists;
+
+use App\ApiClient\PermissionKey;
+use App\Enums\ListFilterType;
+use App\Http\Controllers\Admin\Money\Invoices\InvoiceList;
+use App\Http\Controllers\Admin\Money\Payments\PaymentList;
+use App\Support\Admin\Lists\BuiltInView;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListFilter;
+use App\Support\Admin\Lists\NeighborsRead;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The declarations of the lists of invoices and of payments agree with the contract (docs/design.md
+ * ADM-1, API-5): each filter is a query field of the list's operation, and of the read of neighbors where
+ * the list has one, a choice offers the values its enum holds, a range of days taken as moments is of
+ * moments in the contract, and each names the permissions the contract says show its field
+ * (`x-shownWith`). Neither has a search or an order, since neither operation takes one; the payer is set
+ * elsewhere; and the invoices' built-in views are Unpaid, Partially paid and Overdue.
+ */
+final class MoneyListDeclarationsTest extends TestCase
+{
+    public function test_the_invoices_filters_are_the_operations_own_with_the_permissions_that_show_them(): void
+    {
+        $list = InvoiceList::declaration();
+
+        $this->assertSame(['listInvoices', InvoiceList::class, 'invoiceList'], [$list->operation, $list->neighbors, $list->report]);
+        $this->assertTrue(is_a((string) $list->neighbors, NeighborsRead::class, true));
+        $this->assertNull($list->search);
+        $this->assertSame([], $list->orders);
+        foreach (['/api/v1/invoices' => 'listInvoices', '/api/v1/invoices/{invoiceId}/neighbors' => 'readInvoiceNeighbors'] as $path => $operation) {
+            self::assertAgrees($list, self::parameters($path, $operation), $operation);
+        }
+        $this->assertSame(['state', 'type', 'overdue', 'raisedFrom'], array_map(static fn (ListFilter $filter): string => $filter->field, array_values(array_filter($list->filters, static fn (ListFilter $filter): bool => $filter->shown))));
+        $this->assertSame(['personId'], array_map(static fn (ListFilter $filter): string => $filter->field, array_values(array_filter($list->filters, static fn (ListFilter $filter): bool => $filter->elsewhere))));
+        $this->assertSame([
+            'Unpaid' => ['state' => 'open'], 'Partially paid' => ['state' => 'partPaid'], 'Overdue' => ['overdue' => 'yes'],
+        ], array_combine(array_map(static fn (BuiltInView $view): string => $view->name, $list->views), array_map(static fn (BuiltInView $view): array => $view->query, $list->views)));
+    }
+
+    public function test_the_payments_one_filter_is_the_payer_set_elsewhere(): void
+    {
+        $list = PaymentList::declaration();
+
+        $this->assertSame(['listPayments', null, 'paymentList'], [$list->operation, $list->neighbors, $list->report]);
+        $this->assertNull($list->search);
+        $this->assertSame([], $list->orders);
+        $this->assertSame([], $list->views);
+        self::assertAgrees($list, self::parameters('/api/v1/payments', 'listPayments'), 'listPayments');
+        $this->assertSame(['personId'], $list->filterFields());
+        $this->assertTrue($list->filters[0]->elsewhere);
+    }
+
+    /**
+     * Assert that each filter of a list is a query field of the operation, with the permissions that
+     * show it, the values of its enum for a choice, and moments for a range taken as moments.
+     *
+     * @param  ListDeclaration  $list  The list.
+     * @param  array<string, array<string, mixed>>  $parameters  The operation's query parameters, by name.
+     * @param  string  $operation  The operation's id, for the messages.
+     */
+    private static function assertAgrees(ListDeclaration $list, array $parameters, string $operation): void
+    {
+        foreach ($list->filters as $filter) {
+            foreach ($filter->fields() as $field) {
+                $declared = $parameters[$field] ?? null;
+                self::assertIsArray($declared, $operation.' takes '.$field.'.');
+                self::assertSame(self::shownWith($declared['x-shownWith'] ?? []), array_map(static fn (PermissionKey $key): string => $key->value, $filter->shownWith), $field.' names the permissions that show it.');
+                if ($filter->type === ListFilterType::Days) {
+                    self::assertSame($filter->moments ? 'date-time' : 'date', $declared['schema']['format'] ?? null, $field.' is taken as the contract says.');
+                }
+            }
+            if ($filter->type === ListFilterType::Choice) {
+                self::assertSame(self::enum($parameters[$filter->field]), array_keys($filter->choices), $filter->field.' offers every value of its enum.');
+            }
+        }
+    }
+
+    /**
+     * An operation's query parameters, by name.
+     *
+     * @param  string  $path  The operation's path.
+     * @param  string  $operation  Its id, to check the path names it.
+     * @return array<string, array<string, mixed>>
+     */
+    private static function parameters(string $path, string $operation): array
+    {
+        $read = self::contract()['paths'][$path]['get'] ?? null;
+        self::assertIsArray($read);
+        self::assertSame($operation, $read['operationId']);
+        $parameters = [];
+        foreach ($read['parameters'] as $parameter) {
+            if (($parameter['in'] ?? '') === 'query') {
+                $parameters[(string) $parameter['name']] = $parameter;
+            }
+        }
+
+        return $parameters;
+    }
+
+    /**
+     * The committed contract.
+     *
+     * @return array<string, mixed>
+     */
+    private static function contract(): array
+    {
+        $contract = json_decode((string) file_get_contents(dirname(__DIR__, 6).'/api/openapi.json'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($contract);
+
+        return $contract;
+    }
+
+    /**
+     * The permissions `x-shownWith` names, as a list.
+     *
+     * @param  string|list<string>  $shownWith  What the contract holds: a key, a list of keys, or an empty list for none.
+     * @return list<string>
+     */
+    private static function shownWith(string|array $shownWith): array
+    {
+        return is_string($shownWith) ? [$shownWith] : $shownWith;
+    }
+
+    /**
+     * The values of a parameter's enum, from the contract's schema it names.
+     *
+     * @param  array<string, mixed>  $parameter  The parameter.
+     * @return list<string>
+     */
+    private static function enum(array $parameter): array
+    {
+        $schema = $parameter['schema'] ?? [];
+        self::assertIsArray($schema);
+        $ref = $schema['$ref'] ?? null;
+        if (is_string($ref)) {
+            $schema = self::contract()['components']['schemas'][basename($ref)];
+        }
+
+        return array_values(array_map('strval', $schema['enum'] ?? []));
+    }
+}

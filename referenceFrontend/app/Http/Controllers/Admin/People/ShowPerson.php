@@ -119,7 +119,7 @@ final readonly class ShowPerson
             'refreshRun' => $this->refreshRun($request, $personId),
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
             'zone' => $this->time->zone(),
-            'steps' => $this->stepping->steps($request, $personId, PersonTabs::OVERVIEW, 'personId'),
+            'steps' => $this->stepping->steps($request, PeopleList::ROUTE, $personId, PersonTabs::OVERVIEW, 'personId'),
         ])->render());
     }
 

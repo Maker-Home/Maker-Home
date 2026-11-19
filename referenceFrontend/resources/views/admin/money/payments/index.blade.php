@@ -1,41 +1,51 @@
 {{--
     The Payments page (App\Http\Controllers\Admin\Money\Payments\ListPayments, PAY-5, ADM-1): $payments is
-    a page of the API's list, the newest first, $cursor the page's cursor, and $personId the one payer the
-    list is kept to, from a person's account page, or null. Each row names the payment by its reference,
-    which leads to its page, its payer, the day it was received, how it was made, its amount, what its
-    refunds gave back and what of it is credit, and says where it waits for the treasurer's decision. The
-    header leads to the charges and the refunds stuck at the payment company, and offers Saved views and
-    Export of the list's report, with the payer as it takes it. On a phone the table is a stack of blocks.
+    a page of the API's list, the newest first, and $cursor the page's cursor. Over it stand the chips of
+    All payments and To recover, which lead to two pages, and the list's bar (<x-list-bar>, $bar), drawn
+    from what the list declares (App\Http\Controllers\Admin\Money\Payments\PaymentList): Views, with the
+    saved views of the list's report, and Clear all. The one filter is the payer, which a person's account
+    page sets: it has no pill and is said in a line, with Show every payment, which clears it. The header
+    leads to the charges and the refunds stuck at the payment company, and offers Export of the list's
+    report with the payer, drawn disabled for a person who may not run reports. A refusal of Export, or of
+    a saved view's Save view, Share, Unshare or Delete, is shown above the bar. Each row names the payment
+    by its reference, which leads to its page, its payer, the day it was received, how it was made, its
+    amount, what its refunds gave back and what of it is credit, and says where it waits for the
+    treasurer's decision. On a phone the table is a stack of blocks.
 --}}
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
-@php
-    $kept = array_filter(['personId' => $personId]);
-    $payer = $personId !== null && $payments->items !== [] ? $payments->items[0]->payer->name : null;
-@endphp
 <x-layouts.admin title="Payments">
+    <x-slot:scripts>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header title="Payments">
         Every payment received, the newest first. Open one to refund it or to see what it paid.
         <x-slot:actions>
             <div class="btn-list">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.charges.stuck') }}" data-testid="stuckChargesLink">Stuck charges</a>
                 <a class="btn btn-outline-secondary" href="{{ route('admin.refundOrders.stuck') }}" data-testid="stuckRefundsLink">Stuck refunds</a>
-                <x-admin.list-report :report="\App\Http\Controllers\Admin\Money\Payments\ListPayments::REPORT" :filters="$kept" :list="route('admin.payments.index', [], false)" />
+                @if ($bar->export !== null)
+                    <x-admin.list-export :report="$bar->export->report" :parameters="$bar->export->parameters" :sort="$bar->export->sort" :list="$bar->export->list" />
+                @endif
             </div>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     @include('admin.money.payments.filter', ['at' => 'all'])
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
-    @if ($personId !== null)
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM])
+    @foreach ($bar->setElsewhere as $payer)
         <p class="mb-3" data-testid="payerFilter">
-            {{ $payer !== null ? 'Showing the payments of '.$payer.'.' : 'Showing the payments of one person.' }}
-            <a href="{{ route('admin.payments.index') }}">Show every payment</a>
+            {{ $payments->items !== [] ? 'Showing the payments of '.$payments->items[0]->payer->name.'.' : 'Showing the payments of one person.' }}
+            <a href="{{ $payer->clear }}">Show every payment</a>
         </p>
-    @endif
+    @endforeach
+
+    <x-list-bar :bar="$bar" label="Payments" class="mb-3" />
+
     <x-card title="Payments" id="paymentsTitle" flush testid="payments">
         @if ($payments->items === [])
-            <x-empty testid="noPayments">{{ $personId !== null ? 'This person has made no payment.' : 'No payment yet.' }}</x-empty>
+            <x-empty testid="noPayments">{{ $bar->setElsewhere !== [] ? 'This person has made no payment.' : 'No payment yet.' }}</x-empty>
         @else
             <x-table label="Payments" :headings="['Payment', 'Payer', 'Received', 'Method', 'Amount', 'Refunded', 'Credit']">
                 @foreach ($payments->items as $payment)

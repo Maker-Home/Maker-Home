@@ -9,6 +9,7 @@ use App\ApiClient\SavedView;
 use App\Enums\ListFilterType;
 use App\Http\Controllers\Admin\Reports\ReportViews;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
@@ -22,7 +23,10 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * one the person is listed; otherwise the view whose query equals the address's, the page left out: a
  * built-in view first, then one of the person's own, then a shared one. It is never stored. Every pill's
  * fields belong to the bar's one form, so nothing is sent until Apply. The choices of a record are read
- * only where its pill is drawn.
+ * only where its pill is drawn. A filter another page set has no pill: the form carries it in a hidden
+ * field, a built-in view's link and Clear all keep it, and a built-in view is open by equality with it
+ * left out. A day of a range taken as moments goes to the report as the moment it begins in the
+ * organization's time zone, and comes back from a saved view as its day.
  */
 final readonly class ListBars
 {
@@ -43,12 +47,14 @@ final readonly class ListBars
      * @param  UrlGenerator  $urls  The list's address.
      * @param  Container  $container  Makes the readers of a record's choices.
      * @param  ReportViews  $savedViews  The saved views of the list's report.
+     * @param  OrganizationTime  $time  The organization's time zone, which a day of a range taken as moments is in.
      */
     public function __construct(
         private CurrentPerson $access,
         private UrlGenerator $urls,
         private Container $container,
         private ReportViews $savedViews,
+        private OrganizationTime $time,
     ) {}
 
     /**
@@ -61,6 +67,7 @@ final readonly class ListBars
      */
     public function bar(ListDeclaration $list, ListQuery $query, ?string $view = null): ListBar
     {
+        $zone = $this->time->zone();
         $saved = $this->saved($list);
         $named = null;
         foreach ($saved as $one) {
@@ -79,8 +86,17 @@ final readonly class ListBars
         $pills = [];
         $more = [];
         $set = 0;
+        $elsewhere = [];
         foreach ($list->filters as $filter) {
             if (! $this->shown($filter->shownWith)) {
+                continue;
+            }
+            if ($filter->elsewhere) {
+                $value = $query->get($filter->field);
+                if ($value !== null) {
+                    $elsewhere[] = new BarSetElsewhere($filter->field, $filter->label, $value, $address([$filter->field => null]));
+                }
+
                 continue;
             }
             $pill = $this->pill($filter, $query, $address);
@@ -94,17 +110,21 @@ final readonly class ListBars
         $here = $this->urls->route($list->routeName, [...$query->withoutPage(), ...$hint], false);
         $openName = $named->name ?? $namedBuiltIn?->name;
         $open = $named?->id;
+        $keptElsewhere = [];
+        foreach ($elsewhere as $one) {
+            $keptElsewhere[$one->field] = $one->value;
+        }
         $builtIn = [];
         foreach ($list->views as $builtInView) {
             if ($this->viewShown($list, $builtInView)) {
-                $current = $builtInView === $namedBuiltIn || ($openName === null && $query->equals($builtInView->query));
+                $current = $builtInView === $namedBuiltIn || ($openName === null && $query->without(array_keys($keptElsewhere))->equals($builtInView->query));
                 $openName = $current ? $builtInView->name : $openName;
-                $builtIn[] = new BarLink($builtInView->name, $this->urls->route($list->routeName, [...$builtInView->query, ListDeclaration::VIEW => $builtInView->key()]), $current);
+                $builtIn[] = new BarLink($builtInView->name, $this->urls->route($list->routeName, [...$builtInView->query, ...$keptElsewhere, ListDeclaration::VIEW => $builtInView->key()]), $current);
             }
         }
         $queries = [];
         foreach ($saved as $one) {
-            $queries[$one->id] = ListReader::read($list, $list->viewQuery($one->parameters, $one->sort))->withoutPage();
+            $queries[$one->id] = ListReader::read($list, $list->viewQuery($one->parameters, $one->sort, $zone))->withoutPage();
         }
         foreach ([true, false] as $mine) {
             foreach ($saved as $one) {
@@ -144,14 +164,15 @@ final readonly class ListBars
             $hint[ListDeclaration::VIEW] ?? null,
             $openOwn === null ? null : $this->urls->route('admin.listViews.update', ['savedViewId' => $openOwn->id]),
             $list->report === null ? null : $this->urls->route('admin.listViews.create', [ListAddress::FIELD => $here]),
-            $list->report === null ? null : new BarExport($list->report, $list->reportParameters($query), $query->get(ListDeclaration::SORT), $this->urls->route($list->routeName, [], false)),
+            $list->report === null ? null : new BarExport($list->report, $list->reportParameters($query, $zone), $query->get(ListDeclaration::SORT), $this->urls->route($list->routeName, [], false)),
             $this->sortPill($list, $query),
             $pills,
             $more,
             $set,
-            array_diff_key($query->withoutPage(), [ListDeclaration::SORT => true]) !== [] || $hint !== [] ? $this->urls->route($list->routeName, $query->get(ListDeclaration::SORT) === null ? [] : [ListDeclaration::SORT => $query->get(ListDeclaration::SORT)]) : null,
+            array_diff_key($query->withoutPage(), [ListDeclaration::SORT => true], $keptElsewhere) !== [] || $hint !== [] ? $this->urls->route($list->routeName, [...$keptElsewhere, ...($query->get(ListDeclaration::SORT) === null ? [] : [ListDeclaration::SORT => $query->get(ListDeclaration::SORT)])]) : null,
             strlen($from) <= ListAddress::LENGTH ? [ListAddress::FIELD => $from] : [],
             $here,
+            $elsewhere,
         );
     }
 
@@ -287,9 +308,9 @@ final readonly class ListBars
         $remove = ! $filter->shown && $set ? $address(array_fill_keys($filter->fields(), null)) : null;
         if (! $filter->type->isMenu()) {
             $fields = $filter->type === ListFilterType::Days
-                ? [new BarField($filter->field, 'From', $values[0] ?? '', 'date'), new BarField((string) $filter->until, 'Before', $values[1] ?? '', 'date')]
+                ? [new BarField($filter->field, 'From', $values[0] ?? '', 'date'), new BarField((string) $filter->until, $filter->lastDayIncluded ? 'Until' : 'Before', $values[1] ?? '', 'date')]
                 : [new BarField($filter->field, $filter->label, $values[0] ?? '', 'text')];
-            $shownValue = $filter->type === ListFilterType::Days ? self::days($values[0] ?? null, $values[1] ?? null) : (string) ($values[0] ?? '');
+            $shownValue = $filter->type === ListFilterType::Days ? self::days($values[0] ?? null, $values[1] ?? null, $filter->lastDayIncluded) : (string) ($values[0] ?? '');
 
             return new BarPill($filter->field, $filter->label, $set ? $filter->label.': '.$shownValue : $filter->label, $set, ! $filter->shown, [], $fields, $remove);
         }
@@ -377,12 +398,14 @@ final readonly class ListBars
     }
 
     /**
-     * A range of days as its pill says it: "from 3 Jan 2026", "before 9 Jan 2026", or both.
+     * A range of days as its pill says it: "from 3 Jan 2026", "before 9 Jan 2026" or, for a range through
+     * its last day, "until 9 Jan 2026", or both.
      *
      * @param  ?string  $from  The first day, `Y-m-d`.
-     * @param  ?string  $before  The day it ends before, `Y-m-d`.
+     * @param  ?string  $before  The day it ends before, or its last day, `Y-m-d`.
+     * @param  bool  $through  Whether the second day is the last the range includes.
      */
-    private static function days(?string $from, ?string $before): string
+    private static function days(?string $from, ?string $before, bool $through): string
     {
         $day = static function (string $value): string {
             $read = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
@@ -392,7 +415,7 @@ final readonly class ListBars
 
         return implode(', ', array_filter([
             $from === null ? null : 'from '.$day($from),
-            $before === null ? null : 'before '.$day($before),
+            $before === null ? null : ($through ? 'until ' : 'before ').$day($before),
         ]));
     }
 }

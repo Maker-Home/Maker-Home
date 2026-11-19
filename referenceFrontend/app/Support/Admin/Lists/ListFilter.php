@@ -13,7 +13,11 @@ use App\Enums\ListFilterType;
  * offers, by the value the address holds; for a record, where its choices are read; whether the bar
  * shows it from the start, not set, or only under Add filter; and the permissions that show its field,
  * as the contract names them (`x-shownWith`), any one of which is enough. A filter whose field the
- * caller is not shown is left out of the bar; the API still refuses it.
+ * caller is not shown is left out of the bar; the API still refuses it. A range of days may be one the
+ * operation takes as moments, each day's start in the organization's time zone ({@see asMoments()}), and
+ * one whose second day is the last it includes ({@see throughLastDay()}). A filter another page sets
+ * ({@see setElsewhere()}) has no pill and is not under Add filter: the list keeps it, and its page says it
+ * in a line of its own.
  */
 final readonly class ListFilter
 {
@@ -32,6 +36,9 @@ final readonly class ListFilter
      * @param  ?class-string<RecordChoices>  $records  For a record, the class that reads its choices.
      * @param  bool  $shown  Whether the bar shows it from the start.
      * @param  list<PermissionKey>  $shownWith  The permissions that show its field; none where the list's own does.
+     * @param  bool  $moments  For a range of days, whether the operation and the report take each day as the moment it begins.
+     * @param  bool  $lastDayIncluded  For a range of days, whether its second day is the last it includes, not the day it ends before.
+     * @param  bool  $elsewhere  Whether another page sets it, so the bar draws no pill for it.
      */
     private function __construct(
         public string $field,
@@ -42,6 +49,9 @@ final readonly class ListFilter
         public ?string $records,
         public bool $shown,
         public array $shownWith,
+        public bool $moments = false,
+        public bool $lastDayIncluded = false,
+        public bool $elsewhere = false,
     ) {}
 
     /**
@@ -74,19 +84,21 @@ final readonly class ListFilter
      *
      * @param  string  $field  The operation's query field.
      * @param  string  $label  What the pill says.
-     * @param  class-string<RecordChoices>  $records  The class that reads the records to choose among.
+     * @param  ?class-string<RecordChoices>  $records  The class that reads the records to choose among; null for a filter
+     *                                                 another page sets ({@see setElsewhere()}), whose choices are never drawn.
      * @param  PermissionKey  ...$shownWith  The permissions that show its field.
      */
-    public static function record(string $field, string $label, string $records, PermissionKey ...$shownWith): self
+    public static function record(string $field, string $label, ?string $records, PermissionKey ...$shownWith): self
     {
         return new self($field, $label, ListFilterType::Record, [], null, $records, false, array_values($shownWith));
     }
 
     /**
-     * A filter of a range of days, each `Y-m-d` in the address: from the first, and before the second.
+     * A filter of a range of days, each `Y-m-d` in the address: from the first, and before the second, or
+     * through it ({@see throughLastDay()}).
      *
      * @param  string  $from  The operation's query field of the first day.
-     * @param  string  $until  The operation's query field of the day the range ends before.
+     * @param  string  $until  The operation's query field of the day the range ends before, or of its last day.
      * @param  string  $label  What the pill says.
      * @param  PermissionKey  ...$shownWith  The permissions that show its field.
      */
@@ -113,6 +125,36 @@ final readonly class ListFilter
     public function shownFromStart(): self
     {
         return clone ($this, ['shown' => true]);
+    }
+
+    /**
+     * The same range of days, which the operation and the list's report take as moments: each day the
+     * address holds is sent as the moment it begins in the organization's time zone
+     * ({@see ListQuery::moment()}), and a saved view's moment comes back as the day it falls on.
+     */
+    public function asMoments(): self
+    {
+        return clone ($this, ['moments' => true]);
+    }
+
+    /**
+     * The same range of days, whose second day is the last it includes: its field reads "Until", and its
+     * pill "until" the day.
+     */
+    public function throughLastDay(): self
+    {
+        return clone ($this, ['lastDayIncluded' => true]);
+    }
+
+    /**
+     * The same filter, which another page sets, as a person's account page sets the payer: the bar draws no
+     * pill for it and offers it under no Add filter. The list's reader keeps it, the bar's form carries it
+     * in a hidden field, Clear all keeps it, and the report, a saved view and the read of neighbors are
+     * given it. The list's page says it in a line of its own, with a link that clears it.
+     */
+    public function setElsewhere(): self
+    {
+        return clone ($this, ['elsewhere' => true]);
     }
 
     /**

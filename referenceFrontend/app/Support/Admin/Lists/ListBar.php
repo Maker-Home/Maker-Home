@@ -11,7 +11,8 @@ namespace App\Support\Admin\Lists;
  * filter with the rest, and Apply; then Clear all while anything is set. Nothing set in the form is sent
  * until Apply. Views lists the built-in views, then the person's own saved views and those others share
  * in one list by name, then Save view while the open view is the person's own, and Save as new view.
- * Clear all clears every filter and the search, and keeps the order. Each part is left out where the
+ * Clear all clears every filter and the search, and keeps the order and the filters another page set,
+ * which have no pill and which the form carries in hidden fields. Each part is left out where the
  * person is not shown its field. Every person who may open the list keeps views of it.
  */
 final readonly class ListBar
@@ -33,6 +34,7 @@ final readonly class ListBar
      * @param  ?string  $clear  The list with no filter, no search and no order; null while none is set.
      * @param  array<string, string>  $from  What a row's link to a record adds to its query: the list's address, where it may be carried.
      * @param  string  $address  The list's address as it stands, its path and query without the page, which the forms of its views carry.
+     * @param  list<BarSetElsewhere>  $setElsewhere  The filters another page set, which the form carries in hidden fields and the page says in a line.
      */
     public function __construct(
         public string $action,
@@ -51,5 +53,6 @@ final readonly class ListBar
         public ?string $clear,
         public array $from,
         public string $address,
+        public array $setElsewhere = [],
     ) {}
 }

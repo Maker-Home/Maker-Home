@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Lists;
 
+use App\ApiClient\Decode;
 use App\Enums\ListFilterType;
 
 /**
@@ -124,18 +125,25 @@ final readonly class ListDeclaration
     /**
      * The list's filters and search as its report takes them, by the same names, for a saved view and an
      * export (docs/design.md REP-3): each field of the query but the order and the page, a yes or no as
-     * the report writes it.
+     * the report writes it, and a day of a range taken as moments as the moment it begins in the
+     * organization's time zone, in ISO 8601 with its offset.
      *
      * @param  ListQuery  $query  The list's query, as its reader kept it.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return array<string, string>
      */
-    public function reportParameters(ListQuery $query): array
+    public function reportParameters(ListQuery $query, \DateTimeZone $zone): array
     {
         $parameters = [];
         foreach ($query->withoutPage() as $field => $value) {
             $filter = $field === self::SORT ? null : $this->filterOf($field);
+            $moment = $filter !== null && $filter->moments ? $query->moment($field, $zone) : null;
             if ($filter !== null) {
-                $parameters[$field] = $filter->type === ListFilterType::YesOrNo ? (self::REPORT_YES_OR_NO[$value] ?? $value) : $value;
+                $parameters[$field] = match (true) {
+                    $moment !== null => Decode::moment($moment),
+                    $filter->type === ListFilterType::YesOrNo => self::REPORT_YES_OR_NO[$value] ?? $value,
+                    default => $value,
+                };
             }
         }
 
@@ -144,19 +152,24 @@ final readonly class ListDeclaration
 
     /**
      * The address's query of a saved view of the list's report: its parameters by the list's own fields,
-     * a yes or no as the address writes it, and its order. It is not read yet: the list's reader keeps of
-     * it only what the list allows.
+     * a yes or no as the address writes it, a moment of a range taken as moments as the day it falls on
+     * in the organization's time zone, and its order. It is not read yet: the list's reader keeps of it
+     * only what the list allows.
      *
      * @param  array<string, string>  $parameters  The view's parameters, by name.
      * @param  ?string  $sort  The view's order; null for the list's own.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return array<string, string>
      */
-    public function viewQuery(array $parameters, ?string $sort): array
+    public function viewQuery(array $parameters, ?string $sort, \DateTimeZone $zone): array
     {
         $query = [];
         foreach ($parameters as $name => $value) {
             $filter = $this->filterOf($name);
-            if ($filter !== null) {
+            if ($filter !== null && $filter->moments) {
+                $moment = \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $value);
+                $query[$name] = $moment === false ? $value : $moment->setTimezone($zone)->format('Y-m-d');
+            } elseif ($filter !== null) {
                 $address = array_search($value, self::REPORT_YES_OR_NO, true);
                 $query[$name] = $filter->type === ListFilterType::YesOrNo && is_string($address) ? $address : $value;
             }

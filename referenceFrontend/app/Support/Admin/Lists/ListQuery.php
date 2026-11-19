@@ -48,6 +48,22 @@ final readonly class ListQuery
     }
 
     /**
+     * A day of a range of days as the moment it begins in a time zone, as an operation that takes the
+     * range as moments is sent it ({@see ListFilter::asMoments()}).
+     *
+     * @param  string  $field  The field, which holds a day, `Y-m-d`.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     * @return ?\DateTimeImmutable Null where it is not set.
+     */
+    public function moment(string $field, \DateTimeZone $zone): ?\DateTimeImmutable
+    {
+        $day = $this->values[$field] ?? null;
+        $moment = $day === null ? false : \DateTimeImmutable::createFromFormat('!Y-m-d', $day, $zone);
+
+        return $moment === false ? null : $moment;
+    }
+
+    /**
      * The query without the page: the filters, the search and the order. A view holds this, and the
      * neighbors are asked with it.
      *

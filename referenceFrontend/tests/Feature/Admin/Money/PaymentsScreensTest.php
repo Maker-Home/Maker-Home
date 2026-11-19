@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
+use App\Http\Controllers\Admin\Money\Payments\PaymentList;
+use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Kit\NoPermission;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -12,7 +15,8 @@ use Tests\Support\PageCells;
 
 /**
  * The admin's payments (docs/design.md PAY-5, PAY-10, PAY-11, PAY-16, PAY-24, W-15, W-123), with the
- * client faked: the list and one payment, every amount drawn as money; a refund in its two steps, the
+ * client faked: the list under the list's bar, kept to a payer another page sets, and one payment, every
+ * amount drawn as money; a refund in its two steps, the
  * order moving nothing and the confirmation asking a reauthentication, with the question of the
  * paid-through day for dues; a disputed payment offering no refund; a payment awaiting a decision with
  * its two ways out; money given back outside; a refund and a charge settled by hand; the payment's
@@ -21,7 +25,7 @@ use Tests\Support\PageCells;
 final class PaymentsScreensTest extends AdminScreenTestCase
 {
     /** Everything the treasurer does on these pages. */
-    private const array TREASURER = ['money.payment.list', 'money.payment.view', 'money.payment.refund', 'money.credit.payOut', 'money.charge.settleByHand', 'money.dispute.view', 'money.invoice.view'];
+    private const array TREASURER = ['money.payment.list', 'money.payment.view', 'money.payment.refund', 'money.credit.payOut', 'money.charge.settleByHand', 'money.dispute.view', 'money.invoice.view', 'money.account.view'];
 
     public function test_the_list_draws_each_payment_as_money_leads_to_its_page_and_stands_in_the_money_group(): void
     {
@@ -48,15 +52,63 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/disputes'), 'The list asks only for the payments.');
     }
 
-    public function test_the_list_kept_to_one_payer_asks_for_theirs_and_offers_every_payment(): void
+    public function test_the_payments_screen_registers_its_lists_declaration_with_the_payer_alone_and_no_stepping(): void
     {
-        $this->signInHolding(self::TREASURER);
-        $this->api->answer('GET', '/api/v1/payments', 200, A::list([M::payment('first')]));
+        $list = PaymentList::declaration();
 
-        $page = $this->get('/admin/payments?personId='.A::id('payer'));
+        $this->assertEquals($list, app(ListRegistry::class)->named(PaymentList::ROUTE));
+        $this->assertNull($list->neighbors);
+        $this->assertSame([], $list->views);
+        $this->assertSame([], $list->orders);
+        $this->assertSame(['personId'], $list->filterFields());
+        $this->assertTrue($list->filters[0]->elsewhere);
+    }
+
+    public function test_the_list_kept_to_one_payer_asks_for_theirs_carries_them_and_offers_every_payment(): void
+    {
+        $this->signInHolding([...self::TREASURER, 'reports.report.run']);
+        $this->api->answer('GET', '/api/v1/payments', 200, A::list([M::payment('first')], 'nextPayments'));
+
+        $html = (string) $this->get('/admin/payments?personId='.A::id('payer'))->assertOk()->getContent();
 
         $this->assertSame(['personId' => A::id('payer')], $this->api->callsTo('GET', '/api/v1/payments')[0]['query']);
-        $page->assertSee('Showing the payments of Sample Payer.')->assertSee('Show every payment');
+        $this->assertMatchesRegularExpression('#data-testid="payerFilter">\s*Showing the payments of Sample Payer\.\s*<a href="http://localhost/admin/payments">Show every payment</a>#', $html);
+        $this->assertStringNotContainsString('data-testid="pill-', $html, 'The payer has no pill.');
+        $this->assertStringContainsString('href="http://localhost/admin/payments?personId='.A::id('payer').'&amp;cursor=nextPayments"', $html);
+        $export = self::between($html, '<form method="post" action="http://localhost/admin/reports/paymentList/export"', '</form>');
+        $this->assertStringContainsString('<input type="hidden" name="parameters[personId]" value="'.A::id('payer').'">', $export, 'Export runs the report with the payer.');
+        $this->assertStringContainsString('<input type="hidden" name="list" value="/admin/payments">', $export);
+        $this->assertStringContainsString('href="http://localhost/admin/listViews/new?from=%2Fadmin%2Fpayments%3FpersonId%3D'.A::id('payer').'"', $html, 'A view saved here keeps the payer.');
+    }
+
+    public function test_the_bar_offers_views_and_export_and_the_chips_lead_to_the_two_pages(): void
+    {
+        $this->signInHolding([...self::TREASURER, 'money.recovery.list']);
+        $this->api->answer('GET', '/api/v1/payments', 200, A::list([]));
+
+        $html = (string) $this->get('/admin/payments')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $html);
+        $this->assertStringContainsString('data-testid="noSavedViews">No saved views yet</p>', $html);
+        $this->assertStringNotContainsString('<form method="get"', self::between($html, 'data-testid="listBar"', '<ol class="mh-tour"'), 'With nothing to set, the bar draws no form and no Apply.');
+        $this->assertStringContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="exportForm">Export', $html, 'Export is drawn disabled without its permission.');
+        $this->assertLessThan(strpos($html, 'data-testid="listBar"'), strpos($html, 'data-testid="paymentsFilter"'), 'All payments and To recover stand above the bar.');
+        $this->assertStringContainsString('href="http://localhost/admin/recoveryCases"', $html);
+        foreach (['data-testid="savedViews"', 'data-testid="saveView"'] as $gone) {
+            $this->assertStringNotContainsString($gone, $html);
+        }
+        $this->assertSame([['reportKey' => 'paymentList', 'mine' => 'false', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'), 'The page reads the payments and the saved views of their report.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/payments'));
+    }
+
+    public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
+    {
+        $this->signInHolding(self::TREASURER);
+
+        $this->get('/admin/payments?personId=short&savedViewId='.A::id('mine'))->assertStatus(303)->assertRedirect('http://localhost/admin/payments');
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/payments'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/savedViews'));
     }
 
     public function test_a_role_that_may_not_list_payments_is_shown_no_entry_and_the_apis_refusal(): void
@@ -608,5 +660,22 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         $page->assertOk()->assertSee($words)->assertSee('You can also refund it on the payment company\'s dashboard and', false)
             ->assertSee('href="http://localhost/admin/payments/'.A::id('payment').'/outsideRefund"', false);
+    }
+
+    /**
+     * The part of a page from one text to the next text after it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $from  Where the part begins.
+     * @param  string  $to  Where it ends.
+     */
+    private static function between(string $html, string $from, string $to): string
+    {
+        $start = strpos($html, $from);
+        self::assertNotFalse($start, 'The page draws '.$from.'.');
+        $end = strpos($html, $to, $start + strlen($from));
+        self::assertNotFalse($end, 'The page draws '.$to.' after '.$from.'.');
+
+        return substr($html, $start, $end - $start);
     }
 }

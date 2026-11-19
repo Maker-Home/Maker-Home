@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
+use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Money\Invoices\InvoiceList;
+use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Kit\NoPermission;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
@@ -11,9 +16,11 @@ use Tests\Support\PageCells;
 
 /**
  * The admin's invoices (docs/design.md PAY-5, PAY-12, PAY-19, ADM-1, D268, W-15), with the client faked:
- * the list with the operation's filters, each row carrying the list's address; one invoice with its
- * lines, what paid each and what is owed, every amount drawn as money, stepping through the list it was
- * opened from; raising an invoice by hand and charging it as a step of its own, each refused in the
+ * the list drawn from what it declares, under the list's bar, with Status, Type, Overdue and Created shown
+ * from the start, each day sent as the moment it begins, the payer set elsewhere and said in a line, the
+ * built-in views, a mended address, Export in the header, and each row carrying the list's address; one
+ * invoice with its lines, what paid each and what is owed, every amount drawn as money, stepping through
+ * the list it was opened from above its head, or Back alone; raising an invoice by hand and charging it as a step of its own, each refused in the
  * API's words where the role may not; a line adjusted; a payment made outside recorded; and the money
  * group of the menu.
  */
@@ -22,50 +29,173 @@ final class InvoicesScreensTest extends AdminScreenTestCase
     /** Everything the treasurer does with invoices. */
     private const array TREASURER = ['money.invoice.list', 'money.invoice.view', 'money.invoice.raise', 'money.invoice.adjust', 'money.invoice.pay', 'money.payment.recordOutside', 'money.payment.view', 'money.account.view'];
 
-    public function test_the_list_asks_the_api_its_own_filters_and_each_row_carries_the_lists_address(): void
+    /** The organization's time zone in the tests of days, so a day and the moment it begins differ. */
+    private const string ZONE = 'America/New_York';
+
+    public function test_the_invoices_screen_registers_its_lists_declaration(): void
     {
-        $this->signInHolding(self::TREASURER, 'America/New_York');
+        $this->assertEquals(InvoiceList::declaration(), app(ListRegistry::class)->named(InvoiceList::ROUTE));
+    }
+
+    public function test_the_list_asks_the_api_its_filters_with_each_day_as_its_moment_and_each_row_carries_the_lists_address(): void
+    {
+        $this->signInHolding(self::TREASURER, self::ZONE);
         $this->api->answer('GET', '/api/v1/invoices', 200, A::list([M::invoice('invoice', ['overdue' => true, 'state' => 'partPaid', 'owed' => M::money(500)])], 'nextInvoices'));
 
-        $page = $this->get('/admin/invoices?state=partPaid&type=byHand&overdue=yes&raisedFrom=2030-01-01&raisedBefore=2030-02-01&personId='.A::id('payer').'&bogus=1');
+        $page = $this->get('/admin/invoices?state=partPaid&type=byHand&overdue=yes&raisedFrom=2030-01-01&raisedBefore=2030-02-01&personId='.A::id('payer'));
 
         self::assertAdminPage($page);
         $this->assertSame([
             'personId' => A::id('payer'), 'type' => 'byHand', 'state' => 'partPaid', 'raisedFrom' => '2030-01-01T05:00:00Z',
             'raisedBefore' => '2030-02-01T05:00:00Z', 'overdue' => 'true',
-        ], $this->api->callsTo('GET', '/api/v1/invoices')[0]['query']);
+        ], $this->api->callsTo('GET', '/api/v1/invoices')[0]['query'], 'A day is the moment it begins in the organization\'s time zone.');
         $page->assertSeeInOrder(['Invoice', 'Payer', 'Type', 'Due', 'Total', 'Owed', 'Status']);
         $page->assertSeeInOrder(['I-INVOIC', 'Sample Payer', 'Manual', '15 Jan 2030', '$15.00', '$5.00', 'Partially paid', 'Overdue']);
-        $from = urlencode('/admin/invoices?personId='.A::id('payer').'&type=byHand&state=partPaid&overdue=yes&raisedFrom=2030-01-01&raisedBefore=2030-02-01');
+        $from = urlencode('/admin/invoices?state=partPaid&type=byHand&overdue=yes&raisedFrom=2030-01-01&raisedBefore=2030-02-01&personId='.A::id('payer'));
         $page->assertSee('href="http://localhost/admin/invoices/'.A::id('invoice').'?from='.$from.'"', false);
-        $page->assertSee('Showing the invoices of Sample Payer.');
+        $page->assertSee('href="http://localhost/admin/invoices?state=partPaid&amp;type=byHand&amp;overdue=yes&amp;raisedFrom=2030-01-01&amp;raisedBefore=2030-02-01&amp;personId='.A::id('payer').'&amp;cursor=nextInvoices"', false);
         $this->assertSame(['$15.00'], PageCells::of($page, 'invoiceTotal'));
         $this->assertSame(['$5.00'], PageCells::of($page, 'invoiceOwed'));
         PageCells::assertNoneHolds($page, '1500');
         PageCells::assertNoneHolds($page, 'USD');
     }
 
-    public function test_a_value_the_list_does_not_take_is_dropped_and_an_empty_list_says_so(): void
+    public function test_status_type_overdue_and_created_are_on_the_bar_from_the_start_not_set(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
 
-        $this->get('/admin/invoices?state=lost&overdue=maybe&raisedFrom=yesterday')->assertSee('No invoice yet.');
+        $html = (string) $this->get('/admin/invoices')->assertOk()->getContent();
 
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices')[0]['query']);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices')[0]['query'], 'Nothing narrows the list that its address does not say.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/invoices'));
+        $this->assertSame([['reportKey' => 'invoiceList', 'mine' => 'false', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'), 'The page reads the invoices and the saved views of their report.');
+        $form = self::between($html, '<form method="get" action="http://localhost/admin/invoices"', '</form>');
+        foreach (['state' => 'Status', 'type' => 'Type', 'overdue' => 'Overdue', 'raisedFrom' => 'Created'] as $field => $label) {
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+        }
+        $this->assertLessThan(strpos($form, 'pill-type'), strpos($form, 'pill-state'));
+        $this->assertLessThan(strpos($form, 'pill-overdue'), strpos($form, 'pill-type'));
+        $this->assertLessThan(strpos($form, 'pill-raisedFrom'), strpos($form, 'pill-overdue'));
+        $this->assertMatchesRegularExpression('#name="state" value="open"\s*>\s*<span>Unpaid</span>#', $form, 'Status in the words of the invoices.');
+        $this->assertMatchesRegularExpression('#name="type" value="byHand"\s*>\s*<span>Manual</span>#', $form);
+        $this->assertMatchesRegularExpression('#name="raisedBefore" value="">#', $form);
+        foreach (['data-testid="listSearch"', 'data-testid="sort"', 'data-testid="addFilter"', 'pill-personId', 'name="personId"', 'data-testid="payerFilter"', 'data-testid="clearAll"'] as $none) {
+            $this->assertStringNotContainsString($none, $html, 'No search, no order, nothing under Add filter, and no payer.');
+        }
+        foreach (['data-testid="invoiceChips"', 'data-testid="invoiceFilters"', 'data-testid="savedViews"'] as $gone) {
+            $this->assertStringNotContainsString($gone, $html);
+        }
+        $this->assertStringContainsString('<script src="/assets/listBar.js?v=', $html);
+        $this->assertStringContainsString('data-mh-tour', $html, 'The bar draws its guided tour.');
     }
 
-    public function test_the_list_has_no_bar_so_it_draws_no_tour_and_loads_none_of_its_files(): void
+    public function test_the_payer_set_elsewhere_has_no_pill_is_carried_by_apply_kept_by_clear_all_and_said_in_a_line_that_clears_it(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/invoices', 200, A::list([M::invoice('invoice')]));
+        $payer = A::id('payer');
+
+        $html = (string) $this->get('/admin/invoices?state=open&personId='.$payer)->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('pill-personId', $html);
+        $this->assertStringNotContainsString('more-personId', $html);
+        $this->assertStringContainsString('<input type="hidden" name="personId" value="'.$payer.'">', self::between($html, '<form method="get"', '</form>'), 'Apply keeps the payer.');
+        $this->assertStringContainsString('href="http://localhost/admin/invoices?personId='.$payer.'" data-testid="clearAll"', $html, 'Clear all keeps the payer.');
+        $this->assertMatchesRegularExpression('#data-testid="payerFilter">\s*Showing the invoices of Sample Payer\.\s*<a href="http://localhost/admin/invoices\?state=open">Show everyone.s</a>#', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/invoices?overdue=yes&amp;personId='.$payer.'&amp;view=built-in-overdue"', $html, 'A built-in view keeps the payer.');
+        $this->assertStringContainsString('<span class="badge bg-primary text-primary-fg ms-1">1 on</span>', $html, 'The payer is not counted among the filters set on the bar.');
+    }
+
+    public function test_each_built_in_view_is_a_link_and_the_button_names_the_view_open(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
 
-        $page = (string) $this->get('/admin/invoices')->assertOk()->getContent();
+        $plain = (string) $this->get('/admin/invoices')->assertOk()->getContent();
+        $unpaid = (string) $this->get('/admin/invoices?state=open')->assertOk()->getContent();
+        $overdue = (string) $this->get('/admin/invoices?overdue=yes&personId='.A::id('payer'))->assertOk()->getContent();
 
-        $this->assertStringNotContainsString('data-mh-tour', $page);
-        $this->assertStringNotContainsString('tourStart', $page);
-        $this->assertStringNotContainsString('/assets/tour.js', $page);
-        $this->assertStringNotContainsString('driver.js', $page);
+        $views = self::between($plain, 'data-testid="views"', '</details>');
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
+        foreach (['?state=open&amp;view=built-in-unpaid" >Unpaid', '?state=partPaid&amp;view=built-in-partially-paid" >Partially paid', '?overdue=yes&amp;view=built-in-overdue" >Overdue'] as $view) {
+            $this->assertStringContainsString('<a class="mh-bar__choice" href="http://localhost/admin/invoices'.$view.'</a>', $views);
+        }
+        $this->assertLessThan(strpos($views, '>Partially paid<'), strpos($views, '>Unpaid<'));
+        $this->assertLessThan(strpos($views, '>Overdue<'), strpos($views, '>Partially paid<'));
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Unpaid<', $unpaid);
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Overdue<', $overdue, 'A view is open with the payer beside it.');
+    }
+
+    public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
+    {
+        $this->signInHolding(self::TREASURER);
+
+        $this->get('/admin/invoices?state=lost&overdue=maybe&raisedFrom=yesterday&type=&bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/invoices');
+        $this->get('/admin/invoices?savedViewId='.A::id('mine').'&state=open')->assertStatus(303)->assertRedirect('http://localhost/admin/invoices?state=open');
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices'), 'The list is asked only at the address as mended.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/savedViews'), 'Nothing is read for the bar of an address to mend.');
+    }
+
+    public function test_a_filter_on_a_field_the_caller_is_not_shown_is_dropped_from_the_address_and_left_off_the_bar(): void
+    {
+        $this->signInHolding(['money.invoice.list']);
+        $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
+
+        $this->get('/admin/invoices?state=open&personId='.A::id('payer'))->assertStatus(303)->assertRedirect('http://localhost/admin/invoices');
+        $html = (string) $this->get('/admin/invoices')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-testid="pill-', $html, 'Every filter asks to see accounts.');
+        $this->assertStringNotContainsString('>Unpaid</a>', $html, 'So does every built-in view.');
+        $this->assertSame([[]], array_column($this->api->callsTo('GET', '/api/v1/invoices'), 'query'));
+    }
+
+    public function test_export_in_the_header_runs_the_report_with_each_day_as_its_moment(): void
+    {
+        $this->signInHolding([...self::TREASURER, 'reports.report.run'], self::ZONE);
+        $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
+
+        $html = (string) $this->get('/admin/invoices?overdue=no&raisedFrom=2030-01-01&personId='.A::id('payer'))->assertOk()->getContent();
+
+        $export = self::between($html, '<form method="post" action="http://localhost/admin/reports/invoiceList/export"', '</form>');
+        $this->assertLessThan(strpos($html, 'data-testid="listBar"'), strpos($html, 'reports/invoiceList/export'), 'Export is in the page\'s header, over the bar.');
+        $this->assertStringContainsString('<input type="hidden" name="parameters[overdue]" value="false">', $export);
+        $this->assertStringContainsString('<input type="hidden" name="parameters[raisedFrom]" value="2030-01-01T05:00:00Z">', $export);
+        $this->assertStringContainsString('<input type="hidden" name="parameters[personId]" value="'.A::id('payer').'">', $export, 'The report is given the payer.');
+        $this->assertStringContainsString('<input type="hidden" name="list" value="/admin/invoices">', $export);
+    }
+
+    public function test_a_saved_views_moments_come_back_as_its_days_and_save_as_new_view_saves_them_as_moments(): void
+    {
+        $this->signInHolding(self::TREASURER, self::ZONE);
+        $this->api->fallback('GET', '/api/v1/invoices', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine', ['raisedFrom' => '2030-01-01T05:00:00Z', 'overdue' => 'true'])]));
+
+        $html = (string) $this->get('/admin/invoices')->assertOk()->getContent();
+        $this->assertStringContainsString('href="http://localhost/admin/invoices?overdue=yes&amp;raisedFrom=2030-01-01&amp;view='.A::id('mine').'" >Unpaid and late</a>', $html);
+        $open = (string) $this->get('/admin/invoices?overdue=yes&raisedFrom=2030-01-01')->assertOk()->getContent();
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Unpaid and late<', $open);
+
+        $this->api->answer('POST', '/api/v1/savedViews', 201, self::savedView('made', ['raisedFrom' => '2030-01-01T05:00:00Z']));
+        $this->post('/admin/listViews', ['name' => 'From the new year', 'shared' => '1', 'from' => '/admin/invoices?raisedFrom=2030-01-01&personId='.A::id('payer'), 'idempotencyKey' => str_repeat('v', 20)])->assertRedirect();
+
+        $this->assertSame(['reportKey' => 'invoiceList', 'name' => 'From the new year', 'shared' => true, 'parameters' => ['raisedFrom' => '2030-01-01T05:00:00Z', 'personId' => A::id('payer')]], $this->api->callsTo('POST', '/api/v1/savedViews')[0]['body']);
+    }
+
+    public function test_export_is_drawn_disabled_without_its_permission_and_every_control_is_drawn_for_who_may_open_the_list(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/invoices', 200, A::list([]));
+
+        $html = (string) $this->get('/admin/invoices')->assertOk()->getContent();
+
+        $this->assertStringContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="exportForm">Export', $html);
+        $this->assertStringNotContainsString('action="http://localhost/admin/reports/invoiceList/export"', $html);
+        $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="[^"]+" data-mh-modal data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $html, 'Every person who may open the list keeps views of it.');
+        $this->assertControlsDisabledNotLeftOut('/admin/invoices', [PermissionKey::MoneyInvoiceList, PermissionKey::MoneyAccountView], function (): void {
+            $this->api->answer('GET', '/api/v1/invoices', 200, A::list([M::invoice('invoice')]));
+        });
     }
 
     public function test_the_money_group_of_the_menu_holds_the_invoices_the_payments_and_the_disputes_in_order(): void
@@ -101,7 +231,6 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['A replaced saw blade', 'Fee', 'Waived $2.00', 'Already cracked.', '$15.00', 'Sales tax $1.05', '$10.00', '$5.00', 'Partially paid', 'Adjust']);
         $page->assertSeeInOrder(['Payments', 'P-PAYMEN', 'Cash', '15 Jan 2030', '$10.00']);
         $page->assertSee('data-testid="recordPayment"', false)->assertSee('Charge $5.00 to Sample Payer&#039;s saved card?', false)->assertSee('Charge $5.00</button>', false);
-        $page->assertDontSee('data-testid="stepping"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors'), 'Opened alone, the page makes one call.');
     }
 
@@ -115,27 +244,28 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $page->assertOk()->assertDontSee('data-testid="recordPayment"', false)->assertDontSee('data-testid="chargeForm"', false)->assertDontSee('data-testid="adjustLine"', false);
     }
 
-    public function test_opened_from_the_list_it_steps_to_its_neighbors_with_its_place_and_trusts_no_other_address(): void
+    public function test_opened_from_the_list_it_steps_through_it_with_the_same_filters_above_its_head(): void
     {
-        $this->signInHolding(self::TREASURER);
+        $this->signInHolding(self::TREASURER, self::ZONE);
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, [
-            'previous' => ['id' => A::id('before'), 'name' => 'I-BEFORE'], 'next' => ['id' => A::id('after'), 'name' => 'I-AFTERX'],
+            'previous' => ['id' => A::id('before'), 'name' => 'I-BEFORE'], 'next' => null,
             'place' => 3, 'total' => 12, 'totalIsMore' => false, 'inList' => true,
         ]);
-        $from = '/admin/invoices?state=open&overdue=no';
+        $from = '/admin/invoices?state=open&overdue=no&raisedFrom=2030-01-01&personId='.A::id('payer').'&cursor=pageTwo';
 
-        $page = $this->get('/admin/invoices/'.A::id('invoice').'?from='.urlencode($from));
-        $foreign = $this->get('/admin/invoices/'.A::id('invoice').'?from='.urlencode('https://elsewhere.example/admin/invoices?state=open'));
-        $other = $this->get('/admin/invoices/'.A::id('invoice').'?from='.urlencode('/admin/people?state=open'));
+        $html = (string) $this->get('/admin/invoices/'.A::id('invoice').'?from='.rawurlencode($from))->assertOk()->getContent();
 
-        $this->assertSame(['state' => 'open', 'overdue' => 'false'], $this->api->callsTo('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors')[0]['query']);
-        $page->assertSee('Previous: I-BEFORE')->assertSee('3 of 12')->assertSee('Next: I-AFTERX');
-        $page->assertSee('href="http://localhost/admin/invoices/'.A::id('after').'?from='.urlencode($from).'"', false);
-        $page->assertSee('href="/admin/invoices?state=open&amp;overdue=no"', false);
-        $foreign->assertDontSee('data-testid="stepping"', false);
-        $other->assertDontSee('data-testid="stepping"', false);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors'), 'An address that is not this list\'s is not read.');
+        $this->assertSame(['personId' => A::id('payer'), 'state' => 'open', 'raisedFrom' => '2030-01-01T05:00:00Z', 'overdue' => 'false'], $this->api->callsTo('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors')[0]['query'], 'The neighbors are asked with the list\'s filters, the payer among them, and no page.');
+        $steps = self::between($html, 'data-testid="stepping"', '</nav>');
+        $this->assertStringContainsString('href="'.e($from).'" data-testid="back"', $steps, 'Back to the list as it stands.');
+        $this->assertStringContainsString('href="http://localhost/admin/invoices/'.A::id('before').'?from='.rawurlencode($from).'" rel="prev"', $steps);
+        $this->assertStringContainsString('Previous result: I-BEFORE', $steps);
+        $this->assertStringContainsString('<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Next result" data-testid="next">', $steps, 'At the end Next is drawn disabled.');
+        $this->assertStringContainsString('data-testid="place">3 of 12</span>', $steps);
+        $this->assertLessThan(strpos($html, 'Invoice I-INVOIC</h'), strpos($html, 'data-testid="stepping"'), 'The stepping stands above the invoice\'s head.');
+        $this->assertStringNotContainsString('mh-page-header__back', $html, 'Back is the page\'s one way back.');
+        $this->assertStringNotContainsString('This invoice is no longer in the list.', $html);
     }
 
     public function test_an_invoice_worked_out_of_its_list_says_so(): void
@@ -144,7 +274,35 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['state' => 'paid', 'owed' => M::money(0)]));
         $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors', 200, ['previous' => null, 'next' => null, 'place' => null, 'total' => 4, 'totalIsMore' => false, 'inList' => false]);
 
-        $this->get('/admin/invoices/'.A::id('invoice').'?from='.urlencode('/admin/invoices?state=open'))->assertSee('This invoice is no longer in the list.');
+        $this->get('/admin/invoices/'.A::id('invoice').'?from='.urlencode('/admin/invoices?state=open'))->assertSee('<span class="mh-steps__place" data-testid="place">No longer in this list.</span>', false);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function addressesNotTheList(): array
+    {
+        return [
+            'none' => [''],
+            'another site' => ['?from='.urlencode('https://elsewhere.example/admin/invoices?state=open')],
+            'another list' => ['?from='.urlencode('/admin/people?standing=lapsed')],
+        ];
+    }
+
+    #[DataProvider('addressesNotTheList')]
+    public function test_opened_another_way_it_draws_back_alone_to_the_list_with_nothing_set(string $query): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->answer('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
+
+        $html = (string) $this->get('/admin/invoices/'.A::id('invoice').$query)->assertOk()->getContent();
+
+        $steps = self::between($html, 'data-testid="stepping"', '</nav>');
+        $this->assertStringContainsString('aria-label="Back to the list"', $html);
+        $this->assertStringContainsString('<a class="btn btn-outline-secondary" href="http://localhost/admin/invoices" data-testid="back">', $steps);
+        $this->assertStringNotContainsString('data-testid="previous"', $steps);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/invoices/'.A::id('invoice').'/neighbors'), 'An address that is not this list\'s is not read.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.A::id('invoice').'/neighbors'));
     }
 
     public function test_raising_an_invoice_names_the_person_sends_the_lines_typed_and_goes_on_to_the_invoice(): void
@@ -277,5 +435,37 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->assertBackWithRefusal($this->post('/admin/invoices/'.A::id('invoice').'/outsidePayments', ['amount' => '15', 'currency' => 'USD']), '/admin/invoices/'.A::id('invoice').'/payment',
             'Nothing was sent. Correct the fields marked.', 'outsidePayment-receivedOn');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/invoices/'.A::id('invoice').'/outsidePayments'));
+    }
+
+    /**
+     * A saved view of the invoices' report, the caller's own.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  array<string, string>  $parameters  Its parameters, as the report takes them.
+     * @return array<string, mixed>
+     */
+    private static function savedView(string $word, array $parameters): array
+    {
+        return [
+            'id' => A::id($word), 'reportKey' => 'invoiceList', 'name' => 'Unpaid and late', 'groupBy' => null, 'parameters' => $parameters,
+            'sort' => null, 'shared' => true, 'madeBy' => null, 'yours' => ['mayChange' => true], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+        ];
+    }
+
+    /**
+     * The part of a page from one text to the next text after it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $from  Where the part begins.
+     * @param  string  $to  Where it ends.
+     */
+    private static function between(string $html, string $from, string $to): string
+    {
+        $start = strpos($html, $from);
+        self::assertNotFalse($start, 'The page draws '.$from.'.');
+        $end = strpos($html, $to, $start + strlen($from));
+        self::assertNotFalse($end, 'The page draws '.$to.' after '.$from.'.');
+
+        return substr($html, $start, $end - $start);
     }
 }

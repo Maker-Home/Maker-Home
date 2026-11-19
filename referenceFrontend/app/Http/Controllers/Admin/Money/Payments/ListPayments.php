@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Payments;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\ApiClient\SavedView;
-use App\Http\Controllers\Admin\Reports\ListViews;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormInput;
-use Illuminate\Contracts\Routing\UrlGenerator;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,64 +18,61 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/payments`: the Payments page (docs/design.md PAY-5, ADM-1, listPayments), the newest
- * first, a page of the API's list at a time. The one filter the operation takes is its payer, which a
- * person's account page sets (`personId`); a payment leads to its own page. The page leads to the stuck
- * charges and refunds ({@see ListStuckCharges}, {@see ListStuckRefunds}). It makes one call. Its header
- * offers Saved views and Export of the report `paymentList` ({@see REPORT}), which takes the payer by the
- * same name. Opened with one of the caller's views of it ({@see ListViews::VIEW}), it reads the view and
- * goes to the list of the view's payer.
+ * first, drawn from what the list declares ({@see PaymentList}): its address is read by the list's
+ * reader, and the API is asked with that, paged by its cursor. Over the list stands the list's bar
+ * ({@see ListBars}): Views, with the saved views of the report `paymentList`, and Clear all. Export of the
+ * report stands in the page's header, beside the stuck charges and refunds ({@see ListStuckCharges},
+ * {@see ListStuckRefunds}). The one filter is the payer, which a person's account page sets and the page
+ * says in a line, with a link that clears it. An address the reader had to mend is answered with a
+ * redirect to the address as mended before anything is read for the bar. A payment leads to its own page,
+ * which does not step. A refusal of the list is the refused page.
  */
 final readonly class ListPayments
 {
-    /** The pattern an id of the API keeps. */
-    public const string ID = '/^[A-Za-z0-9]{22,64}$/';
-
-    /** The report that takes this list's filter. */
-    public const string REPORT = 'paymentList';
-
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  PaymentList  $payments  The list's calls to the API.
+     * @param  ListRegistry  $lists  The registered lists, this one among them.
+     * @param  ListBars  $bars  The list's bar.
      * @param  AdminAnswers  $pages  The page when the API refuses.
-     * @param  ListViews  $listViews  The saved view the list is opened with.
-     * @param  UrlGenerator  $urls  The list's address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
+        private PaymentList $payments,
+        private ListRegistry $lists,
+        private ListBars $bars,
         private AdminAnswers $pages,
-        private ListViews $listViews,
-        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the payer and the page's cursor.
+     * @param  Request  $request  The request, with the payer and the page's cursor in its query.
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $view = $this->listViews->opened($request, self::REPORT, 'Payments');
-        if ($view instanceof Response) {
-            return $view;
+        $list = $this->lists->named(PaymentList::ROUTE);
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
+        $asked = FormInput::query($request, ListDeclaration::VIEW);
+        $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
+        $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
+        if ($mended !== null) {
+            return new RedirectResponse($mended, 303);
         }
-        if ($view instanceof SavedView) {
-            $payer = $view->parameters['personId'] ?? null;
-
-            return new RedirectResponse($this->urls->route('admin.payments.index', $payer !== null && preg_match(self::ID, $payer) === 1 ? ['personId' => $payer] : []), 303);
+        $bar = $this->bars->bar($list, $query, $view);
+        if ($bar->openView !== $view) {
+            return new RedirectResponse($this->bars->address($list, $query, null), 303);
         }
-        $personId = FormInput::query($request, 'personId');
-        $personId = $personId !== null && preg_match(self::ID, $personId) === 1 ? $personId : null;
-        $cursor = FormInput::query($request, 'cursor');
-        $payments = $this->api->listPayments($personId, $cursor);
+        $payments = $this->payments->page($query);
         if ($payments instanceof Refusal) {
             return $this->pages->refusedPage($payments, 'listPayments', 'Payments');
         }
 
         return new Response($this->views->make('admin.money.payments.index', [
             'payments' => $payments,
-            'personId' => $personId,
-            'cursor' => $cursor,
+            'bar' => $bar,
+            'cursor' => $query->get(ListDeclaration::CURSOR),
+            'kept' => $query->withoutPage(),
         ])->render());
     }
 }

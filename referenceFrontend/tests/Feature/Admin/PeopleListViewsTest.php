@@ -250,7 +250,7 @@ final class PeopleListViewsTest extends AdminTestCase
     {
         $this->holding(...self::KEEPS_VIEWS);
 
-        $this->delete('/admin/listViews/'.self::MINE, ['from' => '/admin/invoices?state=open'])->assertNotFound();
+        $this->delete('/admin/listViews/'.self::MINE, ['from' => '/admin/disputes?state=open'])->assertNotFound();
 
         $this->assertSame([], $this->api->callsTo('DELETE', self::VIEWS.'/'.self::MINE));
     }

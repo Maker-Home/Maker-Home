@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Invoices;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ListNeighbors;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\OrganizationTime;
-use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\Stepping;
+use App\Support\Admin\Lists\Steps;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -23,11 +23,11 @@ use Illuminate\Http\Response;
  * off it, what was paid of it and given back, and what is still owed; the payments that paid it, each
  * leading to its page; and what it comes to. A holder of each permission is offered: Record a payment
  * made outside ({@see ShowRecordPayment}), Adjust on each line ({@see ShowAdjustInvoice}), and Charge the
- * saved card, an "are you sure" box that names the amount and the person ({@see ChargeInvoice}). Opened
- * from the list, it steps to the invoice before and after in that list, with its place and the total
- * (readInvoiceNeighbors, R526), reading the list's address from `from`, which it trusts only as the
- * address of this site's list ({@see InvoiceFilters::fromAddress()}). It makes one call, and two when
- * opened from the list.
+ * saved card, an "are you sure" box that names the amount and the person ({@see ChargeInvoice}). Above
+ * its head stands the way back to the list: opened from the list, with the list's address in `from`, it
+ * steps to the invoice before and after in that list, with its place and the total (readInvoiceNeighbors,
+ * R526, {@see Stepping}); opened any other way, Back alone, to the list with nothing set. It makes one
+ * call, and two when opened from the list.
  */
 final readonly class ShowInvoice
 {
@@ -37,7 +37,8 @@ final readonly class ShowInvoice
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  OrganizationTime  $time  The organization's time zone, which a day of the list's filters is in.
+     * @param  Stepping  $stepping  The way to step through the list the page was opened from.
+     * @param  UrlGenerator  $urls  The list's address, for Back alone.
      * @param  IdempotencyKeys  $keys  The key the charge carries.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
@@ -45,7 +46,8 @@ final readonly class ShowInvoice
     public function __construct(
         private ApiClient $api,
         private CurrentPerson $access,
-        private OrganizationTime $time,
+        private Stepping $stepping,
+        private UrlGenerator $urls,
         private IdempotencyKeys $keys,
         private AdminAnswers $pages,
         private Factory $views,
@@ -63,20 +65,12 @@ final readonly class ShowInvoice
         if ($invoice instanceof Refusal) {
             return $this->pages->refusedPage($invoice, 'readInvoice', 'Invoice');
         }
-        $list = InvoiceFilters::fromAddress(FormInput::query($request, InvoiceFilters::FROM));
-        $neighbors = null;
-        if ($list !== null) {
-            $zone = $this->time->zone();
-            $read = $this->api->readInvoiceNeighbors($invoiceId, $list->personId, $list->type, $list->state, InvoiceFilters::moment($list->raisedFrom, $zone),
-                InvoiceFilters::moment($list->raisedBefore, $zone), $list->overdue);
-            $neighbors = $read instanceof ListNeighbors ? $read : null;
-        }
+        $steps = $this->stepping->steps($request, InvoiceList::ROUTE, $invoiceId, 'admin.invoices.show', 'invoiceId') ?? Steps::backAlone($this->urls->route(InvoiceList::ROUTE));
         $owes = $invoice->owed->amount > 0 && ! $invoice->broughtByImport;
 
         return new Response($this->views->make('admin.money.invoices.show', [
             'invoice' => $invoice,
-            'list' => $list,
-            'neighbors' => $neighbors,
+            'steps' => $steps,
             'mayRecordPayment' => $owes && $this->access->holds(PermissionKey::MoneyPaymentRecordOutside),
             'mayAdjust' => $this->access->holds(PermissionKey::MoneyInvoiceAdjust),
             'mayCharge' => $owes && $this->access->holds(PermissionKey::MoneyInvoicePay),

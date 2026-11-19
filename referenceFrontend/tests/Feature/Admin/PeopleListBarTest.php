@@ -101,7 +101,7 @@ final class PeopleListBarTest extends AdminTestCase
         $more = self::menu($plain, 'addFilter');
         $this->assertStringContainsString('<summary class="mh-pill mh-pill--add">Add filter', $more);
         foreach (['hasChatAccount' => 'Has a chat account', 'savedMethod' => 'Saved payment method'] as $field => $label) {
-            $group = self::between($more, 'data-testid="more-'.$field.'"', '</div>'."\n".'                                        </div>');
+            $group = self::between($more, 'data-testid="more-'.$field.'"', '</div>'."\n".'                                            </div>');
             $this->assertStringContainsString('data-mh-add-pick hidden>'.$label.'</button>', $group, 'With script a pick shows the pill.');
             $this->assertStringContainsString('<p class="mh-bar__heading" data-mh-add-heading>'.$label.'</p>', $group);
             $this->assertMatchesRegularExpression('#name="'.$field.'" value=""\s*checked>#', $group, 'With script off the filter is set here and sent by Apply.');
