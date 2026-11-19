@@ -322,7 +322,9 @@
     };
 
     /**
-     * Fetch an address, ended after WAIT_MS, and read the answer as a document where it is a page.
+     * Fetch an address, ended after WAIT_MS, and read the answer as a document where it is a page. The
+     * server is always asked, so a page the browser keeps a while (the visitor's home) is never drawn
+     * from its kept copy after a press.
      *
      * @param {string} address The address.
      * @param {RequestInit} options How.
@@ -332,7 +334,7 @@
         const ending = new AbortController();
         const timer = window.setTimeout(() => ending.abort(), WAIT_MS);
         try {
-            const answer = await fetch(address, { ...options, credentials: 'same-origin', signal: ending.signal });
+            const answer = await fetch(address, { cache: 'no-cache', ...options, credentials: 'same-origin', signal: ending.signal });
             const html = (answer.headers.get('Content-Type') || '').includes('text/html');
             return { answer, page: html ? new DOMParser().parseFromString(await answer.text(), 'text/html') : null };
         } catch {

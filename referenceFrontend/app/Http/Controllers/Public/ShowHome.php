@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public;
 
+use App\Http\Controllers\Public\Lists\JoinCard;
+use App\Http\Controllers\Public\Lists\JoinCards;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Calendar\CalendarFeed;
 use App\Services\SignIn\SignedInSession;
@@ -18,8 +20,10 @@ use Illuminate\Http\Response;
  * `GET /`: the visitor's home, the first page of the public area (docs/design.md section 5.4, EVT-2):
  * the headline block in the organization's own words as readOrganization answers them (OPS-9), the
  * calendar at the page's centre as the server lists it for a visitor (App\Services\Calendar\CalendarFeed),
- * and a card that leads members in. Now that it shows seats it may be kept for a minute at most. A person
- * signed in here is sent on to the member's home, which has the same calendar and what is theirs beside it.
+ * a card that leads members in, and under it the card a visitor joins a mailing list from (MSG-3,
+ * {@see JoinCards}), where a list is open to the public and its read was answered. Now that it shows
+ * seats it may be kept for a minute at most. A person signed in here is sent on to the member's home,
+ * which has the same calendar and what is theirs beside it.
  */
 final readonly class ShowHome
 {
@@ -32,6 +36,7 @@ final readonly class ShowHome
      * @param  OrganizationTime  $organization  The organization's name.
      * @param  UrlGenerator  $urls  The frontend's addresses.
      * @param  CalendarFeed  $calendar  The calendar.
+     * @param  JoinCards  $lists  The card a visitor joins a mailing list from.
      */
     public function __construct(
         private Factory $views,
@@ -39,6 +44,7 @@ final readonly class ShowHome
         private OrganizationTime $organization,
         private UrlGenerator $urls,
         private CalendarFeed $calendar,
+        private JoinCards $lists,
     ) {}
 
     /**
@@ -52,11 +58,13 @@ final readonly class ShowHome
             return new RedirectResponse($this->urls->route('portal.home'), 303);
         }
         $name = $this->organization->name();
+        $lists = $this->lists->lists();
 
         return new Response($this->views->make('public.home', [
             'organizationName' => $name,
             'headline' => CalendarHeadline::of($this->organization->organization(), $name),
             'calendar' => $this->calendar->shown($request->query(), $this->urls->to('/').'/'),
+            'joinCard' => $this->lists->card($request, is_string($lists) ? [] : $lists, JoinCard::FROM_HOME),
         ])->render(), 200, ['Cache-Control' => self::CACHE_CONTROL]);
     }
 }

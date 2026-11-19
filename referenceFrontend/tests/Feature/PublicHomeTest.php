@@ -21,7 +21,7 @@ use Tests\TestCase;
  */
 final class PublicHomeTest extends TestCase
 {
-    /** The scripted API: the organization, and nothing else. */
+    /** The scripted API: the organization, the calendar and the lists open to the public, which are none. */
     private ScriptedApi $api;
 
     #[\Override]
@@ -30,7 +30,8 @@ final class PublicHomeTest extends TestCase
         parent::setUp();
         $this->api = (new ScriptedApi)
             ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null])
-            ->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null]);
+            ->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null])
+            ->always('GET', '/api/v1/publicMailingLists', 200, ['items' => [], 'nextCursor' => null]);
         $this->app->instance(ApiTransport::class, $this->api);
     }
 
@@ -62,7 +63,8 @@ final class PublicHomeTest extends TestCase
         $this->assertStringContainsString('max-age=60', (string) $response->headers->get('Cache-Control'), 'Fresh for a minute at most, now that it shows seats.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/organization'), 'The organization is read once.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events'), 'The calendar is read once.');
-        $this->assertCount(3, $this->api->calls, 'Nothing else is asked.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/publicMailingLists'), 'The lists open to the public are read once.');
+        $this->assertCount(4, $this->api->calls, 'Nothing else is asked.');
     }
 
     public function test_the_home_drawn_for_a_browser_that_keeps_a_joining_or_a_forms_old_input_is_not_stored(): void

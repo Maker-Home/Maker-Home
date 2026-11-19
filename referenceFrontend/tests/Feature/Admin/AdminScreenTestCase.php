@@ -63,6 +63,8 @@ abstract class AdminScreenTestCase extends TestCase
         // Every person keeps saved views of what they may open, so a list or a report reads them.
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+        // The visitor's home reads the mailing lists open to the public for its card.
+        $this->api->fallback('GET', '/api/v1/publicMailingLists', 200, A::list([]));
     }
 
     /**

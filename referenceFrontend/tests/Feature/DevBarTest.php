@@ -39,6 +39,7 @@ final class DevBarTest extends TestCase
         $this->api = (new ScriptedApi)
             ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null])
+            ->always('GET', '/api/v1/publicMailingLists', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/organization', 200, self::ORGANIZATION);
         $this->app->instance(ApiTransport::class, $this->api);
         Route::middleware('web')->post('/aFormThatRedirects', function (): RedirectResponse {
@@ -55,9 +56,9 @@ final class DevBarTest extends TestCase
         $html = (string) $this->get('/')->assertOk()->getContent();
 
         $bar = self::bar($html);
-        $this->assertCount(3, $this->api->calls);
-        $this->assertSame(3, substr_count($bar, 'data-testid="devBarCall"'), 'One line for each call the page made.');
-        $this->assertStringContainsString('3 calls to the member system,', $bar);
+        $this->assertCount(4, $this->api->calls);
+        $this->assertSame(4, substr_count($bar, 'data-testid="devBarCall"'), 'One line for each call the page made.');
+        $this->assertStringContainsString('4 calls to the member system,', $bar);
         $this->assertStringContainsString('<span class="mh-devbar__operation">readOrganization</span>', $bar);
         $this->assertStringContainsString('GET /api/v1/organization', $bar);
         $this->assertStringContainsString('Response 200', $bar);
@@ -137,7 +138,7 @@ final class DevBarTest extends TestCase
         $html = (string) $this->get('/')->assertOk()->getContent();
         $this->post('/aFormThatRedirects')->assertRedirect('/');
 
-        $this->assertCount(4, $this->api->calls, 'The page and the post made their calls.');
+        $this->assertCount(5, $this->api->calls, 'The page and the post made their calls.');
         $this->assertSame([], $this->app->make(ApiCallLog::class)->shown(), 'Nothing is recorded.');
         $this->assertNull(session(CarryApiCalls::SESSION_KEY), 'Nothing is kept for the next page.');
         $this->assertStringNotContainsString('data-mh-devbar', $html);

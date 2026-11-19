@@ -3,7 +3,8 @@
     headline block in the organization's own words (<x-hero>, App\Support\Calendar\CalendarHeadline), then
     the calendar at the page's centre as the server lists it for a visitor (<x-calendar>), with its three
     views, and beside it the card that leads members in, which stands under the month on a wide screen and
-    under the calendar on a phone. No sentence about the organization is written here.
+    under the calendar on a phone, and under it the card a visitor joins a mailing list from
+    (public/lists/joinCard), where a list is open to the public. No sentence about the organization is written here.
 --}}
 <x-layouts.public title="Home" :site-name="$organizationName">
     <x-slot:lead>
@@ -11,5 +12,8 @@
     </x-slot:lead>
     <x-calendar :feed="$calendar" title="Upcoming" views>
         @include('events.membersCard', ['signInHref' => route('signIn.start')])
+        @if ($joinCard !== null)
+            @include('public.lists.joinCard', ['card' => $joinCard, 'plain' => true])
+        @endif
     </x-calendar>
 </x-layouts.public>
