@@ -17,7 +17,8 @@
     time zone, which a day is told in. Both tables are one part of the page, noShowHistory
     (NoShowHistory::PART), with the refusal of a row's form at its top, which each row's press redraws in
     place (public/assets/parts.js), and so does the no-shows' pager, with every other part of the page
-    that $pagedParts names where given.
+    that $pagedParts names where given, keeping the query fields $pagerFilters names where given (the
+    cursors of the page's other lists) and no other.
 --}}
 @use('App\ApiClient\RegistrationBlockStatus')
 @use('App\Http\Controllers\Admin\NoShows\NoShowHistory')
@@ -109,7 +110,7 @@
                 </tr>
             @endforeach
         </x-table>
-        <x-admin.pager :target="$pagedParts ?? \App\Http\Controllers\Admin\NoShows\NoShowHistory::PART" :cursor="$noShows->nextCursor" :name="NoShowHistory::CURSOR" :filters="[]" label="Pages of the no-shows" />
+        <x-admin.pager :target="$pagedParts ?? \App\Http\Controllers\Admin\NoShows\NoShowHistory::PART" :cursor="$noShows->nextCursor" :name="NoShowHistory::CURSOR" :filters="$pagerFilters ?? []" label="Pages of the no-shows" />
     @endif
 
     <h3 class="h4 mt-3 mb-2">Blocks</h3>

@@ -37,8 +37,6 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(...PermissionKey::cases());
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['householdId' => 'HouseHouseHouseHouse01', 'contactPoints' => [self::chatPoint()], 'household' => ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::OTHER, 'name' => 'Sample Person'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person']], 'plan' => null], 'roles' => [], 'memberships' => [], ...self::included([])]));
         $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
-        $this->api->answer('GET', self::PERSON.'/noShows', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -47,13 +45,11 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/people/'.self::OTHER,
             'GET /api/v1/tokens/current',
             'GET /api/v1/people/'.self::OTHER.'/recurringItems',
-            'GET /api/v1/people/'.self::OTHER.'/noShows',
-            'GET /api/v1/registrationBlocks',
             'GET /api/v1/people/'.self::OTHER.'/orientationPhoto',
             'GET /api/v1/organization',
-        ], $asked, 'No certifications, messages, chat services, people or history are read for the Overview.');
+        ], $asked, 'No certifications, registrations, no-shows, messages, chat services, people or history are read for the Overview.');
         $this->assertSame(['include' => 'agreements,identityChecks'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
-        $page->assertDontSee('data-testid="messages"', false)->assertDontSee('U0SAMPLE01')->assertDontSee('data-testid="certifications"', false);
+        $page->assertDontSee('data-testid="messages"', false)->assertDontSee('U0SAMPLE01')->assertDontSee('data-testid="certifications"', false)->assertDontSee('data-testid="personNoShows"', false);
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
     }
 
@@ -67,8 +63,6 @@ final class PersonPageTest extends AdminTestCase
             ...self::included([]),
         ]));
         $this->api->answer('GET', self::PERSON.'/recurringItems', 200, self::page([]));
-        $this->api->answer('GET', self::PERSON.'/noShows', 200, self::page([]));
-        $this->api->answer('GET', '/api/v1/registrationBlocks', 200, self::page([]));
 
         $page = $this->get(self::PAGE)->assertOk();
         $html = (string) $page->getContent();
@@ -520,7 +514,7 @@ final class PersonPageTest extends AdminTestCase
         $all = $this->get(self::PAGE.'?memberships=all')->assertOk();
         $this->get(self::PAGE.'?membershipsCursor=moreMemberships&memberships=all')->assertOk();
 
-        $now->assertSee('href="http://localhost/admin/people/'.self::OTHER.'?memberships=all" data-mh-target="membershipsList noShowHistory" data-testid="endedMemberships">Show ended memberships</a>', false);
+        $now->assertSee('href="http://localhost/admin/people/'.self::OTHER.'?memberships=all" data-mh-target="membershipsList" data-testid="endedMemberships">Show ended memberships</a>', false);
         $all->assertDontSee('data-testid="endedMemberships"', false)->assertSee('membershipsCursor=moreMemberships', false)->assertSee('memberships=all', false);
         $this->assertSame([[], ['cursor' => 'moreMemberships']], array_column($this->api->callsTo('GET', self::PERSON.'/memberships'), 'query'));
     }

@@ -12,8 +12,8 @@
     $signInShown and $agreementsShown say whether the date of birth, the Sign-in card and the Agreements card
     are drawn; $cursors the memberships' cursor; $allMemberships whether the ended ones
     are shown, with $memberships every membership ever held, read only then; $recurringItems and
-    $agreements and $identityChecks their own cards' reads, $ownRecord whether the
-    person is the caller, and $noShowHistory the No-shows card's; $orientationPhoto the orientation photo's read; $refreshRun the run a refresh from the import source started;
+    $agreements and $identityChecks their own cards' reads, and $ownRecord whether the
+    person is the caller; $orientationPhoto the orientation photo's read; $refreshRun the run a refresh from the import source started;
     $emailLinkKey the idempotency key of the button that sends the confirming link again; $looksLike the
     people a person just made looks like. The page loads public/assets/camera.js for the orientation photo's
     form, which it opens in a modal.
@@ -62,7 +62,6 @@
             <div class="space-y">
                 @include('admin.people.membershipsCard')
                 @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id, 'mayGive' => $mayGive])
-                @include('admin.noShows.personCard', ['history' => $noShowHistory, 'personId' => $person->id, 'mayDecide' => $mayDecide, 'zone' => $zone])
                 @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'personName' => $person->displayName, 'mayRecord' => $mayRecord, 'shown' => $agreementsShown, 'zone' => $zone])
 
                 <x-grid>

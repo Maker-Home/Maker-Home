@@ -18,6 +18,7 @@ const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 const TABS = [
     { name: 'Billing', path: '/billing' },
     { name: 'Access', path: '/access' },
+    { name: 'Registrations', path: '/registrations' },
     { name: 'Messages', path: '/messages' },
     { name: 'Overview', path: '' },
 ];

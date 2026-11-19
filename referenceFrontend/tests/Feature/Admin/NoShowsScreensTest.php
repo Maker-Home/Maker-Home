@@ -281,13 +281,13 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->scriptPerson([self::block('ended')]);
 
         $this->put(self::PAGE.'/end', ['reason' => 'Talked it over.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
-        $this->put(self::PAGE.'/end', ['reason' => 'Talked it over.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON);
+        $this->put(self::PAGE.'/end', ['reason' => 'Talked it over.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'/registrations');
 
         $this->assertSame(['reason' => 'Talked it over.'], $this->api->callsTo('PUT', self::API_BLOCK.'/end')[0]['body']);
-        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertSeeText('Block ended');
+        $this->get('/admin/people/'.self::PERSON.'/registrations')->assertOk()->assertSeeText('Block ended');
 
-        $this->put(self::PAGE.'/end', ['reason' => 'Again.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON);
-        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertSee('data-testid="noShowRefused"', false)->assertSeeText('This block has already ended.');
+        $this->put(self::PAGE.'/end', ['reason' => 'Again.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'/registrations');
+        $this->get('/admin/people/'.self::PERSON.'/registrations')->assertOk()->assertSee('data-testid="noShowRefused"', false)->assertSeeText('This block has already ended.');
     }
 
     public function test_a_reason_left_empty_is_refused_on_the_page_and_never_sent(): void
@@ -308,7 +308,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->api->answer('PUT', $path, 200, self::registration());
 
         $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['reason' => 'Their car broke down.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
-        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['reason' => 'Their car broke down.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON);
+        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['reason' => 'Their car broke down.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'/registrations');
 
         $this->assertSame(['reason' => 'Their car broke down.'], $this->api->callsTo('PUT', $path)[0]['body']);
         $this->scriptBlock(self::block('withdrawn', ['noShowCount' => null]), null, [self::noShow(noShow: ['counts' => false, 'step' => null, 'excusedAt' => self::at('-1 hour')], excuse: ['reason' => 'Their car broke down.', 'excusedBy' => null])]);
@@ -324,13 +324,13 @@ final class NoShowsScreensTest extends EventsScreenTestCase
 
         $this->get(self::PAGE)->assertOk()->assertSee('Clear the excuse?');
         $this->delete('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
-        $this->delete('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON);
+        $this->delete('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'/registrations');
 
         $this->assertCount(2, $this->api->callsTo('DELETE', $path));
         $this->api->forgetAnswers();
         $this->holding(...self::EVERY);
         $this->scriptPerson([self::block()], [self::noShow()]);
-        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertSeeText('Excuse cleared')->assertSee('data-testid="excuseNoShow"', false);
+        $this->get('/admin/people/'.self::PERSON.'/registrations')->assertOk()->assertSeeText('Excuse cleared')->assertSee('data-testid="excuseNoShow"', false);
     }
 
     public function test_the_block_page_draws_each_no_show_with_its_count_and_what_became_of_it(): void
@@ -395,7 +395,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $this->scriptPerson([], [self::noShow(noShow: ['step' => 1], block: null)]);
 
-        $page = $this->get('/admin/people/'.self::PERSON)->assertOk();
+        $page = $this->get('/admin/people/'.self::PERSON.'/registrations')->assertOk();
 
         $page->assertDontSee('data-testid="noNoShows"', false);
         $page->assertSeeInOrder(['data-testid="personNoShows"', 'Laser basics', 'No-show 1', 'Warning', 'data-testid="excuseNoShow"', 'No blocks'], false);
@@ -406,7 +406,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $this->scriptPerson([self::block('active'), self::older()], [self::noShow(block: ['id' => self::BLOCK, 'status' => 'active']), self::excusedNoShow()]);
 
-        $page = $this->get('/admin/people/'.self::PERSON)->assertOk();
+        $page = $this->get('/admin/people/'.self::PERSON.'/registrations')->assertOk();
 
         $page->assertSee('data-testid="personNoShows"', false);
         $page->assertSeeInOrder(['No-shows', 'Laser basics', 'Excuse', 'Welding basics', 'Blocks', 'Active', 'End block', 'Declined', 'The class was moved.']);
@@ -417,7 +417,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->api->forgetAnswers();
         $this->holding(...self::EVERY);
         $this->scriptPerson([]);
-        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertSee('data-testid="noNoShows"', false)->assertSeeText('None');
+        $this->get('/admin/people/'.self::PERSON.'/registrations')->assertOk()->assertSee('data-testid="noNoShows"', false)->assertSeeText('None');
     }
 
     public function test_the_persons_page_reads_no_block_without_the_permission_to_read_them(): void
@@ -425,7 +425,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventViewAll);
         $this->scriptPerson(null);
 
-        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertDontSee('data-testid="personNoShows"', false);
+        $this->get('/admin/people/'.self::PERSON.'/registrations')->assertOk()->assertDontSee('data-testid="personNoShows"', false);
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/registrationBlocks'));
     }
@@ -479,7 +479,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->api->forgetAnswers();
         $this->holding(PermissionKey::EventsRegistrationBlockView);
         $this->scriptPerson([self::block('active')]);
-        $this->get('/admin/people/'.self::PERSON)->assertOk()->assertSee('title="'.NoPermission::WORDS.'" data-testid="endBlock">End block<span', false)->assertDontSee('/end"', false);
+        $this->get('/admin/people/'.self::PERSON.'/registrations')->assertOk()->assertSee('title="'.NoPermission::WORDS.'" data-testid="endBlock">End block<span', false)->assertDontSee('/end"', false);
     }
 
     public function test_the_block_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
@@ -553,7 +553,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     public function test_a_rows_excuse_clear_excuse_and_end_block_act_in_place_redrawing_the_history_with_a_refusal_in_it(): void
     {
         $this->holding(...self::EVERY);
-        $person = 'http://localhost/admin/people/'.self::PERSON;
+        $person = 'http://localhost/admin/people/'.self::PERSON.'/registrations';
         $path = '/api/v1/eventRegistrations/'.self::NO_SHOW.'/noShowExcuse';
         $this->api->answer('PUT', $path, 200, self::registration());
         $this->scriptPerson([self::block('active')], [self::noShow(noShow: ['counts' => false, 'step' => null, 'excusedAt' => self::at('-1 hour')], excuse: ['reason' => 'Their car broke down.', 'excusedBy' => null], block: null)]);

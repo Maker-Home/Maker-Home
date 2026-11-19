@@ -180,7 +180,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         ]));
         $this->api->answer('GET', '/api/v1/registrationBlocks', 200, A::list([]));
 
-        $part = InPlace::part((string) $this->get('/admin/people/'.self::PERSON)->assertOk()->getContent(), NoShowHistory::PART);
+        $part = InPlace::part((string) $this->get('/admin/people/'.self::PERSON.'/registrations')->assertOk()->getContent(), NoShowHistory::PART);
 
         $this->assertSame(1, substr_count($part, '>Appealed</a>'), 'Only an appeal that waits reads Appealed.');
         $this->assertStringContainsString('href="http://localhost'.self::PAGE.'" data-testid="noShowAppealed">Appealed</a>', $part);

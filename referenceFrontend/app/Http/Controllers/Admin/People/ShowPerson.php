@@ -13,12 +13,10 @@ use App\ApiClient\PersonInclude;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Http\Controllers\Admin\NoShows\NoShowHistory;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\Lists\Stepping;
@@ -37,11 +35,10 @@ use Illuminate\Http\Response;
  * AGR-7), and their ID checks (MEM-18), each of which the answer says whether this caller may be given. Every membership ever held
  * (listPersonMemberships) is read only when the page is opened to show the memberships that have ended
  * (`memberships=all`), or at a later page of them. The extra items the person holds, ended ones among
- * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12), and the person's blocks from registering for
- * missed classes with their no-shows (NoShowHistory), where the caller may read blocks (EVT-21). The person's orientation photo
+ * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12). The person's orientation photo
  * (readPersonOrientationPhoto, MEM-13, MEM-18) is read where the caller may read people, and drawn into
  * the page as the member's own photo is ({@see PictureData}); the API answers not found where there is
- * none, and where the caller may not see it. The page reads nothing else when it opens (R582): the certifications are the Access tab's, the messages and the channels the Messages tab's, the chat
+ * none, and where the caller may not see it. The page reads nothing else when it opens (R582): the certifications are the Access tab's, the registrations and the no-shows the Registrations tab's, the messages and the channels the Messages tab's, the chat
  * services are read by the form that links a chat account, the roll is searched by the forms that add a
  * guardian and that merge, and the history is read on the audit trail's screen. A part the API refuses
  * shows its refusal in its place.
@@ -97,11 +94,8 @@ final readonly class ShowPerson
     /** Import now: the Import card, which shows the run it started. */
     public const string IMPORT = 'personImport';
 
-    /**
-     * The paged parts of the page, the memberships and the no-shows, which each of its pagers redraws
-     * together, so the address describes the screen.
-     */
-    public const string PAGED = 'membershipsList noShowHistory';
+    /** The paged parts of the page, the memberships, which its pager redraws, so the address describes the screen. */
+    public const string PAGED = 'membershipsList';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -111,7 +105,6 @@ final readonly class ShowPerson
      * @param  IdempotencyKeys  $keys  The idempotency keys of the forms that take one.
      * @param  OrganizationTime  $time  The organization's time zone, which times are shown in.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
-     * @param  NoShowHistory  $history  The person's no-shows and blocks, for the No-shows card.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -122,14 +115,13 @@ final readonly class ShowPerson
         private IdempotencyKeys $keys,
         private OrganizationTime $time,
         private Stepping $stepping,
-        private NoShowHistory $history,
         private Factory $views,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the memberships' and the no-shows' cursors, the run a refresh started and the list's address in its query.
+     * @param  Request  $request  The request, with the memberships' cursor, the run a refresh started and the list's address in its query.
      * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): Response
@@ -160,8 +152,6 @@ final readonly class ShowPerson
                 ? $this->part($this->api->listPersonMemberships($personId, $cursors['memberships']), 'listPersonMemberships') : null,
             'recurringItems' => $this->access->holds(PermissionKey::MembersRecurringItemView)
                 ? $this->part($this->api->listPersonRecurringItems($personId), 'listPersonRecurringItems') : null,
-            'noShowHistory' => $this->access->holds(PermissionKey::EventsRegistrationBlockView)
-                ? $this->history->of($personId, FormInput::query($request, NoShowHistory::CURSOR)) : null,
             'agreements' => $agreements,
             'identityChecks' => self::included($person, PersonInclude::IdentityChecks, $person->included?->identityChecks),
             'ownRecord' => $this->access->id() === $person->id,
@@ -232,7 +222,6 @@ final readonly class ShowPerson
             'mayAssignMembership' => $this->access->holds(PermissionKey::MembersMembershipAssign),
             'mayViewMemberships' => $this->access->holds(PermissionKey::MembersMembershipView),
             'mayGive' => $this->access->holds(PermissionKey::MembersRecurringItemAssign),
-            'mayDecide' => $this->access->holds(PermissionKey::EventsRegistrationBlockDecide),
             'mayRecord' => $this->access->holds(PermissionKey::MembersAgreementRecordPaper),
             'mayCheckIdentity' => $this->access->holds(PermissionKey::MembersIdentityCheckRecord),
             'mayChangeSignIn' => $this->access->holds(PermissionKey::MembersSignInAddressChangeForAnother),

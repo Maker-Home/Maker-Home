@@ -16,7 +16,8 @@ use App\Support\Kit\NoPermission;
  * which the caller already reads. Billing is the payer's billing, disabled for a caller who may not see a
  * person's money, and flagged "Overdue" while the person's balance has an amount past its due day. Access
  * is what lets the person in and onto machines (their certifications, access cards and badge, and the way
- * to their scans), disabled for a caller who may see none of them. Messages is the messages sent to the
+ * to their scans), disabled for a caller who may see none of them. Registrations is the events the person
+ * registered for and their no-shows, disabled for a caller who may read neither. Messages is the messages sent to the
  * person and the channels that reach them, disabled where the read gave the caller neither: the contact
  * points, of the profile class, nor the chat accounts untied by hand, which the read gives exactly where
  * the caller may see the record of the person's messages. The tabs are made from the person's record as
@@ -33,6 +34,9 @@ final readonly class PersonTabs
     /** The route of the Access tab, the person's certifications, access cards and badge. */
     public const string ACCESS = 'admin.people.access';
 
+    /** The route of the Registrations tab, the events the person registered for and their no-shows. */
+    public const string REGISTRATIONS = 'admin.people.registrations';
+
     /** The route of the Messages tab, the messages sent to the person and their channels. */
     public const string MESSAGES = 'admin.people.messages';
 
@@ -45,6 +49,12 @@ final readonly class PersonTabs
         PermissionKey::AccessAccessCardView,
         PermissionKey::AccessBadgeEnrollmentView,
         PermissionKey::AccessRecordView,
+    ];
+
+    /** The permissions of what the Registrations tab shows: the caller may open it holding either. */
+    private const array REGISTRATIONS_PERMISSIONS = [
+        PermissionKey::EventsRegistrationView,
+        PermissionKey::EventsRegistrationBlockView,
     ];
 
     /**
@@ -68,7 +78,13 @@ final readonly class PersonTabs
      */
     public static function of(Person $person, CurrentPerson $caller): self
     {
-        $tabs = [self::OVERVIEW => 'Overview', self::BILLING => 'Billing', self::ACCESS => 'Access', self::MESSAGES => 'Messages'];
+        $tabs = [
+            self::OVERVIEW => 'Overview',
+            self::BILLING => 'Billing',
+            self::ACCESS => 'Access',
+            self::REGISTRATIONS => 'Registrations',
+            self::MESSAGES => 'Messages',
+        ];
         $flags = [];
         if ($person->balance !== null && $person->balance->overdue->amount > 0) {
             $flags[self::BILLING] = self::OVERDUE;
@@ -79,6 +95,9 @@ final readonly class PersonTabs
         }
         if (array_filter(self::ACCESS_PERMISSIONS, $caller->holds(...)) === []) {
             $disabled[self::ACCESS] = NoPermission::WORDS;
+        }
+        if (array_filter(self::REGISTRATIONS_PERMISSIONS, $caller->holds(...)) === []) {
+            $disabled[self::REGISTRATIONS] = NoPermission::WORDS;
         }
         if ($person->contactPoints === null && $person->untiedChatAccounts === null) {
             $disabled[self::MESSAGES] = NoPermission::WORDS;
