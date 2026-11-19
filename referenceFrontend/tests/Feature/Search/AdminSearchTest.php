@@ -407,19 +407,19 @@ final class AdminSearchTest extends AdminScreenTestCase
         $this->assertCount(3, $this->api->calls);
     }
 
-    public function test_see_all_of_the_documents_is_at_the_pages_address(): void
+    public function test_see_all_of_the_documents_is_at_the_documents_address_and_the_old_one_leads_there(): void
     {
         $this->signInHolding(['messages.document.viewAll']);
         $path = self::GROUPS.'/documents/results';
         $this->api->answer('GET', $path, 200, A::list([self::line('rules', 'Shop rules')], 'pageTwo'));
 
-        $page = $this->get('/admin/search/pages?search=rules');
+        $page = $this->get('/admin/search/documents?search=rules');
 
         self::assertAdminPage($page);
-        $this->assertSame(['Pages'], self::texts($page, '[data-testid="searchGroup"] .card-title'));
-        $page->assertSee('href="http://localhost/admin/search/pages?search=rules&amp;cursor=pageTwo&amp;before%5B0%5D=" rel="next"', false);
+        $this->assertSame(['Documents'], self::texts($page, '[data-testid="searchGroup"] .card-title'));
+        $page->assertSee('href="http://localhost/admin/search/documents?search=rules&amp;cursor=pageTwo&amp;before%5B0%5D=" rel="next"', false);
         $this->assertCount(1, $this->api->callsTo('GET', $path));
-        $this->get('/admin/search/documents?search=rules')->assertNotFound();
+        $this->get('/admin/search/pages?search=rules')->assertStatus(301)->assertRedirect('http://localhost/admin/search/documents?search=rules');
     }
 
     public function test_see_all_lists_one_group_a_page_at_a_time_with_next_and_previous_and_no_total(): void

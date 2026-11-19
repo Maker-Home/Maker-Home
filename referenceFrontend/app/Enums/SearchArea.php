@@ -9,7 +9,7 @@ use App\ApiClient\SearchGroup;
 /**
  * The two areas whose header holds the search box (docs/design.md D212): the admin's, which asks the
  * server for every group and lets the server leave out the groups the person may not search, and the
- * member's, which asks for the member's groups alone, events and pages. Each area has its own results
+ * member's, which asks for the member's groups alone, events and documents. Each area has its own results
  * page and its own page of one group, drawn in its own layout, and each line leads to the page of that
  * record in the same area.
  */

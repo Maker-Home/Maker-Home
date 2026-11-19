@@ -1,0 +1,87 @@
+{{--
+    The text form (App\Http\Controllers\Admin\Documents\DocumentForm, CNT-1, CNT-7): $document is the
+    document edited, as it stands, or null for a new one; $input what the form holds (DocumentInput). It
+    asks the title and the body, with the marks it may use listed under it. A new document also asks who can
+    read it (admin.documents.audienceFields, with $choices) and whether it is shown in the menu, ticked to
+    start, its hidden "0" before the tick so an unticked box is sent as no. A document edited asks nothing
+    else, and lists its files, each with the mark that puts it in the text. Preview sends the form to be
+    drawn again with $preview, the text as members will see it (admin.documents.body), above the fields.
+    The form carries $idempotencyKey, so a second press creates no second document and publishes no second
+    version; an edit carries $fromVersion, the version it was drawn from, kept after a refusal. Where
+    someone else saved a version since, the refusal is drawn with a link that opens the document's page in
+    a new tab, "Open the current version", and the form keeps its version, so it is refused again until
+    Edit is opened anew. A form's own page
+    (<x-modal-page>), which the list or the document's page opens in a modal.
+--}}
+@use('App\Http\Controllers\Admin\Documents\DocumentForm')
+@use('App\Http\Controllers\Admin\Documents\DocumentInput')
+@use('App\Http\Controllers\Admin\Documents\DocumentWords')
+@use('App\Support\Admin\IdempotencyKeys')
+@php
+    $form = DocumentForm::FORM;
+    $title = $document === null ? 'Create document' : 'Edit '.$document->title;
+    $inMenu = $faults->form === $form ? old(DocumentInput::IN_MENU, $input->inMenu ? '1' : '0') === '1' : $input->inMenu;
+    $address = static fn (string $fileId): string => $document === null ? '' : route('admin.documents.file', ['documentId' => $document->id, 'fileId' => $fileId]);
+@endphp
+<x-layouts.admin :title="$title" width="reading">
+    <x-slot:scripts>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+    </x-slot:scripts>
+    <x-modal-page :title="$title" id="pageForm" testid="pageForm" :save="$document === null ? 'Create document' : 'Save'" :method="$document === null ? 'post' : 'patch'"
+                  :back="$document === null ? route('admin.documents.index') : route('admin.documents.show', ['documentId' => $document->id])"
+                  :action="$document === null ? route('admin.documents.store') : route('admin.documents.change', ['documentId' => $document->id])"
+                  :refusal="$faults->refusalFor($form)">
+        <x-slot:line>{{ $document === null ? 'It is kept as version 1. Its files are added from its page once it is created.' : 'Saving keeps the document as version '.($document->version + 1).'. Every earlier version is kept.' }}</x-slot:line>
+        @if ($document !== null && $faults->refusalFor($form)?->code === \App\ApiClient\RefusalCode::DocumentChangedSince->value)
+            <p class="mb-3"><a href="{{ route('admin.documents.show', ['documentId' => $document->id]) }}" target="_blank" rel="noopener" data-testid="openCurrentVersion">Open the current version</a></p>
+        @endif
+        @if ($preview !== null)
+            <section class="card mb-3" aria-labelledby="pagePreviewTitle" data-testid="pagePreview">
+                <div class="card-header"><h2 class="card-title" id="pagePreviewTitle">Preview: {{ $input->title }}</h2></div>
+                <div class="card-body">
+                    @include('admin.documents.body', ['blocks' => $preview, 'files' => $files, 'address' => $address])
+                </div>
+            </section>
+        @endif
+        @if ($idempotencyKey !== null)
+            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+        @endif
+        @if ($fromVersion !== null)
+            <input type="hidden" name="{{ DocumentInput::FROM_VERSION }}" value="{{ $fromVersion }}">
+        @endif
+        @include('admin.shared.field', ['form' => $form, 'field' => DocumentInput::TITLE, 'name' => DocumentInput::TITLE, 'label' => 'Title', 'required' => true, 'autocomplete' => 'off', 'value' => $input->title])
+        @include('admin.shared.field', ['form' => $form, 'field' => DocumentInput::BODY, 'name' => DocumentInput::BODY, 'label' => 'Body', 'type' => 'textarea', 'rows' => 14, 'value' => $input->body,
+            'hint' => 'Plain text with the marks below. Everything else shows exactly as typed, a tag or a script included. It may be empty.'])
+        <ul class="form-hint mb-3" aria-label="Marks the body may use" data-testid="pageMarks">
+            <li><code># Heading</code>, <code>## Heading</code> or <code>### Heading</code> at the start of a line: a heading.</li>
+            <li><code>- Item</code> at the start of a line: an item of a list.</li>
+            <li><code>*text*</code>: emphasis.</li>
+            <li><code>[text](https://example.org)</code>: a link. Only http, https and mailto addresses make a link.</li>
+            <li><code>[text](file:id)</code>: a link that saves a file of the document, and <code>![text](file:id)</code>: a picture of the document.</li>
+        </ul>
+        @if ($document !== null && ($document->files ?? []) !== [])
+            <div class="mb-3" data-testid="formFiles">
+                <div class="form-label">Its files, with the mark for each</div>
+                <ul class="list-unstyled mb-0">
+                    @foreach ($document->files ?? [] as $file)
+                        <li>{{ $file->name }}: <code>{{ DocumentWords::mark($file->id, $file->name, $file->type) }}</code></li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+        @if ($document === null)
+            @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices])
+            <div class="mb-3">
+                <input type="hidden" name="{{ DocumentInput::IN_MENU }}" value="0">
+                <label class="form-check">
+                    <input class="form-check-input" type="checkbox" name="{{ DocumentInput::IN_MENU }}" value="1" @checked($inMenu) aria-describedby="documentInMenuHint" data-testid="documentInMenu">
+                    <span class="form-check-label">Show it in the menu</span>
+                </label>
+                <div class="form-hint" id="documentInMenuHint">Members find it on Documents in their menu. Left off, it is still read at its own address.</div>
+            </div>
+        @endif
+        <div class="mb-3">
+            <button type="submit" class="btn btn-outline-secondary" name="{{ DocumentInput::PREVIEW }}" value="1" data-testid="preview">Preview</button>
+        </div>
+    </x-modal-page>
+</x-layouts.admin>

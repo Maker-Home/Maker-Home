@@ -296,7 +296,7 @@ final class HomeTest extends PortalTestCase
 
         $home = $this->get('/portal');
 
-        $home->assertOk()->assertSee('<span class="nav-link-title">Pages</span>', false);
+        $home->assertOk()->assertSee('<span class="nav-link-title">Documents</span>', false);
         $home->assertDontSee('<span class="nav-link-title">Directory</span>', false);
         $this->get('/portal/directory')->assertNotFound();
     }
@@ -387,8 +387,8 @@ final class HomeTest extends PortalTestCase
 
         $bar = self::barOf($this->get('/portal'));
 
-        // The pages for members stand in the group of what members share, after the two added here.
-        $this->assertMatchesRegularExpression('#<details class="mh-menu__group"\s*>\s*<summary>\s*<span class="mh-menu__heading">Community</span>.*<span class="nav-link-title">Sign-in</span>.*<span class="nav-link-title">Sessions</span>.*<span class="nav-link-title">Pages</span>.*</details>#s', $bar);
+        // The documents for members stand in the group of what members share, after the two added here.
+        $this->assertMatchesRegularExpression('#<details class="mh-menu__group"\s*>\s*<summary>\s*<span class="mh-menu__heading">Community</span>.*<span class="nav-link-title">Sign-in</span>.*<span class="nav-link-title">Sessions</span>.*<span class="nav-link-title">Documents</span>.*</details>#s', $bar);
         $this->assertStringNotContainsString('mh-menu__heading">Membership', $bar, 'A group of one entry has no heading.');
         $this->assertMatchesRegularExpression('#<span class="nav-link-title">Home</span>.*<a class="nav-link" href="http://localhost/portal/security/passkeys"\s*><span class="nav-link-title">Passkeys</span>.*mh-menu__heading">Community#s', $bar);
     }

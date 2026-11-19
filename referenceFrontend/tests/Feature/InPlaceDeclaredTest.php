@@ -587,7 +587,8 @@ final class InPlaceDeclaredTest extends TestCase
     }
 
     /**
-     * The ids a view's targets name, where they are written as text or as a constant of a class.
+     * The ids a view's targets name, where they are written as text or as a constant of a class. A link's
+     * own `target` that names a browsing context, such as `_blank` for a new tab, names no part.
      *
      * @param  string  $source  The view.
      * @return list<string>
@@ -597,7 +598,7 @@ final class InPlaceDeclaredTest extends TestCase
         $ids = [];
         preg_match_all('/\s(?:data-mh-target|target)="([^"]*)"/', self::markup($source), $named);
         foreach ($named[1] as $value) {
-            if (! str_contains($value, self::BLANK)) {
+            if (! str_contains($value, self::BLANK) && ! str_starts_with($value, '_')) {
                 $ids = [...$ids, ...preg_split('/\s+/', trim($value), -1, PREG_SPLIT_NO_EMPTY) ?: []];
             }
         }

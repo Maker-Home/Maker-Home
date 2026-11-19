@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\FileAnswer;
-use App\Http\Controllers\Portal\Pages\ShowPageFile;
+use App\Http\Controllers\Portal\Documents\ShowDocumentFile;
 use App\Support\Portal\PictureData;
 use Illuminate\Http\Response;
 
@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
  * One call, as the signed-in person where there is one and as a visitor otherwise, so the server alone
  * decides who is given it. Its bytes are given as the API gave them, with the type the server read from
  * them, as an attachment that is not kept along the way, as a page's file is
- * ({@see ShowPageFile}). A refusal, and any file that is no picture a
+ * ({@see ShowDocumentFile}). A refusal, and any file that is no picture a
  * page draws, are not found, with nothing in the answer.
  */
 final readonly class ShowInstructorPhoto

@@ -1,6 +1,6 @@
 // A member's own choices, on a phone (docs/design.md NTF-3, MSG-5, MSG-9, POR-9, POR-15, MEM-13): how
 // they are told, changed in a modal over the Notifications page; their mailing lists; a photo added on the
-// profile and removed; and the pages for members. Each save and each press acts in place
+// profile and removed; and the documents for members. Each save and each press acts in place
 // (public/assets/parts.js): a mark set on the window before it survives, so the page was not loaded
 // again, and a notice says what was done. With script off each form is a page of its own.
 
@@ -107,9 +107,9 @@ test('a photo is added on the profile, shows there, and is removed', async ({ pa
     expect(await notLoaded(page)).toBe(true);
 });
 
-test('the pages for members are in the menu and say when there are none', async ({ page, request }) => {
-    await signInAsPortalMember(page, request, '/portal/pages');
-    await openPortalPage(page, '/portal/pages');
+test('the documents for members are in the menu and say when there are none', async ({ page, request }) => {
+    await signInAsPortalMember(page, request, '/portal/documents');
+    await openPortalPage(page, '/portal/documents');
 
     await expect(page.getByTestId('pageLine').first().or(page.getByTestId('noPages'))).toBeVisible();
 });

@@ -30,7 +30,7 @@ final class SearchGroupWords
             SearchGroup::Courses => 'Courses',
             SearchGroup::Invoices => 'Invoices',
             SearchGroup::Payments => 'Payments',
-            SearchGroup::Documents => 'Pages',
+            SearchGroup::Documents => 'Documents',
             SearchGroup::Plans => 'Plans',
             SearchGroup::Roles => 'Roles',
             SearchGroup::Clients => 'Apps',

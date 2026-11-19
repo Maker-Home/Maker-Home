@@ -8,17 +8,12 @@ use App\ApiClient\SearchGroup;
 
 /**
  * The part of the address of "See all" that names a group of a search: `/admin/search/<this>` and
- * `/portal/search/<this>`. It is the frontend's own, so a group the server renames keeps the address a
- * person may have kept: the server's documents are still the frontend's pages. Every other group is
- * named by its key.
+ * `/portal/search/<this>`, the group's key. An address a group had before is answered by a permanent
+ * redirect to its new one (App\Http\Controllers\MovedAddress): `/admin/search/pages` and
+ * `/portal/search/pages` lead to the documents.
  */
 final class SearchGroupAddress
 {
-    /** The groups whose address is not their key, by the key. */
-    private const array KEPT = [
-        'documents' => 'pages',
-    ];
-
     /**
      * The address part of a group.
      *
@@ -26,7 +21,7 @@ final class SearchGroupAddress
      */
     public static function of(SearchGroup $group): string
     {
-        return self::KEPT[$group->value] ?? $group->value;
+        return $group->value;
     }
 
     /**
@@ -36,12 +31,7 @@ final class SearchGroupAddress
      */
     public static function groupOf(string $address): ?SearchGroup
     {
-        $key = array_search($address, self::KEPT, true);
-        if (is_string($key)) {
-            return SearchGroup::from($key);
-        }
-
-        return isset(self::KEPT[$address]) ? null : SearchGroup::tryFrom($address);
+        return SearchGroup::tryFrom($address);
     }
 
     /**

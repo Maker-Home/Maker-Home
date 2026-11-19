@@ -1,0 +1,244 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Documents;
+
+use App\ApiClient\ChangeDocumentRequest;
+use App\ApiClient\ChangeDocumentRequestAudience;
+use App\ApiClient\ChangeDocumentRequestAudienceSet;
+use App\ApiClient\CreateDocumentRequest;
+use App\ApiClient\CreateDocumentRequestAudience;
+use App\ApiClient\Document;
+use App\ApiClient\Omitted;
+use App\ApiClient\PeopleSetKey;
+use App\ApiClient\PublishDocumentVersionRequest;
+use App\ApiClient\RefusalCode;
+use App\Support\Admin\FormInput;
+use App\Support\Api\ShownRefusal;
+use Illuminate\Http\Request;
+
+/**
+ * What the document forms hold (docs/design.md CNT-1, CNT-7): its title and its text, which Edit publishes
+ * as a new version; who can read it, chosen from the audiences the forms offer ({@see DocumentWords::AUDIENCES})
+ * with the plan, the role or the certification that a choice of one names, which Change sets on the
+ * document; and, for a new document, whether it is shown in the menu. The text's line ends are sent as
+ * line feeds. A choice of one plan, role or certification with none chosen cannot be sent at all, so it is
+ * answered here as the API answers a malformed field, on that field; the API judges everything else. A
+ * version is sent only where the title or the text differs from the document as it stands, and an
+ * audience only where it differs, so an audience left as it was is not sent again, even where it names a
+ * role since retired.
+ */
+final readonly class DocumentInput
+{
+    /** The field of the title. */
+    public const string TITLE = 'title';
+
+    /** The field of the text, as the operations name it. */
+    public const string BODY = 'body';
+
+    /** The field of the audience chosen, one of the keys of {@see DocumentWords::AUDIENCES}. */
+    public const string AUDIENCE = 'audience';
+
+    /** The field of the plan chosen, for an audience on one plan. */
+    public const string PLAN = 'planId';
+
+    /** The field of the role chosen, for an audience of one role's holders. */
+    public const string ROLE = 'roleId';
+
+    /** The field of the certification chosen, for an audience of one certification's holders. */
+    public const string CERTIFICATION = 'certificationId';
+
+    /** The field of the tick that shows a new document in the menu: "1" ticked, "0" from the hidden field before it. */
+    public const string IN_MENU = 'inMenu';
+
+    /** The field of the audience Change was drawn from: a key of {@see DocumentWords::AUDIENCES}, as the document had it. */
+    public const string FROM_AUDIENCE = 'fromAudience';
+
+    /** The field of the record the audience Change was drawn from names, or empty for none. */
+    public const string FROM_RECORD = 'fromAudienceRecord';
+
+    /** The field of the version the form was drawn from. */
+    public const string FROM_VERSION = 'fromVersion';
+
+    /** The field of the Preview button: sent, the form is drawn again with the text as members see it. */
+    public const string PREVIEW = 'preview';
+
+    /** The field of the record an audience names, as the operations name it in a refusal. */
+    public const string RECORD_FIELD = 'audience.recordId';
+
+    /**
+     * @param  string  $title  The title typed.
+     * @param  string  $body  The text typed, its lines ended by line feeds.
+     * @param  string  $audience  The audience chosen.
+     * @param  string  $planId  The plan chosen, or empty.
+     * @param  string  $roleId  The role chosen, or empty.
+     * @param  string  $certificationId  The certification chosen, or empty.
+     * @param  bool  $inMenu  Whether a new document is to be shown in the menu.
+     */
+    public function __construct(
+        public string $title,
+        public string $body,
+        public string $audience,
+        public string $planId,
+        public string $roleId,
+        public string $certificationId,
+        public bool $inMenu,
+    ) {}
+
+    /**
+     * The form as it was sent.
+     *
+     * @param  Request  $request  The form.
+     */
+    public static function fromRequest(Request $request): self
+    {
+        return new self(
+            FormInput::text($request, self::TITLE),
+            str_replace(["\r\n", "\r"], "\n", FormInput::text($request, self::BODY)),
+            FormInput::text($request, self::AUDIENCE),
+            FormInput::text($request, self::PLAN),
+            FormInput::text($request, self::ROLE),
+            FormInput::text($request, self::CERTIFICATION),
+            FormInput::text($request, self::IN_MENU) === '1',
+        );
+    }
+
+    /**
+     * The forms as a document stands: what Edit and Change start from.
+     *
+     * @param  Document  $document  The document.
+     */
+    public static function fromDocument(Document $document): self
+    {
+        $choice = DocumentWords::choiceOf($document->audience);
+        $recordId = $document->audience === null ? '' : ($document->audience->recordId ?? '');
+
+        return new self($document->title, $document->body ?? '', $choice,
+            $choice === PeopleSetKey::OnPlan->value ? $recordId : '',
+            $choice === PeopleSetKey::RoleHolders->value ? $recordId : '',
+            $choice === PeopleSetKey::CertificationHolders->value ? $recordId : '',
+            $document->inMenu);
+    }
+
+    /**
+     * An empty form, for a new document: for members in good standing until another audience is chosen, and
+     * shown in the menu until the tick is taken off.
+     */
+    public static function blank(): self
+    {
+        return new self('', '', PeopleSetKey::GoodStanding->value, '', '', '', true);
+    }
+
+    /**
+     * Whether the form was sent with Preview, to be drawn again, and not to be saved.
+     *
+     * @param  Request  $request  The form.
+     */
+    public static function previewing(Request $request): bool
+    {
+        return FormInput::sent($request, self::PREVIEW) !== null;
+    }
+
+    /**
+     * The new document, as createDocument takes it, with whether it is shown in the menu.
+     *
+     * @return CreateDocumentRequest|ShownRefusal `malformed`, on the plan, the role or the certification, for
+     *                                            one of them chosen as the audience with none named.
+     */
+    public function toCreate(): CreateDocumentRequest|ShownRefusal
+    {
+        $audience = $this->audience();
+        if ($audience instanceof ShownRefusal) {
+            return $audience;
+        }
+
+        return new CreateDocumentRequest($this->title, $this->body,
+            $audience === null ? null : new CreateDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field),
+            $this->inMenu);
+    }
+
+    /**
+     * The new version of a document, as publishDocumentVersion takes it: the title and the text whole, where
+     * either differs from the document as it stands, and the version the form was drawn from, so that a
+     * version saved meanwhile by someone else is refused and not overwritten.
+     *
+     * @param  Document  $document  The document as it stands.
+     * @param  int  $fromVersion  The version the form was drawn from.
+     * @return ?PublishDocumentVersionRequest Null where neither differs.
+     */
+    public function toVersion(Document $document, int $fromVersion): ?PublishDocumentVersionRequest
+    {
+        if ($this->title === $document->title && rtrim($this->body, "\n") === rtrim($document->body ?? '', "\n")) {
+            return null;
+        }
+
+        return new PublishDocumentVersionRequest($this->title, $this->body, $fromVersion);
+    }
+
+    /**
+     * The change of who can read a document, as changeDocument takes it, with the audience alone, where the
+     * audience chosen differs from the document's.
+     *
+     * @param  Document  $document  The document as it stands.
+     * @return ChangeDocumentRequest|ShownRefusal|null Null where it does not differ; `malformed`, on the plan,
+     *                                                 the role or the certification, for one of them chosen
+     *                                                 with none named.
+     */
+    public function toAudience(Document $document): ChangeDocumentRequest|ShownRefusal|null
+    {
+        $audience = $this->audience();
+        if ($audience instanceof ShownRefusal) {
+            return $audience;
+        }
+        $now = $document->audience === null ? null : [$document->audience->set, $document->audience->recordId];
+        $sameAudience = $audience === null ? $now === null : $now !== null && $now[0] === $audience[0] && $now[1] === ($audience[1] ?? null);
+        if ($sameAudience) {
+            return null;
+        }
+
+        return new ChangeDocumentRequest(audience: $audience === null ? null : new ChangeDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field));
+    }
+
+    /**
+     * Whether Change was drawn from the audience the document has now: false where the form says none, or
+     * where someone changed who can read it since the form was drawn. The form sends the audience it was
+     * drawn from in {@see FROM_AUDIENCE} and {@see FROM_RECORD}.
+     *
+     * @param  Request  $request  The form.
+     * @param  Document  $document  The document as it stands now.
+     */
+    public static function drawnFromAudienceOf(Request $request, Document $document): bool
+    {
+        $from = FormInput::sent($request, self::FROM_AUDIENCE);
+
+        return $from === DocumentWords::choiceOf($document->audience)
+            && FormInput::text($request, self::FROM_RECORD) === ($document->audience === null ? '' : ($document->audience->recordId ?? ''));
+    }
+
+    /**
+     * The audience chosen, as a set and the record it names.
+     *
+     * @return array{0: PeopleSetKey, 1: ?string}|ShownRefusal|null Null for everyone.
+     */
+    private function audience(): array|ShownRefusal|null
+    {
+        if ($this->audience === DocumentWords::EVERYONE) {
+            return null;
+        }
+        $set = PeopleSetKey::tryFrom($this->audience);
+        if ($set === null || ChangeDocumentRequestAudienceSet::tryFrom($set->value) === null) {
+            return new ShownRefusal(RefusalCode::Malformed->value, 'Choose who can read the document.', [self::AUDIENCE => 'Choose one of the audiences.']);
+        }
+
+        return match ($set) {
+            PeopleSetKey::OnPlan => $this->planId !== '' ? [$set, $this->planId]
+                : new ShownRefusal(RefusalCode::Malformed->value, 'Choose the plan whose members can read the document.', [self::RECORD_FIELD => 'Choose a plan.']),
+            PeopleSetKey::RoleHolders => $this->roleId !== '' ? [$set, $this->roleId]
+                : new ShownRefusal(RefusalCode::Malformed->value, 'Choose the role whose holders can read the document.', [self::RECORD_FIELD => 'Choose a role.']),
+            PeopleSetKey::CertificationHolders => $this->certificationId !== '' ? [$set, $this->certificationId]
+                : new ShownRefusal(RefusalCode::Malformed->value, 'Choose the certification whose holders can read the document.', [self::RECORD_FIELD => 'Choose a certification.']),
+            default => [$set, null],
+        };
+    }
+}

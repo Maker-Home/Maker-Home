@@ -1,0 +1,34 @@
+{{--
+    The head of a document's two tabs (CNT-1, CNT-4, CNT-7): its title, that it is deleted where it is,
+    and, while it is not deleted, Add file, which opens its form in a modal, and Delete, behind a box that
+    asks first, each drawn disabled where the document says the person may not change it
+    ($document->yours->mayChange), as the part #documentHead; under it the strip of tabs, Overview
+    (admin/documents/show.blade.php) and Versions (admin/documents/versions.blade.php), each at its own
+    address. A tab switches in place (<x-tabs>): the head stays as it stands, and each tab's page marks what
+    is under the strip with <x-tab-panel> and loads the same scripts. On the Versions tab the parts Add
+    file redraws are not drawn, so its save goes to the Overview tab, as its answer sends it there.
+--}}
+@php
+    $mayChange = $document->yours->mayChange;
+@endphp
+<div id="documentHead" data-mh-part>
+    <x-page-header :title="$document->title" :back="route('admin.documents.index')" back-label="Documents">
+        @if ($document->retiredAt !== null)
+            <span class="badge bg-secondary-lt" data-testid="retired">Deleted</span> Nobody is shown it. It and its versions are kept.
+        @endif
+        <x-slot:actions>
+            @if ($document->retiredAt === null)
+                <x-permitted-action :when="$mayChange" label="Add file" testid="addFile">
+                    <a class="btn btn-outline-primary" href="{{ route('admin.documents.files.create', ['documentId' => $document->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::FILES }}" data-testid="addFile">Add file</a>
+                </x-permitted-action>
+                <x-permitted-action :when="$mayChange" label="Delete" testid="retirePage">
+                    <x-confirm-action id="retirePage" testid="retirePage" label="Delete" title="Delete this document?" confirm="Delete it" method="delete" page
+                                      :action="route('admin.documents.retire', ['documentId' => $document->id])">
+                        <p class="mb-0">Nobody is shown it from now on, and its files are removed. The document and every version of it are kept, and stay in the list of documents.</p>
+                    </x-confirm-action>
+                </x-permitted-action>
+            @endif
+        </x-slot:actions>
+    </x-page-header>
+</div>
+<x-tabs :label="'Pages of '.$document->title" class="mb-3" :tabs="['admin.documents.show' => 'Overview', 'admin.documents.versions' => 'Versions']" :parameters="['documentId' => $document->id]" />
