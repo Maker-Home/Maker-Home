@@ -21,7 +21,7 @@ use App\Support\Api\Caller;
  * on people's fields, so a caller is given each parameter and the order only where they may filter or
  * sort the list so themselves, holding for everyone what the report asks of a run given it
  * ({@see ReportEngine::permissionsAsked()}). A view of another person's that holds one the caller may
- * not use is not given to them at all ({@see usable()}), as the list's bar leaves out a view that asks
+ * not use is not given to them at all ({@see givenTo()}), as the list's bar leaves out a view that asks
  * what the caller does not hold, so it never opens as a wider list than its name says; its maker is
  * given their own without it, and running it with it is refused as the list refuses it. A parameter or
  * an order the report no longer declares is given to nobody, and a view of a report no longer offered is
@@ -56,21 +56,27 @@ final readonly class SavedViewAnswers
     }
 
     /**
-     * Of some views, those a caller may be given, in their order: each of their own, and one of another
-     * person's only where the caller may use every parameter and the order it holds that its report
-     * still declares.
+     * Whether a caller is given a view read for them: one of their own, or one shared with the holders of
+     * a list they hold its permission for, as the permission function answers, and then only where they
+     * may use every parameter and the order it holds that its report still declares. The permissions
+     * held are asked once for all the views it is asked of.
      *
-     * @param  list<SavedViewRecord>  $views  The views, each the caller's own or one shared with them.
      * @param  Caller  $caller  Who is given them.
-     * @return list<SavedViewRecord>
+     * @return \Closure(SavedViewRecord): bool
      */
-    public function usable(array $views, Caller $caller): array
+    public function givenTo(Caller $caller): \Closure
     {
         $holds = $this->holds($caller);
         $today = $this->days->today();
 
-        return array_values(array_filter($views, fn (SavedViewRecord $view): bool => $this->permissions->forRecord($caller, Permission::ReportsSavedViewOwn, $view) === true
-            || $this->given($view, $holds, $today)['whole']));
+        return function (SavedViewRecord $view) use ($caller, $holds, $today): bool {
+            if ($this->permissions->forRecord($caller, Permission::ReportsSavedViewOwn, $view) === true) {
+                return true;
+            }
+
+            return $view->sharedWith() !== null && $this->permissions->forRecord($caller, $view->sharedWith(), $view) === true
+                && $this->given($view, $holds, $today)['whole'];
+        };
     }
 
     /**

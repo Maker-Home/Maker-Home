@@ -222,6 +222,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         [, $maker] = $this->signedIn([Permission::ReportsScheduleManage, Permission::ReportsReportRun, Permission::MembersPersonList]);
         $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Newest first', 'sort' => '-createdAt'], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
         $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'savedViewId' => $viewId, 'frequency' => 'daily', 'place' => ['pluginId' => $plugin->id->value, 'place' => 'placeholderChannel']], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $this->assertSame('-createdAt', $made->json('sort'), 'The schedule answers its order.');
         $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['sort' => 'name'], $maker)->assertStatus(200);
         $this->travel(1)->days();
         $this->runScheduled(SendReportSchedules::class);

@@ -19,7 +19,7 @@ final readonly class ReportParameterDefinition
      * @param  list<string>  $choices  The values it takes; empty for any text.
      * @param  bool  $required  Whether a run must give it.
      * @param  VisibilityClass|string|null  $filters  The class of the person's field it keeps the rows to: a run given it is refused to a caller who does not see that class for everyone. Null for one that filters on nothing of a person.
-     * @param  list<string>  $shownWith  Every permission a run given it asks for everyone, each of them needed: the one that shows the class it filters on, and any it asks beside, as for what no class shows. A client leaves out of its form a parameter whose permissions the caller does not hold. Empty for one that asks none.
+     * @param  list<string>  $requiredPermissions  The permissions a run given it asks, every one of them needed for everyone, unlike a list's `x-shownWith`, where any one is enough: the one that shows the class it filters on, and any it asks beside. A client leaves out of its form a parameter whose permissions the caller does not all hold. Empty for one that asks none.
      */
     public function __construct(
         public string $name,
@@ -27,7 +27,7 @@ final readonly class ReportParameterDefinition
         public array $choices,
         public bool $required,
         public VisibilityClass|string|null $filters,
-        public array $shownWith,
+        public array $requiredPermissions,
     ) {}
 
     /**
@@ -45,7 +45,7 @@ final readonly class ReportParameterDefinition
             choices: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'choices'))),
             required: Decode::asBool(Decode::field($data, 'required')),
             filters: (Decode::field($data, 'filters')) === null ? null : Decode::caseOrValue(VisibilityClass::class, Decode::asString(Decode::field($data, 'filters'))),
-            shownWith: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'shownWith'))),
+            requiredPermissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'requiredPermissions'))),
         );
     }
 
@@ -62,7 +62,7 @@ final readonly class ReportParameterDefinition
         $fields['choices'] = $this->choices;
         $fields['required'] = $this->required;
         $fields['filters'] = $this->filters === null ? null : ($this->filters instanceof VisibilityClass ? $this->filters->value : $this->filters);
-        $fields['shownWith'] = $this->shownWith;
+        $fields['requiredPermissions'] = $this->requiredPermissions;
 
         return $fields;
     }

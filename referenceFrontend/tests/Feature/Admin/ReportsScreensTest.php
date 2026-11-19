@@ -43,7 +43,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
             'name' => 'People',
             'description' => 'Everyone on record, with their standing.',
             'numbers' => [['name' => 'Standing', 'definition' => 'Worked out from the payments on record at the end of the day.']],
-            'parameters' => [['name' => 'standing', 'description' => 'Only the people who stood so.', 'choices' => ['goodStanding', 'lapsed'], 'required' => false, 'filters' => 'account', 'shownWith' => ['members.membership.view']]],
+            'parameters' => [['name' => 'standing', 'description' => 'Only the people who stood so.', 'choices' => ['goodStanding', 'lapsed'], 'required' => false, 'filters' => 'account', 'requiredPermissions' => ['members.membership.view']]],
             'sorts' => [],
             'columns' => [
                 ['key' => 'name', 'title' => 'Name', 'type' => 'text', 'visibility' => 'name', 'totaled' => false],

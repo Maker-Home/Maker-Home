@@ -50,7 +50,7 @@ final class ListViewsAndExportTest extends AdminScreenTestCase
             'name' => 'Invoices',
             'description' => 'Every invoice, with what is owed.',
             'numbers' => [],
-            'parameters' => [['name' => 'state', 'description' => 'Only the invoices with this status now.', 'choices' => ['open', 'partPaid'], 'required' => false, 'filters' => 'money', 'shownWith' => ['money.account.view']]],
+            'parameters' => [['name' => 'state', 'description' => 'Only the invoices with this status now.', 'choices' => ['open', 'partPaid'], 'required' => false, 'filters' => 'money', 'requiredPermissions' => ['money.account.view']]],
             'sorts' => [],
             'columns' => [['key' => 'invoice', 'title' => 'Invoice', 'type' => 'text', 'visibility' => 'money', 'totaled' => false]],
             'period' => 'day',

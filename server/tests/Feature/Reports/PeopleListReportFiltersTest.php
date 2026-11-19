@@ -58,6 +58,23 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
         $this->assertSame($listed, $this->reported($as, ['search' => $local]), 'The report keeps to the search as the list does.');
     }
 
+    public function test_the_report_answers_the_permissions_each_parameter_and_order_asks_and_a_run_its_order(): void
+    {
+        [, $as] = $this->signedIn(self::SEES_EVERY_FILTER);
+
+        $report = $this->callOperation('GET', '/api/v1/reports/peopleList', null, $as)->assertStatus(200);
+        $this->assertAnswersAsDeclared($report);
+        $asked = array_column((array) $report->json('parameters'), 'requiredPermissions', 'name');
+        $this->assertSame(['members.membership.view'], $asked['planId']);
+        $this->assertSame(['money.paymentMethod.view'], $asked['savedMethod']);
+        $this->assertSame(['members.person.view'], $asked['search']);
+        $sorts = array_column((array) $report->json('sorts'), 'requiredPermissions', 'value');
+        $this->assertSame(['name', '-name', 'createdAt', '-createdAt'], array_keys($sorts));
+        $this->assertSame(['members.person.view'], $sorts['-name']);
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['sort' => '-name'], $as)->assertStatus(202)->assertJsonPath('sort', '-name');
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $as)->assertStatus(202)->assertJsonPath('sort', null);
+    }
+
     public function test_a_run_in_an_order_of_the_list_gives_its_rows_in_it_and_any_other_order_is_refused(): void
     {
         $made = [$this->people->person()->public_id, $this->people->person()->public_id, $this->people->person()->public_id];

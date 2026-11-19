@@ -15,11 +15,11 @@ final readonly class ReportSortDefinition
      * The fields, as the contract names them.
      *
      * @param  string  $value  The value, as a run, a saved view and a schedule take it in `sort`.
-     * @param  list<string>  $shownWith  Every permission a run in it asks for everyone, each of them needed: the one that shows the class of the field it orders by. Empty for an order on nothing of a person.
+     * @param  list<string>  $requiredPermissions  The permissions a run in it asks, every one of them needed for everyone, unlike a list's `x-shownWith`, where any one is enough: the one that shows the class of the field it orders by. Empty for an order on nothing of a person.
      */
     public function __construct(
         public string $value,
-        public array $shownWith,
+        public array $requiredPermissions,
     ) {}
 
     /**
@@ -33,7 +33,7 @@ final readonly class ReportSortDefinition
     {
         return new self(
             value: Decode::asString(Decode::field($data, 'value')),
-            shownWith: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'shownWith'))),
+            requiredPermissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'requiredPermissions'))),
         );
     }
 
@@ -46,7 +46,7 @@ final readonly class ReportSortDefinition
     {
         $fields = [];
         $fields['value'] = $this->value;
-        $fields['shownWith'] = $this->shownWith;
+        $fields['requiredPermissions'] = $this->requiredPermissions;
 
         return $fields;
     }

@@ -16,7 +16,6 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use App\Support\Reports\ReportColumn;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * Saved views (docs/design.md REP-3): one person's named sets of a report's own parameters, with a
@@ -32,6 +31,12 @@ use Illuminate\Database\Eloquent\Model;
  */
 final readonly class SavedViews
 {
+    /** The most views one page reads. */
+    public const int SCAN_LIMIT = 1000;
+
+    /** The fewest views read at once. */
+    private const int SMALLEST_BATCH = 100;
+
     /**
      * @param  CursorPager  $pager  Pages a person's views.
      * @param  ReportDefinitions  $definitions  The catalogue, for whom a view may be shared with.
@@ -158,16 +163,20 @@ final readonly class SavedViews
     /**
      * One page of the views a person is given, of every report or of one, the oldest first: their own,
      * and unless only their own are asked, the views other people share of the reports given, each with
-     * whom it may be shared set on it.
+     * whom it may be shared set on it. Where the caller is given only some of them, the views are read in
+     * batches, in order, keeping those given, until the page is full or {@see SCAN_LIMIT} are read, as a
+     * list whose rows are kept to a caller is read, so a view left out leaves no gap in a page that would
+     * tell it is there; the cursor goes on after the last one read.
      *
      * @param  Person  $person  Whose.
      * @param  PageRequest  $page  The page.
      * @param  ?string  $reportKey  Only the views of this report; null for every report.
      * @param  list<string>  $sharedOf  The keys of the reports whose shared views are given: those whose
      *                                  list the caller may open. Empty for their own alone.
+     * @param  ?\Closure(SavedView): bool  $given  Whether the caller is given a view read; null for every one.
      * @return Page<SavedView>|Refusal `malformed` for a cursor this list did not give.
      */
-    public function page(Person $person, PageRequest $page, ?string $reportKey = null, array $sharedOf = []): Page|Refusal
+    public function page(Person $person, PageRequest $page, ?string $reportKey = null, array $sharedOf = [], ?\Closure $given = null): Page|Refusal
     {
         $query = SavedView::query()->orderBy('id');
         if ($sharedOf === [] || ! $this->columns->areThere()) {
@@ -179,20 +188,46 @@ final readonly class SavedViews
         if ($reportKey !== null) {
             $query->where('report_key', $reportKey);
         }
-        /** @var Builder<Model> $any The pager takes any model's query. */
-        $any = $query;
-        $found = $this->pager->page($any, $page);
-        if ($found instanceof Refusal) {
-            return $found;
-        }
-        $items = [];
-        foreach ($found->items as $view) {
-            if ($view instanceof SavedView) {
-                $items[] = $view->shareWith($this->definitions->find($view->report_key)?->permission());
+        $cursor = null;
+        if ($page->cursor !== null) {
+            $cursor = $this->pager->open($page->cursor);
+            if ($cursor === null) {
+                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
+        $kept = [];
+        $read = 0;
+        while (true) {
+            $chunk = min(self::SCAN_LIMIT - $read, max($page->limit, self::SMALLEST_BATCH));
+            try {
+                $paginator = (clone $query)->cursorPaginate($chunk, ['*'], 'cursor', $cursor);
+            } catch (\UnexpectedValueException) {
+                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+            }
+            /** @var list<SavedView> $rows */
+            $rows = array_values($paginator->items());
+            $read += count($rows);
+            foreach ($rows as $index => $view) {
+                $view = $view->shareWith($this->definitions->find($view->report_key)?->permission());
+                if ($given !== null && ! $given($view)) {
+                    continue;
+                }
+                $kept[] = $view;
+                if (count($kept) === $page->limit) {
+                    $last = $index === count($rows) - 1 && ! $paginator->hasMorePages();
 
-        return new Page($items, $found->nextCursor);
+                    return new Page($kept, $last ? null : $this->pager->seal($this->pager->cursorAfter($paginator, $view)));
+                }
+            }
+            $next = $paginator->hasMorePages() && $rows !== [] ? $this->pager->cursorAfter($paginator, $rows[count($rows) - 1]) : null;
+            if ($next === null) {
+                return new Page($kept, null);
+            }
+            if ($read >= self::SCAN_LIMIT) {
+                return new Page($kept, $this->pager->seal($next));
+            }
+            $cursor = $next;
+        }
     }
 
     /**
