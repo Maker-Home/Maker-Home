@@ -13,6 +13,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\People\ChangePersonRequest;
 use App\Http\Resources\People\Person;
 use App\Models\People\Person as PersonRecord;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -40,6 +42,8 @@ final readonly class ChangePerson
      * @param  PersonViews  $views  Reads what the answer says.
      * @param  RecordReach  $reach  Whether the caller is the person or a guardian.
      * @param  PermissionAnswer  $permissions  Whether anyone else may correct the person's record.
+     * @param  ActedByCaller  $actors  Who the caller acts as: its person, or an integration key.
+     * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
      */
     public function __construct(
         private PersonRecords $people,
@@ -47,6 +51,8 @@ final readonly class ChangePerson
         private PersonViews $views,
         private RecordReach $reach,
         private PermissionAnswer $permissions,
+        private ActedByCaller $actors,
+        private ResponsiblePerson $responsible,
     ) {}
 
     /**
@@ -95,7 +101,8 @@ final readonly class ChangePerson
 
     /**
      * Whether the caller may save the age of a person whose date of birth is not known: as a date of birth
-     * is changed, by `members.person.correct` for that record, and never on their own (PRM-10).
+     * is changed, by `members.person.correct` for that record, and never on their own (PRM-10), nor by an
+     * integration key on its maker's own.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  PersonRecord  $person  The person the path named.
@@ -108,7 +115,9 @@ final readonly class ChangePerson
         if ($correct !== true && $correct->code !== RefusalCode::SecondFactorNeeded) {
             return StandardRefusals::permissionMissing(Permission::MembersPersonCorrect);
         }
-        if ($caller->personId?->value === $person->public_id) {
+        $by = $caller->personId === null ? $this->actors->of($caller) : null;
+        // A key acts within its maker's authority, so it saves no age on its maker's own record.
+        if ($caller->personId?->value === $person->public_id || ($by !== null && $by->isKey() && $this->responsible->is($by, $person->id))) {
             return new Refusal(RefusalCode::OwnRecord, 'You cannot save your own age. Another admin does.', 'The path names the caller\'s own record, and nobody changes their own age (PRM-10).');
         }
 

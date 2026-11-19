@@ -49,13 +49,14 @@ final readonly class LedgerPayment implements PersonRecordAnswer
      * @param  Money  $leftAsCredit  What of it is kept as credit to the payer: what it paid beyond what was owed, and what voids of the lines it paid gave back of it.
      * @param  bool  $awaitingDecision  Whether what is left as credit waits for the treasurer's decision: a payment that could not be applied as it was ordered, until it is refunded or released.
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
-     * @param  ?PublicId  $recordedByPersonId  The admin who recorded it by hand; null for one the system recorded.
+     * @param  ?PublicId  $recordedByPersonId  The admin who recorded it by hand; null for one the system recorded, and where an integration key did.
      * @param  ?LedgerPaymentPurchase  $purchase  The purchase whose checkout's charge it records; null for a payment of no purchase.
      * @param  ?string  $companyReference  The payment company's own id for the charge that took it: the charge's own for a payment taken here, the one an admin gave for a payment the import brought; null where none is known. Given by the read alone.
      * @param  ?PublicId  $chargeId  The charge through which a plugin here took it; null for a payment recorded by hand or brought by the import.
      * @param  ?LedgerPaymentDispute  $dispute  The newest dispute of its charge; null for none. Given only to a caller who may read disputes (`money.dispute.view`).
      * @param  ?list<LedgerPaymentRefundOrder>  $openRefundOrders  Each order to refund it that is not settled yet, the oldest first: waiting for its confirmation, or confirmed and not yet given back or failed. Given by the read alone.
      * @param  ?Money  $refundable  What may be refunded of it now, tax included: what is left of each line it paid, which a later line that gave back part of a line, as a change of plan's credit, takes off, and of the credit it left awaiting a decision, never more than the payment less what its refunds gave back and its refunds under way hold. The most a refund of it takes. Given by the read alone.
+     * @param  ?PublicId  $recordedByIntegrationKeyId  The integration key that recorded it by hand, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
@@ -82,6 +83,7 @@ final readonly class LedgerPayment implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[ReadAlone] public ?array $openRefundOrders,
         /** @var Money|null What may be refunded of it now; given by the read alone. */
         #[Visibility(VisibilityClass::Admin)] #[ReadAlone] public ?Money $refundable,
+        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $recordedByIntegrationKeyId,
     ) {}
 
     /**
@@ -95,8 +97,9 @@ final readonly class LedgerPayment implements PersonRecordAnswer
      * @param  ?LedgerPaymentDispute  $dispute  The newest dispute of its charge; null for none.
      * @param  ?list<LedgerPaymentRefundOrder>  $openRefundOrders  Each order to refund it not settled yet; null in a row of a list.
      * @param  ?int  $refundable  What may be refunded of it now, in minor units; null in a row of a list.
+     * @param  ?PublicId  $recordedByIntegrationKeyId  The integration key that recorded it by hand, where a key did.
      */
-    public static function of(PaymentView $view, ?PublicId $recordedBy, ?PaidPurchase $purchase, ?string $companyReference, ?PublicId $chargeId, ?LedgerPaymentDispute $dispute, ?array $openRefundOrders, ?int $refundable = null): self
+    public static function of(PaymentView $view, ?PublicId $recordedBy, ?PaidPurchase $purchase, ?string $companyReference, ?PublicId $chargeId, ?LedgerPaymentDispute $dispute, ?array $openRefundOrders, ?int $refundable = null, ?PublicId $recordedByIntegrationKeyId = null): self
     {
         $payment = $view->payment;
         $currency = $payment->currency;
@@ -123,6 +126,7 @@ final readonly class LedgerPayment implements PersonRecordAnswer
             $dispute,
             $openRefundOrders,
             $refundable === null ? null : new Money($refundable, $currency),
+            $recordedByIntegrationKeyId,
         );
     }
 

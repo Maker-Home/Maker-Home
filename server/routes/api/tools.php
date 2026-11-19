@@ -59,7 +59,7 @@ Route::post('/tools', [CreateTool::class, '__invoke'])->middleware([
 Route::get('/tools/{toolId}', [ReadTool::class, '__invoke'])->middleware([CheckPermission::using(Permission::AccessToolView), ...$rest]);
 Route::patch('/tools/{toolId}', [ChangeTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference)]);
 Route::delete('/tools/{toolId}', [RetireTool::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse)]);
-Route::put('/tools/{toolId}/outOfServiceMark', [TakeToolOutOfService::class, '__invoke'])->middleware($mark);
+Route::put('/tools/{toolId}/outOfServiceMark', [TakeToolOutOfService::class, '__invoke'])->middleware([...$mark, DeclareRefusals::using(RefusalCode::Unavailable)]);
 Route::delete('/tools/{toolId}/outOfServiceMark', [ReturnToolToService::class, '__invoke'])->middleware($return);
 Route::put('/tools/{toolId}/requirements', [SetToolRequirements::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessToolManage),

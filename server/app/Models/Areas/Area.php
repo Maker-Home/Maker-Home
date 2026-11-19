@@ -11,6 +11,7 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasOutOfServiceMark;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\UnderAreaLimit;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Areas\Areas;
@@ -49,7 +50,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Area $parent
  */
 #[Table('areas')]
-#[Fillable(['name', 'parent_id', 'address_line_1', 'address_line_2', 'address_line_3', 'address_city', 'address_region', 'address_postal_code', 'address_country', 'out_of_service_reason', 'out_of_service_since', 'out_of_service_by_person_id', 'retired_at'])]
+#[Fillable(['name', 'parent_id', 'address_line_1', 'address_line_2', 'address_line_3', 'address_city', 'address_region', 'address_postal_code', 'address_country', 'out_of_service_reason', 'out_of_service_since', 'out_of_service_by_person_id', 'out_of_service_by_integration_key_id', 'retired_at'])]
 final class Area extends Model implements AuditedRecord, HiddenOutsideLimits
 {
     use Audited;
@@ -84,6 +85,7 @@ final class Area extends Model implements AuditedRecord, HiddenOutsideLimits
             'out_of_service_reason' => AuditClass::Ordinary,
             'out_of_service_since' => AuditClass::Ordinary,
             'out_of_service_by_person_id' => AuditClass::Ordinary,
+            'out_of_service_by_integration_key_id' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -101,6 +103,7 @@ final class Area extends Model implements AuditedRecord, HiddenOutsideLimits
         return [
             'parent_id' => AuditReference::toRecord(self::class),
             'out_of_service_by_person_id' => AuditReference::toRecord(Person::class),
+            'out_of_service_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -198,6 +201,7 @@ final class Area extends Model implements AuditedRecord, HiddenOutsideLimits
         return [
             'parent_id' => 'integer',
             'out_of_service_by_person_id' => 'integer',
+            'out_of_service_by_integration_key_id' => 'integer',
             'out_of_service_since' => 'immutable_datetime',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

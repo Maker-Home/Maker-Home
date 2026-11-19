@@ -23,6 +23,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\Purchases;
 use App\Services\RateLimits\AfterTransactions;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\GuestRule;
 use App\Support\Ledger\DueItem;
@@ -232,9 +233,9 @@ final readonly class EventPurchases
         // The code is written only where one is given, since none exists while its column is pending.
         (new EventPurchase(['purchase_id' => $opened->view->purchase->id, 'event_id' => $event->id, ...($code === null ? [] : ['event_walk_in_code_id' => $code->id])]))->save();
         if ($offer !== null) {
-            $this->waitlists->accepted($offer, $ask->buyer, $opened->view->purchase->id);
+            $this->waitlists->accepted($offer, ActedBy::personOrSystem($ask->buyer), $opened->view->purchase->id);
         }
-        $this->waitlists->taken($event, $offer === null ? $standing : null, $ask->buyer, $opened->view->purchase->id);
+        $this->waitlists->taken($event, $offer === null ? $standing : null, ActedBy::personOrSystem($ask->buyer), $opened->view->purchase->id);
         $this->log->info('Seats at an event held by a purchase', ['purchaseId' => $opened->view->purchase->public_id, 'eventId' => $event->public_id, 'seats' => $ask->seats()]);
 
         return $opened;

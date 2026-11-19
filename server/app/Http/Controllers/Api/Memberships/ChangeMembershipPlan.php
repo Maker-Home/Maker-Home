@@ -101,7 +101,7 @@ final readonly class ChangeMembershipPlan
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $pending = $this->keyColumns->refusal($by, 'change plans', ['membership_plan_changes.requested_by_integration_key_id', 'charges.ordered_by_integration_key_id', 'refund_orders.ordered_by_integration_key_id', 'refund_orders.confirmed_by_integration_key_id']);
+        $pending = $this->keyColumns->refusal($by, 'change plans', ['membership_plan_changes.requested_by_integration_key_id', 'charges.ordered_by_integration_key_id', 'refund_orders.ordered_by_integration_key_id', 'refunds.made_by_integration_key_id', 'refund_orders.confirmed_by_integration_key_id']);
         if ($pending !== null) {
             return $pending;
         }

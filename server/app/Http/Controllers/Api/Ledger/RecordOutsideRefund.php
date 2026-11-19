@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Ledger;
 
-use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Ledger\RecordOutsideRefundRequest;
 use App\Http\Resources\Ledger\LedgerRefund;
 use App\Models\Ledger\Payment;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\PaymentReports\Disputes;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -24,6 +26,8 @@ use App\Support\Refusal;
  * is given back first, then what it paid of its lines, so a payment recorded twice by mistake is undone with
  * no credit left to spend; what neither can take is kept on the refund as not applied. It moves no paid-through day and changes what is owed on no line.
  * It is refused without an `Idempotency-Key`, so a second press records no second refund (API-4).
+ *
+ * An integration key given the permission records one too, and the refund records the key as who made it (API-22). Until the migration that keeps the key has run, a key is refused as unavailable.
  */
 final readonly class RecordOutsideRefund
 {
@@ -31,13 +35,15 @@ final readonly class RecordOutsideRefund
      * @param  Ledger  $ledger  Records it.
      * @param  LedgerReader  $reader  Reads it back for the answer.
      * @param  Disputes  $disputes  The dispute it answers.
-     * @param  PersonRecords  $people  The admin.
+     * @param  ActedByCaller  $actors  Who records it: the caller's person, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      */
     public function __construct(
         private Ledger $ledger,
         private LedgerReader $reader,
         private Disputes $disputes,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -45,7 +51,7 @@ final readonly class RecordOutsideRefund
      *
      * @param  RecordOutsideRefundRequest  $request  How much, the day, why, the dispute and the lines.
      * @param  Payment  $paymentId  The payment the path named.
-     * @return LedgerRefund|Refusal A refusal with code `currencyRefused` for an amount in another currency
+     * @return LedgerRefund|Refusal A refusal: `unavailable` for a key while the update that keeps it has not run; or one with code `currencyRefused` for an amount in another currency
      *                              than the payment's, `refundTooLarge` for more than the payment less what
      *                              its refunds gave back or more than is left of a line named, or
      *                              `unknownReference` for a dispute that is not of this payment or a line
@@ -55,8 +61,14 @@ final readonly class RecordOutsideRefund
      */
     public function __invoke(RecordOutsideRefundRequest $request, Payment $paymentId): LedgerRefund|Refusal
     {
-        $callerId = Caller::of($request)->personId;
-        $by = $callerId === null ? null : $this->people->find($callerId->value);
+        $by = $this->actors->of(Caller::of($request));
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $pending = $this->keyColumns->refusal($by, 'record refunds made outside the system', ['refunds.made_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
+        }
         $disputeKey = null;
         $disputeId = $request->disputeId();
         if ($disputeId !== null) {

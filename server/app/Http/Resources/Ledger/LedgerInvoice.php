@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Ledger;
 
 use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\LedgerInvoiceState;
@@ -14,6 +15,7 @@ use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Format;
+use App\Support\Contract\ShownWith;
 use App\Support\Ledger\InvoiceView;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Ledger\LineView;
@@ -48,7 +50,8 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
      * @param  Money  $owed  What is still owed on it.
      * @param  list<LedgerInvoicePayment>  $payments  What each payment paid of it, the oldest first.
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
-     * @param  ?PublicId  $raisedByPersonId  The admin who raised it by hand; null for one the system raised.
+     * @param  ?PublicId  $raisedByPersonId  The admin who raised it by hand; null for one the system raised, and where an integration key did.
+     * @param  ?PublicId  $raisedByIntegrationKeyId  The integration key that raised it by hand, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
@@ -70,6 +73,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $payments,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $broughtByImport,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $raisedByPersonId,
+        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $raisedByIntegrationKeyId,
     ) {}
 
     /**
@@ -102,6 +106,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
             array_map(LedgerInvoicePayment::of(...), $view->payments),
             $invoice->brought_by_import,
             $view->raisedBy?->publicId(),
+            $view->raisedByIntegrationKeyId,
         );
     }
 

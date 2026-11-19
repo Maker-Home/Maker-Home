@@ -31,6 +31,7 @@ final readonly class ImportRun
      * @param  int  $unchangedCount  How many records it found as the source has them.
      * @param  int  $refusedCount  How many records it was refused writing, such as a person who signs in here or a membership this system bills.
      * @param  int  $settledCount  How many of the people's records it could not place an admin has since linked to a person by hand.
+     * @param  string|null  $startedByIntegrationKeyId  The integration key that started it, where a key did; null where a person did, and for a run on a schedule. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public string $id,
@@ -50,6 +51,7 @@ final readonly class ImportRun
         public int $unchangedCount,
         public int $refusedCount,
         public int $settledCount,
+        public ?string $startedByIntegrationKeyId,
     ) {}
 
     /**
@@ -79,6 +81,7 @@ final readonly class ImportRun
             unchangedCount: Decode::asInt(Decode::field($data, 'unchangedCount')),
             refusedCount: Decode::asInt(Decode::field($data, 'refusedCount')),
             settledCount: Decode::asInt(Decode::field($data, 'settledCount')),
+            startedByIntegrationKeyId: ($data['startedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['startedByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -107,6 +110,7 @@ final readonly class ImportRun
         $fields['unchangedCount'] = $this->unchangedCount;
         $fields['refusedCount'] = $this->refusedCount;
         $fields['settledCount'] = $this->settledCount;
+        $fields['startedByIntegrationKeyId'] = $this->startedByIntegrationKeyId;
 
         return $fields;
     }

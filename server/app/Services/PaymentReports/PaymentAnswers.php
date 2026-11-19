@@ -14,6 +14,7 @@ use App\Models\Ledger\Payment;
 use App\Models\PaymentReports\Dispute;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Purchases\Purchases;
 
@@ -41,6 +42,7 @@ final readonly class PaymentAnswers
      * @param  CompanyReferences  $references  The payment company's own id for a payment's charge.
      * @param  RefundOrders  $orders  Where an order stands now.
      * @param  Disputes  $disputes  Where a dispute stands now.
+     * @param  IntegrationKeyService  $keys  The integration key that recorded a payment by hand.
      */
     public function __construct(
         private LedgerReader $reader,
@@ -48,6 +50,7 @@ final readonly class PaymentAnswers
         private CompanyReferences $references,
         private RefundOrders $orders,
         private Disputes $disputes,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -90,6 +93,8 @@ final readonly class PaymentAnswers
             $dispute === null ? null : new LedgerPaymentDispute($dispute->publicId(), $this->disputes->statusOf($dispute)),
             $whole ? $this->openOrders($payment) : null,
             $whole ? $this->orders->refundable($payment) : null,
+            // Null before the migration that keeps the key has run, as for every payment a key did not record.
+            $this->keys->publicIdOf($payment->recorded_by_integration_key_id),
         );
     }
 

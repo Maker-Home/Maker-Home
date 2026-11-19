@@ -7,6 +7,7 @@ namespace Tests\Feature\Certifications;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\CertificationActivity;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
@@ -23,6 +24,7 @@ use App\Support\Notifications\NotificationEntry;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
+use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * The certifications part's records (docs/design.md AUD-1, AUD-9, R51, MEM-14, ADM-2, NTF-1, CERT-6): the
@@ -88,6 +90,25 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $merged->id)->count());
         $this->assertSame(0, $this->stored(CertificationGrant::class)->where('granted_by_person_id', $merged->id)->count());
         $this->assertSame(2, $this->stored(CertificationGrant::class)->where('granted_by_person_id', $kept->id)->count());
+    }
+
+    public function test_a_keys_merge_revokes_the_holding_that_counts_less_in_the_name_of_the_key(): void
+    {
+        $admin = $this->keeper();
+        $id = $this->certification($admin['headers'], ['validityDays' => 30, 'renewalOpensDays' => 5, 'renewableDaysAfterExpiry' => 5]);
+        $kept = $this->people->person();
+        $merged = $this->people->person();
+        $older = (string) $this->grant($admin['headers'], $kept, $id)->assertStatus(200)->json('id');
+        $this->travel(10)->days();
+        $admin = $this->keeper();
+        $this->grant($admin['headers'], $merged, $id)->assertStatus(200);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonMerge, Permission::MembersPersonView]);
+
+        $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merges', ['mergedPersonId' => $merged->public_id], ['MH-Integration-Key' => $made->text->text()])->assertStatus(200);
+
+        $revoked = $this->stored(CertificationHolding::class)->where('public_id', $older)->sole();
+        $this->assertNotNull($revoked->revoked_at);
+        $this->assertSame([null, $made->key->id], [$revoked->revoked_by_person_id, $revoked->revoked_by_integration_key_id], 'The holding the merge revokes names the key.');
     }
 
     public function test_a_persons_activity_holds_each_grant_renewal_and_revocation_newest_first(): void

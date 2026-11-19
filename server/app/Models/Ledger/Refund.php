@@ -9,6 +9,7 @@ use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\PaymentReports\Dispute;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
@@ -34,6 +35,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $reference The system's own reference for it, unique, so the same refund recorded twice is recorded once.
  * @property string $reason
  * @property ?int $made_by_person_id The admin who made it; null for one the system recorded.
+ * @property ?int $made_by_integration_key_id The integration key that made it, where a key called alone; null otherwise.
  * @property ?int $dispute_id The dispute it answers: a lost one, or one an admin named; null for none.
  * @property int $unapplied_amount What went back that neither the payment's lines nor its credit could take, in minor units.
  * @property ?string $given_back_on The day the money went back, `Y-m-d`, where an admin recorded it by hand; null otherwise.
@@ -41,7 +43,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('refunds')]
-#[Fillable(['payment_id', 'reference', 'reason', 'made_by_person_id', 'dispute_id', 'unapplied_amount', 'given_back_on'])]
+#[Fillable(['payment_id', 'reference', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'dispute_id', 'unapplied_amount', 'given_back_on'])]
 final class Refund extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -66,6 +68,7 @@ final class Refund extends Model implements AuditedRecord
             'reference' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,
+            'made_by_integration_key_id' => AuditClass::Ordinary,
             'dispute_id' => AuditClass::Ordinary,
             'unapplied_amount' => AuditClass::Ordinary,
             'given_back_on' => AuditClass::Ordinary,
@@ -85,6 +88,7 @@ final class Refund extends Model implements AuditedRecord
         return [
             'payment_id' => AuditReference::toRecord(Payment::class),
             'made_by_person_id' => AuditReference::toRecord(Person::class),
+            'made_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'dispute_id' => AuditReference::toRecord(Dispute::class),
         ];
     }
@@ -111,6 +115,7 @@ final class Refund extends Model implements AuditedRecord
         return [
             'payment_id' => 'integer',
             'made_by_person_id' => 'integer',
+            'made_by_integration_key_id' => 'integer',
             'dispute_id' => 'integer',
             'unapplied_amount' => 'integer',
             'created_at' => 'immutable_datetime',

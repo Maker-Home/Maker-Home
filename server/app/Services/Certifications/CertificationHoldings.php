@@ -624,6 +624,7 @@ final readonly class CertificationHoldings
         $today = $this->days->today();
         $now = CarbonImmutable::instance($this->days->now())->utc();
         $by = $merge->by?->personId === null ? null : Person::query()->where('public_id', $merge->by->personId->value)->first();
+        $revoker = $merge->actedBy ?? ActedBy::personOrSystem($by);
         $moved = CertificationHolding::query()->where('person_id', $from->id)->orderBy('id')->lockForUpdate()->get()->all();
         $kept = [];
         foreach (CertificationHolding::query()->where('person_id', $to->id)->whereNull('revoked_at')->orderBy('id')->lockForUpdate()->get() as $holding) {
@@ -637,7 +638,7 @@ final readonly class CertificationHoldings
                 $theirs = $this->standingOf($other, $other->certification, $last[$other->id], $today);
                 $loser = self::endsLater($mine, $theirs) ? $other : $holding;
                 $loser->revoked_at = $now;
-                $loser->fill($this->keyColumns->columns(ActedBy::personOrSystem($by), 'certification_holdings', 'revoked'));
+                $loser->fill($this->keyColumns->columns($revoker, 'certification_holdings', 'revoked'));
                 $loser->revocation_reason = 'Two records of the same person were merged, and the other holding of this certification was kept.';
                 $loser->save();
             }

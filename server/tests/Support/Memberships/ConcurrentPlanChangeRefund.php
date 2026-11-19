@@ -282,7 +282,7 @@ final class ConcurrentPlanChangeRefund
         $day = $app->make(MembershipDays::class)->today();
 
         return static function () use ($ledger, $payment, $admin, $lineId, $amount, $currency, $day): string {
-            $recorded = $ledger->recordOutsideRefund($payment, new Money($amount, $currency), $day, 'Given back by check.', null, $admin, [['lineId' => $lineId, 'amount' => $amount]]);
+            $recorded = $ledger->recordOutsideRefund($payment, new Money($amount, $currency), $day, 'Given back by check.', null, ActedBy::person($admin), [['lineId' => $lineId, 'amount' => $amount]]);
 
             return $recorded instanceof Refusal ? $recorded->code->value : 'recorded';
         };

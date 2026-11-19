@@ -43,7 +43,7 @@ Route::post('/importRuns', [StartImportRun::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::RunInProgress, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::RunInProgress, RefusalCode::UnknownReference, RefusalCode::Unavailable),
     AnswerStatus::using(202),
 ]);
 Route::get('/importRuns/{importRunId}', [ReadImportRun::class, '__invoke'])->middleware([
@@ -63,7 +63,7 @@ Route::post('/people/{personId}/importRefreshes', [RefreshPersonFromImport::clas
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::RunInProgress),
+    DeclareRefusals::using(RefusalCode::RunInProgress, RefusalCode::Unavailable),
     AnswerStatus::using(202),
 ]);
 Route::post('/people/{personId}/importLinks', [LinkImportedRecord::class, '__invoke'])->middleware([

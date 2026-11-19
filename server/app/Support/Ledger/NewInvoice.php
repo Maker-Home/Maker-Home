@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Support\Ledger;
 
 use App\Enums\Ledger\LedgerInvoiceType;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
+use App\Support\ActedBy;
 
 /**
  * An invoice to raise (docs/design.md PAY-5, PAY-19, INT-10): who pays, where it comes from, its priced
@@ -32,8 +34,10 @@ final readonly class NewInvoice
      * @param  ?\DateTimeImmutable  $raisedAt  The moment it was raised at the source an import brings it
      *                                         from; null for one raised here, which is raised now. Only the
      *                                         import's writer takes one.
+     * @param  ?IntegrationKey  $raisedByKey  The integration key that raises it by hand, where a key calls alone with no
+     *                                        person beside it; null otherwise.
      *
-     * @throws \InvalidArgumentException When it has no line, or the due day is not `Y-m-d`.
+     * @throws \InvalidArgumentException When both a person and a key are named as who raises it, or when it has no line, or the due day is not `Y-m-d`.
      */
     public function __construct(
         public Person $payer,
@@ -45,7 +49,11 @@ final readonly class NewInvoice
         public ?string $originKey = null,
         public bool $chargeOrdered = false,
         public ?\DateTimeImmutable $raisedAt = null,
+        public ?IntegrationKey $raisedByKey = null,
     ) {
+        if ($raisedBy !== null && $raisedByKey !== null) {
+            throw new \InvalidArgumentException('A person or an integration key raises it by hand, not both.');
+        }
         if ($lines === []) {
             throw new \InvalidArgumentException('An invoice has at least one line.');
         }
@@ -53,5 +61,13 @@ final readonly class NewInvoice
         if ($parsed === false || $parsed->format('Y-m-d') !== $dueOn) {
             throw new \InvalidArgumentException("An invoice's due day is Y-m-d: {$dueOn}.");
         }
+    }
+
+    /**
+     * Who raises it by hand: the admin, the integration key, or the system.
+     */
+    public function raiser(): ActedBy
+    {
+        return $this->raisedByKey === null ? ActedBy::personOrSystem($this->raisedBy) : ActedBy::key($this->raisedByKey);
     }
 }

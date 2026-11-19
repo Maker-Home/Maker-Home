@@ -12,6 +12,7 @@ use App\Http\Resources\Ledger\LedgerInvoiceRaisedFor;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Ledger\Ledger;
@@ -44,12 +45,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $raised_at
  * @property string $due_on The day it is due, `Y-m-d` in the organization's time zone.
  * @property ?int $raised_by_person_id The admin who raised it by hand; null for one the system raised.
+ * @property ?int $raised_by_integration_key_id The integration key that raised it by hand, where a key called alone; null otherwise.
  * @property bool $brought_by_import Whether an import brought it (MIG-22).
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('invoices')]
-#[Fillable(['payer_person_id', 'payer_legal_name', 'type', 'origin_key', 'reason', 'currency', 'raised_at', 'due_on', 'raised_by_person_id', 'brought_by_import'])]
+#[Fillable(['payer_person_id', 'payer_legal_name', 'type', 'origin_key', 'reason', 'currency', 'raised_at', 'due_on', 'raised_by_person_id', 'raised_by_integration_key_id', 'brought_by_import'])]
 final class Invoice extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited, KeptAsWritten {
@@ -80,6 +82,7 @@ final class Invoice extends Model implements AuditedRecord, RecordOfPerson
             'raised_at' => AuditClass::Ordinary,
             'due_on' => AuditClass::Ordinary,
             'raised_by_person_id' => AuditClass::Ordinary,
+            'raised_by_integration_key_id' => AuditClass::Ordinary,
             'brought_by_import' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -107,6 +110,7 @@ final class Invoice extends Model implements AuditedRecord, RecordOfPerson
         return [
             'payer_person_id' => AuditReference::toRecord(Person::class),
             'raised_by_person_id' => AuditReference::toRecord(Person::class),
+            'raised_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -159,6 +163,7 @@ final class Invoice extends Model implements AuditedRecord, RecordOfPerson
             'type' => LedgerInvoiceType::class,
             'raised_at' => 'immutable_datetime',
             'raised_by_person_id' => 'integer',
+            'raised_by_integration_key_id' => 'integer',
             'brought_by_import' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

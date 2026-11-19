@@ -20,6 +20,7 @@ use App\Models\Memberships\Plan;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Memberships\PlanService;
+use App\Support\ActedBy;
 use App\Support\Billing\BillingDay;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\DueItem;
@@ -66,7 +67,7 @@ trait TermsPaidThroughAPlugin
             $this->assertSame($fromCredit, $this->ledger()->spendCredit($invoice));
         }
         if ($fromCash > 0) {
-            $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($invoice, new Money($fromCash, self::CURRENCY), LedgerOutsideMethod::Cash, $start, null, null));
+            $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($invoice, new Money($fromCash, self::CURRENCY), LedgerOutsideMethod::Cash, $start, null, ActedBy::system()));
         }
         $charge = $this->payments->charge($invoice);
         $this->company->refundsEnd[$charge->public_id] = $refunds;

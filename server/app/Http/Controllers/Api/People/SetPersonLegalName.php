@@ -9,6 +9,8 @@ use App\Contracts\People\PersonRecords;
 use App\Http\Requests\People\SetPersonLegalNameRequest;
 use App\Http\Resources\People\Person;
 use App\Models\People\Person as PersonRecord;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\People\ImportCharge;
@@ -29,11 +31,15 @@ final readonly class SetPersonLegalName
      * @param  PersonRecords  $people  Writes the record.
      * @param  ContactDetailsCharge  $charge  Whether the import source is in charge.
      * @param  PersonViews  $views  Reads what the answer says.
+     * @param  ActedByCaller  $actors  Who the caller acts as: its person, or an integration key.
+     * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
      */
     public function __construct(
         private PersonRecords $people,
         private ContactDetailsCharge $charge,
         private PersonViews $views,
+        private ActedByCaller $actors,
+        private ResponsiblePerson $responsible,
     ) {}
 
     /**
@@ -42,7 +48,7 @@ final readonly class SetPersonLegalName
      * @param  SetPersonLegalNameRequest  $request  The legal name and the reason.
      * @param  PersonRecord  $personId  The person the path named.
      * @return Person|Refusal A refusal with code `inChargeElsewhere` while the import source keeps the
-     *                        details; `ownRecord` for a change of the caller's own locked name; `malformed`
+     *                        details; `ownRecord` for a change of the caller's own locked name, or that of the maker of the integration key that calls; `malformed`
      *                        for a change of a locked name without a reason, or for a reason or a change of
      *                        a locked name before the update that keeps the reason.
      */
@@ -52,7 +58,10 @@ final readonly class SetPersonLegalName
             return ImportCharge::refusal();
         }
         $caller = Caller::of($request);
-        $set = $this->people->correctLegalName($personId, $request->legalName(), $request->reason(), $caller->personId);
+        // A key acts within its maker's authority, so a locked legal name is its maker's own where it is theirs.
+        $by = $caller->personId === null ? $this->actors->of($caller) : null;
+        $answerable = $caller->personId ?? ($by === null ? null : $this->responsible->of($by)?->publicId());
+        $set = $this->people->correctLegalName($personId, $request->legalName(), $request->reason(), $answerable);
         if ($set instanceof Refusal) {
             return $set;
         }

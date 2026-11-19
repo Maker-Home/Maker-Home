@@ -12,6 +12,7 @@ use App\Http\Resources\Ledger\LedgerPayment as LedgerPaymentAnswer;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Ledger\Ledger;
@@ -42,12 +43,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $received_on The day it was received, `Y-m-d` in the organization's time zone.
  * @property ?string $note
  * @property ?int $recorded_by_person_id The admin who recorded it by hand; null for one the system recorded.
+ * @property ?int $recorded_by_integration_key_id The integration key that recorded it by hand, where a key called alone; null otherwise.
  * @property bool $brought_by_import Whether an import brought it (MIG-22).
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('payments')]
-#[Fillable(['payer_person_id', 'payer_legal_name', 'method', 'plugin', 'reference', 'amount', 'currency', 'received_on', 'note', 'recorded_by_person_id', 'brought_by_import'])]
+#[Fillable(['payer_person_id', 'payer_legal_name', 'method', 'plugin', 'reference', 'amount', 'currency', 'received_on', 'note', 'recorded_by_person_id', 'recorded_by_integration_key_id', 'brought_by_import'])]
 final class Payment extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited, KeptAsWritten {
@@ -79,6 +81,7 @@ final class Payment extends Model implements AuditedRecord, RecordOfPerson
             'received_on' => AuditClass::Ordinary,
             'note' => AuditClass::Ordinary,
             'recorded_by_person_id' => AuditClass::Ordinary,
+            'recorded_by_integration_key_id' => AuditClass::Ordinary,
             'brought_by_import' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -106,6 +109,7 @@ final class Payment extends Model implements AuditedRecord, RecordOfPerson
         return [
             'payer_person_id' => AuditReference::toRecord(Person::class),
             'recorded_by_person_id' => AuditReference::toRecord(Person::class),
+            'recorded_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -142,6 +146,7 @@ final class Payment extends Model implements AuditedRecord, RecordOfPerson
             'method' => LedgerPaymentMethod::class,
             'amount' => 'integer',
             'recorded_by_person_id' => 'integer',
+            'recorded_by_integration_key_id' => 'integer',
             'brought_by_import' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

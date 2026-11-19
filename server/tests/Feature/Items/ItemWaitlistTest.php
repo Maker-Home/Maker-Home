@@ -14,6 +14,7 @@ use App\Models\Items\RecurringItem;
 use App\Models\People\Person;
 use App\Services\Items\ItemUnits;
 use App\Services\Items\ItemWaitlistNotices;
+use App\Support\ActedBy;
 use App\Support\Items\ItemTake;
 use App\Support\Items\ItemWaitlistSettings;
 use App\Support\Refusal;
@@ -148,7 +149,7 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $member = $this->member();
         $entry = $this->joined($item, $member);
 
-        $released = DB::transaction(fn (): object => $this->writer()->confirmEmpty($unit, null));
+        $released = DB::transaction(fn (): object => $this->writer()->confirmEmpty($unit, ActedBy::system()));
 
         $this->assertNotInstanceOf(Refusal::class, $released);
         $this->assertNotNull($this->fresh($entry)->offer_expires_at);
@@ -220,7 +221,7 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
 
         $paths = [
             'join' => fn (): object => $this->waitlists()->join($item, $member),
-            'confirm empty' => fn (): object => $this->writer()->confirmEmpty($unit, null),
+            'confirm empty' => fn (): object => $this->writer()->confirmEmpty($unit, ActedBy::system()),
             'take' => fn (): object => $this->writer()->take(new ItemTake($member, $this->yearly($item), $member)),
             'join again' => fn (): object => $this->waitlists()->join($item, $other),
             'add a unit' => fn (): object => $this->app->make(ItemUnits::class)->add($item, 'A'.bin2hex(random_bytes(3)), 'The rack'),

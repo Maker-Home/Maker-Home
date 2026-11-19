@@ -6,6 +6,7 @@ namespace App\Support\People;
 
 use App\Contracts\People\PersonReferenceHolder;
 use App\Models\People\Person;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 
 /**
@@ -25,12 +26,16 @@ final readonly class PersonMerge
      * @param  ?Person  $keepSignInOf  Whose sign-in is kept, `from` or `to`; null when neither had one.
      * @param  ?Caller  $by  Who asked for the merge through the API; null where nobody calls it, as a
      *                       fixture builds sample data.
+     * @param  ?ActedBy  $actedBy  Who the caller acts as, where a record the merge changes keeps who did it:
+     *                             the caller's person, or an integration key that calls alone; null where
+     *                             nobody calls it.
      */
     public function __construct(
         public Person $from,
         public Person $to,
         public ?Person $keepSignInOf,
         public ?Caller $by = null,
+        public ?ActedBy $actedBy = null,
     ) {}
 
     /**

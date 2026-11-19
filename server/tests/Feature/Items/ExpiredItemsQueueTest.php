@@ -10,6 +10,7 @@ use App\Models\Items\RecurringItem;
 use App\Models\Items\RecurringItemPeriod;
 use App\Services\Items\RecurringItems;
 use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Queues\QueueDeclaration;
@@ -58,7 +59,7 @@ final class ExpiredItemsQueueTest extends QueuesTestCase
         $this->assertNotNull($queue->reader()->find($expired->publicId()));
         $this->assertNull($queue->reader()->find($inGrace->publicId()));
 
-        DB::transaction(fn (): object => $this->app->make(RecurringItems::class)->confirmEmpty($expiredUnit, null));
+        DB::transaction(fn (): object => $this->app->make(RecurringItems::class)->confirmEmpty($expiredUnit, ActedBy::system()));
 
         $this->assertNull($queue->reader()->find($expired->publicId()), 'Found empty, it leaves the queue.');
         $this->assertNotNull($queue->reader()->find($ended->publicId()));

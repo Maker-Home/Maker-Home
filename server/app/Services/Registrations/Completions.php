@@ -16,7 +16,7 @@ use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
-use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Support\ActedBy;
 use App\Support\Certifications\ClassCertification;
 use App\Support\Refusal;
@@ -54,7 +54,7 @@ final readonly class Completions
      * @param  ClassCertifications  $certifications  What a course grants and refreshes, and the grant.
      * @param  HookAnnouncer  $hooks  Announces a completion that takes effect.
      * @param  LoggerInterface  $log  Where a grant refused is told.
-     * @param  IntegrationKeyService  $keys  The maker of a key that marks, whose own registration it is refused.
+     * @param  ResponsiblePerson  $responsible  The maker of a key that marks, whose own registration it is refused.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -62,7 +62,7 @@ final readonly class Completions
         private ClassCertifications $certifications,
         private HookAnnouncer $hooks,
         private LoggerInterface $log,
-        private IntegrationKeyService $keys,
+        private ResponsiblePerson $responsible,
     ) {}
 
     /**
@@ -226,7 +226,7 @@ final readonly class Completions
         if ($asManager) {
             return null;
         }
-        $own = $by->key === null ? $by->person : ($this->keys->makersOf([$by->key])[$by->key->id] ?? null);
+        $own = $this->responsible->of($by);
 
         return $own !== null && $registration->person_id === $own->id
             ? new Refusal(RefusalCode::OwnRegistration, 'An events admin marks your own completion.', 'The registration is the caller\'s own, and only a caller who manages events marks it.')

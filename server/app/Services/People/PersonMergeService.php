@@ -9,6 +9,9 @@ use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Support\Api\Caller;
 use App\Support\People\PersonMerge;
 use App\Support\People\PersonReferenceHolders;
@@ -19,8 +22,9 @@ use Illuminate\Database\ConnectionInterface;
  * Merging two people (docs/design.md MEM-14): the one place it is done, in one transaction.
  *
  * Nobody merges their own record (PRM-7): a caller who is one of the two is refused before anything
- * is read. It locks both people's rows, in row-key order so two merges cannot wait on each other, reads
- * again that both still stand, and reads both rows again under the lock, so what the holders compare
+ * is read, and so is an integration key whose maker is one of the two, read where the maker was merged
+ * into another record, since a key acts within its maker's authority. It locks both people's rows, in
+ * row-key order so two merges cannot wait on each other, reads again that both still stand, and reads both rows again under the lock, so what the holders compare
  * and fill is what is stored. Every part's holder is asked first whether it can take the merge, so a
  * refusal leaves nothing written; each is told whose sign-in is kept ({@see PersonMerge}). The sign-in
  * not kept loses its mark before anything moves, so the kept person never has two, and the change is
@@ -36,12 +40,18 @@ final readonly class PersonMergeService implements PersonMerger
      * @param  PersonReferenceHolders  $holders  Every part's references to people.
      * @param  SignInAddresses  $signIns  Each person's sign-in address.
      * @param  PeopleAnnouncements  $hooks  Announces the merge.
+     * @param  ActedByCaller  $actors  Who the caller acts as: its person, or an integration key.
+     * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
+     * @param  KeyColumns  $keyColumns  Whether the records a merge changes keep a key yet.
      */
     public function __construct(
         private ConnectionInterface $database,
         private PersonReferenceHolders $holders,
         private SignInAddresses $signIns,
         private PeopleAnnouncements $hooks,
+        private ActedByCaller $actors,
+        private ResponsiblePerson $responsible,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -59,10 +69,23 @@ final readonly class PersonMergeService implements PersonMerger
             return new Refusal(RefusalCode::SameRecord, 'A record is not merged into itself.', 'The two records named are one record.');
         }
         if ($by?->personId !== null && in_array($by->personId->value, [$kept->public_id, $merged->public_id], true)) {
-            return new Refusal(RefusalCode::OwnRecord, 'You cannot merge your own record. Another admin does.', 'The caller is one of the two records named, and nobody merges their own (PRM-7).');
+            return self::own();
+        }
+        $actedBy = $by === null ? null : $this->actors->of($by);
+        // A key acts within its maker's authority, so it merges neither its maker's own record, nor the record
+        // its maker was merged into (MEM-14, API-22).
+        if ($actedBy !== null && $actedBy->isKey()) {
+            $maker = $this->responsible->of($actedBy);
+            if ($maker !== null && in_array($maker->id, [$kept->id, $merged->id], true)) {
+                return self::own();
+            }
+            $pending = $this->keyColumns->refusal($actedBy, 'merge records', ['certification_holdings.revoked_by_integration_key_id']);
+            if ($pending !== null) {
+                return $pending;
+            }
         }
 
-        return $this->database->transaction(function () use ($kept, $merged, $keepSignInOf, $by): Person|Refusal {
+        return $this->database->transaction(function () use ($kept, $merged, $keepSignInOf, $by, $actedBy): Person|Refusal {
             $standing = Person::query()->whereKey([$kept->id, $merged->id])->whereNull('merged_into_person_id')
                 ->orderBy('id')->lockForUpdate()->pluck('id')->all();
             if (count($standing) !== 2) {
@@ -87,7 +110,7 @@ final readonly class PersonMergeService implements PersonMerger
             } elseif ($keepSignInOf !== null && ! in_array($keepSignInOf->id, [$kept->id, $merged->id], true)) {
                 return $this->unknown('The sign-in kept is one of the two records\' own.');
             }
-            $merge = new PersonMerge($merged, $kept, $keepSignInOf, $by);
+            $merge = new PersonMerge($merged, $kept, $keepSignInOf, $by, $actedBy);
             foreach ($this->holders->all() as $holder) {
                 $refusal = $holder->refusalToMerge($merge);
                 if ($refusal !== null) {
@@ -113,6 +136,14 @@ final readonly class PersonMergeService implements PersonMerger
 
             return $kept;
         });
+    }
+
+    /**
+     * The refusal of a merge of the caller's own record, or of the record of the maker of the key that calls.
+     */
+    private static function own(): Refusal
+    {
+        return new Refusal(RefusalCode::OwnRecord, 'You cannot merge your own record. Another admin does.', 'The caller is one of the two records named, or the key that calls was made by one of them, and nobody merges their own (PRM-7).');
     }
 
     /**

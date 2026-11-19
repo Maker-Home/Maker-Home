@@ -79,7 +79,7 @@ final readonly class CancelEventRegistration
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $pending = $this->keyColumns->refusal($by, 'cancel registrations', ['event_registrations.canceled_by_integration_key_id', 'refund_orders.ordered_by_integration_key_id', 'refund_orders.confirmed_by_integration_key_id', 'invoice_adjustments.made_by_integration_key_id']);
+        $pending = $this->keyColumns->refusal($by, 'cancel registrations', ['event_registrations.canceled_by_integration_key_id', 'refund_orders.ordered_by_integration_key_id', 'refunds.made_by_integration_key_id', 'refund_orders.confirmed_by_integration_key_id', 'invoice_adjustments.made_by_integration_key_id']);
         if ($pending !== null) {
             return $pending;
         }

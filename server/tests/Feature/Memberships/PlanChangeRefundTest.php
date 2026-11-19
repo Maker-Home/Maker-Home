@@ -372,7 +372,7 @@ final class PlanChangeRefundTest extends BillingTestCase
         $start = $this->billingToday();
         $payer = $this->payer(null);
         [$membership, $from, $to, $invoice, $last] = $this->firstTermInvoice($payer, $start, 1500);
-        $payment = $this->ledger()->recordOutsidePayment($invoice, new Money(2500, self::CURRENCY), LedgerOutsideMethod::Cash, $start, null, null);
+        $payment = $this->ledger()->recordOutsidePayment($invoice, new Money(2500, self::CURRENCY), LedgerOutsideMethod::Cash, $start, null, ActedBy::system());
         $this->assertInstanceOf(Payment::class, $payment);
 
         return $this->onTenthDay($payer, $membership, $from, $to, $start, $last, $invoice, $payment);

@@ -14,6 +14,7 @@ use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PluginWork;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\InvoiceLine;
@@ -28,6 +29,7 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\Ledger;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\StuckAge;
+use App\Support\ActedBy;
 use App\Support\Ledger\RefundPart;
 use App\Support\Memberships\Money;
 use App\Support\Payments\PaymentsSettings;
@@ -315,7 +317,7 @@ final readonly class RefundWorker
                 $parts[] = new RefundPart($invoiceLine, $line->amount);
             }
         }
-        $madeBy = $order->ordered_by_person_id === null ? null : Person::query()->whereKey($order->ordered_by_person_id)->first();
+        $madeBy = $this->orderedBy($order);
         $credit = $order->credit_id === null ? null : Credit::query()->whereKey($order->credit_id)->first();
         try {
             $recorded = $this->ledger->refundAsMade($payment, $order->public_id, $order->reason, $order->amount, $parts, by: $madeBy, credit: $credit);
@@ -408,6 +410,23 @@ final readonly class RefundWorker
     private function lockPayer(RefundOrder $order): void
     {
         $this->orders->lockPayer(Payment::query()->whereKey($order->payment_id)->firstOrFail());
+    }
+
+    /**
+     * Who ordered a refund, and so made the refund it records: the admin, the integration key that called
+     * alone (API-22), or the system for an order it made itself. Before the migration that keeps the key, an
+     * order names no key.
+     *
+     * @param  RefundOrder  $order  The order.
+     */
+    private function orderedBy(RefundOrder $order): ActedBy
+    {
+        $keyKey = $order->ordered_by_integration_key_id;
+        if ($keyKey !== null) {
+            return ActedBy::key(IntegrationKey::query()->whereKey($keyKey)->firstOrFail());
+        }
+
+        return ActedBy::personOrSystem($order->ordered_by_person_id === null ? null : Person::query()->whereKey($order->ordered_by_person_id)->first());
     }
 
     /**

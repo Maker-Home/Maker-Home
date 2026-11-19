@@ -19,6 +19,7 @@ use App\Services\Ledger\Ledger;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\ChargeWorker;
 use App\Services\Payments\PaymentMethods;
+use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\PaymentsQueue;
 use App\Support\Refusal;
@@ -258,7 +259,7 @@ final readonly class PaymentReportTaker implements PaymentReports
 
             return;
         }
-        $recorded = $this->ledger->refundAsMade($payment, 'company:'.$plugin->id->value.':'.$report->companyReference, 'Refunded at the payment company.', $report->amount->amount, givenBackOn: $this->days->dayOf($report->at));
+        $recorded = $this->ledger->refundAsMade($payment, 'company:'.$plugin->id->value.':'.$report->companyReference, 'Refunded at the payment company.', $report->amount->amount, by: ActedBy::system(), givenBackOn: $this->days->dayOf($report->at));
         if ($recorded instanceof Refusal) {
             $this->log->error('A refund made at a payment company could not be recorded, and waits for an admin', [...$context, 'code' => $recorded->code->value]);
 

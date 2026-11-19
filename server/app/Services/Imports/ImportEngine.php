@@ -503,7 +503,7 @@ final readonly class ImportEngine
             foreach ($people as $record) {
                 $this->people->place($pluginId, $record, $tally, $chatTransport);
             }
-            $this->people->placeHouseholds($pluginId, $tally, $only === null, $run->startedByPerson === null, self::firstDays($memberships));
+            $this->people->placeHouseholds($pluginId, $tally, $only === null, $run->unattended(), self::firstDays($memberships));
         }
         if ($plugin->can(ImportType::Memberships->ability())) {
             $this->memberships->placeAll($pluginId, $memberships, $this->memberships->planMap($plugin->name()), $tally);

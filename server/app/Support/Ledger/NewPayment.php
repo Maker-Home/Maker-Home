@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Support\Ledger;
 
 use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\People\Person;
+use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 
 /**
@@ -36,8 +38,10 @@ final readonly class NewPayment
      * @param  bool  $receipt  Whether its payer is sent the receipt of a payment received; false where the
      *                         payment company sends its own and the setting says none is sent here. It is
      *                         announced either way.
+     * @param  ?IntegrationKey  $recordedByKey  The integration key that records it by hand, where a key calls alone with no
+     *                                          person beside it; null otherwise.
      *
-     * @throws \InvalidArgumentException When the amount is not above nothing, the reference is empty, the
+     * @throws \InvalidArgumentException When both a person and a key are named as who records it, or when the amount is not above nothing, the reference is empty, the
      *                                   day is not `Y-m-d`, a line is named twice, or the most it pays of
      *                                   a line is below nothing or of a line it does not name.
      */
@@ -53,7 +57,11 @@ final readonly class NewPayment
         public ?Person $recordedBy = null,
         public array $upTo = [],
         public bool $receipt = true,
+        public ?IntegrationKey $recordedByKey = null,
     ) {
+        if ($recordedBy !== null && $recordedByKey !== null) {
+            throw new \InvalidArgumentException('A person or an integration key records it by hand, not both.');
+        }
         if ($amount->amount <= 0) {
             throw new \InvalidArgumentException('A payment is above nothing.');
         }
@@ -73,5 +81,13 @@ final readonly class NewPayment
                 throw new \InvalidArgumentException('A payment pays at most nothing or more of a line it names.');
             }
         }
+    }
+
+    /**
+     * Who records it by hand: the admin, the integration key, or the system.
+     */
+    public function recorder(): ActedBy
+    {
+        return $this->recordedByKey === null ? ActedBy::personOrSystem($this->recordedBy) : ActedBy::key($this->recordedByKey);
     }
 }

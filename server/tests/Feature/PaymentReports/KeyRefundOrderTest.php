@@ -56,7 +56,8 @@ final class KeyRefundOrderTest extends PaymentReportsTestCase
         $this->assertSame([null, $made->key->id, null, $made->key->id], [$order->ordered_by_person_id, $order->ordered_by_integration_key_id, $order->confirmed_by_person_id, $order->confirmed_by_integration_key_id]);
         $this->assertSame([$orderId => 1], $this->company->givenBack, 'The company gave the money back once.');
         $refund = $this->stored(Refund::class)->where('reference', $orderId)->sole();
-        $this->assertNull($refund->made_by_person_id, 'One refund, which names nobody: its order names the key.');
+        $this->assertSame([null, $made->key->id], [$refund->made_by_person_id, $refund->made_by_integration_key_id], 'One refund, which names the key that ordered it.');
+        KeyColumnChecks::assertHeld($this, $this->app, 'refunds', $refund->id, 'made', $this->people->person()->id);
         $someone = $this->people->person();
         KeyColumnChecks::assertHeld($this, $this->app, 'refund_orders', $order->id, 'ordered', $someone->id);
         KeyColumnChecks::assertHeld($this, $this->app, 'refund_orders', $order->id, 'confirmed', $someone->id);

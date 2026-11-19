@@ -59,7 +59,7 @@ Route::post('/areas', [CreateArea::class, '__invoke'])->middleware([
 Route::get('/areas/{areaId}', [ReadArea::class, '__invoke'])->middleware([CheckPermission::using(Permission::AccessAreaView), ...$rest]);
 Route::patch('/areas/{areaId}', [ChangeArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ParentNotAllowed)]);
 Route::delete('/areas/{areaId}', [RetireArea::class, '__invoke'])->middleware([...$manage, DeclareRefusals::using(RefusalCode::StillInUse)]);
-Route::put('/areas/{areaId}/outOfServiceMark', [TakeAreaOutOfService::class, '__invoke'])->middleware($mark);
+Route::put('/areas/{areaId}/outOfServiceMark', [TakeAreaOutOfService::class, '__invoke'])->middleware([...$mark, DeclareRefusals::using(RefusalCode::Unavailable)]);
 Route::delete('/areas/{areaId}/outOfServiceMark', [ReturnAreaToService::class, '__invoke'])->middleware($return);
 Route::put('/areas/{areaId}/requirements', [SetAreaRequirements::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessAreaManage),

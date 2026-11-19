@@ -9,6 +9,7 @@ use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Items\RecurringItems;
@@ -29,12 +30,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $item_unit_id
  * @property int $recurring_item_id
  * @property ?int $confirmed_by_person_id The admin who confirmed it; null for the system.
+ * @property ?int $confirmed_by_integration_key_id The integration key that confirmed it, where a key called alone; null otherwise.
  * @property CarbonImmutable $confirmed_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('unit_releases')]
-#[Fillable(['item_unit_id', 'recurring_item_id', 'confirmed_by_person_id', 'confirmed_at'])]
+#[Fillable(['item_unit_id', 'recurring_item_id', 'confirmed_by_person_id', 'confirmed_by_integration_key_id', 'confirmed_at'])]
 final class UnitRelease extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -57,6 +59,7 @@ final class UnitRelease extends Model implements AuditedRecord
             'item_unit_id' => AuditClass::Ordinary,
             'recurring_item_id' => AuditClass::Ordinary,
             'confirmed_by_person_id' => AuditClass::Ordinary,
+            'confirmed_by_integration_key_id' => AuditClass::Ordinary,
             'confirmed_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -75,6 +78,7 @@ final class UnitRelease extends Model implements AuditedRecord
             'item_unit_id' => AuditReference::toRecord(ItemUnit::class),
             'recurring_item_id' => AuditReference::toRecord(RecurringItem::class),
             'confirmed_by_person_id' => AuditReference::toRecord(Person::class),
+            'confirmed_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -101,6 +105,7 @@ final class UnitRelease extends Model implements AuditedRecord
             'item_unit_id' => 'integer',
             'recurring_item_id' => 'integer',
             'confirmed_by_person_id' => 'integer',
+            'confirmed_by_integration_key_id' => 'integer',
             'confirmed_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

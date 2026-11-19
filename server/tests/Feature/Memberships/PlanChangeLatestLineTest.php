@@ -240,7 +240,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $rest = $this->figuresOf($term['line'])->standing();
         $this->assertGreaterThan(0, $rest);
 
-        $refund = DB::transaction(fn (): Refund|Refusal => $this->ledger()->refundAsMade($term['payment'], 'company:'.$this->plugin->id->value.':fake-re-whole', 'Refunded at the payment company.', 2500));
+        $refund = DB::transaction(fn (): Refund|Refusal => $this->ledger()->refundAsMade($term['payment'], 'company:'.$this->plugin->id->value.':fake-re-whole', 'Refunded at the payment company.', 2500, by: ActedBy::system()));
 
         $this->assertTheLineTookOnlyTheRest($term, $refund, $rest);
     }
@@ -264,7 +264,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $holds = $this->app->make(RefundOrders::class)->stillHolds($term['payment']);
         $this->assertGreaterThan($rest, $holds);
 
-        $refund = $this->ledger()->recordOutsideRefund($term['payment'], new Money($holds, self::CURRENCY), $this->app->make(MembershipDays::class)->today(), 'Given back in cash.', null, $term['admin']);
+        $refund = $this->ledger()->recordOutsideRefund($term['payment'], new Money($holds, self::CURRENCY), $this->app->make(MembershipDays::class)->today(), 'Given back in cash.', null, ActedBy::person($term['admin']));
 
         $this->assertTheLineTookOnlyTheRest($term, $refund, $rest, $holds);
     }

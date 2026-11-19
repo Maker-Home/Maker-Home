@@ -10,6 +10,7 @@ use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceState;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
@@ -369,13 +370,15 @@ final readonly class LedgerReader
         }
 
         $raisedBy = $invoice->raised_by_person_id === null ? null : Person::query()->whereKey($invoice->raised_by_person_id)->first();
+        // Null before the migration that keeps the key has run, as for every invoice a key did not raise.
+        $raisedByKey = $invoice->raised_by_integration_key_id === null ? null : IntegrationKey::query()->whereKey($invoice->raised_by_integration_key_id)->first()?->publicId();
         $raisedFor = $payer->id === $invoice->payer_person_id ? $payer : Person::query()->whereKey($invoice->payer_person_id)->first();
         if ($raisedFor === null) {
             throw new \LogicException('The person an invoice was raised for is always on file.');
         }
         $state = LedgerInvoiceState::from((string) $figured->state);
 
-        return new InvoiceView($invoice, $payer, $raisedFor, $this->legalNames->of($invoice, $raisedFor), $views, $shares, $state, $this->days->today(), $raisedBy);
+        return new InvoiceView($invoice, $payer, $raisedFor, $this->legalNames->of($invoice, $raisedFor), $views, $shares, $state, $this->days->today(), $raisedBy, $raisedByKey);
     }
 
     /**

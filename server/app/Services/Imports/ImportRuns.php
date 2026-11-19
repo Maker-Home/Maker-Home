@@ -17,9 +17,12 @@ use App\Enums\Integrations\ImportType;
 use App\Enums\WorkingTable;
 use App\Jobs\Imports\RunImport;
 use App\Models\Imports\ImportLink;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -93,6 +96,8 @@ final readonly class ImportRuns
      * @param  ClockInterface  $clock  When a run starts and ends.
      * @param  PersonRecords  $people  The person kept for one who started a run and was merged since.
      * @param  ImportLinkColumns  $columns  Whether a link's end can be read yet.
+     * @param  KeyColumns  $keyColumns  Whether a run keeps the integration key that started it yet.
+     * @param  IntegrationKeyService  $keys  The public id of the integration key that started a run.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -106,7 +111,19 @@ final readonly class ImportRuns
         private ClockInterface $clock,
         private PersonRecords $people,
         private ImportLinkColumns $columns,
+        private KeyColumns $keyColumns,
+        private IntegrationKeyService $keys,
     ) {}
+
+    /**
+     * Whether a run keeps the integration key that started it: whether the migration that adds its column
+     * has run. Until it has, a key is refused the start of a run, and a person's start and a schedule's are
+     * written as before.
+     */
+    public function keepsKey(): bool
+    {
+        return $this->keyColumns->isThere('import_runs.started_by_integration_key_id');
+    }
 
     /**
      * Start a run: written as waiting and pushed to the job queue, or, for a starter that holds the run
@@ -118,18 +135,23 @@ final readonly class ImportRuns
      * @param  ?PublicId  $startedBy  Who started it; null for a run on a schedule.
      * @param  bool  $queued  Whether it goes to the job queue; false when its starter, holding the run
      *                        lock, works it now.
+     * @param  ?IntegrationKey  $startedByKey  The integration key that started it, where a key called alone;
+     *                                         null otherwise. A caller asks first that the table keeps it
+     *                                         ({@see keepsKey()}).
      * @return ImportRunRecord|Refusal A refusal with code `runInProgress` while another run or start of the
      *                                 source is in progress, or `unknownReference` for a plugin that is
      *                                 not an import source in use.
+     *
+     * @throws \LogicException When a key starts it before the table keeps the key.
      */
-    public function start(InstalledPlugin $plugin, bool $dryRun, ?Person $person, ?PublicId $startedBy, bool $queued = true): ImportRunRecord|Refusal
+    public function start(InstalledPlugin $plugin, bool $dryRun, ?Person $person, ?PublicId $startedBy, bool $queued = true, ?IntegrationKey $startedByKey = null): ImportRunRecord|Refusal
     {
         $pluginId = $plugin->recordId;
         if ($pluginId === null || $plugin->manifest->capability !== Capability::ImportSourceInterface || ! $plugin->state->isHanded() || $plugin->unfit !== null) {
             return self::notASource();
         }
 
-        return $this->database->transaction(function () use ($plugin, $pluginId, $dryRun, $person, $startedBy, $queued): ImportRunRecord|Refusal {
+        return $this->database->transaction(function () use ($plugin, $pluginId, $dryRun, $person, $startedBy, $queued, $startedByKey): ImportRunRecord|Refusal {
             if (! $this->locks->takeForTransaction(self::START_LOCK.$pluginId, self::START_LOCK_WAIT_SECONDS)) {
                 return self::inProgress($plugin);
             }
@@ -158,6 +180,11 @@ final readonly class ImportRuns
                 'created_at' => $now,
                 'updated_at' => $now,
             ];
+            if ($this->keepsKey()) {
+                $row['started_by_integration_key_id'] = $startedByKey?->id;
+            } elseif ($startedByKey !== null) {
+                throw new \LogicException('A key\'s run is refused until import_runs.started_by_integration_key_id is there.');
+            }
             $this->store->write(WorkingTable::ImportRuns, static fn (Builder $runs): bool => $runs->insert($row));
             if ($queued) {
                 $this->jobs->dispatch(new RunImport($publicId->value, $this->runSeconds()));
@@ -250,6 +277,7 @@ final readonly class ImportRuns
             $run->createdAt,
             $run->startedAt,
             $run->finishedAt,
+            $run->startedByIntegrationKey,
         );
     }
 
@@ -672,6 +700,7 @@ final readonly class ImportRuns
         }
 
         $starters = array_values(array_filter(array_map(static fn (ImportRunRecord $run): ?string => $run->startedByPerson, $runs), static fn (?string $id): bool => $id !== null));
+        $starterKeys = $this->keys->publicIdsOf(array_map(static fn (ImportRunRecord $run): ?int => $run->startedByIntegrationKey, $runs));
         $keptFor = $this->people->keptFor(array_values(array_unique([...array_values(array_map(static fn (Person $person): string => $person->public_id, $people->all())), ...$starters])));
 
         $views = [];
@@ -685,7 +714,7 @@ final readonly class ImportRuns
             if ($starter instanceof Refusal) {
                 throw new \LogicException('A run names who started it by their public id.');
             }
-            $views[] = new ImportRunView($run, $plugin->publicId(), $startedBy instanceof PublicId ? $startedBy : null, $lines[$run->id] ?? [], $settled[$run->id] ?? 0, $starter);
+            $views[] = new ImportRunView($run, $plugin->publicId(), $startedBy instanceof PublicId ? $startedBy : null, $lines[$run->id] ?? [], $settled[$run->id] ?? 0, $starter, $starterKeys[$run->startedByIntegrationKey ?? 0] ?? null);
         }
 
         return $views;
@@ -716,7 +745,7 @@ final readonly class ImportRuns
      */
     private static function record(object $row): ImportRunRecord
     {
-        /** @var object{id: int|string, public_id: string, plugin_id: int|string, person_id: int|string|null, started_by_person: ?string, dry_run: bool, state: string, made_count: int|string, changed_count: int|string, unchanged_count: int|string, unplaced_count: int|string, refused_count: int|string, possible_duplicate_count: int|string, failure: ?string, created_at: string, started_at: ?string, finished_at: ?string} $row */
+        /** @var object{id: int|string, public_id: string, plugin_id: int|string, person_id: int|string|null, started_by_person: ?string, dry_run: bool, state: string, made_count: int|string, changed_count: int|string, unchanged_count: int|string, unplaced_count: int|string, refused_count: int|string, possible_duplicate_count: int|string, failure: ?string, created_at: string, started_at: ?string, finished_at: ?string, started_by_integration_key_id?: int|string|null} $row */
         $publicId = PublicId::fromText($row->public_id);
         if (! $publicId instanceof PublicId) {
             throw new \LogicException('A run is named by a public id.');
@@ -740,6 +769,8 @@ final readonly class ImportRuns
             createdAt: self::day($row->created_at),
             startedAt: $row->started_at === null ? null : self::day($row->started_at),
             finishedAt: $row->finished_at === null ? null : self::day($row->finished_at),
+            // Not there before the migration that keeps the key has run.
+            startedByIntegrationKey: isset($row->started_by_integration_key_id) ? (int) $row->started_by_integration_key_id : null,
         );
     }
 

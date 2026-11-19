@@ -38,6 +38,7 @@ use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\PurchasePlacing;
+use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\NewPayment;
 use App\Support\Memberships\Money;
@@ -298,7 +299,7 @@ final readonly class ChargeWorker
         } elseif (! $taken && $charge->state === PaymentsChargeState::Succeeded) {
             $payment = $this->reader->paymentByReference($charge->public_id);
             if ($payment !== null) {
-                $given = $this->ledger->refundAsMade($payment, 'notTaken:'.$charge->public_id, 'The payment company did not take this payment after all.', $payment->amount);
+                $given = $this->ledger->refundAsMade($payment, 'notTaken:'.$charge->public_id, 'The payment company did not take this payment after all.', $payment->amount, by: ActedBy::system());
                 if ($given instanceof Refusal) {
                     return $given;
                 }

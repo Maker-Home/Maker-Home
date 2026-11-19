@@ -121,7 +121,7 @@ Route::post('/itemUnits/{itemUnitId}/releases', [ConfirmUnitEmpty::class, '__inv
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnitNotHeld, RefusalCode::RecurringItemStillRuns),
+    DeclareRefusals::using(RefusalCode::UnitNotHeld, RefusalCode::RecurringItemStillRuns, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A repeat sent without a key would be refused, where the first was taken, as a unit held by nobody.
     RequireIdempotencyKey::class,

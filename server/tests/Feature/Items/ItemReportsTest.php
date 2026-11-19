@@ -11,6 +11,7 @@ use App\Models\Items\RecurringItem;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
+use App\Support\ActedBy;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
@@ -54,7 +55,7 @@ final class ItemReportsTest extends RecurringItemsTestCase
         $this->expired = $this->holdings->brought($this->people->person(), $this->yearly($this->item), $this->units[0], -20);
         $this->travelBack();
         $this->today = $this->days()->today();
-        $this->writer()->confirmEmpty($this->units[0], $this->people->person());
+        $this->writer()->confirmEmpty($this->units[0], ActedBy::person($this->people->person()));
         $this->active = $this->holdings->brought($this->people->person(), $this->yearly($this->item), $this->units[1], 10);
         $this->grace = $this->holdings->brought($this->people->person(), $this->yearly($this->item), $this->units[2], -1);
     }

@@ -54,7 +54,7 @@ Route::post('/invoices', [RaiseInvoice::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
     // A payer the caller may not be given is answered as one not on file before anything is written (R129);
     // notFound stays declared because the answer is a person's record, which the answer writer withholds.
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A repeat sent without a key would move the money twice (PAY-16).
     RequireIdempotencyKey::class,
@@ -91,7 +91,7 @@ Route::post('/invoices/{invoiceId}/outsidePayments', [RecordOutsidePayment::clas
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, RefusalCode::TermEnded),
+    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, RefusalCode::TermEnded, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A repeat sent without a key would move the money twice (PAY-16).
     RequireIdempotencyKey::class,
@@ -129,7 +129,7 @@ Route::post('/payments/{paymentId}/outsideRefunds', [RecordOutsideRefund::class,
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::RefundTooLarge, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::RefundTooLarge, RefusalCode::UnknownReference, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A repeat sent without a key would record the money as gone back twice (PAY-16).
     RequireIdempotencyKey::class,

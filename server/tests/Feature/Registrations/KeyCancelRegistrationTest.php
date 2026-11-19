@@ -8,6 +8,7 @@ use App\Console\Commands\Test\FrontendCredentials;
 use App\Enums\Catalogue\Permission;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\Refund;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Registrations\Registration;
 use App\Services\Audit\MigrationWindow;
@@ -58,6 +59,9 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
         $this->assertActorIsTheKey($order->public_id, $made);
         KeyColumnChecks::assertHeld($this, $this->app, 'refund_orders', $order->id, 'ordered', $member->id);
         KeyColumnChecks::assertHeld($this, $this->app, 'refund_orders', $order->id, 'confirmed', $member->id);
+        $this->work();
+        $refund = $this->stored(Refund::class)->where('reference', $order->public_id)->sole();
+        $this->assertSame([null, $made->key->id], [$refund->made_by_person_id, $refund->made_by_integration_key_id], 'The refund on the ledger names the key that canceled.');
     }
 
     public function test_a_keys_cancel_voids_what_was_owed_in_the_name_of_the_key(): void

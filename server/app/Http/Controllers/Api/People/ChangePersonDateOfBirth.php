@@ -10,6 +10,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\People\ChangePersonDateOfBirthRequest;
 use App\Http\Resources\People\Person;
 use App\Models\People\Person as PersonRecord;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\People\ImportCharge;
@@ -19,7 +21,8 @@ use App\Support\Refusal;
  * Correct or remove a person's date of birth (docs/design.md AGE-1, PRM-10): under a role's permission only,
  * because the age band follows from it and an age line is a limit nobody lifts for themselves. So a
  * caller's own date of birth is refused with `ownRecord`, whatever they hold: another admin changes it
- * (PRM-7, PRM-10). Refused too while the import source is in charge of the person's details (MIG-25).
+ * (PRM-7, PRM-10). An integration key is refused its maker's own the same way, read where the maker was
+ * merged into another record. Refused too while the import source is in charge of the person's details (MIG-25).
  */
 final readonly class ChangePersonDateOfBirth
 {
@@ -27,11 +30,15 @@ final readonly class ChangePersonDateOfBirth
      * @param  PersonRecords  $people  Corrects the record.
      * @param  ContactDetailsCharge  $charge  Whether the import source is in charge.
      * @param  PersonViews  $views  Reads what the answer says.
+     * @param  ActedByCaller  $actors  Who the caller acts as: its person, or an integration key.
+     * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
      */
     public function __construct(
         private PersonRecords $people,
         private ContactDetailsCharge $charge,
         private PersonViews $views,
+        private ActedByCaller $actors,
+        private ResponsiblePerson $responsible,
     ) {}
 
     /**
@@ -39,12 +46,15 @@ final readonly class ChangePersonDateOfBirth
      *
      * @param  ChangePersonDateOfBirthRequest  $request  The corrected value.
      * @param  PersonRecord  $personId  The person the path named.
-     * @return Person|Refusal A refusal with code `ownRecord` for the caller's own record, or
+     * @return Person|Refusal A refusal with code `ownRecord` for the caller's own record, or the record of the maker of the integration key that calls, or
      *                        `inChargeElsewhere` while the import source keeps the details.
      */
     public function __invoke(ChangePersonDateOfBirthRequest $request, PersonRecord $personId): Person|Refusal
     {
-        if (Caller::of($request)->personId?->value === $personId->public_id) {
+        $caller = Caller::of($request);
+        $by = $caller->personId === null ? $this->actors->of($caller) : null;
+        // A key acts within its maker's authority, so it changes neither its maker's own date of birth.
+        if ($caller->personId?->value === $personId->public_id || ($by !== null && $by->isKey() && $this->responsible->is($by, $personId->id))) {
             return new Refusal(RefusalCode::OwnRecord, 'You cannot change your own date of birth. Another admin does.', 'The path names the caller\'s own record, and nobody changes their own date of birth (PRM-10).');
         }
         if ($this->charge->isInChargeElsewhere($personId)) {

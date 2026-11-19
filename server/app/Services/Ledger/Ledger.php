@@ -253,7 +253,8 @@ final readonly class Ledger
      * @param  LedgerOutsideMethod  $method  How.
      * @param  string  $receivedOn  The day it was received, `Y-m-d`.
      * @param  ?string  $note  A note.
-     * @param  ?Person  $recordedBy  The admin who records it.
+     * @param  ActedBy  $recordedBy  Who records it: the admin, or the integration key that calls alone;
+     *                               the system for its own.
      * @return Payment|Refusal A refusal with code `inChargeElsewhere` for an invoice an import brought that
      *                         its source still bills ({@see LedgerReader::billedAtSource()}), `nothingOwed`
      *                         for an invoice nothing is owed on, `currencyRefused` for an amount in another
@@ -262,7 +263,7 @@ final readonly class Ledger
      *
      * @throws \LogicException When an import run calls it, or the invoice's payer is not on file.
      */
-    public function recordOutsidePayment(Invoice $invoice, Money $amount, LedgerOutsideMethod $method, string $receivedOn, ?string $note, ?Person $recordedBy): Payment|Refusal
+    public function recordOutsidePayment(Invoice $invoice, Money $amount, LedgerOutsideMethod $method, string $receivedOn, ?string $note, ActedBy $recordedBy): Payment|Refusal
     {
         $this->refuseImport();
         $refusal = $this->currencyRefusal([$amount]);
@@ -290,7 +291,7 @@ final readonly class Ledger
                 if ($this->reader->view($invoice)->owed() === 0) {
                     return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this invoice, so there is nothing to pay.', 'The invoice owes nothing; a payment beyond what is owed is recorded only against an invoice that owes something.');
                 }
-                $payment = new NewPayment($payer, $amount, $method->paymentMethod(), 'outside.'.$this->ids->next()->value, $receivedOn, $this->charging($invoice), note: $note, recordedBy: $recordedBy);
+                $payment = new NewPayment($payer, $amount, $method->paymentMethod(), 'outside.'.$this->ids->next()->value, $receivedOn, $this->charging($invoice), note: $note, recordedBy: $recordedBy->person, recordedByKey: $recordedBy->key);
 
                 return $this->paying($payment, false);
             });
@@ -346,7 +347,7 @@ final readonly class Ledger
                 if ($refund->fromCredit > $inCredit) {
                     return new Refusal(RefusalCode::RefundTooLarge, 'That is more than is left of the payment to refund.', "The payment has {$inCredit} left as credit to give back.");
                 }
-                $row = $this->refundRow($refund->payment, $refund->reference, $refund->reason, $refund->madeBy, null, 0, null);
+                $row = $this->refundRow($refund->payment, $refund->reference, $refund->reason, ActedBy::personOrSystem($refund->madeBy), null, 0, null);
                 foreach ($refund->parts as $part) {
                     $this->refundLine($row, $part->line, $part->amount);
                 }
@@ -378,7 +379,9 @@ final readonly class Ledger
      * @param  int  $amount  What went back, in minor units of the payment's currency, above nothing.
      * @param  ?list<RefundPart>  $parts  What went back of each line as it was ordered; null for none named.
      * @param  ?int  $disputeKey  The row key of the dispute it answers; null for none.
-     * @param  ?Person  $by  The admin who made or recorded it; null for the system.
+     * @param  ?ActedBy  $by  Who made or recorded it: the admin, the integration key, or the system, named
+     *                        by every caller in words; null only because the parameters before it may be
+     *                        left out, and refused.
      * @param  bool  $creditFirst  Whether the credit the payment left is taken before its lines.
      * @param  ?string  $givenBackOn  The day it went back, `Y-m-d`, where an admin recorded it by hand.
      * @param  ?Credit  $credit  A credit of the payer the refund pays out, which it takes first, before
@@ -388,13 +391,16 @@ final readonly class Ledger
      *                        was on its way, and no other. One recorded before with the same reference is
      *                        answered as it is.
      *
-     * @throws \LogicException When an import run calls it, the amount is not above nothing, the payment's
-     *                         payer is not on file, the reference names a refund of another payment, or the
-     *                         credit named is another payer's.
+     * @throws \LogicException When an import run calls it, who made it is not named, the amount is not above
+     *                         nothing, the payment's payer is not on file, the reference names a refund of
+     *                         another payment, or the credit named is another payer's.
      */
-    public function refundAsMade(Payment $payment, string $reference, string $reason, int $amount, ?array $parts = null, ?int $disputeKey = null, ?Person $by = null, bool $creditFirst = false, ?string $givenBackOn = null, ?Credit $credit = null): Refund|Refusal
+    public function refundAsMade(Payment $payment, string $reference, string $reason, int $amount, ?array $parts = null, ?int $disputeKey = null, ?ActedBy $by = null, bool $creditFirst = false, ?string $givenBackOn = null, ?Credit $credit = null): Refund|Refusal
     {
         $this->refuseImport();
+        if ($by === null) {
+            throw new \LogicException('A refund names who made it: a person, a key, or the system.');
+        }
         if ($amount <= 0) {
             throw new \LogicException('Money that went back is above nothing.');
         }
@@ -488,7 +494,8 @@ final readonly class Ledger
      * @param  string  $givenBackOn  The day it went back, `Y-m-d`.
      * @param  string  $reason  Why.
      * @param  ?int  $disputeKey  The row key of the dispute it answers; null for none.
-     * @param  ?Person  $by  The admin who records it.
+     * @param  ActedBy  $by  Who records it: the admin, or the integration key that calls alone; the system
+     *                       for its own.
      * @param  ?list<array{lineId: string, amount: int}>  $lines  What went back of each line named, by the
      *                                                            line's public id, adding up to the amount:
      *                                                            it comes off those lines and no other, and
@@ -503,7 +510,7 @@ final readonly class Ledger
      * @throws \LogicException When an import run calls it, the amount is not above nothing, the lines named
      *                         do not add up to it, or the payment's payer is not on file.
      */
-    public function recordOutsideRefund(Payment $payment, Money $amount, string $givenBackOn, string $reason, ?int $disputeKey, ?Person $by, ?array $lines = null): Refund|Refusal
+    public function recordOutsideRefund(Payment $payment, Money $amount, string $givenBackOn, string $reason, ?int $disputeKey, ActedBy $by, ?array $lines = null): Refund|Refusal
     {
         if ($lines !== null && array_sum(array_map(static fn (array $line): int => $line['amount'], $lines)) !== $amount->amount) {
             throw new \LogicException('The lines a refund names add up to its amount.');
@@ -1159,7 +1166,7 @@ final readonly class Ledger
             'currency' => $this->reader->currency(),
             'raised_at' => $invoice->raisedAt ?? $this->clock->now(),
             'due_on' => $invoice->dueOn,
-            'raised_by_person_id' => $invoice->raisedBy?->id,
+            ...$this->keyColumns->columns($invoice->raiser(), 'invoices', 'raised'),
             'brought_by_import' => $silent,
         ]);
         $lines = [];
@@ -1313,7 +1320,7 @@ final readonly class Ledger
             'currency' => $payment->amount->currency,
             'received_on' => $payment->receivedOn,
             'note' => $payment->note,
-            'recorded_by_person_id' => $payment->recordedBy?->id,
+            ...$this->keyColumns->columns($payment->recorder(), 'payments', 'recorded'),
             'brought_by_import' => $silent,
         ]);
     }
@@ -1623,18 +1630,18 @@ final readonly class Ledger
      * @param  Payment  $payment  The payment it gives back of.
      * @param  string  $reference  The system's own reference for it.
      * @param  string  $reason  Why.
-     * @param  ?Person  $by  The admin; null for the system.
+     * @param  ActedBy  $by  Who made it: the admin, the integration key, or the system.
      * @param  ?int  $disputeKey  The dispute it answers; null for none.
      * @param  int  $unapplied  What of it nothing could take, in minor units.
      * @param  ?string  $givenBackOn  The day it went back, where an admin recorded it by hand.
      */
-    private function refundRow(Payment $payment, string $reference, string $reason, ?Person $by, ?int $disputeKey, int $unapplied, ?string $givenBackOn): Refund
+    private function refundRow(Payment $payment, string $reference, string $reason, ActedBy $by, ?int $disputeKey, int $unapplied, ?string $givenBackOn): Refund
     {
         return $this->create(new Refund, [
             'payment_id' => $payment->id,
             'reference' => $reference,
             'reason' => $reason,
-            'made_by_person_id' => $by?->id,
+            ...$this->keyColumns->columns($by, 'refunds', 'made'),
             'dispute_id' => $disputeKey,
             'unapplied_amount' => $unapplied,
             'given_back_on' => $givenBackOn,

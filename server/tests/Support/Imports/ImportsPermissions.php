@@ -17,7 +17,7 @@ use App\Support\Refusal;
 
 /**
  * The permission function for the imports part's tests: the test says which permissions a person holds,
- * and which people they reach. Every run is reached by whoever passed the operation's permission, as a
+ * or a key that calls alone, by its id, and which people they reach. Every run is reached by whoever passed the operation's permission, as a
  * role over the whole system gives it; a person only when the test says so. Anything not said is
  * refused.
  */
@@ -56,7 +56,7 @@ final class ImportsPermissions implements PermissionAnswer
     }
 
     /**
-     * Whether the caller's person holds the permission.
+     * Whether the caller's person holds the permission, or the key that calls alone, held by its id.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What is required.
@@ -64,7 +64,7 @@ final class ImportsPermissions implements PermissionAnswer
     #[\Override]
     public function forOperation(Caller $caller, Permission $permission): true|Refusal
     {
-        return in_array($permission, $this->held[$caller->personId->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
+        return in_array($permission, $this->held[$caller->personId->value ?? $caller->integrationKeyId->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -90,7 +90,7 @@ final class ImportsPermissions implements PermissionAnswer
     private function reaches(Caller $caller, Permission $permission, object $record): bool
     {
         return $record instanceof ImportRunRecord || $record instanceof InstalledPlugin
-            || ($record instanceof Person && in_array($record->public_id, $this->reached[$caller->personId->value ?? ''] ?? [], true));
+            || ($record instanceof Person && in_array($record->public_id, $this->reached[$caller->personId->value ?? $caller->integrationKeyId->value ?? ''] ?? [], true));
     }
 
     /**

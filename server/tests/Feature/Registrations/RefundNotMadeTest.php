@@ -180,7 +180,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->assertSame(RefundNotMadeCause::RefundFailed, $item->refundNotMade?->cause);
         $this->assertNotNull($order->settled_at);
         $this->assertEquals($order->settled_at, CarbonImmutable::instance($item->since), 'Since the refund failed.');
-        $refund = DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->recordOutsideRefund($this->paymentOf($registration), new Money(self::PRICE, self::CURRENCY), $this->ledgerRows->day(0), 'Given back in cash.', null, $this->people->person()));
+        $refund = DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->recordOutsideRefund($this->paymentOf($registration), new Money(self::PRICE, self::CURRENCY), $this->ledgerRows->day(0), 'Given back in cash.', null, ActedBy::person($this->people->person())));
         $this->assertNotInstanceOf(Refusal::class, $refund);
         $this->assertNull($this->unmade($this->paymentOf($registration)));
     }

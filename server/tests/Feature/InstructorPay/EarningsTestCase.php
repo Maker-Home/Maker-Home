@@ -15,6 +15,7 @@ use App\Models\Ledger\Payment;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Ledger\Ledger;
+use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -218,7 +219,7 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      */
     protected function refund(Payment $payment, int $amount): void
     {
-        $refund = DB::transaction(fn (): object => $this->app->make(Ledger::class)->recordOutsideRefund($payment, new Money($amount, $payment->currency), now()->format('Y-m-d'), 'Left early.', null, null));
+        $refund = DB::transaction(fn (): object => $this->app->make(Ledger::class)->recordOutsideRefund($payment, new Money($amount, $payment->currency), now()->format('Y-m-d'), 'Left early.', null, ActedBy::system()));
         $this->assertNotInstanceOf(Refusal::class, $refund);
     }
 

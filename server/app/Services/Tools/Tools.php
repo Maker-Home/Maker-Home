@@ -9,6 +9,8 @@ use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -40,11 +42,13 @@ final readonly class Tools
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  CursorPager  $pager  Pages the list.
      * @param  ClockInterface  $clock  The moment of a mark or a retirement.
+     * @param  KeyColumns  $keyColumns  Writes who marks it out of service, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
         private CursorPager $pager,
         private ClockInterface $clock,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -96,15 +100,16 @@ final readonly class Tools
      *
      * @param  Tool  $tool  The tool the path named.
      * @param  string  $reason  The reason, one line of 1 to 200 characters.
-     * @param  ?Person  $by  Who marks it; null where nobody on record does.
+     * @param  ActedBy  $by  Who marks it: a person, an integration key, or the system.
      * @return Tool|Refusal The tool as it now stands, or a refusal with code `notFound` for one retired.
      */
-    public function takeOutOfService(Tool $tool, string $reason, ?Person $by): Tool|Refusal
+    public function takeOutOfService(Tool $tool, string $reason, ActedBy $by): Tool|Refusal
     {
         $now = $this->now();
+        $columns = $this->keyColumns->columns($by, 'tools', 'out_of_service');
 
-        return $this->act($tool, static function (Tool $locked) use ($reason, $by, $now): Tool {
-            $locked->markOutOfService($reason, $now, $by?->id);
+        return $this->act($tool, static function (Tool $locked) use ($reason, $columns, $now): Tool {
+            $locked->markOutOfService($reason, $now, $columns);
 
             return $locked;
         });
@@ -118,8 +123,10 @@ final readonly class Tools
      */
     public function returnToService(Tool $tool): Tool|Refusal
     {
-        return $this->act($tool, static function (Tool $locked): Tool {
-            $locked->returnToService();
+        $nobody = $this->keyColumns->columns(ActedBy::system(), 'tools', 'out_of_service');
+
+        return $this->act($tool, static function (Tool $locked) use ($nobody): Tool {
+            $locked->returnToService($nobody);
 
             return $locked;
         });

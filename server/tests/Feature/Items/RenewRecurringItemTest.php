@@ -31,6 +31,7 @@ use App\Services\Items\RecurringItems;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Proration;
 use App\Support\Billing\Term;
@@ -216,7 +217,7 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
 
         $this->onDay(40);
         $unit = $this->stored(ItemUnit::class)->whereKey($emptied->item_unit_id)->sole();
-        $this->assertNotInstanceOf(Refusal::class, $this->writer()->confirmEmpty($unit, null));
+        $this->assertNotInstanceOf(Refusal::class, $this->writer()->confirmEmpty($unit, ActedBy::system()));
         $this->renew($emptied, $own)->assertStatus(409)->assertJsonPath('error.code', 'recurringItemEnded');
 
         $this->renew($twice, $own)->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
@@ -393,13 +394,13 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
         [, $asOther] = $this->signedIn(person: $other);
         $this->renew($holding, $own)->assertStatus(202);
 
-        $refused = $this->writer()->confirmEmpty($this->stored(ItemUnit::class)->whereKey($holding->item_unit_id)->sole(), null);
+        $refused = $this->writer()->confirmEmpty($this->stored(ItemUnit::class)->whereKey($holding->item_unit_id)->sole(), ActedBy::system());
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame('recurringItemStillRuns', $refused->code->value, 'Not while the renewal\'s charge is under way.');
         $this->work();
         $this->assertSame(RecurringItemState::Active, $this->stateOf($holding));
 
-        $this->assertNotInstanceOf(Refusal::class, $this->writer()->confirmEmpty($this->stored(ItemUnit::class)->whereKey($emptied->item_unit_id)->sole(), null));
+        $this->assertNotInstanceOf(Refusal::class, $this->writer()->confirmEmpty($this->stored(ItemUnit::class)->whereKey($emptied->item_unit_id)->sole(), ActedBy::system()));
         $this->renew($emptied, $asOther)->assertStatus(409)->assertJsonPath('error.code', 'recurringItemEnded');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $other->id)->count(), 'Nothing is charged.');
     }

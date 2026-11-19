@@ -316,7 +316,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @param  Person  $person  The person.
      * @param  string  $legalName  The legal name.
      * @param  ?string  $reason  Why it changes; null for none.
-     * @param  ?PublicId  $by  The person correcting it; null for none.
+     * @param  ?PublicId  $by  The person answerable for the correction: the person correcting it, or the maker of the integration key that does; null for none.
      * @return Person|Refusal A refusal with code `ownRecord` or `malformed`.
      *
      * @throws RecordGone When the person was merged into another.

@@ -14,6 +14,7 @@ use App\Models\LegacySubscriptions\LegacySubscriptionReport;
 use App\Models\Memberships\Membership;
 use App\Services\Ledger\Ledger;
 use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -130,7 +131,7 @@ final readonly class LegacySubscriptionRefunds
     private function record(InstalledPlugin $plugin, LegacySubscriptionReport $kept, Payment $payment): true|Refusal
     {
         $amount = $kept->amount !== null && $kept->amount > 0 && $kept->currency === $payment->currency ? $kept->amount : $payment->amount;
-        $refund = $this->ledger->refundAsMade($payment, self::reference($plugin, $kept), self::REASON, $amount, creditFirst: true);
+        $refund = $this->ledger->refundAsMade($payment, self::reference($plugin, $kept), self::REASON, $amount, by: ActedBy::system(), creditFirst: true);
         if ($refund instanceof Refusal) {
             if ($refund->code !== RefusalCode::NotFound) {
                 throw new \LogicException("The ledger refused a legacy subscription's refund: {$refund->code->value}.");

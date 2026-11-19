@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Concerns;
 
+use App\Services\IntegrationKeys\KeyColumns;
 use Carbon\CarbonImmutable;
 
 /**
@@ -13,7 +14,8 @@ use Carbon\CarbonImmutable;
  *
  * @property ?string $out_of_service_reason The reason given with the mark, one line; null while in service.
  * @property ?CarbonImmutable $out_of_service_since When the mark was made; null while in service.
- * @property ?int $out_of_service_by_person_id Who made it; null while in service, or where nobody on record did.
+ * @property ?int $out_of_service_by_person_id Who made it; null while in service, or where nobody on record did, or a key did.
+ * @property ?int $out_of_service_by_integration_key_id The integration key that made it, where a key called alone; null otherwise.
  */
 trait HasOutOfServiceMark
 {
@@ -30,24 +32,32 @@ trait HasOutOfServiceMark
      *
      * @param  string  $reason  The reason, one line of 1 to 200 characters.
      * @param  CarbonImmutable  $now  The moment, where no mark stands.
-     * @param  ?int  $byPersonId  Who marks it, where no mark stands.
+     * @param  array<string, ?int>  $by  The columns that keep who marks it, where no mark stands, as
+     *                                   {@see KeyColumns::columns()} gives them for `out_of_service`.
      */
-    public function markOutOfService(string $reason, CarbonImmutable $now, ?int $byPersonId): void
+    public function markOutOfService(string $reason, CarbonImmutable $now, array $by): void
     {
         if ($this->inService()) {
             $this->out_of_service_since = $now;
-            $this->out_of_service_by_person_id = $byPersonId;
+            foreach ($by as $column => $value) {
+                $this->setAttribute($column, $value);
+            }
         }
         $this->out_of_service_reason = $reason;
     }
 
     /**
      * Lift the mark, returning it to service.
+     *
+     * @param  array<string, ?int>  $nobody  The columns that keep who marked it, each null, as
+     *                                       {@see KeyColumns::columns()} gives them for the system.
      */
-    public function returnToService(): void
+    public function returnToService(array $nobody): void
     {
         $this->out_of_service_reason = null;
         $this->out_of_service_since = null;
-        $this->out_of_service_by_person_id = null;
+        foreach ($nobody as $column => $value) {
+            $this->setAttribute($column, $value);
+        }
     }
 }

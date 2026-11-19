@@ -77,7 +77,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->assertSame([$teacher->id => 0], $this->totalsOf($event));
 
         $invoice = $this->stored(Invoice::class)->whereKey($later->invoice_id)->sole();
-        $paid = DB::transaction(fn (): object => $this->app->make(Ledger::class)->recordOutsidePayment($invoice, new Money(2000, $invoice->currency), LedgerOutsideMethod::Cash, now()->format('Y-m-d'), null, null));
+        $paid = DB::transaction(fn (): object => $this->app->make(Ledger::class)->recordOutsidePayment($invoice, new Money(2000, $invoice->currency), LedgerOutsideMethod::Cash, now()->format('Y-m-d'), null, ActedBy::system()));
         $this->assertInstanceOf(Payment::class, $paid);
         $this->workEarnings();
 

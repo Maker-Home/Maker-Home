@@ -11,11 +11,14 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Http\Requests\Ledger\RaiseInvoiceRequest;
 use App\Http\Resources\Ledger\LedgerInvoice;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerSight;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Refusal;
@@ -35,6 +38,8 @@ use App\Support\Refusal;
  * A person not on file, one merged into another, and one whose name or money the caller may not be given
  * are each `unknownReference`, in the same words and before anything is priced or written, so the answer
  * tells nobody whether the id is a person's (R129, SEC-10).
+ *
+ * An integration key given the permission raises one too, and the invoice records the key as who raised it (API-22). Until the migration that keeps the key has run, a key is refused as unavailable.
  */
 final readonly class RaiseInvoice
 {
@@ -42,9 +47,11 @@ final readonly class RaiseInvoice
      * @param  Ledger  $ledger  Raises it.
      * @param  LedgerReader  $reader  Reads it back for the answer.
      * @param  PriceQuotes  $quotes  Prices its lines.
-     * @param  PersonRecords  $people  The payer, and the admin.
+     * @param  PersonRecords  $people  The payer.
      * @param  MembershipDays  $days  Today, in the organization's time zone.
      * @param  PayerSight  $sight  Whether the caller may be given the payer.
+     * @param  ActedByCaller  $actors  Who raises it: the caller's person, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether the record keeps the key yet.
      */
     public function __construct(
         private Ledger $ledger,
@@ -53,13 +60,15 @@ final readonly class RaiseInvoice
         private PersonRecords $people,
         private MembershipDays $days,
         private PayerSight $sight,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
      * Raise it.
      *
      * @param  RaiseInvoiceRequest  $request  The payer, the lines, the reason and the due day.
-     * @return LedgerInvoice|Refusal A refusal with code `unknownReference` for a payer not on file or
+     * @return LedgerInvoice|Refusal A refusal: `unavailable` for a key while the update that keeps it has not run; or one with code `unknownReference` for a payer not on file or
      *                               one the caller may not be given,
      *                               `priceUnavailable` where the lines cannot be priced now, or
      *                               `currencyRefused` for a line in another currency than the
@@ -72,7 +81,14 @@ final readonly class RaiseInvoice
         if ($payer === null || ! $this->sight->shows($caller, $payer->publicId())) {
             return new Refusal(RefusalCode::UnknownReference, 'That person was not found.', 'personId names no person.', ['personId' => 'No such person.']);
         }
-        $callerId = $caller->personId;
+        $by = $this->actors->of($caller);
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
+        $pending = $this->keyColumns->refusal($by, 'raise invoices', ['invoices.raised_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
+        }
         $items = array_map(static fn (array $line): DueItem => new DueItem($line['type'], $payer->public_id, $line['words'], $line['amount']), $request->lines());
         $today = $this->days->today();
         $priced = $this->quotes->quote(new PriceRequest($items, $today, $payer->public_id));
@@ -87,7 +103,8 @@ final readonly class RaiseInvoice
             lines: $priced,
             dueOn: $request->dueOn() ?? $today,
             reason: $request->reason(),
-            raisedBy: $callerId === null ? null : $this->people->find($callerId->value),
+            raisedBy: $by->person,
+            raisedByKey: $by->key,
         ));
         if ($invoice instanceof Refusal) {
             // A payer merged away while the invoice was raised is answered as one not on file.

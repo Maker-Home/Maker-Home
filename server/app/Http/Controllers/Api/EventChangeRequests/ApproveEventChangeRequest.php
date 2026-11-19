@@ -67,7 +67,7 @@ final readonly class ApproveEventChangeRequest
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $pending = $this->keyColumns->refusal($by, 'approve requests to change classes', ['event_change_requests.decided_by_integration_key_id', 'event_registrations.canceled_by_integration_key_id', 'refund_orders.ordered_by_integration_key_id', 'refund_orders.confirmed_by_integration_key_id', 'invoice_adjustments.made_by_integration_key_id']);
+        $pending = $this->keyColumns->refusal($by, 'approve requests to change classes', ['event_change_requests.decided_by_integration_key_id', 'event_registrations.canceled_by_integration_key_id', 'refund_orders.ordered_by_integration_key_id', 'refunds.made_by_integration_key_id', 'refund_orders.confirmed_by_integration_key_id', 'invoice_adjustments.made_by_integration_key_id']);
         if ($pending !== null) {
             return $pending;
         }

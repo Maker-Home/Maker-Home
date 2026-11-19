@@ -85,7 +85,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
         $note = 'Note '.$this->word('withheld');
         $invoice = $this->ledger()->raise(new NewInvoice($person, LedgerInvoiceType::ByHand, [new PricedLine(new DueItem(InvoiceLineType::Fee, $person->public_id, 'A fee', $this->rows()->money(1000)))], $this->rows()->day(7), reason: $reason));
         $this->assertInstanceOf(Invoice::class, $invoice);
-        $payment = $this->ledger()->recordOutsidePayment($invoice, $this->rows()->money(1000), LedgerOutsideMethod::Check, $this->rows()->day(0), $note, $person);
+        $payment = $this->ledger()->recordOutsidePayment($invoice, $this->rows()->money(1000), LedgerOutsideMethod::Check, $this->rows()->day(0), $note, ActedBy::person($person));
         $this->assertInstanceOf(Payment::class, $payment);
         $document = $this->app->make(DocumentBook::class)->create(new DocumentWriting('Census page', 'Made by a person.'), null, true, ActedBy::person($person));
         $this->assertInstanceOf(Document::class, $document);

@@ -34,6 +34,7 @@ final readonly class ImportRunRecord
      * @param  \DateTimeImmutable  $createdAt  When it was started.
      * @param  ?\DateTimeImmutable  $startedAt  When it began running; null while it waits.
      * @param  ?\DateTimeImmutable  $finishedAt  When it ended; null until it does.
+     * @param  ?int  $startedByIntegrationKey  The row key of the integration key that started it, where a key called alone; null otherwise.
      */
     public function __construct(
         public int $id,
@@ -53,5 +54,14 @@ final readonly class ImportRunRecord
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $startedAt,
         public ?\DateTimeImmutable $finishedAt,
+        public ?int $startedByIntegrationKey = null,
     ) {}
+
+    /**
+     * Whether it is a run on a schedule, which nobody started: neither a person nor a key.
+     */
+    public function unattended(): bool
+    {
+        return $this->startedByPerson === null && $this->startedByIntegrationKey === null;
+    }
 }

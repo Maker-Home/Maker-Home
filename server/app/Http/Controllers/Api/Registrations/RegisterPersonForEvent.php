@@ -70,7 +70,7 @@ final readonly class RegisterPersonForEvent
         if ($by === null && $key === null) {
             return StandardRefusals::noCredential();
         }
-        if ($key !== null && ! $this->keyColumns->isThere('event_registrations.registered_by_integration_key_id')) {
+        if ($key !== null && (! $this->keyColumns->isThere('event_registrations.registered_by_integration_key_id') || ! $this->keyColumns->isThere('event_waitlist_entries.ended_by_integration_key_id'))) {
             return new Refusal(RefusalCode::Unavailable, "You can't register people with an integration key until the update finishes.", 'The migration that keeps the integration key that registered a person has not run.');
         }
         $person = $this->people->find($request->personId());

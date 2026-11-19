@@ -32,7 +32,8 @@ final readonly class LedgerInvoice
      * @param  Money  $owed  What is still owed on it.
      * @param  list<LedgerInvoicePayment>  $payments  What each payment paid of it, the oldest first.
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
-     * @param  string|null  $raisedByPersonId  The admin who raised it by hand; null for one the system raised.
+     * @param  string|null  $raisedByPersonId  The admin who raised it by hand; null for one the system raised, and where an integration key did.
+     * @param  string|null  $raisedByIntegrationKeyId  The integration key that raised it by hand, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public string $id,
@@ -54,6 +55,7 @@ final readonly class LedgerInvoice
         public array $payments,
         public bool $broughtByImport,
         public ?string $raisedByPersonId,
+        public ?string $raisedByIntegrationKeyId,
     ) {}
 
     /**
@@ -85,6 +87,7 @@ final readonly class LedgerInvoice
             payments: array_map(static fn (mixed $item): LedgerInvoicePayment => LedgerInvoicePayment::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'payments'))),
             broughtByImport: Decode::asBool(Decode::field($data, 'broughtByImport')),
             raisedByPersonId: ($data['raisedByPersonId'] ?? null) === null ? null : Decode::asString($data['raisedByPersonId'] ?? null),
+            raisedByIntegrationKeyId: ($data['raisedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['raisedByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -115,6 +118,7 @@ final readonly class LedgerInvoice
         $fields['payments'] = array_map(static fn (LedgerInvoicePayment $item): array => $item->toArray(), $this->payments);
         $fields['broughtByImport'] = $this->broughtByImport;
         $fields['raisedByPersonId'] = $this->raisedByPersonId;
+        $fields['raisedByIntegrationKeyId'] = $this->raisedByIntegrationKeyId;
 
         return $fields;
     }

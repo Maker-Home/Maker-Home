@@ -136,7 +136,7 @@ final readonly class Disputes
         $taken = $amount !== null && $amount->amount > 0 && $amount->currency === $payment->currency ? $amount->amount : $payment->amount;
         $events = $this->eventsOf($dispute);
         $lostOn = $this->days->dayOf($events[count($events) - 1]->happened_at);
-        $recorded = $this->ledger->refundAsMade($payment, 'dispute:'.$dispute->public_id, 'Taken back by the payment company: a dispute lost.', $taken, disputeKey: $dispute->id, givenBackOn: $lostOn);
+        $recorded = $this->ledger->refundAsMade($payment, 'dispute:'.$dispute->public_id, 'Taken back by the payment company: a dispute lost.', $taken, disputeKey: $dispute->id, by: ActedBy::system(), givenBackOn: $lostOn);
         if ($recorded instanceof Refusal) {
             $this->log->error('A dispute lost could not be recorded on the ledger, and waits for an admin', ['disputeId' => $dispute->public_id, 'code' => $recorded->code->value]);
         }

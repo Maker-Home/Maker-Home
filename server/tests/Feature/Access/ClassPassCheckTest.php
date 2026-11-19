@@ -37,6 +37,7 @@ use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationAddressConfirmations;
 use App\Services\Settings\StoredSettings;
 use App\Support\Access\AccessSettings;
+use App\Support\ActedBy;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
@@ -607,7 +608,7 @@ final class ClassPassCheckTest extends AreasTestCase
     private function refund(Payment $payment, int $amount): void
     {
         $ledger = $this->app->make(LedgerFixture::class);
-        $refund = DB::transaction(fn (): Refund|Refusal => $this->app->make(Ledger::class)->recordOutsideRefund($payment, new Money($amount, $payment->currency), $ledger->day(0), 'Given back.', null, $this->app->make(PersonFixture::class)->person()));
+        $refund = DB::transaction(fn (): Refund|Refusal => $this->app->make(Ledger::class)->recordOutsideRefund($payment, new Money($amount, $payment->currency), $ledger->day(0), 'Given back.', null, ActedBy::person($this->app->make(PersonFixture::class)->person())));
         $this->assertNotInstanceOf(Refusal::class, $refund);
     }
 

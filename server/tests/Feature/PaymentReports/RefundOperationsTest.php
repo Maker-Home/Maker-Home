@@ -115,7 +115,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         [$admin, $as] = $this->admin();
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [1200]);
-        $byHand = $this->app->make(Ledger::class)->recordOutsidePayment($invoice, $this->ledgerRows->money(1200), LedgerOutsideMethod::Check, $this->ledgerRows->day(0), null, $admin);
+        $byHand = $this->app->make(Ledger::class)->recordOutsidePayment($invoice, $this->ledgerRows->money(1200), LedgerOutsideMethod::Check, $this->ledgerRows->day(0), null, ActedBy::person($admin));
         $this->assertInstanceOf(Payment::class, $byHand);
         $noCharge = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [500]));
 

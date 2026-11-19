@@ -55,7 +55,7 @@ final readonly class DeclareClosure
         if ($by === null) {
             return StandardRefusals::notFound();
         }
-        $pending = $this->keyColumns->refusal($by, 'declare closures', ['closures.declared_by_integration_key_id', 'event_registrations.canceled_by_integration_key_id', 'refund_orders.ordered_by_integration_key_id', 'refund_orders.confirmed_by_integration_key_id', 'invoice_adjustments.made_by_integration_key_id']);
+        $pending = $this->keyColumns->refusal($by, 'declare closures', ['closures.declared_by_integration_key_id', 'event_registrations.canceled_by_integration_key_id', 'refund_orders.ordered_by_integration_key_id', 'refunds.made_by_integration_key_id', 'refund_orders.confirmed_by_integration_key_id', 'invoice_adjustments.made_by_integration_key_id']);
         if ($pending !== null) {
             return $pending;
         }

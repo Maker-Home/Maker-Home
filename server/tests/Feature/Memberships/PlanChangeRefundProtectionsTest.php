@@ -130,7 +130,7 @@ final class PlanChangeRefundProtectionsTest extends BillingTestCase
             'with lines' => fn (): mixed => $orders->order($term['payment'], new Money(100, self::CURRENCY), [['lineId' => $term['line']->public_id, 'amount' => 100]], 'Lines.', ActedBy::person($admin), false, $credit),
             'moving the paid-through day back' => fn (): mixed => $orders->order($term['payment'], new Money(100, self::CURRENCY), null, 'The day.', ActedBy::person($admin), true, $credit),
             'of another payer' => fn (): mixed => $orders->order($other['payment'], new Money(100, self::CURRENCY), null, 'Another payer.', ActedBy::person($admin), false, $credit),
-            'recorded as made for another payer' => fn (): mixed => $this->ledger()->refundAsMade($other['payment'], 'guard-'.$other['payment']->public_id, 'Another payer.', 100, credit: $credit),
+            'recorded as made for another payer' => fn (): mixed => $this->ledger()->refundAsMade($other['payment'], 'guard-'.$other['payment']->public_id, 'Another payer.', 100, by: ActedBy::system(), credit: $credit),
         ];
         foreach ($guards as $way => $call) {
             try {
@@ -175,7 +175,7 @@ final class PlanChangeRefundProtectionsTest extends BillingTestCase
         $log = $this->recordedLog();
         $this->app->forgetInstance(Ledger::class);
 
-        $refund = $this->app->make(Ledger::class)->refundAsMade($term['payment'], 'by-hand-'.$term['payment']->public_id, 'Settled by hand as given back.', $credit->amount, by: $admin, credit: $credit);
+        $refund = $this->app->make(Ledger::class)->refundAsMade($term['payment'], 'by-hand-'.$term['payment']->public_id, 'Settled by hand as given back.', $credit->amount, by: ActedBy::person($admin), credit: $credit);
 
         $this->assertInstanceOf(Refund::class, $refund);
         $this->assertTrue($log->has('error', 'Money went back that pays out a credit, and less of the credit was left than went back: the rest is taken from the payment\'s lines and credit'));

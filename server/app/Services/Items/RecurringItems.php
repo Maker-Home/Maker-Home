@@ -382,12 +382,12 @@ final readonly class RecurringItems
      * waitlist (SVC-10). The item's lock is taken first, as every path that takes or frees a unit does.
      *
      * @param  ItemUnit  $unit  The unit.
-     * @param  ?Person  $by  The admin who confirms it.
+     * @param  ActedBy  $by  Who confirms it: an admin, an integration key, or the system.
      * @return UnitRelease|Refusal A refusal: `unitNotHeld` for a unit no holding holds; `recurringItemStillRuns`
      *                             for a unit whose holding is active or in grace, or has a line open or a
      *                             charge of a take or a renewal not yet settled.
      */
-    public function confirmEmpty(ItemUnit $unit, ?Person $by): UnitRelease|Refusal
+    public function confirmEmpty(ItemUnit $unit, ActedBy $by): UnitRelease|Refusal
     {
         return $this->database->transaction(function () use ($unit, $by): UnitRelease|Refusal {
             $item = Item::query()->whereKey($unit->item_id)->lockForUpdate()->firstOrFail();
@@ -405,7 +405,7 @@ final readonly class RecurringItems
             if ($this->reader->withOpenLines([$view]) !== [] || $this->reader->takeChargeUnderWay($item, $view->holder, $view->payer)) {
                 return new Refusal(RefusalCode::RecurringItemStillRuns, 'You can\'t find this unit empty until the last payment for its holding is settled.', 'A line of the holding is still open, or a charge of a take or a renewal of it is not settled.');
             }
-            $release = new UnitRelease(['item_unit_id' => $unit->id, 'recurring_item_id' => $holding->id, 'confirmed_by_person_id' => $by?->id, 'confirmed_at' => $this->days->now()]);
+            $release = new UnitRelease(['item_unit_id' => $unit->id, 'recurring_item_id' => $holding->id, ...$this->keyColumns->columns($by, 'unit_releases', 'confirmed'), 'confirmed_at' => $this->days->now()]);
             $release->save();
             $this->hooks->announce(HookName::RecurringItemEnded, $this->about($holding));
             $this->waitlists->offer($item);

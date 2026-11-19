@@ -98,7 +98,7 @@ final class RecoveryUnpaidInvoiceTest extends RecoveryTestCase
         $this->runJob();
         $case = $this->casesOf($membership)[0];
 
-        $paid = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(2500), LedgerOutsideMethod::Check, $this->ledgerRows->day(0), null, null);
+        $paid = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(2500), LedgerOutsideMethod::Check, $this->ledgerRows->day(0), null, ActedBy::system());
         $this->travel(1)->days();
         $this->runJob();
 

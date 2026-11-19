@@ -63,7 +63,7 @@ final class EventAreasTest extends EventsTestCase
         $shop = $this->areas->area('Wood shop');
         $closed = $this->areas->area('Laser room');
         $mark = $this->app->make(Areas::class);
-        $this->assertNotInstanceOf(Refusal::class, $mark->takeOutOfService($mark->record($closed->id) ?? throw new \LogicException('No area.'), 'Broken window.', null));
+        $this->assertNotInstanceOf(Refusal::class, $mark->takeOutOfService($mark->record($closed->id) ?? throw new \LogicException('No area.'), 'Broken window.', ActedBy::system()));
         $retired = $this->areas->retiredArea('Old room');
 
         $items = $this->every($as);

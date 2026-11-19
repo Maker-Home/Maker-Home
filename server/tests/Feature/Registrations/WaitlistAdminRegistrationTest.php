@@ -8,19 +8,22 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Services\Audit\MigrationWindow;
 use App\Services\Events\EventBook;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Registrations\WaitlistReader;
 use App\Support\Events\EventInput;
 use App\Support\IntegrationKeys\MadeKey;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\IntegrationKeys\KeyColumnChecks;
 
 /**
  * An admin's or a key's registration of a person takes that person's place on the waiting list
  * (docs/design.md EVT-31, EVT-3): a live offer the person holds is accepted, naming the admin as who acted
- * and nobody for a key, and its seat is theirs and offered to nobody else; a place waiting with no offer
+ * or the key, and its seat is theirs and offered to nobody else; a place waiting with no offer
  * ends, and those behind it move up; and the admin's own place and offer at the same event are left as
  * they were.
  */
@@ -100,7 +103,7 @@ final class WaitlistAdminRegistrationTest extends WaitlistTestCase
         $this->assertSame(0, $this->registered($event, $admin));
     }
 
-    public function test_a_key_registers_a_person_who_holds_a_live_offer_and_the_offer_is_accepted_naming_nobody(): void
+    public function test_a_key_registers_a_person_who_holds_a_live_offer_and_the_offer_is_accepted_naming_the_key(): void
     {
         [$event, [$registration]] = $this->fullClass();
         $member = $this->member();
@@ -112,8 +115,32 @@ final class WaitlistAdminRegistrationTest extends WaitlistTestCase
         $this->registerBy($event, $member, ['MH-Integration-Key' => $made->text->text()])->assertStatus(201);
 
         $entry = $this->entry($mine);
-        $this->assertSame(['accepted', null], [$entry->ended_as?->value, $entry->ended_by_person_id]);
+        $this->assertSame(['accepted', null, $made->key->id], [$entry->ended_as?->value, $entry->ended_by_person_id, $entry->ended_by_integration_key_id]);
+        KeyColumnChecks::assertHeld($this, $this->app, 'event_waitlist_entries', $entry->id, 'ended', $member->id);
         $this->assertSame(1, $this->registered($event, $member));
+    }
+
+    public function test_while_the_column_is_pending_a_key_is_refused_and_the_place_is_left_waiting(): void
+    {
+        [$event] = $this->fullClass();
+        $member = $this->member();
+        $mine = $this->joinAs($event, $member);
+        $made = $this->key();
+        DB::beginTransaction();
+        try {
+            $this->app->make(MigrationWindow::class)->during(static function (): void {
+                DB::statement('ALTER TABLE event_waitlist_entries DROP COLUMN ended_by_integration_key_id');
+            });
+            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+
+            $this->registerBy($event, $member, ['MH-Integration-Key' => $made->text->text()])->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+
+            $this->assertNull($this->entry($mine)->ended_at);
+            $this->assertSame(0, $this->registered($event, $member));
+        } finally {
+            DB::rollBack();
+            $this->app->forgetInstance(KeyColumns::class);
+        }
     }
 
     /**

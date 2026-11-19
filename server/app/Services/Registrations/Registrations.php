@@ -492,10 +492,11 @@ final readonly class Registrations
             throw new RegistrationRefused($refusal);
         }
         // An admin's registration takes the person's seat whether or not their place holds an offer, so it
-        // ends their place, and those behind them move up; it names the admin, and a key's names nobody.
+        // ends their place, and those behind them move up; it names the admin or the key.
+        $registrar = $ask->registrarKey === null ? ActedBy::personOrSystem($ask->registrar) : ActedBy::key($ask->registrarKey);
         $taking = $offer ?? ($byAdmin ? $standing : null);
         if ($taking !== null) {
-            $this->waitlists->accepted($taking, $ask->registrar, null);
+            $this->waitlists->accepted($taking, $registrar, null);
         }
         $registrations = [];
         // The prices as they stand at this moment, a class's its course's: what each registration is given
@@ -525,7 +526,7 @@ final readonly class Registrations
             $registrations[] = [$registration, $person];
         }
         $made = array_map(static fn (array $pair): Registration => $pair[0], $registrations);
-        $this->waitlists->taken($event, $taking === null ? $standing : null, $ask->registrar, null);
+        $this->waitlists->taken($event, $taking === null ? $standing : null, $registrar, null);
         if ($ask->withoutCharge) {
             array_map($this->confirm(...), $made);
 

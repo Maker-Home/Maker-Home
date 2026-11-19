@@ -392,7 +392,7 @@ final readonly class MoneySamples implements SampleChapter
         }
         $day = $this->today($context);
         if ($byHand !== null) {
-            self::accepted($this->ledger->recordOutsidePayment($invoice, $this->money($owed), $byHand, $day, SampleSetWords::REASONS['cash'], $context->admin()));
+            self::accepted($this->ledger->recordOutsidePayment($invoice, $this->money($owed), $byHand, $day, SampleSetWords::REASONS['cash'], ActedBy::person($context->admin())));
 
             return;
         }

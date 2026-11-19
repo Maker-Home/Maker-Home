@@ -18,9 +18,11 @@ use App\Models\Registrations\EventWaitlistEntry;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\EventGround\WaitlistModes;
 use App\Services\Events\EventBook;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\Purchases;
 use App\Services\RateLimits\AfterTransactions;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\SeatsTaken;
 use App\Support\Refusal;
@@ -61,6 +63,7 @@ final readonly class Waitlists
      * @param  WaitlistModes  $modes  The way each event's waiting list works.
      * @param  WaitlistOpenings  $openings  The seats free at an event.
      * @param  AfterTransactions  $after  Pushes the email to an address refused once the call's transaction has ended.
+     * @param  KeyColumns  $keyColumns  Writes who ended a place, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -78,6 +81,7 @@ final readonly class Waitlists
         private WaitlistModes $modes,
         private WaitlistOpenings $openings,
         private AfterTransactions $after,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -192,7 +196,7 @@ final readonly class Waitlists
             $declines = $this->reader->offerLive($locked);
             // Question 1 of the design, as recommended: saying no to an offered seat is leaving the list.
             // The place ends as left, and the seat passes on at once.
-            $this->end($locked, WaitlistEntryEnd::Left, $by);
+            $this->end($locked, WaitlistEntryEnd::Left, ActedBy::personOrSystem($by));
             if ($declines) {
                 $this->offer($event, $locked);
                 $this->tell($event);
@@ -211,10 +215,10 @@ final readonly class Waitlists
      * as recommended): a purchase that runs out leaves the person off the list, and the seat goes on.
      *
      * @param  EventWaitlistEntry  $entry  The place, its offer live unless an admin or a key registers its person.
-     * @param  ?Person  $by  Who took the seat, or the admin who registered the person; null for a link's token of an address, or for a key.
+     * @param  ActedBy  $by  Who took the seat, the admin or the integration key that registered the person, or the system for a link's token of an address.
      * @param  ?int  $purchaseKey  The purchase opened for the seat; null for a registration made at once.
      */
-    public function accepted(EventWaitlistEntry $entry, ?Person $by, ?int $purchaseKey): void
+    public function accepted(EventWaitlistEntry $entry, ActedBy $by, ?int $purchaseKey): void
     {
         $locked = EventWaitlistEntry::query()->whereKey($entry->id)->lockForUpdate()->firstOrFail();
         if ($locked->ended_at !== null) {
@@ -237,7 +241,7 @@ final readonly class Waitlists
         foreach (EventWaitlistEntry::query()->where('person_id', $from->id)->whereNull('ended_at')->orderBy('id')->get() as $entry) {
             $other = $kept->get($entry->event_id);
             if ($other instanceof EventWaitlistEntry) {
-                $this->end($other->id > $entry->id ? $other : $entry, WaitlistEntryEnd::Left, null);
+                $this->end($other->id > $entry->id ? $other : $entry, WaitlistEntryEnd::Left, ActedBy::system());
             }
         }
     }
@@ -405,10 +409,10 @@ final readonly class Waitlists
      *
      * @param  Event  $event  The event, locked.
      * @param  ?EventWaitlistEntry  $standing  The place the taker held waiting; null for none.
-     * @param  ?Person  $by  Who took the seats; null for a buyer typed.
+     * @param  ActedBy  $by  Who took the seats: a person, the admin or the integration key that registered them, or the system for a buyer typed.
      * @param  ?int  $purchaseKey  The purchase opened for the seats; null for a registration made at once.
      */
-    public function taken(Event $event, ?EventWaitlistEntry $standing, ?Person $by, ?int $purchaseKey): void
+    public function taken(Event $event, ?EventWaitlistEntry $standing, ActedBy $by, ?int $purchaseKey): void
     {
         if ($this->modes->of($event) !== WaitlistMode::Everyone) {
             return;
@@ -459,13 +463,13 @@ final readonly class Waitlists
      *
      * @param  EventWaitlistEntry  $entry  The place, locked.
      * @param  WaitlistEntryEnd  $as  How it ends.
-     * @param  ?Person  $by  Who ended it; null for none on record.
+     * @param  ActedBy  $by  Who ended it: a person, an integration key, or the system.
      */
-    private function end(EventWaitlistEntry $entry, WaitlistEntryEnd $as, ?Person $by): void
+    private function end(EventWaitlistEntry $entry, WaitlistEntryEnd $as, ActedBy $by): void
     {
         $entry->ended_at = CarbonImmutable::instance($this->days->now());
         $entry->ended_as = $as;
-        $entry->ended_by_person_id = $by?->id;
+        $entry->fill($this->keyColumns->columns($by, 'event_waitlist_entries', 'ended'));
         $entry->offer_expires_at = null;
         $entry->offer_shared = false;
         $entry->save();

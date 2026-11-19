@@ -82,7 +82,7 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
         $this->assertInstanceOf(Credit::class, $this->ledger()->giveCredit($payer, $this->ledgerRows->money(1000), 'Goodwill.'));
         $payments = fn (): int => $this->stored(Payment::class)->where('payer_person_id', $payer->id)->count();
 
-        $outside = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(5000), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, null);
+        $outside = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(5000), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system());
         $spent = $this->ledger()->spendCredit($invoice);
 
         foreach ([$outside, $spent] as $answer) {
@@ -112,9 +112,9 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
         $reader = $this->app->make(LedgerReader::class);
         $stateOf = static fn (Invoice $invoice): LedgerLineState => $reader->figures([$reader->linesOf($invoice)[0]->id])[$reader->linesOf($invoice)[0]->id]->state();
 
-        $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($paid, $this->ledgerRows->money(5000), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, null));
+        $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($paid, $this->ledgerRows->money(5000), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system()));
         $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($waived, $this->linesOf($waived)[0], LedgerAdjustmentType::Waive, 5000, 'Forgiven.', ActedBy::system()));
-        $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($voided, $this->ledgerRows->money(3000), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, null));
+        $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($voided, $this->ledgerRows->money(3000), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system()));
         $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($voided, $this->linesOf($voided)[0], LedgerAdjustmentType::Void, 2000, 'Part taken back.', ActedBy::system()));
 
         $this->assertSame([LedgerLineState::Paid, LedgerLineState::Paid, LedgerLineState::Paid], [$stateOf($paid), $stateOf($waived), $stateOf($voided)]);

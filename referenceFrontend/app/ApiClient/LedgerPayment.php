@@ -28,13 +28,14 @@ final readonly class LedgerPayment
      * @param  Money  $leftAsCredit  What of it is kept as credit to the payer: what it paid beyond what was owed, and what voids of the lines it paid gave back of it.
      * @param  bool  $awaitingDecision  Whether what is left as credit waits for the treasurer's decision: a payment that could not be applied as it was ordered, until it is refunded or released.
      * @param  bool  $broughtByImport  Whether the import brought it (MIG-22).
-     * @param  string|null  $recordedByPersonId  The admin who recorded it by hand; null for one the system recorded.
+     * @param  string|null  $recordedByPersonId  The admin who recorded it by hand; null for one the system recorded, and where an integration key did.
      * @param  LedgerPaymentPurchase|null  $purchase  The purchase whose checkout's charge it records; null for a payment of no purchase.
      * @param  string|null  $companyReference  The payment company's own id for the charge that took it; null where none is known. Given by the read alone.
      * @param  string|null  $chargeId  The charge through which a plugin here took it; null for a payment recorded by hand or brought by the import.
      * @param  LedgerPaymentDispute|null  $dispute  The newest dispute of its charge; null for none. Given only to a caller who may read disputes (`money.dispute.view`).
      * @param  list<LedgerPaymentRefundOrder>|null  $openRefundOrders  Each order to refund it that is not settled yet, the oldest first. Given by the read alone.
      * @param  Money|null  $refundable  What may be refunded of it now; given by the read alone.
+     * @param  string|null  $recordedByIntegrationKeyId  The integration key that recorded it by hand, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public string $id,
@@ -58,6 +59,7 @@ final readonly class LedgerPayment
         public ?LedgerPaymentDispute $dispute,
         public ?array $openRefundOrders,
         public ?Money $refundable,
+        public ?string $recordedByIntegrationKeyId,
     ) {}
 
     /**
@@ -91,6 +93,7 @@ final readonly class LedgerPayment
             dispute: ($data['dispute'] ?? null) === null ? null : LedgerPaymentDispute::fromArray(Decode::asObject($data['dispute'] ?? null)),
             openRefundOrders: ($data['openRefundOrders'] ?? null) === null ? null : array_map(static fn (mixed $item): LedgerPaymentRefundOrder => LedgerPaymentRefundOrder::fromArray(Decode::asObject($item)), Decode::asList($data['openRefundOrders'] ?? null)),
             refundable: ($data['refundable'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['refundable'] ?? null)),
+            recordedByIntegrationKeyId: ($data['recordedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['recordedByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -123,6 +126,7 @@ final readonly class LedgerPayment
         $fields['dispute'] = $this->dispute === null ? null : $this->dispute->toArray();
         $fields['openRefundOrders'] = $this->openRefundOrders === null ? null : array_map(static fn (LedgerPaymentRefundOrder $item): array => $item->toArray(), $this->openRefundOrders);
         $fields['refundable'] = $this->refundable === null ? null : $this->refundable->toArray();
+        $fields['recordedByIntegrationKeyId'] = $this->recordedByIntegrationKeyId;
 
         return $fields;
     }

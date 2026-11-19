@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Imports;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Imports\ImportRunState;
+use App\Support\Contract\ShownWith;
 use App\Support\Imports\ImportRunView;
 use App\Support\PublicId;
 
@@ -33,6 +35,7 @@ final readonly class ImportRun
      * @param  int  $unchangedCount  How many records it found as the source has them.
      * @param  int  $refusedCount  How many records it was refused writing, such as a person who signs in here or a membership this system bills.
      * @param  int  $settledCount  How many of the people's records it could not place an admin has since linked to a person by hand.
+     * @param  ?PublicId  $startedByIntegrationKeyId  The integration key that started it, where a key did; null where a person did, and for a run on a schedule. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public PublicId $id,
@@ -52,6 +55,7 @@ final readonly class ImportRun
         public int $unchangedCount,
         public int $refusedCount,
         public int $settledCount,
+        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $startedByIntegrationKeyId,
     ) {}
 
     /**
@@ -84,6 +88,7 @@ final readonly class ImportRun
             $run->unchangedCount,
             $run->refusedCount,
             $view->settledCount,
+            $view->startedByIntegrationKeyId,
         );
     }
 }

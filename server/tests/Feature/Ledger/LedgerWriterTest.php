@@ -108,7 +108,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $this->assertSame(820, $reader->view($invoice)->owed());
 
         $second = $this->ledgerRows->invoice($payer, [400], dueInDays: -1);
-        $outside = $this->ledger()->recordOutsidePayment($second, $this->ledgerRows->money(450), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), 'At the desk.', null);
+        $outside = $this->ledger()->recordOutsidePayment($second, $this->ledgerRows->money(450), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), 'At the desk.', ActedBy::system());
         $this->assertInstanceOf(Payment::class, $outside);
         $sum = (int) DB::table('invoice_lines')->whereIn('invoice_id', [$invoice->id, $second->id])->where('amount', '>', 0)->sum('amount')
             + (int) DB::table('invoice_line_taxes')->whereIn('invoice_line_id', [$taxed->id])->sum('amount')
@@ -323,7 +323,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $reader = $this->app->make(LedgerReader::class);
         $this->assertSame(1800, $reader->view($invoice)->owed());
 
-        $payment = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(1800), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, null);
+        $payment = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(1800), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system());
 
         $this->assertInstanceOf(Payment::class, $payment);
         $this->assertSame(0, $reader->view($invoice)->owed());
@@ -335,7 +335,7 @@ final class LedgerWriterTest extends LedgerTestCase
     {
         $invoice = $this->ledgerRows->invoice(amounts: [2000, 0]);
 
-        $payment = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(2000), LedgerOutsideMethod::Check, $this->ledgerRows->day(0), null, null);
+        $payment = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(2000), LedgerOutsideMethod::Check, $this->ledgerRows->day(0), null, ActedBy::system());
 
         $this->assertInstanceOf(Payment::class, $payment);
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());

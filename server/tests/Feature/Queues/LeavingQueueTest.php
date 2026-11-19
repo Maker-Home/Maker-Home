@@ -19,6 +19,7 @@ use App\Services\Badges\BadgeEnrollments;
 use App\Services\Items\RecurringItems;
 use App\Services\Memberships\MembershipDays;
 use App\Services\PrintedCodes\PrintedCodes;
+use App\Support\ActedBy;
 use App\Support\Queues\HeldCount;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueueFact;
@@ -53,7 +54,7 @@ final class LeavingQueueTest extends RegistrationsTestCase
 
         $this->assertSame([HeldType::Unit->value => 1, HeldType::Registration->value => 1, HeldType::PrintedCode->value => 1, HeldType::Phone->value => 1], $this->heldOf($person));
 
-        $this->assertInstanceOf(UnitRelease::class, $this->app->make(RecurringItems::class)->confirmEmpty($unit, $admin));
+        $this->assertInstanceOf(UnitRelease::class, $this->app->make(RecurringItems::class)->confirmEmpty($unit, ActedBy::person($admin)));
         $this->assertSame([HeldType::Registration->value => 1, HeldType::PrintedCode->value => 1, HeldType::Phone->value => 1], $this->heldOf($person), 'A unit found empty is held no more.');
         $this->registrations->canceled($registration, $admin);
         $this->assertSame([HeldType::PrintedCode->value => 1, HeldType::Phone->value => 1], $this->heldOf($person), 'A canceled registration is held no more.');

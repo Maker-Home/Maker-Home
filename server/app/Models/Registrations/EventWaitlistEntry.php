@@ -11,6 +11,7 @@ use App\Enums\Registrations\WaitlistEntryEnd;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Events\Event;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Models\Purchases\Purchase;
@@ -45,13 +46,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $ended_at When it ended; null while it stands.
  * @property ?WaitlistEntryEnd $ended_as How it ended; null while it stands.
  * @property ?int $ended_by_person_id Who ended it; null for none, or for one ended with no person signed in.
+ * @property ?int $ended_by_integration_key_id The integration key that ended it, where a key called alone; null otherwise.
  * @property ?int $purchase_id The purchase taking its seat opened; null for none.
  * @property ?CarbonImmutable $opening_told_at When it was told of the seat open now, where everyone waiting is told; null while it is not, and from when the event is full again.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_waitlist_entries')]
-#[Fillable(['event_id', 'person_id', 'address', 'caller_digest', 'quantity', 'offer_expires_at', 'offer_shared', 'offer_reminded_at', 'offers_missed', 'ended_at', 'ended_as', 'ended_by_person_id', 'purchase_id', 'opening_told_at'])]
+#[Fillable(['event_id', 'person_id', 'address', 'caller_digest', 'quantity', 'offer_expires_at', 'offer_shared', 'offer_reminded_at', 'offers_missed', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'purchase_id', 'opening_told_at'])]
 final class EventWaitlistEntry extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -70,7 +72,7 @@ final class EventWaitlistEntry extends Model implements AuditedRecord, RecordOfP
     public static function auditClasses(): array
     {
         $classes = ['address' => AuditClass::Sensitive];
-        foreach (['public_id', 'event_id', 'person_id', 'caller_digest', 'quantity', 'offer_expires_at', 'offer_shared', 'offer_reminded_at', 'offers_missed', 'ended_at', 'ended_as', 'ended_by_person_id', 'purchase_id', 'opening_told_at', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'event_id', 'person_id', 'caller_digest', 'quantity', 'offer_expires_at', 'offer_shared', 'offer_reminded_at', 'offers_missed', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'purchase_id', 'opening_told_at', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -89,6 +91,7 @@ final class EventWaitlistEntry extends Model implements AuditedRecord, RecordOfP
             'event_id' => AuditReference::toRecord(Event::class),
             'person_id' => AuditReference::toOwner(Person::class),
             'ended_by_person_id' => AuditReference::toRecord(Person::class),
+            'ended_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'purchase_id' => AuditReference::toRecord(Purchase::class),
         ];
     }
@@ -140,6 +143,7 @@ final class EventWaitlistEntry extends Model implements AuditedRecord, RecordOfP
             'ended_at' => 'immutable_datetime',
             'ended_as' => WaitlistEntryEnd::class,
             'ended_by_person_id' => 'integer',
+            'ended_by_integration_key_id' => 'integer',
             'purchase_id' => 'integer',
             'opening_told_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
