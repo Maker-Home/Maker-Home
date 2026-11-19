@@ -72,7 +72,7 @@ final readonly class ShowNotificationForm
         return new Response($this->views->make('portal.notifications.edit', [
             'preference' => $preference,
             'name' => NoticeWords::name($preference->notificationKey),
-            'mayBeTexted' => $consent instanceof NotificationTextConsent && $consent->mayBeTexted,
+            'textable' => $consent instanceof NotificationTextConsent && $consent->mayBeTexted,
             'locked' => self::locked($preference),
             'action' => $this->urls->route('portal.notifications.change', ['notificationKey' => $notificationKey]),
             'back' => $this->urls->route('portal.notifications'),

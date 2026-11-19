@@ -33,16 +33,11 @@ final class DisabledControlsTest extends TestCase
         'app/Http/Controllers/Admin/Courses',
         'app/Http/Controllers/Admin/Events',
         'app/Http/Controllers/Admin/People',
-        'app/Http/Controllers/Portal/Home',
-        'app/Http/Controllers/Portal/Notifications',
-        'app/Http/Controllers/Portal/Registrations',
         'resources/views/admin/closures',
         'resources/views/admin/courses',
         'resources/views/admin/eventCategories',
         'resources/views/admin/events',
         'resources/views/admin/people',
-        'resources/views/portal',
-        'resources/views/portal/registrations',
     ];
 
     /** @var array<string, string> Each file that names a permission the read of who is calling never lists, with that permission. */

@@ -54,7 +54,7 @@
                             <p class="mb-0" data-testid="comingPaying">{{ MemberSide::PAYING_WORDS }}</p>
                         @else
                             <p class="mb-2"><span class="badge bg-success-lt">{{ RegistrationsReader::stateWords(\App\ApiClient\RegistrationState::Confirmed) }}</span></p>
-                            @if (! $row['mayCancel'])
+                            @if (! $row['cancelable'])
                                 <p class="mb-0" data-testid="comingTooLate">{{ MemberSide::TOO_LATE_WORDS }}</p>
                             @else
                                 @php($rowLater = $later[$row['registrationId']] ?? ['later' => [], 'refused' => false])

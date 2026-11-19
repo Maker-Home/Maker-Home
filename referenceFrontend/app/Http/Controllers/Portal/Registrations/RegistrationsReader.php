@@ -72,7 +72,7 @@ final readonly class RegistrationsReader
      * Each carries what the registration rests on and the later registrations that rest on it
      * (docs/design.md CERT-5), as `yours` answers them.
      *
-     * @return list<array{registrationId: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, mayCancel: bool, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>}>|ShownRefusal
+     * @return list<array{registrationId: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>}>|ShownRefusal
      */
     public function coming(): array|ShownRefusal
     {
@@ -97,7 +97,7 @@ final readonly class RegistrationsReader
                 'when' => self::when($event, $zone, $now),
                 'where' => self::where($event),
                 'paying' => $yours->registrationState === RegistrationState::AwaitingPayment,
-                'mayCancel' => $yours->mayCancel,
+                'cancelable' => $yours->mayCancel,
                 'givenBack' => $event->terms === null || ! $yours->mayCancel ? '' : TermsWords::givenBack(TermsWords::forRegistration($event->terms, $yours->fullRefundUntil), $now, MemberSides::paid($event)),
                 'restsOn' => $yours->restsOn,
                 'heldUp' => $yours->heldUp,

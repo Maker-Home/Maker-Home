@@ -60,6 +60,19 @@ final class RegistrationsTest extends PortalTestCase
         $this->assertSame('true', $calls[count($calls) - 1]['query']['coming']);
     }
 
+    public function test_the_page_leaves_out_no_control_for_want_of_a_permission(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/portal/registrations', [], function (): void {
+            $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
+            $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
+            $this->scriptComing();
+            $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+                self::registration('coming', 'Coming class', 'confirmed'),
+                self::registration('dropped', 'A dropped class', 'canceled'),
+            ]));
+        });
+    }
+
     public function test_a_missed_class_reads_no_show_and_one_an_admin_excused_reads_excused(): void
     {
         $this->signInAsMember();

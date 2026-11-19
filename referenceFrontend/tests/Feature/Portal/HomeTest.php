@@ -309,6 +309,17 @@ final class HomeTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/permissions'));
     }
 
+    public function test_the_home_leaves_out_no_control_for_want_of_a_permission(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/portal', [], function (): void {
+            $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, [
+                'memberships' => [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipAnswer('good')], ...self::agreementsIncluded([]),
+            ]));
+            // The card of what is waiting, for the drawing of a person with a role.
+            $this->api->fallback('GET', '/api/v1/queues', 200, A::list([]));
+        });
+    }
+
     public function test_a_person_with_a_role_is_shown_the_switch_in_the_header_and_first_in_the_menu(): void
     {
         $this->signInAsMember([], [], [PermissionKey::MembersPersonList->value]);

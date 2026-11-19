@@ -81,6 +81,16 @@ final class NotificationsTest extends PortalTestCase
         $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/textConsent'));
     }
 
+    public function test_the_page_and_a_notices_form_leave_out_no_control_for_want_of_a_permission(): void
+    {
+        foreach (['/portal/notifications', '/portal/notifications/security.passwordChanged/edit'] as $address) {
+            $this->assertControlsDisabledNotLeftOut($address, [], function (): void {
+                $this->scriptNotices();
+                $this->api->answer('GET', $this->person().'/textConsent', 200, self::consent(true));
+            });
+        }
+    }
+
     public function test_a_refused_list_says_so_in_the_servers_words_and_the_consent_is_still_drawn(): void
     {
         $this->signInAsMember();

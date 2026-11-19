@@ -5,7 +5,7 @@
     on, in its own order, ticked for those chosen. For a notice that must reach the person with one
     channel chosen ($locked), that box is ticked and cannot be cleared, a hidden field still sends it, and
     a line says to tick another first. Text is offered only where the person may be texted
-    ($mayBeTexted), unless it is chosen already, so it can be cleared. A refusal comes back here in the
+    ($textable), unless it is chosen already, so it can be cleared. A refusal comes back here in the
     API's words.
 --}}
 @use('App\Http\Controllers\Portal\Notifications\ChangeNotification')
@@ -27,7 +27,7 @@
                     $boxId = 'noticeChannel-'.$value;
                     $isLocked = $locked === $value;
                     $isText = $channel === Channel::Text;
-                    $offered = ! $isText || $mayBeTexted || in_array($value, $chosen, true);
+                    $offered = ! $isText || $textable || in_array($value, $chosen, true);
                 @endphp
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" id="{{ $boxId }}" value="{{ $value }}"

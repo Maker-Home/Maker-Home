@@ -15,9 +15,9 @@
     The membership card carries the name and the sentence for the portal's own script, which keeps them on
     the phone for the offline page, with the moment they were read (POR-3); it carries them only when both
     were read. $paidThrough is the last day paid for, and $endsOn the day it ends where it has one, in words.
-    $mayJoin is whether no membership ever covered them, so the card offers to become a member, and
-    $mayJoinAgain whether theirs lapsed or ended, so it offers to join again, as themselves
-    (App\Http\Controllers\Public\Join\ShowPlans). $mayManage leads, as Manage membership, to Billing, where the
+    $neverMember is whether no membership ever covered them, so the card offers to become a member, and
+    $lapsedOrEnded whether theirs lapsed or ended, so it offers to join again, as themselves
+    (App\Http\Controllers\Public\Join\ShowPlans). $membershipNotEnded leads, as Manage membership, to Billing, where the
     membership's card is, for one that has not ended, and $toKeep is a membership canceled that the card offers to keep. $emailToConfirm is the address for messages
     while it is not confirmed; $secondFactorMissing whether the person holds a role with no second factor;
     $agreementsDue the agreements they are not current in, each with the way to its signing page, which comes
@@ -39,7 +39,7 @@
     $emailLinkRefused = $faults->refusalFor(ShowHome::EMAIL_LINK_FORM);
     $noShowRefused = $faults->refusalFor(ShowHome::NO_SHOW_FORM);
     $toFinish = $noShowWarning !== null || $noShowRefused !== null || $emailToConfirm !== null || $emailLinkRefused !== null || $secondFactorMissing || $agreementsDue !== [] || $agreementsRefused !== null;
-    $offersMembership = $mayJoin || $mayJoinAgain || $toKeep !== null;
+    $offersMembership = $neverMember || $lapsedOrEnded || $toKeep !== null;
     $badgePage = \Illuminate\Support\Facades\Route::has('portal.badge');
 @endphp
 <x-layouts.portal title="Home">
@@ -77,12 +77,12 @@
                         @if ($faults->refusalFor(ShowPayments::MEMBERSHIP_FORM) !== null)
                             <div class="mt-3"><x-refusal :refusal="$faults->refusalFor(ShowPayments::MEMBERSHIP_FORM)" /></div>
                         @endif
-                        @if ($mayJoin)
+                        @if ($neverMember)
                             <a class="btn btn-primary mt-3" href="{{ route('join') }}" data-testid="standingJoin">Become a member</a>
-                        @elseif ($mayJoinAgain)
+                        @elseif ($lapsedOrEnded)
                             <a class="btn btn-primary mt-3" href="{{ route('join') }}" data-testid="standingJoin">Join again</a>
                         @endif
-                        @if ($toKeep !== null || $mayManage)
+                        @if ($toKeep !== null || $membershipNotEnded)
                             <div class="d-flex flex-wrap gap-2 mt-3">
                                 @if ($toKeep !== null)
                                     <form method="post" action="{{ route('portal.membership.keep', ['membershipId' => $toKeep->id]) }}" data-testid="standingKeep">
@@ -92,7 +92,7 @@
                                         <button type="submit" class="btn btn-primary">Keep membership</button>
                                     </form>
                                 @endif
-                                @if ($mayManage)
+                                @if ($membershipNotEnded)
                                     <a class="btn btn-outline-primary" href="{{ route('portal.payments') }}" data-testid="standingManage">Manage membership</a>
                                 @endif
                             </div>
