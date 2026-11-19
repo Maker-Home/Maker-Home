@@ -45,7 +45,6 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
-use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
@@ -88,20 +87,21 @@ Route::get('/people/{personId}/instructorEarnings', [ListPersonInstructorEarning
 ]);
 // Approving a line and stating the figure an instructor is to have for a class are of the weight of
 // adjusting an invoice or settling by hand, which ask a reauthentication given in the last few minutes
-// (SEC-59). A repeat of an approval changes nothing.
+// (SEC-59). A repeat of an approval changes nothing. A key that holds the permission approves and sets one,
+// named as the key.
 Route::put('/instructorEarnings/{instructorEarningId}/approval', [ApproveInstructorEarning::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::MoneyInstructorPayManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 Route::post('/instructorEarnings/{instructorEarningId}/corrections', [CorrectInstructorEarning::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::MoneyInstructorPayManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::Unavailable),
     // A repeat answers the correction the first call made, and makes no second one (API-4).
     KeepIdempotency::class,
     RequireIdempotencyKey::class,

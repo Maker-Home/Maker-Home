@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\InstructorPay;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\InstructorPay\InstructorEarningStatus;
 use App\Enums\InstructorPay\InstructorEarningType;
 use App\Http\Resources\Memberships\Money;
+use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
@@ -26,8 +28,10 @@ final readonly class InstructorEarning
      * @param  Money  $amount  How much, with its sign: a correction may be below nothing.
      * @param  ?PublicId  $corrects  The line a correction corrects; null for a `pay` line.
      * @param  ?string  $reason  Why a correction was made; null for a `pay` line.
+     * @param  ?PublicId  $madeByIntegrationKeyId  The integration key that made a correction, where a key did; null otherwise. Given only to a caller who may see integration keys.
      * @param  ?EarningFacts  $facts  What the system worked it out from; null for a correction the treasurer made by hand.
      * @param  InstructorEarningStatus  $status  Whether it waits for the treasurer's approval, is approved and owed, or is paid.
+     * @param  ?PublicId  $approvedByIntegrationKeyId  The integration key that approved it, where a key did; null otherwise. Given only to a caller who may see integration keys.
      * @param  ?EarningPayment  $payment  The payment it is on, while it is paid; null otherwise.
      * @param  ?EarningQuestion  $question  The latest question its instructor asked on it, answered or not; null where it was never questioned.
      */
@@ -39,8 +43,10 @@ final readonly class InstructorEarning
         public Money $amount,
         public ?PublicId $corrects,
         public ?string $reason,
+        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $madeByIntegrationKeyId,
         public ?EarningFacts $facts,
         public InstructorEarningStatus $status,
+        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $approvedByIntegrationKeyId,
         public ?EarningPayment $payment,
         public ?EarningQuestion $question,
     ) {}

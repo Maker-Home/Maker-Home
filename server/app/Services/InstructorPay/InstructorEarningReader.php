@@ -13,6 +13,7 @@ use App\Models\InstructorPay\InstructorPayment;
 use App\Models\InstructorPay\InstructorPaymentLine;
 use App\Models\InstructorPay\InstructorPaymentVoid;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -35,10 +36,12 @@ final readonly class InstructorEarningReader
     /**
      * @param  PayArrangementTables  $tables  Whether the tables are there yet.
      * @param  CursorPager  $pager  Pages the lists and seals their cursors.
+     * @param  KeyColumns  $keyColumns  Whether an approval keeps the key that gave it yet.
      */
     public function __construct(
         private PayArrangementTables $tables,
         private CursorPager $pager,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -232,6 +235,26 @@ final readonly class InstructorEarningReader
         }
 
         return array_values(array_map(intval(...), InstructorEarningApproval::query()->whereIn('instructor_earning_id', $earningKeys)->pluck('instructor_earning_id')->all()));
+    }
+
+    /**
+     * The integration key that approved each of some lines that a key approved, in one statement; none while
+     * the column that keeps it is not there yet.
+     *
+     * @param  list<int>  $earningKeys  The lines' row keys.
+     * @return array<int, int> The key's row key, by the line's row key.
+     */
+    public function approvingKeysOf(array $earningKeys): array
+    {
+        if ($earningKeys === [] || ! $this->keyColumns->isThere('instructor_earning_approvals.approved_by_integration_key_id')) {
+            return [];
+        }
+        $keys = [];
+        foreach (InstructorEarningApproval::query()->whereIn('instructor_earning_id', $earningKeys)->whereNotNull('approved_by_integration_key_id')->get(['instructor_earning_id', 'approved_by_integration_key_id'])->all() as $approval) {
+            $keys[$approval->instructor_earning_id] = (int) $approval->approved_by_integration_key_id;
+        }
+
+        return $keys;
     }
 
     /**

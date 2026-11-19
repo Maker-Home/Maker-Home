@@ -25,8 +25,6 @@ final class KeyCensus
         ['acknowledgeNoShow', 'app/Http/Controllers/Api/Registrations/AcknowledgeNoShow.php', 'fact'],
         ['addQueueItemNote', 'app/Services/People/CallingPerson.php', 'fact'],
         ['appealNoShow', 'app/Http/Controllers/Api/NoShows/AppealNoShow.php', 'fact'],
-        ['approveInstructorEarning', 'app/Http/Controllers/Api/InstructorPay/ApproveInstructorEarning.php', 'D'],
-        ['correctInstructorEarning', 'app/Http/Controllers/Api/InstructorPay/CorrectInstructorEarning.php', 'D'],
         ['createEventWalkInCode', 'app/Http/Controllers/Api/Registrations/CreateEventWalkInCode.php', 'fact'],
         ['readCurrentToken', 'app/Http/Controllers/Api/SignIn/ReadCurrentToken.php', 'fact'],
         ['registerForEvent', 'app/Http/Controllers/Api/Registrations/RegisterForEvent.php', 'fact'],
@@ -44,15 +42,16 @@ final class KeyCensus
     ];
 
     /** @var array<string, int> The most rows of each type the table may hold: as many as it held when it was written. */
-    public const array LIMITS = ['C2' => 0, 'D' => 2, 'fact' => 17];
+    public const array LIMITS = ['C2' => 0, 'D' => 0, 'fact' => 17];
 
     /**
      * The operations that do not yet serve a key alone, each once.
      *
+     * @param  list<array{string, string, string}>  $rows  The rows read: the table's own, unless a test gives others.
      * @return list<string>
      */
-    public static function notYetServed(): array
+    public static function notYetServed(array $rows = self::ROWS): array
     {
-        return array_values(array_unique(array_map(static fn (array $row): string => $row[0], array_filter(self::ROWS, static fn (array $row): bool => $row[2] !== 'fact'))));
+        return array_values(array_unique(array_map(static fn (array $row): string => $row[0], array_filter($rows, static fn (array $row): bool => $row[2] !== 'fact'))));
     }
 }

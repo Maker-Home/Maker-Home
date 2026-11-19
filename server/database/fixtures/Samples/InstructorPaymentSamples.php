@@ -111,7 +111,7 @@ final readonly class InstructorPaymentSamples implements SampleChapter
         }
         $person = array_values(array_filter($others, static fn (Person $other): bool => $other->id === $instructor))[0];
         foreach ([$theirs[0], $theirs[1]] as $line) {
-            $this->earnings->approve($line, $context->admin());
+            $this->earnings->approve($line, ActedBy::person($context->admin()));
         }
         $this->pay($person, [$theirs[0]], LedgerOutsideMethod::Check, '1042', $context);
 

@@ -12,6 +12,8 @@ use App\Models\Events\Event;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorEarningApproval;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\InstructorPay\EarningFacts;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
@@ -36,7 +38,9 @@ use Illuminate\Database\ConnectionInterface;
  *   correction line for the difference from what their lines total, of nothing where it is the total,
  *   approved as it is made, with every line of theirs for the class that waits, so the lines approved
  *   come to the figure. An approval and a set both take the class's lock first, so they never write the
- *   same approval. The treasurer approves and sets their own lines as anyone's.
+ *   same approval. The treasurer approves and sets their own lines as anyone's. An integration key given
+ *   the permission approves and sets as the treasurer does, and the approval and the correction name the
+ *   key as who did it (API-22): every write of who did it goes through {@see KeyColumns}.
  *
  * Each act is audited as every record is. While the migration that adds the tables is pending, nothing is
  * worked out.
@@ -47,11 +51,13 @@ final readonly class InstructorEarnings
      * @param  ConnectionInterface  $database  The transaction each act runs in.
      * @param  PayArrangementTables  $tables  Whether the tables are there yet.
      * @param  EarningFigures  $figures  What each instructor of a class earned, as it stands.
+     * @param  KeyColumns  $keyColumns  Writes who approved a line and who made one by hand.
      */
     public function __construct(
         private ConnectionInterface $database,
         private PayArrangementTables $tables,
         private EarningFigures $figures,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -98,16 +104,16 @@ final readonly class InstructorEarnings
      * once.
      *
      * @param  InstructorEarning  $earning  The line.
-     * @param  Person  $by  Who approves it.
+     * @param  ActedBy  $by  Who approves it: a person or a key.
      * @return InstructorEarning The line.
      */
-    public function approve(InstructorEarning $earning, Person $by): InstructorEarning
+    public function approve(InstructorEarning $earning, ActedBy $by): InstructorEarning
     {
-        return $this->database->transaction(static function () use ($earning, $by): InstructorEarning {
+        return $this->database->transaction(function () use ($earning, $by): InstructorEarning {
             Event::query()->whereKey($earning->event_id)->lockForUpdate()->firstOrFail();
             $locked = InstructorEarning::query()->whereKey($earning->id)->lockForUpdate()->firstOrFail();
             if (! InstructorEarningApproval::query()->where('instructor_earning_id', $locked->id)->exists()) {
-                new InstructorEarningApproval(['instructor_earning_id' => $locked->id, 'approved_by_person_id' => $by->id])->save();
+                new InstructorEarningApproval(['instructor_earning_id' => $locked->id, ...$this->approvedBy($by)])->save();
             }
 
             return $locked;
@@ -128,10 +134,10 @@ final readonly class InstructorEarnings
      * @param  InstructorEarning  $earning  A line of the instructor and the class.
      * @param  Money  $figure  What the instructor is to have for the class, at least nothing, in the line's currency.
      * @param  string  $reason  Why.
-     * @param  Person  $by  Who sets it.
+     * @param  ActedBy  $by  Who sets it: a person or a key.
      * @return InstructorEarning The correction.
      */
-    public function correct(InstructorEarning $earning, Money $figure, string $reason, Person $by): InstructorEarning
+    public function correct(InstructorEarning $earning, Money $figure, string $reason, ActedBy $by): InstructorEarning
     {
         return $this->database->transaction(function () use ($earning, $figure, $reason, $by): InstructorEarning {
             $event = Event::query()->whereKey($earning->event_id)->lockForUpdate()->firstOrFail();
@@ -141,10 +147,10 @@ final readonly class InstructorEarnings
             $theirs = InstructorEarning::query()->where('event_id', $event->id)->where('person_id', $earning->person_id);
             $total = (int) (clone $theirs)->sum('amount');
             $waiting = array_values(array_map(intval(...), (clone $theirs)->whereNotIn('id', InstructorEarningApproval::query()->select('instructor_earning_id'))->orderBy('id')->pluck('id')->all()));
-            $correction = InstructorEarning::line($earning->person_id, $event, InstructorEarningType::Correction, new Money($figure->amount - $total, $figure->currency), null, $earning, $reason, $by);
+            $correction = InstructorEarning::line($earning->person_id, $event, InstructorEarningType::Correction, new Money($figure->amount - $total, $figure->currency), null, $earning, $reason, $this->keyColumns->columns($by, 'instructor_earnings', 'made'));
             $correction->save();
             foreach ([...$waiting, $correction->id] as $key) {
-                new InstructorEarningApproval(['instructor_earning_id' => $key, 'approved_by_person_id' => $by->id])->save();
+                new InstructorEarningApproval(['instructor_earning_id' => $key, ...$this->approvedBy($by)])->save();
             }
 
             return $correction;
@@ -179,7 +185,7 @@ final readonly class InstructorEarnings
                 continue;
             }
             $currency = $figure['amount']->currency;
-            if (array_filter($theirs, static fn (InstructorEarning $line): bool => $line->made_by_person_id !== null) !== []) {
+            if (array_filter($theirs, static fn (InstructorEarning $line): bool => $line->madeByHand()) !== []) {
                 $workedOut = array_values(array_filter($theirs, static fn (InstructorEarning $line): bool => $line->worked_out));
                 $before = $workedOut === [] ? null : $workedOut[count($workedOut) - 1]->facts();
                 if ($before !== null && EarningFigures::amountOf($before, $personKey, $percents) === EarningFigures::amountOf($figure['facts'], $personKey, $percents)) {
@@ -202,6 +208,23 @@ final readonly class InstructorEarnings
         }
 
         return $added;
+    }
+
+    /**
+     * Who approves a line, as the columns of an approval keep it. An approval is never the system's.
+     *
+     * @param  ActedBy  $by  Who approves it.
+     * @return array<string, ?int>
+     *
+     * @throws \LogicException When nobody approves it.
+     */
+    private function approvedBy(ActedBy $by): array
+    {
+        if ($by->isSystem()) {
+            throw new \LogicException('A line is approved by a person or a key, never by the system.');
+        }
+
+        return $this->keyColumns->columns($by, 'instructor_earning_approvals', 'approved');
     }
 
     /**

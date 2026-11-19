@@ -11,6 +11,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\People\PersonInclude;
 use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\NoKeyYet;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Recovery\RecoveryCaseMessagesInclude;
 use App\Services\Recovery\RecoveryCaseNotesInclude;
@@ -327,7 +328,14 @@ final class RouteWalkTest extends TestCase
     {
         $walk = new RouteWalk($this->app);
         $routes = $walk->load(base_path('routes/api'));
-        $rows = array_values(array_filter(KeyCensus::ROWS, static fn (array $row): bool => $row[0] !== 'approveInstructorEarning'));
+        // No operation declares the step once every one serves a key, so one is given it here, by hand.
+        $operations = $this->app->make(OperationDeclarations::class);
+        foreach ($routes as $route) {
+            if ($operations->operationId($route) === 'approveInstructorEarning') {
+                $route->middleware(NoKeyYet::class);
+            }
+        }
+        $rows = KeyCensus::ROWS;
         $rows[] = ['listRoles', 'app/Http/Controllers/Api/Roles/ListRoles.php', 'D'];
         $rows[] = ['listPermissions', 'app/Http/Controllers/Api/Roles/ListPermissions.php', 'D'];
         $rows[] = ['approveInstructorEarning', 'app/Http/Controllers/Api/InstructorPay/ApproveInstructorEarning.php', 'fact'];

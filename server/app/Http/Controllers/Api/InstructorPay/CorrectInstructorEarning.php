@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\InstructorPay;
 
-use App\Contracts\People\PersonRecords;
 use App\Http\Requests\InstructorPay\CorrectInstructorEarningRequest;
 use App\Http\Resources\InstructorPay\InstructorEarning as Answer;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Services\InstructorPay\InstructorEarningAnswers;
 use App\Services\InstructorPay\InstructorEarnings;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -22,19 +23,24 @@ use App\Support\Refusal;
  * path names, and is approved as it is made, with every line of the instructor's for the class that
  * waits. Nothing is changed of the line corrected. From then on the figure stands: where a fact changes
  * afterwards that moves the figure the system works out, a line of nothing that says what changed waits
- * for the treasurer, and nothing is added to the amount. The treasurer sets their own lines as anyone's.
+ * for the treasurer, and nothing is added to the amount. The treasurer sets their own lines as anyone's. An
+ * integration key given the permission sets as the treasurer does, a line that pays its maker among them,
+ * and the correction and its approvals name the key as who made them (API-22). Until the migrations that
+ * keep the key have run, a key is refused as unavailable.
  */
 final readonly class CorrectInstructorEarning
 {
     /**
      * @param  InstructorEarnings  $earnings  Records the correction.
      * @param  InstructorEarningAnswers  $answers  The answer.
-     * @param  PersonRecords  $people  The caller.
+     * @param  ActedByCaller  $actors  Who acts: the person signed in, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether the records the act writes keep the key yet.
      */
     public function __construct(
         private InstructorEarnings $earnings,
         private InstructorEarningAnswers $answers,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -44,7 +50,8 @@ final readonly class CorrectInstructorEarning
      * @param  InstructorEarning  $instructorEarningId  The line the path names.
      * @return Answer|Refusal The correction, or a refusal: `malformed` naming `amount.amount` for a figure
      *                        below nothing, or naming `amount.currency` for a figure in another currency
-     *                        than the line's; `notFound` for a caller who is not a person on record.
+     *                        than the line's; `notFound` for a caller who is neither a person on record
+     *                        nor an integration key; `unavailable` for a key while the update that keeps it has not run.
      */
     public function __invoke(CorrectInstructorEarningRequest $request, InstructorEarning $instructorEarningId): Answer|Refusal
     {
@@ -52,10 +59,13 @@ final readonly class CorrectInstructorEarning
         if ($amount->currency !== $instructorEarningId->currency) {
             return StandardRefusals::malformed(['amount.currency' => "The line is in {$instructorEarningId->currency}."]);
         }
-        $signedIn = Caller::of($request)->signedInPersonId();
-        $by = $signedIn === null ? null : $this->people->find($signedIn->value);
+        $by = $this->actors->signedIn(Caller::of($request));
         if ($by === null) {
             return StandardRefusals::notFound();
+        }
+        $pending = $this->keyColumns->refusal($by, 'change instructor pay', ['instructor_earnings.made_by_integration_key_id', 'instructor_earning_approvals.approved_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
         }
 
         return $this->answers->one($this->earnings->correct($instructorEarningId, $amount, $request->reason(), $by));

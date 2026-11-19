@@ -10,6 +10,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
 use App\Services\InstructorPay\InstructorEarningReader;
 use App\Services\InstructorPay\InstructorEarnings;
+use App\Support\ActedBy;
 use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Application;
@@ -68,7 +69,7 @@ final class ConcurrentApproval
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $earnings->approve($earning, $by);
+        $earnings->approve($earning, ActedBy::person($by));
         fwrite(STDOUT, 'approved');
     }
 }

@@ -10,6 +10,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
 use App\Services\InstructorPay\InstructorEarningReader;
 use App\Services\InstructorPay\InstructorEarnings;
+use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -82,7 +83,7 @@ final class ConcurrentEarningChange
         } else {
             $earning = $app->make(InstructorEarningReader::class)->find((string) $earningId) ?? throw new \RuntimeException('No such line.');
             $by = $app->make(PersonRecords::class)->find((string) $personId) ?? throw new \RuntimeException('No such person.');
-            $act = static fn (): object => $earnings->correct($earning, new Money((int) $figure, $earning->currency), 'Set at the same moment.', $by);
+            $act = static fn (): object => $earnings->correct($earning, new Money((int) $figure, $earning->currency), 'Set at the same moment.', ActedBy::person($by));
         }
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");

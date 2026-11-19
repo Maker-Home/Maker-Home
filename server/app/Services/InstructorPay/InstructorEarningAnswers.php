@@ -23,8 +23,8 @@ use App\Support\PublicId;
 
 /**
  * The answer for each of some lines of what instructors earned (docs/design.md INS-4, INS-5, INS-6,
- * INS-7): its instructor, its class by its title, the line it corrects, its status, the payment it is on
- * and its latest question with who answered it, read for a page in a fixed number of statements however
+ * INS-7, API-22): its instructor, its class by its title, the line it corrects, the key that made it, its
+ * status, the key that approved it, the payment it is on and its latest question with who answered it, read for a page in a fixed number of statements however
  * many lines it holds.
  */
 final readonly class InstructorEarningAnswers
@@ -32,7 +32,7 @@ final readonly class InstructorEarningAnswers
     /**
      * @param  InstructorEarningReader  $reader  The approvals, the payments and the lines corrected.
      * @param  EventRules  $rules  What each class is called.
-     * @param  IntegrationKeyService  $keys  The public id of a key that answered a question.
+     * @param  IntegrationKeyService  $keys  The public id of a key that made or approved a line, or answered a question.
      */
     public function __construct(
         private InstructorEarningReader $reader,
@@ -64,7 +64,11 @@ final readonly class InstructorEarningAnswers
         $keys = array_map(static fn (InstructorEarning $line): int => $line->id, $earnings);
         $questions = $this->reader->latestQuestionsOf($keys);
         $personKeys = array_map(static fn (InstructorEarning $line): int => $line->person_id, $earnings);
-        $keyKeys = [];
+        $approvingKeys = $this->reader->approvingKeysOf($keys);
+        $keyKeys = array_values($approvingKeys);
+        foreach ($earnings as $line) {
+            $keyKeys[] = $line->madeByKey();
+        }
         foreach ($questions as $question) {
             if ($question->answered_by_person_id !== null) {
                 $personKeys[] = $question->answered_by_person_id;
@@ -95,7 +99,7 @@ final readonly class InstructorEarningAnswers
             $corrected[$key] = $line->publicId();
         }
 
-        return array_map(static function (InstructorEarning $line) use ($people, $byKey, $titles, $approved, $payments, $corrected, $questions, $keyIds): Answer {
+        return array_map(static function (InstructorEarning $line) use ($people, $byKey, $titles, $approved, $approvingKeys, $payments, $corrected, $questions, $keyIds): Answer {
             $person = $people->get($line->person_id);
             if (! $person instanceof Person) {
                 throw new \LogicException('An instructor of a line of earnings is never removed.');
@@ -116,12 +120,25 @@ final readonly class InstructorEarningAnswers
                 Money::of($line->money()),
                 $line->corrects_earning_id === null ? null : $corrected[$line->corrects_earning_id] ?? null,
                 $line->reason,
+                self::keyIdOf($line->madeByKey(), $keyIds),
                 $facts === null ? null : EarningFacts::of($facts, $line->currency),
                 $status,
+                self::keyIdOf($approvingKeys[$line->id] ?? null, $keyIds),
                 $payment === null ? null : new EarningPayment($payment->publicId(), $payment->paid_on),
                 self::questionOf($questions[$line->id] ?? null, $people->all(), $keyIds),
             );
         }, $earnings);
+    }
+
+    /**
+     * The public id of a key that did an act; null where none did.
+     *
+     * @param  ?int  $keyKey  The key's row key; null where no key did it.
+     * @param  array<int, PublicId>  $keyIds  The public id of each key read, by row key.
+     */
+    private static function keyIdOf(?int $keyKey, array $keyIds): ?PublicId
+    {
+        return $keyKey === null ? null : ($keyIds[$keyKey] ?? null);
     }
 
     /**

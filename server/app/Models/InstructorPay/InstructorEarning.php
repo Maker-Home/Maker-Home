@@ -15,8 +15,10 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
 use App\Models\Events\Event;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Services\InstructorPay\InstructorEarnings;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Audit\AuditReference;
 use App\Support\InstructorPay\EarningFacts;
 use App\Support\InstructorPay\PayTerms;
@@ -46,7 +48,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $currency
  * @property ?int $corrects_earning_id The line a correction corrects; null for a `pay` line.
  * @property ?string $reason Why a correction was made; null for a `pay` line.
- * @property ?int $made_by_person_id The treasurer who made a correction by hand; null for a line the system worked out.
+ * @property ?int $made_by_person_id The treasurer who made a correction by hand; null for a line the system worked out and one a key made.
+ * @property ?int $made_by_integration_key_id The integration key that made a correction; null for any other line.
  * @property bool $worked_out Whether the system worked it out, with its facts.
  * @property ?string $terms_type The type of the terms applied; null for a line made by hand.
  * @property ?int $terms_amount The terms' amount, in the line's currency; null where the terms state none.
@@ -64,7 +67,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('instructor_earnings')]
-#[Fillable(['person_id', 'event_id', 'type', 'amount', 'currency', 'corrects_earning_id', 'reason', 'made_by_person_id', 'worked_out', 'terms_type', 'terms_amount', 'terms_per', 'terms_hours', 'terms_percent', 'terms_materials_fee_counts', 'meetings', 'scheduled_seconds', 'taught_seconds', 'head_count', 'fees_collected', 'share_percent'])]
+#[Fillable(['person_id', 'event_id', 'type', 'amount', 'currency', 'corrects_earning_id', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'worked_out', 'terms_type', 'terms_amount', 'terms_per', 'terms_hours', 'terms_percent', 'terms_materials_fee_counts', 'meetings', 'scheduled_seconds', 'taught_seconds', 'head_count', 'fees_collected', 'share_percent'])]
 final class InstructorEarning extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited, KeptAsWritten {
@@ -83,9 +86,10 @@ final class InstructorEarning extends Model implements AuditedRecord, RecordOfPe
      * @param  ?EarningFacts  $facts  What the system worked it out from; null for a line made by hand.
      * @param  ?self  $corrects  The line a correction corrects.
      * @param  ?string  $reason  Why a correction is made.
-     * @param  ?Person  $by  Who made a correction by hand; null for the system.
+     * @param  array<string, ?int>  $madeBy  Who made a correction by hand, as the pair of columns that keep it, from
+     *                                       {@see KeyColumns::columns()}; none for the system.
      */
-    public static function line(Person|int $person, Event $event, InstructorEarningType $type, Money $amount, ?EarningFacts $facts, ?self $corrects = null, ?string $reason = null, ?Person $by = null): self
+    public static function line(Person|int $person, Event $event, InstructorEarningType $type, Money $amount, ?EarningFacts $facts, ?self $corrects = null, ?string $reason = null, array $madeBy = []): self
     {
         $line = new self([
             'person_id' => $person instanceof Person ? $person->id : $person,
@@ -95,8 +99,9 @@ final class InstructorEarning extends Model implements AuditedRecord, RecordOfPe
             'currency' => $amount->currency,
             'corrects_earning_id' => $corrects?->id,
             'reason' => $reason,
-            'made_by_person_id' => $by?->id,
+            'made_by_person_id' => null,
             'worked_out' => $facts !== null,
+            ...$madeBy,
         ]);
         if ($facts !== null) {
             $line->fill([
@@ -116,6 +121,26 @@ final class InstructorEarning extends Model implements AuditedRecord, RecordOfPe
         }
 
         return $line;
+    }
+
+    /**
+     * Whether someone made it by hand, a person or an integration key, and not the system. A line read while
+     * the column that keeps a key is not there yet has none.
+     */
+    public function madeByHand(): bool
+    {
+        return $this->made_by_person_id !== null || $this->madeByKey() !== null;
+    }
+
+    /**
+     * The row key of the integration key that made it; null for any other line, and for every line read
+     * while the column that keeps a key is not there yet.
+     */
+    public function madeByKey(): ?int
+    {
+        $key = $this->getAttribute('made_by_integration_key_id');
+
+        return is_int($key) ? $key : null;
     }
 
     /**
@@ -155,7 +180,7 @@ final class InstructorEarning extends Model implements AuditedRecord, RecordOfPe
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'event_id', 'type', 'amount', 'currency', 'corrects_earning_id', 'reason', 'made_by_person_id', 'worked_out', 'terms_type', 'terms_amount', 'terms_per', 'terms_hours', 'terms_percent', 'terms_materials_fee_counts', 'meetings', 'scheduled_seconds', 'taught_seconds', 'head_count', 'fees_collected', 'share_percent', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'event_id', 'type', 'amount', 'currency', 'corrects_earning_id', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'worked_out', 'terms_type', 'terms_amount', 'terms_per', 'terms_hours', 'terms_percent', 'terms_materials_fee_counts', 'meetings', 'scheduled_seconds', 'taught_seconds', 'head_count', 'fees_collected', 'share_percent', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -175,6 +200,7 @@ final class InstructorEarning extends Model implements AuditedRecord, RecordOfPe
             'event_id' => AuditReference::toRecord(Event::class),
             'corrects_earning_id' => AuditReference::toRecord(self::class),
             'made_by_person_id' => AuditReference::toRecord(Person::class),
+            'made_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -213,6 +239,7 @@ final class InstructorEarning extends Model implements AuditedRecord, RecordOfPe
             'amount' => 'integer',
             'corrects_earning_id' => 'integer',
             'made_by_person_id' => 'integer',
+            'made_by_integration_key_id' => 'integer',
             'worked_out' => 'boolean',
             'terms_amount' => 'integer',
             'terms_percent' => 'integer',

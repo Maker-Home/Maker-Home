@@ -21,8 +21,10 @@ final readonly class InstructorEarning
      * @param  Money  $amount  How much, with its sign: a correction may be below nothing.
      * @param  string|null  $corrects  The line a correction corrects; null for a `pay` line.
      * @param  string|null  $reason  Why a correction was made; null for a `pay` line.
+     * @param  string|null  $madeByIntegrationKeyId  The integration key that made a correction, where a key did; null otherwise. Given only to a caller who may see integration keys.
      * @param  EarningFacts|null  $facts  What the system worked it out from; null for a correction the treasurer made by hand.
      * @param  InstructorEarningStatus|string  $status  Whether it waits for the treasurer's approval, is approved and owed, or is paid.
+     * @param  string|null  $approvedByIntegrationKeyId  The integration key that approved it, where a key did; null otherwise. Given only to a caller who may see integration keys.
      * @param  EarningPayment|null  $payment  The payment it is on, while it is paid; null otherwise.
      * @param  EarningQuestion|null  $question  The latest question its instructor asked on it, answered or not; null where it was never questioned.
      */
@@ -34,8 +36,10 @@ final readonly class InstructorEarning
         public Money $amount,
         public ?string $corrects,
         public ?string $reason,
+        public ?string $madeByIntegrationKeyId,
         public ?EarningFacts $facts,
         public InstructorEarningStatus|string $status,
+        public ?string $approvedByIntegrationKeyId,
         public ?EarningPayment $payment,
         public ?EarningQuestion $question,
     ) {}
@@ -57,8 +61,10 @@ final readonly class InstructorEarning
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             corrects: (Decode::field($data, 'corrects')) === null ? null : Decode::asString(Decode::field($data, 'corrects')),
             reason: (Decode::field($data, 'reason')) === null ? null : Decode::asString(Decode::field($data, 'reason')),
+            madeByIntegrationKeyId: ($data['madeByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['madeByIntegrationKeyId'] ?? null),
             facts: (Decode::field($data, 'facts')) === null ? null : EarningFacts::fromArray(Decode::asObject(Decode::field($data, 'facts'))),
             status: Decode::caseOrValue(InstructorEarningStatus::class, Decode::asString(Decode::field($data, 'status'))),
+            approvedByIntegrationKeyId: ($data['approvedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['approvedByIntegrationKeyId'] ?? null),
             payment: (Decode::field($data, 'payment')) === null ? null : EarningPayment::fromArray(Decode::asObject(Decode::field($data, 'payment'))),
             question: (Decode::field($data, 'question')) === null ? null : EarningQuestion::fromArray(Decode::asObject(Decode::field($data, 'question'))),
         );
@@ -79,8 +85,10 @@ final readonly class InstructorEarning
         $fields['amount'] = $this->amount->toArray();
         $fields['corrects'] = $this->corrects;
         $fields['reason'] = $this->reason;
+        $fields['madeByIntegrationKeyId'] = $this->madeByIntegrationKeyId;
         $fields['facts'] = $this->facts === null ? null : $this->facts->toArray();
         $fields['status'] = ($this->status instanceof InstructorEarningStatus ? $this->status->value : $this->status);
+        $fields['approvedByIntegrationKeyId'] = $this->approvedByIntegrationKeyId;
         $fields['payment'] = $this->payment === null ? null : $this->payment->toArray();
         $fields['question'] = $this->question === null ? null : $this->question->toArray();
 

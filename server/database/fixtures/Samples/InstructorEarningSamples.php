@@ -9,6 +9,7 @@ use App\Models\Events\EventInstructor;
 use App\Models\InstructorPay\InstructorEarning;
 use App\Models\InstructorPay\InstructorEarningApproval;
 use App\Services\InstructorPay\InstructorEarnings;
+use App\Support\ActedBy;
 
 /**
  * What the instructors of the sample classes earned (docs/design.md INS-4, INS-5): the class whose
@@ -87,7 +88,7 @@ final readonly class InstructorEarningSamples implements SampleChapter
         if (! $first instanceof InstructorEarning || (new InstructorEarningApproval)->newQuery()->where('instructor_earning_id', $first->id)->exists()) {
             return 0;
         }
-        $this->earnings->approve($first, $context->admin());
+        $this->earnings->approve($first, ActedBy::person($context->admin()));
 
         return 1;
     }
