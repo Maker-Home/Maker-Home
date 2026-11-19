@@ -206,6 +206,20 @@ final readonly class SchedulerRuns
     }
 
     /**
+     * How many runs that started at or after a moment failed, in one statement; none while the table's
+     * migration is pending.
+     *
+     * @param  CarbonImmutable  $since  The moment.
+     */
+    public function failedSince(CarbonImmutable $since): int
+    {
+        $from = $since->utc()->format(self::MOMENT_FORMAT);
+
+        return $this->whilePending(0, fn (): int => $this->store->table(WorkingTable::SchedulerRuns)
+            ->where('state', SchedulerRunStatus::Failed->value)->where('started_at', '>=', $from)->count());
+    }
+
+    /**
      * When each of some jobs last started a run, and last started one that succeeded.
      *
      * @param  'job'|'scheduled_job_id'  $column  What names the jobs: their keys, or the rows' public ids.

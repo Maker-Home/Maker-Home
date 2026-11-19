@@ -10,6 +10,7 @@ use App\Support\Database\DiskMeasurement;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
+use Psr\Log\LoggerInterface;
 
 /**
  * The database host's free disk, asked of PostgreSQL itself through the probe function
@@ -17,6 +18,10 @@ use Illuminate\Database\QueryException;
  *
  * Inside a caller's transaction the question is asked under a savepoint, so a missing probe leaves the
  * transaction usable.
+ *
+ * What a failed probe says is stored as a deferred step's error and answered to an admin, so it holds the
+ * SQLSTATE alone: the database's own message names the data directory and the probe's statement, and goes
+ * to the log and nowhere else.
  */
 final readonly class PostgresHostDisk implements DatabaseHostDisk
 {
@@ -28,8 +33,12 @@ final readonly class PostgresHostDisk implements DatabaseHostDisk
 
     /**
      * @param  ConnectionResolverInterface  $connections  The database's connections.
+     * @param  LoggerInterface  $log  Where the database's own message of a failed probe is written.
      */
-    public function __construct(private ConnectionResolverInterface $connections) {}
+    public function __construct(
+        private ConnectionResolverInterface $connections,
+        private LoggerInterface $log,
+    ) {}
 
     /**
      * Ask the database host for its free disk.
@@ -60,12 +69,28 @@ final readonly class PostgresHostDisk implements DatabaseHostDisk
     private function reason(QueryException $failure): string
     {
         $function = DatabaseHostDiskProbe::FUNCTION_NAME.'()';
+        $state = (string) $failure->getCode();
 
-        return match ((string) $failure->getCode()) {
+        return match ($state) {
             self::UNDEFINED_FUNCTION => "the probe {$function} is not installed in this database. A database superuser runs the statements "
                 .'mh db disk-probe prints, which install it and let this account execute it.',
             self::NO_PRIVILEGE => "this account may not execute the probe {$function}. A database superuser runs the statements mh db disk-probe prints.",
-            default => "the probe {$function} failed: ".$failure->getPrevious()?->getMessage(),
+            default => $this->failed($function, $state, $failure),
         };
+    }
+
+    /**
+     * What is said of a probe that failed for any other reason: its SQLSTATE alone. The database's own
+     * message, which names the data directory and the probe's statement, is written to the log.
+     *
+     * @param  string  $function  The probe, as it is called.
+     * @param  string  $state  The failure's SQLSTATE.
+     * @param  QueryException  $failure  The failure.
+     */
+    private function failed(string $function, string $state, QueryException $failure): string
+    {
+        $this->log->warning('The disk probe failed', ['state' => $state, 'reason' => $failure->getPrevious()?->getMessage() ?? $failure->getMessage()]);
+
+        return "the probe {$function} failed with SQLSTATE[{$state}]. The server's log holds the database's own message.";
     }
 }

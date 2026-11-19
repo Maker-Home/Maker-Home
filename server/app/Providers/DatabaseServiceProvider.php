@@ -15,6 +15,7 @@ use App\Services\Database\DeferredStepStore;
 use App\Services\Database\DiskGuard;
 use App\Services\Database\ForegroundStepScheduler;
 use App\Services\Database\MigrationCatalogue;
+use App\Services\Database\MigrationStatus;
 use App\Services\Database\PostgresHostDisk;
 use App\Services\Database\RecordedSteps;
 use App\Support\Database\DatabaseFailure;
@@ -27,6 +28,7 @@ use App\Support\System\AlertHandler;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\Events\MigrationEnded;
 use Illuminate\Database\Events\SchemaLoaded;
+use Illuminate\Database\Migrations\MigrationRepositoryInterface;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -63,6 +65,7 @@ final class DatabaseServiceProvider extends ServiceProvider
         $this->app->bind(MigrationCatalogue::class, function (): MigrationCatalogue {
             return new MigrationCatalogue($this->app->make('migrator'), $this->app->make(Filesystem::class), database_path('migrations'));
         });
+        $this->app->when(MigrationStatus::class)->needs(MigrationRepositoryInterface::class)->give(fn (): MigrationRepositoryInterface => $this->app->make('migration.repository'));
     }
 
     /**

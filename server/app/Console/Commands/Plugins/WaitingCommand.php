@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Plugins;
 
-use App\Services\Integrations\PluginDependents;
-use App\Services\Integrations\PluginRegistry;
-use App\Support\Integrations\MissingPlugin;
+use App\Services\Integrations\PluginsWaiting;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -28,34 +26,25 @@ final class WaitingCommand extends Command
     /**
      * List them.
      *
-     * @param  PluginRegistry  $registry  The installed plugins.
-     * @param  PluginDependents  $dependents  The settings that send work to a plugin.
+     * @param  PluginsWaiting  $waiting  The plugins and settings that wait on an admin.
      */
-    public function handle(PluginRegistry $registry, PluginDependents $dependents): int
+    public function handle(PluginsWaiting $waiting): int
     {
-        $waiting = 0;
-        foreach ($registry->installed() as $plugin) {
-            if ($plugin->unfit === null || ! $plugin->state->isHanded()) {
-                continue;
-            }
-            $waiting++;
-            $this->line("{$plugin->name()} ({$plugin->state->value}): {$plugin->unfit}");
+        $plugins = $waiting->plugins();
+        foreach ($plugins as $plugin) {
+            $this->line("{$plugin->name} ({$plugin->state->value}): {$plugin->reason}");
         }
-        foreach ($registry->missing() as $missing) {
-            $waiting++;
-            $this->line("{$missing->name} ({$missing->state->value}): ".MissingPlugin::REASON);
-        }
-        $stranded = $dependents->strandedSettings();
+        $stranded = $waiting->settings();
         foreach ($stranded as $setting => $why) {
             $this->line("The setting {$setting}: {$why}");
         }
-        if ($waiting === 0 && $stranded === []) {
+        if ($plugins === [] && $stranded === []) {
             $this->line('Every plugin in use fits and is handed out, and every setting that names one names one in use.');
 
             return self::SUCCESS;
         }
-        if ($waiting > 0) {
-            $this->error("{$waiting} plugin(s) in use are not being used until an admin acts on the reason given.");
+        if ($plugins !== []) {
+            $this->error(count($plugins).' plugin(s) in use are not being used until an admin acts on the reason given.');
         }
         if ($stranded !== []) {
             $this->error(count($stranded).' setting(s) send their work to a plugin that cannot take it, so that work has stopped.');

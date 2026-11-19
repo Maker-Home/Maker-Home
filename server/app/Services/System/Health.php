@@ -9,6 +9,7 @@ use App\Enums\System\HealthStatus;
 use App\Services\JobQueue\JobQueueItems;
 use App\Services\Scheduling\SchedulerRuns;
 use App\Support\Api\ExceptionAnswers;
+use App\Support\System\HealthWatch;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -84,6 +85,28 @@ final readonly class Health
     }
 
     /**
+     * What the address watches at a moment: the scheduler's last run and whether it has stopped, and the
+     * jobs no worker has taken, the one due longest and whether the queue is stuck. The address and the system's
+     * status both read it, so the two never disagree.
+     *
+     * @param  CarbonImmutable  $now  The time now.
+     */
+    public function watch(CarbonImmutable $now): HealthWatch
+    {
+        $ticked = $this->runs->lastStartedAt();
+        $untaken = $this->queue->untaken($now);
+        $waiting = $untaken->oldestSince;
+
+        return new HealthWatch(
+            $ticked,
+            $ticked !== null && $ticked->lessThan($now->subSeconds($this->settings->integer(SystemSettings::HEALTH_SCHEDULER_QUIET_SECONDS))),
+            $untaken->count,
+            $waiting,
+            $waiting !== null && $waiting->lessThan($now->subSeconds($this->settings->integer(SystemSettings::HEALTH_WORKER_WAIT_SECONDS))),
+        );
+    }
+
+    /**
      * What keeps the server from its work, in words for the log; none when nothing does.
      *
      * @param  CarbonImmutable  $now  The time now.
@@ -91,16 +114,15 @@ final readonly class Health
      */
     private function failures(CarbonImmutable $now): array
     {
+        $watch = $this->watch($now);
         $failures = [];
-        $quiet = $this->settings->integer(SystemSettings::HEALTH_SCHEDULER_QUIET_SECONDS);
-        $ticked = $this->runs->lastStartedAt();
-        if ($ticked !== null && $ticked->lessThan($now->subSeconds($quiet))) {
-            $failures[] = 'The scheduler has started no run since '.$ticked->utc()->toIso8601ZuluString().', past the '.$quiet.' seconds allowed.';
+        if ($watch->schedulerStopped && $watch->lastRunStartedAt !== null) {
+            $failures[] = 'The scheduler has started no run since '.$watch->lastRunStartedAt->utc()->toIso8601ZuluString().', past the '
+                .$this->settings->integer(SystemSettings::HEALTH_SCHEDULER_QUIET_SECONDS).' seconds allowed.';
         }
-        $wait = $this->settings->integer(SystemSettings::HEALTH_WORKER_WAIT_SECONDS);
-        $waiting = $this->queue->oldestUntakenSince($now);
-        if ($waiting !== null && $waiting->lessThan($now->subSeconds($wait))) {
-            $failures[] = 'A job has been due on the queue since '.$waiting->utc()->toIso8601ZuluString().' and no worker has taken it, past the '.$wait.' seconds allowed.';
+        if ($watch->queueStuck && $watch->oldestWaitingSince !== null) {
+            $failures[] = 'A job has been due on the queue since '.$watch->oldestWaitingSince->utc()->toIso8601ZuluString().' and no worker has taken it, past the '
+                .$this->settings->integer(SystemSettings::HEALTH_WORKER_WAIT_SECONDS).' seconds allowed.';
         }
 
         return $failures;

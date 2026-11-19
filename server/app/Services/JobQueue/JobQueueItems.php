@@ -14,6 +14,7 @@ use App\Support\Api\PageRequest;
 use App\Support\JobQueue\QueuedJobFacts;
 use App\Support\JobQueue\QueueItem;
 use App\Support\JobQueue\SectionPager;
+use App\Support\JobQueue\UntakenJobs;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Queue\Factory as QueueFactory;
@@ -90,6 +91,20 @@ final readonly class JobQueueItems
      */
     public function oldestUntakenSince(CarbonImmutable $now): ?CarbonImmutable
     {
+        return $this->untaken($now)->oldestSince;
+    }
+
+    /**
+     * The jobs no worker has taken, the one set the health address and the system's status both read
+     * (OPS-4, ADM-17): every job not claimed, whether or not it carries the job's facts, and every claim
+     * that has lapsed, its worker having stopped holding it. How long the longest of them has been due is
+     * read as {@see oldestUntakenSince()} says, so the queue is stuck only while this set holds a job.
+     * Two statements, whatever the queue holds.
+     *
+     * @param  CarbonImmutable  $now  The time now.
+     */
+    public function untaken(CarbonImmutable $now): UntakenJobs
+    {
         $worked = [];
         $lapsed = [];
         foreach ($this->store->table(WorkingTable::Jobs)->whereNotNull('reserved_at')->get(['queue', 'reserved_at', 'payload']) as $claim) {
@@ -103,7 +118,16 @@ final readonly class JobQueueItems
                 $lapsed[] = ['queue' => (string) $claim->queue, 'since' => $handedOnAt];
             }
         }
-        $since = $this->store->table(WorkingTable::Jobs)->whereNull('reserved_at')->whereNotIn('queue', array_keys($worked))->min('available_at');
+        $unclaimed = $this->store->table(WorkingTable::Jobs)->whereNull('reserved_at');
+        if ($worked === []) {
+            $unclaimed->selectRaw('count(*) AS waiting, min(available_at) AS since');
+        } else {
+            $marks = implode(', ', array_fill(0, count($worked), '?'));
+            $unclaimed->selectRaw("count(*) AS waiting, min(available_at) FILTER (WHERE queue NOT IN ({$marks})) AS since", array_keys($worked));
+        }
+        $row = $unclaimed->first();
+        $count = is_object($row) ? (int) ($row->waiting ?? 0) : 0;
+        $since = is_object($row) ? ($row->since ?? null) : null;
         $oldest = $since === null ? null : (int) $since;
         foreach ($lapsed as $claim) {
             if (! isset($worked[$claim['queue']]) && ($oldest === null || $claim['since'] < $oldest)) {
@@ -111,7 +135,15 @@ final readonly class JobQueueItems
             }
         }
 
-        return $oldest === null ? null : CarbonImmutable::createFromTimestampUTC($oldest);
+        return new UntakenJobs($count + count($lapsed), $oldest === null ? null : CarbonImmutable::createFromTimestampUTC($oldest));
+    }
+
+    /**
+     * How many items have failed for good, in one statement.
+     */
+    public function failedCount(): int
+    {
+        return $this->withFacts($this->store->table(WorkingTable::FailedJobs), null)->count();
     }
 
     /**

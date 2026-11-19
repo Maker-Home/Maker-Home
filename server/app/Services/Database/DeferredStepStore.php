@@ -69,11 +69,25 @@ final readonly class DeferredStepStore
      */
     public function rows(string $migration): array
     {
-        if (! $this->recordExists()) {
+        return $this->rowsOf([$migration])[$migration] ?? [];
+    }
+
+    /**
+     * The rows of several migrations, read together in a fixed number of statements however many are
+     * named: each migration's steps in order, then its cleanup.
+     *
+     * @param  list<string>  $migrations  The migrations' names.
+     * @return array<string, list<DeferredStepRow>> By migration's name, in name order; a migration with no
+     *                                              rows is not a key.
+     */
+    public function rowsOf(array $migrations): array
+    {
+        if ($migrations === [] || ! $this->recordExists()) {
             return [];
         }
         $typeColumn = $this->typeColumn();
-        $found = $this->connection()->table(self::TABLE)->where('migration', $migration)
+        $found = $this->connection()->table(self::TABLE)->whereIn('migration', array_values(array_unique($migrations)))
+            ->orderBy('migration')
             ->orderByRaw($typeColumn === 'kind' ? 'CASE WHEN kind = ? THEN 1 ELSE 0 END' : 'CASE WHEN type = ? THEN 1 ELSE 0 END', [DeferredStepType::Cleanup->value])
             ->orderBy('position')
             ->get();
@@ -81,7 +95,7 @@ final readonly class DeferredStepStore
         foreach ($found as $row) {
             $type = (string) ((array) $row)[$typeColumn];
             /** @var object{migration: string, position: int, description: string, state: string, attempts: int, error: ?string, started_at: ?string, ended_at: ?string} $row */
-            $rows[] = new DeferredStepRow(
+            $rows[$row->migration][] = new DeferredStepRow(
                 $row->migration,
                 DeferredStepType::from($type),
                 (int) $row->position,

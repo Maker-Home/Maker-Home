@@ -4110,6 +4110,41 @@ final readonly class ApiClient
     }
 
     /**
+     * List the database's migrations.
+     *
+     * `GET /api/v1/migrations`, permission system.job.view.
+     *
+     * @param  MigrationState|null  $state  Only migrations in this state.
+     * @param  MigrationStepsState|null  $stepsState  Only migrations whose deferred steps stand so.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listMigrations(?MigrationState $state = null, ?MigrationStepsState $stepsState = null, ?string $cursor = null, ?int $limit = null): MigrationList|Refusal
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($stepsState !== null) {
+            $query['stepsState'] = $stepsState->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/migrations', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MigrationList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read what the organization calls itself.
      *
      * `GET /api/v1/organization`, public.
@@ -4143,6 +4178,23 @@ final readonly class ApiClient
         }
 
         return Decode::asObject($response->object());
+    }
+
+    /**
+     * Read where the system stands.
+     *
+     * `GET /api/v1/systemStatus`, permission system.job.view.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readSystemStatus(): SystemStatus|Refusal
+    {
+        $response = $this->transport->send('GET', '/api/v1/systemStatus', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SystemStatus::fromArray(Decode::asObject($response->object()));
     }
 
     /**
