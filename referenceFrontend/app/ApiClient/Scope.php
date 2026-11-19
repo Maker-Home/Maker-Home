@@ -12,6 +12,23 @@ namespace App\ApiClient;
 enum Scope: string
 {
     case Everything = 'everything';
+    case MembersRead = 'membersRead';
+    case MembersChange = 'membersChange';
+    case MoneyRead = 'moneyRead';
+    case MoneyChange = 'moneyChange';
+    case EventsRead = 'eventsRead';
+    case EventsChange = 'eventsChange';
+    case CertificationsRead = 'certificationsRead';
+    case CertificationsChange = 'certificationsChange';
+    case AccessRead = 'accessRead';
+    case AccessChange = 'accessChange';
+    case MessagesRead = 'messagesRead';
+    case MessagesChange = 'messagesChange';
+    case ReportsRead = 'reportsRead';
+    case ReportsChange = 'reportsChange';
+    case SystemRead = 'systemRead';
+    case SystemChange = 'systemChange';
+    case RolePowers = 'rolePowers';
     case PayLink = 'payLink';
     case ConfirmSubscriptionLink = 'confirmSubscriptionLink';
     case SubscriptionsLink = 'subscriptionsLink';

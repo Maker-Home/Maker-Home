@@ -48,6 +48,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\Api\TokenChoice;
 use App\Support\Notifications\RecordNames;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
@@ -380,14 +381,15 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
 
     /**
      * Whether the caller holds a permission held in good standing by being in good standing or grace now:
-     * a person with a token that carries their roles, never a key alone or a narrower token.
+     * a person with a token not issued for one record, since good standing is the person's and not a role's
+     * (DIR-2), never a key alone or a link's or a hand-over's token.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      */
     private function inGoodStanding(Caller $caller, Permission $permission): bool
     {
-        if (! $permission->heldInGoodStanding() || $caller->personId === null || ! self::cameWithToken($caller) || ! self::carriesRoles($caller)) {
+        if (! $permission->heldInGoodStanding() || $caller->personId === null || ! self::cameWithToken($caller) || self::reachesItsSubjectAlone($caller)) {
             return false;
         }
         $person = $this->people->find($caller->personId->value);
@@ -412,7 +414,9 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     /**
      * The permissions the caller holds apart from any one record: what their roles give, whole or within a
      * limit, live or not, and what they hold by their standing, read from what the function already holds
-     * ({@see held()}, {@see heldByStanding()}). A token that carries no roles holds neither.
+     * ({@see held()}, {@see heldByStanding()}). A token that carries no roles holds nothing a role gives, and
+     * a token issued for one record holds neither. A personal token its person narrowed holds only what
+     * its choice gives an area of, and what only a role gives only with the admin work ({@see TokenChoice}).
      *
      * @param  Caller  $caller  Who is calling.
      * @return list<Permission>
@@ -420,7 +424,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     #[\Override]
     public function heldApartFromRecords(Caller $caller): array
     {
-        if (! self::cameWithToken($caller) || ! self::carriesRoles($caller) || $caller->personId === null) {
+        if (! self::cameWithToken($caller) || self::reachesItsSubjectAlone($caller) || $caller->personId === null) {
             return [];
         }
         $held = $this->held($caller);
@@ -429,7 +433,8 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
 
         return array_values(array_filter(
             Permission::cases(),
-            static fn (Permission $permission): bool => $held->gives($permission) || $held->givesWithin($permission) !== [] || in_array($permission, $byStanding, true),
+            static fn (Permission $permission): bool => ($held->gives($permission) || $held->givesWithin($permission) !== [] || in_array($permission, $byStanding, true))
+                && TokenChoice::givesArea($caller, $permission),
         ));
     }
 
@@ -682,7 +687,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
                 continue;
             }
             if (! in_array(Relationship::Instructor, $permission->relationships(), true) || ! self::cameWithToken($caller) || $caller->personId === null
-                || ! self::carriesRoles($caller) || self::withinScope($caller, [Relationship::Instructor]) === [] || ! $this->powers->areLive($caller)) {
+                || self::reachesItsSubjectAlone($caller) || self::withinScope($caller, [Relationship::Instructor]) === [] || ! $this->powers->areLive($caller)) {
                 $answers[$permission->value] = [];
 
                 continue;
@@ -1074,15 +1079,16 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     }
 
     /**
-     * Whether the caller's person teaches the event a record is, or is under, with a token that carries
-     * their roles, whether or not the powers are live: the relationship `instructor` holds where they are.
+     * Whether the caller's person teaches the event a record is, or is under, with a token not issued for one
+     * record, whether or not the powers are live: the relationship `instructor` holds where they are. Teaching
+     * is a relationship and not a role, so a personal token without its person's admin work teaches too.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  object  $record  The record.
      */
     private function teaches(Caller $caller, object $record): bool
     {
-        if (! $record instanceof InstructedRecord || $caller->personId === null || ! self::carriesRoles($caller)) {
+        if (! $record instanceof InstructedRecord || $caller->personId === null || self::reachesItsSubjectAlone($caller)) {
             return false;
         }
         $person = $this->people->find($caller->personId->value);
@@ -1091,8 +1097,8 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
     }
 
     /**
-     * Whether the caller's person is on the list of instructors of the course a record is, with a token that
-     * carries their roles, whether or not the powers are live: the relationship `courseInstructor` holds
+     * Whether the caller's person is on the list of instructors of the course a record is, with a token not
+     * issued for one record, whether or not the powers are live: the relationship `courseInstructor` holds
      * where they are. The courses on whose list they are are read once for the caller ({@see CourseListsMemo}).
      *
      * @param  Caller  $caller  Who is calling.
@@ -1100,7 +1106,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
      */
     private function teachesCourse(Caller $caller, object $record): bool
     {
-        if (! $record instanceof InstructedCourseRecord || $caller->personId === null || ! self::carriesRoles($caller)) {
+        if (! $record instanceof InstructedCourseRecord || $caller->personId === null || self::reachesItsSubjectAlone($caller)) {
             return false;
         }
         $personId = $caller->personId;

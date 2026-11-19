@@ -85,7 +85,7 @@ final class OAuthAddressesTest extends SignInTestCase
             ->assertJsonPath('personId', $person->public_id)
             ->assertJsonPath('signInSessionId', $session->public_id)
             ->assertJsonPath('clientId', $client['client']->public_id)
-            ->assertJsonPath('scope', 'everything')
+            ->assertJsonPath('scopes', ['everything'])
             ->assertJsonPath('factors.0.factor', 'password');
         $claims = json_decode((string) base64_decode(strtr(explode('.', (string) $exchanged->json('access_token'))[1], '-_', '+/'), true), true);
         $this->assertIsArray($claims);

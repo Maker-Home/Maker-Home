@@ -43,7 +43,7 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame('members.person.create', $make['x-permission']);
         $this->assertSame('admin', $make['x-rateLimitClass']);
         $this->assertSame('recent', $make['x-reauthentication']);
-        $this->assertSame(['everything'], $make['x-scopes']);
+        $this->assertSame(['everything', 'membersChange'], $make['x-scopes'], 'A narrowed personal token reaches it by its permission\'s area and its method.');
         $this->assertArrayNotHasKey('x-ownRecords', $make);
         $list = $this->contract()['paths']['/api/v1/sketches']['get'];
         $this->assertSame(['x-permission', 'x-rateLimitClass', 'x-reauthentication', 'x-scopes', 'x-ownRecords'], array_values(array_filter(array_keys($list), static fn (int|string $key): bool => str_starts_with((string) $key, 'x-'))), 'A permission held for the caller\'s own records alone says so.');

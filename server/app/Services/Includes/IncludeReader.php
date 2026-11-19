@@ -10,8 +10,8 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
-use App\Http\Middleware\CheckScope;
 use App\Support\Api\Caller;
+use App\Support\Api\TokenChoice;
 use App\Support\Includes\Included;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -26,7 +26,8 @@ use Psr\Log\LoggerInterface;
  * For every include of the read, in the order of its enum: the one permission function is asked for its
  * permission on the record. Held, it goes on. Held by a role whose powers are not live, it may be given
  * and waits on the second factor. Otherwise it is left out of everything. A person's token that holds
- * none of its scopes leaves it out too; a key alone consults no scope. It may then be given, and one not
+ * none of its scopes, or a narrowed token whose choice does not include reading its permission's area, leaves
+ * it out too ({@see TokenChoice}); a key alone consults no scope. It may then be given, and one not
  * named stops there. One that asks a recent reauthentication waits for it where the caller has not given one for
  * the read and the record, which is asked once a call. The rest are given.
  *
@@ -73,7 +74,7 @@ final readonly class IncludeReader
             $name = $include->name();
             $held = $this->permissions->forRecord($caller, $include->permission(), $record);
             if ($held instanceof Refusal) {
-                if ($held->code === RefusalCode::SecondFactorNeeded && CheckScope::admits($caller, $include->scopes())) {
+                if ($held->code === RefusalCode::SecondFactorNeeded && TokenChoice::admits($caller, $include->permission(), false, ...$include->scopes())) {
                     $includable[] = $name;
                     if (in_array($name, $named, true)) {
                         $waiting[] = $name;
@@ -82,7 +83,7 @@ final readonly class IncludeReader
 
                 continue;
             }
-            if (! CheckScope::admits($caller, $include->scopes())) {
+            if (! TokenChoice::admits($caller, $include->permission(), false, ...$include->scopes())) {
                 continue;
             }
             $includable[] = $name;

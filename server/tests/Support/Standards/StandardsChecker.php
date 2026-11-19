@@ -93,6 +93,10 @@ use PhpParser\ParserFactory;
  *   on one, no `in_array()` or `array_search()` of one, and no query's `where` on its column. No rule of
  *   the server branches on a key, so no type is special. `new RosterType(...)`, which declares a type with
  *   its key, is written in a service provider alone. The tests are exempt.
+ * - `scopeTest`: nothing under the server's `app/`, `plugins/` or `database/fixtures/` but the scope step
+ *   and `TokenChoice` asks `CheckScope::admits()` (docs/design.md API-18, API-24): a service that offers or
+ *   gives what an operation would ask asks `TokenChoice::admits()`, which reads a narrowed personal token's
+ *   choice too, so no scope test leaves the choice out. The tests are exempt.
  */
 final class StandardsChecker
 {

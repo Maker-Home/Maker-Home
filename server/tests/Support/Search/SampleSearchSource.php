@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Search;
 
 use App\Contracts\Search\SearchSource;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
@@ -25,8 +26,9 @@ final readonly class SampleSearchSource implements SearchSource
 {
     /**
      * @param  SearchGroup  $group  The group it answers.
+     * @param  Permission  $permission  The permission its group asks.
      */
-    public function __construct(private SearchGroup $group) {}
+    public function __construct(private SearchGroup $group, private Permission $permission = Permission::SystemSearchOwn) {}
 
     /**
      * The group it was given.
@@ -35,6 +37,15 @@ final readonly class SampleSearchSource implements SearchSource
     public function group(): SearchGroup
     {
         return $this->group;
+    }
+
+    /**
+     * The permission it was given.
+     */
+    #[\Override]
+    public function permission(): Permission
+    {
+        return $this->permission;
     }
 
     /**

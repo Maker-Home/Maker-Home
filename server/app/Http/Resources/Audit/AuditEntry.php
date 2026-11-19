@@ -67,7 +67,7 @@ final readonly class AuditEntry
             $entry->at,
             $entry->type,
             new AuditActor($actor->type, $person($actor->personId), self::idOrNull($actor->integrationKeyId), $person($actor->forPersonId), $actor->cause),
-            new AuditCredential($actor->credentialType, $actor->scope === null ? null : TokenScope::tryFrom($actor->scope), self::personalToken($actor, $tokenNames)),
+            new AuditCredential($actor->credentialType, self::scopesOf($actor->scope), self::personalToken($actor, $tokenNames)),
             $actor->operationId,
             new AuditRecord($entry->recordType, self::idOrNull($entry->recordPublicId()), $entry->recordName()),
             array_map(static fn (AuditFieldChange $change): AuditChange => new AuditChange(
@@ -79,6 +79,22 @@ final readonly class AuditEntry
             new AuditOrigin($actor->statedAddress, $actor->connectionAddress, $actor->addressVouchedBy, self::idOrNull($actor->vouchingIntegrationKeyId)),
             self::idOrNull($actor->requestId),
         );
+    }
+
+    /**
+     * The scopes a call's token carried, as the trail keeps them, separated by spaces: a value the catalogue
+     * no longer holds is left out.
+     *
+     * @param  ?string  $kept  The scopes as kept; null where no token came.
+     * @return list<TokenScope>
+     */
+    private static function scopesOf(?string $kept): array
+    {
+        if ($kept === null || $kept === '') {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(static fn (string $value): ?TokenScope => TokenScope::tryFrom($value), explode(' ', $kept))));
     }
 
     /**

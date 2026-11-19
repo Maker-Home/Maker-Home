@@ -65,7 +65,7 @@ final class ContractAnswers
     public static function currentToken(string $personId, string $signInSessionId, array $permissionsHeld = [], string $name = 'Sample Person', ?string $signInAddress = 'sample.person@example.org'): array
     {
         return [
-            'personId' => $personId, 'personName' => $name, 'signInAddress' => $signInAddress, 'permissionsHeld' => $permissionsHeld, 'clientId' => self::id('frontendClient'), 'personalTokenId' => null, 'scope' => 'everything',
+            'personId' => $personId, 'personName' => $name, 'signInAddress' => $signInAddress, 'permissionsHeld' => $permissionsHeld, 'clientId' => self::id('frontendClient'), 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => self::MOMENT, 'expiresAt' => '2030-01-15T09:45:00Z', 'signInSessionId' => $signInSessionId,
             'factors' => [['factor' => 'password', 'provenAt' => self::MOMENT]], 'rolePowersLive' => true, 'rolePowersUntil' => '2030-01-15T21:30:00Z', 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false,
         ];
@@ -223,7 +223,7 @@ final class ContractAnswers
      */
     public static function personalToken(string $word, string $name): array
     {
-        return ['id' => self::id($word), 'name' => $name, 'createdAt' => self::MOMENT, 'lastUsedAt' => null, 'expiresAt' => '2030-04-15T09:30:00Z'];
+        return ['id' => self::id($word), 'name' => $name, 'createdAt' => self::MOMENT, 'lastUsedAt' => null, 'expiresAt' => '2030-04-15T09:30:00Z', 'scopes' => ['everything']];
     }
 
     /**

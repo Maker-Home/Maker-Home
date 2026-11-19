@@ -148,6 +148,34 @@ final readonly class ApiClient
     }
 
     /**
+     * List what a person may choose for a personal token as they make it.
+     *
+     * `GET /api/v1/people/{personId}/personalTokenScopes`, permission members.signIn.own.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonalTokenScopes(string $personId, ?string $cursor = null, ?int $limit = null): PersonalTokenScopeList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/personalTokenScopes', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonalTokenScopeList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List a person's personal tokens.
      *
      * `GET /api/v1/people/{personId}/personalTokens`, permission members.signIn.own.

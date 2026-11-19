@@ -17,7 +17,7 @@ use App\Support\PublicId;
 /**
  * What the server holds about the token a call was made with (docs/design.md API-15, SSO-14, SEC-21,
  * R580): who it stands for, with their name, the address they sign in with and the permission keys they
- * hold apart from any one record, its client, its scope, its times, its sign-in session with when each
+ * hold apart from any one record, its client, its scopes, its times, its sign-in session with when each
  * factor was last proven there, whether the person's roles count now, whether they teach a class now or may
  * schedule one, whether they are on a family account, and whether they are a member. It is the one read of who is
  * calling, so a page's frame needs no other call about the caller. Every field is there for every caller:
@@ -30,10 +30,10 @@ final readonly class CurrentToken implements PersonRecordAnswer
      * @param  PublicId  $personId  The person it stands for.
      * @param  string  $personName  That person's display name.
      * @param  ?string  $signInAddress  The address they sign in with; null where they have none.
-     * @param  list<Permission>  $permissionsHeld  The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. Empty for a personal token, which carries none of its person's roles.
+     * @param  list<Permission>  $permissionsHeld  The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where it was given the admin work.
      * @param  ?PublicId  $clientId  The client it was issued to; null for a personal token.
      * @param  ?PublicId  $personalTokenId  The personal token it is; null for a client's token.
-     * @param  TokenScope  $scope  Its scope.
+     * @param  list<TokenScope>  $scopes  Its scopes: everything, a link's or a hand-over's own, or the entries its person chose for a personal token.
      * @param  \DateTimeInterface  $issuedAt  When it was issued.
      * @param  \DateTimeInterface  $expiresAt  When it runs out.
      * @param  ?PublicId  $signInSessionId  Its sign-in session; null for a personal token.
@@ -52,7 +52,7 @@ final readonly class CurrentToken implements PersonRecordAnswer
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public array $permissionsHeld,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?PublicId $clientId,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?PublicId $personalTokenId,
-        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public TokenScope $scope,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public array $scopes,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $issuedAt,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $expiresAt,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?PublicId $signInSessionId,

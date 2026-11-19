@@ -17,6 +17,7 @@ use App\Services\Items\Items;
 use App\Services\Items\RecurringItemAnswers;
 use App\Services\Items\RecurringItems;
 use App\Support\Api\Caller;
+use App\Support\Api\TokenChoice;
 use App\Support\Contract\FieldPresence;
 use App\Support\Items\ItemTake;
 use App\Support\Refusal;
@@ -86,7 +87,8 @@ final readonly class AssignItem
         }
         $asked = $request->withoutCharge() ? Permission::MoneyInvoiceAdjust : ($price->charges() ? Permission::MoneyInvoicePay : null);
         if ($asked !== null) {
-            $everyRecord = $this->permissions->holdsForEveryRecord($caller, $asked);
+            // A personal token its person narrowed charges or waives only where it was given money's changing (API-18).
+            $everyRecord = TokenChoice::refusal($caller, $asked, true) ?? $this->permissions->holdsForEveryRecord($caller, $asked);
             if ($everyRecord !== true) {
                 return $everyRecord;
             }

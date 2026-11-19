@@ -49,7 +49,7 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
         $byLink = $this->write(new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Link, $this->ids->next()->value, scope: 'payLink', connectionAddress: '192.0.2.1', signInSessionId: $this->ids->next()->value));
         $byKey = $this->write(new Actor(ActorOrigin::Request, ActorType::IntegrationKey, CredentialType::IntegrationKey, $this->ids->next()->value, integrationKeyId: $this->ids->next()->value, connectionAddress: '192.0.2.1'));
 
-        $this->assertSame(['type' => 'personalToken', 'scope' => 'everything', 'personalToken' => ['id' => $token->public_id, 'name' => 'Backup script']], $this->credentialOf($byToken, $as));
+        $this->assertSame(['type' => 'personalToken', 'scopes' => ['everything'], 'personalToken' => ['id' => $token->public_id, 'name' => 'Backup script']], $this->credentialOf($byToken, $as));
         $this->assertNull($this->credentialOf($byBrowser, $as)['personalToken']);
         $this->assertNull($this->credentialOf($byLink, $as)['personalToken']);
         $this->assertNull($this->credentialOf($byKey, $as)['personalToken']);

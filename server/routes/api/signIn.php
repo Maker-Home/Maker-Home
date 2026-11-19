@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\SignIn\EndAllSignInSessions;
 use App\Http\Controllers\Api\SignIn\EndSignInSession;
 use App\Http\Controllers\Api\SignIn\ListClients;
 use App\Http\Controllers\Api\SignIn\ListPersonalTokens;
+use App\Http\Controllers\Api\SignIn\ListPersonalTokenScopes;
 use App\Http\Controllers\Api\SignIn\ListSignInSessions;
 use App\Http\Controllers\Api\SignIn\MakePersonalToken;
 use App\Http\Controllers\Api\SignIn\ReadClient;
@@ -45,12 +46,13 @@ $own = static fn (Reauthentication $reauthentication = Reauthentication::None): 
     CheckReauthentication::using($reauthentication),
     CheckScope::using(TokenScope::Everything),
 ];
-// The token and the session in use: the caller's own, so the path names no record.
-$current = static fn (TokenScope ...$scopes): array => [
+// The token and the session in use: the caller's own, so the path names no record. Reading and ending the
+// token in use are open to every personal token, whatever its person chose for it (API-18).
+$current = static fn (?string $scope = null): array => [
     CheckPermission::ownRecords(Permission::MembersSignInOwn),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(...($scopes === [] ? [TokenScope::Everything] : $scopes)),
+    $scope ?? CheckScope::using(TokenScope::Everything),
 ];
 $clients = static fn (Permission $permission, Reauthentication $reauthentication): array => [
     CheckPermission::using($permission),
@@ -60,10 +62,10 @@ $clients = static fn (Permission $permission, Reauthentication $reauthentication
 ];
 
 Route::get('/tokens/current', [ReadCurrentToken::class, '__invoke'])->middleware([
-    ...$current(TokenScope::Everything),
+    ...$current(CheckScope::everyPersonalToken()),
     DeclareRefusals::using(RefusalCode::NotFound),
 ]);
-Route::delete('/tokens/current', [RevokeCurrentToken::class, '__invoke'])->middleware($current());
+Route::delete('/tokens/current', [RevokeCurrentToken::class, '__invoke'])->middleware($current(CheckScope::everyPersonalToken()));
 Route::post('/reauthenticationRequests', [RequestReauthentication::class, '__invoke'])->middleware([
     ...$current(),
     DeclareRefusals::using(RefusalCode::NoReauthenticationAsked, RefusalCode::ReturnAddressRefused),
@@ -75,10 +77,12 @@ Route::delete('/people/{personId}/signInSessions', [EndAllSignInSessions::class,
 Route::delete('/people/{personId}/signInSessions/{signInSessionId}', [EndSignInSession::class, '__invoke'])->middleware($own());
 
 Route::get('/people/{personId}/personalTokens', [ListPersonalTokens::class, '__invoke'])->middleware($own());
+Route::get('/people/{personId}/personalTokenScopes', [ListPersonalTokenScopes::class, '__invoke'])->middleware($own());
 // Making a personal token asks a reauthentication each time (R63), and no personal token or key makes one (PRM-14).
 Route::post('/people/{personId}/personalTokens', [MakePersonalToken::class, '__invoke'])->middleware([
     ...$own(Reauthentication::Recent),
     ChangesCredentials::using(CredentialChange::TokenOrKey),
+    DeclareRefusals::using(RefusalCode::PermissionNotHeld),
     AnswerStatus::using(201),
 ]);
 Route::delete('/people/{personId}/personalTokens/{personalTokenId}', [RevokePersonalToken::class, '__invoke'])->middleware($own());

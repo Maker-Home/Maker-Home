@@ -8,6 +8,7 @@ use App\Contracts\Activity\ActivitySource;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\Activity\ListPersonActivityRequest;
 use App\Models\People\Person;
 use App\Services\Activity\ActivityReader;
@@ -105,6 +106,25 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $response->assertJsonPath('nextCursor', null)->assertJsonPath('offeredTypes', ['scan', 'message', 'payment'])->assertJsonPath('waitingOnReauthentication', []);
         $again = $this->callOperation('GET', $this->activityOf($person), headers: $as);
         $this->assertSame($response->json('items'), $again->json('items'), 'The order is fixed: the same call gives the same order.');
+    }
+
+    public function test_a_personal_token_its_person_narrowed_reads_only_the_sources_of_its_areas_and_one_of_everything_reads_them_all(): void
+    {
+        [$admin, $browser] = $this->signedIn(self::READER);
+        $person = $this->people->person();
+        $moment = now()->subHour()->toDateTimeImmutable();
+        $this->payments->hold($person, [$this->line($moment)]);
+        $this->messages->hold($person, [$this->line($moment->modify('+1 second'))]);
+        $this->scans->hold($person, [$this->line($moment->modify('+2 seconds'))]);
+        $narrowed = $this->callers->withPersonalToken($admin, [TokenScope::MembersRead, TokenScope::MessagesRead, TokenScope::RolePowers])['headers'];
+        $whole = $this->callers->withPersonalToken($admin)['headers'];
+
+        $this->callOperation('GET', $this->activityOf($person), headers: $narrowed)->assertStatus(200)
+            ->assertJsonPath('offeredTypes', ['message'])->assertJsonPath('items.*.type', ['message']);
+        $asPerson = $this->callOperation('GET', $this->activityOf($person), headers: $browser)->assertStatus(200);
+        $asWhole = $this->callOperation('GET', $this->activityOf($person), headers: $whole)->assertStatus(200);
+        $this->assertSame(['scan', 'message', 'payment'], $asWhole->json('offeredTypes'));
+        $this->assertSame($asPerson->json('items'), $asWhole->json('items'), 'A token of everything reads the whole feed as its person does.');
     }
 
     public function test_two_pages_neither_repeat_nor_skip_a_line_among_lines_at_one_moment(): void

@@ -31,8 +31,9 @@ use Psr\Clock\ClockInterface;
  *
  * Each is Passport's personal access token, issued on a sign-in session of its own type, whose public id
  * is the token's id. It carries the scope everything, as a browser's token does, since it is an extension
- * of its person's own sign-in (API-18): it does what its person may do at each call and stands for a
- * reauthentication, and only the operations that change how its person signs in or make a credential shut it
+ * of its person's own sign-in (API-18), or the entries its person chose for it as it was made, which its record
+ * keeps and no operation changes after: it does what its person may do at each call, within that choice, and
+ * stands for a reauthentication, and only the operations that change how its person signs in or make a credential shut it
  * out ({@see ChangesCredentials}). It has an end read from the setting when it is
  * made; the token's own end and its session's are the same moment. It works while its session is live, so
  * not while the person is suspended. The member's signing out everywhere, or a change of password, leaves
@@ -47,6 +48,7 @@ final readonly class PersonalTokenService
      * @param  ClientService  $clients  The client personal tokens are issued through.
      * @param  SignInSessions  $sessions  Ends a token's session.
      * @param  CursorPager  $pager  Pages the list.
+     * @param  PersonalTokenScopesColumn  $scopesColumn  Whether a token's record keeps its choice yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -55,6 +57,7 @@ final readonly class PersonalTokenService
         private ClientService $clients,
         private SignInSessions $sessions,
         private CursorPager $pager,
+        private PersonalTokenScopesColumn $scopesColumn,
     ) {}
 
     /**
@@ -63,10 +66,20 @@ final readonly class PersonalTokenService
      * @param  Person  $person  The member, who stands.
      * @param  string  $name  What the member calls it.
      * @param  string  $address  The caller's address.
+     * @param  list<TokenScope>  $scopes  What it may do: everything, or the entries of the choice as they are
+     *                                    kept ({@see PersonalTokenScopes::chosen()}).
+     *
+     * @throws \LogicException When a narrowed token is asked for while its record cannot keep the choice.
      */
-    public function make(Person $person, string $name, string $address): MadePersonalToken
+    public function make(Person $person, string $name, string $address, array $scopes = [TokenScope::Everything]): MadePersonalToken
     {
-        return $this->database->transaction(function () use ($person, $name, $address): MadePersonalToken {
+        $kept = $this->scopesColumn->isThere();
+        if (! $kept && $scopes !== [TokenScope::Everything]) {
+            throw new \LogicException('A narrowed personal token is refused while sign_in_sessions.scopes is pending.');
+        }
+        $values = array_map(static fn (TokenScope $scope): string => $scope->value, $scopes);
+
+        return $this->database->transaction(function () use ($person, $name, $address, $kept, $values): MadePersonalToken {
             $this->clients->personalAccessClient();
             $session = new SignInSession([
                 'person_id' => $person->id,
@@ -83,11 +96,12 @@ final readonly class PersonalTokenService
                 'ended_at' => null,
                 'end_reason' => null,
                 'address' => null,
+                ...($kept ? ['scopes' => $values] : []),
             ]);
             $session->save();
             $session->setRelation('person', $person);
 
-            return new MadePersonalToken($session, $session->createToken($name, [TokenScope::Everything->value])->accessToken);
+            return new MadePersonalToken($session, $session->createToken($name, $values)->accessToken);
         });
     }
 

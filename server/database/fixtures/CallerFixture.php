@@ -201,13 +201,14 @@ final class CallerFixture
      * A person with a personal token.
      *
      * @param  ?Person  $person  Whose it is; a new person with a sign-in when null.
+     * @param  list<TokenScope>  $scopes  What it may do: everything, or entries of the choice as they are kept.
      * @return array{person: Person, session: SignInSession, token: string, headers: array<string, string>}
      */
-    public function withPersonalToken(?Person $person = null): array
+    public function withPersonalToken(?Person $person = null, array $scopes = [TokenScope::Everything]): array
     {
         $person ??= $this->people->withSignIn();
         $this->ensureKeys();
-        $made = $this->personalTokens->make($person, 'Sample script '.$this->tail(), self::ADDRESS);
+        $made = $this->personalTokens->make($person, 'Sample script '.$this->tail(), self::ADDRESS, $scopes);
 
         return ['person' => $person, 'session' => $made->session, 'token' => $made->token, 'headers' => ['Authorization' => 'Bearer '.$made->token]];
     }

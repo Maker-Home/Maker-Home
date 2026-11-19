@@ -7,6 +7,7 @@ namespace App\Models\SignIn;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
+use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignIn\SignInSessionType;
@@ -59,6 +60,8 @@ use Laravel\Passport\HasApiTokens;
  * @property ?CarbonImmutable $passkey_proven_at
  * @property ?CarbonImmutable $development_sign_in_proven_at The sample admin's sign-in on a developer's machine (OPS-37).
  * @property ?CarbonImmutable $expires_at A personal token's end; null for a browser.
+ * @property ?list<string> $scopes What a personal token's person chose it may do, as it was made; null for
+ *                                 every other type, and for a personal token made before the choice was kept.
  * @property ?CarbonImmutable $ended_at
  * @property ?SignInSessionEnd $end_reason
  * @property CarbonImmutable $created_at
@@ -69,7 +72,7 @@ use Laravel\Passport\HasApiTokens;
 #[Fillable([
     'person_id', 'type', 'name', 'device', 'made_from_address',
     'password_proven_at', 'emailed_link_proven_at', 'authenticator_code_proven_at', 'passkey_proven_at',
-    'development_sign_in_proven_at', 'expires_at', 'ended_at', 'end_reason', 'address',
+    'development_sign_in_proven_at', 'expires_at', 'ended_at', 'end_reason', 'address', 'scopes',
 ])]
 final class SignInSession extends Model implements AuditedRecord, OAuthenticatable, RecordOfPerson
 {
@@ -106,6 +109,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
             'ended_at' => AuditClass::Ordinary,
             'end_reason' => AuditClass::Ordinary,
             'address' => AuditClass::Sensitive,
+            'scopes' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -183,6 +187,24 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
     public function isPersonalToken(): bool
     {
         return $this->type === SignInSessionType::PersonalToken;
+    }
+
+    /**
+     * What a personal token may do, as its person chose it when it was made (API-18): the scopes its record
+     * keeps, in the catalogue's order, or everything for a token whose record keeps none, made before the
+     * choice was kept. A value the catalogue no longer holds is left out, so a token whose record names none
+     * the catalogue holds carries nothing, and is refused.
+     *
+     * @return list<TokenScope>
+     */
+    public function chosenScopes(): array
+    {
+        $kept = $this->getAttribute('scopes');
+        if (! is_array($kept)) {
+            return [TokenScope::Everything];
+        }
+
+        return array_values(array_filter(array_map(static fn (mixed $value): ?TokenScope => is_string($value) ? TokenScope::tryFrom($value) : null, $kept)));
     }
 
     /**
@@ -284,6 +306,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
             'development_sign_in_proven_at' => 'immutable_datetime',
             'expires_at' => 'immutable_datetime',
             'ended_at' => 'immutable_datetime',
+            'scopes' => 'array',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

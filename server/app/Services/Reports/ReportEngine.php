@@ -25,6 +25,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\Api\TokenChoice;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\Reports\KeptReportResult;
@@ -101,7 +102,8 @@ final readonly class ReportEngine
      */
     public function mayRun(Caller $caller, ReportDefinition $definition): true|Refusal
     {
-        $own = $this->permissions->forOperation($caller, $definition->permission());
+        // A personal token its person narrowed runs only the reports of the areas it was given (API-18).
+        $own = TokenChoice::areaRefusal($caller, $definition->permission()) ?? $this->permissions->forOperation($caller, $definition->permission());
         if ($own !== true) {
             return $own;
         }
@@ -147,7 +149,7 @@ final readonly class ReportEngine
     public function mayAsk(Caller $caller, ReportDefinition $definition, array $parameters, string $to, ?string $sort = null): true|Refusal
     {
         foreach ($this->permissionsAsked($definition, $parameters, $to, $sort) as $permission) {
-            $everyone = $this->permissions->holdsForEveryRecord($caller, $permission);
+            $everyone = TokenChoice::areaRefusal($caller, $permission) ?? $this->permissions->holdsForEveryRecord($caller, $permission);
             if ($everyone !== true) {
                 $this->after->run(function () use ($caller): void {
                     $this->refusals->refusedPermission($caller->logName());

@@ -167,6 +167,9 @@ final readonly class CatalogueBlock
                 'canReauthenticate' => $scope->canReauthenticate(),
                 'reachesOthers' => $scope->reachesOthers(),
                 'issuedForOneRecord' => $scope->issuedForOneRecord(),
+                // An entry of a personal token's choice: the area it is for, and whether it changes (API-18).
+                ...($scope->area() !== null ? ['area' => $scope->area()->value] : []),
+                ...($scope->changes() ? ['changes' => true] : []),
             ]),
             'visibilityClasses' => fn (): array => $this->each(VisibilityClass::class, static fn (VisibilityClass $class): array => [
                 'seenBy' => [

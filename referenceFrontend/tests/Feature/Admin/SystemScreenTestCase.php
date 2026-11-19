@@ -107,7 +107,7 @@ abstract class SystemScreenTestCase extends TestCase
             'permissionsHeld' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
             'clientId' => 'Client0000000000000000001',
             'personalTokenId' => null,
-            'scope' => 'everything',
+            'scopes' => ['everything'],
             'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60),
             'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
             'signInSessionId' => 'Session000000000000000001',

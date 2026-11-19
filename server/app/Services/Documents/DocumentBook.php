@@ -7,9 +7,7 @@ namespace App\Services\Documents;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\TokenScope;
 use App\Enums\PeopleSets\PeopleSetKey;
-use App\Http\Middleware\CheckScope;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
@@ -18,6 +16,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
+use App\Support\Api\TokenChoice;
 use App\Support\Documents\DocumentChange;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\Documents\DocumentWriting;
@@ -342,7 +341,7 @@ final readonly class DocumentBook
         if ($audience === null || $this->readsEvery($caller)) {
             return null;
         }
-        if (! CheckScope::admits($caller, [TokenScope::Everything])) {
+        if (! TokenChoice::admits($caller, Permission::MessagesDocumentRead, false)) {
             return StandardRefusals::scopeExcludes();
         }
         $answer = $this->permissions->forRecord($caller, Permission::MessagesDocumentRead, new DocumentForAudience($document, $current, $audience));
@@ -374,7 +373,7 @@ final readonly class DocumentBook
         }
         $query = $this->listed($inMenu);
         $query->whereNull('documents.retired_at');
-        if (! CheckScope::admits($caller, [TokenScope::Everything])) {
+        if (! TokenChoice::admits($caller, Permission::MessagesDocumentRead, false)) {
             $query->whereNull($this->versions->keptOnDocument() ? 'documents.audience_set' : 'document_versions.audience_set');
 
             /** @var ListPage<Document>|Refusal */

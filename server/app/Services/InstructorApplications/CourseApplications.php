@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Services\InstructorApplications;
 
 use App\Contracts\EventGround\CourseInstructorList;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Http\Middleware\CheckScope;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
+use App\Support\Api\TokenChoice;
 use App\Support\InstructorApplications\CourseApplying;
 use App\Support\Refusal;
 
@@ -70,7 +71,7 @@ final readonly class CourseApplications
             $byKey[$course->id] = $course;
         }
         $answered = $open === [] ? [] : array_combine(array_keys($open), $this->answers->withKnown(array_values($open), [$person->id => $person], $byKey));
-        $inScope = CheckScope::admits($caller, self::APPLYING_SCOPES);
+        $inScope = TokenChoice::admits($caller, Permission::EventsInstructorApplicationApply, true, ...self::APPLYING_SCOPES);
         // Only a person who is not a member is asked whether they teach a course in use, and only where they are on some list.
         $teachesAny = $notMember !== null && $instructing !== [] && $this->instructors->teachesAny($person->id);
         $applying = [];

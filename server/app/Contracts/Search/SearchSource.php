@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Search;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
@@ -32,6 +33,12 @@ interface SearchSource
      * The group its records are found under.
      */
     public function group(): SearchGroup;
+
+    /**
+     * The permission its group asks, by whose area a personal token its person narrowed is asked the group
+     * at all (API-18). The source still asks what the caller may see itself.
+     */
+    public function permission(): Permission;
 
     /**
      * The collection its documents are kept in, with its fields.

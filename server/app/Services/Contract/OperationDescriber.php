@@ -14,6 +14,7 @@ use App\Support\Api\FormBodyRequest;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
+use App\Support\Api\TokenChoice;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\PathParameterSchemas;
@@ -201,7 +202,12 @@ final readonly class OperationDescriber
             'x-permission' => $declared->permission->value ?? 'public',
             'x-rateLimitClass' => $declared->rateLimitClass->value,
             'x-reauthentication' => $declared->reauthentication->value,
-            'x-scopes' => array_map(static fn (TokenScope $scope): string => $scope->value, $declared->scopes),
+            // The scopes it declares and, where a narrowed personal token's choice decides it, the entries of
+            // the choice that include it by its permission's area and its method (API-18, API-24).
+            'x-scopes' => array_values(array_unique(array_map(static fn (TokenScope $scope): string => $scope->value, [
+                ...$declared->scopes,
+                ...(TokenChoice::decides($declared) && $declared->permission !== null ? TokenChoice::entriesIncluding($declared->permission, $declared->method !== 'GET') : []),
+            ]))),
             // A permission held through a relationship reaches the caller's own records alone.
             ...($declared->ownRecordsOnly ? ['x-ownRecords' => true] : []),
             // A person the caller may not see is answered as not found, as an id that names nobody (R129):

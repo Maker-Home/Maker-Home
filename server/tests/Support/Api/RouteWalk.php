@@ -18,9 +18,11 @@ use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\People\Person;
 use App\Services\Contract\ListFilterSchemas;
 use App\Services\Includes\RecordIncludes;
+use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\Page;
 use App\Support\Api\PathRecords;
+use App\Support\Api\TokenChoice;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\Filter;
 use App\Support\Permissions\LevelPermissions;
@@ -128,7 +130,77 @@ final readonly class RouteWalk
             }
         }
 
-        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->credentialFindings($operations, $routes)];
+        return [...$findings, ...$this->includeFindings($operations, $routes), ...$this->filterFindings($routes), ...$this->credentialFindings($operations, $routes), ...self::choiceFindings($operations, $routes, false)];
+    }
+
+    /**
+     * What is wrong with how operations fall into the entries of a personal token's choice (docs/design.md
+     * API-18, API-24): every operation open to a personal token (it takes everything, and is neither
+     * first-party nor closed) asks a permission and is decided by a narrowed token's choice and falls into exactly one entry,
+     * the one of its permission's area for reading where it is a GET and for changing otherwise; every entry of
+     * the catalogue is for one area and one of reading and changing, or is the admin work, which alone carries
+     * the person's roles; and, asked of every route, every entry has an operation that falls into it, the
+     * admin work one that asks it beside its area's entry. Nothing is kept by hand: an operation added later
+     * falls in by its declaration.
+     *
+     * @param  OperationDeclarations  $operations  Reads each operation.
+     * @param  list<Route>  $routes  The routes.
+     * @param  bool  $everyRoute  Whether the routes are every operation's, so every entry must include one.
+     * @param  ?\Closure(OperationDeclaration): list<TokenScope>  $entriesOf  The entries an operation falls into;
+     *                                                                        {@see TokenChoice} by default.
+     * @return list<string>
+     */
+    public static function choiceFindings(OperationDeclarations $operations, array $routes, bool $everyRoute, ?\Closure $entriesOf = null): array
+    {
+        $entriesOf ??= static fn (OperationDeclaration $declared): array => TokenChoice::decides($declared) && $declared->permission !== null
+            ? [TokenChoice::entryFor($declared->permission, $declared->method !== 'GET')]
+            : [];
+        $findings = [];
+        $entries = array_values(array_filter(TokenScope::cases(), static fn (TokenScope $scope): bool => $scope->isChoice()));
+        foreach ($entries as $entry) {
+            $area = $entry->area();
+            if ($area === null ? ($entry !== TokenScope::RolePowers || ! $entry->carriesRoles() || $entry->changes()) : ($entry->carriesRoles() || TokenScope::entry($area, $entry->changes()) !== $entry)) {
+                $findings[] = "the entry {$entry->value} is neither one area's reading or changing nor the admin work";
+            }
+        }
+        $reached = [];
+        foreach ($routes as $route) {
+            if (! $operations->isOperation($route)) {
+                continue;
+            }
+            try {
+                $declared = $operations->read($route);
+            } catch (\LogicException) {
+                continue;
+            }
+            $permission = $declared->permission;
+            if ($declared->firstParty || $declared->credentialChange !== null || ! in_array(TokenScope::Everything, $declared->scopes, true)) {
+                continue;
+            }
+            if ($permission === null) {
+                $findings[] = "{$declared->operationId}: takes the scope everything and declares no permission, so a personal token its person narrowed falls into no entry of the choice";
+
+                continue;
+            }
+            $fallsInto = $entriesOf($declared);
+            $changes = $declared->method !== 'GET';
+            if (count($fallsInto) !== 1 || $fallsInto[0]->area() !== $permission->area() || $fallsInto[0]->changes() !== $changes) {
+                $findings[] = "{$declared->operationId}: is open to a personal token and does not fall into exactly the one entry of a personal token's choice its permission's area and its method give";
+
+                continue;
+            }
+            $reached[$fallsInto[0]->value] = true;
+            if (TokenChoice::needsRolePowers($permission)) {
+                $reached[TokenScope::RolePowers->value] = true;
+            }
+        }
+        foreach ($everyRoute ? $entries : [] as $entry) {
+            if (! isset($reached[$entry->value])) {
+                $findings[] = "the entry {$entry->value} of a personal token's choice includes no operation";
+            }
+        }
+
+        return $findings;
     }
 
     /**
@@ -138,8 +210,9 @@ final readonly class RouteWalk
      * token or a hand-over's alone. An operation whose answer
      * carries a value marked `#[\SensitiveParameter]` (a secret that works on its own), or that changes how
      * the caller's own person signs in (an act on their own sign-in that is not a read), declares the closure
-     * or is on {@see self::openToCredentials()} with its reason. And the catalogue of scopes holds everything
-     * and the scopes of a token issued for one record, a link's and a hand-over's, and nothing else.
+     * or is on {@see self::openToCredentials()} with its reason. And the catalogue of scopes holds everything,
+     * the entries of a personal token's choice, and the scopes of a token issued for one record, a link's and
+     * a hand-over's, and nothing else.
      *
      * @param  OperationDeclarations  $operations  Reads each operation.
      * @param  list<Route>  $routes  The routes.
@@ -149,8 +222,8 @@ final readonly class RouteWalk
     {
         $findings = [];
         foreach (TokenScope::cases() as $scope) {
-            if ($scope !== TokenScope::Everything && ! $scope->issuedForOneRecord()) {
-                $findings[] = "the scope {$scope->value} is neither everything nor the scope of a token issued for one record, a link's or a hand-over's";
+            if ($scope !== TokenScope::Everything && ! $scope->issuedForOneRecord() && ! $scope->isChoice()) {
+                $findings[] = "the scope {$scope->value} is neither everything, an entry of a personal token's choice, nor the scope of a token issued for one record, a link's or a hand-over's";
             }
         }
         $open = self::openToCredentials();

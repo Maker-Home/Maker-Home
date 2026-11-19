@@ -663,6 +663,36 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame([], $this->rules('server/tests/Feature/Sample.php', $code));
     }
 
+    public function test_no_server_code_but_the_scope_step_and_the_test_of_a_tokens_choice_asks_the_steps_own_test_of_scopes(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Services\Events;
+            use App\Enums\Catalogue\TokenScope;
+            use App\Http\Middleware\CheckScope;
+            use App\Support\Api\Caller;
+            final class Sample
+            {
+                /**
+                 * Ask the step's own test.
+                 *
+                 * @param  Caller  $caller  Who is calling.
+                 */
+                public function inScope(Caller $caller): bool
+                {
+                    return CheckScope::admits($caller, [TokenScope::Everything]);
+                }
+            }
+            PHP;
+
+        $this->assertSame(['scopeTest'], $this->rules('server/app/Services/Events/Sample.php', $code));
+        $this->assertSame(['scopeTest'], $this->rules('server/plugins/Sample/Sample.php', $code));
+        $this->assertSame([], $this->rules('server/app/Support/Api/TokenChoice.php', $code));
+        $this->assertSame([], $this->rules('server/app/Http/Middleware/CheckScope.php', $code));
+        $this->assertSame([], $this->rules('server/tests/Feature/Sample.php', $code));
+    }
+
     public function test_every_php_file_in_the_repository_is_parsed_the_frontend_and_the_proofs_included(): void
     {
         $root = sys_get_temp_dir().'/standardsRoot'.bin2hex(random_bytes(6));

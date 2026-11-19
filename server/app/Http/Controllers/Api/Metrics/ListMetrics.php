@@ -13,6 +13,7 @@ use App\Services\Metrics\MetricSources;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\StandardRefusals;
+use App\Support\Api\TokenChoice;
 use App\Support\Metrics\MetricDefinition;
 use App\Support\Metrics\MetricValue;
 use App\Support\Refusal;
@@ -72,7 +73,8 @@ final readonly class ListMetrics
                 continue;
             }
             $permission = $entry['definition']->permission;
-            $held[$permission->value] ??= $this->permissions->holdsForEveryRecord($caller, $permission) === true;
+            // A personal token its person narrowed reads only the metrics of the areas it was given (API-18).
+            $held[$permission->value] ??= TokenChoice::givesAreaOf($caller, $permission) && $this->permissions->holdsForEveryRecord($caller, $permission) === true;
             if ($held[$permission->value]) {
                 $given[$key] = $entry;
             }

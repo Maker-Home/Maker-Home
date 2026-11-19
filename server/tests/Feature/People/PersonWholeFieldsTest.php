@@ -7,6 +7,7 @@ namespace Tests\Feature\People;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
 use App\Enums\Notifications\NotificationTextConsentPlace;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\Memberships\Plan;
@@ -151,6 +152,24 @@ final class PersonWholeFieldsTest extends LedgerTestCase
 
         $read->assertJsonCount(1, 'roles')->assertJsonPath('balance.owed.amount', 400)->assertJsonPath('household', null)->assertJsonPath('memberships', []);
         $this->assertSame($this->unknown($token)->getContent(), $this->read($this->people->person(), $token)->assertStatus(404)->getContent());
+    }
+
+    public function test_a_personal_token_its_person_narrowed_reads_their_money_and_roles_only_with_those_areas_and_one_of_everything_reads_them_whole(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->give($person, [Permission::EventsEventRead]);
+        $this->ledgerRows->invoice($person, [400]);
+        [, $browser] = $this->signedIn(person: $person);
+        $members = $this->callers->withPersonalToken($person, [TokenScope::MembersRead])['headers'];
+        $more = $this->callers->withPersonalToken($person, [TokenScope::MembersRead, TokenScope::MoneyRead, TokenScope::SystemRead])['headers'];
+        $whole = $this->callers->withPersonalToken($person)['headers'];
+
+        $narrow = $this->read($person, $members)->assertStatus(200);
+        $this->assertArrayNotHasKey('balance', (array) $narrow->json());
+        $this->assertArrayNotHasKey('roles', (array) $narrow->json());
+        $narrow->assertJsonPath('id', $person->public_id);
+        $this->read($person, $more)->assertStatus(200)->assertJsonCount(1, 'roles')->assertJsonPath('balance.owed.amount', 400);
+        $this->assertSame($this->read($person, $browser)->assertStatus(200)->json(), $this->read($person, $whole)->assertStatus(200)->json(), 'A token of everything reads what its person reads.');
     }
 
     public function test_a_key_that_reads_people_sees_what_its_permissions_show_and_the_money_only_with_the_permission_to_see_an_account(): void

@@ -13,9 +13,11 @@ final readonly class MakePersonalTokenRequest
      * The fields, as the contract names them.
      *
      * @param  string  $name  A name to tell this token from others.
+     * @param  list<MakePersonalTokenRequestScopes>|Omitted  $scopes  What the token may do: everything you can do, alone, which is what it does when this is left out; or one entry or more for reading or for changing an area, and for your admin work. An entry you could not use now is refused with permissionNotHeld. Set when the token is made and never changed.
      */
     public function __construct(
         public string $name,
+        public array|Omitted $scopes = Omitted::Field,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class MakePersonalTokenRequest
     {
         return new self(
             name: Decode::asString(Decode::field($data, 'name')),
+            scopes: array_key_exists('scopes', $data) ? (array_map(static fn (mixed $item): MakePersonalTokenRequestScopes => Decode::case(MakePersonalTokenRequestScopes::class, Decode::asString($item)), Decode::asList($data['scopes']))) : Omitted::Field,
         );
     }
 
@@ -41,6 +44,9 @@ final readonly class MakePersonalTokenRequest
     {
         $fields = [];
         $fields['name'] = $this->name;
+        if ($this->scopes !== Omitted::Field) {
+            $fields['scopes'] = array_map(static fn (MakePersonalTokenRequestScopes $item): string => $item->value, $this->scopes);
+        }
 
         return $fields;
     }

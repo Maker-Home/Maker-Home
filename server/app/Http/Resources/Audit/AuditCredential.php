@@ -8,18 +8,19 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 
 /**
- * Through which credential, and with what scope, an audited change was made (docs/design.md AUD-1).
+ * Through which credential, and with what scopes, an audited change was made (docs/design.md AUD-1, API-18):
+ * a personal token's scopes say what its person chose for it.
  */
 final readonly class AuditCredential
 {
     /**
      * @param  CredentialType  $type  The type of credential.
-     * @param  ?TokenScope  $scope  The token's scope, when a token came.
+     * @param  list<TokenScope>  $scopes  The token's scopes, when a token came; none for every other credential.
      * @param  ?AuditPersonalToken  $personalToken  The personal token, when one came; null for every other credential.
      */
     public function __construct(
         public CredentialType $type,
-        public ?TokenScope $scope,
+        public array $scopes,
         public ?AuditPersonalToken $personalToken,
     ) {}
 }

@@ -100,6 +100,8 @@ final class CatalogueTest extends TestCase
             'canReauthenticate' => $entry['canReauthenticate'],
             'reachesOthers' => $entry['reachesOthers'] ?? null,
             'issuedForOneRecord' => $entry['issuedForOneRecord'] ?? null,
+            'area' => $entry['area'] ?? null,
+            'changes' => $entry['changes'] ?? false,
         ]);
     }
 

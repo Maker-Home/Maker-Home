@@ -17,6 +17,7 @@ use App\Support\Activity\ActivityPage;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\StandardRefusals;
+use App\Support\Api\TokenChoice;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -99,7 +100,8 @@ final readonly class ActivityReader
         $proven = null;
         foreach ($this->sources->types() as $type) {
             $source = $this->sources->sourceOf($type);
-            if ($this->permissions->forRecord($caller, $source->permission(), $person) !== true) {
+            // A personal token its person narrowed reads only the sources of the areas it was given (API-18).
+            if (! TokenChoice::givesAreaOf($caller, $source->permission()) || $this->permissions->forRecord($caller, $source->permission(), $person) !== true) {
                 continue;
             }
             $offered[] = $type;

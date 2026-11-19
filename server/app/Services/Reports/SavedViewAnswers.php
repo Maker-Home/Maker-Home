@@ -13,6 +13,7 @@ use App\Models\Reports\SavedView as SavedViewRecord;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
+use App\Support\Api\TokenChoice;
 
 /**
  * Saved views as a caller is given them (docs/design.md REP-3, SEC-10, API-5). A view names its maker
@@ -166,7 +167,7 @@ final readonly class SavedViewAnswers
         $held = [];
 
         return function (Permission $permission) use ($caller, &$held): bool {
-            return $held[$permission->value] ??= $this->permissions->holdsForEveryRecord($caller, $permission) === true;
+            return $held[$permission->value] ??= TokenChoice::givesAreaOf($caller, $permission) && $this->permissions->holdsForEveryRecord($caller, $permission) === true;
         };
     }
 

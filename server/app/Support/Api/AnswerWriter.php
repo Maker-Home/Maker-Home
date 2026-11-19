@@ -11,6 +11,7 @@ use App\Contracts\PersonRecordAnswer;
 use App\Contracts\ReachedPersonAnswer;
 use App\Contracts\RowAnswer;
 use App\Contracts\TextAnswer;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\AnswerStatus;
 use App\Services\Contract\DeclaredTypes;
@@ -240,6 +241,12 @@ final readonly class AnswerWriter
                 $asOwn !== null && $caller->personId !== null && $owner->equals($asOwn) => $this->visibleClasses($caller, $caller->personId),
                 default => $this->visibleClasses($caller, $owner),
             };
+            // A personal token its person narrowed sees a person's fields of another area than members, their
+            // money, roles and messages, only where it was given that area (API-18). The members fields are
+            // the person's own, which every record of theirs is told by.
+            $visible = TokenChoice::isNarrowed($caller)
+                ? array_values(array_filter($visible, static fn (VisibilityClass $seen): bool => $seen->seenWith()->area() === Area::Members || TokenChoice::givesAreaOf($caller, $seen->seenWith())))
+                : $visible;
         }
         $fields = [];
         $found = [];

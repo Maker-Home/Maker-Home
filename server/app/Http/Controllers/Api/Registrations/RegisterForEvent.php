@@ -19,6 +19,7 @@ use App\Services\Registrations\Registrations;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationAsk;
 
@@ -124,7 +125,13 @@ final readonly class RegisterForEvent
             return $code;
         }
         $made = $this->registrations->register(new RegistrationAsk($event, $personId, $children, $by, guestCount: $request->guestCount(), walkInCode: $code, expectedTotal: $expected));
+        if ($made instanceof Refusal) {
+            return $made;
+        }
+        // A personal token its person narrowed pays only where it was given money's changing (API-18); the
+        // refusal rolls back the registration with the charge it ordered.
+        $unpaid = $made->charge === null ? null : TokenChoice::refusal($caller, Permission::MoneyInvoicePay, true);
 
-        return $made instanceof Refusal ? $made : $this->answers->made($made);
+        return $unpaid ?? $this->answers->made($made);
     }
 }

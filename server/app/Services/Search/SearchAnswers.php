@@ -10,6 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\SearchGroup;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
 use App\Support\Search\SearchAsk;
 use App\Support\Search\SearchCursors;
@@ -85,7 +86,7 @@ final readonly class SearchAnswers
         }
         $asked = [];
         foreach ($this->sources->all() as $source) {
-            if ($groups !== null && ! in_array($source->group(), $groups, true)) {
+            if (($groups !== null && ! in_array($source->group(), $groups, true)) || ! TokenChoice::givesAreaOf($caller, $source->permission())) {
                 continue;
             }
             $ask = $source->ask($caller, $words, $resultLimit + self::LOOKAHEAD, 0);
@@ -144,6 +145,10 @@ final readonly class SearchAnswers
             return $engine;
         }
         $source = $this->sources->source($group);
+        // A personal token its person narrowed is asked only the groups of the areas it was given (API-18).
+        if ($source !== null && ! TokenChoice::givesAreaOf($caller, $source->permission())) {
+            return new SearchResultPage([], null);
+        }
         $ask = $source?->ask($caller, $words, min($limit + self::LOOKAHEAD, self::DEEPEST - $offset), $offset);
         if ($source === null || $ask === null) {
             return new SearchResultPage([], null);

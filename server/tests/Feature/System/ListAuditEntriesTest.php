@@ -54,7 +54,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->assertSame('2', self::change($entries[0], 'value')['before']);
         $newest = $entries[0];
         $this->assertSame(['type' => 'person', 'personId' => $adminId->value, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null], $newest['actor']);
-        $this->assertSame(['type' => 'token', 'scope' => 'everything', 'personalToken' => null], $newest['credential'], 'A browser\'s session names no personal token.');
+        $this->assertSame(['type' => 'token', 'scopes' => ['everything'], 'personalToken' => null], $newest['credential'], 'A browser\'s session names no personal token.');
         $this->assertSame('setSetting', $newest['operationId']);
         $this->assertSame(['type' => 'setting', 'id' => $recordId, 'name' => null], $newest['record']);
         $this->assertSame('none', $newest['from']['vouchedBy']);

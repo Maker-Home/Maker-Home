@@ -18,6 +18,7 @@ use App\Services\Memberships\MembershipPlans;
 use App\Services\Memberships\PlanService;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\Api\TokenChoice;
 use App\Support\Refusal;
 
 /**
@@ -106,6 +107,11 @@ final readonly class ChangeMembershipPlan
         if ($preview instanceof Refusal) {
             return $preview;
         }
+        // A personal token its person narrowed pays and refunds only where it was given money's changing (API-18).
+        $unpaid = $preview->dueNow() > 0 ? TokenChoice::refusal($caller, Permission::MoneyInvoicePay, true) : null;
+        if ($unpaid !== null) {
+            return $unpaid;
+        }
         if ($preview->dueNow() > 0 && $preview->payer->id !== $by->id) {
             $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
             if ($everyRecord !== true) {
@@ -115,7 +121,7 @@ final readonly class ChangeMembershipPlan
         $refundAmount = $request->refundAmount();
         if ($refundAmount !== null && $refundAmount->amount > 0) {
             // A refund is the refunds part's act: its permission, and a recent reauthentication, an admin's own membership included.
-            $mayRefund = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPaymentRefund);
+            $mayRefund = TokenChoice::refusal($caller, Permission::MoneyPaymentRefund, true) ?? $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPaymentRefund);
             if ($mayRefund !== true) {
                 return $mayRefund;
             }

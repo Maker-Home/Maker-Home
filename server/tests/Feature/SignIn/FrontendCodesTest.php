@@ -60,7 +60,7 @@ final class FrontendCodesTest extends SignInTestCase
             ->assertJsonPath('personId', $person->public_id)
             ->assertJsonPath('signInSessionId', $session->public_id)
             ->assertJsonPath('clientId', $client['client']->public_id)
-            ->assertJsonPath('scope', 'everything');
+            ->assertJsonPath('scopes', ['everything']);
     }
 
     public function test_the_token_of_a_code_holds_the_scopes_the_authorization_address_grants_and_no_other(): void
@@ -84,7 +84,7 @@ final class FrontendCodesTest extends SignInTestCase
         $exchanged->assertStatus(200);
         $current = $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$exchanged->json('access_token')]);
         $current->assertStatus(200);
-        $this->assertSame($granted, explode(' ', (string) $current->json('scope')));
+        $this->assertSame($granted, (array) $current->json('scopes'));
     }
 
     public function test_the_code_is_exchanged_only_with_the_verifier_its_challenge_was_made_from(): void

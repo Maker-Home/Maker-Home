@@ -7,6 +7,7 @@ namespace Tests\Feature\Memberships;
 use App\Contracts\Memberships\Memberships;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceType;
@@ -141,6 +142,20 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->assertSame([$tokenId], $this->madeInSessions((string) $made->json('id')));
         $this->work();
         $this->assertSame($family->public_id, $this->read($membership, $token)->json('plan.id'));
+    }
+
+    public function test_a_payers_personal_token_narrowed_moves_their_plan_up_only_with_moneys_changing(): void
+    {
+        ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'today' => $today] = $this->upgrade();
+        $members = $this->callers->withPersonalToken($payer, [TokenScope::MembersChange])['headers'];
+        $paying = $this->callers->withPersonalToken($payer, [TokenScope::MembersChange, TokenScope::MoneyChange])['headers'];
+        $body = ['planId' => $family->public_id, 'effectiveOn' => $today];
+
+        $this->callOperation('POST', $this->changes($membership), $body, [...$members, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(403)
+            ->assertJsonPath('error.code', 'scopeExcludes')->assertJsonPath('error.message', 'This token was not given Money: read and change. Make a new token that includes it.');
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->where('origin', PaymentsChargeOrigin::MembershipChange->value)->count());
+        $this->callOperation('POST', $this->changes($membership), $body, [...$paying, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(202);
+        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->where('origin', PaymentsChargeOrigin::MembershipChange->value)->count());
     }
 
     public function test_a_move_up_declined_leaves_the_plan_voids_every_line_and_leaves_no_debt_credit_or_case_and_a_second_change_waits(): void

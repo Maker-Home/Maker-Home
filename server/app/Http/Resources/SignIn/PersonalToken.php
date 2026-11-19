@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\SignIn;
 
 use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\SignIn\SignInSession;
 use App\Support\Api\Visibility;
@@ -13,7 +14,7 @@ use App\Support\PublicId;
 
 /**
  * A token a member made for their own scripts (docs/design.md API-18), named by its id, never by the
- * token, which is shown once when it is made.
+ * token, which is shown once when it is made, with what it may do as its person chose it then.
  */
 final readonly class PersonalToken implements PersonRecordAnswer
 {
@@ -23,6 +24,8 @@ final readonly class PersonalToken implements PersonRecordAnswer
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  ?\DateTimeInterface  $lastUsedAt  When it was last used; null if never.
      * @param  \DateTimeInterface  $expiresAt  When it ends.
+     * @param  list<TokenScope>  $scopes  What it may do: everything, or the entries of the choice its person
+     *                                    made for it, in the catalogue's order (`x-catalogues.scopes`).
      * @param  PublicId  $personId  The member it belongs to, who names whose fields these are; not a field.
      */
     public function __construct(
@@ -31,6 +34,7 @@ final readonly class PersonalToken implements PersonRecordAnswer
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?\DateTimeInterface $lastUsedAt,
         #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $expiresAt,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public array $scopes,
         private PublicId $personId,
     ) {}
 
@@ -48,7 +52,7 @@ final readonly class PersonalToken implements PersonRecordAnswer
             throw new \LogicException('A personal token is a session of the personal token type, with an end.');
         }
 
-        return new self($token->publicId(), (string) $token->name, $token->created_at, $lastUsedAt, $token->expires_at, $token->signedInPerson()->publicId());
+        return new self($token->publicId(), (string) $token->name, $token->created_at, $lastUsedAt, $token->expires_at, $token->chosenScopes(), $token->signedInPerson()->publicId());
     }
 
     /**

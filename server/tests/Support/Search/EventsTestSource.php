@@ -73,6 +73,16 @@ final class EventsTestSource implements SearchSource
     }
 
     /**
+     * The permission its group asks, whose area a personal token its person narrowed must be given for the
+     * group to be asked at all (API-18).
+     */
+    #[\Override]
+    public function permission(): Permission
+    {
+        return Permission::EventsEventViewAll;
+    }
+
+    /**
      * The title, searched, and the facts to hold an ask to.
      */
     #[\Override]

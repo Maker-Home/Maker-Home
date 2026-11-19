@@ -8,6 +8,7 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Catalogue\TokenScope;
 use App\Models\People\Person;
 use App\Services\People\PersonListSight;
 use App\Services\Search\SearchAnswers;
@@ -47,6 +48,24 @@ final class SearchGroupsTest extends SearchTestCase
         ], $found->json('items.0.results.items.0'));
         $this->assertNull($found->json('items.0.results.nextCursor'));
         $this->assertSame(['events'], array_column((array) $this->search('quill', $admin, ['groups' => 'events'])->assertStatus(200)->json('items'), 'group'), 'Only the groups asked for.');
+    }
+
+    public function test_a_personal_token_its_person_narrowed_is_asked_only_the_groups_of_its_areas_and_one_of_everything_finds_what_its_person_does(): void
+    {
+        [$admin, $browser] = $this->signedIn([Permission::MembersPersonList, Permission::EventsEventViewAll]);
+        $person = $this->people->person(name: 'Ada Quillfeather');
+        $this->peopleSource->offer($person);
+        $this->eventsSource->write('evtQuill2', 'Quill pens for beginners');
+        $this->rebuilt();
+        $events = $this->callers->withPersonalToken($admin, [TokenScope::SystemRead, TokenScope::EventsRead, TokenScope::RolePowers])['headers'];
+        $system = $this->callers->withPersonalToken($admin, [TokenScope::SystemRead, TokenScope::RolePowers])['headers'];
+        $whole = $this->callers->withPersonalToken($admin)['headers'];
+
+        $this->assertSame(['events'], array_column((array) $this->search('quill', $events)->assertStatus(200)->json('items'), 'group'));
+        $this->assertSame(['items' => []], $this->search('quill', $system)->assertStatus(200)->json(), 'Search itself gives no area.');
+        $this->assertSame([], $this->lines(SearchGroup::People, 'quill', $events)->assertStatus(200)->json('items'));
+        $this->assertSame($this->search('quill', $browser)->assertStatus(200)->json(), $this->search('quill', $whole)->assertStatus(200)->json(), 'A token of everything finds every group as its person does.');
+        $this->assertSame(['people', 'events'], array_column((array) $this->search('quill', $whole)->json('items'), 'group'));
     }
 
     public function test_words_matching_nothing_and_a_caller_who_may_search_no_group_get_the_same_answer(): void

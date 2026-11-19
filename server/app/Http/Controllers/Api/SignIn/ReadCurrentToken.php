@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 /**
  * Read what the server holds about the token in use (docs/design.md API-15, SSO-14, SEC-21, R580): who it
  * stands for, with their name, their sign-in address and the permission keys they hold apart from any
- * one record, its client, its scope and times, when each factor was last proven in its sign-in session,
+ * one record, its client, its scopes and times, when each factor was last proven in its sign-in session,
  * whether the person's roles count now, whether they teach a class that is coming up or whose attendance is
  * not submitted, whether they may schedule a class of a course they teach, whether they are on a family account, and whether they are a member: in good standing or in grace now, by the one answer to where a person stands ({@see MembershipStandings}). It is the one read of who is calling: a page's frame asks it
  * and nothing else about the caller. The token is never in a path, so it is the current one, and the
@@ -92,7 +92,7 @@ final readonly class ReadCurrentToken
             $this->held->heldApartFromRecords(Caller::of($request)),
             $clientId instanceof PublicId ? $clientId : null,
             $personal ? $session->publicId() : null,
-            $token->scopes[0],
+            $token->scopes,
             $token->issuedAt,
             $token->expiresAt,
             $browser ? $session->publicId() : null,

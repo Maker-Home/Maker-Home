@@ -33,6 +33,8 @@ use App\Services\SignIn\ClientService;
 use App\Services\SignIn\FingerprintClientRepository;
 use App\Services\SignIn\PassportCallerIdentifier;
 use App\Services\SignIn\PersonalTokenPathResolver;
+use App\Services\SignIn\PersonalTokenScopes;
+use App\Services\SignIn\PersonalTokenScopesColumn;
 use App\Services\SignIn\PersonalTokenService;
 use App\Services\SignIn\ReauthenticationService;
 use App\Services\SignIn\ReuseRefusingAuthCodeRepository;
@@ -144,6 +146,8 @@ final class SignInServiceProvider extends ServiceProvider
         $this->app->singleton(CallerIdentifier::class, PassportCallerIdentifier::class);
         $this->app->singleton(ClientService::class);
         $this->app->singleton(PersonalTokenService::class);
+        $this->app->singleton(PersonalTokenScopesColumn::class);
+        $this->app->scoped(PersonalTokenScopes::class);
         $this->app->singleton(SignInPageAddresses::class, static fn (): SignInPageAddresses => new SignInPageAddresses((string) config('app.url')));
         $this->app->singleton(SigningKeys::class, fn (): SigningKeys => new SigningKeys($this->app->make(Keyring::class), storage_path(self::SIGNING_KEYS_FILE)));
         $this->app->singleton(AuthorizationViewResponse::class, NoConsentScreen::class);

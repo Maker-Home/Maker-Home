@@ -52,6 +52,12 @@ final class StandardsVisitor extends NodeVisitorAbstract
     /** The folder under the server whose code alone may reach the database driver: the audit path's own. */
     private const string DRIVER_ALLOWED = 'server/app/Services/Audit/';
 
+    /** The scope step, whose own test of a token's declared scopes only it and {@see self::SCOPE_TEST_HOMES} ask. */
+    private const string SCOPE_STEP = 'App\\Http\\Middleware\\CheckScope';
+
+    /** The files that may ask the scope step's own test: the step, and the one test of a narrowed token's choice. */
+    private const array SCOPE_TEST_HOMES = ['server/app/Http/Middleware/CheckScope.php', 'server/app/Support/Api/TokenChoice.php'];
+
     /** PHPUnit's lifecycle methods, which need no doc comment. */
     private const array LIFECYCLE = ['setUp', 'tearDown', 'setUpBeforeClass', 'tearDownAfterClass'];
 
@@ -535,6 +541,9 @@ final class StandardsVisitor extends NodeVisitorAbstract
         }
         if (in_array($class, ['Illuminate\Support\Facades\Gate', 'Gate'], true) && in_array($method, ['define', 'policy', 'resource', 'guessPolicyNamesUsing'], true)) {
             $this->report('policy', 'Gate::'.$method.'(); one permission function answers every question');
+        }
+        if ($class === self::SCOPE_STEP && $method === 'admits' && $this->guardsRosterTypes() && ! in_array($this->relative, self::SCOPE_TEST_HOMES, true)) {
+            $this->report('scopeTest', self::SCOPE_STEP.'::admits() is asked by the scope step and TokenChoice alone; a service asks TokenChoice::admits()');
         }
         if (in_array($class, ['self', 'static', 'parent'], true) || $this->type === PathType::Services) {
             return;

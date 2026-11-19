@@ -107,7 +107,7 @@ abstract class IntegrationScreenTestCase extends TestCase
             'permissionsHeld' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
             'clientId' => 'FrontendClientId000001',
             'personalTokenId' => null,
-            'scope' => 'everything',
+            'scopes' => ['everything'],
             'issuedAt' => self::at('-1 minute'),
             'expiresAt' => self::at('+9 minutes'),
             'signInSessionId' => 'SignInSessionId0000001',

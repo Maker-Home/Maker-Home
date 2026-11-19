@@ -48,7 +48,7 @@ final class PersonalTokenOperationsTest extends SignInTestCase
         $token = (string) $response->json('token');
         $this->assertSame(now()->utc()->addDay()->format('Y-m-d\TH:i'), substr((string) $response->json('personalToken.expiresAt'), 0, 16));
         $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$token])
-            ->assertStatus(200)->assertJsonPath('scope', 'everything')->assertJsonPath('personalTokenId', $response->json('personalToken.id'));
+            ->assertStatus(200)->assertJsonPath('scopes', ['everything'])->assertJsonPath('personalTokenId', $response->json('personalToken.id'));
         $signature = explode('.', $token)[2] ?? $token;
         foreach (['oauth_access_tokens' => 'user_id', 'sign_in_sessions' => 'public_id'] as $table => $naming) {
             $row = (array) DB::table($table)->where($naming, $response->json('personalToken.id'))->first();

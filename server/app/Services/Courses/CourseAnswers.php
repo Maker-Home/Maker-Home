@@ -23,6 +23,7 @@ use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
 use App\Services\InstructorPay\PayArrangementReader;
 use App\Support\Api\Caller;
+use App\Support\Api\TokenChoice;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\RosterTypes;
 use App\Support\Memberships\Money as MoneyValue;
@@ -105,8 +106,9 @@ final readonly class CourseAnswers
         $yours = $this->asks->of($courses, $caller, $next, $this->instructing($courses, $caller), $needsMore);
         $taught = $this->demandShownFor($caller);
         $demand = $this->demand->of($taught === null ? $courses : array_values(array_filter($courses, static fn (Course $course): bool => in_array($course->id, $taught, true))));
-        $paysShown = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInstructorPayView) === true
-            || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPayArrangementSet) === true;
+        // What an instructor is paid is money's: a personal token its person narrowed shows it only where it was given money (API-18).
+        $paysShown = TokenChoice::givesAreaOf($caller, Permission::MoneyInstructorPayView) && ($this->permissions->holdsForEveryRecord($caller, Permission::MoneyInstructorPayView) === true
+            || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPayArrangementSet) === true);
         $pay = $paysShown ? $this->pay->ofCourses($courses) : [];
         $answers = [];
         foreach ($courses as $index => $course) {

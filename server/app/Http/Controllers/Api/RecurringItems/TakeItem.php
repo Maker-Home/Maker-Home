@@ -18,6 +18,7 @@ use App\Services\Items\RecurringItems;
 use App\Services\Payments\ChargeMatters;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\Api\TokenChoice;
 use App\Support\Items\ItemTake;
 use App\Support\Refusal;
 
@@ -98,6 +99,11 @@ final readonly class TakeItem
         $price = $this->holdings->price($personId, $found[0], false, $request->amount());
         if ($price instanceof Refusal) {
             return $price;
+        }
+        // A personal token its person narrowed pays only where it was given money's changing (API-18).
+        $unpaid = $price->charges() ? TokenChoice::refusal($caller, Permission::MoneyInvoicePay, true) : null;
+        if ($unpaid !== null) {
+            return $unpaid;
         }
         if ($price->charges() && $price->payer->id !== $by->id) {
             $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);

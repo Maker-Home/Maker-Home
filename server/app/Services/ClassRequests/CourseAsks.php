@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\ClassRequests;
 
 use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Http\Middleware\CheckScope;
 use App\Http\Resources\Courses\CourseMissing;
 use App\Http\Resources\Courses\CourseYours;
 use App\Http\Resources\Courses\CourseYoursInstructor;
@@ -16,6 +16,7 @@ use App\Services\Events\EventAudiences;
 use App\Services\InstructorApplications\CourseApplications;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\Api\TokenChoice;
 
 /**
  * What each of some courses is to the caller's own person (docs/design.md EVT-17, POR-8): their open
@@ -70,7 +71,7 @@ final readonly class CourseAsks
             return [];
         }
         $notMember = $this->audiences->viewerOf($caller)->excluded;
-        $outOfScope = CheckScope::admits($caller, self::ASKING_SCOPES) ? null : StandardRefusals::scopeExcludes();
+        $outOfScope = TokenChoice::admits($caller, Permission::EventsClassRequestRequest, true, ...self::ASKING_SCOPES) ? null : StandardRefusals::scopeExcludes();
         $open = $this->reader->openForCourses($person->id, array_values(array_unique(array_map(static fn (Course $course): int => $course->id, $courses))));
         $answered = array_combine(array_keys($open), $this->answers->of(array_values($open)));
         $applying = $this->applying->of($courses, $caller, $person, $notMember, $instructing, $needsMore);

@@ -39,7 +39,7 @@ final class TokenOperationsTest extends SignInTestCase
             ->assertJsonPath('clientId', null)
             ->assertJsonPath('personalTokenId', $personal['session']->public_id)
             ->assertJsonPath('signInSessionId', null)
-            ->assertJsonPath('scope', 'everything')
+            ->assertJsonPath('scopes', ['everything'])
             ->assertJsonPath('factors', [])
             ->assertJsonPath('rolePowersLive', false);
     }

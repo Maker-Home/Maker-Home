@@ -6,6 +6,7 @@ namespace Tests\Feature\Items;
 
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Ledger\InvoiceLineType;
@@ -99,6 +100,22 @@ final class TakeItemTest extends RecurringItemsTestCase
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
         $this->assertSame([$tokenId], $this->madeInSessions((string) $response->json('charge.id')));
         $this->assertSame([$tokenId], $this->madeInSessions((string) $response->json('recurringItem.id')));
+    }
+
+    public function test_a_personal_token_its_person_narrowed_takes_a_priced_item_only_with_moneys_changing(): void
+    {
+        $member = $this->member();
+        $item = $this->items->item(yearly: 3650);
+        $this->items->unit($item);
+        $term = $this->yearly($item);
+        $path = '/api/v1/people/'.$member->public_id.'/itemTakes';
+        $members = $this->callers->withPersonalToken($member, [TokenScope::MembersChange])['headers'];
+        $paying = $this->callers->withPersonalToken($member, [TokenScope::MembersChange, TokenScope::MoneyChange])['headers'];
+
+        $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], [...$members, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(403)
+            ->assertJsonPath('error.code', 'scopeExcludes')->assertJsonPath('error.message', 'This token was not given Money: read and change. Make a new token that includes it.');
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count());
+        $this->callOperation('POST', $path, ['itemPriceId' => $term->public_id], [...$paying, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
     }
 
     public function test_a_charge_that_fails_undoes_the_take_frees_the_unit_and_voids_its_line(): void

@@ -8,7 +8,6 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Items\RecurringItemState;
-use App\Http\Middleware\CheckScope;
 use App\Http\Resources\Payments\PaymentsCharge;
 use App\Http\Resources\RecurringItems\ItemTaken as ItemTakenAnswer;
 use App\Http\Resources\RecurringItems\ItemUnitHolding;
@@ -19,6 +18,7 @@ use App\Models\Items\RecurringItem;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentsReader;
 use App\Support\Api\Caller;
+use App\Support\Api\TokenChoice;
 use App\Support\Items\ItemTaken;
 use App\Support\Items\RecurringItemView;
 
@@ -115,7 +115,7 @@ final readonly class RecurringItemAnswers
     private function yours(RecurringItem $holding, Caller $caller): RecurringItemYours
     {
         return new RecurringItemYours(
-            CheckScope::admits($caller, self::ENDING_SCOPES) && $this->permissions->forRecord($caller, Permission::MembersRecurringItemTake, $holding) === true,
+            TokenChoice::admits($caller, Permission::MembersRecurringItemTake, true, ...self::ENDING_SCOPES) && $this->permissions->forRecord($caller, Permission::MembersRecurringItemTake, $holding) === true,
         );
     }
 }

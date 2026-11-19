@@ -15,7 +15,9 @@ use App\Services\Includes\RecordIncludes;
 use App\Services\Recovery\RecoveryCaseMessagesInclude;
 use App\Services\Recovery\RecoveryCaseNotesInclude;
 use App\Support\Api\Caller;
+use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
+use App\Support\Api\TokenChoice;
 use Illuminate\Routing\Route;
 use Tests\Support\Api\KeyCensus;
 use Tests\Support\Api\RouteWalk;
@@ -250,8 +252,34 @@ final class RouteWalkTest extends TestCase
             'removePasskey' => 'secondFactor', 'replaceIntegrationKey' => 'tokenOrKey', 'requestOwnSignInAddressChange' => 'signInAddress',
         ], $closed);
         foreach (TokenScope::cases() as $scope) {
-            $this->assertTrue($scope === TokenScope::Everything || $scope->issuedForOneRecord(), $scope->value);
+            $this->assertTrue($scope === TokenScope::Everything || $scope->issuedForOneRecord() || $scope->isChoice(), $scope->value);
         }
+    }
+
+    public function test_every_operation_open_to_a_personal_token_falls_into_exactly_one_entry_of_the_choice_and_every_entry_includes_one(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $this->assertSame([], RouteWalk::choiceFindings($this->app->make(OperationDeclarations::class), $walk->load(base_path('routes/api')), true));
+        $this->assertSame(['everything', 'membersRead', 'membersChange', 'moneyRead', 'moneyChange', 'eventsRead', 'eventsChange', 'certificationsRead', 'certificationsChange', 'accessRead', 'accessChange', 'messagesRead', 'messagesChange', 'reportsRead', 'reportsChange', 'systemRead', 'systemChange', 'rolePowers'], array_values(array_map(
+            static fn (TokenScope $scope): string => $scope->value,
+            array_filter(TokenScope::cases(), static fn (TokenScope $scope): bool => $scope === TokenScope::Everything || $scope->isChoice()),
+        )), 'The choice is everything and seventeen entries.');
+    }
+
+    public function test_the_walk_fails_an_operation_that_falls_into_no_entry_and_an_entry_that_includes_none(): void
+    {
+        $walk = new RouteWalk($this->app);
+        $operations = $this->app->make(OperationDeclarations::class);
+        $routes = $walk->load(base_path('routes/api'));
+        $none = static fn (OperationDeclaration $declared): array => $declared->operationId === 'listPersonalTokens' ? [] : [TokenChoice::entryFor($declared->permission ?? Permission::MembersSignInOwn, $declared->method !== 'GET')];
+        $wrong = static fn (OperationDeclaration $declared): array => $declared->operationId === 'listPersonalTokens' ? [TokenScope::MoneyRead] : [TokenChoice::entryFor($declared->permission ?? Permission::MembersSignInOwn, $declared->method !== 'GET')];
+
+        $this->assertSame(["listPersonalTokens: is open to a personal token and does not fall into exactly the one entry of a personal token's choice its permission's area and its method give"], RouteWalk::choiceFindings($operations, $routes, true, $none));
+        $this->assertSame(["listPersonalTokens: is open to a personal token and does not fall into exactly the one entry of a personal token's choice its permission's area and its method give"], RouteWalk::choiceFindings($operations, $routes, true, $wrong));
+        $signIn = array_values(array_filter($routes, static fn (Route $route): bool => str_contains($route->uri(), '/personalToken')));
+        $this->assertContains("the entry moneyChange of a personal token's choice includes no operation", RouteWalk::choiceFindings($operations, $signIn, true));
+        $this->assertSame([], RouteWalk::choiceFindings($operations, $signIn, false), 'Some of the routes need not reach every entry.');
     }
 
     public function test_the_committed_contract_lists_a_key_alone_on_every_operation_open_to_it_and_marks_no_permission_against_keys(): void

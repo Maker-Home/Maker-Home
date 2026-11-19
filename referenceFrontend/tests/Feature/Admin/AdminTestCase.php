@@ -110,7 +110,7 @@ abstract class AdminTestCase extends TestCase
             'permissionsHeld' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
             'clientId' => 'ClientClientClientCli01',
             'personalTokenId' => null,
-            'scope' => 'everything',
+            'scopes' => ['everything'],
             'issuedAt' => self::at('-10 days'),
             'expiresAt' => self::at('+10 minutes'),
             'signInSessionId' => 'SessionSessionSession01',

@@ -207,7 +207,7 @@
                             $actor = $actorWords($entry->actor->type);
                             $token = $entry->credential->personalToken;
                             $credential = $token === null ? $credentialWords($entry->credential->type) : '';
-                            $scope = $scopeWords($entry->credential->scope);
+                            $scope = $scopeWords($entry->credential->scopes[0] ?? '');
                             $how = trim($credential.($scope === '' ? '' : ($credential === '' ? 'Limited to ' : ', limited to ').$scope));
                         @endphp
                         <tr data-testid="auditEntry" data-id="{{ $entry->id }}">

@@ -20,6 +20,7 @@ final class OperationReauthentications
         'changeClient' => Reauthentication::Recent,
         'removeClient' => Reauthentication::Recent,
         'sendEmailConfirmationLink' => Reauthentication::None,
+        'listPersonalTokenScopes' => Reauthentication::None,
         'listPersonalTokens' => Reauthentication::None,
         'makePersonalToken' => Reauthentication::Recent,
         'revokePersonalToken' => Reauthentication::None,

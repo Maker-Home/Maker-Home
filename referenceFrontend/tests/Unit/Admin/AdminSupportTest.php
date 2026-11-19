@@ -188,7 +188,7 @@ final class AdminSupportTest extends TestCase
             'permissionsHeld' => $held,
             'clientId' => null,
             'personalTokenId' => null,
-            'scope' => 'everything',
+            'scopes' => ['everything'],
             'issuedAt' => self::at('-10 days'),
             'expiresAt' => self::at('+10 minutes'),
             'signInSessionId' => null,
