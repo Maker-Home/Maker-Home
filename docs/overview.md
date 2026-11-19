@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 181 of 331. Partly built: 98. Not started: 52.
+In the whole section, built: 183 of 332. Partly built: 96. Not started: 53.
 
 ### Members and plans
 Built: 17 of 32.
@@ -93,12 +93,12 @@ Built: 6 of 10.
 | Expiry, with member and admins told | Launch | Asked | SVC-4, SVC-6 | ✓ |
 | Reports: expired with unit still held, expiring, free units | Launch | Asked | SVC-7 | Part: four reports in the catalogue, each for any past day; no income by service and no waiting-list column |
 | Waiting list for a unit | Launch | Hand | SVC-10 | Part: the server offers a freed unit to the first in line for a set time, and the admin's item page shows its waiting list; no page lets a member join or leave one, or answer an offer |
-| Units included with a plan or a role | Launch | Hand | SVC-11 | |
+| Units of an item included without charge by a plan, a role or a certification. A plan's are shared by everyone on the membership | Launch | Asked | SVC-11 | |
 | Look up who holds a unit | Launch | Hand | SVC-12 | ✓ |
 | A service that opens a door | Next | Useful | SVC-9 | |
 
 ### Payments
-Built: 16 of 26.
+Built: 18 of 26.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -106,8 +106,8 @@ Built: 16 of 26.
 | Payment plugins: Square and PayPal. AffiniPay is kept to refund past payments | Launch | Asked | PAY-4, PAY-50, D276, section 8.2 | ✓ |
 | One checkout page for every payment with a card that is not saved: the payment company's own card fields, and its own button where it has one, as PayPal has, then the wait for the charge and what came of it | Launch | Useful | PAY-2, PAY-16 | ✓ |
 | A purchase: what a person buys before an invoice or a record of them exists, a seat at a class or a membership. Nothing of the person is made until it is paid, and a form that is filled in and left leaves nothing of a person behind | Launch | Safe | PAY-24, PAY-16 | ✓ |
-| A legacy PayPal subscription is recorded and never run. PayPal runs it as the member set it up, and the member system never charges it, retries it or changes its amount: it records each payment PayPal reports against the right member, in place of the legacy program | Launch | Asked | PAY-52 to PAY-58, PAY-60 | Part: every report is acted on, and an admin lists, reads, makes, links and ends a subscription and assigns a held payment through the API; no page shows a subscription, and no report of PAY-60 is built |
-| A legacy PayPal subscriber moves to a saved card in three steps that their Billing page tracks: save a card (for anything they buy), cancel at PayPal, which PayPal's own notice confirms, then dues renew on the card. Never charged twice | Launch | Asked | PAY-59 | Part: the hold, the end reported by the payment company or recorded by an admin, and the three steps read through the API; the member's Billing page does not show them yet |
+| A legacy PayPal subscription is recorded and never run. PayPal runs it as the member set it up, and the member system never charges it, retries it or changes its amount: it records each payment PayPal reports against the right member, in place of the legacy program. The PayPal plugin keeps the membership paid by itself, and no screen is planned for it | Launch | Asked | PAY-52 to PAY-58 | ✓ |
+| A legacy PayPal subscriber moves to a saved card by saving one as any member does and canceling at PayPal. PayPal's own notice ends the subscription, then dues renew on the card. Never charged twice, and no screen tracks the move | Launch | Asked | PAY-59 | ✓ |
 | Sales at the Square register read into the one ledger; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 | Part: Square's plugin reads the register's payments; nothing writes them to the ledger |
 | Sales tax worked out by the member system from a table the treasurer keeps: untaxed until switched on, shown as its own amount, with a report for the return | Launch | Asked | PAY-65 to PAY-72 | Part: the server, the treasurer's screen for the table, a Store item's own tax class, and the tax report on the Reports screen; an event's line cannot be put in a class of its own |
 | Append-only ledger of invoices, payments, refunds, credits. The database itself refuses a change to a row, but for the move that a merge of two records makes | Launch | WA | PAY-5 | ✓ |
@@ -397,7 +397,7 @@ Built: 1 of 1.
 | Prepared at launch: one stable id for each person, one part that signs people in, one place that checks a token, and a sign-in that already follows the standard protocol | Launch | Asked | SSO-12 to SSO-20, API-15 | ✓ |
 
 ### Security
-Built: 17 of 33.
+Built: 17 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -413,6 +413,7 @@ Built: 17 of 33.
 | A personal token a member makes for their own scripts: it does everything the member may do, the permissions of their roles and certifications and money included, and stands for proving again who they are and, while they have one set up, for the second factor. It is closed only to changing how they sign in and to making a token or a key, and can be revoked at any time. Making one asks the member to prove again who they are | Launch | Asked | APP-6, API-18, PRM-14 | ✓ |
 | A member names each personal token and may narrow it as they make it: everything they can do, the first choice, or for each area no access, read, or read and change, with or without their admin work. A token never does more than its member can do at that call, and the choice is never changed afterwards, so a simple script holds only what it needs and a leaked token gives away no more | Launch | Asked | API-18, API-24, APP-6 | |
 | The admin's page of apps and keys also lists every personal token: whose it is, its name, what it may do, when it was made, when it ends and when it last called, with Revoke | Launch | Asked | API-18, API-22 | |
+| An admin who holds the permission lists any person's personal tokens and sign-in sessions, never a secret, and revokes or ends each, each act in the audit trail. The system revokes no token by itself, and nothing about what a token can do changes | Launch | Asked | API-18, SEC-61, MEM-21 | |
 | Members' apps for other people: consent, scopes, registering an app, a sandbox, limits for each app | Later | Asked | APP-4, APP-5, APP-7 to APP-10 | |
 | Limits by source and by target | Launch | Asked | SEC-7 | ✓ |
 | Members reach only their own records, and another person's only through a relationship on record, tested per operation | Launch | Safe | SEC-10 | ✓ |
@@ -480,7 +481,7 @@ Built: 11 of 26.
 | Shadow billing compared with Wild Apricot before any switch | Launch | Safe | MIG-15 | ✓ |
 | Members asked in person for a card, then switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 | |
 | A person brought over from Wild Apricot signs in with the email address on their record there. They set a password by the ordinary "forgot password" link, which is sent to that address. A person whose address is dead or shared is given a sign-in at the door, after a photo ID check | Launch | Asked | MIG-4, MEM-21, D283 | ✓ |
-| Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named and confirmed, and is checked against the live subscriptions at PayPal, and the small program that keeps them current in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 | Part: the import brings each subscriber as a legacy subscription, and the server takes PayPal's notices for it, lists, makes, ends and relinks one and assigns a held payment; no screen, and the count against PayPal's own list and the switch are not built |
+| Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named and confirmed, and is checked against the live subscriptions at PayPal, and the small program that keeps them current in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 | Part: the import brings each subscriber as a legacy subscription, and the server takes PayPal's notices for it, lists, makes, ends and relinks one and assigns a held payment; the count against PayPal's own list and the switch are not built |
 | Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added. In production MakerHome writes these three changes to Wild Apricot itself, every hour, with a key used for nothing else, and what it could not write is a queue for the membership role. A development site never writes there | Launch | Asked | MIG-26, MIG-42 | |
 | Whatever Wild Apricot taxes today stays taxed, unless the treasurer decides it should stop | Launch | Safe | MIG-40 | Part: a report of what Wild Apricot taxes, by line type, tax and rate; nothing carries it into the tax table |
 | No other service is left depending on Wild Apricot to sign people in | Launch | Safe | MIG-41 | |
