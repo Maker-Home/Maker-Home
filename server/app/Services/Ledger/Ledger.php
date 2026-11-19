@@ -31,6 +31,8 @@ use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundCredit;
 use App\Models\Ledger\RefundLine;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\LedgerSettings;
@@ -127,6 +129,7 @@ final readonly class Ledger
      * @param  RefundsUnderWay  $underWay  What refunds on their way hold of a line or a payment's credit.
      * @param  ChargesUnderWay  $charges  Whether a charge on its way pays a line.
      * @param  PayerLegalNames  $legalNames  The payer's legal name each new invoice and payment keeps.
+     * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -143,6 +146,7 @@ final readonly class Ledger
         private RefundsUnderWay $underWay,
         private ChargesUnderWay $charges,
         private PayerLegalNames $legalNames,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -600,7 +604,7 @@ final readonly class Ledger
      * @param  LedgerAdjustmentType  $type  A void, or an amount waived.
      * @param  int  $amount  How much of what the line charges, in minor units, above nothing.
      * @param  string  $reason  Why.
-     * @param  ?Person  $madeBy  The admin who makes it.
+     * @param  ActedBy  $madeBy  The admin or the integration key who makes it, or the system.
      * @return InvoiceAdjustment|Refusal A refusal with code `nothingOwed` for waiving more than the line
      *                                   owes (what was paid is given back by a refund or a void), a void of
      *                                   more than is left of the line, a line that gives back or one void
@@ -613,7 +617,7 @@ final readonly class Ledger
      *                         not above nothing.
      * @throws PaidLineHandlerFailed When the handler of the line it leaves paid in full throws: nothing is written.
      */
-    public function adjust(Invoice $invoice, InvoiceLine $line, LedgerAdjustmentType $type, int $amount, string $reason, ?Person $madeBy): InvoiceAdjustment|Refusal
+    public function adjust(Invoice $invoice, InvoiceLine $line, LedgerAdjustmentType $type, int $amount, string $reason, ActedBy $madeBy): InvoiceAdjustment|Refusal
     {
         if ($amount <= 0) {
             throw new \LogicException('An adjustment takes an amount above nothing off a line of its own invoice.');
@@ -647,7 +651,7 @@ final readonly class Ledger
             }
 
             return $left;
-        }, $reason, null);
+        }, $reason, ActedBy::system());
     }
 
     /**
@@ -660,14 +664,14 @@ final readonly class Ledger
      * @param  \Closure(LineFigures): ?int  $amountOf  How much, given what the line comes to under the locks;
      *                                                 null to write nothing.
      * @param  string  $reason  Why.
-     * @param  ?Person  $madeBy  The admin who makes it.
+     * @param  ActedBy  $madeBy  The admin or the integration key who makes it, or the system.
      * @return InvoiceAdjustment|Refusal|null Null where `amountOf` answered null.
      *
      * @throws \LogicException When an import run calls it, the line is not the invoice's or the amount is
      *                         not above nothing.
      * @throws PaidLineHandlerFailed When the handler of the line it leaves paid in full throws: nothing is written.
      */
-    private function adjusting(Invoice $invoice, InvoiceLine $line, LedgerAdjustmentType $type, \Closure $amountOf, string $reason, ?Person $madeBy): InvoiceAdjustment|Refusal|null
+    private function adjusting(Invoice $invoice, InvoiceLine $line, LedgerAdjustmentType $type, \Closure $amountOf, string $reason, ActedBy $madeBy): InvoiceAdjustment|Refusal|null
     {
         $this->refuseImport();
         if ($line->invoice_id !== $invoice->id) {
@@ -704,7 +708,7 @@ final readonly class Ledger
                     'type' => $type,
                     'amount' => $amount,
                     'reason' => $reason,
-                    'made_by_person_id' => $madeBy?->id,
+                    ...$this->keyColumns->columns($madeBy, 'invoice_adjustments', 'made'),
                 ]);
                 if ($type === LedgerAdjustmentType::Void) {
                     $this->giveBack($payer, $line);

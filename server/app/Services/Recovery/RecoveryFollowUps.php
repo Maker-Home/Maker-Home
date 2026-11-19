@@ -8,6 +8,7 @@ use App\Enums\Recovery\RecoveryNextStepType;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryHold;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\Sequences;
 use App\Services\SignIn\SinglePurposeLinkService;
@@ -38,6 +39,7 @@ final readonly class RecoveryFollowUps
      * @param  SinglePurposeLinkService  $links  When a case's link was last opened.
      * @param  Sequences  $sequences  When the next step of a case's sequences is due.
      * @param  MembershipDays  $days  The day of a moment, in the organization's time zone.
+     * @param  IntegrationKeyService  $keys  The integration key that holds a case.
      */
     public function __construct(
         private RecoveryReader $reader,
@@ -46,6 +48,7 @@ final readonly class RecoveryFollowUps
         private SinglePurposeLinkService $links,
         private Sequences $sequences,
         private MembershipDays $days,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -81,18 +84,21 @@ final readonly class RecoveryFollowUps
         }
         $holders = array_values(array_unique(array_filter(array_map(static fn (RecoveryCaseView $view): ?int => $view->hold?->held_by_person_id, $views), static fn (?int $key): bool => $key !== null)));
         $admins = $holders === [] ? [] : Person::query()->whereIn('id', $holders)->get()->keyBy('id')->all();
+        $keys = $this->keys->publicIdsOf(array_map(static fn (RecoveryCaseView $view): ?int => $view->hold?->held_by_integration_key_id, $views));
 
         $followUps = [];
         foreach ($views as $view) {
             $case = $view->case;
             $lastContact = $contacted[$case->id] ?? null;
-            $admin = $view->hold === null ? null : ($admins[$view->hold->held_by_person_id] ?? null);
+            $admin = $view->hold === null || $view->hold->held_by_person_id === null ? null : ($admins[$view->hold->held_by_person_id] ?? null);
+            $keyId = $view->hold === null || $view->hold->held_by_integration_key_id === null ? null : ($keys[$view->hold->held_by_integration_key_id] ?? null);
             $followUps[$case->id] = new RecoveryFollowUp(
                 $this->nextStep($view, $nextMessage[$case->id] ?? null, $lastContact),
                 $opened[$case->public_id] ?? null,
                 $messaged[$case->public_id] ?? null,
                 $lastContact,
                 $admin instanceof Person ? $admin : null,
+                $keyId,
             );
         }
 

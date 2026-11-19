@@ -24,6 +24,7 @@ use App\Services\Reports\Money\AgedReceivablesReport;
 use App\Services\Reports\Money\IncomeByTypeReport;
 use App\Services\Reports\Money\SalesTaxReport;
 use App\Services\Reports\ReportDefinitions;
+use App\Support\ActedBy;
 use App\Support\Api\Visibility;
 use App\Support\Billing\Term;
 use App\Support\Ledger\DueItem;
@@ -164,7 +165,7 @@ final class MoneyReportsTest extends LedgerTestCase
         $this->ledgerRows->pay($invoice);
         $this->travel(1)->days();
         $second = $this->days()->today();
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $fee, LedgerAdjustmentType::Void, 5300, 'Half taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $fee, LedgerAdjustmentType::Void, 5300, 'Half taken back.', ActedBy::system()));
 
         $month = substr($first, 0, 7);
         $this->assertSame([[$month, 'Fee', 10000, 0, 10000], [$month, self::TAX, 600, 0, 600]], $this->table(IncomeByTypeReport::class, $first, $first));
@@ -360,7 +361,7 @@ final class MoneyReportsTest extends LedgerTestCase
 
         $this->travel(1)->days();
         $second = $this->days()->today();
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($fees, $fee, LedgerAdjustmentType::Void, 1000, 'Part taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($fees, $fee, LedgerAdjustmentType::Void, 1000, 'Part taken back.', ActedBy::system()));
         $this->assertSame(800, $this->ledger()->spendCredit($this->raise($payer, [[InvoiceLineType::Donation, 800, []]])));
         $this->assertInstanceOf(Refund::class, $this->ledger()->recordOutsideRefund($feePayment, $this->ledgerRows->money(500), $first, 'Cash handed back.', null, null));
 

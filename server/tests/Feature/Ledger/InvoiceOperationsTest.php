@@ -11,14 +11,17 @@ use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Services\Ledger\LedgerNotices;
 use App\Services\Ledger\LedgerReader;
+use App\Support\ActedBy;
 use App\Support\Ledger\LineTax;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * The operations on invoices (docs/design.md PAY-5, PAY-13, PAY-19, PRM-15, SEC-10, D187): raiseInvoice
  * by hand through the price quote with its reauthentication, once for one key; adjustInvoice; readInvoice and
  * listPersonInvoices for the payer and the adults on their account and nobody else; and listInvoices with
  * its filters, every figure worked out as it is read and never stored along the way.
+ * A key alone adjusts a line in the name of the key.
  */
 final class InvoiceOperationsTest extends LedgerTestCase
 {
@@ -151,7 +154,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $this->ledgerRows->pay($part, 100);
         $void = $this->ledgerRows->invoice($payer, [300]);
         $line = $this->app->make(LedgerReader::class)->linesOf($void)[0];
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($void, $line, LedgerAdjustmentType::Void, 300, 'Raised by mistake.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($void, $line, LedgerAdjustmentType::Void, 300, 'Raised by mistake.', ActedBy::system()));
         $listed = fn (string $query): array => array_map(static fn (array $item): string => (string) $item['id'], (array) $this->callOperation('GET', '/api/v1/invoices?personId='.$payer->public_id.$query, headers: $as)->assertStatus(200)->json('items'));
 
         $this->assertSame([$void->public_id, $part->public_id, $paid->public_id, $open->public_id], $listed(''));
@@ -165,6 +168,20 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $this->assertSame([], array_map(static fn (array $item): string => (string) $item['id'], (array) $this->callOperation('GET', '/api/v1/invoices?personId='.$this->unknownId()->value, headers: $as)->json('items')));
         [, $member] = $this->signedIn();
         $this->callOperation('GET', '/api/v1/invoices', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+    }
+
+    public function test_a_key_alone_waives_part_of_a_line_in_the_name_of_the_key(): void
+    {
+        $this->freezeTime();
+        $invoice = $this->ledgerRows->invoice(amounts: [1000]);
+        $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView, Permission::MembersPersonView, Permission::MoneyAccountView]);
+
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => ['amount' => 250, 'currency' => self::CURRENCY], 'reason' => 'Goodwill.'], KeysAlone::headers($made))
+            ->assertStatus(201)->assertJsonPath('owed.amount', 750);
+
+        $adjustment = $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->sole();
+        $this->assertSame([null, $made->key->id], [$adjustment->made_by_person_id, $adjustment->made_by_integration_key_id]);
     }
 
     public function test_an_admin_waives_part_of_a_line_and_no_more_than_is_owed(): void

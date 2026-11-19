@@ -30,6 +30,7 @@ final readonly class SignatureRequest
      * @param  string|null  $addressHint  The address an email went to, in part, as `s•••@g•••.com`; null for a code.
      * @param  bool|null  $addressTyped  Whether the sender typed the address an email went to; false for a code.
      * @param  \DateTimeImmutable|null  $signedAt  When the agreement was signed through it; null until it is.
+     * @param  string|null  $createdByIntegrationKeyId  The integration key that made it, where a key did; null where a person did. Given only to a caller who may see integration keys.
      */
     public function __construct(
         public string $id,
@@ -48,6 +49,7 @@ final readonly class SignatureRequest
         public ?string $addressHint,
         public ?bool $addressTyped,
         public ?\DateTimeImmutable $signedAt,
+        public ?string $createdByIntegrationKeyId,
     ) {}
 
     /**
@@ -76,6 +78,7 @@ final readonly class SignatureRequest
             addressHint: ($data['addressHint'] ?? null) === null ? null : Decode::asString($data['addressHint'] ?? null),
             addressTyped: ($data['addressTyped'] ?? null) === null ? null : Decode::asBool($data['addressTyped'] ?? null),
             signedAt: ($data['signedAt'] ?? null) === null ? null : Decode::asMoment($data['signedAt'] ?? null),
+            createdByIntegrationKeyId: ($data['createdByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['createdByIntegrationKeyId'] ?? null),
         );
     }
 
@@ -103,6 +106,7 @@ final readonly class SignatureRequest
         $fields['addressHint'] = $this->addressHint;
         $fields['addressTyped'] = $this->addressTyped;
         $fields['signedAt'] = $this->signedAt === null ? null : Decode::moment($this->signedAt);
+        $fields['createdByIntegrationKeyId'] = $this->createdByIntegrationKeyId;
 
         return $fields;
     }

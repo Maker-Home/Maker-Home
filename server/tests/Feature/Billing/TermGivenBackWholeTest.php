@@ -29,6 +29,7 @@ use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipPlanChanges;
 use App\Services\Memberships\PlanChangePaidLines;
 use App\Services\PaymentReports\RefundOrders;
+use App\Support\ActedBy;
 use App\Support\Billing\BillingDay;
 use App\Support\Ledger\LineFigures;
 use App\Support\Memberships\Money;
@@ -62,7 +63,7 @@ final class TermGivenBackWholeTest extends BillingTestCase
         $renewed = $this->renewed();
         $this->assertSame($renewed['through'], $this->paidThrough($renewed['membership']));
 
-        $voided = $this->ledger()->adjust($renewed['invoice'], $renewed['line'], LedgerAdjustmentType::Void, 2500, 'Charged by mistake.', null);
+        $voided = $this->ledger()->adjust($renewed['invoice'], $renewed['line'], LedgerAdjustmentType::Void, 2500, 'Charged by mistake.', ActedBy::system());
 
         $this->assertInstanceOf(InvoiceAdjustment::class, $voided);
         $this->assertSame($renewed['before'], $this->paidThrough($renewed['membership']), 'The paid-through day moves back to before the term.');
@@ -72,7 +73,7 @@ final class TermGivenBackWholeTest extends BillingTestCase
         $this->runHour();
         $this->assertCount(1, $this->renewals($renewed['payer']), 'The term is not invoiced again.');
 
-        $changed = $this->app->make(MembershipPlanChanges::class)->change($renewed['membership'], $this->planOf(PlanTerm::Monthly, 4000), null, MembershipTermDays::after($renewed['due'], 1), null, $renewed['payer'], false, true);
+        $changed = $this->app->make(MembershipPlanChanges::class)->change($renewed['membership'], $this->planOf(PlanTerm::Monthly, 4000), null, MembershipTermDays::after($renewed['due'], 1), null, ActedBy::person($renewed['payer']), false, true);
 
         $this->assertInstanceOf(Refusal::class, $changed);
         $this->assertSame(RefusalCode::NotInGoodStanding, $changed->code, 'A term not paid is not changed.');
@@ -84,12 +85,12 @@ final class TermGivenBackWholeTest extends BillingTestCase
     public function test_a_part_void_leaves_the_term_paid_and_a_change_gives_back_only_the_rest(): void
     {
         $renewed = $this->renewed();
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($renewed['invoice'], $renewed['line'], LedgerAdjustmentType::Void, 1000, 'A part taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($renewed['invoice'], $renewed['line'], LedgerAdjustmentType::Void, 1000, 'A part taken back.', ActedBy::system()));
         $this->assertSame($renewed['through'], $this->paidThrough($renewed['membership']), 'A part void leaves the span.');
         $this->assertSame([], $this->app->make(RenewalHolds::class)->heldFor($renewed['membership'], $renewed['due']));
         $this->onDay(MembershipTermDays::after($renewed['due'], 10));
 
-        $changed = $this->app->make(MembershipPlanChanges::class)->change($renewed['membership'], $this->planOf(PlanTerm::Monthly, 4000), null, MembershipTermDays::after($renewed['due'], 10), null, $renewed['payer'], false, true);
+        $changed = $this->app->make(MembershipPlanChanges::class)->change($renewed['membership'], $this->planOf(PlanTerm::Monthly, 4000), null, MembershipTermDays::after($renewed['due'], 10), null, ActedBy::person($renewed['payer']), false, true);
 
         $this->assertInstanceOf(MembershipPlanChange::class, $changed);
         $credited = $this->figuresOf($renewed['line'])->credited;
@@ -101,7 +102,7 @@ final class TermGivenBackWholeTest extends BillingTestCase
     public function test_a_part_void_then_a_refund_of_the_rest_gives_the_term_back_whole(): void
     {
         $renewed = $this->renewed();
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($renewed['invoice'], $renewed['line'], LedgerAdjustmentType::Void, 1000, 'A part taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($renewed['invoice'], $renewed['line'], LedgerAdjustmentType::Void, 1000, 'A part taken back.', ActedBy::system()));
         $this->refund($renewed, 1500);
 
         $this->assertSame($renewed['before'], $this->paidThrough($renewed['membership']));
@@ -116,7 +117,7 @@ final class TermGivenBackWholeTest extends BillingTestCase
         $this->refund($renewed, 1000);
         $this->assertSame($renewed['through'], $this->paidThrough($renewed['membership']), 'A part refund leaves the span.');
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($renewed['invoice'], $renewed['line'], LedgerAdjustmentType::Void, 2500, 'The rest taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($renewed['invoice'], $renewed['line'], LedgerAdjustmentType::Void, 2500, 'The rest taken back.', ActedBy::system()));
 
         $this->assertSame($renewed['before'], $this->paidThrough($renewed['membership']));
         $this->assertSame([RenewalHoldReason::TermVoided], $this->app->make(RenewalHolds::class)->heldFor($renewed['membership'], $renewed['due']));
@@ -129,7 +130,7 @@ final class TermGivenBackWholeTest extends BillingTestCase
         $renewed = $this->renewed();
         $this->refund($renewed, 1000);
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($renewed['invoice'], $renewed['line'], LedgerAdjustmentType::Void, 1000, 'The refunded part taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($renewed['invoice'], $renewed['line'], LedgerAdjustmentType::Void, 1000, 'The refunded part taken back.', ActedBy::system()));
 
         $figures = $this->figuresOf($renewed['line']);
         $this->assertSame(0, $this->givenBackAsCredit($renewed['line']), 'The void gives nothing back: the refund gave it.');
@@ -180,9 +181,9 @@ final class TermGivenBackWholeTest extends BillingTestCase
     {
         [$admin] = $this->signedIn([Permission::MoneyPaymentRefund]);
         $orders = $this->app->make(RefundOrders::class);
-        $order = $orders->order($renewed['payment'], new Money($amount, self::CURRENCY), null, 'A part given back.', $admin);
+        $order = $orders->order($renewed['payment'], new Money($amount, self::CURRENCY), null, 'A part given back.', ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $order);
-        $this->assertInstanceOf(RefundOrder::class, $orders->confirm($order, $admin));
+        $this->assertInstanceOf(RefundOrder::class, $orders->confirm($order, ActedBy::person($admin)));
         $this->work();
         $this->assertSame(PaymentReportsRefundState::Succeeded, $this->stored(RefundOrder::class)->whereKey($order->id)->sole()->state);
     }

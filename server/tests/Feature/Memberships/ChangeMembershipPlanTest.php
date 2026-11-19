@@ -25,7 +25,9 @@ use App\Models\Memberships\MembershipPlanChange;
 use App\Models\Memberships\Plan;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Services\Audit\MigrationWindow;
 use App\Services\Billing\BillingDays;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipPlanChanges;
@@ -34,6 +36,7 @@ use App\Services\Memberships\MembershipReferenceHolder;
 use App\Services\Memberships\PlanChangeNotices;
 use App\Services\Memberships\PlanChangePaidLines;
 use App\Services\Memberships\PlanService;
+use App\Support\ActedBy;
 use App\Support\Billing\BillingDay;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
@@ -52,6 +55,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
+use Tests\Support\IntegrationKeys\KeyColumnChecks;
+use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * previewMembershipPlanChange, changeMembershipPlan and removeMembershipPlanChange (docs/design.md MEM-7,
@@ -62,6 +67,7 @@ use Tests\Support\FakeActorContext;
  * term with nothing given back, scheduled and removable until then, or now with what it gives back left as
  * credit; the member asking one is refused. The credit follows the present term's line as it stands and never
  * passes the old plan's price, and the preview equals the invoice to the minor unit.
+ * A key alone changes a plan with one charge, both naming the key, is refused without the permission to charge, and is refused while its column is pending.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -219,7 +225,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'start' => $start, 'last' => $last, 'today' => $today, 'term' => $term] = $this->upgrade();
         [, $as] = $this->signedIn(person: $payer);
         $termLine = $this->stored(InvoiceLine::class)->where('invoice_id', $term->id)->sole();
-        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->ledger()->adjust($term, $termLine, LedgerAdjustmentType::Void, 1250, 'Half given back.', null));
+        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->ledger()->adjust($term, $termLine, LedgerAdjustmentType::Void, 1250, 'Half given back.', ActedBy::system()));
         [$credit] = $this->expected($start, $last, $today, 1250, 4000);
 
         $this->callOperation('POST', $this->previews($membership), ['planId' => $family->public_id], $as)->assertStatus(200)->assertJsonPath('price.lines.0.total.amount', -$credit);
@@ -530,10 +536,59 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $made = $this->callOperation('POST', $this->changes($membership), ['planId' => $family->public_id, 'effectiveOn' => $today], $as)->assertStatus(202);
 
         $change = $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole();
-        $this->assertSame($admin->id, $change->requested_by_person_id);
+        $this->assertSame([$admin->id, null], [$change->requested_by_person_id, $change->requested_by_integration_key_id]);
         $this->assertSame($admin->id, $this->stored(Charge::class)->whereKey($change->charge_id)->sole()->ordered_by_person_id);
         $this->assertContains(['recent', 'changeMembershipPlan'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
         $this->assertNotSame($payer->id, $admin->id);
+    }
+
+    #[Group('slow')]
+    public function test_a_key_alone_changes_a_plan_with_one_charge_both_under_the_key_and_is_refused_without_the_permission_to_charge(): void
+    {
+        ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'today' => $today] = $this->upgrade();
+        $unable = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersMembershipAssign]);
+        $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersMembershipAssign, Permission::MoneyInvoicePay]);
+        $headers = KeysAlone::headers($made);
+
+        $this->callOperation('POST', $this->changes($membership), ['planId' => $family->public_id, 'effectiveOn' => $today], KeysAlone::headers($unable))->assertStatus(403)
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.pay');
+        $this->assertSame(0, $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->count(), 'Nothing is changed.');
+        $first = $this->callOperation('POST', $this->changes($membership), ['planId' => $family->public_id, 'effectiveOn' => $today], $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store');
+        $this->callOperation('POST', $this->changes($membership), ['planId' => $family->public_id, 'effectiveOn' => $today], $headers)->assertStatus(202)->assertJsonPath('id', $first->json('id'));
+
+        $change = $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->sole();
+        $this->assertSame([null, $made->key->id], [$change->requested_by_person_id, $change->requested_by_integration_key_id]);
+        $charge = $this->stored(Charge::class)->where('person_id', $payer->id)->where('origin', PaymentsChargeOrigin::MembershipChange->value)->sole();
+        $this->assertSame([null, $made->key->id, false], [$charge->ordered_by_person_id, $charge->ordered_by_integration_key_id, $charge->payer_present]);
+        foreach ([$change->public_id, $charge->public_id] as $recordId) {
+            $entry = DB::table('audit_entries')->where('record_public_id', $recordId)->orderBy('sequence')->first();
+            $this->assertNotNull($entry);
+            $this->assertSame(['integrationKey', $made->key->public_id, null], [$entry->actor_type, $entry->actor_integration_key_id, $entry->actor_person_id]);
+        }
+        KeyColumnChecks::assertHeld($this, $this->app, 'membership_plan_changes', $change->id, 'requested', $payer->id);
+        KeyColumnChecks::assertHeld($this, $this->app, 'charges', $charge->id, 'ordered', $payer->id);
+    }
+
+    public function test_while_the_keys_column_is_pending_a_key_is_refused_and_a_payer_changes_their_plan(): void
+    {
+        ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'today' => $today] = $this->upgrade();
+        $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersMembershipAssign, Permission::MoneyInvoicePay]);
+        [, $own] = $this->signedIn(person: $payer);
+        DB::beginTransaction();
+        try {
+            $this->app->make(MigrationWindow::class)->during(static function (): void {
+                DB::statement('ALTER TABLE membership_plan_changes DROP COLUMN requested_by_integration_key_id');
+            });
+            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+
+            $this->callOperation('POST', $this->changes($membership), ['planId' => $family->public_id, 'effectiveOn' => $today], KeysAlone::headers($made))->assertStatus(503)
+                ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't change plans with an integration key until the update finishes.");
+            $this->assertSame(0, $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->count());
+            $this->callOperation('POST', $this->changes($membership), ['planId' => $family->public_id, 'effectiveOn' => $today], $own)->assertStatus(202);
+            $this->assertSame($payer->id, $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->sole()->requested_by_person_id);
+        } finally {
+            DB::rollBack();
+        }
     }
 
     public function test_a_repeat_with_the_same_key_is_one_change_and_a_change_without_a_key_is_refused(): void

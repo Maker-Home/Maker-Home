@@ -13,6 +13,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Recovery\RecoveryHolds;
 use App\Services\Recovery\RecoveryReader;
 use App\Services\Recovery\RecoveryReminders;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
@@ -107,7 +108,7 @@ final class ConcurrentRecoveryAct
             return;
         }
         $holds = $app->make(RecoveryHolds::class);
-        $held = $database->transaction(static fn (): RecoveryHold|Refusal => $holds->hold($case, $admin, $argument));
+        $held = $database->transaction(static fn (): RecoveryHold|Refusal => $holds->hold($case, ActedBy::person($admin), $argument));
         fwrite(STDOUT, $held instanceof RecoveryHold ? $held->public_id : $held->code->value);
     }
 }

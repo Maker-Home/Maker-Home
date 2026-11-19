@@ -18,6 +18,7 @@ use App\Models\PaymentReports\Dispute;
 use App\Models\PaymentReports\RefundOrder;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
+use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
@@ -76,7 +77,7 @@ final class LostDisputeTest extends PaymentReportsTestCase
     {
         $paid = $this->paid([1800]);
         [$line] = $this->linesOf($paid['invoice']);
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($paid['invoice'], $line, LedgerAdjustmentType::Void, 1800, 'Class canceled.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($paid['invoice'], $line, LedgerAdjustmentType::Void, 1800, 'Class canceled.', ActedBy::system()));
         $this->assertSame(1800, $this->app->make(LedgerReader::class)->balance($paid['payer'])->inCredit->amount);
 
         $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Refund, 'fake-re-after-void', new \DateTimeImmutable('-1 minute'), null, $paid['charge']->company_reference, PaymentOutcome::Succeeded, amount: new Money(1800, self::CURRENCY)));
@@ -92,7 +93,7 @@ final class LostDisputeTest extends PaymentReportsTestCase
         $this->report($paid['plugin'], $this->disputeReport((string) $paid['charge']->company_reference, PaymentDisputeState::Opened, '-1 hour'));
         [$admin, $as] = $this->admin();
 
-        $refused = $this->orders()->order($paid['payment'], new Money(100, self::CURRENCY), null, 'Back.', $admin);
+        $refused = $this->orders()->order($paid['payment'], new Money(100, self::CURRENCY), null, 'Back.', ActedBy::person($admin));
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::PaymentDisputed, $refused->code);
         $this->callOperation('POST', '/api/v1/payments/'.$paid['payment']->public_id.'/refundOrders', ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'Back.'], [...$as, ...$this->key()])
@@ -101,7 +102,7 @@ final class LostDisputeTest extends PaymentReportsTestCase
 
         $won = $this->paid([900]);
         $this->report($won['plugin'], $this->disputeReport((string) $won['charge']->company_reference, PaymentDisputeState::Won, '-1 hour'));
-        $this->assertInstanceOf(RefundOrder::class, $this->orders()->order($won['payment'], new Money(100, self::CURRENCY), null, 'Back.', $admin), 'A won dispute holds nothing back.');
+        $this->assertInstanceOf(RefundOrder::class, $this->orders()->order($won['payment'], new Money(100, self::CURRENCY), null, 'Back.', ActedBy::person($admin)), 'A won dispute holds nothing back.');
     }
 
     /**

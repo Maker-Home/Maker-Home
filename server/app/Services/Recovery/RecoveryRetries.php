@@ -13,6 +13,7 @@ use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Payments\Charger;
+use App\Support\ActedBy;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Recovery\RecoveryRetryKeys;
 use App\Support\Refusal;
@@ -179,7 +180,7 @@ final readonly class RecoveryRetries
         $owed = $this->reader->owedOf($lines);
         $owing = array_values(array_filter($lines, static fn (InvoiceLine $line): bool => ($owed[$line->id] ?? 0) > 0));
         // Who pays now, read under the household's lock, so a change of its payer meanwhile waits (D218).
-        $charge = $this->charger->chargeSavedMethod(new ChargeOrder($this->reader->lockedPayerOf($case), $owing, PaymentsChargeOrigin::RecoveryRetry, self::DESCRIPTION, false, $originKey, $orderedBy));
+        $charge = $this->charger->chargeSavedMethod(new ChargeOrder($this->reader->lockedPayerOf($case), $owing, PaymentsChargeOrigin::RecoveryRetry, self::DESCRIPTION, false, $originKey, $orderedBy === null ? null : ActedBy::person($orderedBy)));
         if ($charge instanceof Charge) {
             $this->log->info('A case was retried', ['recoveryCaseId' => $case->public_id, 'chargeId' => $charge->public_id]);
         }

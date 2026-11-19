@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Contracts\People\PersonRecords;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
@@ -13,6 +12,8 @@ use App\Http\Requests\Registrations\CreatePersonSignatureRequestRequest;
 use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementBook;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Registrations\SignatureRequestAnswers;
 use App\Services\Registrations\SignatureRequestEmails;
 use App\Services\Registrations\SignatureRequests;
@@ -32,6 +33,10 @@ use App\Support\Refusal;
  * own part and a parent or guardian theirs through the one request (AGR-8). A person with no age on record
  * is refused until their age is saved (changePerson's statedAge). A typed address is counted
  * under the one count every message to a typed address shares (SEC-14).
+ *
+ * An integration key given the permission makes a request as an admin does, and the request records the
+ * key as who made it (API-22). Until the migration that keeps the key has run, a key is refused as
+ * unavailable.
  */
 final readonly class CreatePersonSignatureRequest
 {
@@ -39,7 +44,8 @@ final readonly class CreatePersonSignatureRequest
      * @param  SignatureRequests  $requests  Makes a code.
      * @param  SignatureRequestEmails  $emails  Sends the link.
      * @param  SignatureRequestAnswers  $answers  The answer.
-     * @param  PersonRecords  $people  Who presses.
+     * @param  ActedByCaller  $actors  Who presses: the admin, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether a request keeps the key that made it yet.
      * @param  AgreementBook  $book  The agreement to sign.
      * @param  TargetLimit  $targets  Counts the address typed.
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
@@ -48,7 +54,8 @@ final readonly class CreatePersonSignatureRequest
         private SignatureRequests $requests,
         private SignatureRequestEmails $emails,
         private SignatureRequestAnswers $answers,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
         private AgreementBook $book,
         private TargetLimit $targets,
         private AddressFingerprints $fingerprints,
@@ -60,7 +67,9 @@ final readonly class CreatePersonSignatureRequest
      * @param  CreatePersonSignatureRequestRequest  $request  The agreement, how it reaches the person, and an address typed for the link.
      * @param  Person  $personId  The person the path names.
      * @return SignatureRequestAnswer|Refusal|RefusalResponse A refusal: `noCredential` for a caller who is
-     *                                                        no person signed in, as a key; `malformed` for an address
+     *                                                        neither a person signed in nor a key;
+     *                                                        `unavailable` for a key while the update that
+     *                                                        keeps it has not run; `malformed` for an address
      *                                                        sent with a code; `unknownReference` naming
      *                                                        `agreementKey`; `alreadySigned` for a person
      *                                                        current in it; `ageNeeded` for a person with
@@ -73,11 +82,14 @@ final readonly class CreatePersonSignatureRequest
      */
     public function __invoke(CreatePersonSignatureRequestRequest $request, Person $personId): SignatureRequestAnswer|Refusal|RefusalResponse
     {
-        $signedIn = Caller::of($request)->signedInPersonId();
-        $by = $signedIn === null ? null : $this->people->find($signedIn->value);
+        $caller = Caller::of($request);
+        $by = $this->actors->signedIn($caller);
         if ($by === null) {
-            // A key holding the permission has no person behind the press, and a request is made by a person.
             return StandardRefusals::noCredential();
+        }
+        $pending = $this->keyColumns->refusal($by, 'make signature requests', ['signature_requests.made_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
         }
         $email = $request->email();
         $delivery = $request->delivery();

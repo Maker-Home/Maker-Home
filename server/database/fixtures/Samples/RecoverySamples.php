@@ -19,6 +19,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Recovery\RecoveryCaseNotes;
 use App\Services\Recovery\RecoveryHolds;
 use App\Services\Recovery\RecoveryReader;
+use App\Support\ActedBy;
 use Carbon\CarbonImmutable;
 
 /**
@@ -202,7 +203,7 @@ final readonly class RecoverySamples implements SampleChapter
             return 0;
         }
         if ($step === 'hold') {
-            $hold = $this->holds->hold($case, $context->admin(), SampleSetWords::REASONS['caseHold'], CarbonImmutable::parse($on)->addDays(self::PROMISED_IN_DAYS)->format('Y-m-d'));
+            $hold = $this->holds->hold($case, ActedBy::person($context->admin()), SampleSetWords::REASONS['caseHold'], CarbonImmutable::parse($on)->addDays(self::PROMISED_IN_DAYS)->format('Y-m-d'));
             if (! $hold instanceof RecoveryHold) {
                 throw new \LogicException("A sample hold was refused: {$hold->devMessage}");
             }

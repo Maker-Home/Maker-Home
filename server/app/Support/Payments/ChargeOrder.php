@@ -8,6 +8,7 @@ use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\People\Person;
 use App\Services\Payments\Charger;
+use App\Support\ActedBy;
 use App\Support\Integrations\PaymentFields;
 
 /**
@@ -29,7 +30,7 @@ final readonly class ChargeOrder
      *                               order that could never be sent is never made.
      * @param  bool  $payerPresent  Whether the payer is there waiting, so it is dropped unsent past its life; false for a renewal, which never is.
      * @param  ?string  $originKey  What made it, unique, so the same order made twice is one charge; null where nothing repeats it.
-     * @param  ?Person  $orderedBy  The admin who orders it for the payer; null where the payer or the system does.
+     * @param  ?ActedBy  $orderedBy  The admin or the integration key who orders it for the payer; null where the payer or the system does.
      *
      * @throws \InvalidArgumentException When it pays no line, a line twice, or its description is empty, too
      *                                   long, or holds a control character or a card's number.
@@ -41,7 +42,7 @@ final readonly class ChargeOrder
         public string $description,
         public bool $payerPresent,
         public ?string $originKey = null,
-        public ?Person $orderedBy = null,
+        public ?ActedBy $orderedBy = null,
     ) {
         if ($lines === []) {
             throw new \InvalidArgumentException('A charge pays at least one line.');

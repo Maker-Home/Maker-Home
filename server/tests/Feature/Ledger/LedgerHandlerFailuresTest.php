@@ -12,6 +12,7 @@ use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\PaymentAllocation;
 use App\Services\Ledger\LedgerReader;
+use App\Support\ActedBy;
 use App\Support\Ledger\PaidLineHandlerFailed;
 
 /**
@@ -31,7 +32,7 @@ final class LedgerHandlerFailuresTest extends LedgerTestCase
         $handler->throws = true;
 
         try {
-            $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 2000, 'Part taken back.', null);
+            $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 2000, 'Part taken back.', ActedBy::system());
             $this->fail('The failure is thrown: nothing was received to keep.');
         } catch (PaidLineHandlerFailed) {
         }

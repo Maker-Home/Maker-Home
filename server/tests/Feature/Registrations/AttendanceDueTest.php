@@ -21,6 +21,7 @@ use App\Services\Registrations\AttendanceDueNotices;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\InstructorsOfAttendanceDue;
 use App\Services\Registrations\Registrations;
+use App\Support\ActedBy;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -117,7 +118,7 @@ final class AttendanceDueTest extends AttendanceTestCase
         $none = $this->aClass();
         $member = $this->member(null);
         $registration = $this->registered($none, $member);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Registrations::class)->cancel($registration, $member, false, 'Cannot come.'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Registrations::class)->cancel($registration, ActedBy::person($member), false, 'Cannot come.'));
 
         $this->runAt($this->dueAt($none)->modify('+1 day'));
 

@@ -12,6 +12,7 @@ use App\Models\Ledger\Refund;
 use App\Models\PaymentReports\RefundOrder;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\PaymentReports\RefundWorker;
+use App\Support\ActedBy;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,7 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         $failed = $this->fresh($order);
         $this->assertSame([PaymentReportsRefundState::Failed, PaymentFailureReason::NeverWorks], [$failed->state, $failed->failure_reason]);
         $this->assertSame(0, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
-        $this->assertNotInstanceOf(Refusal::class, $this->orders()->order($paid['payment'], $this->ledgerRows->money(1800), null, 'Again.', $this->admin()[0]), 'What it held is free.');
+        $this->assertNotInstanceOf(Refusal::class, $this->orders()->order($paid['payment'], $this->ledgerRows->money(1800), null, 'Again.', ActedBy::person($this->admin()[0])), 'What it held is free.');
     }
 
     public function test_a_stuck_refund_is_reported_on_each_run_and_an_admin_settles_it_by_hand_once(): void

@@ -8,6 +8,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\Registrations;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationAsk;
 use App\Support\Registrations\RegistrationCanceled;
@@ -80,7 +81,7 @@ final readonly class RegistrationFixture
      */
     public function canceled(Registration $registration, Person $by): RegistrationCanceled
     {
-        return self::accepted($this->registrations->cancel($registration, $by, false, 'A sample cancel.'));
+        return self::accepted($this->registrations->cancel($registration, ActedBy::person($by), false, 'A sample cancel.'));
     }
 
     /**

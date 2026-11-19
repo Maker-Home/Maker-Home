@@ -25,6 +25,7 @@ use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentMethods;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Billing\BillingRun;
 use App\Support\Billing\RenewalNotRaised;
@@ -170,7 +171,7 @@ final readonly class BillingSchedule
      *
      * @param  Person  $payer  The payer.
      * @param  string  $onDay  The day, `Y-m-d`.
-     * @param  ?Person  $orderedBy  The admin who charges the account now; null for the schedule's own run.
+     * @param  ?ActedBy  $orderedBy  The admin or the integration key who charges the account now; null for the schedule's own run.
      * @return BillingRun|Refusal A refusal with code `nothingOwed` where nothing is due; `notFound` for a
      *                            payer merged into another; `unavailable` while another run of the payer
      *                            holds them past the wait; `priceUnavailable`, `codeRefused` or
@@ -178,7 +179,7 @@ final readonly class BillingSchedule
      *                            refuses an order with: `currencyRefused`, `inChargeElsewhere` or
      *                            `pluginNotOffered`.
      */
-    public function run(Person $payer, string $onDay, ?Person $orderedBy = null): BillingRun|Refusal
+    public function run(Person $payer, string $onDay, ?ActedBy $orderedBy = null): BillingRun|Refusal
     {
         try {
             return $this->database->transaction(fn (): BillingRun|Refusal => $this->billing($payer, $onDay, $orderedBy));
@@ -195,11 +196,11 @@ final readonly class BillingSchedule
      *
      * @param  Person  $payer  The payer.
      * @param  string  $onDay  The day, `Y-m-d`.
-     * @param  ?Person  $orderedBy  The admin who charges the account now; null for the schedule.
+     * @param  ?ActedBy  $orderedBy  The admin or the integration key who charges the account now; null for the schedule.
      *
      * @throws RenewalNotRaised When the price or the charge is refused, so the transaction rolls back.
      */
-    private function billing(Person $payer, string $onDay, ?Person $orderedBy): BillingRun|Refusal
+    private function billing(Person $payer, string $onDay, ?ActedBy $orderedBy): BillingRun|Refusal
     {
         if (! $this->locks->takeForTransaction(self::LOCK.$payer->id, self::LOCK_WAIT_SECONDS)
             || ! $this->locks->takeForTransaction(PaymentMethods::personLock($payer->id), self::LOCK_WAIT_SECONDS)

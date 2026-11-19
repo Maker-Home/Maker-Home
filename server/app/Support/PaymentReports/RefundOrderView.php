@@ -25,6 +25,8 @@ final readonly class RefundOrderView
      * @param  ?PublicId  $refundId  The refund on the ledger; null unless the money went back.
      * @param  ?PublicId  $orderedBy  The admin who ordered it; null for a refund the system ordered itself.
      * @param  ?PublicId  $confirmedBy  The admin who confirmed it; null while it waits, and for a refund the system confirmed itself.
+     * @param  ?PublicId  $orderedByKey  The integration key that ordered it; null where a person or the system did.
+     * @param  ?PublicId  $confirmedByKey  The integration key that confirmed it; null where a person or the system did, and while it waits.
      * @param  bool  $stuck  Whether it is stuck, sent or pending past the setting's age.
      */
     public function __construct(
@@ -36,6 +38,8 @@ final readonly class RefundOrderView
         public ?PublicId $refundId,
         public ?PublicId $orderedBy,
         public ?PublicId $confirmedBy,
+        public ?PublicId $orderedByKey,
+        public ?PublicId $confirmedByKey,
         public bool $stuck,
     ) {}
 }

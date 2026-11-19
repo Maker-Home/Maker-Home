@@ -12,6 +12,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Recovery\PaymentsToRecover;
 use App\Services\Recovery\RecoveryCaseNotes;
 use App\Services\Recovery\RecoveryHolds;
+use App\Support\ActedBy;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueueFact;
 use Illuminate\Support\Facades\DB;
@@ -78,7 +79,7 @@ final class PaymentsToRecoverTest extends RecoveryTestCase
         $this->travel(7)->days();
         $this->assertNotNull($this->itemOf($case));
 
-        DB::transaction(fn (): mixed => $this->app->make(RecoveryHolds::class)->hold($case, $admin, 'Payday.', $this->ledgerRows->day(1)));
+        DB::transaction(fn (): mixed => $this->app->make(RecoveryHolds::class)->hold($case, ActedBy::person($admin), 'Payday.', $this->ledgerRows->day(1)));
         $this->assertNull($this->itemOf($case), 'A hold in force takes it off.');
         $this->travel(2)->days();
         $this->assertNotNull($this->itemOf($case), 'Past its day, the hold holds it off no more.');

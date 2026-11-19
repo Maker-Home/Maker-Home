@@ -15,6 +15,7 @@ use App\Models\Payments\ChargeLine;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
@@ -42,6 +43,7 @@ final readonly class PaymentsReader
      * @param  MembershipDays  $days  Today.
      * @param  CursorPager  $pager  Pages a person's methods.
      * @param  StuckAge  $stuck  Whether a charge is stuck.
+     * @param  IntegrationKeyService  $keys  The integration key that ordered a charge.
      */
     public function __construct(
         private LedgerReader $ledger,
@@ -50,6 +52,7 @@ final readonly class PaymentsReader
         private MembershipDays $days,
         private CursorPager $pager,
         private StuckAge $stuck,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -78,7 +81,7 @@ final readonly class PaymentsReader
 
         $purchase = $charge->payment_method_id !== null ? null : Purchase::query()->whereIn('id', Checkout::query()->where('charge_reference', $charge->public_id)->select('purchase_id'))->first();
 
-        return new ChargeView($charge, $payer, $paid, $method?->publicId(), $payment?->publicId(), $orderedBy?->publicId(), $purchase?->publicId(), $this->stuck->charge($charge));
+        return new ChargeView($charge, $payer, $paid, $method?->publicId(), $payment?->publicId(), $orderedBy?->publicId(), $this->keys->publicIdOf($charge->ordered_by_integration_key_id), $purchase?->publicId(), $this->stuck->charge($charge));
     }
 
     /**

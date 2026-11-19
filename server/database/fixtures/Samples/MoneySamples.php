@@ -23,6 +23,7 @@ use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Support\ActedBy;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
@@ -367,7 +368,7 @@ final readonly class MoneySamples implements SampleChapter
             )));
             if ($outside['waived'] > 0) {
                 $outside['waived']--;
-                self::accepted($this->ledger->adjust($invoice, $this->lines($invoice)[0], LedgerAdjustmentType::Waive, intdiv($price, 2), SampleSetWords::REASONS['waived'], $context->admin()));
+                self::accepted($this->ledger->adjust($invoice, $this->lines($invoice)[0], LedgerAdjustmentType::Waive, intdiv($price, 2), SampleSetWords::REASONS['waived'], ActedBy::person($context->admin())));
             }
             $this->pay($context, $invoice, null);
 

@@ -82,20 +82,18 @@ Route::get('/recoveryCases/{recoveryCaseId}/messages', [ListRecoveryCaseMessages
 ]);
 // A hold names the admin who sets it, and is set again whole; a release starts the case's messages again.
 Route::put('/recoveryCases/{recoveryCaseId}/hold', [HoldRecoveryCase::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::MoneyRecoveryWork),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CaseNotOpen),
+    DeclareRefusals::using(RefusalCode::CaseNotOpen, RefusalCode::Unavailable),
 ]);
 Route::delete('/recoveryCases/{recoveryCaseId}/hold', [ReleaseRecoveryCase::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::MoneyRecoveryWork),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CaseNotOpen),
+    DeclareRefusals::using(RefusalCode::CaseNotOpen, RefusalCode::Unavailable),
 ]);
 Route::post('/recoveryCases/{recoveryCaseId}/reminders', [SendRecoveryCaseReminder::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyRecoveryWork),

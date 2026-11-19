@@ -7,15 +7,19 @@ namespace Tests\Feature\Billing;
 use App\Enums\Catalogue\Permission;
 use App\Models\Billing\InvoiceRenewal;
 use App\Models\Payments\Charge;
+use App\Services\Audit\MigrationWindow;
+use App\Services\IntegrationKeys\KeyColumns;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * The billing tag's operations through the whole API layer (docs/design.md PAY-6, PAY-32, PAY-33, MIG-27,
  * D197, SEC-10, SEC-59, SEC-62, PRM-14, API-4): a payer reads their own account and nobody else's; the renewals expected and the runs name a
  * payer only to a caller who may be given them; an admin bills an account now with a recent reauthentication, under
- * their own name, once for a key; a key that may run billing is still refused, since it cannot hold
- * the permission to charge a saved method; a membership is set to renew by invoice and back; an undeclared
+ * their own name, once for a key; a key alone given the permission to charge bills it under the key's
+ * name, once for a key, and one without it is refused; while the key's column is pending a key is refused
+ * and an admin is not; a membership is set to renew by invoice and back; an undeclared
  * field is refused; and no answer may be stored.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
@@ -114,7 +118,54 @@ final class BillingOperationsTest extends BillingTestCase
         $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, $as)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
     }
 
-    public function test_a_key_alone_that_may_run_billing_is_answered_that_it_cannot_bill_an_account_now_yet(): void
+    public function test_a_key_alone_bills_an_account_now_once_under_the_keys_name(): void
+    {
+        $today = $this->billingToday();
+        $payer = $this->payer();
+        $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyBillingRun, Permission::MoneyInvoicePay, Permission::MembersPersonView]);
+        $headers = KeysAlone::headers($made);
+
+        $response = $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('outcome', 'charged');
+        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, $headers)->assertStatus(202)->assertJsonPath('chargeId', $response->json('chargeId'));
+
+        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'One charge.');
+        $charge = $this->stored(Charge::class)->where('public_id', $response->json('chargeId'))->sole();
+        $this->assertSame([null, $made->key->id, false], [$charge->ordered_by_person_id, $charge->ordered_by_integration_key_id, $charge->payer_present]);
+        $entry = DB::table('audit_entries')->where('record_public_id', $charge->public_id)->orderBy('sequence')->first();
+        $this->assertNotNull($entry);
+        $this->assertSame(['integrationKey', $made->key->public_id, null], [$entry->actor_type, $entry->actor_integration_key_id, $entry->actor_person_id]);
+        [, $seeing] = $this->signedIn([Permission::MoneyPaymentView, Permission::MembersPersonView, Permission::SystemIntegrationKeyView]);
+        [, $unseeing] = $this->signedIn([Permission::MoneyPaymentView, Permission::MembersPersonView]);
+        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $seeing)->assertStatus(200)->assertJsonPath('orderedByPersonId', null)->assertJsonPath('orderedByIntegrationKeyId', $made->key->public_id);
+        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $unseeing)->assertStatus(200)->assertJsonMissingPath('orderedByIntegrationKeyId');
+    }
+
+    public function test_while_the_keys_column_is_pending_a_key_is_refused_and_an_admin_bills(): void
+    {
+        $today = $this->billingToday();
+        $payer = $this->payer();
+        $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MoneyBillingRun, Permission::MoneyInvoicePay, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MoneyBillingRun, Permission::MoneyInvoicePay, Permission::MembersPersonView]);
+        DB::beginTransaction();
+        try {
+            $this->app->make(MigrationWindow::class)->during(static function (): void {
+                DB::statement('ALTER TABLE charges DROP COLUMN ordered_by_integration_key_id');
+            });
+            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+
+            $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, KeysAlone::headers($made))->assertStatus(503)
+                ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't charge accounts with an integration key until the update finishes.");
+            $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
+            $response = $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(202);
+            $this->assertSame($admin->id, $this->stored(Charge::class)->where('public_id', $response->json('chargeId'))->sole()->ordered_by_person_id);
+        } finally {
+            DB::rollBack();
+        }
+    }
+
+    public function test_a_key_alone_that_may_run_billing_but_not_charge_is_refused_and_nothing_is_billed(): void
     {
         $today = $this->billingToday();
         $payer = $this->payer();
@@ -123,8 +174,8 @@ final class BillingOperationsTest extends BillingTestCase
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MoneyBillingRun->value, Permission::MembersPersonView->value]], $keys);
         $this->assertSame(201, $key->getStatusCode(), (string) $key->getContent());
         $key = $key->json('key');
-        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, ['MH-Integration-Key' => (string) $key, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(401)
-            ->assertJsonPath('error.code', 'noCredential');
+        $this->callOperation('POST', '/api/v1/people/'.$payer->public_id.'/dueCharges', null, ['MH-Integration-Key' => (string) $key, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(403)
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.pay');
 
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
         $this->assertCount(0, $this->renewals($payer), 'Nothing was invoiced.');

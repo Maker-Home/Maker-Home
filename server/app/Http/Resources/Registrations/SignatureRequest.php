@@ -43,6 +43,7 @@ final readonly class SignatureRequest implements ShownForRecord
      * @param  ?string  $addressHint  The address an email went to, in part, as `s•••@g•••.com`; null for a code.
      * @param  ?bool  $addressTyped  Whether the sender typed the address an email went to; false for a code.
      * @param  ?\DateTimeInterface  $signedAt  When the agreement was signed through it; null until it is.
+     * @param  ?PublicId  $createdByIntegrationKeyId  The integration key that made it, where a key did; null where a person did. Given only to a caller who may see integration keys.
      * @param  Event|Person|null  $record  The class, or for a request made for a person the person, which the staff fields are asked of; never written in the answer.
      */
     public function __construct(
@@ -62,6 +63,7 @@ final readonly class SignatureRequest implements ShownForRecord
         #[ShownWith(Permission::EventsRosterView, Permission::MembersAgreementRecordPaper)] public ?string $addressHint = null,
         #[ShownWith(Permission::EventsRosterView, Permission::MembersAgreementRecordPaper)] public ?bool $addressTyped = null,
         #[ShownWith(Permission::EventsRosterView, Permission::MembersAgreementRecordPaper)] public ?\DateTimeInterface $signedAt = null,
+        #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $createdByIntegrationKeyId = null,
         private Event|Person|null $record = null,
     ) {}
 

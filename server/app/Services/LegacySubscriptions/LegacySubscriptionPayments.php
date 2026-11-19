@@ -28,6 +28,7 @@ use App\Services\Billing\MembershipDueItems;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\NewPayment;
@@ -232,7 +233,7 @@ final readonly class LegacySubscriptionPayments
             return;
         }
         $invoice = Invoice::query()->whereKey($line->invoice_id)->firstOrFail();
-        $waived = $this->ledger->adjust($invoice, $line, LedgerAdjustmentType::Waive, $owed - $amount->amount, self::OLD_RATE, null);
+        $waived = $this->ledger->adjust($invoice, $line, LedgerAdjustmentType::Waive, $owed - $amount->amount, self::OLD_RATE, ActedBy::system());
         if ($waived instanceof Refusal) {
             $this->log->warning('An old rate could not be honored, so the difference stays owed', ['lineId' => $line->public_id, 'code' => $waived->code->value]);
         }

@@ -14,6 +14,8 @@ use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryCaseNote;
 use App\Models\Recovery\RecoveryHold;
+use App\Services\Audit\MigrationWindow;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Notifications\MessageDelivery;
 use App\Services\Notifications\MessageRecords;
 use App\Services\Recovery\PaymentsToRecover;
@@ -25,12 +27,15 @@ use App\Services\Recovery\RecoveryHolds;
 use App\Services\Recovery\RecoveryNotices;
 use App\Services\Recovery\RecoveryReader;
 use App\Services\Recovery\RecoveryReminders;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\Recipient;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
+use Tests\Support\IntegrationKeys\KeyColumnChecks;
+use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * What admins do to follow a case of a failed payment through, through the whole API layer (docs/design.md
@@ -38,6 +43,7 @@ use Tests\Support\FakeActorContext;
  * what a case's read alone gives and its cost; notes and logged contacts; a hold, with a day or without,
  * set again, released and passing its day; a reminder with a new link; what a case's read gains and its
  * two includes; and what a payer of their own case is not given.
+ * A key alone given the permission holds and releases a case, the hold names the key, which is given only to a reader who may see keys, and a key is refused while its column is pending.
  */
 final class RecoveryFollowThroughTest extends RecoveryTestCase
 {
@@ -124,7 +130,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
             $case = $this->donationCase(100 + $made);
             DB::transaction(fn (): RecoveryCaseNote => $this->app->make(RecoveryCaseNotes::class)->add($case, $admin, 'Called.', $made % 2 === 0));
             if ($made % 3 === 0) {
-                DB::transaction(fn (): mixed => $this->app->make(RecoveryHolds::class)->hold($case, $admin, 'A hardship.', $this->ledgerRows->day(5)));
+                DB::transaction(fn (): mixed => $this->app->make(RecoveryHolds::class)->hold($case, ActedBy::person($admin), 'A hardship.', $this->ledgerRows->day(5)));
             }
             $cases[] = $case;
         }
@@ -222,6 +228,65 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->callOperation('PUT', $path, ['reason' => 'Late.', 'expectedPaymentOn' => $this->ledgerRows->day(-1)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('PUT', $path, ['reason' => ''], $as)->assertStatus(400);
         $this->callOperation('PUT', $path, ['reason' => 'X', 'until' => $this->ledgerRows->day(3)], $as)->assertStatus(400);
+    }
+
+    public function test_a_key_alone_holds_and_releases_a_case_and_the_hold_names_the_key(): void
+    {
+        $this->freezeTime();
+        $case = $this->donationCase(1500);
+        $path = '/api/v1/recoveryCases/'.$case->public_id.'/hold';
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyRecoveryView, Permission::MembersPersonView]);
+        $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::SystemIntegrationKeyView]);
+        $blind = KeysAlone::make($this->app, $this->people, self::ADMIN);
+
+        $this->callOperation('PUT', $path, ['reason' => 'A hardship.'], KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame(0, $this->stored(RecoveryHold::class)->where('recovery_case_id', $case->id)->count());
+        $headers = KeysAlone::headers($made);
+        $held = $this->callOperation('PUT', $path, ['reason' => 'A hardship.'], $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+            ->assertJsonPath('held', true)->assertJsonPath('hold.heldBy', null)->assertJsonPath('hold.heldByIntegrationKeyId', $made->key->public_id);
+        $this->callOperation('PUT', $path, ['reason' => 'A hardship.'], $headers)->assertStatus(200)->assertJsonPath('hold.heldAt', $held->json('hold.heldAt'));
+        $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: KeysAlone::headers($blind))->assertStatus(200)->assertJsonPath('held', true)->assertJsonMissingPath('hold.heldByIntegrationKeyId');
+
+        $hold = $this->stored(RecoveryHold::class)->where('recovery_case_id', $case->id)->sole();
+        $this->assertSame([null, $made->key->id], [$hold->held_by_person_id, $hold->held_by_integration_key_id]);
+        $this->callOperation('DELETE', $path, headers: KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('held', false);
+        $hold = $this->stored(RecoveryHold::class)->whereKey($hold->id)->sole();
+        $this->assertSame([null, $made->key->id], [$hold->released_by_person_id, $hold->released_by_integration_key_id]);
+        $entries = DB::table('audit_entries')->where('record_public_id', $hold->public_id)->orderBy('sequence')->get();
+        $this->assertCount(2, $entries, 'The hold and its release.');
+        foreach ($entries as $entry) {
+            $this->assertSame(['integrationKey', $made->key->public_id, null], [$entry->actor_type, $entry->actor_integration_key_id, $entry->actor_person_id]);
+        }
+        $someone = $this->people->person();
+        KeyColumnChecks::assertHeld($this, $this->app, 'recovery_holds', $hold->id, 'held', $someone->id);
+        KeyColumnChecks::assertHeld($this, $this->app, 'recovery_holds', $hold->id, 'released', $someone->id);
+        [$admin, $as] = $this->signedIn(self::ADMIN);
+        $this->callOperation('PUT', $path, ['reason' => 'Will pay on payday.'], $as)->assertStatus(200)->assertJsonPath('hold.heldBy.id', $admin->public_id)->assertJsonMissingPath('hold.heldByIntegrationKeyId');
+        $mine = $this->stored(RecoveryHold::class)->where('recovery_case_id', $case->id)->whereNull('released_at')->sole();
+        $this->assertSame([$admin->id, null], [$mine->held_by_person_id, $mine->held_by_integration_key_id]);
+    }
+
+    public function test_while_the_keys_columns_are_pending_a_key_is_refused_a_hold_and_an_admin_holds(): void
+    {
+        $this->freezeTime();
+        $case = $this->donationCase(1500);
+        $path = '/api/v1/recoveryCases/'.$case->public_id.'/hold';
+        $made = KeysAlone::make($this->app, $this->people, self::ADMIN);
+        [$admin, $as] = $this->signedIn(self::ADMIN);
+        DB::beginTransaction();
+        try {
+            $this->app->make(MigrationWindow::class)->during(static function (): void {
+                DB::statement('ALTER TABLE recovery_holds DROP COLUMN released_by_integration_key_id');
+            });
+            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+
+            $this->callOperation('PUT', $path, ['reason' => 'A hardship.'], KeysAlone::headers($made))->assertStatus(503)
+                ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't hold recovery cases with an integration key until the update finishes.");
+            $this->callOperation('PUT', $path, ['reason' => 'A hardship.'], $as)->assertStatus(200)->assertJsonPath('hold.heldBy.id', $admin->public_id);
+            $this->callOperation('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('held', false);
+        } finally {
+            DB::rollBack();
+        }
     }
 
     public function test_a_release_starts_the_messages_again_and_a_case_no_longer_open_is_refused_a_hold_a_release_and_a_reminder(): void

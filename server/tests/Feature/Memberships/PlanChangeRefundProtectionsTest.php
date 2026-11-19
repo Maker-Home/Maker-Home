@@ -29,6 +29,7 @@ use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipPlanChanges;
 use App\Services\Memberships\PlanChangePaidLines;
 use App\Services\PaymentReports\RefundOrders;
+use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\PlanChangePreview;
 use App\Support\Payments\ChargeFollowUps;
@@ -63,14 +64,14 @@ final class PlanChangeRefundProtectionsTest extends BillingTestCase
         $split = $this->paidThroughPlugin(fromCredit: 2000);
         $admin = $this->people->person();
         $orders = $this->app->make(RefundOrders::class);
-        $ordinary = $orders->order($split['payment'], new Money(500, self::CURRENCY), null, 'The card\'s part.', $admin);
+        $ordinary = $orders->order($split['payment'], new Money(500, self::CURRENCY), null, 'The card\'s part.', ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $ordinary, 'Ordered, and not yet confirmed: it holds nothing.');
 
         $change = $this->moveDown($split, $admin);
         $this->assertNotNull($change->refund_order_id);
         $this->assertSame(500, $this->stored(RefundOrder::class)->whereKey($change->refund_order_id)->sole()->amount, 'The change refunds the card\'s whole part.');
         $this->assertSame(500, $orders->leftOf($split['payment'])[$split['line']->id], 'The line still has the card\'s part to give back.');
-        $confirmed = $orders->confirm($ordinary, $admin);
+        $confirmed = $orders->confirm($ordinary, ActedBy::person($admin));
 
         $this->assertInstanceOf(Refusal::class, $confirmed);
         $this->assertSame(RefusalCode::RefundTooLarge, $confirmed->code, 'The payment holds nothing more: the change\'s refund took it.');
@@ -102,16 +103,16 @@ final class PlanChangeRefundProtectionsTest extends BillingTestCase
         $credit = $this->changeCreditOf($change);
         $orders = $this->app->make(RefundOrders::class);
 
-        $over = $orders->order($term['payment'], new Money($credit->amount + 1, self::CURRENCY), null, 'More than the credit.', $admin, false, $credit);
+        $over = $orders->order($term['payment'], new Money($credit->amount + 1, self::CURRENCY), null, 'More than the credit.', ActedBy::person($admin), false, $credit);
         $this->assertInstanceOf(Refusal::class, $over);
         $this->assertSame(RefusalCode::RefundTooLarge, $over->code, 'Ordered: no more than is left of the credit, though the payment holds more.');
         $this->assertGreaterThan($credit->amount + 1, $orders->stillHolds($term['payment']));
 
-        $whole = $orders->order($term['payment'], new Money($credit->amount, self::CURRENCY), null, 'The credit.', $admin, false, $credit);
+        $whole = $orders->order($term['payment'], new Money($credit->amount, self::CURRENCY), null, 'The credit.', ActedBy::person($admin), false, $credit);
         $this->assertInstanceOf(RefundOrder::class, $whole);
         $invoice = $this->ledgerRows->invoice($term['payer'], [100]);
         $this->assertSame(100, $this->ledger()->spendCredit($invoice), 'An order not yet confirmed holds nothing, so the credit is spent.');
-        $confirmed = $orders->confirm($whole, $admin);
+        $confirmed = $orders->confirm($whole, ActedBy::person($admin));
 
         $this->assertInstanceOf(Refusal::class, $confirmed);
         $this->assertSame(RefusalCode::RefundTooLarge, $confirmed->code, 'Confirmed: no more than is left of the credit now.');
@@ -126,9 +127,9 @@ final class PlanChangeRefundProtectionsTest extends BillingTestCase
         $orders = $this->app->make(RefundOrders::class);
         $before = $this->stored(RefundOrder::class)->where('credit_id', $credit->id)->count();
         $guards = [
-            'with lines' => fn (): mixed => $orders->order($term['payment'], new Money(100, self::CURRENCY), [['lineId' => $term['line']->public_id, 'amount' => 100]], 'Lines.', $admin, false, $credit),
-            'moving the paid-through day back' => fn (): mixed => $orders->order($term['payment'], new Money(100, self::CURRENCY), null, 'The day.', $admin, true, $credit),
-            'of another payer' => fn (): mixed => $orders->order($other['payment'], new Money(100, self::CURRENCY), null, 'Another payer.', $admin, false, $credit),
+            'with lines' => fn (): mixed => $orders->order($term['payment'], new Money(100, self::CURRENCY), [['lineId' => $term['line']->public_id, 'amount' => 100]], 'Lines.', ActedBy::person($admin), false, $credit),
+            'moving the paid-through day back' => fn (): mixed => $orders->order($term['payment'], new Money(100, self::CURRENCY), null, 'The day.', ActedBy::person($admin), true, $credit),
+            'of another payer' => fn (): mixed => $orders->order($other['payment'], new Money(100, self::CURRENCY), null, 'Another payer.', ActedBy::person($admin), false, $credit),
             'recorded as made for another payer' => fn (): mixed => $this->ledger()->refundAsMade($other['payment'], 'guard-'.$other['payment']->public_id, 'Another payer.', 100, credit: $credit),
         ];
         foreach ($guards as $way => $call) {
@@ -192,7 +193,7 @@ final class PlanChangeRefundProtectionsTest extends BillingTestCase
         $changes = $this->app->make(MembershipPlanChanges::class);
         $preview = $changes->preview($term['membership'], $term['to'], true, true);
         $this->assertInstanceOf(PlanChangePreview::class, $preview);
-        $change = $changes->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($preview->refundAmount, self::CURRENCY), $admin, true, true);
+        $change = $changes->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($preview->refundAmount, self::CURRENCY), ActedBy::person($admin), true, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
 
         return $change;

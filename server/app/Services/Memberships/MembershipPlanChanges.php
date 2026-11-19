@@ -38,11 +38,13 @@ use App\Models\Payments\Charge;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Billing\BillingDays;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\Payments\Charger;
 use App\Services\People\StandingPeople;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\Billing\BillingDay;
@@ -129,6 +131,7 @@ final readonly class MembershipPlanChanges
      * @param  LoggerInterface  $log  The log.
      * @param  RefundOrders  $refunds  How much of a move down made now goes back to the payment method, and its refund's order.
      * @param  RefundsUnderWay  $underWay  Whether a refund of the present term's line is under way.
+     * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -148,6 +151,7 @@ final readonly class MembershipPlanChanges
         private LoggerInterface $log,
         private RefundOrders $refunds,
         private RefundsUnderWay $underWay,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -182,7 +186,7 @@ final readonly class MembershipPlanChanges
      * @param  string  $effectiveOn  The day it takes effect, as the preview gave it for that way, `Y-m-d`.
      * @param  ?Money  $refundAmount  For a move down made now, what the review showed is refunded to the
      *                                payment method; null for any other change.
-     * @param  Person  $by  Who asks: the payer, or an admin acting for them.
+     * @param  ActedBy  $by  Who asks: the payer, or an admin or an integration key acting for them.
      * @param  bool  $anyPlan  Whether the caller may choose any plan.
      * @param  true|Refusal  $mayMoveDown  True where the caller may make a move down; otherwise its refusal.
      * @return MembershipPlanChange|Refusal A refusal: `inChargeElsewhere` for a membership the import source
@@ -205,7 +209,7 @@ final readonly class MembershipPlanChanges
      *                                      `refundTooLarge`, `paymentDisputed`, `partRefundNotOffered`
      *                                      among them). Nothing is written where it refuses.
      */
-    public function change(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, ?Money $refundAmount, Person $by, bool $anyPlan, true|Refusal $mayMoveDown): MembershipPlanChange|Refusal
+    public function change(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, ?Money $refundAmount, ActedBy $by, bool $anyPlan, true|Refusal $mayMoveDown): MembershipPlanChange|Refusal
     {
         try {
             return $this->database->transaction(fn (): MembershipPlanChange => $this->changing($membership, $to, $takesEffect, $effectiveOn, $refundAmount, $by, $mayMoveDown, $anyPlan));
@@ -347,13 +351,13 @@ final readonly class MembershipPlanChanges
      * @param  ?PlanChangeTimeframe  $takesEffect  How a move down takes effect; null for any other change.
      * @param  string  $effectiveOn  The day asked.
      * @param  ?Money  $refundAmount  What a move down made now refunds to the payment method, as asked.
-     * @param  Person  $by  Who asks.
+     * @param  ActedBy  $by  Who asks.
      * @param  true|Refusal  $mayMoveDown  True where the caller may make a move down.
      * @param  bool  $anyPlan  Whether the caller may choose any plan.
      *
      * @throws PlanChangeRefused Where anything refuses, so every write of the change is undone.
      */
-    private function changing(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, ?Money $refundAmount, Person $by, true|Refusal $mayMoveDown, bool $anyPlan): MembershipPlanChange
+    private function changing(Membership $membership, Plan $to, ?PlanChangeTimeframe $takesEffect, string $effectiveOn, ?Money $refundAmount, ActedBy $by, true|Refusal $mayMoveDown, bool $anyPlan): MembershipPlanChange
     {
         $stored = $this->held($membership);
         $this->lockLedger($stored);
@@ -403,7 +407,7 @@ final readonly class MembershipPlanChanges
             'to_plan_id' => $to->id,
             'state' => $now ? PlanChangeState::Pending : PlanChangeState::Scheduled,
             'effective_on' => $day,
-            'requested_by_person_id' => $by->id,
+            ...$this->keyColumns->columns($by, 'membership_plan_changes', 'requested'),
         ]);
         $change->save();
         if (! $now) {
@@ -423,7 +427,7 @@ final readonly class MembershipPlanChanges
         $change->invoice_id = $invoice->id;
         if ($change->state === PlanChangeState::Pending) {
             // A credit line that covers the charge line, as a move down's or the same's does, leaves it paid and the change applied by its handler.
-            $orderedBy = $by->id === $priced->payer->id ? null : $by;
+            $orderedBy = $by->isPerson($priced->payer) ? null : $by;
             $charge = $this->charger->chargeSavedMethod(new ChargeOrder($priced->payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::MembershipChange, mb_substr("Change of plan to {$to->name}", 0, ChargeOrder::DESCRIPTION_MAX_LENGTH), $orderedBy === null, $originKey, $orderedBy));
             if ($charge instanceof Refusal) {
                 throw new PlanChangeRefused($charge);
@@ -447,11 +451,11 @@ final readonly class MembershipPlanChanges
      * @param  Payment  $payment  The payment that paid the present term.
      * @param  Money  $amount  What goes back to its method.
      * @param  Plan  $to  The plan it moves to.
-     * @param  Person  $by  The admin who makes the change.
+     * @param  ActedBy  $by  The admin or the integration key who makes the change.
      *
      * @throws PlanChangeRefused Where the refunds part refuses, so every write of the change is undone.
      */
-    private function refund(Invoice $invoice, Payment $payment, Money $amount, Plan $to, Person $by): RefundOrder
+    private function refund(Invoice $invoice, Payment $payment, Money $amount, Plan $to, ActedBy $by): RefundOrder
     {
         $creditLine = null;
         foreach ($this->ledgerReader->linesOf($invoice) as $invoiceLine) {

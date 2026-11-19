@@ -10,6 +10,7 @@ use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Services\Ledger\LedgerReader;
+use App\Support\ActedBy;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,7 +29,7 @@ final class VoidCreditPayerTest extends LedgerTestCase
         $this->assertSame($new->id, $payment->payer_person_id);
         [$line] = $this->linesOf($invoice);
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 2500, 'Taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 2500, 'Taken back.', ActedBy::system()));
 
         $credit = $this->stored(Credit::class)->where('given_back_of_line_id', $line->id)->sole();
         $this->assertSame([$new->id, $payment->id], [$credit->payer_person_id, $credit->from_payment_id]);

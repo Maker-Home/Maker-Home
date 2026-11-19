@@ -20,6 +20,7 @@ use App\Services\InstructorPay\EarningFigures;
 use App\Services\InstructorPay\InstructorEarnings;
 use App\Services\Ledger\Ledger;
 use App\Services\Registrations\Registrations;
+use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationAsk;
@@ -277,7 +278,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $line = $this->stored(InvoiceLine::class)->where('for_record', $voided->public_id)->where('type', InvoiceLineType::ClassSeat->value)->sole();
         $invoice = $this->stored(Invoice::class)->whereKey($line->invoice_id)->sole();
 
-        $made = DB::transaction(fn (): object => $this->app->make(Ledger::class)->adjust($invoice, $line, LedgerAdjustmentType::Void, 2500, 'Canceled by the admin.', null));
+        $made = DB::transaction(fn (): object => $this->app->make(Ledger::class)->adjust($invoice, $line, LedgerAdjustmentType::Void, 2500, 'Canceled by the admin.', ActedBy::system()));
         $this->assertNotInstanceOf(Refusal::class, $made);
         $this->assertSame(1, $this->earningJobs(), 'The void pushes the job in its own transaction.');
         $this->workEarnings();

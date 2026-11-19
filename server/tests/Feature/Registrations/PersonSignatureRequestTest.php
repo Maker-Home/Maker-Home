@@ -13,10 +13,8 @@ use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Agreements\AgreementBook;
-use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Registrations\SignatureRequestNotices;
 use App\Support\Agreements\SignatureToRecord;
-use App\Support\IntegrationKeys\MadeKey;
 use App\Support\People\NewPerson;
 use App\Support\Permissions\StartingRoles;
 use App\Support\RateLimits\RateLimitSettings;
@@ -31,8 +29,8 @@ use Tests\Support\TableText;
 /**
  * A signature request made for a person at onboarding (docs/design.md MEM-22, AGR-6, AGR-8, SEC-14,
  * SEC-32): the full set, as for a credential that signs an agreement. Membership, Employee and the System
- * admin make one, by a role; a member, an instructor, a key and a personal token cannot, and a person not
- * given is not found. A code is shown once; a link goes to the address on record or to one typed, and
+ * admin make one, by a role; a member and an instructor cannot (a key's request is KeySignatureRequestTest's),
+ * and a person not given is not found. A code is shown once; a link goes to the address on record or to one typed, and
  * names nobody. A person current in it and an agreement not on file are refused; a person under 18 and a
  * person whose age is not on record are the tests of PersonSignatureRequestMinorTest. The
  * person's links for an agreement in a day and the maker's in an hour are limited, and a typed address is
@@ -62,7 +60,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         }
     }
 
-    public function test_a_member_an_instructor_a_key_a_personal_token_and_a_person_not_given_are_refused(): void
+    public function test_a_member_an_instructor_and_a_person_not_given_are_refused(): void
     {
         ['person' => $person, 'admin' => $admin] = $this->onboarding();
         $before = $this->stored(SignatureRequest::class)->count();
@@ -71,10 +69,6 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $this->answered($this->pressFor($person, $member), 403, 'a member')->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.agreement.recordPaper');
         $at = $this->arrivedWaiting();
         $this->answered($this->pressFor($person, $at['as']), 403, 'an instructor')->assertJsonPath('error.code', 'permissionMissing');
-        $keyMaker = $this->people->person();
-        $this->give($keyMaker, [Permission::SystemIntegrationKeyManage, Permission::MembersAgreementRecordPaper, Permission::MembersPersonView]);
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Paper key '.$this->unknownId()->value, [Permission::MembersAgreementRecordPaper, Permission::MembersPersonView], null, null, $keyMaker->publicId()));
-        $this->answered($this->pressFor($person, ['MH-Integration-Key' => $made->text->text()]), 401, 'a key, which is no person who pressed')->assertJsonPath('error.code', 'noCredential');
         [, $as] = $this->holding(StartingRoles::MEMBERSHIP);
         $this->answered($this->pressFor($this->unknownId()->value, $as), 404, 'a person not given')->assertJsonPath('error.code', 'notFound');
 

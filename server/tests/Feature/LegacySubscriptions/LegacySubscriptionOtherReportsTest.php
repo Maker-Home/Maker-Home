@@ -36,6 +36,7 @@ use App\Services\Recovery\RecoveryCaseService;
 use App\Services\Recovery\RecoveryHolds;
 use App\Services\Recovery\RecoveryNotices;
 use App\Services\Recovery\RecoveryReader;
+use App\Support\ActedBy;
 use App\Support\Billing\BillingSettings;
 use App\Support\LegacySubscriptions\LegacySubscriptionSettings;
 use App\Support\Memberships\Money;
@@ -163,9 +164,9 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
         $holds = $this->app->make(RecoveryHolds::class);
 
         $released = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(function () use ($holds, $case, $admin): mixed {
-            $this->assertInstanceOf(RecoveryHold::class, $holds->hold($case, $admin, 'The member said they would pay at the company.'));
+            $this->assertInstanceOf(RecoveryHold::class, $holds->hold($case, ActedBy::person($admin), 'The member said they would pay at the company.'));
 
-            return $holds->release($case, $admin);
+            return $holds->release($case, ActedBy::person($admin));
         }));
 
         $this->assertInstanceOf(RecoveryHold::class, $released);

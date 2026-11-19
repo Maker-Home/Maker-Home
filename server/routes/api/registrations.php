@@ -94,12 +94,11 @@ Route::get('/eventRegistrations/{eventRegistrationId}', [ReadEventRegistration::
     CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink, TokenScope::NoShowAppealLink),
 ]);
 Route::post('/eventRegistrations/{eventRegistrationId}/cancellation', [CancelEventRegistration::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::using(Permission::EventsRegistrationCancel),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink),
-    DeclareRefusals::using(RefusalCode::RegistrationClosed, RefusalCode::RegistrationsRestOnThis, RefusalCode::PaymentUnderWay, RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::RefundTooLarge, RefusalCode::PartRefundNotOffered, RefusalCode::RefundOrderLapsed),
+    DeclareRefusals::using(RefusalCode::RegistrationClosed, RefusalCode::RegistrationsRestOnThis, RefusalCode::PaymentUnderWay, RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::RefundTooLarge, RefusalCode::PartRefundNotOffered, RefusalCode::RefundOrderLapsed, RefusalCode::Unavailable),
     // A repeat answers what the first cancel gave back, and gives nothing back twice.
     KeepIdempotency::class,
 ]);
@@ -352,7 +351,6 @@ Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatur
 // person the caller may not see is answered not found, as an id that names nobody (R129). An address typed
 // is counted by the operation, as for a check-in's request (SEC-14).
 Route::post('/people/{personId}/signatureRequests', [CreatePersonSignatureRequest::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::MembersAgreementRecordPaper),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

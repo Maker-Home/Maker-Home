@@ -13,6 +13,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipPlanChanges;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
@@ -99,7 +100,7 @@ final class ConcurrentPlanChange
         if ($plan === null) {
             throw new \RuntimeException('No such plan.');
         }
-        $answer = $app->make(MembershipPlanChanges::class)->change($membership, $plan, PlanChangeTimeframe::TermEnd, $effectiveOn, null, $payer, false, true);
+        $answer = $app->make(MembershipPlanChanges::class)->change($membership, $plan, PlanChangeTimeframe::TermEnd, $effectiveOn, null, ActedBy::person($payer), false, true);
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'changed');
     }
 }

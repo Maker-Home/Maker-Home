@@ -13,6 +13,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\Registrations;
+use App\Support\ActedBy;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
@@ -101,7 +102,7 @@ final class RefundAfterMovePurchaseTest extends EventPurchasesTestCase
     {
         $buyer = $this->stored(Person::class)->whereKey($registration->registered_by_person_id)->sole();
         $this->assertInstanceOf(Person::class, $buyer);
-        $canceled = $this->app->make(Registrations::class)->cancel($registration, $buyer, false, 'Canceled at the request of the person registered.');
+        $canceled = $this->app->make(Registrations::class)->cancel($registration, ActedBy::person($buyer), false, 'Canceled at the request of the person registered.');
         $this->assertInstanceOf(RegistrationCanceled::class, $canceled);
 
         return $canceled;

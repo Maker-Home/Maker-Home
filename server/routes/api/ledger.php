@@ -81,7 +81,7 @@ Route::post('/invoices/{invoiceId}/adjustments', [AdjustInvoice::class, '__invok
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::NothingOwed, RefusalCode::RefundUnderWay),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::NothingOwed, RefusalCode::RefundUnderWay, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A repeat sent without a key would move the money twice (PAY-16).
     RequireIdempotencyKey::class,

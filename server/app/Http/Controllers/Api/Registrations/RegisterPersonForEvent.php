@@ -12,7 +12,7 @@ use App\Http\Requests\Registrations\RegisterPersonForEventRequest;
 use App\Http\Resources\Registrations\RegistrationsMade;
 use App\Models\Events\Event;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\Registrations\RegisteredByKeyColumn;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\Registrations;
 use App\Support\Api\Caller;
@@ -40,7 +40,7 @@ final readonly class RegisterPersonForEvent
      * @param  Registrations  $registrations  Registers them.
      * @param  RegistrationAnswers  $answers  The answer.
      * @param  IntegrationKeyService  $keys  The key that calls, where no person does.
-     * @param  RegisteredByKeyColumn  $keyColumn  Whether a registration keeps the key that registered it yet.
+     * @param  KeyColumns  $keyColumns  Whether a registration keeps the key that registered it yet.
      */
     public function __construct(
         private PersonRecords $people,
@@ -48,7 +48,7 @@ final readonly class RegisterPersonForEvent
         private Registrations $registrations,
         private RegistrationAnswers $answers,
         private IntegrationKeyService $keys,
-        private RegisteredByKeyColumn $keyColumn,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -70,7 +70,7 @@ final readonly class RegisterPersonForEvent
         if ($by === null && $key === null) {
             return StandardRefusals::noCredential();
         }
-        if ($key !== null && ! $this->keyColumn->isThere()) {
+        if ($key !== null && ! $this->keyColumns->isThere('event_registrations.registered_by_integration_key_id')) {
             return new Refusal(RefusalCode::Unavailable, "You can't register people with an integration key until the update finishes.", 'The migration that keeps the integration key that registered a person has not run.');
         }
         $person = $this->people->find($request->personId());

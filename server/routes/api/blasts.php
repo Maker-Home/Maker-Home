@@ -30,7 +30,6 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
-use App\Http\Middleware\NoKeyYet;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
 use Illuminate\Support\Facades\Route;
@@ -68,10 +67,9 @@ Route::delete('/blasts/{blastId}', [RemoveBlast::class, '__invoke'])->middleware
 ]);
 Route::post('/blasts/{blastId}/previews', [PreviewBlast::class, '__invoke'])->middleware($write);
 Route::post('/blasts/{blastId}/tests', [SendBlastTest::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     ...$write,
     KeepIdempotency::class,
-    DeclareRefusals::using(RefusalCode::NoWorkingChannel, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::NoWorkingChannel, RefusalCode::Unavailable, RefusalCode::UnknownReference),
     AnswerStatus::using(202),
 ]);
 Route::put('/blasts/{blastId}/send', [SendBlast::class, '__invoke'])->middleware([

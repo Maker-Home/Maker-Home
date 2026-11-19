@@ -19,6 +19,7 @@ use App\Services\Imports\ImportedPaymentDetails;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\NewInvoice;
@@ -68,7 +69,7 @@ final class MoneySearchTest extends SearchedRecordsTestCase
         ], $this->linesOf(SearchGroup::Invoices, $invoice->public_id, $admin)[0]);
 
         foreach ($this->app->make(LedgerReader::class)->linesOf($invoice) as $line) {
-            $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, $line->amount, 'Raised by mistake.', null));
+            $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, $line->amount, 'Raised by mistake.', ActedBy::system()));
         }
         $this->drain();
         $this->assertSame(true, $this->linesOf(SearchGroup::Invoices, $invoice->public_id, $admin)[0]['past'] ?? null, 'An invoice voided whole is past.');

@@ -10,6 +10,7 @@ use App\Enums\AuditClass;
 use App\Enums\Memberships\PlanChangeState;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Ledger\Invoice;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
@@ -44,12 +45,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?int $invoice_id The invoice of a change made at once; null for one on the next billing day.
  * @property ?int $charge_id The charge ordered for a change made at once; null where nothing was charged.
  * @property ?int $refund_order_id The refund of the difference a move down made now ordered to the payment that paid the present term; null where none was ordered.
- * @property int $requested_by_person_id Who asked for it: the payer, or an admin acting for them.
+ * @property ?int $requested_by_person_id Who asked for it: the payer, or an admin acting for them.
+ * @property ?int $requested_by_integration_key_id The integration key that asked for it, where a key called alone; null otherwise.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('membership_plan_changes')]
-#[Fillable(['membership_id', 'from_plan_id', 'to_plan_id', 'state', 'effective_on', 'invoice_id', 'charge_id', 'refund_order_id', 'requested_by_person_id'])]
+#[Fillable(['membership_id', 'from_plan_id', 'to_plan_id', 'state', 'effective_on', 'invoice_id', 'charge_id', 'refund_order_id', 'requested_by_person_id', 'requested_by_integration_key_id'])]
 final class MembershipPlanChange extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -65,7 +67,7 @@ final class MembershipPlanChange extends Model implements AuditedRecord, RecordO
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'membership_id', 'from_plan_id', 'to_plan_id', 'state', 'effective_on', 'invoice_id', 'charge_id', 'refund_order_id', 'requested_by_person_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'membership_id', 'from_plan_id', 'to_plan_id', 'state', 'effective_on', 'invoice_id', 'charge_id', 'refund_order_id', 'requested_by_person_id', 'requested_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -88,6 +90,7 @@ final class MembershipPlanChange extends Model implements AuditedRecord, RecordO
             'charge_id' => AuditReference::toRecord(Charge::class),
             'refund_order_id' => AuditReference::toRecord(RefundOrder::class),
             'requested_by_person_id' => AuditReference::toRecord(Person::class),
+            'requested_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -140,6 +143,7 @@ final class MembershipPlanChange extends Model implements AuditedRecord, RecordO
             'charge_id' => 'integer',
             'refund_order_id' => 'integer',
             'requested_by_person_id' => 'integer',
+            'requested_by_integration_key_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

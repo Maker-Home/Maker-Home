@@ -24,6 +24,7 @@ use App\Services\Events\EventBook;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\Registrations\RegistrationFullRefundColumn;
 use App\Services\Registrations\RegistrationNotices;
+use App\Support\ActedBy;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
@@ -391,9 +392,9 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $payment = $this->stored(Payment::class)->whereKey($share->payment_id)->sole();
         $admin = $this->people->withSignIn();
         $refunds = $this->app->make(RefundOrders::class);
-        $ordered = $refunds->order($payment, new Money(500, $payment->currency), null, 'A goodwill refund.', $admin);
+        $ordered = $refunds->order($payment, new Money(500, $payment->currency), null, 'A goodwill refund.', ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $ordered);
-        $this->assertInstanceOf(RefundOrder::class, $refunds->confirm($ordered, $admin));
+        $this->assertInstanceOf(RefundOrder::class, $refunds->confirm($ordered, ActedBy::person($admin)));
         $this->travelTo(CarbonImmutable::now()->addMinute());
 
         $this->cancelEvent($class);

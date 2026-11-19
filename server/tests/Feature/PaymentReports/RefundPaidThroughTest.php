@@ -17,6 +17,7 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Services\Billing\MembershipTermPaid;
 use App\Services\Ledger\PaidLineHandlers;
+use App\Support\ActedBy;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineTerm;
 use App\Support\Ledger\NewInvoice;
@@ -81,16 +82,16 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
     {
         foreach (['failed' => 'neverWorks', 'pending' => 'pending'] as $how => $ends) {
             $term = $this->paidTerm($ends);
-            $order = $this->orders()->order($term['payment'], new Money(2500, self::CURRENCY), null, 'Back.', $this->admin()[0], true);
+            $order = $this->orders()->order($term['payment'], new Money(2500, self::CURRENCY), null, 'Back.', ActedBy::person($this->admin()[0]), true);
             $this->assertNotInstanceOf(Refusal::class, $order);
-            $this->assertNotInstanceOf(Refusal::class, $this->orders()->confirm($order, $this->admin()[0]));
+            $this->assertNotInstanceOf(Refusal::class, $this->orders()->confirm($order, ActedBy::person($this->admin()[0])));
             $this->work();
 
             $this->assertSame($how, $this->fresh($order)->state->value);
             $this->assertSame([$this->ledgerRows->day(25), Standing::Good], $this->standingOf($term['membership']), "A refund that {$how} moves nothing.");
         }
         $term = $this->paidTerm();
-        $waiting = $this->orders()->order($term['payment'], new Money(2500, self::CURRENCY), null, 'Back.', $this->admin()[0], true);
+        $waiting = $this->orders()->order($term['payment'], new Money(2500, self::CURRENCY), null, 'Back.', ActedBy::person($this->admin()[0]), true);
         $this->assertNotInstanceOf(Refusal::class, $waiting);
         $this->assertSame([$this->ledgerRows->day(25), Standing::Good], $this->standingOf($term['membership']), 'An order never confirmed moves nothing.');
     }

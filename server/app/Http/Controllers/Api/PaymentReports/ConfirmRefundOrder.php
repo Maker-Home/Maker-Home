@@ -8,6 +8,7 @@ use App\Contracts\People\PersonRecords;
 use App\Http\Resources\PaymentReports\PaymentReportsRefundOrder;
 use App\Models\PaymentReports\RefundOrder;
 use App\Services\PaymentReports\RefundOrders;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -49,7 +50,7 @@ final readonly class ConfirmRefundOrder
         if ($by === null) {
             throw new \LogicException('money.payment.refund is for a person only, and the caller is a person on file.');
         }
-        $order = $this->orders->confirm($refundOrderId, $by);
+        $order = $this->orders->confirm($refundOrderId, ActedBy::person($by));
 
         return $order instanceof Refusal ? $order : PaymentReportsRefundOrder::of($this->orders->view($order));
     }

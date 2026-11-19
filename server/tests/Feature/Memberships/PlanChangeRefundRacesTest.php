@@ -29,6 +29,7 @@ use App\Services\Memberships\MembershipPlanChanges;
 use App\Services\Memberships\PlanChangePaidLines;
 use App\Services\PaymentReports\RefundHolds;
 use App\Services\PaymentReports\RefundOrders;
+use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\PlanChangePreview;
 use App\Support\Payments\ChargeFollowUps;
@@ -128,7 +129,7 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
     {
         $term = $this->paidThroughPlugin();
         $refund = $this->refundShown($term);
-        $change = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($refund, self::CURRENCY), $this->people->person(), true, true);
+        $change = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($refund, self::CURRENCY), ActedBy::person($this->people->person()), true, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
         $order = $this->stored(RefundOrder::class)->whereKey($change->refund_order_id)->sole();
         DB::table('jobs')->where('queue', $this->queue)->delete();
@@ -199,7 +200,7 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
     {
         $term = $this->paidThroughPlugin('neverWorks');
         $refund = $this->refundShown($term);
-        $change = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($refund, self::CURRENCY), $this->people->person(), true, true);
+        $change = $this->app->make(MembershipPlanChanges::class)->change($term['membership'], $term['to'], PlanChangeTimeframe::Now, $term['today'], new Money($refund, self::CURRENCY), ActedBy::person($this->people->person()), true, true);
         $this->assertInstanceOf(MembershipPlanChange::class, $change);
         $rest = $this->app->make(LedgerReader::class)->figures([$term['line']->id])[$term['line']->id]->standing();
         $this->assertGreaterThan(0, $rest);
@@ -234,7 +235,7 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
     {
         $term = $this->paidThroughPlugin();
         $admin = $this->people->person();
-        $order = $this->app->make(RefundOrders::class)->order($term['payment'], new Money(2500, self::CURRENCY), [['lineId' => $term['line']->public_id, 'amount' => 2500]], 'An ordinary refund.', $admin);
+        $order = $this->app->make(RefundOrders::class)->order($term['payment'], new Money(2500, self::CURRENCY), [['lineId' => $term['line']->public_id, 'amount' => 2500]], 'An ordinary refund.', ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $order);
         $this->assertSame(0, $this->heldOfLine($term['line']), 'An order not confirmed holds nothing yet.');
 

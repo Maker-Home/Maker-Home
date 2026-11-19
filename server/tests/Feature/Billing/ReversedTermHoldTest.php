@@ -18,6 +18,7 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\PaymentReports\RefundOrders;
+use App\Support\ActedBy;
 use App\Support\Billing\BillingDay;
 use App\Support\Memberships\Money;
 use Illuminate\Support\Facades\DB;
@@ -43,9 +44,9 @@ final class ReversedTermHoldTest extends BillingTestCase
         $payment = $this->stored(Payment::class)->where('reference', $this->stored(Charge::class)->where('person_id', $payer->id)->orderByDesc('id')->firstOrFail()->public_id)->sole();
         [$admin] = $this->signedIn([Permission::MoneyPaymentRefund]);
         $orders = $this->app->make(RefundOrders::class);
-        $order = $orders->order($payment, new Money(2500, self::CURRENCY), null, 'Charged by mistake.', $admin, true);
+        $order = $orders->order($payment, new Money(2500, self::CURRENCY), null, 'Charged by mistake.', ActedBy::person($admin), true);
         $this->assertInstanceOf(RefundOrder::class, $order);
-        $this->assertInstanceOf(RefundOrder::class, $orders->confirm($order, $admin));
+        $this->assertInstanceOf(RefundOrder::class, $orders->confirm($order, ActedBy::person($admin)));
         $this->work();
         $this->assertSame(PaymentReportsRefundState::Succeeded, $this->stored(RefundOrder::class)->whereKey($order->id)->sole()->state);
 
@@ -85,7 +86,7 @@ final class ReversedTermHoldTest extends BillingTestCase
         $renewal = $this->renewals($payer)[0];
         $this->assertSame(PaymentsChargeState::Failed, $this->stored(Charge::class)->where('person_id', $payer->id)->orderByDesc('id')->firstOrFail()->state);
         $line = $this->linesOf($renewal)[0];
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($renewal, $line, LedgerAdjustmentType::Void, 2500, 'Raised by mistake.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($renewal, $line, LedgerAdjustmentType::Void, 2500, 'Raised by mistake.', ActedBy::system()));
 
         $this->onDay(MembershipTermDays::after($due, 1));
         $this->runHour();

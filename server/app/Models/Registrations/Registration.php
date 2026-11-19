@@ -56,6 +56,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $confirmed_at When nothing was left to pay for it.
  * @property ?CarbonImmutable $canceled_at When it was canceled, which freed its seat.
  * @property ?int $canceled_by_person_id Who canceled it; null for one the system canceled.
+ * @property ?int $canceled_by_integration_key_id The integration key that canceled it, where a key called alone; null otherwise.
  * @property ?string $cancel_reason Why it was canceled, in plain words.
  * @property ?int $refund_order_id The refund the cancel ordered; null for none.
  * @property ?int $purchase_id The purchase that made it, a seat bought before its person was on record or
@@ -91,7 +92,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_registrations')]
-#[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'no_show_excuse_reason', 'registered_by_integration_key_id'])]
+#[Fillable(['event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'no_show_excuse_reason', 'registered_by_integration_key_id'])]
 final class Registration extends Model implements AuditedRecord, InstructedRecord, RecordOfPerson
 {
     use Audited;
@@ -118,7 +119,7 @@ final class Registration extends Model implements AuditedRecord, InstructedRecor
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'registered_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'event_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'event_walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'registered_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
         $classes['no_show_excuse_reason'] = AuditClass::Sensitive;
@@ -140,6 +141,7 @@ final class Registration extends Model implements AuditedRecord, InstructedRecor
             'registered_by_person_id' => AuditReference::toRecord(Person::class),
             'invoice_id' => AuditReference::toRecord(Invoice::class),
             'canceled_by_person_id' => AuditReference::toRecord(Person::class),
+            'canceled_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'refund_order_id' => AuditReference::toRecord(RefundOrder::class),
             'purchase_id' => AuditReference::toRecord(Purchase::class),
             'event_walk_in_code_id' => AuditReference::toRecord(EventWalkInCode::class),
@@ -225,6 +227,7 @@ final class Registration extends Model implements AuditedRecord, InstructedRecor
             'confirmed_at' => 'immutable_datetime',
             'canceled_at' => 'immutable_datetime',
             'canceled_by_person_id' => 'integer',
+            'canceled_by_integration_key_id' => 'integer',
             'refund_order_id' => 'integer',
             'purchase_id' => 'integer',
             'address_confirmed_at' => 'immutable_datetime',

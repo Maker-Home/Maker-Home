@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Recovery;
 
-use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Recovery\HoldRecoveryCaseRequest;
 use App\Http\Resources\Recovery\RecoveryCaseDetail;
 use App\Models\Recovery\RecoveryCase;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Recovery\RecoveryCaseAnswers;
 use App\Services\Recovery\RecoveryHolds;
 use App\Support\Api\Caller;
@@ -28,12 +29,14 @@ final readonly class HoldRecoveryCase
     /**
      * @param  RecoveryHolds  $holds  Holds it.
      * @param  RecoveryCaseAnswers  $answers  The case as it then stands.
-     * @param  PersonRecords  $people  The admin.
+     * @param  ActedByCaller  $actors  Who acts: the admin, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether a hold keeps the key yet.
      */
     public function __construct(
         private RecoveryHolds $holds,
         private RecoveryCaseAnswers $answers,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -42,15 +45,19 @@ final readonly class HoldRecoveryCase
      * @param  HoldRecoveryCaseRequest  $request  Why, and the day promised.
      * @param  RecoveryCase  $recoveryCaseId  The case the path named.
      * @return RecoveryCaseDetail|Refusal The case as it now stands. A refusal with code `caseNotOpen` for a
-     *                                    case recovered or ended; `permissionMissing` for a key alone,
-     *                                    since a hold names the admin who made it.
+     *                                    case recovered or ended; `unavailable` for a key while the
+     *                                    update that keeps it has not run.
      */
     public function __invoke(HoldRecoveryCaseRequest $request, RecoveryCase $recoveryCaseId): RecoveryCaseDetail|Refusal
     {
         $caller = Caller::of($request);
-        $admin = $caller->personId === null ? null : $this->people->find($caller->personId->value);
+        $admin = $this->actors->of($caller);
         if ($admin === null) {
             return StandardRefusals::permissionMissing(Permission::MoneyRecoveryWork);
+        }
+        $pending = $this->keyColumns->refusal($admin, 'hold recovery cases', ['recovery_holds.held_by_integration_key_id', 'recovery_holds.released_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
         }
         $held = $this->holds->hold($recoveryCaseId, $admin, $request->reason(), $request->expectedPaymentOn());
         if ($held instanceof Refusal) {

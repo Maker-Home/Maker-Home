@@ -40,6 +40,7 @@ use App\Services\Memberships\MembershipPlans;
 use App\Services\Memberships\PlanChangePaidLines;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\PaymentReports\RefundWorker;
+use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Payments\PaymentsSettings;
@@ -50,6 +51,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Billing\BillingTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
+use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * An admin's move down made now refunds the difference to the payment method that paid the present term
@@ -62,6 +64,7 @@ use Tests\Support\FakeActorContext;
  * unit. The refund asks its own permission and a recent reauthentication, on the admin's own membership as
  * well, and neither where nothing is refunded. No order of any refund gives back more than its payment
  * still holds, nor more of the term's line than it still stands at once the change gave back its unused days.
+ * A key alone moves a plan down now with one refund the key orders and confirms, and is refused without the permission to refund.
  */
 final class PlanChangeRefundTest extends BillingTestCase
 {
@@ -225,9 +228,9 @@ final class PlanChangeRefundTest extends BillingTestCase
         $refunded = $this->paidThroughPlugin(to: 1000);
         [$admin, $as] = $this->signedIn(self::ADMIN);
         $orders = $this->app->make(RefundOrders::class);
-        $part = $orders->order($refunded['payment'], new Money(1000, self::CURRENCY), null, 'A part given back.', $admin);
+        $part = $orders->order($refunded['payment'], new Money(1000, self::CURRENCY), null, 'A part given back.', ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $part);
-        $this->assertInstanceOf(RefundOrder::class, $orders->confirm($part, $admin));
+        $this->assertInstanceOf(RefundOrder::class, $orders->confirm($part, ActedBy::person($admin)));
         $this->work();
         $termDays = self::days($refunded['start'], $refunded['last']);
         $left = self::days($refunded['today'], $refunded['last']);
@@ -281,6 +284,30 @@ final class PlanChangeRefundTest extends BillingTestCase
         $this->assertNotSame($admin->id, $cash['payer']->id);
     }
 
+    public function test_a_key_alone_moves_a_plan_down_now_with_one_refund_under_the_key_and_is_refused_without_the_permission_to_refund(): void
+    {
+        $term = $this->paidThroughPlugin();
+        [, $admin] = $this->signedIn(self::ADMIN);
+        $difference = (int) $this->preview($term, $admin)->json('now.refundAmount.amount');
+        $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersMembershipChange, Permission::MembersMembershipView, Permission::MembersPersonView]);
+        $made = KeysAlone::make($this->app, $this->people, self::ADMIN);
+        $headers = KeysAlone::headers($made);
+
+        $this->moveDownNow($term, $difference, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.payment.refund');
+        $this->assertSame(0, $this->stored(MembershipPlanChange::class)->where('membership_id', $term['membership']->id)->count(), 'Nothing is changed.');
+        $first = $this->moveDownNow($term, $difference, $headers)->assertStatus(202)->assertJsonPath('state', 'applied');
+        $this->moveDownNow($term, $difference, $headers)->assertStatus(202)->assertJsonPath('id', $first->json('id'));
+
+        $change = $this->stored(MembershipPlanChange::class)->where('membership_id', $term['membership']->id)->sole();
+        $this->assertSame([null, $made->key->id], [$change->requested_by_person_id, $change->requested_by_integration_key_id]);
+        $this->assertSame(1, $this->stored(RefundOrder::class)->where('payment_id', $term['payment']->id)->count(), 'One refund.');
+        $order = $this->stored(RefundOrder::class)->where('public_id', $first->json('refundOrderId'))->sole();
+        $this->assertSame([null, $made->key->id, null, $made->key->id, PaymentReportsRefundState::Ordered], [$order->ordered_by_person_id, $order->ordered_by_integration_key_id, $order->confirmed_by_person_id, $order->confirmed_by_integration_key_id, $order->state]);
+        $entry = DB::table('audit_entries')->where('record_public_id', $order->public_id)->orderBy('sequence')->first();
+        $this->assertNotNull($entry);
+        $this->assertSame(['integrationKey', $made->key->public_id], [$entry->actor_type, $entry->actor_integration_key_id]);
+    }
+
     public function test_a_stale_or_missing_refund_amount_is_malformed_and_a_change_now_waits_for_a_refund_of_the_term_under_way(): void
     {
         $term = $this->paidThroughPlugin();
@@ -295,9 +322,9 @@ final class PlanChangeRefundTest extends BillingTestCase
         $this->assertSame(0, $this->stored(MembershipPlanChange::class)->where('membership_id', $term['membership']->id)->count());
 
         $orders = $this->app->make(RefundOrders::class);
-        $underWay = $orders->order($term['payment'], new Money(100, self::CURRENCY), null, 'A part given back.', $admin);
+        $underWay = $orders->order($term['payment'], new Money(100, self::CURRENCY), null, 'A part given back.', ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $underWay);
-        $this->assertInstanceOf(RefundOrder::class, $orders->confirm($underWay, $admin));
+        $this->assertInstanceOf(RefundOrder::class, $orders->confirm($underWay, ActedBy::person($admin)));
         $counts = [DB::table('invoices')->count(), DB::table('refund_orders')->count()];
 
         $this->moveDownNow($term, $difference, $as)->assertStatus(409)->assertJsonPath('error.code', 'refundUnderWay');
@@ -316,21 +343,21 @@ final class PlanChangeRefundTest extends BillingTestCase
         $credited = $this->app->make(LedgerReader::class)->figures([$term['line']->id])[$term['line']->id]->credited;
         $this->assertGreaterThan($difference, $credited, 'The change\'s credit line gave back the unused days, of which the difference is the part not spent on the new plan.');
 
-        $whole = $orders->order($term['payment'], new Money(2500, self::CURRENCY), null, 'The whole term.', $admin);
+        $whole = $orders->order($term['payment'], new Money(2500, self::CURRENCY), null, 'The whole term.', ActedBy::person($admin));
         $this->assertInstanceOf(Refusal::class, $whole);
         $this->assertSame(RefusalCode::RefundTooLarge, $whole->code);
-        $held = $orders->order($term['payment'], new Money(2500 - $difference, self::CURRENCY), null, 'What the payment still holds.', $admin);
+        $held = $orders->order($term['payment'], new Money(2500 - $difference, self::CURRENCY), null, 'What the payment still holds.', ActedBy::person($admin));
         $this->assertInstanceOf(Refusal::class, $held);
         $this->assertSame(RefusalCode::RefundTooLarge, $held->code, 'The payment still holds it, but the change gave back the unused days of the term\'s line already.');
         $this->assertSame(2500 - $credited, $orders->refundable($term['payment']));
-        $rest = $orders->order($term['payment'], new Money(2500 - $credited, self::CURRENCY), null, 'The rest.', $admin);
+        $rest = $orders->order($term['payment'], new Money(2500 - $credited, self::CURRENCY), null, 'The rest.', ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $rest);
 
-        $confirmed = $orders->confirm($rest, $admin);
+        $confirmed = $orders->confirm($rest, ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $confirmed);
         $this->assertSame(2500 - $difference - (2500 - $credited), $orders->stillHolds($term['payment']), 'Never more than the payment took.');
         $this->assertSame(0, $orders->refundable($term['payment']));
-        $again = $orders->order($term['payment'], new Money(1, self::CURRENCY), null, 'One more.', $admin);
+        $again = $orders->order($term['payment'], new Money(1, self::CURRENCY), null, 'One more.', ActedBy::person($admin));
         $this->assertInstanceOf(Refusal::class, $again);
         $this->assertSame(RefusalCode::RefundTooLarge, $again->code);
     }

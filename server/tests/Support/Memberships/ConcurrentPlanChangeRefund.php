@@ -26,6 +26,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPlanChanges;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\PaymentReports\RefundWorker;
+use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
@@ -159,7 +160,7 @@ final class ConcurrentPlanChangeRefund
         $today = $app->make(MembershipDays::class)->today();
 
         return static function () use ($changes, $membership, $plan, $admin, $refund, $currency, $today): string {
-            $answer = $changes->change($membership, $plan, PlanChangeTimeframe::Now, $today, new Money($refund, $currency), $admin, true, true);
+            $answer = $changes->change($membership, $plan, PlanChangeTimeframe::Now, $today, new Money($refund, $currency), ActedBy::person($admin), true, true);
             if ($answer instanceof Refusal) {
                 return $answer->code->value;
             }
@@ -190,7 +191,7 @@ final class ConcurrentPlanChangeRefund
         $today = $app->make(MembershipDays::class)->today();
 
         return static function () use ($changes, $membership, $plan, $admin, $today): string {
-            $answer = $changes->change($membership, $plan, null, $today, null, $admin, true, true);
+            $answer = $changes->change($membership, $plan, null, $today, null, ActedBy::person($admin), true, true);
             if ($answer instanceof Refusal) {
                 return $answer->code->value;
             }
@@ -224,8 +225,8 @@ final class ConcurrentPlanChangeRefund
 
         return static function () use ($orders, $database, $payment, $admin, $amount, $currency, $lines): string {
             return $database->transaction(static function () use ($orders, $payment, $admin, $amount, $currency, $lines): string {
-                $order = $orders->order($payment, new Money($amount, $currency), $lines, 'An ordinary refund.', $admin);
-                $confirmed = $order instanceof Refusal ? $order : $orders->confirm($order, $admin);
+                $order = $orders->order($payment, new Money($amount, $currency), $lines, 'An ordinary refund.', ActedBy::person($admin));
+                $confirmed = $order instanceof Refusal ? $order : $orders->confirm($order, ActedBy::person($admin));
 
                 return $confirmed instanceof Refusal ? $confirmed->code->value : 'ordered';
             });
@@ -252,7 +253,7 @@ final class ConcurrentPlanChangeRefund
 
         return static function () use ($orders, $database, $order, $admin): string {
             return $database->transaction(static function () use ($orders, $order, $admin): string {
-                $confirmed = $orders->confirm($order, $admin);
+                $confirmed = $orders->confirm($order, ActedBy::person($admin));
 
                 return $confirmed instanceof Refusal ? $confirmed->code->value : 'confirmed';
             });
@@ -351,7 +352,7 @@ final class ConcurrentPlanChangeRefund
         $ledger = $app->make(Ledger::class);
 
         return static function () use ($ledger, $invoice, $line, $amount): string {
-            $voided = $ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $amount, 'A void sent with other work.', null);
+            $voided = $ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $amount, 'A void sent with other work.', ActedBy::system());
 
             return $voided instanceof Refusal ? $voided->code->value : 'voided';
         };

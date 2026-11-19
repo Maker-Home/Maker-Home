@@ -16,7 +16,9 @@ use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
 use App\Services\Billing\EndedTerms;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\LedgerReader;
+use App\Support\ActedBy;
 use App\Support\Payments\BilledElsewhere;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Payments\ChargeOrder;
@@ -67,6 +69,7 @@ final readonly class Charger
      * @param  ChargeFollowUps  $followUps  Told of an order that gave way to its payer's own payment.
      * @param  ClockInterface  $clock  When it is ordered.
      * @param  LoggerInterface  $log  The log.
+     * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -80,6 +83,7 @@ final readonly class Charger
         private ChargeFollowUps $followUps,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -154,7 +158,7 @@ final readonly class Charger
             'currency' => $currency,
             'description' => $order->description,
             'payer_present' => $order->payerPresent,
-            'ordered_by_person_id' => $order->orderedBy?->id,
+            ...$this->keyColumns->columns($order->orderedBy ?? ActedBy::system(), 'charges', 'ordered'),
             'ordered_at' => $this->clock->now(),
         ]), $parts);
     }

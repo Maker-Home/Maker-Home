@@ -36,10 +36,12 @@ use App\Models\Payments\ChargeLine;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Billing\BillingDays;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\Charger;
+use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Proration;
@@ -116,6 +118,7 @@ final readonly class RecurringItems
      * @param  MembershipDays  $days  Today, and the moment now.
      * @param  LoggerInterface  $log  The log.
      * @param  RandomSource  $random  The origin key of a take paid once.
+     * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -133,6 +136,7 @@ final readonly class RecurringItems
         private MembershipDays $days,
         private LoggerInterface $log,
         private RandomSource $random,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -244,7 +248,7 @@ final readonly class RecurringItems
             $left = $figures->total - $figures->voided;
             $invoice = Invoice::query()->whereKey($line->invoice_id)->firstOrFail();
             if ($left > 0 && ! $figures->void) {
-                $voided = $this->ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $left, 'The item was not taken, as the charge for it did not go through.', null);
+                $voided = $this->ledger->adjust($invoice, $line, LedgerAdjustmentType::Void, $left, 'The item was not taken, as the charge for it did not go through.', ActedBy::system());
                 if ($voided instanceof Refusal) {
                     $this->log->warning('The line of a take undone was not voided', ['lineId' => $line->public_id, 'code' => $voided->code->value]);
                 }
@@ -475,13 +479,13 @@ final readonly class RecurringItems
             'billed_by' => MembershipBiller::Here,
             'counted_from' => $billingDay->countedFrom,
             'started_on' => $days->startsOn,
-            'assigned_by_person_id' => $take->assigned ? $take->by?->id : null,
+            ...$this->keyColumns->columns($take->assigned ? $take->actor() : ActedBy::system(), 'recurring_items', 'assigned'),
             'assigned_without_charge' => $take->withoutCharge,
             'assignment_reason' => $take->reason,
         ]);
         $holding->save();
         if ($entry !== null) {
-            $this->waitlists->accepted($entry, $take->by, $holding->id);
+            $this->waitlists->accepted($entry, $take->actor(), $holding->id);
         }
         if ($take->withoutCharge) {
             $this->addPeriod($holding, $days, null);
@@ -541,12 +545,13 @@ final readonly class RecurringItems
      * @param  string  $originKey  The origin key of the invoice and the charge.
      * @param  string  $onDay  The day it is raised on, `Y-m-d`.
      *
-     * @throws TakeRefused Where nobody but a key acts, with `paymentUnderWay` while that earlier charge is not
+     * @throws TakeRefused Where nobody acts, with `paymentUnderWay` while that earlier charge is not
      *                     settled, or where the ledger or the charger refuses.
      */
     private function charged(ItemTake $take, Item $item, Person $payer, PricedLine $line, string $words, string $originKey, string $onDay): Charge
     {
-        if ($take->by === null) {
+        $actor = $take->actor();
+        if ($actor->isSystem()) {
             throw new TakeRefused(StandardRefusals::permissionMissing(Permission::MoneyInvoicePay));
         }
         if ($this->reader->takeChargeUnderWay($item, $take->holder, $payer)) {
@@ -558,7 +563,7 @@ final readonly class RecurringItems
         if ($invoice instanceof Refusal) {
             throw new TakeRefused($invoice);
         }
-        $orderedBy = $take->by->id === $payer->id ? null : $take->by;
+        $orderedBy = $actor->isPerson($payer) ? null : $actor;
         $charge = $this->charger->chargeSavedMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::ItemTaken, $words, $orderedBy === null, $originKey, $orderedBy));
         if ($charge instanceof Refusal) {
             throw new TakeRefused($charge);
@@ -574,18 +579,18 @@ final readonly class RecurringItems
      * may not, or where the payer read under the item's lock is another person than the one checked.
      *
      * @param  ItemTake  $take  The take.
-     * @param  Person  $by  Who acts.
+     * @param  ?Person  $by  Who acts; null for an integration key, which is told as an admin is.
      * @param  Person  $payer  Who pays for the holder.
      */
-    private function waitWords(ItemTake $take, Person $by, Person $payer): string
+    private function waitWords(ItemTake $take, ?Person $by, Person $payer): string
     {
         $whose = match (true) {
-            $by->id === $payer->id => 'your',
+            $by !== null && $by->id === $payer->id => 'your',
             $payer->id === $take->holder->id => 'their',
             $take->shownPayerKey === $payer->id => "{$payer->display_name}'s",
             default => 'the',
         };
-        $what = $by->id === $payer->id || $by->id === $take->holder->id ? 'buy this again' : "give {$take->holder->display_name} this again";
+        $what = $by !== null && ($by->id === $payer->id || $by->id === $take->holder->id) ? 'buy this again' : "give {$take->holder->display_name} this again";
 
         return "You can't {$what} until {$whose} first payment for it has gone through.";
     }

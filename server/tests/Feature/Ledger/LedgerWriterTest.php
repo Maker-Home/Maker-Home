@@ -28,6 +28,7 @@ use App\Models\Ledger\RefundLine;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerNotices;
 use App\Services\Ledger\LedgerReader;
+use App\Support\ActedBy;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LedgerSettings;
@@ -64,7 +65,7 @@ final class LedgerWriterTest extends LedgerTestCase
         ], $this->ledgerRows->day(0)));
         [$first, $second] = $this->linesOf($invoice);
         $payment = $this->ledgerRows->pay($invoice, 1100);
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $second, LedgerAdjustmentType::Waive, 100, 'Forgiven.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $second, LedgerAdjustmentType::Waive, 100, 'Forgiven.', ActedBy::system()));
         $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Given back.', [new RefundPart($first, 107)])));
         $this->assertInstanceOf(Credit::class, $this->ledger()->giveCredit($this->payerOf($invoice), $this->ledgerRows->money(300), 'Goodwill.'));
         $order = $this->ledger()->orderPayout($this->payerOf($invoice), $this->ledgerRows->money(200), LedgerOutsideMethod::Check, null, $this->people->person());
@@ -97,7 +98,7 @@ final class LedgerWriterTest extends LedgerTestCase
 
         $payment = $this->ledgerRows->pay($invoice, 300);
         $this->assertSame(1070, $reader->view($invoice)->owed());
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $plain, LedgerAdjustmentType::Waive, 100, 'Forgiven.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $plain, LedgerAdjustmentType::Waive, 100, 'Forgiven.', ActedBy::system()));
         $this->assertSame(970, $reader->view($invoice)->owed());
         $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Given back.', [new RefundPart($taxed, 107)])));
         $this->assertSame(970, $reader->view($invoice)->owed(), 'A refund leaves what is owed where it was.');
@@ -392,8 +393,8 @@ final class LedgerWriterTest extends LedgerTestCase
             foreach ($made as [$write, $amount]) {
                 $answer = match ($write) {
                     'pay' => $this->ledgerRows->pay($invoice, $amount),
-                    'waive' => $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Waive, $amount, 'Forgiven.', null),
-                    'void' => $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, $amount, 'Taken back.', null),
+                    'waive' => $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Waive, $amount, 'Forgiven.', ActedBy::system()),
+                    'void' => $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, $amount, 'Taken back.', ActedBy::system()),
                     default => throw new \LogicException("No such write: {$write}."),
                 };
                 $this->assertNotInstanceOf(Refusal::class, $answer, "{$write} {$amount}, {$order}");
@@ -413,7 +414,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $invoice = $this->ledgerRows->invoice(amounts: [5000], type: InvoiceLineType::MembershipTerm, forId: 'SampleMembership000000e');
         [$line] = $this->linesOf($invoice);
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Waive, 5000, 'Given free.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Waive, 5000, 'Given free.', ActedBy::system()));
 
         $reader = $this->app->make(LedgerReader::class);
         $this->assertCount(1, $handler->paid);
@@ -431,7 +432,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $payment = $this->ledgerRows->pay($invoice);
         $this->assertCount(1, $handler->paid);
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 5000, 'Taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 5000, 'Taken back.', ActedBy::system()));
 
         $reader = $this->app->make(LedgerReader::class);
         $this->assertCount(1, $handler->paid, 'Nothing it did is undone, and it does not run again.');
@@ -452,7 +453,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $reader = $this->app->make(LedgerReader::class);
         $this->assertSame(1800, $reader->view($invoice)->owed());
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $charge, LedgerAdjustmentType::Void, 3000, 'The change was a mistake.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $charge, LedgerAdjustmentType::Void, 3000, 'The change was a mistake.', ActedBy::system()));
 
         $this->assertSame(0, $reader->view($invoice)->owed());
         $this->assertSame(LedgerInvoiceState::Void, $reader->view($invoice)->state());
@@ -471,7 +472,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $reader = $this->app->make(LedgerReader::class);
         $this->assertSame(0, $reader->balance($payer)->inCredit->amount);
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 1000, 'Taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 1000, 'Taken back.', ActedBy::system()));
 
         $this->assertSame([0, 1000], [$reader->balance($payer)->owed->amount, $reader->balance($payer)->inCredit->amount]);
         $this->assertSame(1, $this->stored(Credit::class)->where('given_back_of_line_id', $line->id)->count());
@@ -485,7 +486,7 @@ final class LedgerWriterTest extends LedgerTestCase
         [$line] = $this->linesOf($invoice);
 
         try {
-            $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Waive, 900, 'Forgiven.', null);
+            $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Waive, 900, 'Forgiven.', ActedBy::system());
             $this->fail('The failure is thrown: nothing was received to keep.');
         } catch (PaidLineHandlerFailed) {
         }

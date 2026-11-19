@@ -9,6 +9,7 @@ use App\Http\Requests\PaymentReports\OrderRefundRequest;
 use App\Http\Resources\PaymentReports\PaymentReportsRefundOrder;
 use App\Models\Ledger\Payment;
 use App\Services\PaymentReports\RefundOrders;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -58,7 +59,7 @@ final readonly class OrderRefund
         if ($by === null) {
             throw new \LogicException('money.payment.refund is for a person only, and the caller is a person on file.');
         }
-        $order = $this->orders->order($paymentId, $request->amount(), $request->lines(), $request->reason(), $by, $request->movesPaidThroughBack());
+        $order = $this->orders->order($paymentId, $request->amount(), $request->lines(), $request->reason(), ActedBy::person($by), $request->movesPaidThroughBack());
 
         return $order instanceof Refusal ? $order : PaymentReportsRefundOrder::of($this->orders->view($order));
     }

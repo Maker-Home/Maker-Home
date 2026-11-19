@@ -19,6 +19,8 @@ use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Events\EventDays;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -80,6 +82,7 @@ final readonly class SignatureRequestEmails
      * @param  Dispatcher  $jobs  Pushes the jobs that send the links.
      * @param  LoggerInterface  $log  The log.
      * @param  SentToPersonColumn  $sentToPerson  Whether a request keeps whom its link went to yet.
+     * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -92,6 +95,7 @@ final readonly class SignatureRequestEmails
         private Dispatcher $jobs,
         private LoggerInterface $log,
         private SentToPersonColumn $sentToPerson,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -161,7 +165,7 @@ final readonly class SignatureRequestEmails
      *
      * @param  Person  $person  The person the path names.
      * @param  Agreement  $agreement  The agreement to sign.
-     * @param  Person  $by  The admin who pressed.
+     * @param  ActedBy  $by  The admin who pressed, or the integration key that called.
      * @param  ?string  $typed  The address typed in place of the person's own; null for none.
      * @return SignatureRequest|Refusal|RefusalResponse The request made. A refusal as
      *                                                  {@see SignatureRequests::personUnderLock()} gives
@@ -173,7 +177,7 @@ final readonly class SignatureRequestEmails
      *                                                  the migration that keeps whom a link went to is
      *                                                  pending.
      */
-    public function sendToPerson(Person $person, Agreement $agreement, Person $by, ?string $typed): SignatureRequest|Refusal|RefusalResponse
+    public function sendToPerson(Person $person, Agreement $agreement, ActedBy $by, ?string $typed): SignatureRequest|Refusal|RefusalResponse
     {
         $notOffered = $this->notOffered();
         if ($notOffered !== null) {
@@ -199,7 +203,7 @@ final readonly class SignatureRequestEmails
                 'person_id' => $person->id,
                 'agreement_id' => $agreement->id,
                 'delivery' => SignatureRequestDelivery::Email,
-                'made_by_person_id' => $by->id,
+                ...$this->keyColumns->columns($by, 'signature_requests', 'made'),
                 'secret_fingerprint' => null,
                 'sent_to_address' => $address,
                 'address_typed' => $typed !== null,
@@ -222,10 +226,10 @@ final readonly class SignatureRequestEmails
      *
      * @param  Person  $person  The person.
      * @param  Agreement  $agreement  The agreement.
-     * @param  Person  $by  The maker.
+     * @param  ActedBy  $by  The maker: an admin, or an integration key.
      * @return Refusal|RefusalResponse|null The refusal `overLimit`, the maker's with `Retry-After`.
      */
-    private function personOverLimit(Person $person, Agreement $agreement, Person $by): Refusal|RefusalResponse|null
+    private function personOverLimit(Person $person, Agreement $agreement, ActedBy $by): Refusal|RefusalResponse|null
     {
         $now = CarbonImmutable::instance($this->days->now());
         $over = StandardRefusals::overLimit();
@@ -236,7 +240,7 @@ final readonly class SignatureRequestEmails
             return new Refusal($over->code, "You can't send {$person->display_name} the link again today. Show them the code instead.", 'The person was sent the most signature requests by email for the agreement in 24 hours (signatureRequestEmailsPerPerson).');
         }
         $perMaker = max(1, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_MAKER_PER_HOUR));
-        $inTheHour = (clone $ofPeople)->where('made_by_person_id', $by->id)->where('created_at', '>', $now->subSeconds(self::HOUR))->orderBy('created_at')
+        $inTheHour = (clone $ofPeople)->where($by->key === null ? 'made_by_person_id' : 'made_by_integration_key_id', $by->key === null ? $by->person?->id : $by->key->id)->where('created_at', '>', $now->subSeconds(self::HOUR))->orderBy('created_at')
             ->get(['created_at'])->map(static fn (SignatureRequest $request): CarbonImmutable => $request->created_at)->all();
         if (count($inTheHour) + 1 <= $perMaker) {
             return null;

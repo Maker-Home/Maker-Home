@@ -25,6 +25,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\PaymentMethods;
 use App\Services\People\PersonListing;
 use App\Services\Registrations\Registrations;
+use App\Support\ActedBy;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -389,7 +390,7 @@ final readonly class RegistrationSamples implements SampleChapter
         if (! $registration instanceof Registration) {
             return 0;
         }
-        $canceled = $this->registrations->cancel($registration, $context->admin(), true, $reason);
+        $canceled = $this->registrations->cancel($registration, ActedBy::person($context->admin()), true, $reason);
         if ($canceled instanceof Refusal || ! $givesBack || $registration->invoice_id === null) {
             return 0;
         }

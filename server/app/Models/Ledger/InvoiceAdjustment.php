@@ -10,6 +10,7 @@ use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Ledger\Ledger;
@@ -31,11 +32,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $amount How much of what the line charges it takes away, in minor units, above nothing.
  * @property string $reason
  * @property ?int $made_by_person_id The admin who made it; null for the system.
+ * @property ?int $made_by_integration_key_id The integration key that made it, where a key called alone; null otherwise.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('invoice_adjustments')]
-#[Fillable(['invoice_line_id', 'type', 'amount', 'reason', 'made_by_person_id'])]
+#[Fillable(['invoice_line_id', 'type', 'amount', 'reason', 'made_by_person_id', 'made_by_integration_key_id'])]
 final class InvoiceAdjustment extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -61,6 +63,7 @@ final class InvoiceAdjustment extends Model implements AuditedRecord
             'amount' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,
+            'made_by_integration_key_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -77,6 +80,7 @@ final class InvoiceAdjustment extends Model implements AuditedRecord
         return [
             'invoice_line_id' => AuditReference::toRecord(InvoiceLine::class),
             'made_by_person_id' => AuditReference::toRecord(Person::class),
+            'made_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -104,6 +108,7 @@ final class InvoiceAdjustment extends Model implements AuditedRecord
             'type' => LedgerAdjustmentType::class,
             'amount' => 'integer',
             'made_by_person_id' => 'integer',
+            'made_by_integration_key_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

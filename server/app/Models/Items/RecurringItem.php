@@ -10,6 +10,7 @@ use App\Enums\AuditClass;
 use App\Enums\Memberships\MembershipBiller;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Items\RecurringItems;
@@ -47,13 +48,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $ending_asked_at When ending it was asked for, so it renews no more; null while it runs on.
  * @property ?CarbonImmutable $undone_at When its take was undone because its charge failed or was dropped; null otherwise.
  * @property ?int $assigned_by_person_id The admin who assigned it; null for one a member took or an import brought.
+ * @property ?int $assigned_by_integration_key_id The integration key that assigned it, where a key called alone; null otherwise.
  * @property bool $assigned_without_charge Whether its first term was given without charge.
  * @property ?string $assignment_reason Why it was assigned without charge, in the admin's words; null otherwise.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('recurring_items')]
-#[Fillable(['item_id', 'item_price_id', 'item_unit_id', 'amount', 'holder_person_id', 'payer_person_id', 'billed_by', 'counted_from', 'started_on', 'ending_asked_at', 'undone_at', 'assigned_by_person_id', 'assigned_without_charge', 'assignment_reason'])]
+#[Fillable(['item_id', 'item_price_id', 'item_unit_id', 'amount', 'holder_person_id', 'payer_person_id', 'billed_by', 'counted_from', 'started_on', 'ending_asked_at', 'undone_at', 'assigned_by_person_id', 'assigned_by_integration_key_id', 'assigned_without_charge', 'assignment_reason'])]
 final class RecurringItem extends Model implements AuditedRecord, RecordPaidByPerson
 {
     use Audited;
@@ -86,6 +88,7 @@ final class RecurringItem extends Model implements AuditedRecord, RecordPaidByPe
             'ending_asked_at' => AuditClass::Ordinary,
             'undone_at' => AuditClass::Ordinary,
             'assigned_by_person_id' => AuditClass::Ordinary,
+            'assigned_by_integration_key_id' => AuditClass::Ordinary,
             'assigned_without_charge' => AuditClass::Ordinary,
             'assignment_reason' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
@@ -108,6 +111,7 @@ final class RecurringItem extends Model implements AuditedRecord, RecordPaidByPe
             'holder_person_id' => AuditReference::toOwner(Person::class),
             'payer_person_id' => AuditReference::toRecord(Person::class),
             'assigned_by_person_id' => AuditReference::toRecord(Person::class),
+            'assigned_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -175,6 +179,7 @@ final class RecurringItem extends Model implements AuditedRecord, RecordPaidByPe
             'ending_asked_at' => 'immutable_datetime',
             'undone_at' => 'immutable_datetime',
             'assigned_by_person_id' => 'integer',
+            'assigned_by_integration_key_id' => 'integer',
             'assigned_without_charge' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

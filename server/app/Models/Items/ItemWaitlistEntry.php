@@ -10,6 +10,7 @@ use App\Enums\AuditClass;
 use App\Enums\Items\ItemWaitlistEntryEnd;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Items\ItemWaitlists;
@@ -36,12 +37,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $ended_at When it ended; null while it stands.
  * @property ?ItemWaitlistEntryEnd $ended_as How it ended; null while it stands.
  * @property ?int $ended_by_person_id Who ended it; null for none on record.
+ * @property ?int $ended_by_integration_key_id The integration key that ended it, where a key called alone; null otherwise.
  * @property ?int $recurring_item_id The holding taking the item opened; null for none.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('item_waitlist_entries')]
-#[Fillable(['item_id', 'person_id', 'offer_expires_at', 'offers_missed', 'ended_at', 'ended_as', 'ended_by_person_id', 'recurring_item_id'])]
+#[Fillable(['item_id', 'person_id', 'offer_expires_at', 'offers_missed', 'ended_at', 'ended_as', 'ended_by_person_id', 'recurring_item_id', 'ended_by_integration_key_id'])]
 final class ItemWaitlistEntry extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -60,7 +62,7 @@ final class ItemWaitlistEntry extends Model implements AuditedRecord, RecordOfPe
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'item_id', 'person_id', 'offer_expires_at', 'offers_missed', 'ended_at', 'ended_as', 'ended_by_person_id', 'recurring_item_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'item_id', 'person_id', 'offer_expires_at', 'offers_missed', 'ended_at', 'ended_as', 'ended_by_person_id', 'recurring_item_id', 'ended_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -79,6 +81,7 @@ final class ItemWaitlistEntry extends Model implements AuditedRecord, RecordOfPe
             'item_id' => AuditReference::toRecord(Item::class),
             'person_id' => AuditReference::toOwner(Person::class),
             'ended_by_person_id' => AuditReference::toRecord(Person::class),
+            'ended_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'recurring_item_id' => AuditReference::toRecord(RecurringItem::class),
         ];
     }
@@ -127,6 +130,7 @@ final class ItemWaitlistEntry extends Model implements AuditedRecord, RecordOfPe
             'ended_at' => 'immutable_datetime',
             'ended_as' => ItemWaitlistEntryEnd::class,
             'ended_by_person_id' => 'integer',
+            'ended_by_integration_key_id' => 'integer',
             'recurring_item_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

@@ -37,14 +37,11 @@ final class KeyCensus
         ['assignMembership', 'app/Http/Controllers/Api/Memberships/AssignMembership.php', 'D'],
         ['assignMembership', 'app/Http/Controllers/Api/Memberships/AssignMembership.php', 'D'],
         ['blockAddress', 'app/Http/Controllers/Api/RateLimits/BlockAddress.php', 'D'],
-        ['cancelEventRegistration', 'app/Http/Controllers/Api/Registrations/CancelEventRegistration.php', 'C2'],
         ['cancelMembership', 'app/Http/Controllers/Api/Memberships/CancelMembership.php', 'D'],
         ['cancelMembershipInvitation', 'app/Http/Controllers/Api/Memberships/CancelMembershipInvitation.php', 'D'],
         ['changeGivenRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
-        ['changeMembershipPlan', 'app/Http/Controllers/Api/Memberships/ChangeMembershipPlan.php', 'C2'],
         ['changeRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
         ['changeSignInAddressForPerson', 'app/Services/People/CallingPerson.php', 'D'],
-        ['chargeAccountNow', 'app/Http/Controllers/Api/Billing/ChargeAccountNow.php', 'C2'],
         ['clearRegistrationCompletion', 'app/Http/Controllers/Api/Registrations/ClearRegistrationCompletion.php', 'D'],
         ['closeRecoveryCase', 'app/Http/Controllers/Api/Recovery/CloseRecoveryCase.php', 'D'],
         ['confirmCreditPayout', 'app/Http/Controllers/Api/Ledger/ConfirmCreditPayout.php', 'D'],
@@ -52,7 +49,6 @@ final class KeyCensus
         ['correctInstructorEarning', 'app/Http/Controllers/Api/InstructorPay/CorrectInstructorEarning.php', 'D'],
         ['correctTimeEntry', 'app/Http/Controllers/Api/TimeEntries/CorrectTimeEntry.php', 'D'],
         ['createEventWalkInCode', 'app/Http/Controllers/Api/Registrations/CreateEventWalkInCode.php', 'fact'],
-        ['createPersonSignatureRequest', 'app/Http/Controllers/Api/Registrations/CreatePersonSignatureRequest.php', 'C2'],
         ['createReportSchedule', 'app/Http/Controllers/Api/Reports/CreateReportSchedule.php', 'D'],
         ['createRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
         ['createSignatureRequest', 'app/Http/Controllers/Api/Registrations/CreateSignatureRequest.php', 'D'],
@@ -67,7 +63,6 @@ final class KeyCensus
         ['endRegistrationBlock', 'app/Services/NoShows/DecidingAdmin.php', 'D'],
         ['excuseNoShow', 'app/Services/NoShows/DecidingAdmin.php', 'D'],
         ['giveRole', 'app/Services/Permissions/ActingPerson.php', 'D'],
-        ['holdRecoveryCase', 'app/Http/Controllers/Api/Recovery/HoldRecoveryCase.php', 'C2'],
         ['liftClosure', 'app/Http/Controllers/Api/Closures/LiftClosure.php', 'D'],
         ['orderCreditPayout', 'app/Http/Controllers/Api/Ledger/OrderCreditPayout.php', 'D'],
         ['orderRefund', 'app/Http/Controllers/Api/PaymentReports/OrderRefund.php', 'D'],
@@ -80,7 +75,6 @@ final class KeyCensus
         ['reinstatePerson', 'app/Services/People/CallingPerson.php', 'D'],
         ['releasePaymentCredit', 'app/Http/Controllers/Api/Ledger/ReleasePaymentCredit.php', 'D'],
         ['releaseQueueItem', 'app/Services/People/CallingPerson.php', 'fact'],
-        ['releaseRecoveryCase', 'app/Http/Controllers/Api/Recovery/ReleaseRecoveryCase.php', 'C2'],
         ['removeMembershipPerson', 'app/Http/Controllers/Api/Memberships/RemoveMembershipPerson.php', 'D'],
         ['requestEventChange', 'app/Http/Controllers/Api/EventChangeRequests/RequestEventChange.php', 'fact'],
         ['requestReauthentication', 'app/Http/Controllers/Api/SignIn/RequestReauthentication.php', 'fact'],
@@ -90,9 +84,7 @@ final class KeyCensus
         ['revokeCurrentToken', 'app/Http/Controllers/Api/SignIn/RevokeCurrentToken.php', 'fact'],
         ['scheduleClass', 'app/Http/Controllers/Api/Events/ScheduleClass.php', 'fact'],
         ['scheduleJob', 'app/Http/Controllers/Api/Jobs/ScheduleJob.php', 'D'],
-        ['sendBlastTest', 'app/Http/Controllers/Api/Blasts/SendBlastTest.php', 'C2'],
         ['sendMembershipPersonSetUpLink', 'app/Http/Controllers/Api/Memberships/SendMembershipPersonSetUpLink.php', 'D'],
-        ['sendNotificationTest', 'app/Http/Controllers/Api/Messages/SendNotificationTest.php', 'C2'],
         ['setRegistrationCompletion', 'app/Http/Controllers/Api/Registrations/SetRegistrationCompletion.php', 'D'],
         ['setSignatureScan', 'app/Http/Controllers/Api/Agreements/SetSignatureScan.php', 'D'],
         ['signAgreement', 'app/Http/Controllers/Api/Agreements/SignAgreement.php', 'fact'],
@@ -107,7 +99,7 @@ final class KeyCensus
     ];
 
     /** @var array<string, int> The most rows of each type the table may hold: as many as it held when it was written. */
-    public const array LIMITS = ['C2' => 8, 'D' => 57, 'fact' => 17];
+    public const array LIMITS = ['C2' => 0, 'D' => 57, 'fact' => 17];
 
     /**
      * The operations that do not yet serve a key alone, each once.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\PaymentReports;
 
 use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
@@ -13,6 +14,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\ShownWith;
 use App\Support\PaymentReports\RefundOrderView;
 use App\Support\PublicId;
 
@@ -46,6 +48,8 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
      * @param  bool  $movesPaidThroughBack  Whether the admin answered that the member's paid-through day moves back once the money went back.
      * @param  ?PublicId  $orderedByPersonId  The admin who ordered it; null for a refund the system ordered itself.
      * @param  ?PublicId  $confirmedByPersonId  The admin who confirmed it; null while it waits, and for a refund the system confirmed itself.
+     * @param  ?PublicId  $orderedByIntegrationKeyId  The integration key that ordered it, where a key did; null where a person or the system did. Given only to a caller who may see integration keys.
+     * @param  ?PublicId  $confirmedByIntegrationKeyId  The integration key that confirmed it, where a key did; null where a person or the system did, and while it waits. Given only to a caller who may see integration keys.
      * @param  ?PaymentOutcome  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
      */
     public function __construct(
@@ -67,6 +71,8 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $movesPaidThroughBack,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $orderedByPersonId,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $confirmedByPersonId,
+        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $orderedByIntegrationKeyId,
+        #[Visibility(VisibilityClass::Admin)] #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $confirmedByIntegrationKeyId,
         #[Visibility(VisibilityClass::Admin)] public ?PaymentOutcome $reportedOutcome,
     ) {}
 
@@ -99,6 +105,8 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
             $order->moves_paid_through_back,
             $view->orderedBy,
             $view->confirmedBy,
+            $view->orderedByKey,
+            $view->confirmedByKey,
             $order->reported_outcome,
         );
     }

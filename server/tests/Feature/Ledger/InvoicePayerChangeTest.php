@@ -18,6 +18,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
+use App\Support\ActedBy;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\RefundPart;
@@ -118,7 +119,7 @@ final class InvoicePayerChangeTest extends LedgerTestCase
         $voidedPaid = $this->invoiceOf($family);
         $this->ledgerRows->pay($voidedPaid);
         [$line] = $this->linesOf($voidedPaid);
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($voidedPaid, $line, LedgerAdjustmentType::Void, self::AMOUNT, 'Taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($voidedPaid, $line, LedgerAdjustmentType::Void, self::AMOUNT, 'Taken back.', ActedBy::system()));
 
         $this->changePayer($family['household'], $family['new']);
 

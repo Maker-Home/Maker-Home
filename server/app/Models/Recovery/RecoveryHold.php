@@ -8,6 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Recovery\RecoveryHolds;
@@ -26,17 +27,19 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $recovery_case_id
- * @property int $held_by_person_id The admin who held it.
+ * @property ?int $held_by_person_id The admin who held it.
+ * @property ?int $held_by_integration_key_id The integration key that held it, where a key called alone; null otherwise.
  * @property string $reason Why, as the admin wrote it.
  * @property ?string $expected_payment_on The day the payer promised to pay by, `Y-m-d`; null for a hold with no day.
  * @property CarbonImmutable $held_at
  * @property ?int $released_by_person_id The admin who released it; null while it holds.
+ * @property ?int $released_by_integration_key_id The integration key that released it, where a key called alone; null otherwise.
  * @property ?CarbonImmutable $released_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('recovery_holds')]
-#[Fillable(['recovery_case_id', 'held_by_person_id', 'reason', 'expected_payment_on', 'held_at', 'released_by_person_id', 'released_at'])]
+#[Fillable(['recovery_case_id', 'held_by_person_id', 'held_by_integration_key_id', 'reason', 'expected_payment_on', 'held_at', 'released_by_person_id', 'released_by_integration_key_id', 'released_at'])]
 final class RecoveryHold extends Model implements AuditedRecord
 {
     use Audited;
@@ -55,10 +58,12 @@ final class RecoveryHold extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'recovery_case_id' => AuditClass::Ordinary,
             'held_by_person_id' => AuditClass::Ordinary,
+            'held_by_integration_key_id' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
             'expected_payment_on' => AuditClass::Ordinary,
             'held_at' => AuditClass::Ordinary,
             'released_by_person_id' => AuditClass::Ordinary,
+            'released_by_integration_key_id' => AuditClass::Ordinary,
             'released_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -76,7 +81,9 @@ final class RecoveryHold extends Model implements AuditedRecord
         return [
             'recovery_case_id' => AuditReference::toRecord(RecoveryCase::class),
             'held_by_person_id' => AuditReference::toRecord(Person::class),
+            'held_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'released_by_person_id' => AuditReference::toRecord(Person::class),
+            'released_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -91,8 +98,10 @@ final class RecoveryHold extends Model implements AuditedRecord
         return [
             'recovery_case_id' => 'integer',
             'held_by_person_id' => 'integer',
+            'held_by_integration_key_id' => 'integer',
             'held_at' => 'immutable_datetime',
             'released_by_person_id' => 'integer',
+            'released_by_integration_key_id' => 'integer',
             'released_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

@@ -336,6 +336,39 @@ final readonly class IntegrationKeyService
     }
 
     /**
+     * The public id of a key by its row key, revoked or not: what an answer gives for a key that a record
+     * keeps as who did an act (API-22).
+     *
+     * @param  ?int  $rowKey  The row key; null for none.
+     * @return ?PublicId Null for none, and for a key not on file.
+     */
+    public function publicIdOf(?int $rowKey): ?PublicId
+    {
+        return $rowKey === null ? null : IntegrationKey::query()->whereKey($rowKey)->first()?->publicId();
+    }
+
+    /**
+     * The public ids of some keys by their row keys, revoked or not, read in one statement: what an answer
+     * gives for a key that a record keeps as who did an act (API-22).
+     *
+     * @param  list<?int>  $rowKeys  The row keys; a null among them is passed over.
+     * @return array<int, PublicId> By the key's row key.
+     */
+    public function publicIdsOf(array $rowKeys): array
+    {
+        $keys = array_values(array_unique(array_filter($rowKeys, static fn (?int $key): bool => $key !== null)));
+        if ($keys === []) {
+            return [];
+        }
+        $ids = [];
+        foreach (IntegrationKey::query()->whereKey($keys)->get() as $key) {
+            $ids[$key->id] = $key->publicId();
+        }
+
+        return $ids;
+    }
+
+    /**
      * A key by its row key, revoked or not.
      *
      * @param  int  $rowId  The row key.

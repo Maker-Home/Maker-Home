@@ -17,6 +17,7 @@ use App\Models\Ledger\RefundLine;
 use App\Models\PaymentReports\RefundOrder;
 use App\Services\Ledger\Ledger;
 use App\Services\Permissions\PermissionFunction;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\PaymentReports\PaymentReportsSettings;
 use App\Support\Refusal;
@@ -190,7 +191,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
 
         try {
             DB::transaction(function () use ($order, $admin): void {
-                $this->assertNotInstanceOf(Refusal::class, $this->orders()->confirm($order, $admin));
+                $this->assertNotInstanceOf(Refusal::class, $this->orders()->confirm($order, ActedBy::person($admin)));
 
                 throw new \RuntimeException('The operation failed after the refund was confirmed.');
             });

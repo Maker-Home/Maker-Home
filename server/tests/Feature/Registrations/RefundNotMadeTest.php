@@ -47,6 +47,7 @@ use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\Registrations;
+use App\Support\ActedBy;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Integrations\InstalledPlugin;
@@ -151,10 +152,10 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
         $this->enable($this->plugin->name());
         $admin = $this->people->person();
-        $order = $this->app->make(RefundOrders::class)->order($payment, new Money(self::PRICE, self::CURRENCY), null, 'Given back by hand.', $admin);
+        $order = $this->app->make(RefundOrders::class)->order($payment, new Money(self::PRICE, self::CURRENCY), null, 'Given back by hand.', ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $order);
         $this->assertNotNull($this->unmade($payment), 'An order awaiting its confirmation holds nothing.');
-        $this->assertInstanceOf(RefundOrder::class, $this->app->make(RefundOrders::class)->confirm($order, $admin));
+        $this->assertInstanceOf(RefundOrder::class, $this->app->make(RefundOrders::class)->confirm($order, ActedBy::person($admin)));
         $this->assertNull($this->unmade($payment), 'A refund under way takes it out.');
         $this->assertNull($this->owedRead($registration, $person), 'Nothing is owed while it is under way.');
         $this->work();
@@ -265,7 +266,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         }
 
         $line = $this->app->make(RegistrationReader::class)->linesOf($voided)[0];
-        $void = DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->adjust($this->stored(Invoice::class)->whereKey($voided->invoice_id)->sole(), $line, LedgerAdjustmentType::Void, self::PRICE, 'Kept as credit.', $this->people->person()));
+        $void = DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->adjust($this->stored(Invoice::class)->whereKey($voided->invoice_id)->sole(), $line, LedgerAdjustmentType::Void, self::PRICE, 'Kept as credit.', ActedBy::person($this->people->person())));
         $this->assertNotInstanceOf(Refusal::class, $void);
         $this->assertNull($this->unmade($this->paymentOf($voided)), 'A void of the line takes it out.');
 
@@ -589,7 +590,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->dispute($this->chargeOf($registration), PaymentDisputeState::Opened, '-1 hour');
         $admin = $this->people->person();
 
-        $refused = $this->app->make(Registrations::class)->cancel($registration, $admin, true, 'Asked to.');
+        $refused = $this->app->make(Registrations::class)->cancel($registration, ActedBy::person($admin), true, 'Asked to.');
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::PaymentDisputed, $refused->code);

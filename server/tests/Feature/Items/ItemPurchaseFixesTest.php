@@ -24,6 +24,7 @@ use App\Services\Items\DonationStopLinks;
 use App\Services\Items\RecurringItemDues;
 use App\Services\Items\RecurringItemReader;
 use App\Services\Payments\PaymentMethods;
+use App\Support\ActedBy;
 use App\Support\Items\ItemPurchaseSettings;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
@@ -129,7 +130,7 @@ final class ItemPurchaseFixesTest extends ItemPurchasesTestCase
         $invoice = $this->ledger()->raise(new NewInvoice($giver, LedgerInvoiceType::ByHand, [new PricedLine(new DueItem(InvoiceLineType::Donation, $donation->public_id, 'A gift', new Money(900, self::CURRENCY)))], $this->fixture->day(0)));
         $this->assertInstanceOf(Invoice::class, $invoice);
         $line = $this->linesOf($invoice)[0];
-        DB::transaction(fn (): mixed => $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Waive, 900, 'Given back by hand.', null));
+        DB::transaction(fn (): mixed => $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Waive, 900, 'Given back by hand.', ActedBy::system()));
 
         $this->assertFalse($this->app->make(DonationReceipts::class)->send($line->public_id, $this->fixture->day(0)), 'Nothing was paid, so nothing is said received.');
         $this->assertSame([], $this->runReceipts());

@@ -17,7 +17,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Events\EventBook;
 use App\Services\IntegrationKeys\IntegrationKeyService;
-use App\Services\Registrations\RegisteredByKeyColumn;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Registrations\RegistrationNotices;
 use App\Support\Events\EventsForMembers;
 use App\Support\Hooks\HookAnnouncement;
@@ -205,7 +205,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('ALTER TABLE event_registrations DROP COLUMN registered_by_integration_key_id');
             });
-            $this->app->instance(RegisteredByKeyColumn::class, new RegisteredByKeyColumn(DB::connection()));
+            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
 
             $this->register($event, [...$body, 'personId' => $first->public_id], $this->as($made))->assertStatus(503)
                 ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't register people with an integration key until the update finishes.");

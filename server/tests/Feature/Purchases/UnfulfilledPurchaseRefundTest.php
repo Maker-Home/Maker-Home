@@ -15,6 +15,7 @@ use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\Purchases\Purchases;
+use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 
@@ -38,9 +39,9 @@ final class UnfulfilledPurchaseRefundTest extends PurchasesTestCase
         [$admin] = $this->signedIn([Permission::MoneyPaymentRefund, Permission::MoneyPaymentView, Permission::MembersPersonView]);
         $orders = $this->app->make(RefundOrders::class);
 
-        $order = $orders->order($payment, new Money(1800, self::CURRENCY), null, 'The class could not be given.', $admin);
+        $order = $orders->order($payment, new Money(1800, self::CURRENCY), null, 'The class could not be given.', ActedBy::person($admin));
         $this->assertNotInstanceOf(Refusal::class, $order);
-        $this->assertNotInstanceOf(Refusal::class, $orders->confirm($order, $admin));
+        $this->assertNotInstanceOf(Refusal::class, $orders->confirm($order, ActedBy::person($admin)));
         $this->work();
 
         $refund = $this->stored(Refund::class)->where('payment_id', $payment->id)->sole();

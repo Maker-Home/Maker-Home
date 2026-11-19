@@ -25,6 +25,7 @@ use App\Services\Events\EventBook;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\PaymentReports\RefundOrderedByColumn;
 use App\Services\PaymentReports\RefundOrders;
+use App\Support\ActedBy;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Memberships\Money;
@@ -103,11 +104,11 @@ final class SystemRefundTest extends AttendanceTestCase
         [$registration] = $this->keyRegistrationPaid();
         $payment = $this->paymentOf($registration);
         $admin = $this->people->person();
-        $order = $this->app->make(RefundOrders::class)->order($payment, new Money(1000, self::CURRENCY), null, 'A sample refund.', $admin);
+        $order = $this->app->make(RefundOrders::class)->order($payment, new Money(1000, self::CURRENCY), null, 'A sample refund.', ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $order);
 
         try {
-            $this->app->make(RefundOrders::class)->confirm($order, null);
+            $this->app->make(RefundOrders::class)->confirm($order, ActedBy::system());
             $this->fail('A refund an admin ordered is confirmed by a person.');
         } catch (\LogicException) {
         }
@@ -120,11 +121,11 @@ final class SystemRefundTest extends AttendanceTestCase
         $payment = $this->paymentOf($registration);
         $admin = $this->people->person();
         $orders = $this->app->make(RefundOrders::class);
-        $awaiting = $orders->order($payment, new Money(500, self::CURRENCY), null, 'A sample refund.', $admin);
+        $awaiting = $orders->order($payment, new Money(500, self::CURRENCY), null, 'A sample refund.', ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $awaiting);
-        $confirmed = $orders->order($payment, new Money(500, self::CURRENCY), null, 'A sample refund.', $admin);
+        $confirmed = $orders->order($payment, new Money(500, self::CURRENCY), null, 'A sample refund.', ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $confirmed);
-        $this->assertInstanceOf(RefundOrder::class, $orders->confirm($confirmed, $admin));
+        $this->assertInstanceOf(RefundOrder::class, $orders->confirm($confirmed, ActedBy::person($admin)));
 
         foreach ([
             'an awaiting order with a confirmer' => [$awaiting->id, ['confirmed_by_person_id' => $admin->id]],

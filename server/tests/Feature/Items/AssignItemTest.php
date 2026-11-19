@@ -10,13 +10,20 @@ use App\Models\Items\RecurringItem;
 use App\Models\Items\RecurringItemPeriod;
 use App\Models\Ledger\Invoice;
 use App\Models\Payments\Charge;
+use App\Services\Audit\MigrationWindow;
+use App\Services\IntegrationKeys\KeyColumns;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\IntegrationKeys\KeyColumnChecks;
+use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * Assigning an extra item (docs/design.md SVC-2, D197): assignItem asks a recent reauthentication; charged, it
  * asks the permission to charge every record and records the charge under the admin; without charge it
  * asks the permission to waive an amount and a reason, and raises no invoice; an item only admins give
  * is given; a person the admin may not be given is `unknownReference` as one not on file; and a repeat
- * with the same key assigns nothing more.
+ * with the same key assigns nothing more. A key alone given the permissions assigns and charges as an admin
+ * does, the holding and its charge naming the key and no person, and is refused while the key's column is
+ * pending.
  */
 final class AssignItemTest extends RecurringItemsTestCase
 {
@@ -36,8 +43,53 @@ final class AssignItemTest extends RecurringItemsTestCase
         $charge = $this->stored(Charge::class)->where('person_id', $member->id)->sole();
         $this->assertSame($admin->id, $charge->ordered_by_person_id);
         $this->assertFalse($charge->payer_present);
-        $this->assertSame($admin->id, $this->stored(RecurringItem::class)->where('public_id', $response->json('recurringItem.id'))->value('assigned_by_person_id'));
+        $this->assertSame([$admin->id, null], [$this->stored(RecurringItem::class)->where('public_id', $response->json('recurringItem.id'))->value('assigned_by_person_id'), $this->stored(RecurringItem::class)->where('public_id', $response->json('recurringItem.id'))->value('assigned_by_integration_key_id')]);
         $this->assertContains(['recent', 'assignItem', []], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1], $asked[2]], $this->reauthentications->asked));
+    }
+
+    public function test_a_key_alone_assigns_an_item_charged_to_the_payer_and_the_holding_and_the_charge_name_the_key(): void
+    {
+        $this->freezeTime();
+        $member = $this->member();
+        $item = $this->items->item(takenBy: ItemTakenBy::AdminsAssign);
+        $this->items->unit($item);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersRecurringItemAssign, Permission::MoneyInvoicePay, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
+        $headers = KeysAlone::headers($made);
+        $body = ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id];
+
+        $response = $this->callOperation('POST', '/api/v1/recurringItems', $body, $headers)->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
+        $this->callOperation('POST', '/api/v1/recurringItems', $body, $headers)->assertStatus(202)->assertJsonPath('recurringItem.id', $response->json('recurringItem.id'));
+
+        $charge = $this->stored(Charge::class)->where('person_id', $member->id)->sole();
+        $this->assertSame([null, $made->key->id], [$charge->ordered_by_person_id, $charge->ordered_by_integration_key_id]);
+        $holding = $this->stored(RecurringItem::class)->where('public_id', $response->json('recurringItem.id'))->sole();
+        $this->assertSame([null, $made->key->id], [$holding->assigned_by_person_id, $holding->assigned_by_integration_key_id]);
+        KeyColumnChecks::assertHeld($this, $this->app, 'recurring_items', $holding->id, 'assigned', $member->id);
+        $entry = DB::table('audit_entries')->where('record_public_id', $holding->public_id)->orderBy('sequence')->first();
+        $this->assertNotNull($entry);
+        $this->assertSame(['integrationKey', $made->key->public_id], [$entry->actor_type, $entry->actor_integration_key_id]);
+    }
+
+    public function test_while_the_keys_column_is_pending_a_key_is_refused_an_assignment(): void
+    {
+        $this->freezeTime();
+        $member = $this->member();
+        $item = $this->items->item(takenBy: ItemTakenBy::AdminsAssign);
+        $this->items->unit($item);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersRecurringItemAssign, Permission::MoneyInvoicePay, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
+        DB::beginTransaction();
+        try {
+            $this->app->make(MigrationWindow::class)->during(static function (): void {
+                DB::statement('ALTER TABLE recurring_items DROP COLUMN assigned_by_integration_key_id');
+            });
+            $this->app->instance(KeyColumns::class, new KeyColumns(DB::connection()));
+
+            $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], KeysAlone::headers($made))->assertStatus(503)
+                ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't assign items with an integration key until the update finishes.");
+            $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count());
+        } finally {
+            DB::rollBack();
+        }
     }
 
     public function test_an_item_given_without_charge_asks_the_permission_to_waive_and_a_reason_and_raises_no_invoice(): void

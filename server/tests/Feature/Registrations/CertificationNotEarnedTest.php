@@ -15,6 +15,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\CertificationNotEarnedQueue;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\Registrations;
+use App\Support\ActedBy;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingInput;
@@ -85,7 +86,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         $item = $this->item($resting);
         $this->assertNotNull($item, 'The earlier class ended with its attendance not submitted, and the later one has started.');
         $this->assertEquals($first->starts_at->toDateTimeImmutable(), $item->since);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Registrations::class)->cancel($resting, $member, true, 'Not certified in time.'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Registrations::class)->cancel($resting, ActedBy::person($member), true, 'Not certified in time.'));
         $this->assertNull($this->item($resting), 'Canceling it takes it out.');
     }
 
@@ -140,7 +141,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
             if ($who === 'person') {
                 $this->cancel($seat, $as)->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
             } else {
-                $this->assertNotInstanceOf(Refusal::class, $this->app->make(Registrations::class)->cancel($seat, $this->people->withSignIn(), true, 'An admin let it go.'));
+                $this->assertNotInstanceOf(Refusal::class, $this->app->make(Registrations::class)->cancel($seat, ActedBy::person($this->people->withSignIn()), true, 'An admin let it go.'));
             }
             $this->work();
 

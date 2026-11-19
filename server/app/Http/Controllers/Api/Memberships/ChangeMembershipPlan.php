@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Memberships;
 
-use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
@@ -13,6 +12,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Memberships\ChangeMembershipPlanRequest;
 use App\Http\Resources\Memberships\MembershipPlanChange;
 use App\Models\Memberships\Membership;
+use App\Services\IntegrationKeys\ActedByCaller;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Memberships\MembershipPlanChanges;
 use App\Services\Memberships\MembershipPlans;
 use App\Services\Memberships\PlanService;
@@ -56,7 +57,8 @@ final readonly class ChangeMembershipPlan
      * @param  MembershipPlanChanges  $changes  Makes the change.
      * @param  MembershipPlans  $views  Reads it back for the answer.
      * @param  PermissionAnswer  $permissions  Whether the caller may choose any plan, make a move down, and charge for another.
-     * @param  PersonRecords  $people  Who asks.
+     * @param  ActedByCaller  $actors  Who asks: the caller's person, or an integration key.
+     * @param  KeyColumns  $keyColumns  Whether the records a change writes keep the key yet.
      * @param  ReauthenticationVerifier  $reauthentications  Whether a recent reauthentication was given, for a refund to the caller's own payment method.
      */
     public function __construct(
@@ -64,7 +66,8 @@ final readonly class ChangeMembershipPlan
         private MembershipPlanChanges $changes,
         private MembershipPlans $views,
         private PermissionAnswer $permissions,
-        private PersonRecords $people,
+        private ActedByCaller $actors,
+        private KeyColumns $keyColumns,
         private ReauthenticationVerifier $reauthentications,
     ) {}
 
@@ -73,7 +76,8 @@ final readonly class ChangeMembershipPlan
      *
      * @param  ChangeMembershipPlanRequest  $request  The plan, how a move down takes effect, and the day.
      * @param  Membership  $membershipId  The membership the path named.
-     * @return MembershipPlanChange|Refusal A refusal: `inChargeElsewhere` for a membership the import source
+     * @return MembershipPlanChange|Refusal A refusal: `unavailable` for a key while the update that keeps
+     *                                      it has not run; `inChargeElsewhere` for a membership the import source
      *                                      bills; `membershipEnded`; `notRenewing` for one canceled or
      *                                      assigned; `notInGoodStanding`; `planChangeWaiting` where a change
      *                                      is pending or scheduled; `malformed` naming `planId` for the plan it
@@ -93,9 +97,13 @@ final readonly class ChangeMembershipPlan
     public function __invoke(ChangeMembershipPlanRequest $request, Membership $membershipId): MembershipPlanChange|Refusal
     {
         $caller = Caller::of($request);
-        $by = $caller->personId === null ? null : $this->people->find($caller->personId->value);
+        $by = $this->actors->of($caller);
         if ($by === null) {
             return StandardRefusals::noCredential();
+        }
+        $pending = $this->keyColumns->refusal($by, 'change plans', ['membership_plan_changes.requested_by_integration_key_id', 'charges.ordered_by_integration_key_id', 'refund_orders.ordered_by_integration_key_id', 'refund_orders.confirmed_by_integration_key_id']);
+        if ($pending !== null) {
+            return $pending;
         }
         $plan = $this->plans->find($request->planId());
         if ($plan === null) {
@@ -112,7 +120,7 @@ final readonly class ChangeMembershipPlan
         if ($unpaid !== null) {
             return $unpaid;
         }
-        if ($preview->dueNow() > 0 && $preview->payer->id !== $by->id) {
+        if ($preview->dueNow() > 0 && ! $by->isPerson($preview->payer)) {
             $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
             if ($everyRecord !== true) {
                 return $everyRecord;

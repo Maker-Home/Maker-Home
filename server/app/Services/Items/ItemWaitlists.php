@@ -16,7 +16,9 @@ use App\Jobs\Items\SendItemWaitlistNotice;
 use App\Models\Items\Item;
 use App\Models\Items\ItemWaitlistEntry;
 use App\Models\People\Person;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Memberships\MembershipDays;
+use App\Support\ActedBy;
 use App\Support\Items\ItemWaitlistSettings;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -47,6 +49,7 @@ final readonly class ItemWaitlists
      * @param  SettingsReader  $settings  The length of an offer.
      * @param  MembershipDays  $days  The time now.
      * @param  LoggerInterface  $log  The log.
+     * @param  KeyColumns  $keyColumns  Writes who ended an entry, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -57,6 +60,7 @@ final readonly class ItemWaitlists
         private SettingsReader $settings,
         private MembershipDays $days,
         private LoggerInterface $log,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -127,7 +131,7 @@ final readonly class ItemWaitlists
                 return $locked;
             }
             $declines = $this->reader->offerLive($locked);
-            $this->end($locked, ItemWaitlistEntryEnd::Left, $by, null);
+            $this->end($locked, ItemWaitlistEntryEnd::Left, ActedBy::personOrSystem($by), null);
             if ($declines) {
                 $this->offer($item);
             }
@@ -184,10 +188,10 @@ final readonly class ItemWaitlists
      * item's lock. It ends whether or not the take's charge then succeeds.
      *
      * @param  ItemWaitlistEntry  $entry  The entry, its row locked.
-     * @param  ?Person  $by  Who took the item; null for none on record.
+     * @param  ActedBy  $by  Who took the item: a person, an integration key that assigned it, or nobody on record.
      * @param  int  $holdingKey  The holding the take opened.
      */
-    public function accepted(ItemWaitlistEntry $entry, ?Person $by, int $holdingKey): void
+    public function accepted(ItemWaitlistEntry $entry, ActedBy $by, int $holdingKey): void
     {
         if ($entry->ended_at === null) {
             $this->end($entry, ItemWaitlistEntryEnd::Accepted, $by, $holdingKey);
@@ -208,7 +212,7 @@ final readonly class ItemWaitlists
         foreach (ItemWaitlistEntry::query()->where('person_id', $from->id)->whereNull('ended_at')->orderBy('id')->get() as $entry) {
             $other = $kept->get($entry->item_id);
             if ($other instanceof ItemWaitlistEntry) {
-                $this->end($other->id > $entry->id ? $other : $entry, ItemWaitlistEntryEnd::Left, null, null);
+                $this->end($other->id > $entry->id ? $other : $entry, ItemWaitlistEntryEnd::Left, ActedBy::system(), null);
             }
         }
     }
@@ -319,14 +323,14 @@ final readonly class ItemWaitlists
      *
      * @param  ItemWaitlistEntry  $entry  The entry, its row locked.
      * @param  ItemWaitlistEntryEnd  $as  How it ends.
-     * @param  ?Person  $by  Who ended it; null for none on record.
+     * @param  ActedBy  $by  Who ended it: a person, an integration key, or nobody on record.
      * @param  ?int  $holdingKey  The holding taking the item opened; null for none.
      */
-    private function end(ItemWaitlistEntry $entry, ItemWaitlistEntryEnd $as, ?Person $by, ?int $holdingKey): void
+    private function end(ItemWaitlistEntry $entry, ItemWaitlistEntryEnd $as, ActedBy $by, ?int $holdingKey): void
     {
         $entry->ended_at = CarbonImmutable::instance($this->days->now());
         $entry->ended_as = $as;
-        $entry->ended_by_person_id = $by?->id;
+        $entry->fill($this->keyColumns->columns($by, 'item_waitlist_entries', 'ended'));
         $entry->recurring_item_id = $holdingKey;
         $entry->offer_expires_at = null;
         $entry->save();

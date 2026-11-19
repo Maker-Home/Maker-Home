@@ -11,6 +11,7 @@ use App\Support\System\SystemSettings;
 use Database\Fixtures\BlastFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Integrations\TestPluginFolders;
 
 /**
@@ -18,6 +19,8 @@ use Tests\Support\Integrations\TestPluginFolders;
  * under one key, read whole and listed in rows, changed only as a draft, removed only while no message of
  * it is on record; previewed as it will arrive and tested on the caller alone; and its send is set only
  * where it can be sent, by a caller who may send to every one of its lists and confirmed it is them.
+ * A key alone sends a test to the person it names, once, and only to one it may see; naming another person
+ * asks the permission to send blasts.
  */
 final class BlastOperationsTest extends BlastsTestCase
 {
@@ -175,6 +178,37 @@ final class BlastOperationsTest extends BlastsTestCase
         $this->assertSame(['id' => $blast->public_id, 'name' => $blast->name], $messages[0]['blast']);
         $this->assertTrue($messages[0]['test']);
         $this->callOperation('GET', '/api/v1/blasts/'.$blast->public_id, headers: $as)->assertJsonPath('results.0.recipients', 0);
+    }
+
+    public function test_a_key_alone_sends_a_test_to_the_person_it_names_once_only_to_one_it_may_see_and_only_with_the_permission_to_send(): void
+    {
+        $this->freezeTime();
+        [$admin, $as] = $this->signedIn(self::ADMIN);
+        $address = $this->knownAddress($admin);
+        $list = $this->lists->subscribed();
+        $this->lists->subscribedTo($list);
+        $blast = $this->blasts->draft([$list]);
+        $path = '/api/v1/blasts/'.$blast->public_id.'/tests';
+        $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::MembersPersonView]);
+        $blind = KeysAlone::make($this->app, $this->people, self::ADMIN);
+        $headers = KeysAlone::headers($made);
+
+        $this->callOperation('POST', $path, ['version' => 'long'], KeysAlone::headers($made))->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+            ->assertJsonPath('error.message', 'Name the person the test goes to.')->assertJsonStructure(['error' => ['fields' => ['toPersonId']]]);
+        $nobody = $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $this->unknownId()->value], KeysAlone::headers($made))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], KeysAlone::headers($blind))->assertStatus(422)->assertJsonPath('error', $nobody->json('error'));
+        $unsending = KeysAlone::make($this->app, $this->people, [Permission::MessagesBlastView, Permission::MessagesBlastWrite, Permission::MembersPersonView]);
+        $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], KeysAlone::headers($unsending))->assertStatus(403)
+            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.blast.send');
+        $this->assertSame([], $this->carried(), 'Nothing refused is sent.');
+        $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], $as)->assertStatus(202);
+        $this->assertSame([['email', $address]], $this->carried(), 'A person names themselves as before.');
+        $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], $headers)->assertStatus(202);
+        $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], $headers)->assertStatus(202);
+
+        $this->assertSame([['email', $address], ['email', $address]], $this->carried(), 'The person named is sent the key\'s test once.');
+        $messages = $this->callOperation('GET', '/api/v1/people/'.$admin->public_id.'/messages', headers: $as)->assertStatus(200)->json('items');
+        $this->assertTrue($messages[0]['test']);
     }
 
     public function test_a_short_test_goes_by_text_to_a_caller_who_may_be_texted_and_is_refused_for_one_who_may_not(): void

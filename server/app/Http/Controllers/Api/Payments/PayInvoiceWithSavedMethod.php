@@ -17,6 +17,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\ChargeMatters;
 use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentsReader;
+use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Ledger\LedgerReferences;
@@ -114,7 +115,7 @@ final readonly class PayInvoiceWithSavedMethod
             PaymentsChargeOrigin::InvoicePayment,
             'Invoice '.LedgerReferences::of($invoiceId->public_id),
             payerPresent: ! $forPayer,
-            orderedBy: $forPayer ? $by : null,
+            orderedBy: $forPayer ? ActedBy::person($by) : null,
         ));
         if ($charge instanceof Refusal) {
             return $charge;

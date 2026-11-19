@@ -16,6 +16,7 @@ use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Registrations\Registrations;
+use App\Support\ActedBy;
 use App\Support\Registrations\RegistrationCanceled;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
@@ -153,7 +154,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
      */
     private function cancel(Registration $registration): void
     {
-        $canceled = $this->app->make(Registrations::class)->cancel($this->stored(Registration::class)->whereKey($registration->id)->sole(), $this->people->person(), true, 'For the test.');
+        $canceled = $this->app->make(Registrations::class)->cancel($this->stored(Registration::class)->whereKey($registration->id)->sole(), ActedBy::person($this->people->person()), true, 'For the test.');
         $this->assertInstanceOf(RegistrationCanceled::class, $canceled);
     }
 }

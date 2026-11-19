@@ -56,12 +56,11 @@ Route::get('/billingRuns', [ListBillingRuns::class, '__invoke'])->middleware([
 ]);
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
 Route::post('/people/{personId}/dueCharges', [ChargeAccountNow::class, '__invoke'])->middleware([
-    NoKeyYet::class,
     CheckPermission::namingPerson(Permission::MoneyBillingRun),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::PriceUnavailable, RefusalCode::CodeRefused, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, RefusalCode::PluginNotOffered, RefusalCode::TermEnded),
+    DeclareRefusals::using(RefusalCode::NothingOwed, RefusalCode::PriceUnavailable, RefusalCode::CodeRefused, RefusalCode::CurrencyRefused, RefusalCode::InChargeElsewhere, RefusalCode::PluginNotOffered, RefusalCode::TermEnded, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A repeat sent without a key could charge the saved method twice (PAY-16).
     RequireIdempotencyKey::class,

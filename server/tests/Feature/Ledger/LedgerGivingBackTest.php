@@ -19,6 +19,7 @@ use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundLine;
 use App\Services\Ledger\LedgerReader;
+use App\Support\ActedBy;
 use App\Support\Api\PageRequest;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\InvoiceFilter;
@@ -49,7 +50,7 @@ final class LedgerGivingBackTest extends LedgerTestCase
         $payment = $this->ledgerRows->pay($invoice, 5000);
         $this->assertCount(1, $handler->paid);
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 2000, 'Part taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 2000, 'Part taken back.', ActedBy::system()));
 
         $reader = $this->app->make(LedgerReader::class);
         $figures = $reader->figures([$line->id])[$line->id];
@@ -67,7 +68,7 @@ final class LedgerGivingBackTest extends LedgerTestCase
         $payment = $this->ledgerRows->pay($invoice, 5000);
         $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Part back.', [new RefundPart($line, 300)])));
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 5000, 'Taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 5000, 'Taken back.', ActedBy::system()));
 
         $reader = $this->app->make(LedgerReader::class);
         $this->assertSame([[4700, $payment->id, null]], $this->givenBack($line), '5000 paid, 300 refunded: 4700 comes back, not 5000.');
@@ -83,7 +84,7 @@ final class LedgerGivingBackTest extends LedgerTestCase
         $first = $this->ledgerRows->pay($invoice, 3000);
         $second = $this->ledgerRows->pay($invoice, 2000);
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 4000, 'Most taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 4000, 'Most taken back.', ActedBy::system()));
 
         $this->assertSame([[2000, $second->id, null], [2000, $first->id, null]], $this->givenBack($line), 'It stands at 1000: 4000 back, all 2000 of the second, then 2000 of the first.');
         $this->assertSame(1000, $this->app->make(LedgerReader::class)->figures([$line->id])[$line->id]->paid);
@@ -127,7 +128,7 @@ final class LedgerGivingBackTest extends LedgerTestCase
         [$line] = $this->linesOf($invoice);
         $payment = $this->ledgerRows->pay($invoice, 5000);
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 5000, 'Taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 5000, 'Taken back.', ActedBy::system()));
 
         $reader = $this->app->make(LedgerReader::class);
         $view = $reader->view($invoice);
@@ -144,7 +145,7 @@ final class LedgerGivingBackTest extends LedgerTestCase
         [$line] = $this->linesOf($invoice);
         $payment = $this->ledgerRows->pay($invoice, 6500);
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 2000, 'Part taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 2000, 'Part taken back.', ActedBy::system()));
 
         $reader = $this->app->make(LedgerReader::class);
         $view = $reader->view($invoice);

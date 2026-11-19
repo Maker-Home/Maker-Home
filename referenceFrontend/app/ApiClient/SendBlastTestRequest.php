@@ -13,9 +13,11 @@ final readonly class SendBlastTestRequest
      * The fields, as the contract names them.
      *
      * @param  WordingVersion  $version  The version tested: the long one goes to the caller by email; the short one by text where the caller may be texted, and otherwise as a chat message to the caller.
+     * @param  string|Omitted  $toPersonId  The person the test goes to, to their own addresses: one the caller may see. Left out, it goes to the caller; a key that calls alone names the person.
      */
     public function __construct(
         public WordingVersion $version,
+        public string|Omitted $toPersonId = Omitted::Field,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class SendBlastTestRequest
     {
         return new self(
             version: Decode::case(WordingVersion::class, Decode::asString(Decode::field($data, 'version'))),
+            toPersonId: array_key_exists('toPersonId', $data) ? (Decode::asString($data['toPersonId'])) : Omitted::Field,
         );
     }
 
@@ -41,6 +44,9 @@ final readonly class SendBlastTestRequest
     {
         $fields = [];
         $fields['version'] = $this->version->value;
+        if ($this->toPersonId !== Omitted::Field) {
+            $fields['toPersonId'] = $this->toPersonId;
+        }
 
         return $fields;
     }

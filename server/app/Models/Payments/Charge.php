@@ -14,6 +14,7 @@ use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsDropReason;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
@@ -46,6 +47,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $description What it is for, as the payer's statement may show it.
  * @property bool $payer_present Whether the payer was there when it was ordered, so it is dropped unsent past its life.
  * @property ?int $ordered_by_person_id The admin who ordered it for the payer; null where the payer or the system did.
+ * @property ?int $ordered_by_integration_key_id The integration key that ordered it, where a key called alone; null otherwise.
  * @property CarbonImmutable $ordered_at
  * @property ?CarbonImmutable $sent_at When it was last sent to the plugin.
  * @property ?CarbonImmutable $first_sent_at When it was first sent to the plugin, never written again, which it is stuck counted from.
@@ -60,7 +62,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('charges')]
-#[Fillable(['person_id', 'plugin_id', 'payment_method_id', 'origin', 'origin_key', 'state', 'amount', 'currency', 'description', 'payer_present', 'ordered_by_person_id', 'ordered_at', 'sent_at', 'first_sent_at', 'settled_at', 'follow_up_told_at', 'company_reference', 'failure_reason', 'detail', 'reported_outcome', 'reported_at'])]
+#[Fillable(['person_id', 'plugin_id', 'payment_method_id', 'origin', 'origin_key', 'state', 'amount', 'currency', 'description', 'payer_present', 'ordered_by_person_id', 'ordered_by_integration_key_id', 'ordered_at', 'sent_at', 'first_sent_at', 'settled_at', 'follow_up_told_at', 'company_reference', 'failure_reason', 'detail', 'reported_outcome', 'reported_at'])]
 final class Charge extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -89,6 +91,7 @@ final class Charge extends Model implements AuditedRecord, RecordOfPerson
             'description' => AuditClass::Ordinary,
             'payer_present' => AuditClass::Ordinary,
             'ordered_by_person_id' => AuditClass::Ordinary,
+            'ordered_by_integration_key_id' => AuditClass::Ordinary,
             'ordered_at' => AuditClass::Ordinary,
             'sent_at' => AuditClass::Ordinary,
             'first_sent_at' => AuditClass::Ordinary,
@@ -117,6 +120,7 @@ final class Charge extends Model implements AuditedRecord, RecordOfPerson
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
             'payment_method_id' => AuditReference::toRecord(PaymentMethod::class),
             'ordered_by_person_id' => AuditReference::toRecord(Person::class),
+            'ordered_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -147,6 +151,7 @@ final class Charge extends Model implements AuditedRecord, RecordOfPerson
             'amount' => 'integer',
             'payer_present' => 'boolean',
             'ordered_by_person_id' => 'integer',
+            'ordered_by_integration_key_id' => 'integer',
             'ordered_at' => 'immutable_datetime',
             'sent_at' => 'immutable_datetime',
             'first_sent_at' => 'immutable_datetime',

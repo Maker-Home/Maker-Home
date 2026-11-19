@@ -10,6 +10,7 @@ use App\Contracts\SettingsReader;
 use App\Models\Agreements\Agreement;
 use App\Models\People\Person;
 use App\Services\Registrations\SignatureRequestEmails;
+use App\Support\ActedBy;
 use App\Support\Api\RefusalResponse;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
@@ -84,7 +85,7 @@ final class ConcurrentPersonSignatureRequestEmail
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $emails->sendToPerson($person, $agreement, $by, null);
+        $answer = $emails->sendToPerson($person, $agreement, ActedBy::person($by), null);
         fwrite(STDOUT, match (true) {
             $answer instanceof Refusal => $answer->code->value,
             $answer instanceof RefusalResponse => $answer->refusal->code->value,

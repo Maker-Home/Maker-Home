@@ -23,6 +23,7 @@ use App\Services\PaymentReports\PaymentReportTaker;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\PaymentReports\RefundSettling;
 use App\Services\PaymentReports\RefundWorker;
+use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -130,7 +131,7 @@ abstract class PaymentReportsTestCase extends PaymentsTestCase
     protected function ordered(Payment $payment, int $amount, ?Person $by = null): RefundOrder
     {
         $by ??= $this->admin()[0];
-        $order = $this->orders()->order($payment, new Money($amount, self::CURRENCY), null, 'A sample refund.', $by);
+        $order = $this->orders()->order($payment, new Money($amount, self::CURRENCY), null, 'A sample refund.', ActedBy::person($by));
         $this->assertInstanceOf(RefundOrder::class, $order);
 
         return $order;
@@ -145,7 +146,7 @@ abstract class PaymentReportsTestCase extends PaymentsTestCase
     protected function confirmed(Payment $payment, int $amount): RefundOrder
     {
         [$admin] = $this->admin();
-        $order = $this->orders()->confirm($this->ordered($payment, $amount, $admin), $admin);
+        $order = $this->orders()->confirm($this->ordered($payment, $amount, $admin), ActedBy::person($admin));
         $this->assertNotInstanceOf(Refusal::class, $order);
 
         return $order;

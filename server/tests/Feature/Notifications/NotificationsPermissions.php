@@ -18,7 +18,8 @@ use App\Support\Refusal;
 
 /**
  * The permission function for the notifications part's tests: the test says which permissions a person
- * holds and which people they reach beyond themselves. A notification of the catalogue and a plugin are
+ * holds and which people they reach beyond themselves, and a key that calls alone is held to the same
+ * by its own id. A notification of the catalogue and a plugin are
  * anyone's who passed the operation's permission; a person is their own and the test's named ones, and so
  * is a notification as that person has it. A
  * person sees every field of themselves and of the people they reach, and nothing of anyone else.
@@ -66,7 +67,7 @@ final class NotificationsPermissions implements PermissionAnswer
     #[\Override]
     public function forOperation(Caller $caller, Permission $permission): true|Refusal
     {
-        return in_array($permission, $this->held[$caller->personId->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
+        return in_array($permission, $this->held[($caller->personId ?? $caller->integrationKeyId)->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -94,7 +95,7 @@ final class NotificationsPermissions implements PermissionAnswer
         if ($record instanceof NotificationEntry || $record instanceof InstalledPlugin) {
             return true;
         }
-        $callerId = $caller->personId->value ?? '';
+        $callerId = ($caller->personId ?? $caller->integrationKeyId)->value ?? '';
         if ($record instanceof PersonNotification) {
             $record = $record->person;
         }
@@ -135,7 +136,7 @@ final class NotificationsPermissions implements PermissionAnswer
     #[\Override]
     public function visibleClasses(Caller $caller, PublicId $personId): array
     {
-        $callerId = $caller->personId->value ?? '';
+        $callerId = ($caller->personId ?? $caller->integrationKeyId)->value ?? '';
 
         return $callerId === $personId->value || in_array($personId->value, $this->reached[$callerId] ?? [], true) ? VisibilityClass::cases() : [];
     }

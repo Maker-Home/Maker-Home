@@ -12,6 +12,7 @@ use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Payment;
@@ -52,9 +53,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $currency
  * @property string $reason Why, as the admin wrote it.
  * @property ?int $ordered_by_person_id The admin who ordered it; null for a refund the system ordered itself.
+ * @property ?int $ordered_by_integration_key_id The integration key that ordered it, where a key called alone; null otherwise.
  * @property CarbonImmutable $ordered_at
  * @property PaymentReportsRefundState $state Never `lapsed`, which is worked out when it is read.
  * @property ?int $confirmed_by_person_id The admin who confirmed it; null while it waits, and for a refund the system confirmed itself.
+ * @property ?int $confirmed_by_integration_key_id The integration key that confirmed it, where a key called alone; null otherwise.
  * @property ?CarbonImmutable $confirmed_at
  * @property ?CarbonImmutable $sent_at When it was last sent to the plugin.
  * @property ?CarbonImmutable $first_sent_at When it was first sent to the plugin, never written again, which it is stuck counted from.
@@ -70,7 +73,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('refund_orders')]
-#[Fillable(['payment_id', 'charge_id', 'plugin_id', 'person_id', 'amount', 'credit_amount', 'currency', 'reason', 'ordered_by_person_id', 'ordered_at', 'state', 'confirmed_by_person_id', 'confirmed_at', 'sent_at', 'first_sent_at', 'settled_at', 'given_back_on', 'company_reference', 'failure_reason', 'detail', 'charge_company_reference', 'moves_paid_through_back', 'reported_outcome', 'reported_at', 'credit_id'])]
+#[Fillable(['payment_id', 'charge_id', 'plugin_id', 'person_id', 'amount', 'credit_amount', 'currency', 'reason', 'ordered_by_person_id', 'ordered_by_integration_key_id', 'ordered_at', 'state', 'confirmed_by_person_id', 'confirmed_by_integration_key_id', 'confirmed_at', 'sent_at', 'first_sent_at', 'settled_at', 'given_back_on', 'company_reference', 'failure_reason', 'detail', 'charge_company_reference', 'moves_paid_through_back', 'reported_outcome', 'reported_at', 'credit_id'])]
 final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -97,9 +100,11 @@ final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
             'currency' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
             'ordered_by_person_id' => AuditClass::Ordinary,
+            'ordered_by_integration_key_id' => AuditClass::Ordinary,
             'ordered_at' => AuditClass::Ordinary,
             'state' => AuditClass::Ordinary,
             'confirmed_by_person_id' => AuditClass::Ordinary,
+            'confirmed_by_integration_key_id' => AuditClass::Ordinary,
             'confirmed_at' => AuditClass::Ordinary,
             'sent_at' => AuditClass::Ordinary,
             'first_sent_at' => AuditClass::Ordinary,
@@ -132,7 +137,9 @@ final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
             'person_id' => AuditReference::toRecord(Person::class),
             'ordered_by_person_id' => AuditReference::toRecord(Person::class),
+            'ordered_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'confirmed_by_person_id' => AuditReference::toRecord(Person::class),
+            'confirmed_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -162,9 +169,11 @@ final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
             'credit_amount' => 'integer',
             'credit_id' => 'integer',
             'ordered_by_person_id' => 'integer',
+            'ordered_by_integration_key_id' => 'integer',
             'ordered_at' => 'immutable_datetime',
             'state' => PaymentReportsRefundState::class,
             'confirmed_by_person_id' => 'integer',
+            'confirmed_by_integration_key_id' => 'integer',
             'confirmed_at' => 'immutable_datetime',
             'sent_at' => 'immutable_datetime',
             'first_sent_at' => 'immutable_datetime',

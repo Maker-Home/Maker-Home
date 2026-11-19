@@ -13,6 +13,7 @@ use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\Refund;
 use App\Models\PaymentReports\RefundOrder;
 use App\Services\Ledger\LedgerReader;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 
 /**
@@ -31,7 +32,7 @@ final class VoidDuringRefundTest extends PaymentReportsTestCase
         $this->work();
         $this->assertSame(PaymentReportsRefundState::Pending, $this->fresh($order)->state);
 
-        $refused = $this->ledger()->adjust($paid['invoice'], $line, LedgerAdjustmentType::Void, 1800, 'Class canceled.', null);
+        $refused = $this->ledger()->adjust($paid['invoice'], $line, LedgerAdjustmentType::Void, 1800, 'Class canceled.', ActedBy::system());
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::RefundUnderWay, $refused->code);
         [, $as] = $this->signedIn([Permission::MoneyInvoiceAdjust, Permission::MoneyInvoiceView, Permission::MembersPersonView]);
@@ -46,7 +47,7 @@ final class VoidDuringRefundTest extends PaymentReportsTestCase
         $this->assertSame(PaymentReportsRefundState::Succeeded, $this->fresh($order)->state);
         $this->assertSame(1, $this->stored(Refund::class)->where('reference', $order->public_id)->count(), 'Succeeded, with its ledger row.');
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($paid['invoice'], $line, LedgerAdjustmentType::Void, 1800, 'Class canceled.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($paid['invoice'], $line, LedgerAdjustmentType::Void, 1800, 'Class canceled.', ActedBy::system()));
         $this->assertSame(600, (int) $this->stored(Credit::class)->where('given_back_of_line_id', $line->id)->sum('amount'), 'Only what the refund did not give back comes back as credit.');
         $this->assertSame(600, $this->app->make(LedgerReader::class)->balance($paid['payer'])->inCredit->amount);
     }
@@ -56,12 +57,12 @@ final class VoidDuringRefundTest extends PaymentReportsTestCase
         $paid = $this->paid([1000, 800], refunds: 'pending');
         [$first, $second] = $this->linesOf($paid['invoice']);
         [$admin] = $this->admin();
-        $order = $this->orders()->order($paid['payment'], $this->ledgerRows->money(1000), [['lineId' => $first->public_id, 'amount' => 1000]], 'Back.', $admin);
+        $order = $this->orders()->order($paid['payment'], $this->ledgerRows->money(1000), [['lineId' => $first->public_id, 'amount' => 1000]], 'Back.', ActedBy::person($admin));
         $this->assertInstanceOf(RefundOrder::class, $order);
-        $this->assertNotInstanceOf(Refusal::class, $this->orders()->confirm($order, $admin));
+        $this->assertNotInstanceOf(Refusal::class, $this->orders()->confirm($order, ActedBy::person($admin)));
         $this->work();
 
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($paid['invoice'], $second, LedgerAdjustmentType::Void, 800, 'Not given.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($paid['invoice'], $second, LedgerAdjustmentType::Void, 800, 'Not given.', ActedBy::system()));
     }
 
     public function test_of_two_refunds_confirmed_for_the_same_money_the_second_is_refused(): void
@@ -71,8 +72,8 @@ final class VoidDuringRefundTest extends PaymentReportsTestCase
         $first = $this->ordered($paid['payment'], 1800, $admin);
         $second = $this->ordered($paid['payment'], 1800, $admin);
 
-        $this->assertNotInstanceOf(Refusal::class, $this->orders()->confirm($first, $admin));
-        $refused = $this->orders()->confirm($second, $admin);
+        $this->assertNotInstanceOf(Refusal::class, $this->orders()->confirm($first, ActedBy::person($admin)));
+        $refused = $this->orders()->confirm($second, ActedBy::person($admin));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::RefundTooLarge, $refused->code);

@@ -13,9 +13,11 @@ final readonly class SendNotificationTestRequest
      * The fields, as the contract names them.
      *
      * @param  WordingVersion  $version  The version sent: the long one, which email carries, or the short one, which a chat message carries.
+     * @param  string|Omitted  $toPersonId  The person the test goes to, to their own addresses: one the caller may see. Left out, it goes to the caller; a key that calls alone names the person.
      */
     public function __construct(
         public WordingVersion $version,
+        public string|Omitted $toPersonId = Omitted::Field,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class SendNotificationTestRequest
     {
         return new self(
             version: Decode::case(WordingVersion::class, Decode::asString(Decode::field($data, 'version'))),
+            toPersonId: array_key_exists('toPersonId', $data) ? (Decode::asString($data['toPersonId'])) : Omitted::Field,
         );
     }
 
@@ -41,6 +44,9 @@ final readonly class SendNotificationTestRequest
     {
         $fields = [];
         $fields['version'] = $this->version->value;
+        if ($this->toPersonId !== Omitted::Field) {
+            $fields['toPersonId'] = $this->toPersonId;
+        }
 
         return $fields;
     }

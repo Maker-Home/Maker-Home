@@ -22,6 +22,7 @@ use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Permissions\PermissionFunction;
+use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 use App\Support\Queues\QueueDeclaration;
@@ -59,7 +60,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
         $balance = $this->app->make(LedgerReader::class)->balance($awaiting['payer']);
         $this->assertSame([0, 0], [$balance->awaitingDecision->amount, $balance->inCredit->amount]);
         $this->assertNull($this->queue()->reader()->find($payment->publicId()), 'Decided, it leaves the queue.');
-        $again = $this->orders()->order($payment, new Money(1, self::CURRENCY), null, 'Once more.', $this->admin()[0]);
+        $again = $this->orders()->order($payment, new Money(1, self::CURRENCY), null, 'Once more.', ActedBy::person($this->admin()[0]));
         $this->assertInstanceOf(Refusal::class, $again);
         $this->assertSame(RefusalCode::RefundTooLarge, $again->code);
         [, $as] = $this->admin();
@@ -76,7 +77,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
 
         $this->assertSame(1300, $this->app->make(LedgerReader::class)->balance($awaiting['payer'])->awaitingDecision->amount);
         $this->assertNotNull($this->queue()->reader()->find($awaiting['payment']->publicId()));
-        $tooLarge = $this->orders()->order($awaiting['payment'], new Money(1301, self::CURRENCY), null, 'Too much.', $this->admin()[0]);
+        $tooLarge = $this->orders()->order($awaiting['payment'], new Money(1301, self::CURRENCY), null, 'Too much.', ActedBy::person($this->admin()[0]));
         $this->assertInstanceOf(Refusal::class, $tooLarge);
         $this->assertSame(RefusalCode::RefundTooLarge, $tooLarge->code);
     }
@@ -115,7 +116,7 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
 
         $other = $this->awaiting();
         $this->callOperation('POST', $this->releasePath($other['payment']), ['reason' => 'Keep it.'], [...$as, ...$this->key()])->assertStatus(200);
-        $refused = $this->orders()->order($other['payment'], new Money(100, self::CURRENCY), null, 'Back.', $this->admin()[0]);
+        $refused = $this->orders()->order($other['payment'], new Money(100, self::CURRENCY), null, 'Back.', ActedBy::person($this->admin()[0]));
         $this->assertInstanceOf(Refusal::class, $refused, 'Released credit is the payer\'s to spend, and is not refunded as the payment\'s.');
     }
 

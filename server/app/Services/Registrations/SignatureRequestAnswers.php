@@ -22,6 +22,7 @@ use App\Models\Registrations\SignatureRequest;
 use App\Services\Agreements\AgreementBook;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Events\EventBook;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\People\MaskedEmail;
 use Psr\Clock\ClockInterface;
 
@@ -40,6 +41,7 @@ final readonly class SignatureRequestAnswers
      * @param  AgreementBook  $agreementBook  The current version of a request's own agreement.
      * @param  AgreementSignatures  $signatures  Who still signs an agreement for each person.
      * @param  ClockInterface  $clock  The time now.
+     * @param  IntegrationKeyService  $keys  The integration key that made a request.
      */
     public function __construct(
         private SignatureRequests $requests,
@@ -48,6 +50,7 @@ final readonly class SignatureRequestAnswers
         private AgreementBook $agreementBook,
         private AgreementSignatures $signatures,
         private ClockInterface $clock,
+        private IntegrationKeyService $keys,
     ) {}
 
     /**
@@ -96,8 +99,9 @@ final readonly class SignatureRequestAnswers
         if ($requests === []) {
             return [];
         }
-        $personKeys = [...array_map(static fn (SignatureRequest $request): int => $request->person_id, $requests), ...array_map(static fn (SignatureRequest $request): int => $request->made_by_person_id, $requests)];
+        $personKeys = [...array_map(static fn (SignatureRequest $request): int => $request->person_id, $requests), ...array_values(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests)))];
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
+        $keys = $this->keys->publicIdsOf(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests));
         $agreements = Agreement::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->agreement_id, $requests))))->get()->keyBy('id')->all();
         $current = $this->agreementBook->currentVersions(array_values($agreements));
         $signedVersions = AgreementVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->agreement_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'agreement_id', 'number'])->keyBy('id')->all();
@@ -109,7 +113,7 @@ final readonly class SignatureRequestAnswers
             $agreement = $agreements[$request->agreement_id];
             $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
             $version = $signature === null ? $current[$agreement->id] : ($signedVersions[$signature->agreement_version_id] ?? $current[$agreement->id]);
-            $maker = $people[$request->made_by_person_id] ?? null;
+            $maker = $request->made_by_person_id === null ? null : ($people[$request->made_by_person_id] ?? null);
             $answers[$request->id] = new SignatureRequestAnswer(
                 $request->publicId(),
                 $statuses[$request->id],
@@ -127,6 +131,7 @@ final readonly class SignatureRequestAnswers
                 $request->sent_to_address === null ? null : MaskedEmail::of($request->sent_to_address),
                 $request->address_typed,
                 $signature?->signed_at,
+                $request->made_by_integration_key_id === null ? null : ($keys[$request->made_by_integration_key_id] ?? null),
                 $person,
             );
         }
@@ -152,7 +157,7 @@ final readonly class SignatureRequestAnswers
         $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_registration_id, $checkIns))))->get()->keyBy('id')->all();
         $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id')->all();
         $meetings = EventMeeting::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_meeting_id, $checkIns))))->get()->keyBy('id')->all();
-        $personKeys = [...array_map(static fn (Registration $registration): int => $registration->person_id, $registrations), ...array_map(static fn (SignatureRequest $request): int => $request->made_by_person_id, $requests)];
+        $personKeys = [...array_map(static fn (Registration $registration): int => $registration->person_id, $registrations), ...array_values(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests)))];
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
         $signedVersions = AgreementVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->agreement_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'agreement_id', 'number'])->keyBy('id')->all();
         $waivers = [];
@@ -185,7 +190,7 @@ final readonly class SignatureRequestAnswers
             $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
             $version = $signature === null ? $waivers[$event->id] : ($signedVersions[$signature->agreement_version_id] ?? null);
             $agreement = $asked[$index][1];
-            $maker = $people[$request->made_by_person_id] ?? null;
+            $maker = $request->made_by_person_id === null ? null : ($people[$request->made_by_person_id] ?? null);
             $answers[$request->id] = new SignatureRequestAnswer(
                 $request->publicId(),
                 $statuses[$request->id],
@@ -203,6 +208,7 @@ final readonly class SignatureRequestAnswers
                 $request->sent_to_address === null ? null : MaskedEmail::of($request->sent_to_address),
                 $request->address_typed,
                 $signature?->signed_at,
+                null,
                 $event,
             );
         }

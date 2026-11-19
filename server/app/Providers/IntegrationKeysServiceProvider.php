@@ -19,6 +19,7 @@ use App\Services\Audit\AuditReader;
 use App\Services\IntegrationKeys\IntegrationKeyPathResolver;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Services\IntegrationKeys\KeyHealth;
 use App\Services\IntegrationKeys\KeySummaries;
@@ -63,6 +64,7 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
         $this->app->singleton(KeySecretCheck::class, HashedSecretCheck::class);
         $this->app->singleton(KeyHealth::class);
         $this->app->singleton(KeyAddresses::class);
+        $this->app->singleton(KeyColumns::class);
         $this->app->singleton(KeyVolumes::class);
         $this->app->singleton(IntegrationKeyService::class);
         $this->app->singleton(KeyGrantRules::class);

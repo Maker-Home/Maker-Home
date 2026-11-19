@@ -139,7 +139,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
             $followUp->linkOpenedAt,
             $followUp->lastMessageAt,
             $followUp->lastContactAt,
-            $view->hold === null ? null : RecoveryCaseHold::of($view->hold, $heldBy !== null && $nameShown($heldBy) ? $heldBy : null),
+            $view->hold === null ? null : RecoveryCaseHold::of($view->hold, $heldBy !== null && $nameShown($heldBy) ? $heldBy : null, $followUp->heldByKeyId),
             $included?->values,
             $includable,
             $waiting,

@@ -6,6 +6,7 @@ namespace Tests\Feature\Notifications;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\CredentialType;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
@@ -15,6 +16,7 @@ use App\Models\Permissions\Role;
 use App\Services\Notifications\DoNotSendList;
 use App\Services\Notifications\Receivers\SharedPlacesOfEntry;
 use App\Services\Queues\QueueSummaries;
+use App\Support\Api\Caller;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationSettings;
@@ -28,6 +30,7 @@ use Illuminate\Support\Facades\DB;
  * and reading it with its long and its short version, changing either or both and the shared places with
  * a recent reauthentication, previewing a version, and an admin's test send of a version, each answered as it
  * declares and never stored along the way.
+ * A key alone sends a test to the person it names, and a person may name another.
  */
 final class NotificationOperationsTest extends NotificationsTestCase
 {
@@ -305,6 +308,31 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->assertTrue($this->messagesOf($admin)[0]->test, 'It is recorded as a test.');
         $this->callOperation('POST', $path, ['version' => 'long'], [...$as, 'Idempotency-Key' => 'another-send-'.bin2hex(random_bytes(8))])->assertStatus(202);
         $this->assertCount(2, $this->outbox->carried);
+    }
+
+    public function test_a_key_alone_sends_a_test_to_the_person_it_names_and_a_person_may_name_another(): void
+    {
+        $this->freezeTime();
+        $this->transport();
+        [$admin, $as] = $this->signedIn([Permission::MessagesNotificationManage]);
+        $other = $this->people->withSignIn();
+        $keyId = $this->ids->next();
+        $this->callers->accept('key-'.$keyId->value, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
+        $this->permissions->hold($keyId, Permission::MessagesNotificationManage);
+        $this->permissions->reach($keyId, $admin->public_id);
+        $key = ['Authorization' => 'Bearer key-'.$keyId->value];
+        $path = '/api/v1/notifications/security.roleGiven/tests';
+
+        $this->callOperation('POST', $path, ['version' => 'long'], [...$key, 'Idempotency-Key' => 'key-'.bin2hex(random_bytes(8))])->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+            ->assertJsonPath('error.message', 'Name the person the test goes to.');
+        $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $other->public_id], [...$key, 'Idempotency-Key' => 'key-'.bin2hex(random_bytes(8))])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], [...$key, 'Idempotency-Key' => 'key-'.bin2hex(random_bytes(8))])->assertStatus(202);
+        $this->permissions->reach($admin->publicId(), $other->public_id);
+        $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $other->public_id], [...$as, 'Idempotency-Key' => 'other-'.bin2hex(random_bytes(8))])->assertStatus(202);
+
+        $this->assertCount(1, $this->outbox->to($this->emailOf($admin)), 'The key\'s test went to the person it named.');
+        $this->assertCount(1, $this->outbox->to($this->emailOf($other)), 'The admin\'s went to the person they named.');
+        $this->assertTrue($this->messagesOf($other)[0]->test);
     }
 
     public function test_a_test_of_the_short_version_goes_by_direct_message(): void

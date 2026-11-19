@@ -22,6 +22,7 @@ use App\Services\Payments\Charger;
 use App\Services\Recovery\RecoveryHolds;
 use App\Services\Recovery\RecoveryNotices;
 use App\Services\Recovery\RecoveryRetries;
+use App\Support\ActedBy;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Recovery\RecoveryRetryKeys;
 use App\Support\Refusal;
@@ -194,9 +195,9 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $case = $this->openCase($invoice, $charge);
         $this->runSteps();
         $holds = $this->app->make(RecoveryHolds::class);
-        $hold = DB::transaction(static fn (): mixed => $holds->hold($case, $admin, 'A hardship, by phone.'));
+        $hold = DB::transaction(static fn (): mixed => $holds->hold($case, ActedBy::person($admin), 'A hardship, by phone.'));
         $this->assertInstanceOf(RecoveryHold::class, $hold);
-        $again = DB::transaction(static fn (): mixed => $holds->hold($case, $admin, 'A hardship, by phone.'));
+        $again = DB::transaction(static fn (): mixed => $holds->hold($case, ActedBy::person($admin), 'A hardship, by phone.'));
         $this->assertInstanceOf(RecoveryHold::class, $again);
         $this->assertSame($hold->public_id, $again->public_id, 'A case held already for the same reason answers its hold.');
 
@@ -204,7 +205,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $this->runRetries();
         $this->runSteps();
         $whileHeld = [$this->standing($case), count($this->chargesOf($case)), count($this->sentTo(RecoveryNotices::PAYMENT_PROBLEM, $payer))];
-        DB::transaction(static fn (): mixed => $holds->release($case, $admin));
+        DB::transaction(static fn (): mixed => $holds->release($case, ActedBy::person($admin)));
         $this->runSteps();
 
         $this->assertSame([RecoveryCaseStanding::WithAdmins, 1, 0], $whileHeld);

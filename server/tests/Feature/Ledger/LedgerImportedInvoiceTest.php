@@ -27,6 +27,7 @@ use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\LedgerReader;
+use App\Support\ActedBy;
 use App\Support\Audit\Actor;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\DueItem;
@@ -112,9 +113,9 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
         $stateOf = static fn (Invoice $invoice): LedgerLineState => $reader->figures([$reader->linesOf($invoice)[0]->id])[$reader->linesOf($invoice)[0]->id]->state();
 
         $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($paid, $this->ledgerRows->money(5000), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, null));
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($waived, $this->linesOf($waived)[0], LedgerAdjustmentType::Waive, 5000, 'Forgiven.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($waived, $this->linesOf($waived)[0], LedgerAdjustmentType::Waive, 5000, 'Forgiven.', ActedBy::system()));
         $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($voided, $this->ledgerRows->money(3000), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, null));
-        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($voided, $this->linesOf($voided)[0], LedgerAdjustmentType::Void, 2000, 'Part taken back.', null));
+        $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($voided, $this->linesOf($voided)[0], LedgerAdjustmentType::Void, 2000, 'Part taken back.', ActedBy::system()));
 
         $this->assertSame([LedgerLineState::Paid, LedgerLineState::Paid, LedgerLineState::Paid], [$stateOf($paid), $stateOf($waived), $stateOf($voided)]);
         $this->assertSame([], $handler->paid, 'A line an import brought names nothing of this system\'s to carry out.');

@@ -8,6 +8,7 @@ use App\Contracts\Agreements\Agreements;
 use App\Contracts\Events\Teaching;
 use App\Contracts\People\Minors;
 use App\Contracts\People\Suspensions;
+use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\RandomSource;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
@@ -17,6 +18,7 @@ use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialType;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Enums\Registrations\SignatureRequestStatus;
 use App\Models\Agreements\Agreement;
@@ -24,6 +26,7 @@ use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementVersion;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
@@ -32,7 +35,9 @@ use App\Services\Agreements\AgreementBook;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Permissions\RoleHoldings;
+use App\Support\ActedBy;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
@@ -92,6 +97,8 @@ final readonly class SignatureRequests
      * @param  ScopeSubjects  $subjects  The request a link's token was issued for.
      * @param  AgreementSignatures  $signatures  Whether a person is current in each of some agreements, asked once.
      * @param  SentToPersonColumn  $columns  Whether a request names its person and agreement yet.
+     * @param  PermissionAnswer  $permissions  Whether a key that made a request still may let a person sign.
+     * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -112,6 +119,8 @@ final readonly class SignatureRequests
         private ScopeSubjects $subjects,
         private AgreementSignatures $signatures,
         private SentToPersonColumn $columns,
+        private PermissionAnswer $permissions,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -271,10 +280,10 @@ final readonly class SignatureRequests
      *
      * @param  Person  $person  The person the path names.
      * @param  Agreement  $agreement  The agreement to sign.
-     * @param  Person  $by  The admin who pressed.
+     * @param  ActedBy  $by  The admin who pressed, or the integration key that called.
      * @return MadeSignatureRequest|Refusal A refusal as {@see personUnderLock()} gives one.
      */
-    public function makePersonCode(Person $person, Agreement $agreement, Person $by): MadeSignatureRequest|Refusal
+    public function makePersonCode(Person $person, Agreement $agreement, ActedBy $by): MadeSignatureRequest|Refusal
     {
         return $this->database->transaction(function () use ($person, $agreement, $by): MadeSignatureRequest|Refusal {
             $refused = $this->personUnderLock($person, $agreement, $by);
@@ -288,7 +297,7 @@ final readonly class SignatureRequests
                 'person_id' => $person->id,
                 'agreement_id' => $agreement->id,
                 'delivery' => SignatureRequestDelivery::Code,
-                'made_by_person_id' => $by->id,
+                ...$this->keyColumns->columns($by, 'signature_requests', 'made'),
                 'secret_fingerprint' => self::fingerprint($secret),
                 'sent_to_address' => null,
                 'address_typed' => false,
@@ -304,24 +313,32 @@ final readonly class SignatureRequests
     /**
      * Why no request may be made for a person to sign an agreement now, if none may, asked holding the
      * person's row and the maker's for update, the lower key first, so that two presses for one person, or
-     * by one maker, are taken one after the other. Called inside the transaction the request is made in.
+     * by one maker, are taken one after the other; a key that makes it is its maker, its row held after the
+     * person's. Called inside the transaction the request is made in.
      *
      * @param  Person  $person  The person the path names.
      * @param  Agreement  $agreement  The agreement to sign.
-     * @param  Person  $by  The admin who pressed.
+     * @param  ActedBy  $by  The admin who pressed, or the integration key that called.
      * @return ?Refusal `notFound` for a person merged away, or a maker suspended or no longer holding
-     *                  `members.agreement.recordPaper` by a role, as the permission step answers one;
+     *                  `members.agreement.recordPaper` by a role, or a key that no longer holds it, as the
+     *                  permission step answers one;
      *                  `alreadySigned` for a person current in it; `ageNeeded` for a person with no age
      *                  on record, neither a date of birth nor an age saved, so it is not known whether a
      *                  parent or guardian signs with them. A person under 18 is asked for, and signs with
      *                  a parent or guardian on the same request.
      */
-    public function personUnderLock(Person $person, Agreement $agreement, Person $by): ?Refusal
+    public function personUnderLock(Person $person, Agreement $agreement, ActedBy $by): ?Refusal
     {
-        $held = Person::query()->whereKey(array_values(array_unique([$person->id, $by->id])))->orderBy('id')->lockForUpdate()->get()->keyBy('id')->all();
+        $maker = $by->person;
+        $held = Person::query()->whereKey(array_values(array_unique([$person->id, ...($maker === null ? [] : [$maker->id])])))->orderBy('id')->lockForUpdate()->get()->keyBy('id')->all();
         $stored = $held[$person->id] ?? null;
         $now = CarbonImmutable::instance($this->days->now());
-        if ($stored === null || $stored->isMerged() || ! isset($held[$by->id]) || $held[$by->id]->isMerged() || $this->makersWhoMayRecord([$by->id], $now) === []) {
+        $makerMay = match (true) {
+            $maker !== null => isset($held[$maker->id]) && ! $held[$maker->id]->isMerged() && $this->makersWhoMayRecord([$maker->id], $now) !== [],
+            $by->key !== null => IntegrationKey::query()->whereKey($by->key->id)->lockForUpdate()->exists() && $this->keysWhoMayRecord([$by->key->id]) !== [],
+            default => false,
+        };
+        if ($stored === null || $stored->isMerged() || ! $makerMay) {
             return StandardRefusals::notFound();
         }
         if ($this->agreements->isCurrent($stored, $agreement, $now)) {
@@ -650,7 +667,8 @@ final readonly class SignatureRequests
         foreach (SignatureRequest::query()->whereNull('event_check_in_id')->whereIn('person_id', array_keys($people))->where('delivery', SignatureRequestDelivery::Code->value)->selectRaw('person_id, agreement_id, max(id) as newest')->groupBy('person_id', 'agreement_id')->toBase()->get() as $row) {
             $newest[(int) $row->person_id.':'.(int) $row->agreement_id] = (int) $row->newest;
         }
-        $mayRecord = $this->makersWhoMayRecord(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->made_by_person_id, $requests))), $now);
+        $mayRecord = $this->makersWhoMayRecord(array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests)))), $now);
+        $keysMayRecord = $this->keysWhoMayRecord(array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests)))));
 
         $statuses = [];
         foreach ($requests as $request) {
@@ -661,7 +679,7 @@ final readonly class SignatureRequests
                     && $request->expires_at > $now
                     && ! $person->isMerged()
                     && ($current[$request->agreement_id][$person->id] ?? false) === false
-                    && isset($mayRecord[$request->made_by_person_id])
+                    && ($request->made_by_person_id !== null ? isset($mayRecord[$request->made_by_person_id]) : isset($keysMayRecord[$request->made_by_integration_key_id ?? 0]))
                     && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$request->person_id.':'.$request->agreement_id] ?? null) === $request->id) => SignatureRequestStatus::Open,
                 default => SignatureRequestStatus::Ended,
             };
@@ -693,7 +711,7 @@ final readonly class SignatureRequests
         foreach (SignatureRequest::query()->whereIn('event_check_in_id', $checkInKeys)->where('delivery', SignatureRequestDelivery::Code->value)->selectRaw('event_check_in_id, max(id) as newest')->groupBy('event_check_in_id')->toBase()->get() as $row) {
             $newest[(int) $row->event_check_in_id] = (int) $row->newest;
         }
-        $makerKeys = array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->made_by_person_id, $requests)));
+        $makerKeys = array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests))));
         $mayTake = $this->makersWhoMayTake($makerKeys, array_keys($events), $now);
 
         $statuses = [];
@@ -713,6 +731,7 @@ final readonly class SignatureRequests
                     && isset($waiting[$checkInKey])
                     && $event->canceled_at === null
                     && $event->attendance_submitted_at === null
+                    && $request->made_by_person_id !== null
                     && isset($mayTake[$event->id.':'.$request->made_by_person_id])
                     && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$checkInKey] ?? null) === $request->id) => SignatureRequestStatus::Open,
                 default => SignatureRequestStatus::Ended,
@@ -814,6 +833,25 @@ final readonly class SignatureRequests
         foreach ($makerKeys as $makerKey) {
             if (! isset($suspended[$makerKey]) && isset($everywhere[$makerKey])) {
                 $may[$makerKey] = true;
+            }
+        }
+
+        return $may;
+    }
+
+    /**
+     * The integration keys that still may let a person sign: each live, and holding
+     * `members.agreement.recordPaper` as its permissions and its maker give it now, asked once for each key.
+     *
+     * @param  list<int>  $keyKeys  The keys' row keys.
+     * @return array<int, true> By the keys' row keys.
+     */
+    private function keysWhoMayRecord(array $keyKeys): array
+    {
+        $may = [];
+        foreach ($keyKeys === [] ? [] : IntegrationKey::query()->whereKey($keyKeys)->get() as $key) {
+            if ($this->permissions->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::MembersAgreementRecordPaper) === true) {
+                $may[$key->id] = true;
             }
         }
 

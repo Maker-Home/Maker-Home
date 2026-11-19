@@ -6,10 +6,11 @@ namespace App\Services\Recovery;
 
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
-use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryHold;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Notifications\Sequences;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
@@ -38,6 +39,7 @@ final readonly class RecoveryHolds
      * @param  Sequences  $sequences  Starts the sequence again on a release.
      * @param  ClockInterface  $clock  When.
      * @param  LoggerInterface  $log  The log.
+     * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -46,6 +48,7 @@ final readonly class RecoveryHolds
         private Sequences $sequences,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -64,14 +67,14 @@ final readonly class RecoveryHolds
      * starts for it.
      *
      * @param  RecoveryCase  $case  The case.
-     * @param  Person  $admin  Who holds it.
+     * @param  ActedBy  $admin  Who holds it: an admin, or an integration key.
      * @param  string  $reason  Why, in the admin's words.
      * @param  ?string  $expectedPaymentOn  The day the payer promised to pay by, `Y-m-d`, today or later; null for a hold with no day.
      * @return RecoveryHold|Refusal A refusal with code `caseNotOpen` for a case recovered or ended.
      *
      * @throws \LogicException Outside a transaction.
      */
-    public function hold(RecoveryCase $case, Person $admin, string $reason, ?string $expectedPaymentOn = null): RecoveryHold|Refusal
+    public function hold(RecoveryCase $case, ActedBy $admin, string $reason, ?string $expectedPaymentOn = null): RecoveryHold|Refusal
     {
         $this->lock($case);
         if (! $this->reader->standing($case)->isOpen()) {
@@ -82,11 +85,11 @@ final readonly class RecoveryHolds
             if ($this->reader->inForce($standing) !== null && $standing->reason === $reason && $standing->expected_payment_on === $expectedPaymentOn) {
                 return $standing;
             }
-            $standing->fill(['released_by_person_id' => $admin->id, 'released_at' => $this->clock->now()]);
+            $standing->fill([...$this->keyColumns->columns($admin, 'recovery_holds', 'released'), 'released_at' => $this->clock->now()]);
             $standing->save();
             $this->log->info('Recovery case hold replaced', ['recoveryCaseId' => $case->public_id, 'recoveryHoldId' => $standing->public_id]);
         }
-        $hold = new RecoveryHold(['recovery_case_id' => $case->id, 'held_by_person_id' => $admin->id, 'reason' => $reason, 'expected_payment_on' => $expectedPaymentOn, 'held_at' => $this->clock->now(), 'released_by_person_id' => null, 'released_at' => null]);
+        $hold = new RecoveryHold(['recovery_case_id' => $case->id, ...$this->keyColumns->columns($admin, 'recovery_holds', 'held'), 'reason' => $reason, 'expected_payment_on' => $expectedPaymentOn, 'held_at' => $this->clock->now(), ...$this->keyColumns->columns(ActedBy::system(), 'recovery_holds', 'released'), 'released_at' => null]);
         $hold->save();
         $this->log->info('Recovery case held', ['recoveryCaseId' => $case->public_id, 'recoveryHoldId' => $hold->public_id]);
 
@@ -98,13 +101,13 @@ final readonly class RecoveryHolds
      * with no hold not yet released is answered as it is.
      *
      * @param  RecoveryCase  $case  The case.
-     * @param  Person  $admin  Who releases it.
+     * @param  ActedBy  $admin  Who releases it: an admin, or an integration key.
      * @return RecoveryHold|Refusal|null The hold released now; null where there was none. A refusal with
      *                                   code `caseNotOpen` for a case recovered or ended.
      *
      * @throws \LogicException Outside a transaction.
      */
-    public function release(RecoveryCase $case, Person $admin): RecoveryHold|Refusal|null
+    public function release(RecoveryCase $case, ActedBy $admin): RecoveryHold|Refusal|null
     {
         $this->lock($case);
         if (! $this->reader->standing($case)->isOpen()) {
@@ -114,7 +117,7 @@ final readonly class RecoveryHolds
         if ($hold === null) {
             return null;
         }
-        $hold->fill(['released_by_person_id' => $admin->id, 'released_at' => $this->clock->now()]);
+        $hold->fill([...$this->keyColumns->columns($admin, 'recovery_holds', 'released'), 'released_at' => $this->clock->now()]);
         $hold->save();
         $this->sequences->start(RecoveryNotices::sequenceOf($case->type, $case->cause), $hold->publicId());
         $this->log->info('Recovery case released', ['recoveryCaseId' => $case->public_id, 'recoveryHoldId' => $hold->public_id]);

@@ -10,6 +10,7 @@ use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Models\Agreements\Agreement;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Registrations\SignatureRequestEmails;
@@ -38,7 +39,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $person_id The person asked to sign: for a check-in's request, the person of its registration.
  * @property int $agreement_id The agreement asked: for a check-in's request, the waiver its class asked.
  * @property SignatureRequestDelivery $delivery How it reaches the person.
- * @property int $made_by_person_id The instructor or admin whose press made it.
+ * @property ?int $made_by_person_id The instructor or admin whose press made it.
+ * @property ?int $made_by_integration_key_id The integration key that made it, where a key called alone; null otherwise.
  * @property ?string $secret_fingerprint The fingerprint of a code's secret; null for an email, whose link keeps its own.
  * @property ?string $sent_to_address The address an email went to; null for a code.
  * @property bool $address_typed Whether the sender typed the address an email went to; false for a code.
@@ -48,7 +50,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('signature_requests')]
-#[Fillable(['event_check_in_id', 'person_id', 'agreement_id', 'delivery', 'made_by_person_id', 'secret_fingerprint', 'sent_to_address', 'address_typed', 'sent_to_person_id', 'expires_at'])]
+#[Fillable(['event_check_in_id', 'person_id', 'agreement_id', 'delivery', 'made_by_person_id', 'made_by_integration_key_id', 'secret_fingerprint', 'sent_to_address', 'address_typed', 'sent_to_person_id', 'expires_at'])]
 final class SignatureRequest extends Model implements AuditedRecord
 {
     use Audited;
@@ -76,6 +78,7 @@ final class SignatureRequest extends Model implements AuditedRecord
             'agreement_id' => AuditClass::Ordinary,
             'delivery' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,
+            'made_by_integration_key_id' => AuditClass::Ordinary,
             'secret_fingerprint' => AuditClass::Secret,
             'sent_to_address' => AuditClass::Sensitive,
             'address_typed' => AuditClass::Ordinary,
@@ -99,6 +102,7 @@ final class SignatureRequest extends Model implements AuditedRecord
             'person_id' => AuditReference::toRecord(Person::class),
             'agreement_id' => AuditReference::toRecord(Agreement::class),
             'made_by_person_id' => AuditReference::toRecord(Person::class),
+            'made_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'sent_to_person_id' => AuditReference::toRecord(Person::class),
         ];
     }
@@ -144,6 +148,7 @@ final class SignatureRequest extends Model implements AuditedRecord
             'agreement_id' => 'integer',
             'delivery' => SignatureRequestDelivery::class,
             'made_by_person_id' => 'integer',
+            'made_by_integration_key_id' => 'integer',
             'address_typed' => 'boolean',
             'sent_to_person_id' => 'integer',
             'expires_at' => 'immutable_datetime',

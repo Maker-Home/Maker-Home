@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Items;
 
 use App\Contracts\People\PersonMerger;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Items\Item;
 use App\Models\Items\ItemUnit;
@@ -19,6 +20,8 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\IntegrationKeys\KeyColumnChecks;
+use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * The waitlist of an extra item (docs/design.md SVC-10): a unit that frees is offered to the first entry
@@ -67,6 +70,23 @@ final class ItemWaitlistTest extends ItemWaitlistsTestCase
         $this->assertSame($taken->holding?->id, $entry->recurring_item_id);
         $this->assertNull($entry->offer_expires_at);
         $this->assertSame(2, $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->json('waitlistLength'));
+    }
+
+    public function test_a_keys_assignment_to_the_person_offered_ends_their_entry_naming_the_key(): void
+    {
+        $this->freezeTime();
+        $item = $this->fullItem();
+        $member = $this->member();
+        $entry = $this->joined($item, $member);
+        $this->items->unit($item);
+        $this->assertNotNull($this->fresh($entry)->offer_expires_at);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::MembersRecurringItemAssign, Permission::MoneyInvoicePay, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MoneyAccountView]);
+
+        $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], KeysAlone::headers($made))->assertStatus(202);
+
+        $ended = $this->fresh($entry);
+        $this->assertSame(['accepted', null, $made->key->id], [$ended->ended_as?->value, $ended->ended_by_person_id, $ended->ended_by_integration_key_id]);
+        KeyColumnChecks::assertHeld($this, $this->app, 'item_waitlist_entries', $ended->id, 'ended', $member->id);
     }
 
     public function test_an_offer_that_runs_out_is_counted_told_and_passed_on_and_its_entry_keeps_its_place(): void

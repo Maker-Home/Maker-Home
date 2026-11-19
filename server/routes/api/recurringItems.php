@@ -47,7 +47,7 @@ Route::post('/recurringItems', [AssignItem::class, '__invoke'])->middleware([
     CheckScope::using(TokenScope::Everything),
     // A person whose account the caller may not see is unknownReference, as one not on file (R129);
     // notFound is the charger's, for a payer merged away while the charge was on its way.
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NoUnitFree, RefusalCode::OfferRanOut, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::PaymentUnderWay, RefusalCode::NotFound),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::NoUnitFree, RefusalCode::OfferRanOut, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::PaymentUnderWay, RefusalCode::NotFound, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A repeat sent without a key would assign the item, and charge for it, twice (PAY-16).
     RequireIdempotencyKey::class,
