@@ -94,6 +94,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-49 | The hackerspace moves or cancels an event | Events, instructor |
 | W-50 | Asking for a class | Member, nonmember |
 | W-51 | A class needs a teacher | Events, instructors |
+| W-131 | A member applies to teach a course | Member, events |
 | W-52 | Proposing a new class (*Next*) | Member |
 | W-53 | Open Make Night | Visitors, admin |
 | W-54 | Booking an area for a private event | Events |
@@ -181,21 +182,22 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 **Needs:** MEM-3, MEM-4, MEM-5, AGR-1 to AGR-5, PAY-1 to PAY-5, PAY-16, SLK-3, MIG-42. **Open:** question 8.
 
 ### W-3 Orientation, the access card and first entry
-**Who:** a new member and the person who brings them on. **Starts when:** the tour of the space is over. Orientation is done in the onboarding tool (`design.md` MEM-22), and never from a class's roster.
-1. The person who brings the member on opens the member in the onboarding tool.
-2. The member shows their ID, and proof of a local address if the ID does not show it. In the tool the person checks the document itself against the member, and records the check with the type of document. The system records who checked it and when. No image of the document is taken. The check is also where the member's legal name is accepted. Where the name on record does not match the ID, the person who checks corrects it, or an admin who may correct names does, and the member does not. From then on only an admin changes it (MEM-13).
-3. At the same step they take the member's orientation photo. It is asked for and not required.
-4. The tool's last step grants the "Orientation" certification. It requires an ID check (CERT-15), so it is refused for a member whose check is not on record.
-5. They scan a blank access card to bind it to the member. The member is told on every channel they have that a card was bound.
-6. Access is now granted. The building marks the orientation certification as required, so its doors, and the tools and areas inside it, now accept them, each for what else it asks (CERT-2).
-7. The member installs the portal and puts the badge on their phone (W-25).
-8. The member lets themselves in with the card or the badge (W-26).
+**Who:** a new member and the person who brings them on, who holds the Membership role (`design.md` PRM-3). **Starts when:** the tour of the space is over. Orientation is done in the onboarding tool (MEM-22), and never from a class.
+1. The person who brings the member on opens Onboarding in the member's menu. They find the member by their name, by a scan of the member's own code, or in the list of the people still waiting: members in good standing who do not yet hold the orientation certification, newest first.
+2. Opening the member shows the steps in order, each marked as done or not. First the agreements: the member signs on their own phone, from a code on the screen or a link sent to their email, or a paper one is recorded.
+3. The member shows their ID, and proof of a local address if the ID does not show it. The person checks the document itself against the member, and records the check with the type of document. The system records who checked it and when. No image of the document is taken. The check is also where the member's legal name is accepted. Where the name on record does not match the ID, the person who checks corrects it, or an admin who may correct names does, and the member does not. From then on only an admin changes it (MEM-13).
+4. They take the member's orientation photo. It is asked for and not required.
+5. Once the hackerspace's hardware reads cards, they scan a blank access card to bind it to the member. The member is told on every channel they have that a card was bound.
+6. The last step grants the "Orientation" certification. It requires an ID check (CERT-15), so it is refused for a member whose check is not on record.
+7. Access is now granted. The building marks the orientation certification as required, so its doors, and the tools and areas inside it, now accept them, each for what else it asks (CERT-2).
+8. The member installs the portal and puts the badge on their phone (W-25).
+9. The member lets themselves in with the card or the badge (W-26).
 
 **Ends with:** a member with access: a card, a badge and a first entry on the record.
 **Goes wrong:** the member's ID was checked before, as for a person who rejoins (the step shows it as done, and nothing is asked again); the certification is granted with no ID check on record (refused, and the tool says the ID check is needed); the card is already bound to someone (refused, ACC-18); the member is a child on a plan who has not set up their own way to sign in (no card is bound: they come in with their parent, by the parent's card, until they have, ACC-18); the member already has a card (the new one is bound beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
-The onboarding tool is not built (MEM-22). As built, an admin records the ID check and the photo from a person's sheet on the admin's attendance page of a class, and the refusal to grant without the check is built (CERT-15). Accepting, correcting and locking the legal name at the check is not built (MEM-13). The orientation given as a video is W-128.
+The onboarding tool is not built (MEM-22), and neither is the grant of certifications in the Membership role (PRM-3). As built, an admin records the ID check and the photo from a person's sheet on the admin's attendance page of a class, which goes, and the refusal to grant without the check is built (CERT-15). Accepting, correcting and locking the legal name at the check is not built (MEM-13). The orientation given as a video is W-128.
 
-**Needs:** MEM-5, MEM-6, MEM-13, MEM-18, MEM-22, CERT-3, CERT-15, ACC-6, ACC-18, PRM-3, NTF-9, EVT-9, EVT-10, QUE-3.
+**Needs:** MEM-5, MEM-6, MEM-13, MEM-18, MEM-22, AGR-5, AGR-7, POR-4, CERT-3, CERT-15, ACC-6, ACC-18, PRM-3, NTF-9, QUE-3.
 
 ### W-4 Adding a person to a Family plan
 **Who:** the payer and the person being added. **Starts when:** the payer adds them in the portal.
@@ -519,9 +521,9 @@ This is built on the admin screens: Agreements lists each agreement, and adds on
 4. The person is checked in the moment they sign. Within seconds the card moves them under Here, and the instructor has gone on to the next person meanwhile.
 
 **Ends with:** the person checked in, with a signature that names the signature request it was given through, who made it and, for a link, where it was sent.
-**Goes wrong:** the code runs out after its ten minutes, or a newer one is shown (the phone says it no longer works and to ask for a new code); the link is sent three times to one person, or too many links go out for the class in an hour (refused: show the code instead); no address is on record (the instructor types one); the person signs some other way meanwhile (the request ends, and they are checked in all the same); the class's attendance is submitted or the class is canceled (the request ends).
+**Goes wrong:** the code runs out after its ten minutes, or a newer one is shown (the phone says it no longer works and to ask for a new code); the link is sent three times to one person or to one of their guardians, or too many links go out for the class in an hour (refused: show the code instead); the registration is canceled, or the day of the meeting ends at midnight (the request ends, and a link opened afterwards says it no longer works); no address is on record (the instructor types one); the person signs some other way meanwhile (the request ends, and they are checked in all the same); the class's attendance is submitted or the class is canceled (the request ends).
 
-Built on the server: the signature request and its code, and the signature of a person under 18 in any name typed (`design.md` AGR-6, AGR-8). Not built yet: the link by email, the page on the person's phone and the card's controls. Until they are, the person waits under Waiting on the waiver and is checked in the moment they sign elsewhere.
+Built, on the server and on the reference frontend: the code and the link, the page on the person's phone, the controls on the instructor's card and on the admin's attendance page, and the signature of a person under 18 in any name typed (`design.md` AGR-6, AGR-8). The practice class shows each of them and sends nothing.
 
 **Needs:** AGR-6, AGR-2, AGR-8, SEC-32, SEC-14, EVT-9, POR-12, EVT-11, MEM-21.
 
@@ -763,7 +765,7 @@ A course's name, description, prices, materials fee, length and seats are built 
 **Who:** a new member, and a person who may record ID checks. **Starts when:** the hackerspace gives its orientation as an online course, and a new member has joined.
 1. The member takes the orientation's online course in their own time: they watch its video, and pass its quiz where it has one (W-37).
 2. The course is completed. The orientation certification requires an ID check (CERT-15). Where the member's check is on record, the certification is granted at once. Where it is not, the completion is kept, and the member's portal says the one thing still ahead: their ID is checked in person, with when and where.
-3. The member comes in. A person who may record ID checks checks the document, records its type, takes the orientation photo, and binds the access card (W-3, steps 2, 3 and 5).
+3. The member comes in. A person who may record ID checks checks the document, records its type, takes the orientation photo, and binds the access card (W-3, steps 3, 4 and 5).
 4. The certification is granted the moment the check is recorded. The building requires it, so its doors now accept the member.
 
 **Ends with:** a member with access who never came to an orientation in person.
@@ -988,7 +990,7 @@ The marks, the Submit attendance button and what submitting grants are W-95.
 5. Once the last meeting has started, in a class that grants a certification, they press **Mark completed** on each person who completed it. Where the course gives more than one certification, they mark who earned which.
 6. They press **Submit attendance** at the foot of the card, which also ends the class: where it is offered there is one button, and no End class beside it. At a meeting before the last of a class with several, attendance is not handed in yet, so a class paid by the hour has **End class** there, which records when the instructor stopped that meeting. Attendance is closed, and everyone marked as completed holds the certification from that moment. If the course names a Slack channel, they are added to it. For a class paid by the hour, the time each instructor stopped is recorded at this press. The card then shows the roster in words.
 
-The card shows nothing of an ID check: orientation is done in onboarding (W-3). Built: the card as above, but for the code and the link to sign the waiver, which are W-130.
+The card shows nothing of an ID check: orientation is done in onboarding (W-3). Where the class says that the person may not take its attendance, each control is drawn disabled, and once attendance is submitted the roster is words. Built: the card as above, with the code and the link to sign the waiver (W-130) and a guided tour of the card on the practice class (`design.md` POR-21).
 
 The other ways to check in, and people not on the roster, are W-45. Attendance that is not handed in is W-46.
 
@@ -1035,7 +1037,9 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 
 An admin can also excuse a no-show, which then counts for nothing, and clear the excuse again.
 
-Built, on the server: every step above, but for the appeal link (W-48). On the portal the person sees the warning to acknowledge and the block, and Register is drawn disabled while it holds. Not built yet: the admin's screens (`design.md` EVT-21).
+A block is proposed only for a no-show whose class ended inside the policy's window before now. Where a no-show stops counting, its block is withdrawn, and an admin who then presses Approve is told it was already settled.
+
+Built, on the server and on the screens: every step above, but for the appeal link (W-48). On the portal the person sees the warning to acknowledge and the block, and Register is drawn disabled while it holds. On the admin's side No-shows lists the blocks, and a block's page and a person's No-shows card show the person's whole history of no-shows, with Approve, Decline, End block, Excuse and Clear excuse (`design.md` EVT-21).
 
 **Ends with:** a warning acknowledged, or a block that ends on its day or that an admin ended early. No fee is raised and nothing is owed.
 **Needs:** EVT-21, EVT-12, EVT-4, QUE-3.
@@ -1070,12 +1074,26 @@ Steps 1 and 3 are built, on the server and in the portal (EVT-17).
 ### W-51 A class needs a teacher
 **Starts when:** a course has demand and no instructor, or a scheduled class loses its instructor.
 1. It is marked as needing a teacher and appears on the board with the demand behind it.
-2. The course's active instructors are told, and a post goes to the instructors channel. As built, everyone certified to teach the course is told (EVT-18).
-3. An instructor offers, with dates, from the portal. The link on the Slack post opens the same page and carries no authority: they sign in there and offer as themselves.
+2. The course's active instructors are told, and a post goes to the instructors channel. As built, the post in Slack is not made (EVT-18).
+3. An instructor offers, with dates, from the card Classes that need a teacher on their Teaching page. The link on the Slack post opens the same page and carries no authority: they sign in there and offer as themselves.
 4. The events role confirms. The class is created, or the instructor is assigned to the existing one.
 5. If a scheduled class still has no teacher close to its start, the events role is prompted to cancel it (W-49).
 
 **Needs:** EVT-18, CERT-11, SLK-5, SLK-8, QUE-3.
+
+### W-131 A member applies to teach a course
+**Who:** a member, or an instructor of another course, and an admin who manages events. **Starts when:** the person opens Teaching in the member's menu.
+1. The page lists the courses that need teachers: those whose active instructors number a setting or fewer. For a member who teaches nothing it stands under what the hackerspace says of teaching, and for an instructor in a card at the foot of the page.
+2. Beside a course the person presses "I can teach that!" and writes a few words on what they know. That is an instructor application, and the button then reads Waiting for an answer. The person sees their open applications on the page and can withdraw one.
+3. The application stands in the queue Instructor applications, and on the Applications tab of Class demand.
+4. The admin evaluates the person as the hackerspace does, and accepts or declines with a reason. Accepting certifies them to teach the course and makes them active for it at once.
+5. The person is told either way.
+
+**Ends with:** a new instructor of the course, active for it, or an application declined with its reason.
+**Goes wrong:** the person is on the course's list and not active (the button reads Mark active, and they mark themselves active again with no evaluation, CERT-11); the course's certification requires an ID check the person lacks (accepting is refused, and the application stays open, CERT-15); the admin who decides applied themselves (they may accept their own, since they could add themselves to the course directly).
+Built, on the server and on the screens (`design.md` EVT-41).
+
+**Needs:** EVT-41, CERT-11, CERT-15, POR-12, QUE-3, SEC-59.
 
 ### W-52 Proposing a new class (*Next*)
 1. A person describes the class they want to teach.
