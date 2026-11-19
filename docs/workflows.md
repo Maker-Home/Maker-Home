@@ -185,7 +185,7 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 **Who:** a new member and the person who brings them on, who holds the Membership role (`design.md` PRM-3). **Starts when:** the tour of the space is over. Orientation is done in the onboarding tool (MEM-22), and never from a class.
 1. The person who brings the member on opens Onboarding in the member's menu. They find the member by their name, by a scan of the member's own code, or in the list of the people still waiting: members in good standing who do not yet hold the orientation certification, newest first.
 2. Opening the member shows the steps in order, each marked as done or not. First the agreements: the member signs on their own phone, from a code on the screen or a link sent to their email, or a paper one is recorded.
-3. The member shows their ID, and proof of a local address if the ID does not show it. The person checks the document itself against the member, and records the check with the type of document. The system records who checked it and when. No image of the document is taken. The check is also where the member's legal name is accepted. Where the name on record does not match the ID, the person who checks corrects it, or an admin who may correct names does, and the member does not. From then on only an admin changes it (MEM-13).
+3. The member shows their ID, and proof of a local address if the ID does not show it. The person checks the document itself against the member, and records the check with the type of document. The system records who checked it and when. No image of the document is taken. The check is also where the member's legal name is accepted. Where the name on record does not match the ID, the person who checks corrects it, or an admin who may correct names does, and the member does not. From then on it is locked, and only an admin who may correct names changes it, with a reason (MEM-13).
 4. They take the member's orientation photo. It is asked for and not required.
 5. Once the hackerspace's hardware reads cards, they scan a blank access card to bind it to the member. The member is told on every channel they have that a card was bound.
 6. The last step grants the "Orientation" certification. It requires an ID check (CERT-15), so it is refused for a member whose check is not on record.
@@ -195,13 +195,13 @@ Steps 1 to 4 are built, on the server and on the join pages, and the last page s
 
 **Ends with:** a member with access: a card, a badge and a first entry on the record.
 **Goes wrong:** the member's ID was checked before, as for a person who rejoins (the step shows it as done, and nothing is asked again); the certification is granted with no ID check on record (refused, and the tool says the ID check is needed); the card is already bound to someone (refused, ACC-18); the member is a child on a plan who has not set up their own way to sign in (no card is bound: they come in with their parent, by the parent's card, until they have, ACC-18); the member already has a card (the new one is bound beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
-The onboarding tool is not built (MEM-22), and neither is the grant of certifications in the Membership role (PRM-3). As built, an admin records the ID check and the photo from a person's sheet on the admin's attendance page of a class, which goes, and the refusal to grant without the check is built (CERT-15). Accepting, correcting and locking the legal name at the check is not built (MEM-13). The orientation given as a video is W-128.
+The onboarding tool is built in part (MEM-22): the search, the scan, the list of people waiting, and steps 2 to 4, with the agreements step recording a paper signature. The Membership role holds the grant (PRM-3), and the refusal to grant without the check is built (CERT-15), as are accepting, correcting and locking the legal name at the check (MEM-13). Not built yet: the code and the link on step 2, the card step and the grant on the last step. Whether the tour is still a class on the calendar waits on question 102 (`design.md` section 20). The orientation given as a video is W-128.
 
 **Needs:** MEM-5, MEM-6, MEM-13, MEM-18, MEM-22, AGR-5, AGR-7, POR-4, CERT-3, CERT-15, ACC-6, ACC-18, PRM-3, NTF-9, QUE-3.
 
 ### W-4 Adding a person to a Family plan
 **Who:** the payer and the person being added. **Starts when:** the payer adds them in the portal.
-1. The payer's own membership has started already, when it was paid. The payer enters the person's name, that person's own email address and their age group. As built, the form asks a first name and a last name apart (MEM-2, MEM-13). Two people cannot sign in with one address. The plan's limit on people is checked.
+1. The payer's own membership has started already, when it was paid. The payer enters the person's legal name, as one field, that person's own email address and their age group (MEM-2, MEM-13). Two people cannot sign in with one address. The plan's limit on people is checked.
 2. A child is on the plan as soon as the payer adds them. Another adult is sent an invitation, and is on the plan once they accept. A person is held to what they were added or invited as.
 3. Either way the person gets a link. It leads to the sign-in pages, where they set up their own sign-in (W-107), so that a child too can have the badge on their own phone.
 4. Signed in, they sign their own agreements.
@@ -209,7 +209,7 @@ The onboarding tool is not built (MEM-22), and neither is the grant of certifica
 6. They take the tour and orientation like anyone else (W-1, W-3) and get their own card. A child who has not set up their own sign-in is given no card: they come in with their parent, by the parent's card. Once they have set it up they are a member like any other, with orientation, then their card and their badge, and each door's and each tool's line for their age says where a guardian must be present (W-87).
 7. From then on every adult on the account can view the entire account, the payer or not. Only the payer pays, and never from another member's saved method. Only the payer changes the payment method, or adds and takes off a person. The payer may give an email address for a child they added, and never for an adult on the plan (MEM-2).
 
-Adding a person to a plan is not built yet, and neither is the invitation or the end of a person's own membership as they take a place (`design.md` MEM-2).
+The end of a person's own membership as they take a place is not built yet (`design.md` MEM-2).
 
 **Ends with:** a second member on the same household, with their own sign-in, credentials, certifications and vote.
 **Goes wrong:** the address is already someone's sign-in address (the page answers the payer the same way whether it is on file or not, and never says whose it is); the person has no address of their own, as a young child has none (they are on record with no sign-in, and their guardian acts for them from the guardian's own, W-87); the person's date of birth is not on record (until it is, they see of the account what a person under 18 sees, PRM-15).
@@ -501,7 +501,7 @@ Where the move stands is worked out from the saved method and the subscription's
 
 Where an agreement is set to hold a membership's standing until it is signed, a hold that is switched on today reaches only what begins tomorrow or later. So switching one on sends nobody who has already joined back to pending (AGR-3).
 
-Where the board member asks everyone to sign again, by a day, a person who has not signed the new version by then is no longer current (AGR-3). A member among them stays in good standing, and is refused by each thing that asks for the agreement, at a class's check-in, a door or a tool, until they sign (AGR-4). The server's part is built: it takes the day when a version is published and judges who is current by it. The tick and the day on the publish form, and telling and reminding the people who must sign, are not built (AGR-3).
+Where the board member ticks "Require everyone to sign again" and gives the day, each person who signed only an earlier version is told, with a link to sign, and reminded from seven days before the day. Their profile shows the day. A person who has not signed the new version by then is no longer current (AGR-3). A member among them stays in good standing, and is refused by each thing that asks for the agreement, at a class's check-in, a door or a tool, until they sign (AGR-4). This is built. Nobody under 18 is told, and no guardian (AGR-3).
 
 This is built on the admin screens: Agreements lists each agreement, and adds one, changes one, publishes a new version and shows any version whole. Where the answer about expiry changes with a new version, the version is published first and the agreement is changed after it (`design.md` AGR-1).
 
@@ -1314,12 +1314,12 @@ The directory's pages are out of the reference frontend for now, and the directo
 ### W-82 Publishing a members-only page
 1. Admins write the page, attach any files, and choose its audience. The text takes a few plain marks, for a heading, a list, emphasis, a link, and a file or a picture of the page. Everything else is shown as typed.
 2. It appears in the portal for the people who may see it. A signed-out person who follows a link is asked to sign in. A person outside the audience is told why they cannot see it, in words that name the plan or the role the page is for.
-3. Each later change is kept as a version, with who made it. Putting, replacing or removing a file makes a version too, and each version lists the files the page then held.
+3. Each later change of its text is kept as a version, with who made it. Putting, replacing or removing a file makes a version too, and each version lists the files the page then held.
 
-Pages and their files are built on the server, with the marks, the naming of the plan or the role, and what a version says of a page's files (CNT-1, CNT-2, CNT-4). A member reads them in the portal. No admin screen writes a page yet.
+Pages and their files are built on the server, with the marks, the naming of the plan or the role, and what a version says of a page's files (CNT-1, CNT-2, CNT-4). A member reads them in the portal, and an admin writes them on the admin screens. Who may read a page is kept on the page and not on a version, and a change of it writes no version. Where one save changes both the text and who may read it, the narrower audience is in force whenever the new text can be read (CNT-7).
 
 **Goes wrong:** a file was attached that should not have been (once it is replaced or removed its bytes are not kept, and the version says so: a file is served only for the page as it stands); a member's script asks for a members' page with a personal token (refused: a personal token carries none of its person's roles, and a page for everyone needs no token).
-**Needs:** CNT-1 to CNT-4, API-18, POR-15. **Open:** question 45.
+**Needs:** CNT-1 to CNT-4, CNT-7, API-18, POR-15. **Open:** question 45.
 
 ## Admins
 
