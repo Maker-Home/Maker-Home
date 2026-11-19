@@ -380,23 +380,60 @@ final readonly class RefundOrders
      */
     public function leftOf(Payment $payment): array
     {
-        $refunded = RefundLine::query()->whereIn('refund_id', Refund::query()->select('id')->where('payment_id', $payment->id))
-            ->selectRaw('invoice_line_id, sum(amount) as amount')->groupBy('invoice_line_id')->pluck('amount', 'invoice_line_id')->all();
-        $underWay = array_map(static fn (PaymentReportsRefundState $state): string => $state->value, array_values(array_filter(PaymentReportsRefundState::cases(), static fn (PaymentReportsRefundState $state): bool => $state->isUnderWay())));
-        $held = RefundOrderLine::query()->whereIn('refund_order_id', RefundOrder::query()->select('id')->where('payment_id', $payment->id)->whereIn('state', $underWay))
-            ->selectRaw('invoice_line_id, sum(amount) as amount')->groupBy('invoice_line_id')->pluck('amount', 'invoice_line_id')->all();
-        $left = [];
-        $lines = [];
-        foreach ($this->ledger->paymentView($payment)->paid as $share) {
-            $key = $share->line->id;
-            $left[$key] = ($left[$key] ?? 0) + $share->amount;
-            $lines[$key] = $share->line;
+        return $this->leftOfEach([$payment])[$payment->id] ?? [];
+    }
+
+    /**
+     * What is left to give back of each line each of some payments paid, as {@see leftOf()} answers for
+     * one, read in a fixed number of statements however many payments there are.
+     *
+     * @param  list<Payment>  $payments  The payments.
+     * @return array<int, array<int, int>> By the payment's row key: in minor units, by the line's row key,
+     *                                     in the order the payment paid the lines.
+     */
+    public function leftOfEach(array $payments): array
+    {
+        if ($payments === []) {
+            return [];
         }
-        $figures = $this->ledger->figures(array_keys($left));
-        foreach ($left as $key => $amount) {
-            $line = $figures[$key];
-            $standing = $line->standing() - $this->holds->heldOf($lines[$key]);
-            $left[$key] = max(0, min($amount - (int) ($refunded[$key] ?? 0) - (int) ($held[$key] ?? 0), $standing));
+        $keys = array_values(array_unique(array_map(static fn (Payment $payment): int => $payment->id, $payments)));
+        $refunded = [];
+        foreach (RefundLine::query()->join('refunds', 'refunds.id', '=', 'refund_lines.refund_id')->whereIn('refunds.payment_id', $keys)
+            ->selectRaw('refunds.payment_id, refund_lines.invoice_line_id, sum(refund_lines.amount) as amount')->groupBy('refunds.payment_id', 'refund_lines.invoice_line_id')->get() as $row) {
+            $refunded[(int) $row->getAttribute('payment_id')][(int) $row->getAttribute('invoice_line_id')] = (int) $row->getAttribute('amount');
+        }
+        $underWay = array_map(static fn (PaymentReportsRefundState $state): string => $state->value, array_values(array_filter(PaymentReportsRefundState::cases(), static fn (PaymentReportsRefundState $state): bool => $state->isUnderWay())));
+        $held = [];
+        foreach (RefundOrderLine::query()->join('refund_orders', 'refund_orders.id', '=', 'refund_order_lines.refund_order_id')->whereIn('refund_orders.payment_id', $keys)->whereIn('refund_orders.state', $underWay)
+            ->selectRaw('refund_orders.payment_id, refund_order_lines.invoice_line_id, sum(refund_order_lines.amount) as amount')->groupBy('refund_orders.payment_id', 'refund_order_lines.invoice_line_id')->get() as $row) {
+            $held[(int) $row->getAttribute('payment_id')][(int) $row->getAttribute('invoice_line_id')] = (int) $row->getAttribute('amount');
+        }
+        // What the payment paid of each line, as its view of the ledger reads it: each allocation, less
+        // what a void of its line gave back of the payment as credit.
+        $givenBack = [];
+        foreach (Credit::query()->whereIn('from_payment_id', $keys)->whereNotNull('given_back_of_line_id')
+            ->selectRaw('from_payment_id, given_back_of_line_id, sum(amount) as amount')->groupBy('from_payment_id', 'given_back_of_line_id')->get() as $row) {
+            $givenBack[(int) $row->getAttribute('from_payment_id')][(int) $row->getAttribute('given_back_of_line_id')] = (int) $row->getAttribute('amount');
+        }
+        $paid = [];
+        foreach (PaymentAllocation::query()->whereIn('payment_id', $keys)->orderBy('id')->get() as $allocation) {
+            $payment = (int) $allocation->payment_id;
+            $line = $allocation->invoice_line_id;
+            $paid[$payment][$line] = ($paid[$payment][$line] ?? 0) + $allocation->amount - ($givenBack[$payment][$line] ?? 0);
+        }
+        $lineKeys = array_values(array_unique(array_merge([], ...array_map(array_keys(...), array_values($paid)))));
+        $figures = $this->ledger->figures($lineKeys);
+        $heldOfLine = $this->holds->heldOfLines($lineKeys);
+        $left = [];
+        foreach ($keys as $payment) {
+            $left[$payment] = [];
+            foreach ($paid[$payment] ?? [] as $line => $amount) {
+                if (! isset($figures[$line])) {
+                    continue;
+                }
+                $standing = $figures[$line]->standing() - ($heldOfLine[$line] ?? 0);
+                $left[$payment][$line] = max(0, min($amount - ($refunded[$payment][$line] ?? 0) - ($held[$payment][$line] ?? 0), $standing));
+            }
         }
 
         return $left;

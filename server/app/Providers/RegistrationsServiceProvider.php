@@ -54,6 +54,7 @@ use App\Services\Registrations\EventWalkInCodeReferenceHolder;
 use App\Services\Registrations\LeavingRegistrations;
 use App\Services\Registrations\MeetingAttendanceReader;
 use App\Services\Registrations\PersonSignatureRequestsInclude;
+use App\Services\Registrations\RefundsNotMadeQueue;
 use App\Services\Registrations\RegisteredByKeyColumn;
 use App\Services\Registrations\RegistrationAccessReader;
 use App\Services\Registrations\RegistrationChecks;
@@ -230,6 +231,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(LeavingSources::class)->add(HeldType::Registration, fn (): LeavingSource => $this->app->make(LeavingRegistrations::class));
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::CertificationNotEarned, 'Certification not earned', [QueueKey::CertificationNotEarned->startingRole()], fn (): QueueReader => $this->app->make(CertificationNotEarnedQueue::class)));
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::AttendanceDue, 'Attendance due', [QueueKey::AttendanceDue->startingRole()], fn (): QueueReader => $this->app->make(AttendanceDueQueue::class)));
+        $this->app->make(QueueDeclarations::class)->addReader(QueueKey::PaymentsWithNoMember, fn (): QueueReader => $this->app->make(RefundsNotMadeQueue::class));
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach ([...RegistrationNotices::entries(), ...EventPurchaseNotices::entries(), ...WaitlistNotices::entries(), ...SignatureRequestNotices::entries(), ...ClassPassNotices::entries(), ...AttendanceDueNotices::entries()] as $entry) {
             $catalogue->declare($entry);

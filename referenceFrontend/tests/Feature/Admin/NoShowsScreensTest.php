@@ -434,9 +434,9 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->answer('GET', '/api/v1/queues/noShows/items', 200, A::list([
             ['id' => self::OLDER, 'queueKey' => 'noShows', 'record' => ['type' => 'registrationBlock', 'id' => self::OLDER], 'person' => null,
-                'since' => self::at('-2 days'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null],
+                'since' => self::at('-2 days'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null],
             ['id' => self::BLOCK, 'queueKey' => 'noShows', 'record' => ['type' => 'registrationBlock', 'id' => self::BLOCK], 'person' => ['id' => self::PERSON, 'name' => 'Sample Blocked'],
-                'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null],
+                'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null],
         ]));
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([['key' => 'noShows', 'count' => 2, 'oldestSince' => null]]));
 

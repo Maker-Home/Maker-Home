@@ -99,6 +99,7 @@ final readonly class RegistrationNotices
      * @param  CertificationsOnTheWay  $onItsWay  The certifications a registration still needs that an earlier class did not give.
      * @param  Guardianships  $guardianships  The guardians of today of a person under 18.
      * @param  RegistrationTermsReader  $terms  Whether a cancel of a registration now gives back everything until its event starts.
+     * @param  RefundsNotMade  $refundsNotMade  What of a registration canceled with its event could not be refunded, and why.
      */
     public function __construct(
         private Notifier $notifier,
@@ -113,6 +114,7 @@ final readonly class RegistrationNotices
         private CertificationsOnTheWay $onItsWay,
         private Guardianships $guardianships,
         private RegistrationTermsReader $terms,
+        private RefundsNotMade $refundsNotMade,
     ) {}
 
     /**
@@ -247,7 +249,9 @@ final readonly class RegistrationNotices
     /**
      * What the cancels of a registration give back in all, as one sentence; or, for one its person had
      * canceled before the event was, what the event's cancel gave back now, as the rest of what was paid
-     * where something went back before it (EVT-8).
+     * where something went back before it (EVT-8). Where what was paid could not be refunded to the card,
+     * or not all of it, it says what the treasurer will refund, and why: a dispute open, a payment made
+     * outside this site, or a refund the payment company could not make.
      *
      * @param  Registration  $registration  The registration.
      * @param  ?string  $cause  The public id of the refund the event's cancel gave a registration canceled before it; null otherwise.
@@ -262,6 +266,18 @@ final readonly class RegistrationNotices
             return $refund !== null && $refund->amount > $now->amount
                 ? 'It was canceled already, and the rest of what was paid for it, '.LedgerAmounts::words($amount).', is being refunded to the card it was paid with.'
                 : 'It was canceled already, and what was paid for it, '.LedgerAmounts::words($amount).', is being refunded to the card it was paid with.';
+        }
+
+        $owing = $this->refundsNotMade->owing($registration);
+        if ($owing !== null) {
+            $owed = LedgerAmounts::words($owing['owed']);
+
+            return match (true) {
+                $refund !== null => LedgerAmounts::words($refund).' of what was paid for it is being refunded to the card it was paid with. The rest, '.$owed.', could not be refunded yet. The treasurer has been told and will refund it.',
+                $owing['disputed'] => 'What was paid for it, '.$owed.', is disputed with the bank of the card it was paid with. It comes back through the dispute, or the treasurer refunds it once the dispute is closed.',
+                $owing['paidOutside'] => 'What was paid for it, '.$owed.', was not paid online, so the treasurer will refund it to you.',
+                default => 'What was paid for it, '.$owed.', could not be refunded to the card it was paid with yet. The treasurer has been told and will refund it.',
+            };
         }
 
         return $refund === null

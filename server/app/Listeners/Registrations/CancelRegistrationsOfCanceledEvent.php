@@ -19,7 +19,9 @@ use Psr\Log\LoggerInterface;
  * plan): the registrations part's listener on `event.canceled`. Each is canceled with everything paid given
  * back, whatever the deadline, ordered by the admin who canceled the event, and its person is told. Where no
  * person canceled the event, nobody is named: the cancel, the void of what was owed and the refund are the
- * system's own acts (PAY-10). It runs in a worker, as the system. A registration its person or an admin
+ * system's own acts (PAY-10). Each is canceled whatever becomes of its refund: one the refunds part refuses
+ * leaves the money on the paid line, for the treasurer's queue. It runs in a worker, as the system. A
+ * registration its person or an admin
  * canceled already, before the event was or since, is given back what is left of what was paid, and its
  * person is told where anything is; what is left is nothing where everything went back already, so a hook
  * delivered twice refunds and tells each registration once. A registration whose payment is still going

@@ -1,0 +1,747 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Registrations;
+
+use App\Contracts\Capabilities\PaymentReport;
+use App\Contracts\Capabilities\PaymentReports;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\QueueKey;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\PaymentDisputeState;
+use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PluginState;
+use App\Enums\Ledger\LedgerAdjustmentType;
+use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Enums\PaymentReports\PaymentReportsRefundState;
+use App\Enums\Payments\PaymentsMethodEnd;
+use App\Enums\Queues\QueueRecordType;
+use App\Enums\Registrations\RefundNotMadeCause;
+use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
+use App\Models\Events\Event;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\Payment;
+use App\Models\PaymentReports\RefundOrder;
+use App\Models\Payments\Charge;
+use App\Models\Payments\PaymentMethod;
+use App\Models\People\Person;
+use App\Models\Permissions\Role;
+use App\Models\Permissions\RoleGrant;
+use App\Models\Registrations\Registration;
+use App\Services\Audit\MigrationWindow;
+use App\Services\Events\EventBook;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Ledger\Ledger;
+use App\Services\PaymentReports\RefundOrders;
+use App\Services\PaymentReports\RefundWorker;
+use App\Services\Payments\PaymentMethods;
+use App\Services\Registrations\RefundsNotMade;
+use App\Services\Registrations\RefundsNotMadeQueue;
+use App\Services\Registrations\RegistrationNotices;
+use App\Services\Registrations\RegistrationReader;
+use App\Services\Registrations\Registrations;
+use App\Support\EventGround\EventTermsSettings;
+use App\Support\Hooks\HookAnnouncement;
+use App\Support\Integrations\InstalledPlugin;
+use App\Support\Ledger\NewPayment;
+use App\Support\Memberships\Money;
+use App\Support\Payments\PaymentsSettings;
+use App\Support\PublicId;
+use App\Support\Queues\QueueDeclarations;
+use App\Support\Queues\QueueFact;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\Group;
+use Psr\Log\LoggerInterface;
+use Tests\Support\FakeActorContext;
+use Tests\Support\MemoryLogger;
+
+/**
+ * A refund the system cannot make waits for the treasurer (docs/design.md EVT-8, PAY-10, PAY-11, QUE-2,
+ * QUE-3, P6): an event's cancel cancels each registration whatever becomes of its refund, and the money
+ * stays on the paid line, worked out each time and never stored. A payment of such a line with something
+ * left to give back is an item of the treasurer's queue of payments with no member, with what is owed back
+ * and why: a refund failed, a payment made outside this site, or a refund the payment company could not be
+ * asked for. A dispute open keeps it out until the dispute closes: won brings it in, lost empties it. A
+ * refund under way, a refund on the ledger, a refund recorded outside and a void each take it out. An
+ * imported payment is never listed, and a payment the queue lists already as credit awaiting a decision is
+ * listed once. The member reads what is owed back on the registration, and is told it in words. An admin's
+ * own cancel still refuses where the refund is refused. Payments, so each protection has its test; the
+ * clock stands still. What is owed back of many registrations, and a page of the queue with the home's
+ * count, are read in the same statements however many there are; making thirty paid registrations takes
+ * seconds, so those two tests are in the group `slow`.
+ */
+final class RefundNotMadeTest extends OnItsWayTestCase
+{
+    /** The member's price of the class, in minor units. */
+    private const int PRICE = 2500;
+
+    /** The share a cancel past the deadline gives back, in whole percent. */
+    private const int SHARE = 40;
+
+    public function test_a_disputed_registration_is_canceled_with_no_order_told_of_the_dispute_and_kept_out_while_the_dispute_is_open(): void
+    {
+        $event = $this->membersClass(price: self::PRICE);
+        [$registration, $person] = $this->paidMember($event);
+        $owing = $this->owingRegistration($event);
+        $this->dispute($this->chargeOf($registration), PaymentDisputeState::Opened, '-1 hour');
+        $log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $log);
+        $this->forgetCancels();
+
+        $this->cancelEvent($event);
+
+        $stored = $this->stored(Registration::class)->whereKey($registration->id)->sole();
+        $this->assertNotNull($stored->canceled_at);
+        $this->assertSame(0, $this->stored(RefundOrder::class)->where('person_id', $person->id)->count(), 'No refund is ordered.');
+        $this->assertNotNull($this->stored(Registration::class)->whereKey($owing->id)->sole()->canceled_at);
+        $this->assertSame(1, DB::table('invoice_adjustments')->whereIn('invoice_line_id', DB::table('invoice_lines')->select('id')->where('invoice_id', $owing->invoice_id))->where('type', 'void')->count(), 'What was owed is voided beside the refused refund.');
+        $this->assertTrue($log->has('warning', 'A registration of a canceled event was canceled and its refund could not be made; the payment waits for the treasurer'));
+        $this->assertSame('What was paid for it, $25.00, is disputed with the bank of the card it was paid with. It comes back through the dispute, or the treasurer refunds it once the dispute is closed.', $this->toldOfRefund($registration));
+        $this->assertNull($this->unmade($this->paymentOf($registration)), 'The dispute\'s own item covers it while it is open.');
+        $this->assertSame(self::PRICE, $this->owedRead($registration, $person), 'The member reads what is owed back.');
+    }
+
+    public function test_a_dispute_won_brings_the_payment_in_as_refused_and_one_lost_takes_it_out(): void
+    {
+        $event = $this->membersClass(price: self::PRICE);
+        [$won] = $this->paidMember($event);
+        [$lost] = $this->paidMember($event);
+        $this->dispute($this->chargeOf($won), PaymentDisputeState::Opened, '-2 hours');
+        $this->dispute($this->chargeOf($lost), PaymentDisputeState::Opened, '-2 hours');
+        $this->cancelEvent($event);
+
+        $this->dispute($this->chargeOf($won), PaymentDisputeState::Won, '-1 hour');
+        $this->dispute($this->chargeOf($lost), PaymentDisputeState::Lost, '-1 hour');
+
+        $item = $this->unmade($this->paymentOf($won));
+        $this->assertNotNull($item);
+        $this->assertSame(RefundNotMadeCause::RefundRefused, $item->refundNotMade?->cause);
+        $this->assertSame(self::PRICE, $item->refundNotMade->owed->amount);
+        $this->assertSame([$won->public_id], array_map(static fn (PublicId $id): string => $id->value, $item->refundNotMade->registrationIds));
+        $this->assertSame(QueueRecordType::Payment, $item->type);
+        $this->assertNull($this->unmade($this->paymentOf($lost)), 'A dispute lost gave it back.');
+    }
+
+    public function test_a_plugin_switched_off_is_refused_and_an_admins_confirmed_order_takes_it_out_for_good(): void
+    {
+        $event = $this->membersClass(price: self::PRICE);
+        [$registration, $person] = $this->paidMember($event);
+        $this->switchOff();
+        $this->forgetCancels();
+
+        $this->cancelEvent($event);
+
+        $payment = $this->paymentOf($registration);
+        $item = $this->unmade($payment);
+        $this->assertNotNull($item);
+        $this->assertSame([RefundNotMadeCause::RefundRefused, self::PRICE], [$item->refundNotMade?->cause, $item->refundNotMade?->owed->amount]);
+        $this->assertSame($person->id, $item->person?->id);
+        $this->assertEquals($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at, CarbonImmutable::instance($item->since), 'Since the event was canceled.');
+        $this->assertSame('What was paid for it, $25.00, could not be refunded to the card it was paid with yet. The treasurer has been told and will refund it.', $this->toldOfRefund($registration));
+
+        $this->enable($this->plugin->name());
+        $admin = $this->people->person();
+        $order = $this->app->make(RefundOrders::class)->order($payment, new Money(self::PRICE, self::CURRENCY), null, 'Given back by hand.', $admin);
+        $this->assertInstanceOf(RefundOrder::class, $order);
+        $this->assertNotNull($this->unmade($payment), 'An order awaiting its confirmation holds nothing.');
+        $this->assertInstanceOf(RefundOrder::class, $this->app->make(RefundOrders::class)->confirm($order, $admin));
+        $this->assertNull($this->unmade($payment), 'A refund under way takes it out.');
+        $this->assertNull($this->owedRead($registration, $person), 'Nothing is owed while it is under way.');
+        $this->work();
+        $this->assertSame(PaymentReportsRefundState::Succeeded, $this->stored(RefundOrder::class)->whereKey($order->id)->sole()->state);
+        $this->assertNull($this->unmade($payment), 'Once given back it stays out.');
+    }
+
+    public function test_a_declined_refund_failed_since_it_settled_and_a_refund_recorded_outside_takes_it_out(): void
+    {
+        $event = $this->membersClass(price: self::PRICE);
+        [$registration] = $this->paidMember($event);
+        $this->company->refundsEnd[$this->chargeOf($registration)->public_id] = 'neverWorks';
+        $this->cancelEvent($event);
+        $this->travel(5)->minutes();
+        $this->work();
+        $order = $this->stored(RefundOrder::class)->where('payment_id', $this->paymentOf($registration)->id)->sole();
+        $this->assertSame(PaymentReportsRefundState::Failed, $order->state);
+
+        $item = $this->unmade($this->paymentOf($registration));
+
+        $this->assertNotNull($item);
+        $this->assertSame(RefundNotMadeCause::RefundFailed, $item->refundNotMade?->cause);
+        $this->assertNotNull($order->settled_at);
+        $this->assertEquals($order->settled_at, CarbonImmutable::instance($item->since), 'Since the refund failed.');
+        $refund = DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->recordOutsideRefund($this->paymentOf($registration), new Money(self::PRICE, self::CURRENCY), $this->ledgerRows->day(0), 'Given back in cash.', null, $this->people->person()));
+        $this->assertNotInstanceOf(Refusal::class, $refund);
+        $this->assertNull($this->unmade($this->paymentOf($registration)));
+    }
+
+    public function test_a_stuck_refund_is_on_the_stuck_list_not_here_until_it_is_settled_by_hand_as_not_given_back(): void
+    {
+        $event = $this->membersClass(price: self::PRICE);
+        [$registration] = $this->paidMember($event);
+        $this->company->refundsEnd[$this->chargeOf($registration)->public_id] = 'pending';
+        $this->cancelEvent($event);
+        $this->work();
+        $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
+        $order = $this->stored(RefundOrder::class)->where('payment_id', $this->paymentOf($registration)->id)->sole();
+        [, $as] = $this->signedIn([Permission::MoneyPaymentList, Permission::MoneyPaymentView, Permission::MembersPersonView]);
+
+        $stuck = array_map(static fn (mixed $listed): mixed => is_array($listed) ? ($listed['id'] ?? null) : null, (array) $this->callOperation('GET', '/api/v1/refundOrders?stuck=true&limit=200', headers: $as)->assertStatus(200)->json('items'));
+        $this->assertContains($order->public_id, $stuck);
+        $this->assertNull($this->unmade($this->paymentOf($registration)), 'A stuck refund is still under way.');
+
+        $settled = DB::transaction(fn (): RefundOrder|Refusal => $this->app->make(RefundWorker::class)->settleByHand($order, null, null));
+        $this->assertInstanceOf(RefundOrder::class, $settled);
+        $this->assertSame(PaymentReportsRefundState::Failed, $settled->state);
+        $this->assertSame(RefundNotMadeCause::RefundFailed, $this->unmade($this->paymentOf($registration))?->refundNotMade?->cause);
+    }
+
+    public function test_a_registration_paid_in_cash_is_paid_outside(): void
+    {
+        $event = $this->membersClass(price: self::PRICE);
+        $registration = $this->owingRegistration($event);
+        $payer = $this->stored(Person::class)->whereKey($registration->person_id)->sole();
+        $cash = DB::transaction(fn (): Payment|Refusal => $this->app->make(Ledger::class)->recordPayment(new NewPayment($payer, new Money(self::PRICE, self::CURRENCY), LedgerPaymentMethod::Cash, 'cash.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->app->make(RegistrationReader::class)->linesOf($registration), recordedBy: $this->people->person())));
+        $this->assertInstanceOf(Payment::class, $cash);
+        $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->confirmed_at);
+
+        $this->cancelEvent($event);
+
+        $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->canceled_at);
+        $item = $this->unmade($cash);
+        $this->assertNotNull($item);
+        $this->assertSame([RefundNotMadeCause::PaidOutside, self::PRICE], [$item->refundNotMade?->cause, $item->refundNotMade?->owed->amount]);
+        $this->assertSame('What was paid for it, $25.00, was not paid online, so the treasurer will refund it to you.', $this->toldOfRefund($registration));
+    }
+
+    public function test_a_late_cancel_given_its_share_is_queued_for_the_rest_when_the_events_cancel_cannot_make_it_whole_and_told_nothing_more(): void
+    {
+        $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 24);
+        $this->settings->set(EventTermsSettings::REFUND_AFTER_DEADLINE, self::SHARE);
+        $class = $this->classOf($this->course(self::PRICE), 10);
+        $member = $this->member();
+        [, $as] = $this->signedIn(person: $member);
+        $this->register($member, $class, $as)->assertStatus(201);
+        $this->work();
+        $this->travelTo(CarbonImmutable::instance($this->at(10))->subHours(12));
+        $this->cancel($this->registrationOf($class, $member), $as)->assertStatus(200)->assertJsonPath('givenBack.amount', 1000);
+        $this->work();
+        $registration = $this->registrationOf($class, $member);
+        $told = $this->canceledNotices($registration);
+        $this->switchOff();
+        $this->forgetCancels();
+        $this->travel(1)->minutes();
+
+        $this->cancelEvent($class);
+
+        $item = $this->unmade($this->paymentOf($registration));
+        $this->assertNotNull($item);
+        $this->assertSame([RefundNotMadeCause::RefundRefused, self::PRICE - 1000], [$item->refundNotMade?->cause, $item->refundNotMade?->owed->amount]);
+        $this->assertSame($told, $this->canceledNotices($registration), 'Nothing went back, so nobody is told.');
+        $this->assertSame(self::PRICE - 1000, $this->owedRead($registration, $member));
+    }
+
+    public function test_a_void_takes_it_out_an_imported_payment_is_never_listed_and_one_awaiting_a_decision_is_listed_once(): void
+    {
+        $event = $this->membersClass(price: self::PRICE);
+        [$voided] = $this->paidMember($event);
+        [$awaiting] = $this->paidMember($event);
+        $importedEvent = $this->membersClass(price: self::PRICE);
+        $imported = $this->owingRegistration($importedEvent);
+        $this->switchOff();
+        $this->forgetCancels();
+        $this->cancelEvent($event);
+        foreach ([$voided, $awaiting] as $each) {
+            $this->assertNotNull($this->unmade($this->paymentOf($each)));
+        }
+
+        $line = $this->app->make(RegistrationReader::class)->linesOf($voided)[0];
+        $void = DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->adjust($this->stored(Invoice::class)->whereKey($voided->invoice_id)->sole(), $line, LedgerAdjustmentType::Void, self::PRICE, 'Kept as credit.', $this->people->person()));
+        $this->assertNotInstanceOf(Refusal::class, $void);
+        $this->assertNull($this->unmade($this->paymentOf($voided)), 'A void of the line takes it out.');
+
+        $awaitingPayment = $this->paymentOf($awaiting);
+        DB::beginTransaction();
+        try {
+            $this->app->make(MigrationWindow::class)->during(function () use ($awaitingPayment): void {
+                DB::table('credits')->insert(['public_id' => $this->unknownId()->value, 'payer_person_id' => $awaitingPayment->payer_person_id, 'amount' => 100, 'currency' => self::CURRENCY, 'reason' => 'Kept to decide.', 'from_payment_id' => $awaitingPayment->id, 'awaiting_decision' => true, 'brought_by_import' => false, 'created_at' => CarbonImmutable::now(), 'updated_at' => CarbonImmutable::now()]);
+            });
+
+            $this->assertNull($this->unmade($awaitingPayment), 'This reader leaves it to the one of credit awaiting a decision.');
+            $listed = array_filter($this->queue(), static fn (QueueFact $fact): bool => $fact->recordId->value === $awaitingPayment->public_id);
+            $this->assertCount(1, $listed, 'Listed once.');
+        } finally {
+            DB::rollBack();
+        }
+
+        // A payment the import brought pays only what the import brought, so its rows are written here as
+        // the import's would be, and undone with the test's transaction.
+        $payer = $this->stored(Person::class)->whereKey($imported->person_id)->sole();
+        $importedLine = $this->app->make(RegistrationReader::class)->linesOf($imported)[0];
+        [, $payerHeaders] = $this->signedIn(person: $payer);
+        DB::beginTransaction();
+        try {
+            $paymentKey = $this->app->make(MigrationWindow::class)->during(function () use ($payer, $importedLine): int {
+                $key = (int) DB::table('payments')->insertGetId(['public_id' => $this->unknownId()->value, 'payer_person_id' => $payer->id, 'method' => LedgerPaymentMethod::Plugin->value, 'plugin' => 'imported', 'reference' => 'import.payment.'.$this->unknownId()->value, 'amount' => self::PRICE, 'currency' => self::CURRENCY, 'received_on' => $this->ledgerRows->day(0), 'brought_by_import' => true, 'created_at' => CarbonImmutable::now(), 'updated_at' => CarbonImmutable::now()]);
+                DB::table('payment_allocations')->insert(['public_id' => $this->unknownId()->value, 'invoice_line_id' => $importedLine->id, 'payment_id' => $key, 'amount' => self::PRICE, 'created_at' => CarbonImmutable::now(), 'updated_at' => CarbonImmutable::now()]);
+
+                return $key;
+            });
+            $this->cancelEvent($importedEvent);
+
+            $this->assertNotNull($this->stored(Registration::class)->whereKey($imported->id)->sole()->canceled_at);
+            $this->assertNull($this->unmade($this->stored(Payment::class)->whereKey($paymentKey)->sole()), 'An imported payment is never listed.');
+            $this->callOperation('GET', '/api/v1/eventRegistrations/'.$imported->public_id, headers: $payerHeaders)->assertStatus(200)->assertJsonPath('refundOwed', null);
+        } finally {
+            DB::rollBack();
+        }
+    }
+
+    public function test_the_member_reads_what_is_owed_back_and_nothing_when_refunded_free_or_under_way(): void
+    {
+        $event = $this->membersClass(price: self::PRICE);
+        [$refunded, $refundedPerson] = $this->paidMember($event);
+        $free = $this->membersClass(price: 0);
+        $freePerson = $this->member();
+        $freeRegistration = $this->registrations->registered($free, $freePerson)->registrations[0];
+        $this->cancelEvent($event);
+        $this->cancelEvent($free);
+        $free = $this->membersClass(price: 0);
+
+        $this->assertNull($this->owedRead($refunded, $refundedPerson), 'Under way.');
+        $this->work();
+        $this->assertNull($this->owedRead($refunded, $refundedPerson), 'Refunded.');
+        $this->assertNull($this->owedRead($freeRegistration, $freePerson), 'Free.');
+        foreach ([[Permission::MoneyAccountView], []] as $money) {
+            [, $admin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView, ...$money]);
+            $made = $this->callOperation('POST', '/api/v1/events/'.$free->public_id.'/registrations', ['personId' => $this->member()->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value]);
+            $made->assertStatus(201)->assertJsonPath('registrations.0.state', 'confirmed');
+            $this->assertSame($money !== [], array_key_exists('refundOwed', (array) $made->json('registrations.0')), 'Given only to a caller who may see the person\'s money.');
+        }
+    }
+
+    public function test_the_item_is_given_with_its_facts_to_a_treasurer_and_neither_given_nor_counted_without_money(): void
+    {
+        $treasurer = $this->signedIn([Permission::SystemQueueWork, Permission::MembersPersonView, Permission::MoneyAccountView]);
+        $noMoney = $this->signedIn([Permission::SystemQueueWork, Permission::MembersPersonView]);
+        [, $manager] = $this->signedIn([Permission::SystemQueueManage, Permission::SystemRoleView]);
+        $this->callOperation('PATCH', '/api/v1/queues/'.QueueKey::PaymentsWithNoMember->value, ['roleIds' => [$this->roleOf($treasurer[0])->public_id, $this->roleOf($noMoney[0])->public_id]], $manager)->assertStatus(200);
+        $counts = [$this->countFor($treasurer[1]), $this->countFor($noMoney[1])];
+        $event = $this->membersClass(price: self::PRICE);
+        [$registration, $person] = $this->paidMember($event);
+        $this->switchOff();
+        $this->forgetCancels();
+        $this->cancelEvent($event);
+        $payment = $this->paymentOf($registration);
+
+        $item = $this->itemFor($treasurer[1], $payment);
+        $this->assertNotNull($item);
+        $this->assertSame([[$registration->public_id], ['amount' => self::PRICE, 'currency' => self::CURRENCY], 'refundRefused'], [$item['refundNotMade']['registrationIds'] ?? null, $item['refundNotMade']['owed'] ?? null, $item['refundNotMade']['cause'] ?? null]);
+        $this->assertSame(array_map(static fn (InvoiceLine $line): string => $line->public_id, $this->app->make(RegistrationReader::class)->linesOf($registration)), $item['refundNotMade']['lineIds'] ?? null, 'The lines the money is owed on.');
+        $this->assertSame($person->public_id, $item['person']['id'] ?? null);
+        $this->assertSame(['type' => 'payment', 'id' => $payment->public_id], $item['record'] ?? null);
+        $this->assertNull($this->itemFor($noMoney[1], $payment), 'Not given without money.');
+        $this->assertSame([$counts[0] + 1, $counts[1]], [$this->countFor($treasurer[1]), $this->countFor($noMoney[1])], 'Counted for the treasurer alone.');
+    }
+
+    public function test_a_confirmation_refused_after_the_order_was_made_undoes_the_order_alone_and_the_payment_is_listed(): void
+    {
+        $event = $this->membersClass(price: self::PRICE);
+        [$registration, $person] = $this->paidMember($event);
+        $charge = $this->chargeOf($registration);
+        // The charge is disputed the moment the order is written, so its confirmation is refused.
+        $this->app->make('events')->listen('eloquent.created: '.RefundOrder::class, function () use ($charge): void {
+            $this->dispute($charge, PaymentDisputeState::Opened, '-1 minute');
+        });
+        $log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $log);
+        $this->forgetCancels();
+
+        $this->cancelEvent($event);
+
+        $this->assertSame(0, $this->stored(RefundOrder::class)->where('person_id', $person->id)->count(), 'The order written is undone.');
+        $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->canceled_at, 'The cancel stands.');
+        $this->assertTrue($log->has('warning', 'A registration of a canceled event was canceled and its refund could not be made; the payment waits for the treasurer'));
+        $item = $this->unmade($this->paymentOf($registration));
+        $this->assertNotNull($item, 'The dispute written with the order is undone too, so the payment is listed.');
+        $this->assertSame([RefundNotMadeCause::RefundRefused, self::PRICE], [$item->refundNotMade?->cause, $item->refundNotMade?->owed->amount]);
+    }
+
+    public function test_a_payment_of_two_registrations_one_canceled_is_listed_for_the_canceled_ones_lines_alone(): void
+    {
+        $canceled = $this->membersClass(price: self::PRICE);
+        $live = $this->membersClass(price: 1500);
+        $person = $this->member(null);
+        $first = $this->owingRegistration($canceled, $person);
+        $second = $this->owingRegistration($live, $person);
+        $reader = $this->app->make(RegistrationReader::class);
+        $cash = $this->cashFor($person, self::PRICE + 1500, [...$reader->linesOf($first), ...$reader->linesOf($second)]);
+
+        $this->cancelEvent($canceled);
+
+        $this->assertNull($this->stored(Registration::class)->whereKey($second->id)->sole()->canceled_at);
+        $item = $this->unmade($cash);
+        $this->assertNotNull($item);
+        $this->assertSame(self::PRICE, $item->refundNotMade?->owed->amount, 'What was paid for the live registration is not owed back.');
+        $this->assertSame([$first->public_id], array_map(static fn (PublicId $id): string => $id->value, $item->refundNotMade->registrationIds));
+        $this->assertSame(array_map(static fn (InvoiceLine $line): string => $line->public_id, $reader->linesOf($first)), array_map(static fn (PublicId $id): string => $id->value, $item->refundNotMade->lineIds), 'The canceled registration\'s lines alone.');
+    }
+
+    public function test_a_registration_paid_part_by_card_and_part_in_cash_is_refunded_to_the_card_and_listed_for_the_cash(): void
+    {
+        $event = $this->membersClass(price: self::PRICE);
+        $person = $this->member();
+        $registration = $this->owingRegistration($event, $person);
+        $lines = $this->app->make(RegistrationReader::class)->linesOf($registration);
+        $cash = $this->cashFor($person, 1000, $lines);
+        [, $own] = $this->signedIn(person: $person);
+        $invoice = $this->stored(Invoice::class)->whereKey($registration->invoice_id)->sole();
+        $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/savedMethodCharges', null, [...$own, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
+        $this->work();
+        $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->confirmed_at);
+
+        $this->cancelEvent($event);
+
+        $order = $this->stored(RefundOrder::class)->where('person_id', $person->id)->sole();
+        $this->assertSame(self::PRICE - 1000, $order->amount, 'The card\'s share goes back to the card.');
+        $item = $this->unmade($cash);
+        $this->assertNotNull($item);
+        $this->assertSame([RefundNotMadeCause::PaidOutside, 1000], [$item->refundNotMade?->cause, $item->refundNotMade?->owed->amount]);
+        $this->assertSame(1000, $this->owedRead($registration, $person));
+        $this->assertSame('$15.00 of what was paid for it is being refunded to the card it was paid with. The rest, $10.00, could not be refunded yet. The treasurer has been told and will refund it.', $this->toldOfRefund($registration));
+    }
+
+    #[Group('slow')]
+    public function test_what_is_owed_back_is_read_in_the_same_statements_for_three_registrations_and_for_thirty(): void
+    {
+        $event = $this->membersClass(seats: 40, price: self::PRICE);
+        $registrations = [];
+        foreach (range(1, 30) as $each) {
+            $registrations[] = $this->paidMember($event)[0];
+        }
+        $this->switchOff();
+        $this->forgetCancels();
+        $this->cancelEvent($event);
+        $stored = array_values($this->stored(Registration::class)->whereKey(array_map(static fn (Registration $registration): int => $registration->id, $registrations))->orderBy('id')->get()->all());
+        $refunds = $this->app->make(RefundsNotMade::class);
+
+        $few = $this->queriesOf(static fn (): mixed => $refunds->owedOfEach(array_slice($stored, 0, 3)));
+        $owed = [];
+        $many = $this->queriesOf(static function () use ($refunds, $stored, &$owed): void {
+            $owed = $refunds->owedOfEach($stored);
+        });
+
+        $this->assertCount(30, array_filter($owed, static fn (?Money $money): bool => $money?->amount === self::PRICE));
+        $this->assertSame(count($few), count($many), 'Thirty cost what three cost.');
+    }
+
+    #[Group('slow')]
+    public function test_a_page_of_the_queue_and_the_homes_count_cost_the_same_however_many_refunds_were_not_made(): void
+    {
+        $treasurer = $this->signedIn([Permission::SystemQueueWork, Permission::MembersPersonView, Permission::MoneyAccountView]);
+        [, $manager] = $this->signedIn([Permission::SystemQueueManage, Permission::SystemRoleView]);
+        $this->callOperation('PATCH', '/api/v1/queues/'.QueueKey::PaymentsWithNoMember->value, ['roleIds' => [$this->roleOf($treasurer[0])->public_id]], $manager)->assertStatus(200);
+        $first = $this->membersClass(seats: 10, price: self::PRICE);
+        $second = $this->membersClass(seats: 10, price: self::PRICE);
+        foreach (range(1, 2) as $each) {
+            $this->paidMember($first);
+        }
+        foreach (range(1, 6) as $each) {
+            $this->paidMember($second);
+        }
+        $this->switchOff();
+        $this->forgetCancels();
+        $read = function () use ($treasurer): void {
+            $this->callOperation('GET', '/api/v1/queues/'.QueueKey::PaymentsWithNoMember->value.'/items?limit=1', headers: $treasurer[1])->assertStatus(200);
+            $this->callOperation('GET', '/api/v1/queues', headers: $treasurer[1])->assertStatus(200);
+        };
+        $this->cancelEvent($first);
+        // The first read stamps the treasurer's role as used, at most once an hour; it is not what is measured.
+        $read();
+        $count = $this->countFor($treasurer[1]);
+        $few = $this->queriesOf($read);
+
+        $this->cancelEvent($second);
+        $many = $this->queriesOf($read);
+
+        $this->assertSame($count + 6, $this->countFor($treasurer[1]), 'The queue holds the refunds not made.');
+        $this->assertSame(count($few), count($many), 'A page of one item and the home read no more with more refunds not made.');
+    }
+
+    public function test_an_admins_cancel_of_a_disputed_registration_still_refuses_and_leaves_it_live(): void
+    {
+        $event = $this->membersClass(price: self::PRICE);
+        [$registration] = $this->paidMember($event);
+        $this->dispute($this->chargeOf($registration), PaymentDisputeState::Opened, '-1 hour');
+        $admin = $this->people->person();
+
+        $refused = $this->app->make(Registrations::class)->cancel($registration, $admin, true, 'Asked to.');
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(RefusalCode::PaymentDisputed, $refused->code);
+        $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->canceled_at);
+    }
+
+    /**
+     * A member registered for an event by themselves, with their charge worked and the registration confirmed.
+     *
+     * @param  Event  $event  The event, with a price.
+     * @return array{0: Registration, 1: Person}
+     */
+    private function paidMember(Event $event): array
+    {
+        $person = $this->member();
+        $registration = $this->registrations->registered($event, $person)->registrations[0];
+        $this->work();
+        $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->confirmed_at);
+
+        return [$registration, $person];
+    }
+
+    /**
+     * A member with no saved method registered for an event by an admin, owing its invoice.
+     *
+     * @param  Event  $event  The event, with a price.
+     * @param  ?Person  $person  Who is registered; a new member with no saved method when null.
+     */
+    private function owingRegistration(Event $event, ?Person $person = null): Registration
+    {
+        $person ??= $this->member(null);
+        [, $admin] = $this->signedIn([Permission::EventsRegistrationManage, Permission::MembersPersonView]);
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+            ->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
+
+        return $this->registrationOf($event, $person);
+    }
+
+    /**
+     * The charge that paid a registration.
+     *
+     * @param  Registration  $registration  The registration, paid by its person's charge.
+     */
+    private function chargeOf(Registration $registration): Charge
+    {
+        return $this->stored(Charge::class)->where('person_id', $registration->person_id)->orderBy('id')->firstOrFail();
+    }
+
+    /**
+     * The payment that paid a registration's first line.
+     *
+     * @param  Registration  $registration  The registration, paid.
+     */
+    private function paymentOf(Registration $registration): Payment
+    {
+        $line = $this->app->make(RegistrationReader::class)->linesOf($registration)[0];
+        $this->assertInstanceOf(InvoiceLine::class, $line);
+
+        return $this->stored(Payment::class)->whereIn('id', DB::table('payment_allocations')->select('payment_id')->where('invoice_line_id', $line->id))->sole();
+    }
+
+    /**
+     * Record a report of a dispute of a charge, as its payment company sends it.
+     *
+     * @param  Charge  $charge  The charge.
+     * @param  PaymentDisputeState  $state  Where the dispute stands.
+     * @param  string  $at  When, relative to now.
+     */
+    private function dispute(Charge $charge, PaymentDisputeState $state, string $at): void
+    {
+        $reference = (string) $charge->company_reference;
+        DB::transaction(function () use ($reference, $state, $at): void {
+            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable($at), chargeCompanyReference: $reference, amount: new Money(self::PRICE, self::CURRENCY), disputeStatus: $state));
+        });
+    }
+
+    /**
+     * Cancel an event as an admin does and run the listener on its hook, as a worker does, with no person behind it.
+     *
+     * @param  Event  $event  The event.
+     */
+    private function cancelEvent(Event $event): void
+    {
+        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($this->stored(Event::class)->whereKey($event->id)->sole(), 'The instructor is ill.'));
+        $hook = new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $event->public_id], [], [], null, null, null);
+        $this->actors->actingAs(FakeActorContext::job('queuedJob:hooks'), function () use ($hook): bool {
+            $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle($hook);
+
+            return true;
+        });
+    }
+
+    /**
+     * Switch the fake payment plugin off, as an admin does once its saved methods are ended, so its
+     * payment company can no longer be asked.
+     */
+    private function switchOff(): void
+    {
+        DB::transaction(function (): void {
+            foreach ($this->stored(PaymentMethod::class)->where('plugin_id', $this->plugin->recordId)->whereNull('ended_at')->get() as $method) {
+                $this->app->make(PaymentMethods::class)->end($method, PaymentsMethodEnd::Removed);
+            }
+        });
+        $administration = $this->app->make(PluginAdministration::class);
+        foreach ([PluginState::HistoryOnly, PluginState::Off] as $state) {
+            $changed = DB::transaction(fn (): InstalledPlugin|Refusal => $administration->changeState($this->installed($this->plugin->name()), $state));
+            $this->assertInstanceOf(InstalledPlugin::class, $changed, $changed instanceof Refusal ? $changed->code->value.' '.$changed->devMessage.' '.$changed->message : '');
+        }
+    }
+
+    /**
+     * Forget the services that hold the logger or a plugin's state, so the next cancel makes them afresh.
+     */
+    private function forgetCancels(): void
+    {
+        foreach ([CancelRegistrationsOfCanceledEvent::class, Registrations::class, RefundOrders::class] as $holder) {
+            $this->app->forgetInstance($holder);
+        }
+    }
+
+    /**
+     * The item of a payment whose refund was not made, as the queue's reader finds it; null for none.
+     *
+     * @param  Payment  $payment  The payment.
+     */
+    private function unmade(Payment $payment): ?QueueFact
+    {
+        return $this->app->make(RefundsNotMadeQueue::class)->find($payment->publicId());
+    }
+
+    /**
+     * Every item of the treasurer's queue of payments with no member, from every reader.
+     *
+     * @return list<QueueFact>
+     */
+    private function queue(): array
+    {
+        $queue = $this->app->make(QueueDeclarations::class)->find(QueueKey::PaymentsWithNoMember);
+        $this->assertNotNull($queue);
+
+        return $queue->reader()->items();
+    }
+
+    /**
+     * What the notice that a registration's event was canceled says of its refund.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    private function toldOfRefund(Registration $registration): string
+    {
+        $this->assertTrue($this->app->make(RegistrationNotices::class)->send(RegistrationNotices::CANCELED, $registration->public_id));
+        $sent = end($this->notifier->sent);
+        $this->assertIsArray($sent);
+
+        return (string) $sent['target']->parameters['refund'];
+    }
+
+    /**
+     * How many notices that a registration's event was canceled are pushed.
+     *
+     * @param  Registration  $registration  The registration.
+     */
+    private function canceledNotices(Registration $registration): int
+    {
+        return count(array_filter($this->noticesFor($registration->public_id), static fn (string $key): bool => $key === RegistrationNotices::CANCELED));
+    }
+
+    /**
+     * What is owed back of a registration, as its person reads it; null for nothing.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  Person  $person  Its person.
+     */
+    private function owedRead(Registration $registration, Person $person): ?int
+    {
+        [, $as] = $this->signedIn(person: $person);
+        $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200)->assertJsonStructure(['refundOwed']);
+        $owed = $read->json('refundOwed.amount');
+
+        return $owed === null ? null : (int) $owed;
+    }
+
+    /**
+     * Record a payment in cash of some of a person's lines, as an admin does.
+     *
+     * @param  Person  $payer  Who paid.
+     * @param  int  $amount  How much, in minor units.
+     * @param  list<InvoiceLine>  $lines  The lines it pays, in order.
+     */
+    private function cashFor(Person $payer, int $amount, array $lines): Payment
+    {
+        $cash = DB::transaction(fn (): Payment|Refusal => $this->app->make(Ledger::class)->recordPayment(new NewPayment($payer, new Money($amount, self::CURRENCY), LedgerPaymentMethod::Cash, 'cash.'.$this->unknownId()->value, $this->ledgerRows->day(0), $lines, recordedBy: $this->people->person())));
+        $this->assertInstanceOf(Payment::class, $cash);
+
+        return $cash;
+    }
+
+    /**
+     * The statements a call makes.
+     *
+     * @param  \Closure(): mixed  $call  The call.
+     * @return list<string>
+     */
+    private function queriesOf(\Closure $call): array
+    {
+        /** @var \ArrayObject<int, string> $seen */
+        $seen = new \ArrayObject;
+        DB::listen(static function (QueryExecuted $query) use ($seen): void {
+            $seen->append($query->sql);
+        });
+        $before = $seen->count();
+        $call();
+        $made = array_slice($seen->getArrayCopy(), $before);
+        $seen->exchangeArray([]);
+
+        return $made;
+    }
+
+    /**
+     * The role of this test's own a person was given.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function roleOf(Person $person): Role
+    {
+        return $this->stored(Role::class)->whereKey($this->stored(RoleGrant::class)->where('person_id', $person->id)->sole()->role_id)->sole();
+    }
+
+    /**
+     * How many items of the treasurer's queue a caller is given, as the list of queues counts them.
+     *
+     * @param  array<string, string>  $as  The caller's headers.
+     */
+    private function countFor(array $as): int
+    {
+        foreach ((array) $this->callOperation('GET', '/api/v1/queues', headers: $as)->assertStatus(200)->json('items') as $queue) {
+            if (is_array($queue) && ($queue['key'] ?? null) === QueueKey::PaymentsWithNoMember->value) {
+                return (int) $queue['count'];
+            }
+        }
+
+        return 0;
+    }
+
+    /**
+     * A payment's item of the treasurer's queue as a caller is given it; null where they are given none.
+     *
+     * @param  array<string, string>  $as  The caller's headers.
+     * @param  Payment  $payment  The payment.
+     * @return ?array<string, mixed>
+     */
+    private function itemFor(array $as, Payment $payment): ?array
+    {
+        $response = $this->callOperation('GET', '/api/v1/queues/'.QueueKey::PaymentsWithNoMember->value.'/items?limit=200', headers: $as)->assertStatus(200);
+        $this->assertAnswersAsDeclared($response);
+        foreach ((array) $response->json('items') as $item) {
+            if (is_array($item) && ($item['id'] ?? null) === $payment->public_id) {
+                return $item;
+            }
+        }
+
+        return null;
+    }
+}

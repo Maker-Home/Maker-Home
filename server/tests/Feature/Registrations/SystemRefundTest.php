@@ -41,7 +41,7 @@ use Tests\Support\MemoryLogger;
  * by nobody, carried out, and its ledger refund names nobody, and the read and the list answer both names
  * empty; its audit entry is the system's. An event an admin canceled names the admin throughout. A refund a
  * person ordered is never confirmed by nobody, and the database's check holds an order's confirmer to its
- * state. A disputed charge refuses the refund, and the registration stays as it was, logged at error. The
+ * state. A disputed charge refuses the refund, and the registration is canceled whatever, logged at warning. The
  * migration that lets an order name nobody leaves the rows as they are and may run again, and until it has
  * run the person registered stands for the cancel as before; the guard that asks keeps a yes and asks
  * again after a no. Payments, so each protection has its test.
@@ -145,7 +145,7 @@ final class SystemRefundTest extends AttendanceTestCase
         }
     }
 
-    public function test_a_disputed_charge_refuses_the_refund_and_leaves_the_registration_as_it_was(): void
+    public function test_a_disputed_charge_refuses_the_refund_and_the_registration_is_canceled_whatever(): void
     {
         [$registration, $person] = $this->keyRegistrationPaid();
         $charge = $this->stored(Charge::class)->where('person_id', $person->id)->sole();
@@ -155,16 +155,15 @@ final class SystemRefundTest extends AttendanceTestCase
         });
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
-        $entries = DB::table('audit_entries')->where('record_public_id', $registration->public_id)->count();
 
         $this->cancelEvent($registration, null);
 
         $stored = $this->stored(Registration::class)->whereKey($registration->id)->sole();
-        $this->assertSame([null, null], [$stored->canceled_at, $stored->refund_order_id], 'The registration stays live.');
-        $this->assertSame(0, $this->stored(RefundOrder::class)->where('person_id', $person->id)->count());
-        $this->assertTrue($log->has('error', 'A registration of a canceled event was not canceled'));
-        $this->assertSame($entries, DB::table('audit_entries')->where('record_public_id', $registration->public_id)->count(), 'Nothing of the registration is written.');
-        $this->assertSame(0, DB::table('invoice_adjustments')->whereIn('invoice_line_id', DB::table('invoice_lines')->select('id')->where('invoice_id', $registration->invoice_id))->count(), 'Nothing is voided.');
+        $this->assertNotNull($stored->canceled_at, 'The registration is canceled whatever its refund.');
+        $this->assertNull($stored->refund_order_id);
+        $this->assertSame(0, $this->stored(RefundOrder::class)->where('person_id', $person->id)->count(), 'No refund is ordered.');
+        $this->assertTrue($log->has('warning', 'A registration of a canceled event was canceled and its refund could not be made; the payment waits for the treasurer'));
+        $this->assertFalse($log->has('error', 'A registration of a canceled event was not canceled'));
     }
 
     public function test_the_migration_lets_an_order_name_nobody_leaves_the_rows_and_runs_again(): void

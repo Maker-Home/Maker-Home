@@ -24,7 +24,7 @@ use App\Support\PublicId;
  * person and who registered them, a person or an integration key, where it stands, whether it may be canceled now and until when, until when a cancel gives back everything, the price the seat was given and whether as a member's
  * or a nonmember's, the invoice it is on, its moments, whether the person attended and completed it, what it rests on and what rests on it (CERT-5), and, for a no-show, where it stands on the no-show policy's ladder and why an admin excused it (EVT-21). It is its person's record, given only to a
  * caller who may see that person's name (SEC-10); the price and the invoice only to one who may see their
- * money, who registered them only to one who may see that person, and the integration key that registered
+ * money, as is what is owed back of one canceled with its event and not refunded yet, who registered them only to one who may see that person, and the integration key that registered
  * them only to one who may see integration keys.
  */
 final readonly class Registration implements PersonRecordAnswer, ShownForRecord
@@ -59,6 +59,7 @@ final readonly class Registration implements PersonRecordAnswer, ShownForRecord
      * @param  list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, and that a person's cancel of it cancels too, down the chain (CERT-5, EVT-7); empty where none does.
      * @param  ?RegistrationNoShow  $noShow  Where it stands on the no-show policy's ladder (EVT-21): whether it counts, its step, and when it was acknowledged and excused. Null unless attendance is noShow.
      * @param  ?NoShowExcuse  $noShowExcuse  Why an admin excused it as a no-show, and who did; null where it is not excused. Given to its person, a guardian reading for them, and a caller who reads blocks from registering for that person.
+     * @param  ?Money  $refundOwed  For one canceled with its event, or after it, what was paid for it and is not refunded yet: the treasurer refunds it (EVT-8). Null where nothing is owed back, a refund under way included. Given only to a caller who may see the person's money.
      * @param  PublicId  $personId  Who is registered, whose record it is, whether named or not.
      * @param  ?RegistrationRecord  $record  The registration the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      */
@@ -91,6 +92,7 @@ final readonly class Registration implements PersonRecordAnswer, ShownForRecord
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public array $heldUp,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?RegistrationNoShow $noShow,
         #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::EventsRegistrationBlockView, Permission::EventsRegistrationRegister)] public ?NoShowExcuse $noShowExcuse,
+        #[Visibility(VisibilityClass::Money)] public ?Money $refundOwed,
         private PublicId $personId,
         private ?RegistrationRecord $record = null,
     ) {}

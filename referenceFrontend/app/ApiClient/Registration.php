@@ -42,6 +42,7 @@ final readonly class Registration
      * @param  list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, and that a person's cancel of it cancels too, down the chain (CERT-5, EVT-7); empty where none does.
      * @param  RegistrationNoShow|null  $noShow  Where it stands on the no-show policy's ladder (EVT-21): whether it counts, its step, and when it was acknowledged and excused. Null unless attendance is noShow.
      * @param  NoShowExcuse|null  $noShowExcuse  Why an admin excused it as a no-show, and who did; null where it is not excused. Given to its person, a guardian reading for them, and a caller who reads blocks from registering for that person.
+     * @param  Money|null  $refundOwed  For one canceled with its event, or after it, what was paid for it and is not refunded yet: the treasurer refunds it (EVT-8). Null where nothing is owed back, a refund under way included. Given only to a caller who may see the person's money.
      */
     public function __construct(
         public string $id,
@@ -72,6 +73,7 @@ final readonly class Registration
         public array $heldUp,
         public ?RegistrationNoShow $noShow,
         public ?NoShowExcuse $noShowExcuse,
+        public ?Money $refundOwed,
     ) {}
 
     /**
@@ -112,6 +114,7 @@ final readonly class Registration
             heldUp: array_map(static fn (mixed $item): HeldUpRegistration => HeldUpRegistration::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'heldUp'))),
             noShow: (Decode::field($data, 'noShow')) === null ? null : RegistrationNoShow::fromArray(Decode::asObject(Decode::field($data, 'noShow'))),
             noShowExcuse: ($data['noShowExcuse'] ?? null) === null ? null : NoShowExcuse::fromArray(Decode::asObject($data['noShowExcuse'] ?? null)),
+            refundOwed: ($data['refundOwed'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['refundOwed'] ?? null)),
         );
     }
 
@@ -151,6 +154,7 @@ final readonly class Registration
         $fields['heldUp'] = array_map(static fn (HeldUpRegistration $item): array => $item->toArray(), $this->heldUp);
         $fields['noShow'] = $this->noShow === null ? null : $this->noShow->toArray();
         $fields['noShowExcuse'] = $this->noShowExcuse === null ? null : $this->noShowExcuse->toArray();
+        $fields['refundOwed'] = $this->refundOwed === null ? null : $this->refundOwed->toArray();
 
         return $fields;
     }

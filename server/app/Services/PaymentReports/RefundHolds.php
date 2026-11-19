@@ -33,6 +33,27 @@ final readonly class RefundHolds implements RefundsUnderWay
     }
 
     /**
+     * What refunds confirmed and not yet settled hold of each of some lines, of any payment, in one
+     * statement, as {@see heldOf()} answers for one.
+     *
+     * @param  list<int>  $lineKeys  The lines' row keys.
+     * @return array<int, int> In minor units, by the line's row key; a line nothing holds is left out.
+     */
+    public function heldOfLines(array $lineKeys): array
+    {
+        if ($lineKeys === []) {
+            return [];
+        }
+        $held = [];
+        foreach (RefundOrderLine::query()->whereIn('invoice_line_id', $lineKeys)->whereIn('refund_order_id', RefundOrder::query()->select('id')->whereIn('state', self::underWay()))
+            ->selectRaw('invoice_line_id, sum(amount) as amount')->groupBy('invoice_line_id')->get() as $row) {
+            $held[(int) $row->getAttribute('invoice_line_id')] = (int) $row->getAttribute('amount');
+        }
+
+        return $held;
+    }
+
+    /**
      * What refunds confirmed and not yet settled hold of the credit a payment left: of its orders that name
      * no credit.
      *

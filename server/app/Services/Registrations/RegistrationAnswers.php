@@ -69,6 +69,7 @@ final readonly class RegistrationAnswers
      * @param  EventWalkInCodeColumns  $walkInColumns  Whether a registration and a purchase name their event walk-in code yet.
      * @param  NoShows  $noShows  Where each no-show stands on the ladder.
      * @param  WaiverAddressHints  $hints  Where the link to sign the waiver would go, in part.
+     * @param  RefundsNotMade  $refundsNotMade  What is owed back of each registration canceled with its event.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -86,6 +87,7 @@ final readonly class RegistrationAnswers
         private EventWalkInCodeColumns $walkInColumns,
         private NoShows $noShows,
         private WaiverAddressHints $hints,
+        private RefundsNotMade $refundsNotMade,
     ) {}
 
     /**
@@ -115,8 +117,9 @@ final readonly class RegistrationAnswers
         $onItsWay = $this->onItsWay->ofEach($registrations);
         $ladder = $this->ladderOf($registrations, $attended, $people);
         $keys = self::keysOf($registrations);
+        $owed = $this->refundsNotMade->owedOfEach($registrations);
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $ladder, $keys): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $ladder, $keys, $owed): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -156,6 +159,7 @@ final readonly class RegistrationAnswers
                 $onItsWay[$registration->id]['heldUp'],
                 $attended[$registration->id]->attendance === Attendance::NoShow ? RegistrationNoShow::of($registration, $ladder[$registration->id] ?? null) : null,
                 NoShowExcuse::of($registration, $people),
+                ($owed[$registration->id] ?? null) === null ? null : Money::of($owed[$registration->id]),
                 $person->publicId(),
                 $registration,
             );

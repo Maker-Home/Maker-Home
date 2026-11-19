@@ -73,7 +73,9 @@ use Psr\Log\LoggerInterface;
  * dropped cancels the registrations it was for, frees their seats and voids their lines, and the person
  * is told; a charge not yet settled fails nothing, and its seats stay taken. A cancel gives back what the
  * event's terms give, through the refunds part, ordered and confirmed by whoever cancels, with no admin
- * and no reauthentication. Anything refused part way undoes the whole call ({@see RegistrationRefused}).
+ * and no reauthentication. Anything refused part way undoes the whole call ({@see RegistrationRefused}),
+ * except a refused refund of the event's own cancel, which undoes the refund alone and leaves the money
+ * for the treasurer (EVT-8).
  *
  * A person let in at the door registers with an event walk-in code (EVT-40), for themselves alone: under
  * the event's lock, once their own open purchases there are let go, the code must still be open, and the
@@ -355,7 +357,10 @@ final readonly class Registrations
     /**
      * Cancel a registration because the organization canceled its event (EVT-8; proposal N8 of the plan):
      * everything paid is given back, whatever the deadline, as the terms of a registration of a canceled
-     * event say for any cancel of it, and the person is told. One canceled already, by its person or an
+     * event say for any cancel of it, and the person is told. It is canceled whatever becomes of its refund:
+     * where the refunds part refuses to order or confirm it, the refund alone is undone, the cancel and the
+     * void of what was owed stand, and the money stays on the paid line for the treasurer
+     * ({@see RefundsNotMade}). One canceled already, by its person or an
      * admin, before the event was or since, is given back what is left of what was paid, so a cancel given
      * only the share by the event's terms is made whole, and its person is told then; what is left is
      * nothing where everything went back already, so nothing is given twice, and a hook delivered twice
@@ -368,8 +373,7 @@ final readonly class Registrations
      *                       confirmed its refund.
      * @param  string  $reason  Why the event was canceled, in plain words.
      * @return RegistrationCanceled|Refusal A refusal: `paymentUnderWay` while a charge for it is not yet
-     *                                      settled; what the refunds part refuses. Nothing is written where
-     *                                      it refuses.
+     *                                      settled, and nothing is written then.
      */
     public function cancelForCanceledEvent(Registration $registration, ?Person $by, string $reason): RegistrationCanceled|Refusal
     {
@@ -380,7 +384,7 @@ final readonly class Registrations
                 if ($stored->canceled_at !== null) {
                     return $this->madeWhole($stored, $event->canceled_at !== null && $stored->canceled_at < $event->canceled_at, $by, $reason);
                 }
-                $canceled = $this->canceling($stored, $by, true, $reason, false);
+                $canceled = $this->canceling($stored, $by, true, $reason, false, true);
                 $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::CANCELED, $canceled->registration->public_id));
 
                 return $canceled;
@@ -644,10 +648,11 @@ final readonly class Registrations
      * @param  bool  $asAdmin  Whether as an admin.
      * @param  string  $reason  Why.
      * @param  bool  $tellOfEventCancel  Whether its person is told, where its event is canceled, as the event's cancel tells everyone registered (EVT-8); false for the event's own cancel of it, which tells them itself.
+     * @param  bool  $whateverTheRefund  Whether it is canceled though the refunds part refuses its refund, as the event's own cancel of it is (EVT-8); false for every other cancel, which that refusal undoes.
      *
      * @throws RegistrationRefused Where anything refuses, so nothing of the cancel is written.
      */
-    private function canceling(Registration $registration, ?Person $by, bool $asAdmin, string $reason, bool $tellOfEventCancel = true): RegistrationCanceled
+    private function canceling(Registration $registration, ?Person $by, bool $asAdmin, string $reason, bool $tellOfEventCancel = true, bool $whateverTheRefund = false): RegistrationCanceled
     {
         $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
         if ($stored->canceled_at !== null) {
@@ -667,7 +672,7 @@ final readonly class Registrations
             }
         }
         $this->markCanceled($stored, $by, $reason, $terms);
-        $refund = $this->giveBack($stored, $lines, $charges, $terms->refundPercentAt($now), $by, $reason);
+        $refund = $this->giveBack($stored, $lines, $charges, $terms->refundPercentAt($now), $by, $reason, $whateverTheRefund);
         if ($refund !== null) {
             $stored->refund_order_id = $refund->id;
             $stored->save();
@@ -688,19 +693,18 @@ final readonly class Registrations
      * once, as its own cancel's notice would tell it. One canceled before is told of this refund alone, as
      * the rest of what was paid, under a cause of its own, since nothing told it of the event's cancel
      * before. The registration keeps the refund its own cancel ordered, and names this one only where
-     * that cancel ordered none.
+     * that cancel ordered none. Where the refunds part refuses, nothing goes back, nobody is told, and what
+     * is left waits for the treasurer ({@see RefundsNotMade}).
      *
      * @param  Registration  $stored  The registration, canceled, its row locked.
      * @param  bool  $before  Whether it was canceled before the moment its event was.
      * @param  ?Person  $by  Who orders the refund; null where no person stands behind it.
      * @param  string  $reason  Why the event was canceled.
-     *
-     * @throws RegistrationRefused Where the refunds part refuses.
      */
     private function madeWhole(Registration $stored, bool $before, ?Person $by, string $reason): RegistrationCanceled
     {
         $lines = $this->reader->linesOf($stored);
-        $refund = $this->giveBack($stored, $lines, $this->chargesOf($lines), 100, $by, $reason);
+        $refund = $this->giveBack($stored, $lines, $this->chargesOf($lines), 100, $by, $reason, true);
         if ($refund !== null) {
             if ($stored->refund_order_id === null) {
                 $stored->refund_order_id = $refund->id;
@@ -763,7 +767,9 @@ final readonly class Registrations
     /**
      * Order back the share of what a succeeded charge paid of a registration's lines, and confirm it, both
      * by the person who cancels, or by nobody, the system's own act, where no person stands behind the
-     * cancel (PAY-10, EVT-8).
+     * cancel (PAY-10, EVT-8). Whatever the refund, the order and its confirmation run in a savepoint of
+     * their own: a refusal of either undoes them alone, is logged at warning, and nothing goes back, so the
+     * money stays on the paid line, where the treasurer's queue finds it ({@see RefundsNotMade}).
      *
      * @param  Registration  $registration  The registration.
      * @param  list<InvoiceLine>  $lines  Its lines.
@@ -771,11 +777,12 @@ final readonly class Registrations
      * @param  int  $percent  The share, in whole percent.
      * @param  ?Person  $by  Who cancels; null where no person stands behind it.
      * @param  string  $reason  Why.
+     * @param  bool  $whateverTheRefund  Whether a refusal leaves the cancel standing, for the event's own cancel.
      * @return ?RefundOrder Null where nothing goes back.
      *
-     * @throws RegistrationRefused Where the refunds part refuses.
+     * @throws RegistrationRefused Where the refunds part refuses, unless it is whatever the refund.
      */
-    private function giveBack(Registration $registration, array $lines, array $charges, int $percent, ?Person $by, string $reason): ?RefundOrder
+    private function giveBack(Registration $registration, array $lines, array $charges, int $percent, ?Person $by, string $reason, bool $whateverTheRefund = false): ?RefundOrder
     {
         if ($percent <= 0) {
             return null;
@@ -805,7 +812,34 @@ final readonly class Registrations
         // While the migration that lets a refund order name nobody is pending, the person registered stands
         // for a cancel no person stands behind, as the order's orderer and confirmer.
         $orderer = $by ?? ($this->orderedByColumn->allowsNull() ? null : Person::query()->whereKey($registration->person_id)->firstOrFail());
-        $order = $this->refunds->order($payment, new Money($total, $payment->currency), $back, mb_substr('Registration canceled: '.$reason, 0, 500), $orderer);
+        $ordering = fn (): RefundOrder => $this->orderAndConfirm($registration, $payment, new Money($total, $payment->currency), $back, $orderer, $reason);
+        if (! $whateverTheRefund) {
+            return $ordering();
+        }
+        try {
+            return $this->database->transaction($ordering);
+        } catch (RegistrationRefused $refused) {
+            $this->log->warning('A registration of a canceled event was canceled and its refund could not be made; the payment waits for the treasurer', ['eventRegistrationId' => $registration->public_id, 'code' => $refused->refusal->code->value]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Order a refund of what goes back of a registration's lines, and confirm it.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  Payment  $payment  The payment that paid them.
+     * @param  Money  $total  What goes back in all.
+     * @param  list<array{lineId: string, amount: int}>  $back  What goes back of each line.
+     * @param  ?Person  $orderer  Who orders and confirms it; null for the system.
+     * @param  string  $reason  Why the registration was canceled.
+     *
+     * @throws RegistrationRefused Where the refunds part refuses the order or its confirmation.
+     */
+    private function orderAndConfirm(Registration $registration, Payment $payment, Money $total, array $back, ?Person $orderer, string $reason): RefundOrder
+    {
+        $order = $this->refunds->order($payment, $total, $back, mb_substr('Registration canceled: '.$reason, 0, 500), $orderer);
         if ($order instanceof Refusal) {
             throw new RegistrationRefused($order);
         }

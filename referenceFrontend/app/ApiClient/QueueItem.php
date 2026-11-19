@@ -28,6 +28,7 @@ final readonly class QueueItem
      * @param  list<QueueItemHeld>|null  $held  For an item of the Leaving queue, how many things of each type the person still holds; null for any other item.
      * @param  QueueItemTeachingOffer|null  $teachingOffer  For an item of the queue of offers to teach, what the offer is for; null for any other item.
      * @param  QueueItemInstructorApplication|null  $instructorApplication  For an item of the queue of instructor applications, what the application is for; null for any other item.
+     * @param  QueueItemRefundNotMade|null  $refundNotMade  For a payment's item of the queue of payments with no member whose refund for a canceled event was not made, what is owed back and why; null for any other item.
      */
     public function __construct(
         public string $id,
@@ -44,6 +45,7 @@ final readonly class QueueItem
         public ?array $held,
         public ?QueueItemTeachingOffer $teachingOffer,
         public ?QueueItemInstructorApplication $instructorApplication,
+        public ?QueueItemRefundNotMade $refundNotMade,
     ) {}
 
     /**
@@ -70,6 +72,7 @@ final readonly class QueueItem
             held: (Decode::field($data, 'held')) === null ? null : array_map(static fn (mixed $item): QueueItemHeld => QueueItemHeld::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'held'))),
             teachingOffer: (Decode::field($data, 'teachingOffer')) === null ? null : QueueItemTeachingOffer::fromArray(Decode::asObject(Decode::field($data, 'teachingOffer'))),
             instructorApplication: (Decode::field($data, 'instructorApplication')) === null ? null : QueueItemInstructorApplication::fromArray(Decode::asObject(Decode::field($data, 'instructorApplication'))),
+            refundNotMade: (Decode::field($data, 'refundNotMade')) === null ? null : QueueItemRefundNotMade::fromArray(Decode::asObject(Decode::field($data, 'refundNotMade'))),
         );
     }
 
@@ -95,6 +98,7 @@ final readonly class QueueItem
         $fields['held'] = $this->held === null ? null : array_map(static fn (QueueItemHeld $item): array => $item->toArray(), $this->held);
         $fields['teachingOffer'] = $this->teachingOffer === null ? null : $this->teachingOffer->toArray();
         $fields['instructorApplication'] = $this->instructorApplication === null ? null : $this->instructorApplication->toArray();
+        $fields['refundNotMade'] = $this->refundNotMade === null ? null : $this->refundNotMade->toArray();
 
         return $fields;
     }

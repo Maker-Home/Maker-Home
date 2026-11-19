@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\Capabilities\PaymentReport;
+use App\Contracts\Capabilities\PaymentReports;
 use App\Enums\Events\EventAudience;
+use App\Enums\Integrations\PaymentDisputeState;
+use App\Enums\Integrations\PaymentReportType;
 use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Refund;
@@ -12,6 +16,7 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
+use App\Services\Registrations\RegistrationNotices;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Events\SeatsTaken;
@@ -28,7 +33,8 @@ use Tests\Support\TestClock;
  * seat, the lock on the event's row lets one take it and order its charge, and the other is refused that
  * the event is full before any invoice of theirs is raised; one member registering twice at once holds one
  * registration and is charged once; a canceled event's hook run by two workers at once, with no person
- * behind the cancel, gives one refund, ordered by nobody, and one refund on the ledger.
+ * behind the cancel, gives one refund, ordered by nobody, and one refund on the ledger; and on a disputed
+ * registration it cancels it once, orders nothing and tells its person once.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -123,6 +129,33 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $this->work();
         $this->assertSame(1, $this->stored(Refund::class)->where('payment_id', $order->payment_id)->count(), 'One refund on the ledger.');
         $this->assertNotNull($this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->sole()->canceled_at);
+    }
+
+    public function test_a_canceled_events_hook_run_twice_at_once_on_a_disputed_registration_cancels_it_once_orders_nothing_and_tells_once(): void
+    {
+        $event = $this->membersClass(seats: 4, price: 2500);
+        $member = $this->member();
+        $registration = $this->registrations->registered($event, $member)->registrations[0];
+        $this->work();
+        $reference = (string) $this->stored(Charge::class)->where('person_id', $member->id)->sole()->company_reference;
+        DB::transaction(function () use ($reference): void {
+            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable('-1 hour'), chargeCompanyReference: $reference, amount: $this->money(2500), disputeStatus: PaymentDisputeState::Opened));
+        });
+        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($event, 'The instructor is ill.'));
+        $gate = 'test.gate:disputedEventCancel-'.bin2hex(random_bytes(4));
+        $hookId = $this->unknownId()->value;
+        $audited = DB::table('audit_entries')->where('record_public_id', $registration->public_id)->count();
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate, $this->queue),
+            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->waiver->key, $this->folders->root, $gate, $this->queue),
+        ]);
+
+        $this->assertSame(['done', 'done'], $answers);
+        $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->canceled_at);
+        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $registration->public_id)->count() - $audited, 'Canceled once.');
+        $this->assertSame(0, $this->stored(RefundOrder::class)->where('person_id', $member->id)->count(), 'No refund is ordered.');
+        $this->assertSame(1, count(array_filter($this->noticesFor($registration->public_id), static fn (string $key): bool => $key === RegistrationNotices::CANCELED)), 'Told once.');
     }
 
     /**

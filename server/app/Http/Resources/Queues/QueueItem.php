@@ -24,7 +24,8 @@ use App\Support\Queues\QueueItemState;
  * its plugin to a caller who may see plugins; and a line of the log says whether it is the backup
  * watch's to a caller who may see backups. An item of the Leaving queue counts what the person still
  * holds, by type. An item of the queue of offers to teach says what the offer is for, and one of the
- * queue of instructor applications names the course applied for.
+ * queue of instructor applications names the course applied for. A payment's item of the queue of payments
+ * with no member whose refund for a canceled event was not made says what is owed back and why.
  */
 final readonly class QueueItem
 {
@@ -43,6 +44,7 @@ final readonly class QueueItem
      * @param  ?list<QueueItemHeld>  $held  For an item of the Leaving queue, how many things of each type the person still holds; null for any other item.
      * @param  ?QueueItemTeachingOffer  $teachingOffer  For an item of the queue of offers to teach, what the offer is for; null for any other item.
      * @param  ?QueueItemInstructorApplication  $instructorApplication  For an item of the queue of instructor applications, what the application is for; null for any other item.
+     * @param  ?QueueItemRefundNotMade  $refundNotMade  For a payment's item of the queue of payments with no member whose refund for a canceled event was not made, what is owed back and why; null for any other item.
      */
     public function __construct(
         public PublicId $id,
@@ -59,6 +61,7 @@ final readonly class QueueItem
         public ?array $held,
         public ?QueueItemTeachingOffer $teachingOffer,
         public ?QueueItemInstructorApplication $instructorApplication,
+        public ?QueueItemRefundNotMade $refundNotMade,
     ) {}
 
     /**
@@ -90,6 +93,7 @@ final readonly class QueueItem
             $queueKey === QueueKey::Leaving ? array_map(QueueItemHeld::of(...), $fact->held) : null,
             $queueKey === QueueKey::TeachingOffers && $fact->teachingOffer !== null ? QueueItemTeachingOffer::of($fact->teachingOffer) : null,
             $queueKey === QueueKey::InstructorApplications && $fact->instructorApplication !== null ? QueueItemInstructorApplication::of($fact->instructorApplication) : null,
+            $queueKey === QueueKey::PaymentsWithNoMember && $fact->refundNotMade !== null ? QueueItemRefundNotMade::of($fact->refundNotMade) : null,
         );
     }
 }
