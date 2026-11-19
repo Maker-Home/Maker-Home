@@ -18,8 +18,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/reports/{reportKey}/savedViews`: saves a view of a report (docs/design.md ADM-1, REP-3), by
  * `createSavedView`, with its name, its group and its parameters, and the form's idempotency key, so a
- * second press saves no second view. The browser goes to the report opened with the view, or, for a view
- * saved from an admin list ({@see ListViews::LIST}), to the list opened with it.
+ * second press saves no second view. The browser goes to the report opened with the view.
  */
 final readonly class CreateSavedView
 {
@@ -46,7 +45,6 @@ final readonly class CreateSavedView
     public function __invoke(Request $request, string $reportKey): RedirectResponse
     {
         $choices = ReportChoices::ofViewForm($request);
-        $list = ListViews::listOf($request);
         $parameters = $choices->given();
         $made = $this->api->createSavedView(new CreateSavedViewRequest(
             $reportKey,
@@ -55,11 +53,9 @@ final readonly class CreateSavedView
             parameters: $parameters === [] ? Omitted::Field : $parameters,
         ), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
-            return $this->outcome->refused($request, $made, 'createSavedView', self::FORM, $this->urls->route('admin.reports.views.create', ['reportKey' => $reportKey, ...$choices->query(), ...($list === null ? [] : [ListViews::LIST => $list])]));
+            return $this->outcome->refused($request, $made, 'createSavedView', self::FORM, $this->urls->route('admin.reports.views.create', ['reportKey' => $reportKey, ...$choices->query()]));
         }
 
-        $opened = $list === null ? $this->urls->route('admin.reports.view', ['reportKey' => $reportKey, 'savedViewId' => $made->id]) : ListViews::opening($list, $made->id);
-
-        return $this->outcome->done($request, $opened, 'The view was saved.');
+        return $this->outcome->done($request, $this->urls->route('admin.reports.view', ['reportKey' => $reportKey, 'savedViewId' => $made->id]), 'The view was saved.');
     }
 }

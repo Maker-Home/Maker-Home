@@ -1,10 +1,10 @@
-// The audit trail's screen (docs/design.md AUD-7, AUD-2), driven as an admin does: the trail searched by
-// the person who acted, after a change they made, with the entry's changes opened from their fold; and a
-// time that is not one marked on its field.
+// The audit trail's screen (docs/design.md AUD-7, AUD-2, ADM-1), driven as an admin does: after a change
+// they made, the trail filtered on the list's bar by the person who acted, added under Add filter and sent
+// by the one Apply, with the entry's changes opened from their fold; and a built-in view opened from Views.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
-import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
+import { expect, test } from '../../helpers/watch.js';
 import { answerReauthentication, signInAsAdmin } from '../adminSession.js';
 
 /** The admin these screens are for: a system admin, as mh admin add makes one. */
@@ -32,8 +32,13 @@ test('a change an admin made is found in the trail by who made it', async ({ pag
     await expect(page.getByTestId('done')).toHaveText(`The setting ${SETTING} is saved.`);
 
     await openPage(page, '/admin/audit');
-    await page.getByLabel('Done by', { exact: true }).fill(admin.person.publicId);
-    await page.getByRole('button', { name: 'Show' }).click();
+    const bar = page.getByTestId('listBar');
+    await expect(bar.getByTestId('pill-type')).toBeVisible();
+    await expect(bar.getByTestId('pill-from')).toBeVisible();
+    await bar.getByTestId('addFilter').locator('summary').click();
+    await bar.getByTestId('addFilter').getByRole('button', { name: 'Done by', exact: true }).click();
+    await bar.getByLabel('Done by', { exact: true }).fill(admin.person.publicId);
+    await bar.getByTestId('apply').click();
 
     await expect(page).toHaveURL(new RegExp(`actorPersonId=${admin.person.publicId}`));
     await expect(page.getByTestId('auditEntry').first()).toBeVisible();
@@ -46,12 +51,14 @@ test('a change an admin made is found in the trail by who made it', async ({ pag
     await expect(change.getByTestId('auditChange').first()).toBeVisible();
 });
 
-test('a time that cannot be read is marked on its field and nothing is searched', async ({ page, request }) => {
+test('a built-in view opens from Views and names itself on the button', async ({ page, request }) => {
     await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: '/admin/audit' });
+    const views = page.getByTestId('views');
 
-    expectErrorStatus(page, '/admin/audit?to=not+a+time', 400);
-    await page.goto('/admin/audit?to=not+a+time');
+    await views.locator('summary').click();
+    await views.getByRole('link', { name: 'Sign-ins' }).click();
 
-    await expect(page.getByTestId('auditSearch').getByText('This is not a date and time.')).toBeVisible();
-    await expect(page.getByTestId('auditEntry')).toHaveCount(0);
+    await expect(page).toHaveURL(/type=signIn/);
+    await expect(page.getByTestId('views').locator('summary')).toHaveText('View: Sign-ins');
+    await expect(page.getByTestId('pill-type').locator('summary')).toHaveText('Entry type: Sign-in');
 });

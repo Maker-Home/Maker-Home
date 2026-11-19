@@ -1,6 +1,6 @@
 {{--
     Export of an admin list (docs/design.md ADM-1, REP-7), the one way every list draws it, in the page's
-    header: by itself over a list drawn with <x-list-bar>, and by <x-admin.list-report> for the others. For a
+    header, over a list drawn with <x-list-bar>. For a
     person who may run reports it is a form that runs the list's report (`report`) with the list's filters
     as the report's parameters by their names (`parameters`) and its order (`sort`, null for the list's
     own), and gives the file (App\Http\Controllers\Admin\Reports\ExportListReport), after the dialog that

@@ -16,8 +16,7 @@ use Illuminate\Http\Response;
  * `GET /admin/reports/{reportKey}/savedViews/new`: the form that saves a view of a report (docs/design.md
  * ADM-1, REP-3), a form's own page that the report's page opens in a modal. Its address carries the group
  * and the parameters the report's page was showing ({@see ReportChoices::query()}), which the form keeps
- * and lists, so the person names what they see, and, from an admin list, the list's address to go back to
- * ({@see ListViews::LIST}). It reads the report, to say each in its words.
+ * and lists, so the person names what they see. It reads the report, to say each in its words.
  */
 final readonly class ShowSaveView
 {
@@ -50,7 +49,6 @@ final readonly class ShowSaveView
         return new Response($this->pages->make('admin.reports.saveView', [
             'report' => $report,
             'choices' => ReportChoices::ofQuery($request),
-            'list' => ListViews::listOf($request),
             'idempotencyKey' => $this->keys->forForm($request, CreateSavedView::FORM),
         ])->render());
     }

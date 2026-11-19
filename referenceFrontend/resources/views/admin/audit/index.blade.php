@@ -1,24 +1,28 @@
 {{--
-    The audit trail (App\Http\Controllers\Admin\Audit\ListAuditEntries): a search by time, by who, by
-    record, by a setting's key, by the person it is about, by type, by operation and by request, and the
-    entries found, each with who did it, through what, from where, and each field's change as its audit
-    class allows.
+    The audit trail (App\Http\Controllers\Admin\Audit\ListAuditEntries, AUD-7, ADM-1): $entries is a page
+    of the API's list, the newest first, and $cursor the page's cursor. Over it stands the list's bar
+    (<x-list-bar>, $bar), drawn from what the list declares (App\Http\Controllers\Admin\Audit\AuditList):
+    Views, with its built-in views and the saved views of the list's report; then one form with Entry type
+    and When, and under Add filter who did it, the API key, the person it is about, the record's type and
+    id, the setting, the action and the request, sent by its one Apply; then Clear all. Export of the list's
+    report, with every filter of the address, stands in the header, drawn disabled for a person who may
+    not run reports. A refusal of Export, or of a saved view's Save view, Share, Unshare or Delete, is shown
+    above the bar. $entries is null where the API refused, with $refusal then, shown above the entries.
 
-    Each entry is one row of a table that stacks on a phone. What made a row tall is folded under it: its
+    Each entry is one row of a table that stacks on a phone, with who did it, through what, from where,
+    and each field's change as its audit class allows. What made a row tall is folded under it: its
     changes, with the link to everything done in the same request. A fold is a <details> element, so it
-    opens on a press with script off. The type of entry is asked as plain choices; the other filters are
-    typed. The record's id and the request's id are set by the links in an entry, so their fields are
-    drawn only while they are set, to be seen and cleared.
+    opens on a press with script off. A person, a key, a record, an action and a request in an entry each
+    link to the list with that filter set, which the bar draws as a pill.
 
-    Every value of the contract's lists is put in words here, with App\Support\Admin\Words for a value
+    Every value of the contract's lists is put in words here, the type of entry by
+    App\Support\Admin\AuditWords as the bar's choices are, and with App\Support\Admin\Words for a value
     this page does not know. The API names a person, a key and a record by its id alone, so those are
     shown as ids until it gives their names.
-
-    The header offers Saved views and Export of the list's report, with the filters as it takes them
-    ($reportFilters).
 --}}
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
+    use App\Support\Admin\AuditWords;
     use App\Support\Admin\Words;
 
     $named = static fn (mixed $value): string => is_string($value) ? $value : ($value instanceof BackedEnum ? (string) $value->value : '');
@@ -40,13 +44,6 @@
         }
 
         return (string) json_encode($held, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-    };
-    $typeWords = static fn (mixed $type): string => match ($named($type)) {
-        'change' => 'Change',
-        'sensitiveRead' => 'Sensitive details viewed',
-        'signIn' => 'Sign-in',
-        'security' => 'Security alert',
-        default => $words($type),
     };
     $typeBadge = static fn (string $type): string => match ($type) {
         'security' => 'bg-warning-lt',
@@ -167,66 +164,40 @@
         'checkoutPause' => 'Pause of payments on the public pages',
         default => Words::of($type),
     };
-    $typed = [
-        'from' => ['From', 'datetime-local'],
-        'to' => ['Until', 'datetime-local'],
-        'actorPersonId' => ['Done by', 'text'],
-        'integrationKeyId' => ['Done with the API key', 'text'],
-        'aboutPersonId' => ['About', 'text'],
-        'recordType' => ['Record type', 'text'],
-        'recordId' => ['Record id', 'text'],
-        'settingKey' => ['Setting', 'text'],
-        'operationId' => ['Action', 'text'],
-        'requestId' => ['Request id', 'text'],
-    ];
-    // Set by a link in an entry, and drawn only while set.
-    $setByLinks = ['recordId', 'requestId'];
-    $typeChoices = ['' => 'All'];
-    foreach ($types as $type) {
-        $typeChoices[$type->value] = $typeWords($type);
-    }
-    $active = count(array_filter($filters, static fn (?string $value): bool => $value !== null && $value !== ''));
+    $items = $entries !== null ? $entries->items : [];
 @endphp
 <x-layouts.admin title="Audit trail">
+    <x-slot:scripts>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header title="Audit trail">
         Who changed what, and when. Also every sign-in, every security alert and every time someone viewed sensitive details. Entries cannot be changed or removed.
         <x-slot:actions>
-            <x-admin.list-report :report="\App\Http\Controllers\Admin\Audit\ListAuditEntries::REPORT" :filters="$reportFilters" :list="route('admin.audit', [], false)" />
+            @if ($bar->export !== null)
+                <x-admin.list-export :report="$bar->export->report" :parameters="$bar->export->parameters" :sort="$bar->export->sort" :list="$bar->export->list" />
+            @endif
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
+    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM])
 
-    <x-filters :action="route('admin.audit')" id="auditFilters" :active="$active" label="Search the audit trail" data-testid="auditSearch">
-        @foreach ($typed as $filterName => [$filterLabel, $filterType])
-            @continue(in_array($filterName, $setByLinks, true) && ($filters[$filterName] ?? '') === '')
-            <div>
-                <label class="form-label" for="audit-{{ $filterName }}">{{ $filterLabel }}</label>
-                <input type="{{ $filterType }}" @class(['form-control', 'is-invalid' => $listRefusal?->concerns($filterName)]) id="audit-{{ $filterName }}" name="{{ $filterName }}" value="{{ $filters[$filterName] ?? '' }}" spellcheck="false"
-                       @if ($listRefusal?->concerns($filterName)) aria-describedby="audit-{{ $filterName }}-error" aria-invalid="true" @endif>
-                @if ($listRefusal?->concerns($filterName))
-                    <div class="invalid-feedback" id="audit-{{ $filterName }}-error">{{ $listRefusal->fields[$filterName] }}</div>
-                @endif
-            </div>
-        @endforeach
-        <x-choices name="type" id="audit-type" label="Entry type" :choices="$typeChoices" :value="$filters['type'] ?? ''" />
-        <p class="form-hint mb-0" data-testid="auditTimes">Times are in the organization's own time zone.</p>
-    </x-filters>
+    <x-list-bar :bar="$bar" label="Audit trail" class="mb-3" />
 
     <section class="card" aria-labelledby="entriesTitle" data-testid="auditEntries">
         <div class="card-header"><h2 class="card-title" id="entriesTitle">Entries</h2></div>
-        @if ($listRefusal !== null)
-            <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
-        @elseif ($entries === [])
+        @if ($refusal !== null)
+            <div class="card-body"><x-refusal :refusal="$refusal" /></div>
+        @elseif ($items === [])
             <x-empty testid="noEntries">
                 No entries found.
-                @if ($active > 0)
+                @if ($filtered)
                     <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.audit') }}">Show all entries</a></x-slot:action>
                 @endif
             </x-empty>
         @else
             <x-table label="Audit entries" :headings="['When', 'Type', 'Who', 'What', 'Changes', 'IP address']">
-                @foreach ($entries as $entry)
+                @foreach ($items as $entry)
                     @php
                         $actor = $actorWords($entry->actor->type);
                         $credential = $credentialWords($entry->credential->type);
@@ -235,7 +206,7 @@
                     @endphp
                     <tr data-testid="auditEntry" data-id="{{ $entry->id }}">
                         <td><x-moment :at="$entry->at" /></td>
-                        <td><span class="badge {{ $typeBadge($named($entry->type)) }}">{{ $typeWords($entry->type) }}</span></td>
+                        <td><span class="badge {{ $typeBadge($named($entry->type)) }}">{{ AuditWords::entryType($entry->type) }}</span></td>
                         <td>
                             <div>{{ $actor }}
                                 @if ($entry->actor->personId !== null)
@@ -301,8 +272,7 @@
                 @endforeach
             </x-table>
         @endif
-        <div class="card-footer">
-            <x-admin.pager :next="$next" :first="$first" />
-        </div>
+        <x-admin.pager footer :first="$cursor !== null ? route('admin.audit', $kept) : null"
+                       :next="$entries !== null && $entries->nextCursor !== null ? route('admin.audit', [...$kept, 'cursor' => $entries->nextCursor]) : null" label="Pages of the audit trail" />
     </section>
 </x-layouts.admin>
