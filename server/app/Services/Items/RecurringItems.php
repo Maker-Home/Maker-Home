@@ -550,9 +550,7 @@ final readonly class RecurringItems
             throw new TakeRefused(StandardRefusals::permissionMissing(Permission::MoneyInvoicePay));
         }
         if ($this->reader->takeChargeUnderWay($item, $take->holder, $payer)) {
-            $message = $take->by->id === $take->holder->id
-                ? "You can't buy this again until your first payment for it has gone through."
-                : "You can't give {$take->holder->display_name} this again until their first payment for it has gone through.";
+            $message = $this->waitWords($take, $take->by, $payer);
 
             throw new TakeRefused(new Refusal(RefusalCode::PaymentUnderWay, $message, 'A charge an earlier take of the same item for the same person ordered is not settled.'));
         }
@@ -567,6 +565,29 @@ final readonly class RecurringItems
         }
 
         return $charge;
+    }
+
+    /**
+     * The words that refuse a take while an earlier one's charge is not settled: to the person who pays, of
+     * their own first payment; to the holder who does not pay, or to an admin, of the payer's first
+     * payment by name where who acts was found to see that same payer, and of the first payment where they
+     * may not, or where the payer read under the item's lock is another person than the one checked.
+     *
+     * @param  ItemTake  $take  The take.
+     * @param  Person  $by  Who acts.
+     * @param  Person  $payer  Who pays for the holder.
+     */
+    private function waitWords(ItemTake $take, Person $by, Person $payer): string
+    {
+        $whose = match (true) {
+            $by->id === $payer->id => 'your',
+            $payer->id === $take->holder->id => 'their',
+            $take->shownPayerKey === $payer->id => "{$payer->display_name}'s",
+            default => 'the',
+        };
+        $what = $by->id === $payer->id || $by->id === $take->holder->id ? 'buy this again' : "give {$take->holder->display_name} this again";
+
+        return "You can't {$what} until {$whose} first payment for it has gone through.";
     }
 
     /**

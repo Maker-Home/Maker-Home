@@ -8,6 +8,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\RecurringItems\TakeItemRequest;
 use App\Http\Resources\RecurringItems\ItemTaken;
 use App\Models\People\Person;
@@ -55,7 +56,7 @@ final readonly class TakeItem
      * @param  RecurringItems  $holdings  Takes it.
      * @param  RecurringItemAnswers  $answers  The answer.
      * @param  PersonRecords  $people  The caller.
-     * @param  PermissionAnswer  $permissions  Whether a caller who does not pay holds the permission to charge every record.
+     * @param  PermissionAnswer  $permissions  Whether a caller who does not pay holds the permission to charge every record, and may see who pays.
      * @param  ChargeMatters  $matters  Whether that caller may charge for an item's line.
      */
     public function __construct(
@@ -109,7 +110,8 @@ final readonly class TakeItem
                 return $matters;
             }
         }
-        $taken = $this->holdings->take(new ItemTake($personId, $found[0], $by, amount: $request->amount()));
+        $shownPayerKey = in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $price->payer->publicId()), true) ? $price->payer->id : null;
+        $taken = $this->holdings->take(new ItemTake($personId, $found[0], $by, amount: $request->amount(), shownPayerKey: $shownPayerKey));
 
         return $taken instanceof Refusal ? $taken : $this->answers->taken($taken, $caller);
     }

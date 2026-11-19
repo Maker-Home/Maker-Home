@@ -46,6 +46,7 @@ use App\Support\Ledger\PaymentSummary;
 use App\Support\Ledger\PaymentView;
 use App\Support\Ledger\PresentPayer;
 use App\Support\Memberships\Money;
+use App\Support\PaymentReports\PaidOfLines;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
@@ -366,7 +367,8 @@ final readonly class LedgerReader
 
     /**
      * A payment with each line it paid, each refund of it and what it left as credit: each line's share is
-     * what it allocated to the line less what a void of the line gave back of it as credit, and what it
+     * what it allocated to the line in all, in the order it first paid it, less once what a void of the
+     * line gave back of it as credit, as a refund reads it ({@see PaidOfLines}), and what it
      * left as credit is what it paid beyond what was owed and what voids gave back of it.
      *
      * @param  Payment  $payment  The payment.
@@ -386,12 +388,17 @@ final readonly class LedgerReader
         $taxes = $this->byLine(InvoiceLineTax::query()->whereIn('invoice_line_id', $lineKeys)->orderBy('position')->get()->all());
         $givenBack = Credit::query()->where('from_payment_id', $payment->id)->whereNotNull('given_back_of_line_id')
             ->selectRaw('given_back_of_line_id, sum(amount) as amount')->groupBy('given_back_of_line_id')->pluck('amount', 'given_back_of_line_id')->all();
+        // Its allocations to each line, less once what a void of the line gave back of it as credit.
+        $ofLines = PaidOfLines::of(
+            array_values(array_map(static fn (PaymentAllocation $allocation): array => ['payment' => $payment->id, 'line' => $allocation->invoice_line_id, 'amount' => $allocation->amount], $allocations)),
+            [$payment->id => array_map(static fn (mixed $amount): int => (int) $amount, $givenBack)],
+        );
         $paid = [];
-        foreach ($allocations as $allocation) {
-            $line = $lines->get($allocation->invoice_line_id);
+        foreach ($ofLines[$payment->id] ?? [] as $lineKey => $amount) {
+            $line = $lines->get($lineKey);
             $invoice = $line instanceof InvoiceLine ? $invoices->get($line->invoice_id) : null;
             if ($line instanceof InvoiceLine && $invoice instanceof Invoice) {
-                $paid[] = new PaidLineShare($line, $invoice, $taxes[$line->id] ?? [], $allocation->amount - (int) ($givenBack[$line->id] ?? 0));
+                $paid[] = new PaidLineShare($line, $invoice, $taxes[$line->id] ?? [], $amount);
             }
         }
         $refundRows = array_values(Refund::query()->where('payment_id', $payment->id)->orderBy('id')->get()->all());

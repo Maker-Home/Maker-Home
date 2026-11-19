@@ -4,14 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
+use App\Contracts\People\Households;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Items\ItemPriceTerm;
+use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
 use App\Models\Items\RecurringItem;
 use App\Models\Ledger\Invoice;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Services\Payments\ChargeWorker;
+use App\Support\Items\ItemTake;
+use App\Support\Items\ItemTaken;
+use App\Support\Payments\PaymentsSettings;
+use App\Support\Refusal;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -20,7 +28,11 @@ use Symfony\Component\HttpFoundation\Response;
  * SVC-2, PAY-16): while the charge a take or an assignment ordered is not settled, a second takeItem or
  * assignItem of the same item for the same person, sent with another idempotency key, is refused as
  * `paymentUnderWay` with words to the caller, and raises no invoice, orders no charge and holds no unit.
- * Once the first charge succeeds or fails, the second is taken as any take is. Another item, another
+ * A first charge holds a second take up in each state that is not settled, ordered, sent or pending, and
+ * once it succeeds, fails or is settled by hand, the second is taken as any take is. For a price paid once
+ * the words to a payer buying for a second member of the household name their own first payment, and an
+ * admin giving an item to a member another pays for is told of the payer's by name where they may see the
+ * payer, and of none where they may not, or where the payer changed after they were checked against them. Another item, another
  * person, and a take that orders no charge are never held up; the same key is answered as the first call
  * was; and a caller without the permission is refused as before.
  */
@@ -66,6 +78,108 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
 
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
         $this->assertSame(1, $this->stored(Invoice::class)->where('payer_person_id', $member->id)->count());
+    }
+
+    public function test_a_first_charge_in_each_state_not_settled_holds_a_second_take_up(): void
+    {
+        // Ordered last: the worker would send an ordered charge of an earlier turn.
+        foreach ([PaymentsChargeState::Sending, PaymentsChargeState::Pending, PaymentsChargeState::Ordered] as $state) {
+            $member = $this->member($state === PaymentsChargeState::Pending ? 'pending' : 'succeeded');
+            [, $as] = $this->signedIn(person: $member);
+            $term = $this->yearly($this->items->item(numbered: false));
+            $this->take($member, $term, $as)->assertStatus(202);
+            if ($state !== PaymentsChargeState::Ordered) {
+                $this->company->actsWithoutAnswering = $state === PaymentsChargeState::Sending ? ['chargeSavedMethod'] : [];
+                $this->work();
+                $this->company->actsWithoutAnswering = [];
+            }
+            $this->assertSame($state, $this->stored(Charge::class)->where('person_id', $member->id)->sole()->state);
+
+            $this->take($member, $term, $as)->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay')->assertJsonPath('error.message', self::BUY_AGAIN);
+
+            $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count(), "{$state->value}: no second charge is ordered.");
+        }
+    }
+
+    public function test_a_stuck_charge_settled_by_hand_lets_the_second_take_through(): void
+    {
+        $member = $this->member('pending');
+        [, $as] = $this->signedIn(person: $member);
+        $term = $this->yearly($this->items->item(numbered: false));
+        $this->take($member, $term, $as)->assertStatus(202);
+        $this->work();
+        $charge = $this->stored(Charge::class)->where('person_id', $member->id)->sole();
+        $this->assertSame(PaymentsChargeState::Pending, $charge->state);
+        $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
+
+        $settled = DB::transaction(fn (): Charge|Refusal => $this->app->make(ChargeWorker::class)->settleByHand($charge, null, null));
+        $this->assertInstanceOf(Charge::class, $settled);
+        $this->assertSame(PaymentsChargeState::Failed, $settled->state);
+
+        $this->take($member, $term, $as)->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
+        $this->assertSame(2, $this->stored(Charge::class)->where('person_id', $member->id)->count());
+    }
+
+    public function test_a_payer_buying_a_price_paid_once_for_a_second_member_of_the_household_is_told_of_their_own_first_payment(): void
+    {
+        $once = $this->items->term($this->items->soldOnce(once: 900), ItemPriceTerm::Once);
+        $family = $this->fixture->family();
+        $this->savedFake($family['payer'], $this->plugin);
+        [, $asPayer] = $this->signedIn(person: $family['payer']);
+        $this->take($family['adult'], $once, $asPayer)->assertStatus(202);
+
+        $this->take($family['minor'], $once, $asPayer)->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay')->assertJsonPath('error.message', self::BUY_AGAIN);
+    }
+
+    public function test_an_admin_giving_an_item_to_a_member_another_pays_for_is_told_of_the_payers_first_payment_by_name(): void
+    {
+        [, $admin] = $this->signedIn(self::ASSIGNER);
+        $term = $this->yearly($this->items->item(numbered: false));
+        $family = $this->fixture->family();
+        $this->savedFake($family['payer'], $this->plugin);
+        $assign = fn (): TestResponse => $this->callOperation('POST', '/api/v1/recurringItems', ['personId' => $family['adult']->public_id, 'itemPriceId' => $term->public_id], $admin);
+        $assign()->assertStatus(202);
+
+        $assign()->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay')
+            ->assertJsonPath('error.message', "You can't give {$family['adult']->display_name} this again until {$family['payer']->display_name}'s first payment for it has gone through.");
+    }
+
+    public function test_an_admin_who_may_not_see_the_payer_is_not_told_their_name(): void
+    {
+        [$by] = $this->signedIn(self::ASSIGNER);
+        $term = $this->yearly($this->items->item(numbered: false));
+        $family = $this->fixture->family();
+        $this->savedFake($family['payer'], $this->plugin);
+        $first = $this->writer()->take(new ItemTake($family['adult'], $term, $by, true));
+        $this->assertInstanceOf(ItemTaken::class, $first);
+        $this->assertInstanceOf(Charge::class, $first->charge);
+
+        $refused = $this->writer()->take(new ItemTake($family['adult'], $term, $by, true));
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame("You can't give {$family['adult']->display_name} this again until the first payment for it has gone through.", $refused->message);
+        $this->assertStringNotContainsString($family['payer']->display_name, $refused->message);
+    }
+
+    public function test_a_payer_changed_after_the_admin_was_checked_against_them_is_not_named(): void
+    {
+        [$by] = $this->signedIn(self::ASSIGNER);
+        $term = $this->yearly($this->items->item(numbered: false));
+        $family = $this->fixture->family();
+        $this->savedFake($family['payer'], $this->plugin);
+        $first = $this->writer()->take(new ItemTake($family['adult'], $term, $by, true, shownPayerKey: $family['payer']->id));
+        $this->assertInstanceOf(ItemTaken::class, $first);
+        $later = $this->member();
+        $households = $this->app->make(Households::class);
+        $this->assertNotInstanceOf(Refusal::class, $households->add($family['household'], $later));
+        $this->assertTrue($households->changePayer($family['household'], $later));
+
+        // Checked against the payer as they were; the take reads the payer anew under the item's lock.
+        $refused = $this->writer()->take(new ItemTake($family['adult'], $term, $by, true, shownPayerKey: $family['payer']->id));
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame("You can't give {$family['adult']->display_name} this again until the first payment for it has gone through.", $refused->message);
+        $this->assertStringNotContainsString($later->display_name, $refused->message);
     }
 
     public function test_once_the_first_charge_has_succeeded_the_second_is_taken(): void

@@ -39,6 +39,7 @@ use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\PaidLineShare;
 use App\Support\Ledger\PayerNoLongerStands;
 use App\Support\Memberships\Money;
+use App\Support\PaymentReports\PaidOfLines;
 use App\Support\PaymentReports\PaymentReportsSettings;
 use App\Support\PaymentReports\RefundOrderView;
 use App\Support\PaymentReports\RefundSource;
@@ -408,19 +409,18 @@ final readonly class RefundOrders
             ->selectRaw('refund_orders.payment_id, refund_order_lines.invoice_line_id, sum(refund_order_lines.amount) as amount')->groupBy('refund_orders.payment_id', 'refund_order_lines.invoice_line_id')->get() as $row) {
             $held[(int) $row->getAttribute('payment_id')][(int) $row->getAttribute('invoice_line_id')] = (int) $row->getAttribute('amount');
         }
-        // What the payment paid of each line, as its view of the ledger reads it: each allocation, less
-        // what a void of its line gave back of the payment as credit.
+        // What the payment paid of each line, as its view of the ledger reads it: its allocations to the
+        // line, less once what a void of the line gave back of the payment as credit.
         $givenBack = [];
         foreach (Credit::query()->whereIn('from_payment_id', $keys)->whereNotNull('given_back_of_line_id')
             ->selectRaw('from_payment_id, given_back_of_line_id, sum(amount) as amount')->groupBy('from_payment_id', 'given_back_of_line_id')->get() as $row) {
             $givenBack[(int) $row->getAttribute('from_payment_id')][(int) $row->getAttribute('given_back_of_line_id')] = (int) $row->getAttribute('amount');
         }
-        $paid = [];
+        $allocations = [];
         foreach (PaymentAllocation::query()->whereIn('payment_id', $keys)->orderBy('id')->get() as $allocation) {
-            $payment = (int) $allocation->payment_id;
-            $line = $allocation->invoice_line_id;
-            $paid[$payment][$line] = ($paid[$payment][$line] ?? 0) + $allocation->amount - ($givenBack[$payment][$line] ?? 0);
+            $allocations[] = ['payment' => (int) $allocation->payment_id, 'line' => $allocation->invoice_line_id, 'amount' => $allocation->amount];
         }
+        $paid = PaidOfLines::of($allocations, $givenBack);
         $lineKeys = array_values(array_unique(array_merge([], ...array_map(array_keys(...), array_values($paid)))));
         $figures = $this->ledger->figures($lineKeys);
         $heldOfLine = $this->holds->heldOfLines($lineKeys);

@@ -10,7 +10,7 @@ use App\Models\People\Person;
 /**
  * A take of an item to make (docs/design.md SVC-2, SVC-3, PAY-18): who will hold it or give it, at which
  * price, the amount the giver chose where the price has none, who acts, and for an admin's assignment
- * whether its first term is given without charge, and why.
+ * whether its first term is given without charge, and why, and whether who acts may see who pays.
  */
 final readonly class ItemTake
 {
@@ -25,6 +25,9 @@ final readonly class ItemTake
      * @param  ?string  $reason  Why it is given without charge; required then, and null otherwise.
      * @param  ?int  $amount  The amount the giver chose for each term, in minor units, where the price has
      *                        none; null otherwise.
+     * @param  ?int  $shownPayerKey  The row key of the person who pays for the holder, as read when who acts
+     *                               was found to see their name, so that a refusal may name them while they
+     *                               still pay; null where who acts may not see the payer's name.
      *
      * @throws \InvalidArgumentException When a take that is not assigned is given without charge, or a reason
      *                                   is given or missing against whether it is without charge.
@@ -37,6 +40,7 @@ final readonly class ItemTake
         public bool $withoutCharge = false,
         public ?string $reason = null,
         public ?int $amount = null,
+        public ?int $shownPayerKey = null,
     ) {
         if ($withoutCharge && ! $assigned) {
             throw new \InvalidArgumentException('Only an admin\'s assignment gives a service without charge.');

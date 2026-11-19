@@ -54,8 +54,13 @@ use Tests\Support\StaticSettings;
  *   now with that refund, and prints the refund order's public id, `none`, or the refusal's code.
  * - `moveUpNow` (membership, admin, plan): the admin moves the membership up to the plan now, which orders
  *   a charge of the payer's saved method, and prints the charge's public id, `none`, or the refusal's code.
- * - `orderRefund` (payment, admin, amount): the admin orders and confirms an ordinary refund of the payment
- *   in one transaction, and prints `ordered`, or the refusal's code.
+ * - `orderRefund` (payment, admin, amount, and a line or none): the admin orders and confirms an ordinary
+ *   refund of the payment in one transaction, the whole amount of the line where one is named, and prints
+ *   `ordered`, or the refusal's code.
+ * - `confirmRefund` (order, admin): the admin confirms a refund order, and prints `confirmed`, or the
+ *   refusal's code.
+ * - `recordOutsideRefund` (payment, admin, line, amount): the admin records that much of the line as given
+ *   back of the payment outside the system, and prints `recorded`, or the refusal's code.
  * - `carryOutRefund` (order): works the refund as the worker's job does, over a fake payment company of its
  *   own that has given the money back, and prints `worked`.
  * - `spendCredit` (invoice): spends the payer's credit on the invoice as a billing run does, and prints
@@ -113,7 +118,9 @@ final class ConcurrentPlanChangeRefund
         $act = match ($work) {
             'moveDownNow' => self::movingDown($app, $values[0], $values[1], $values[2], (int) $values[3], $currency),
             'moveUpNow' => self::movingUp($app, $values[0], $values[1], $values[2]),
-            'orderRefund' => self::ordering($app, $values[0], $values[1], (int) $values[2], $currency),
+            'orderRefund' => self::ordering($app, $values[0], $values[1], (int) $values[2], $currency, $values[3] ?? null),
+            'confirmRefund' => self::confirming($app, $values[0], $values[1]),
+            'recordOutsideRefund' => self::recordingOutside($app, $values[0], $values[1], $values[2], (int) $values[3], $currency),
             'carryOutRefund' => self::carrying($app, $company, $values[0]),
             'spendCredit' => self::spending($app, $values[0]),
             'voidLine' => self::voiding($app, $values[0], (int) $values[1]),
@@ -201,25 +208,82 @@ final class ConcurrentPlanChangeRefund
      * @param  string  $adminId  The admin's public id.
      * @param  int  $amount  What goes back, in minor units.
      * @param  string  $currency  Its currency.
+     * @param  ?string  $lineId  The public id of the line the whole amount goes back of; null to spread it.
      * @return \Closure(): string The work, answering what it prints.
      *
      * @throws \RuntimeException When a record is not there.
      */
-    private static function ordering(Application $app, string $paymentId, string $adminId, int $amount, string $currency): \Closure
+    private static function ordering(Application $app, string $paymentId, string $adminId, int $amount, string $currency, ?string $lineId = null): \Closure
     {
+        $lines = $lineId === null ? null : [['lineId' => $lineId, 'amount' => $amount]];
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $payment = (new Payment)->newQuery()->where('public_id', $paymentId)->first() ?? throw new \RuntimeException('No such payment.');
         $admin = self::person($adminId);
         $orders = $app->make(RefundOrders::class);
         $database = $app->make(ConnectionInterface::class);
 
-        return static function () use ($orders, $database, $payment, $admin, $amount, $currency): string {
-            return $database->transaction(static function () use ($orders, $payment, $admin, $amount, $currency): string {
-                $order = $orders->order($payment, new Money($amount, $currency), null, 'An ordinary refund.', $admin);
+        return static function () use ($orders, $database, $payment, $admin, $amount, $currency, $lines): string {
+            return $database->transaction(static function () use ($orders, $payment, $admin, $amount, $currency, $lines): string {
+                $order = $orders->order($payment, new Money($amount, $currency), $lines, 'An ordinary refund.', $admin);
                 $confirmed = $order instanceof Refusal ? $order : $orders->confirm($order, $admin);
 
                 return $confirmed instanceof Refusal ? $confirmed->code->value : 'ordered';
             });
+        };
+    }
+
+    /**
+     * Confirm a refund order, as an admin.
+     *
+     * @param  Application  $app  The application.
+     * @param  string  $orderId  The order's public id.
+     * @param  string  $adminId  The admin's public id.
+     * @return \Closure(): string The work, answering what it prints.
+     *
+     * @throws \RuntimeException When a record is not there.
+     */
+    private static function confirming(Application $app, string $orderId, string $adminId): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $order = (new RefundOrder)->newQuery()->where('public_id', $orderId)->first() ?? throw new \RuntimeException('No such refund order.');
+        $admin = self::person($adminId);
+        $orders = $app->make(RefundOrders::class);
+        $database = $app->make(ConnectionInterface::class);
+
+        return static function () use ($orders, $database, $order, $admin): string {
+            return $database->transaction(static function () use ($orders, $order, $admin): string {
+                $confirmed = $orders->confirm($order, $admin);
+
+                return $confirmed instanceof Refusal ? $confirmed->code->value : 'confirmed';
+            });
+        };
+    }
+
+    /**
+     * Record part of a line as given back of a payment outside the system, as an admin.
+     *
+     * @param  Application  $app  The application.
+     * @param  string  $paymentId  The payment's public id.
+     * @param  string  $adminId  The admin's public id.
+     * @param  string  $lineId  The line's public id.
+     * @param  int  $amount  What went back of it, in minor units.
+     * @param  string  $currency  Its currency.
+     * @return \Closure(): string The work, answering what it prints.
+     *
+     * @throws \RuntimeException When a record is not there.
+     */
+    private static function recordingOutside(Application $app, string $paymentId, string $adminId, string $lineId, int $amount, string $currency): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $payment = (new Payment)->newQuery()->where('public_id', $paymentId)->first() ?? throw new \RuntimeException('No such payment.');
+        $admin = self::person($adminId);
+        $ledger = $app->make(Ledger::class);
+        $day = $app->make(MembershipDays::class)->today();
+
+        return static function () use ($ledger, $payment, $admin, $lineId, $amount, $currency, $day): string {
+            $recorded = $ledger->recordOutsideRefund($payment, new Money($amount, $currency), $day, 'Given back by check.', null, $admin, [['lineId' => $lineId, 'amount' => $amount]]);
+
+            return $recorded instanceof Refusal ? $recorded->code->value : 'recorded';
         };
     }
 

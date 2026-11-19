@@ -91,7 +91,8 @@ final readonly class AssignItem
                 return $everyRecord;
             }
         }
-        $taken = $this->holdings->take(new ItemTake($holder, $found[0], $by, true, $request->withoutCharge(), $request->reason()));
+        $shownPayerKey = in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $price->payer->publicId()), true) ? $price->payer->id : null;
+        $taken = $this->holdings->take(new ItemTake($holder, $found[0], $by, true, $request->withoutCharge(), $request->reason(), shownPayerKey: $shownPayerKey));
 
         return $taken instanceof Refusal ? $taken : $this->answers->taken($taken, $caller);
     }

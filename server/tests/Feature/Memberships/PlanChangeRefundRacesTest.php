@@ -13,6 +13,7 @@ use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\Payment;
 use App\Models\Ledger\PaymentAllocation;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundCredit;
@@ -47,7 +48,10 @@ use Tests\Support\Memberships\ConcurrentPlanChangeRefund;
  * refund, so the refund takes it whole and nothing of it is spent. A change and a void of the term's line, a
  * part refund of the term's payment or a refund of a household's former payer's payment of it, and a void and
  * a refund of what the change left of the line, each sent together, give the line back no more than it
- * charged (PAY-42, R645): every one takes the lock of every payer of the line first.
+ * charged (PAY-42, R645): every one takes the lock of every payer of the line first. A refund recorded as
+ * made outside that names the term's line, sent with an ordered refund of the same line or with the
+ * confirmation of one, leaves exactly one of them standing, and the line is never refunded for more than
+ * was left of it (PAY-10).
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -211,6 +215,55 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
         $this->assertContains($void === 'voided' ? $ordinary : $void, [RefusalCode::RefundTooLarge->value, RefusalCode::RefundUnderWay->value, RefusalCode::NothingOwed->value]);
         $figures = $this->app->make(LedgerReader::class)->figures([$term['line']->id])[$term['line']->id];
         $this->assertLessThanOrEqual(2500, $figures->voided + $figures->credited + $this->heldOfLine($term['line']));
+    }
+
+    public function test_an_outside_refund_naming_the_line_and_an_ordered_refund_of_it_at_once_never_refund_it_for_more_than_was_left(): void
+    {
+        $term = $this->paidThroughPlugin();
+        $admin = $this->people->person()->public_id;
+
+        [$outside, $ordered] = $this->runTogether([
+            ['recordOutsideRefund', [$term['payment']->public_id, $admin, $term['line']->public_id, '2500']],
+            ['orderRefund', [$term['payment']->public_id, $admin, '2500', $term['line']->public_id]],
+        ]);
+
+        $this->assertOneRefundsTheLine($term, $outside === 'recorded', $ordered === 'ordered', [$outside, $ordered]);
+    }
+
+    public function test_an_outside_refund_naming_the_line_and_the_confirmation_of_an_order_of_it_at_once_never_refund_it_for_more_than_was_left(): void
+    {
+        $term = $this->paidThroughPlugin();
+        $admin = $this->people->person();
+        $order = $this->app->make(RefundOrders::class)->order($term['payment'], new Money(2500, self::CURRENCY), [['lineId' => $term['line']->public_id, 'amount' => 2500]], 'An ordinary refund.', $admin);
+        $this->assertInstanceOf(RefundOrder::class, $order);
+        $this->assertSame(0, $this->heldOfLine($term['line']), 'An order not confirmed holds nothing yet.');
+
+        [$outside, $confirmed] = $this->runTogether([
+            ['recordOutsideRefund', [$term['payment']->public_id, $admin->public_id, $term['line']->public_id, '2500']],
+            ['confirmRefund', [$order->public_id, $admin->public_id]],
+        ]);
+
+        $this->assertOneRefundsTheLine($term, $outside === 'recorded', $confirmed === 'confirmed', [$outside, $confirmed]);
+    }
+
+    /**
+     * Hold that exactly one of an outside refund and an ordered one gave the term's line back, that the other
+     * was refused as too large or as a refund under way, and that what refunds gave back of the line and what
+     * refunds under way hold of it is no more than the line charged.
+     *
+     * @param  array{line: InvoiceLine, payment: Payment}  $term  The term.
+     * @param  bool  $recorded  Whether the outside refund was recorded.
+     * @param  bool  $ordered  Whether the order stands.
+     * @param  list<string>  $answers  What each printed.
+     */
+    private function assertOneRefundsTheLine(array $term, bool $recorded, bool $ordered, array $answers): void
+    {
+        $said = implode(', ', $answers);
+        $this->assertNotSame($recorded, $ordered, "Exactly one of them stands: {$said}.");
+        $this->assertContains($recorded ? $answers[1] : $answers[0], [RefusalCode::RefundTooLarge->value, RefusalCode::RefundUnderWay->value], $said);
+        $refunded = (int) $this->stored(RefundLine::class)->where('invoice_line_id', $term['line']->id)->sum('amount');
+        $this->assertSame($recorded ? [2500, 0] : [0, 2500], [$refunded, $this->heldOfLine($term['line'])], $said);
+        $this->assertLessThanOrEqual(2500, $refunded + $this->heldOfLine($term['line']), 'Never more than was left of the line.');
     }
 
     /**
