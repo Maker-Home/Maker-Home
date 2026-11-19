@@ -145,6 +145,18 @@ final class PaymentsTest extends CheckoutTestCase
             $this->assertCount(1, $this->api->callsTo('GET', $this->person().$read), $read.' is read once.');
         }
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'The page asks nothing it does not draw.');
+        $page->assertDontSee('data-testid="invoiceReassigned"', false);
+    }
+
+    public function test_an_invoice_that_passed_to_the_member_as_the_new_payer_says_so_under_its_heading_and_nowhere_else(): void
+    {
+        $this->signInAsMember();
+        $this->scriptPage(true, [[...$this->invoice(), 'reassigned' => true]]);
+
+        $page = $this->get('/portal/payments');
+
+        $page->assertOk()->assertSeeInOrder(['Invoice INV-7Q2M: $25.00 owed', 'Raised for the household&#039;s former payer. You owe it since you became the payer.', 'with your saved card'], false);
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="invoiceReassigned"'), 'The line is on the invoice to pay, and not on the list of invoices.');
     }
 
     public function test_a_change_of_plan_scheduled_for_the_next_billing_day_is_named_with_its_day(): void

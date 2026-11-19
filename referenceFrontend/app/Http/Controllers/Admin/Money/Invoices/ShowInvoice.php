@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/invoices/{invoiceId}`: one invoice (docs/design.md PAY-5, PAY-19, ADM-1, W-15, readInvoice):
- * who pays it, where it came from and why, each line with its taxes, what voids and amounts waived took
+ * who pays it, and, under its head, who it was raised for where it passed to a new payer, where it came from and why, each line with its taxes, what voids and amounts waived took
  * off it, what was paid of it and given back, and what is still owed; the payments that paid it, each
  * leading to its page; and what it comes to. A holder of each permission is offered: Record a payment
  * made outside ({@see ShowRecordPayment}), Adjust on each line ({@see ShowAdjustInvoice}), and Charge the

@@ -3,7 +3,8 @@
     where the screen is wide enough, the membership's card with its buttons (portal.payments.membership), what
     they owe with the next charge, and the saved card with Replace and Remove, or Save a card; then, for the
     payer of a plan that covers more than one person, the people on the plan (portal.membership.people); then
-    each invoice still owed on, with Pay with your saved card and Pay with a new card, and "Also save the card
+    each invoice still owed on, under its heading the line that it was raised for the household's former payer
+    where it passed to this person ($invoice->reassigned), with Pay with your saved card and Pay with a new card, and "Also save the card
     for renewals" ticked where the invoice pays for a membership's term; and the invoices and the payments, which
     are the receipts. A membership canceled ($canceled) is said to be charged no more, with
     the day it ends, and a change of plan scheduled for the next billing day ($scheduledPlan) is named with its
@@ -119,6 +120,9 @@
                 @foreach ($toPay as $invoice)
                     <div class="list-group-item" data-testid="invoiceToPay">
                         <p class="mb-1 fw-bold">Invoice {{ $invoice->reference }}: {{ $money($invoice->owed) }} owed</p>
+                        @if ($invoice->reassigned)
+                            <p class="mb-1 text-secondary" data-testid="invoiceReassigned">Raised for the household's former payer. You owe it since you became the payer.</p>
+                        @endif
                         <p class="mb-1">{{ implode(', ', array_map(static fn (\App\ApiClient\LedgerInvoiceLine $line): string => $line->words, $invoice->lines)) }}</p>
                         <p @class(['mb-2', 'text-danger' => $invoice->overdue, 'text-secondary' => ! $invoice->overdue])>{{ $invoice->overdue ? 'Overdue since' : 'Due' }} {{ MembershipWords::day($invoice->dueOn) }}</p>
                         <div class="d-flex flex-wrap gap-2">

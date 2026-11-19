@@ -2,7 +2,10 @@
     One invoice (App\Http\Controllers\Admin\Money\Invoices\ShowInvoice, PAY-5, PAY-19, ADM-1, W-15). Above
     its head stands the way back to the list (<x-stepping>, $steps): opened from the list, Back, Previous
     and Next through that list, with its place, or that it is no longer in the list; opened any other way,
-    Back alone, to the list with nothing set. The header names it by its reference, with where it stands.
+    Back alone, to the list with nothing set. The header names it by its reference, with where it stands,
+    and under it, for an invoice that passed to someone other than the person it was raised for
+    ($invoice->reassigned), who it was raised for (the legal name it keeps, or "another person" where the
+    answer does not give it) and who owes it now, or paid it, with a link to that person.
     While it is owed here ($owes), the actions are Record a payment made outside ($mayRecordPayment) in a
     modal, and Charge the saved card ($mayCharge), an "are you sure" box that names what is owed and the
     payer and carries $chargeKey; each is drawn disabled for a person who lacks its permission. The
@@ -41,6 +44,9 @@
                 </x-slot:actions>
             @endif
         </x-page-header>
+        @if ($invoice->reassigned)
+            <p class="text-secondary" data-testid="invoiceReassigned">Raised for {{ $invoice->raisedFor?->legalName ?? 'another person' }}. {{ $invoice->owed->amount > 0 ? 'Now owed by' : 'Paid by' }} <a href="{{ route('admin.people.show', ['personId' => $invoice->payer->id]) }}">{{ $invoice->payer->name }}</a>.</p>
+        @endif
     </div>
     @include('admin.shared.done')
     <div id="invoiceCharge" data-mh-part>
