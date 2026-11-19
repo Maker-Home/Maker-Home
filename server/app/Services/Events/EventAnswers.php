@@ -575,6 +575,7 @@ final readonly class EventAnswers
             $fact->restsOn,
             $fact->heldUp,
             $mayMoveOrCancel,
+            $fact->noShow,
         );
     }
 

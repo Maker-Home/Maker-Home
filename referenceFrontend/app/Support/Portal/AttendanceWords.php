@@ -7,6 +7,7 @@ namespace App\Support\Portal;
 use App\ApiClient\Attendance;
 use App\ApiClient\Registrant;
 use App\ApiClient\Registration;
+use App\ApiClient\RegistrationNoShow;
 
 /**
  * How a person's own registration says they came (docs/design.md POR-8, EVT-9, EVT-10, EVT-21): "Checked
@@ -33,10 +34,21 @@ final class AttendanceWords
             $words[] = 'Completed';
         }
         if ($registration->attendance === Attendance::NoShow) {
-            $words[] = $registration->noShow?->excusedAt !== null ? 'Excused' : 'No-show';
+            $words[] = $registration->noShow === null ? 'No-show' : self::noShow($registration->noShow);
         }
 
         return $words;
+    }
+
+    /**
+     * What a no-show of the person's own says: "No-show", or "Excused" where an admin excused it. The
+     * panel of the missed class says the same of the event's `yours.noShow`.
+     *
+     * @param  RegistrationNoShow  $noShow  The no-show.
+     */
+    public static function noShow(RegistrationNoShow $noShow): string
+    {
+        return $noShow->excusedAt !== null ? 'Excused' : 'No-show';
     }
 
     /**

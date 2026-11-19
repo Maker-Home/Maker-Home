@@ -16,7 +16,9 @@
       cancels them too, with its button saying so (portal.registrations.cancelLater); the registration's
       lines of what it rests on and what depends on it (portal.registrations.onItsWay); where the server says they may cancel no more,
       that it is too late, and no cancel; while the payment goes through, that sentence and no cancel; straight after registering without having signed, the confirmation reminds them once,
-      with the way to sign it;
+      with the way to sign it; where they were marked a no-show, "No-show" or "Excused", and beside it
+      Appeal, which opens the portal's appeal (portal/noShows/appeal.blade.php) in the modal and redraws
+      this side when it closes, while it may be appealed and no appeal is on file, or the appeal's status;
     - the charge of the last press still being settled: that it is taking longer than usual and nothing
       needs paying again, with a link that checks again; the side is then a part of the page that
       assets/parts.js reads again by itself after a few seconds, a set number of times for the charge,
@@ -45,6 +47,7 @@
     progress", and nothing says they are registered. $event is readEvent's answer, $panel its words, $personName the person's name.
 --}}
 @use('App\Http\Controllers\Public\Events\MemberSide')
+@use('App\Http\Controllers\Portal\NoShows\NoShowAppealForm')
 @use('App\Support\Portal\OnItsWayWords')
 @use('App\Support\Admin\IdempotencyKeys')
 @php
@@ -116,6 +119,15 @@
             <p data-testid="eventRegisteredWhen">{{ $side->registeredLine }}</p>
         @endif
         @include('portal.registrations.onItsWay', ['restsOn' => $side->restsOn, 'heldUp' => $side->heldUp])
+        @if ($side->noShowWords !== null)
+            <p data-testid="eventNoShow">{{ $side->noShowWords }}
+                @if ($side->appealOffered)
+                    <a class="btn btn-sm btn-outline-secondary ms-2" href="{{ route('portal.noShowAppeal.show', ['eventRegistrationId' => $side->registrationId, NoShowAppealForm::FROM => NoShowAppealForm::FROM_EVENT, NoShowAppealForm::EVENT => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Public\Events\ShowEvent::YOURS }}" data-testid="eventAppeal">Appeal</a>
+                @elseif ($side->appealStatus !== null)
+                    <span class="d-block text-secondary" data-testid="eventAppealStatus">{{ $side->appealStatus }}</span>
+                @endif
+            </p>
+        @endif
         @if ($side->state === MemberSide::PAYING)
             <p class="mb-0" data-testid="eventPaying">{{ $side->sentence() }}</p>
         @elseif (! $side->cancels())

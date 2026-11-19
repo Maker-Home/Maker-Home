@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\HeldUpRegistration;
 use App\ApiClient\RegistrationRestsOn;
 use App\Support\Api\ShownRefusal;
+use App\Support\Portal\NoShowAppealWords;
 
 /**
  * What the member's side of an event's panel draws for the person signed in (docs/design.md EVT-3,
@@ -31,7 +32,9 @@ use App\Support\Api\ShownRefusal;
  *   more (`yours.mayCancel`), one sentence says it is too late in place of the button. The
  *   registration says what it rests on and what depends on it (CERT-5), and where later registrations
  *   rest on it the box warns that it cancels them too, and its button says so. Straight after registering without having signed the waiver, the
- *   confirmation reminds them once, with the way to sign it.
+ *   confirmation reminds them once, with the way to sign it. Where the class is over and they were marked
+ *   a no-show (`yours.noShow`, EVT-21), the side says "No-show", or "Excused", and beside it Appeal while
+ *   it may be appealed and no appeal is on file, or the appeal's status once one is (EVT-22).
  * - {@see PAYING}: the payment of their registration is still going through: the head says the payment
  *   is in progress, the sentence that the registration is confirmed once it is, and no cancel.
  * - {@see UNKNOWN}: the server did not say what the event is to them: one sentence, and no button.
@@ -163,6 +166,9 @@ final readonly class MemberSide
      * @param  ?string  $walkInAmount  For a person let in with an event walk-in code, the amount the button
      *                                 says, drawn from the code's read, as the form carries it back
      *                                 ({@see WalkInCodes::shownAs()}); null otherwise.
+     * @param  ?string  $noShowWords  "No-show" or "Excused", where the server marks the person's registration a no-show; null otherwise.
+     * @param  bool  $appealOffered  Whether Appeal is offered beside it ({@see NoShowAppealWords::offered()}).
+     * @param  ?string  $appealStatus  The appeal on file, in words ("Appeal sent"); null where none is.
      */
     public function __construct(
         public string $state,
@@ -188,6 +194,9 @@ final readonly class MemberSide
         public ?string $waitlistEntryId = null,
         public bool $offered = false,
         public ?string $walkInAmount = null,
+        public ?string $noShowWords = null,
+        public bool $appealOffered = false,
+        public ?string $appealStatus = null,
     ) {}
 
     /**

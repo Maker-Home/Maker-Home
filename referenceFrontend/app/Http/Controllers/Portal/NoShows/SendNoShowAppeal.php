@@ -43,8 +43,7 @@ final readonly class SendNoShowAppeal
      */
     public function __invoke(Request $request, string $eventRegistrationId): RedirectResponse
     {
-        $home = NoShowAppealForm::fromHome($request);
-        $form = $this->urls->route('portal.noShowAppeal.show', ['eventRegistrationId' => $eventRegistrationId, ...NoShowAppealForm::carried($home)]);
+        $form = $this->urls->route('portal.noShowAppeal.show', ['eventRegistrationId' => $eventRegistrationId, ...NoShowAppealForm::carried($request)]);
         $reason = FormInput::text($request, 'reason');
         $appealed = $reason === ''
             ? NoShowForms::noReason()

@@ -7,6 +7,7 @@ namespace App\Support\EventGround;
 use App\Contracts\EventGround\RegistrationFacts;
 use App\Enums\EventGround\RegistrationState;
 use App\Http\Resources\Registrations\HeldUpRegistration;
+use App\Http\Resources\Registrations\RegistrationNoShow;
 use App\Http\Resources\Registrations\RegistrationRestsOn;
 use App\Http\Resources\Registrations\WaitlistEntry;
 use App\Support\Refusal;
@@ -20,7 +21,8 @@ use App\Support\Refusal;
  * registration, whether they may cancel it themselves now, by the event's terms (EVT-7), and until when a
  * cancel of it gives back everything, by the terms that hold for it (EVT-8). And whether a
  * purchase of seats they bought there is being paid, which keeps them from registering until it settles.
- * And, for a registration held, what it rests on and what rests on it (CERT-5).
+ * And, for a registration held, what it rests on and what rests on it (CERT-5), and where it is a no-show,
+ * where it stands on the no-show policy's ladder and for an appeal (EVT-21, EVT-22).
  */
 final readonly class RegistrationFact
 {
@@ -37,6 +39,7 @@ final readonly class RegistrationFact
      * @param  list<RegistrationRestsOn>  $restsOn  What the registration they hold rests on; empty where it rests on nothing or they hold none.
      * @param  list<HeldUpRegistration>  $heldUp  Their later registrations that rest on the one they hold; empty where none does or they hold none.
      * @param  ?\DateTimeImmutable  $fullRefundUntil  Until when, inclusive, a cancel of the registration they hold gives back everything; null where they hold none, or the event has no meeting yet.
+     * @param  ?RegistrationNoShow  $noShow  The registration they hold as a no-show, as its own read answers it; null where they hold none or it is no no-show.
      *
      * @throws \InvalidArgumentException When a registration is given without its state, or the facts disagree.
      */
@@ -53,6 +56,7 @@ final readonly class RegistrationFact
         public array $restsOn = [],
         public array $heldUp = [],
         public ?\DateTimeImmutable $fullRefundUntil = null,
+        public ?RegistrationNoShow $noShow = null,
     ) {
         if (($registrationId === null) !== ($state === null)) {
             throw new \InvalidArgumentException('A registration is given with its state, and only then.');
@@ -63,8 +67,8 @@ final readonly class RegistrationFact
         if ($mayCancel && $registrationId === null) {
             throw new \InvalidArgumentException('Only a registration held may be canceled.');
         }
-        if ($registrationId === null && ($restsOn !== [] || $heldUp !== [] || $fullRefundUntil !== null)) {
-            throw new \InvalidArgumentException('Only a registration held rests on another, has another rest on it, or has a full refund.');
+        if ($registrationId === null && ($restsOn !== [] || $heldUp !== [] || $fullRefundUntil !== null || $noShow !== null)) {
+            throw new \InvalidArgumentException('Only a registration held rests on another, has another rest on it, has a full refund, or is a no-show.');
         }
         if (($agreementKey === null) !== ($agreementVersionNumber === null)) {
             throw new \InvalidArgumentException('An agreement to sign is named with its version.');

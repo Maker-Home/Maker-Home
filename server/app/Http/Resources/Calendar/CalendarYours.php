@@ -6,6 +6,7 @@ namespace App\Http\Resources\Calendar;
 
 use App\Enums\EventGround\RegistrationState;
 use App\Http\Resources\Registrations\HeldUpRegistration;
+use App\Http\Resources\Registrations\RegistrationNoShow;
 use App\Http\Resources\Registrations\RegistrationRestsOn;
 use App\Http\Resources\Registrations\WaitlistEntry;
 use App\Support\PublicId;
@@ -19,7 +20,9 @@ use App\Support\PublicId;
  * whether a payment for seats they bought there is going through; and whether they may take its attendance,
  * as an instructor of it or an admin, as the permission function answers it; and what the registration they
  * hold rests on and what rests on it, as its own read gives them (CERT-5); and whether a move or a cancel
- * they asked for as an instructor of it would be made at once, nobody being signed up (EVT-11).
+ * they asked for as an instructor of it would be made at once, nobody being signed up (EVT-11); and, where the
+ * registration they hold is a no-show, where it stands and its appeal, as the registration's own read answers
+ * it (EVT-21, EVT-22).
  */
 final readonly class CalendarYours
 {
@@ -37,6 +40,7 @@ final readonly class CalendarYours
      * @param  list<RegistrationRestsOn>  $restsOn  For each certification the class requires that they do not hold yet and have on its way, the earlier registration of theirs that gives it; empty where it rests on nothing or they hold none.
      * @param  list<HeldUpRegistration>  $heldUp  Their later registrations that rest on the one they hold, down the chain, which a cancel of it cancels too; empty where none does or they hold none.
      * @param  bool  $mayMoveOrCancel  Whether any move or a cancel of it that they asked for now would be made at once: they may ask for one, as one of its instructors, nobody is signed up for it and no meeting of it has started. False where somebody is signed up, so any request would wait for an admin; where a meeting has started, so a cancel, or a move of its area or of a meeting that has started, would wait for an admin, while a move of the meetings still to come alone is made at once; and where they may make none.
+     * @param  ?RegistrationNoShow  $noShow  The registration they hold as a no-show, the same record and under the same visibility as the registration's own read gives its `noShow`: its standing, when it was acknowledged and excused, until when it may be appealed and the appeal on file. Null where they hold none, or it is no no-show.
      */
     public function __construct(
         public ?PublicId $registrationId,
@@ -52,5 +56,6 @@ final readonly class CalendarYours
         public array $restsOn,
         public array $heldUp,
         public bool $mayMoveOrCancel,
+        public ?RegistrationNoShow $noShow = null,
     ) {}
 }

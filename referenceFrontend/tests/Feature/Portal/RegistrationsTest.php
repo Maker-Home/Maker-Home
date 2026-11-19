@@ -114,7 +114,7 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+5 hours');
         $yours = ['registrationId' => A::id('coming'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false,
-            'fullRefundUntil' => $starts->format('Y-m-d\TH:i:s\Z'), 'mayCancel' => true, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []];
+            'fullRefundUntil' => $starts->format('Y-m-d\TH:i:s\Z'), 'mayCancel' => true, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['yours' => $yours, 'priceFor' => 'member',
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]])]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('coming', 'Coming class', 'confirmed')]));
@@ -357,7 +357,7 @@ final class RegistrationsTest extends PortalTestCase
     private function scriptComing(bool $third = false, bool $mayCancel = true, array $restsOn = [], array $heldUp = []): void
     {
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
-        $yours = static fn (string $word, string $state, bool $may = true, array $rests = [], array $held = []): array => ['yours' => ['registrationId' => A::id($word), 'registrationState' => $state, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => $may, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => $rests, 'heldUp' => $held], 'priceFor' => 'member',
+        $yours = static fn (string $word, string $state, bool $may = true, array $rests = [], array $held = []): array => ['yours' => ['registrationId' => A::id($word), 'registrationState' => $state, 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => $may, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => $rests, 'heldUp' => $held], 'priceFor' => 'member',
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => $starts->modify('-1 day')->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
             C::event('comingEvent', 'Coming class', $starts, $yours('coming', 'confirmed', $mayCancel, $restsOn, $heldUp)),

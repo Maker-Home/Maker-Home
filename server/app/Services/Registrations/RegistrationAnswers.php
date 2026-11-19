@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Certifications\ClassCertifications;
-use App\Contracts\NoShows\NoShows;
 use App\Contracts\People\PersonPhotoFiles;
-use App\Enums\EventGround\Attendance;
 use App\Enums\EventGround\RegistrationState;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Memberships\Money;
@@ -21,7 +19,6 @@ use App\Http\Resources\Registrations\RegistrantCertifications;
 use App\Http\Resources\Registrations\RegistrantMoney;
 use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
 use App\Http\Resources\Registrations\RegistrationCancellation;
-use App\Http\Resources\Registrations\RegistrationNoShow;
 use App\Http\Resources\Registrations\RegistrationsMade as RegistrationsMadeAnswer;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Agreements\AgreementVersion;
@@ -38,16 +35,12 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventRules;
 use App\Services\Memberships\MembershipDays;
-use App\Services\NoShows\NoShowAppealStandings;
 use App\Services\Payments\PaymentsReader;
 use App\Support\Certifications\ClassCertification;
 use App\Support\Events\EventRuleSet;
 use App\Support\Memberships\Money as MoneyValue;
-use App\Support\NoShows\NoShow;
-use App\Support\NoShows\NoShowAppealStanding;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationAttendance;
 use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationsMade;
 
@@ -72,10 +65,9 @@ final readonly class RegistrationAnswers
      * @param  ClassCertifications  $certifications  The names of what was earned.
      * @param  OnItsWayAnswers  $onItsWay  What each registration rests on, and what rests on it, as the API gives them.
      * @param  EventWalkInCodeColumns  $walkInColumns  Whether a registration and a purchase name their event walk-in code yet.
-     * @param  NoShows  $noShows  Where each no-show stands on the ladder.
+     * @param  RegistrationNoShows  $noShows  Where each no-show stands on the ladder and for an appeal.
      * @param  WaiverAddressHints  $hints  Where the link to sign the waiver would go, in part.
      * @param  RefundsNotMade  $refundsNotMade  What is owed back of each registration canceled with its event.
-     * @param  NoShowAppealStandings  $appeals  Where each no-show stands for an appeal.
      * @param  CertificationHoldings  $holdings  Who holds every certification required to enter, as the onboarding tool reads it.
      */
     public function __construct(
@@ -92,10 +84,9 @@ final readonly class RegistrationAnswers
         private ClassCertifications $certifications,
         private OnItsWayAnswers $onItsWay,
         private EventWalkInCodeColumns $walkInColumns,
-        private NoShows $noShows,
+        private RegistrationNoShows $noShows,
         private WaiverAddressHints $hints,
         private RefundsNotMade $refundsNotMade,
-        private NoShowAppealStandings $appeals,
         private CertificationHoldings $holdings,
     ) {}
 
@@ -124,12 +115,11 @@ final readonly class RegistrationAnswers
         $passes = $this->passes->issuedAtOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $attended = $this->attendance->of($registrations);
         $onItsWay = $this->onItsWay->ofEach($registrations);
-        $ladder = $this->ladderOf($registrations, $attended, $people);
-        $appeals = $this->appealsOf($registrations, $attended, $ladder);
+        $noShows = $this->noShows->of($registrations, $attended, $people);
         $keys = self::keysOf($registrations);
         $owed = $this->refundsNotMade->owedOfEach($registrations);
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $ladder, $appeals, $keys, $owed): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -167,67 +157,13 @@ final readonly class RegistrationAnswers
                 $attended[$registration->id]->submitted ? $registration->completed_at : null,
                 $onItsWay[$registration->id]['restsOn'],
                 $onItsWay[$registration->id]['heldUp'],
-                $attended[$registration->id]->attendance === Attendance::NoShow ? RegistrationNoShow::of($registration, $ladder[$registration->id] ?? null, $appeals[$registration->id] ?? null) : null,
+                $noShows[$registration->id] ?? null,
                 NoShowExcuse::of($registration, $people),
                 ($owed[$registration->id] ?? null) === null ? null : Money::of($owed[$registration->id]),
                 $person->publicId(),
                 $registration,
             );
         }, $registrations);
-    }
-
-    /**
-     * Where each of some registrations that are no-shows stands on the ladder (EVT-21), its people's
-     * ladders read together.
-     *
-     * @param  list<Registration>  $registrations  The registrations.
-     * @param  array<int, RegistrationAttendance>  $attended  Each one's attendance, by row key.
-     * @param  array<int, Person>  $people  The people they name, by row key.
-     * @return array<int, NoShow> By the registration's row key; one that is no no-show, or on no ladder, is left out.
-     */
-    private function ladderOf(array $registrations, array $attended, array $people): array
-    {
-        $missed = [];
-        foreach ($registrations as $registration) {
-            $person = $people[$registration->person_id] ?? null;
-            if ($person !== null && $attended[$registration->id]->attendance === Attendance::NoShow) {
-                $missed[$person->id] = $person;
-            }
-        }
-        if ($missed === []) {
-            return [];
-        }
-        $ladder = [];
-        foreach ($this->noShows->of(array_values($missed)) as $noShows) {
-            foreach ($noShows as $noShow) {
-                $ladder[$noShow->registration->id] = $noShow;
-            }
-        }
-
-        return $ladder;
-    }
-
-    /**
-     * Where each of some registrations that are no-shows stands for an appeal (EVT-22), read together.
-     *
-     * @param  list<Registration>  $registrations  The registrations.
-     * @param  array<int, RegistrationAttendance>  $attended  Each one's attendance, by row key.
-     * @param  array<int, NoShow>  $ladder  Where each no-show stands on the ladder, by the registration's row key.
-     * @return array<int, NoShowAppealStanding> By the registration's row key; one that is no no-show is left out.
-     */
-    private function appealsOf(array $registrations, array $attended, array $ladder): array
-    {
-        $missed = [];
-        $counts = [];
-        foreach ($registrations as $registration) {
-            if ($attended[$registration->id]->attendance === Attendance::NoShow) {
-                $missed[$registration->id] = $registration;
-                $noShow = $ladder[$registration->id] ?? null;
-                $counts[$registration->id] = $noShow !== null && $noShow->counts;
-            }
-        }
-
-        return $this->appeals->of($missed, $counts);
     }
 
     /**

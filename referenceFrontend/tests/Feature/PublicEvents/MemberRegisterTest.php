@@ -626,7 +626,7 @@ final class MemberRegisterTest extends PortalTestCase
             'mayRegister' => $may,
             'missing' => $code === null ? null : ['code' => $code, 'words' => $words],
             'toSign' => $toSign === null ? null : ['agreementKey' => $toSign[0], 'agreementVersionNumber' => $toSign[1]],
-            'paymentUnderWay' => false, 'fullRefundUntil' => $fullRefundUntil, 'mayCancel' => $mayCancel ?? $registered !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
+            'paymentUnderWay' => false, 'fullRefundUntil' => $fullRefundUntil, 'mayCancel' => $mayCancel ?? $registered !== null, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => null, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => [],
         ];
     }
 

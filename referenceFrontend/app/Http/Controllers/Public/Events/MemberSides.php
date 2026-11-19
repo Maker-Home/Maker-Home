@@ -22,6 +22,7 @@ use App\ApiClient\PurchaseState;
 use App\ApiClient\QuotePriceRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\RegistrationNoShow;
 use App\ApiClient\RegistrationRestsOn;
 use App\ApiClient\RegistrationState;
 use App\ApiClient\WaitlistEntryState;
@@ -34,6 +35,8 @@ use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Api\ShownRefusal;
+use App\Support\Portal\AttendanceWords;
+use App\Support\Portal\NoShowAppealWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
@@ -65,6 +68,8 @@ use Psr\Clock\ClockInterface;
  *   offered, a place still waiting, or, where everyone waiting is told and the server says they may
  *   register, the seat open to them. Where they hold no place, the server says registering is refused as
  *   full, and its waiting list is open, they may join it; any other thing missing is said as it is.
+ * - **A missed class** (EVT-21, EVT-22): `yours.noShow`, the registration's own no-show: "No-show" or
+ *   "Excused", Appeal while it may be appealed and no appeal is on file, or the appeal's status.
  * - **A block** (EVT-21): where what is missing is `registrationBlocked`, from the event's `yours` or the
  *   code's read's, the side draws "Register" disabled with the server's words under it. A walk-in code
  *   never lifts a block.
@@ -188,6 +193,8 @@ final readonly class MemberSides
                 restsOn: $paying ? [] : $yours->restsOn,
                 heldUp: $paying ? [] : $yours->heldUp,
                 later: $this->laterCancels->of($yours->registrationId, $paying ? [] : $yours->heldUp),
+                noShow: $yours->noShow,
+                now: $now,
             );
         }
         $key = $this->keys->forForm($request, MemberSide::REGISTER_FORM);
@@ -341,10 +348,13 @@ final readonly class MemberSides
      * @param  ?string  $waitlistWords  What the waiting list is to them; null for nothing.
      * @param  ?string  $waitlistEntryId  Their place on the waiting list; null for none.
      * @param  ?string  $walkInAmount  The amount drawn from an event walk-in code's read, as the form carries it back; null for none.
+     * @param  ?RegistrationNoShow  $noShow  Their registration as a no-show, as `yours` answers it; null for none.
+     * @param  ?\DateTimeImmutable  $now  Now, for whether it may still be appealed; null where no no-show is given.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null): MemberSide
     {
-        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId, walkInAmount: $walkInAmount);
+        return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId, walkInAmount: $walkInAmount,
+            noShowWords: $noShow === null ? null : AttendanceWords::noShow($noShow), appealOffered: $now !== null && NoShowAppealWords::offered($noShow, $now), appealStatus: NoShowAppealWords::status($noShow));
     }
 
     /**

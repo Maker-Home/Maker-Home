@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\PublicEvents;
+
+use App\Http\Controllers\Portal\NoShows\NoShowAppealForm;
+use App\Http\Controllers\Public\Events\ShowEvent;
+use App\Http\Middleware\AnswerModal;
+use Carbon\CarbonImmutable;
+use Tests\Feature\Portal\PortalTestCase;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
+
+/**
+ * The panel of a missed class, as its registrant reads it (docs/design.md EVT-21, EVT-22), with the client
+ * faked: "No-show", or "Excused", under the registration, Appeal beside it while it may be appealed and no
+ * appeal is on file, and the appeal's status in its place once one is; nothing where the server marks no
+ * no-show; and Appeal's modal, opened from the panel, which comes back to the event's page and redraws the
+ * panel's side with the notice.
+ */
+final class NoShowPanelTest extends PortalTestCase
+{
+    /** The missed class's id. */
+    private string $eventId;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->eventId = A::id('missedEvent');
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+    }
+
+    public function test_the_panel_says_no_show_and_offers_appeal_while_it_may_be_appealed(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(self::noShow());
+
+        $side = $this->side();
+
+        $this->assertStringContainsString('data-testid="eventNoShow">No-show', $side);
+        $this->assertStringContainsString('href="http://localhost/portal/noShows/'.A::id('missed').'/appeal?from=event&amp;eventId='.$this->eventId.'" data-mh-modal="" data-mh-target="'.ShowEvent::YOURS.'" data-testid="eventAppeal">Appeal</a>', $side);
+    }
+
+    public function test_the_panel_says_excused_or_the_appeals_status_and_offers_no_appeal_once_one_is_on_file_or_the_day_passed(): void
+    {
+        $cases = [
+            'excused' => [self::noShow(['counts' => false, 'step' => null, 'excusedAt' => A::MOMENT, 'appealUntil' => null]), 'Excused', null],
+            'sent' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'status' => 'pending']]), 'No-show', 'Appeal sent'],
+            'granted' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'status' => 'granted']]), 'No-show', 'Appeal granted'],
+            'declined' => [self::noShow(['appeal' => ['id' => A::id('appeal'), 'status' => 'declined']]), 'No-show', 'Appeal declined'],
+            'late' => [self::noShow(['appealUntil' => self::at('-1 hour')]), 'No-show', null],
+        ];
+        foreach ($cases as $name => [$noShow, $words, $status]) {
+            $this->drawAfresh();
+            $this->signInAsMember();
+            $this->scriptEvent($noShow);
+
+            $side = $this->side();
+
+            $this->assertStringContainsString('data-testid="eventNoShow">'.$words, $side, $name);
+            $this->assertStringNotContainsString('data-testid="eventAppeal"', $side, $name);
+            if ($status === null) {
+                $this->assertStringNotContainsString('eventAppealStatus', $side, $name);
+            } else {
+                $this->assertStringContainsString('data-testid="eventAppealStatus">'.$status.'</span>', $side, $name);
+            }
+        }
+    }
+
+    public function test_the_panel_says_nothing_of_a_no_show_where_the_server_marks_none(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(null);
+
+        $this->assertStringNotContainsString('eventNoShow', $this->side());
+    }
+
+    public function test_appeal_from_the_panel_comes_back_to_the_events_page_and_redraws_its_side_with_the_notice(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 200, self::missed());
+        $this->scriptEvent(self::noShow());
+        $modal = (string) $this->get('/portal/noShows/'.A::id('missed').'/appeal?from=event&eventId='.$this->eventId)->assertOk()->getContent();
+        $this->assertStringContainsString('href="http://localhost/events/'.$this->eventId.'" data-mh-modal-close>Cancel</a>', $modal);
+        $this->assertStringContainsString('name="'.NoShowAppealForm::EVENT.'" value="'.$this->eventId.'"', $modal);
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 201, self::appeal());
+
+        $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32), 'from' => 'event', 'eventId' => $this->eventId], [], [], InPlace::fromModal(url('/events/'.$this->eventId)))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/events/'.$this->eventId));
+
+        $this->assertSame(['reason' => 'My car broke down.'], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals')[0]['body']);
+        $this->drawAfresh();
+        $this->signInAsMember();
+        $this->scriptEvent(self::noShow(['appeal' => ['id' => A::id('appeal'), 'status' => 'pending']]));
+        $html = (string) $this->get('/events/'.$this->eventId, InPlace::read(ShowEvent::YOURS))->assertOk()->getContent();
+        $part = InPlace::part($html, ShowEvent::YOURS);
+        $this->assertStringContainsString('data-testid="eventAppealStatus">Appeal sent</span>', $part);
+        $this->assertStringContainsString('data-testid="eventDone">'.NoShowAppealForm::DONE.'</div>', $part);
+    }
+
+    public function test_an_appeal_that_names_no_event_it_can_go_back_to_comes_back_to_the_registrations(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 201, self::appeal());
+
+        $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('b', 32), 'from' => 'event', 'eventId' => 'https://elsewhere.example'], [], [], InPlace::fromModal(url('/portal/registrations')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/registrations'));
+    }
+
+    /**
+     * Script readEvent's answer: a class that met three days ago, which the member is registered for and
+     * may no longer cancel, with their no-show as the server answers it.
+     *
+     * @param  ?array<string, mixed>  $noShow  `yours.noShow`; null for none.
+     */
+    private function scriptEvent(?array $noShow): void
+    {
+        $this->api->answer('GET', '/api/v1/events/'.$this->eventId, 200, C::event('missedEvent', 'Sample laser class', self::ended(), [
+            'priceFor' => 'member',
+            'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
+            'yours' => ['registrationId' => A::id('missed'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => null,
+                'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'noShow' => $noShow, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []],
+        ]));
+    }
+
+    /**
+     * The member's side of the event's page.
+     */
+    private function side(): string
+    {
+        return InPlace::part((string) $this->get('/events/'.$this->eventId)->assertOk()->getContent(), ShowEvent::YOURS);
+    }
+
+    /**
+     * A no-show as the server answers it to its person: one that counts, whose appeals close in four
+     * days, with no appeal on file.
+     *
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function noShow(array $fields = []): array
+    {
+        return ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => self::at('+4 days'), 'appeal' => null, ...$fields];
+    }
+
+    /**
+     * The missed registration as the server answers it to its person, which the modal reads.
+     *
+     * @return array<string, mixed>
+     */
+    private static function missed(): array
+    {
+        return [
+            'id' => A::id('missed'), 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class',
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKeyId' => null,
+            'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'mayCancelUntil' => null, 'guestCount' => 0, 'restsOn' => [], 'heldUp' => [],
+            'noShow' => self::noShow(), 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null,
+        ];
+    }
+
+    /**
+     * The appeal as appealNoShow answers it to its person.
+     *
+     * @return array<string, mixed>
+     */
+    private static function appeal(): array
+    {
+        return [
+            'id' => A::id('appeal'), 'person' => A::personSummary('signedIn', 'Sample Member'),
+            'registration' => ['id' => A::id('missed'), 'eventId' => A::id('missedEvent'), 'eventTitle' => 'Sample laser class', 'endsOn' => self::ended()->format('Y-m-d')],
+            'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
+        ];
+    }
+
+    /**
+     * A moment some time from now, as the API writes one.
+     *
+     * @param  string  $relative  How far from now, as PHP reads it.
+     */
+    private static function at(string $relative): string
+    {
+        return CarbonImmutable::now('UTC')->modify($relative)->format('Y-m-d\TH:i:s\Z');
+    }
+
+    /**
+     * When the missed class met: three days ago.
+     */
+    private static function ended(): CarbonImmutable
+    {
+        return CarbonImmutable::now('UTC')->subDays(3)->setTime(18, 0);
+    }
+}

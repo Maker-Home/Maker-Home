@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\EventGround\RegistrationFacts;
+use App\Http\Resources\Registrations\RegistrationNoShow;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
+use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
 use App\Support\EventGround\RegistrationFact;
@@ -21,7 +23,11 @@ use App\Support\EventGround\RegistrationFact;
  * so the calendar and registering never disagree, outside any lock: a seat taken a moment later is refused
  * at registering. Where a purchase of seats they bought there is being paid, they may not register, and
  * are told to wait for it. For a registration held, what it rests on and what rests on it, read once for
- * every event asked of (CERT-5). It writes nothing.
+ * every event asked of (CERT-5). For a registration held that is a no-show, where it stands on the ladder
+ * and for an appeal (EVT-21, EVT-22), as its own read answers it ({@see RegistrationNoShows}): asked only
+ * of the registrations held at events whose attendance is submitted, since only those can be no-shows, all
+ * of them together, so a page of the calendar costs as much for one as for many and nothing more where
+ * none is. It writes nothing.
  */
 final readonly class RegistrationFactsReader implements RegistrationFacts
 {
@@ -35,6 +41,8 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
      * @param  WaitlistAnswers  $waitlist  Their places on waitlists.
      * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
      * @param  OnItsWayAnswers  $onItsWay  What each registration held rests on, and what rests on it.
+     * @param  AttendanceReader  $attendance  Whether each registration held at an event whose attendance is submitted was a no-show.
+     * @param  RegistrationNoShows  $noShows  Where each no-show stands on the ladder and for an appeal.
      */
     public function __construct(
         private RegistrationReader $registrations,
@@ -46,6 +54,8 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
         private WaitlistAnswers $waitlist,
         private WaitlistOpenings $openings,
         private OnItsWayAnswers $onItsWay,
+        private AttendanceReader $attendance,
+        private RegistrationNoShows $noShows,
     ) {}
 
     /**
@@ -66,6 +76,7 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
         }
         $terms = $this->terms->of(array_values($live), $byKey, $this->events->meetingsOf($registeredFor));
         $onItsWay = $this->onItsWay->ofEach(array_values($live));
+        $noShows = $this->noShowsOf($person, $live, $byKey);
         $now = $this->days->now();
         $paying = $this->purchases->payingAt($person, array_map(static fn (Event $event): int => $event->id, $events));
         $standing = EventWaitlistEntry::query()->where('person_id', $person->id)->whereNull('ended_at')->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->get()->all();
@@ -79,7 +90,7 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
             $toSign = $this->checks->toSign($event, $person);
             if ($held !== null) {
                 $mayCancel = $terms[$held->id]->personMayCancelAt($now);
-                $facts[$event->id] = new RegistrationFact($held->public_id, $held->state(), false, null, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null, $mayCancel, in_array($event->id, $paying, true), $entries[$event->id] ?? null, $onItsWay[$held->id]['restsOn'], $onItsWay[$held->id]['heldUp'], $terms[$held->id]->fullRefundUntil);
+                $facts[$event->id] = new RegistrationFact($held->public_id, $held->state(), false, null, $toSign['key'] ?? null, $toSign['versionNumber'] ?? null, $mayCancel, in_array($event->id, $paying, true), $entries[$event->id] ?? null, $onItsWay[$held->id]['restsOn'], $onItsWay[$held->id]['heldUp'], $terms[$held->id]->fullRefundUntil, $noShows[$held->id] ?? null);
 
                 continue;
             }
@@ -89,6 +100,25 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
         }
 
         return $facts;
+    }
+
+    /**
+     * The registrations held that are no-shows, as their own read answers each: asked only of those at an
+     * event whose attendance is submitted.
+     *
+     * @param  Person  $person  The person who holds them.
+     * @param  array<int, Registration>  $live  The registrations held, by the event's row key.
+     * @param  array<int, Event>  $events  Their events, by row key.
+     * @return array<int, RegistrationNoShow> By the registration's row key; one that is no no-show is left out.
+     */
+    private function noShowsOf(Person $person, array $live, array $events): array
+    {
+        $submitted = array_values(array_filter($live, static fn (Registration $registration): bool => ($events[$registration->event_id] ?? null)?->attendance_submitted_at !== null));
+        if ($submitted === []) {
+            return [];
+        }
+
+        return $this->noShows->of($submitted, $this->attendance->of($submitted), [$person->id => $person]);
     }
 
     /**
