@@ -9,8 +9,8 @@ use App\Services\Admin\CurrentPerson;
 use App\Support\Kit\NoPermission;
 
 /**
- * The four tabs of Class demand (docs/design.md EVT-17, EVT-18, EVT-20, REP-10): Demand, Interested,
- * Suggestions and Offers, each a page of its own, and the permission each one's list asks for. A tab
+ * The five tabs of Class demand (docs/design.md EVT-17, EVT-18, EVT-20, EVT-41, REP-10): Demand,
+ * Interested, Suggestions, Offers and Applications, each a page of its own, and the permission each one's list asks for. A tab
  * whose permission the person does not hold is drawn disabled and says so (docs/codingStandards.md,
  * Pages).
  */
@@ -25,6 +25,7 @@ final readonly class ClassDemandTabs
         'admin.classDemand.requests' => 'Interested',
         'admin.classDemand.suggestions' => 'Suggestions',
         'admin.classDemand.offers' => 'Offers',
+        'admin.classDemand.applications' => 'Applications',
     ];
 
     /**
@@ -42,6 +43,7 @@ final readonly class ClassDemandTabs
         return match ($route) {
             'admin.classDemand.requests', 'admin.classDemand.suggestions' => PermissionKey::EventsClassRequestView,
             'admin.classDemand.offers' => PermissionKey::EventsTeachingOfferView,
+            'admin.classDemand.applications' => PermissionKey::EventsInstructorApplicationView,
             default => PermissionKey::EventsDemandView,
         };
     }

@@ -39,6 +39,7 @@
             'course' => 'A course',
             'teachingOffer' => 'An offer to teach',
             'registrationBlock' => 'A block to approve',
+            'instructorApplication' => 'An instructor application',
         ],
         'per' => [
             'address' => 'IP address',

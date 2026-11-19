@@ -31,6 +31,7 @@ final class QueueWords
         'needsTeacher' => ['Needs a teacher', 'Need a teacher'],
         'teachingOffers' => ['Offer to teach', 'Offers to teach'],
         'noShows' => ['No-show to confirm', 'No-shows to confirm'],
+        'instructorApplications' => ['Instructor application', 'Instructor applications'],
     ];
 
     /**

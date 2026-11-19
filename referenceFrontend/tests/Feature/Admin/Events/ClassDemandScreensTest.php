@@ -9,12 +9,13 @@ use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Class demand on the admin's side (docs/design.md EVT-17, EVT-18, EVT-20, REP-10, QUE-3), with the
- * client faked: each tab drawn with its rows and empty; the Demand tab's filters as asked of the API;
- * Close, Set course, Accept for a class and for a course with a double booking's second press, and
- * Decline, each as the call it sends; a refusal kept on its form; each control drawn disabled for a
- * person without its permission, the menu's entry among them; the items of the three queues with their
- * words and where they lead; and the Demand card of a course's page.
+ * Class demand on the admin's side (docs/design.md EVT-17, EVT-18, EVT-20, EVT-41, REP-10, QUE-3), with
+ * the client faked: each tab drawn with its rows and empty; the Demand tab's filters as asked of the API;
+ * Close, Set course, Accept for a class and for a course with a double booking's second press, Decline,
+ * and Accept and Decline of an instructor application, each as the call it sends; a refusal kept on its
+ * form; each control drawn disabled for a person without its permission, the menu's entry among them;
+ * the items of the four queues with their words and where they lead; and the Demand card of a course's
+ * page.
  */
 final class ClassDemandScreensTest extends EventsScreenTestCase
 {
@@ -30,12 +31,16 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     /** An offer to teach the class. */
     private const string CLASS_OFFER = 'OfferOfferOfferOffer02';
 
+    /** An instructor application for the course. */
+    private const string APPLICATION = 'ApplicationApplicati01';
+
     /** The class a new course offer's acceptance makes. */
     private const string MADE = 'EventEventEventEvent09';
 
     /** Every permission the pages ask for. */
     private const array EVERY = [PermissionKey::EventsDemandView, PermissionKey::EventsCourseView, PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage,
-        PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestManage, PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferDecide];
+        PermissionKey::EventsClassRequestView, PermissionKey::EventsClassRequestManage, PermissionKey::EventsTeachingOfferView, PermissionKey::EventsTeachingOfferDecide,
+        PermissionKey::EventsInstructorApplicationView, PermissionKey::EventsInstructorApplicationDecide];
 
     /**
      * A course's demand as the API answers it.
@@ -102,6 +107,20 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     private static function classOffer(): array
     {
         return self::offer(['id' => self::CLASS_OFFER, 'event' => ['id' => self::EVENT, 'title' => 'Safety class one', 'startsAt' => self::at('+2 days')], 'starts' => [], 'note' => null]);
+    }
+
+    /**
+     * An instructor application as listInstructorApplications answers it: by default open, for the course.
+     *
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function application(array $fields = []): array
+    {
+        return [
+            'id' => self::APPLICATION, 'person' => A::personSummary('applicant', 'Sample Applicant'), 'course' => ['id' => self::COURSE, 'name' => 'Sample course'],
+            'note' => 'I run the lathe at home.', 'status' => 'open', 'createdAt' => self::at('-2 days'), 'endedAt' => null, ...$fields,
+        ];
     }
 
     /**
@@ -250,6 +269,145 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([]));
 
         $this->get('/admin/classDemand/offers')->assertOk()->assertSeeText('No open offers.');
+    }
+
+    public function test_the_applications_tab_draws_each_open_application_each_row_its_own_anchor(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
+
+        $page = $this->get('/admin/classDemand/applications');
+
+        self::assertAdminPage($page);
+        $this->assertSame(['status' => 'open'], $this->api->callsTo('GET', '/api/v1/instructorApplications')[0]['query']);
+        $page->assertSee('id="application-'.self::APPLICATION.'"', false);
+        $page->assertSeeInOrder(['Course', 'Person', 'What they know', 'Applied', 'Actions',
+            'href="http://localhost/admin/courses/'.self::COURSE.'">Sample course</a>', 'href="http://localhost/admin/people/'.A::id('applicant').'">Sample Applicant</a>',
+            'I run the lathe at home.', self::shown(self::at('-2 days'))], false);
+        $page->assertSee('action="http://localhost/admin/classDemand/applications/'.self::APPLICATION.'/acceptance"', false)
+            ->assertSee('action="http://localhost/admin/classDemand/applications/'.self::APPLICATION.'/decline"', false);
+        $page->assertSeeText('Sample Applicant becomes an instructor of Sample course.');
+        $page->assertSee('<a href="http://localhost/admin/classDemand/applications"  aria-current="page" >Applications</a>', false);
+    }
+
+    public function test_the_applications_tab_with_none_open_says_so(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([]));
+
+        $this->get('/admin/classDemand/applications')->assertOk()->assertSeeText('No open applications.');
+    }
+
+    public function test_an_application_whose_person_the_server_leaves_out_names_no_one(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([array_diff_key(self::application(), ['person' => true])]));
+
+        $page = $this->get('/admin/classDemand/applications')->assertOk();
+
+        $page->assertSeeText('This person becomes an instructor of Sample course.')->assertDontSee('/admin/people/', false);
+    }
+
+    public function test_the_applications_tab_asks_for_the_course_named_and_offers_every_course(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
+
+        $page = $this->get('/admin/classDemand/applications?courseId='.self::COURSE)->assertOk();
+
+        $this->assertSame(['courseId' => self::COURSE, 'status' => 'open'], $this->api->callsTo('GET', '/api/v1/instructorApplications')[0]['query']);
+        $page->assertSee('href="http://localhost/admin/classDemand/applications" data-testid="everyCourse">Show every course</a>', false);
+    }
+
+    public function test_accept_of_an_application_sends_nothing_but_its_key_and_the_tab_says_who_now_teaches(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance', 200, self::application(['status' => 'accepted', 'endedAt' => self::at('now')]));
+
+        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/acceptance', ['idempotencyKey' => str_repeat('e', 32)])
+            ->assertRedirect('http://localhost/admin/classDemand/applications');
+
+        $call = $this->api->callsTo('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance')[0];
+        $this->assertNull($call['body']);
+        $this->assertSame(str_repeat('e', 32), $call['headers']['Idempotency-Key'] ?? null);
+        $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([]));
+        $this->get('/admin/classDemand/applications')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Sample Applicant is an instructor of Sample course.');
+    }
+
+    public function test_a_refused_accept_of_an_application_is_shown_at_the_top_of_its_tab(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/acceptance', 409, self::refused('applicationEnded', 'This application was already answered.'));
+
+        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/acceptance', ['idempotencyKey' => str_repeat('f', 32)])
+            ->assertRedirect('http://localhost/admin/classDemand/applications');
+        $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
+
+        $this->get('/admin/classDemand/applications')->assertOk()->assertSee('data-testid="rowRefused"', false)->assertSeeText('This application was already answered.');
+    }
+
+    public function test_decline_of_an_application_sends_the_reason_with_its_key_and_an_empty_reason_sends_nothing(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/decline', 200, self::application(['status' => 'declined', 'endedAt' => self::at('now')]));
+
+        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/decline', ['idempotencyKey' => str_repeat('g', 32), 'reason' => ''])
+            ->assertRedirect('http://localhost/admin/classDemand/applications');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/decline'));
+        $this->from('/admin/classDemand/applications')->post('/admin/classDemand/applications/'.self::APPLICATION.'/decline', ['idempotencyKey' => str_repeat('g', 32), 'reason' => 'We need a second year of practice.'])
+            ->assertRedirect('http://localhost/admin/classDemand/applications');
+
+        $call = $this->api->callsTo('POST', '/api/v1/instructorApplications/'.self::APPLICATION.'/decline')[0];
+        $this->assertSame(['reason' => 'We need a second year of practice.'], $call['body']);
+        $this->assertSame(str_repeat('g', 32), $call['headers']['Idempotency-Key'] ?? null);
+        $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([]));
+        $this->get('/admin/classDemand/applications')->assertOk()->assertSeeText('Application declined');
+    }
+
+    public function test_without_the_permission_to_decide_applications_accept_and_decline_are_drawn_disabled(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/classDemand/applications?courseId='.self::COURSE, [PermissionKey::EventsInstructorApplicationView], function (): void {
+            $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
+        });
+        $this->holding(PermissionKey::EventsInstructorApplicationView);
+        $this->api->answer('GET', '/api/v1/instructorApplications', 200, A::list([self::application()]));
+
+        $page = $this->get('/admin/classDemand/applications')->assertOk();
+
+        $page->assertSee('title="You do not have permission for this." data-testid="accept">Accept<span', false);
+        $page->assertSee('title="You do not have permission for this." data-testid="decline">Decline<span', false);
+        $page->assertDontSee('/acceptance"', false)->assertDontSee('/decline"', false);
+    }
+
+    public function test_without_the_permission_to_view_applications_their_tab_is_drawn_disabled(): void
+    {
+        $this->holding(PermissionKey::EventsTeachingOfferView);
+        $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([]));
+
+        $this->get('/admin/classDemand/offers')->assertOk()
+            ->assertSee('<a class="opacity-50" aria-disabled="true" title="You do not have permission for this.">Applications<span class="visually-hidden">', false)
+            ->assertDontSee('href="http://localhost/admin/classDemand/applications"', false);
+    }
+
+    public function test_the_menu_entry_opens_on_the_applications_tab_for_a_person_who_may_view_applications_alone(): void
+    {
+        $this->holding(PermissionKey::EventsInstructorApplicationView);
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+
+        $this->get('/admin')->assertOk()->assertSee('href="http://localhost/admin/classDemand"', false);
+        $this->get('/admin/classDemand')->assertRedirect('http://localhost/admin/classDemand/applications');
+    }
+
+    public function test_an_item_of_the_queue_of_instructor_applications_names_its_course_and_leads_to_its_row(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/queues/instructorApplications/items', 200, A::list([
+            self::item('instructorApplications', 'instructorApplication', self::APPLICATION, ['person' => A::personSummary('applicant', 'Sample Applicant'), 'instructorApplication' => ['courseName' => 'Sample course']]),
+        ]));
+
+        $this->get('/admin/queues/instructorApplications')->assertOk()->assertSeeInOrder(['Instructor applications', 'Sample Applicant',
+            'href="http://localhost/admin/classDemand/applications#application-'.self::APPLICATION.'" data-testid="itemLeadsTo">The application</a>',
+            'data-testid="itemRegistration">Instructor application: Sample course</p>'], false);
     }
 
     public function test_close_sends_the_reason_and_the_tab_says_so(): void

@@ -13,10 +13,11 @@ use App\ApiClient\QueueKey;
 use App\Support\Portal\OnItsWayWords;
 
 /**
- * What an item of the queues of class demand says (docs/design.md QUE-3, EVT-18, EVT-20): a course not
- * meeting demand, or one that needs a teacher, by its name; a class that needs a teacher by its title and
- * first day, "Router Table, Saturday, March 14."; and an open offer to teach by what it is for, "Offer to
- * teach: Router Table, Saturday, March 14." for a class, "Offer to teach: Woodshop basics" for a course.
+ * What an item of the queues of class demand says (docs/design.md QUE-3, EVT-18, EVT-20, EVT-41): a
+ * course not meeting demand, or one that needs a teacher, by its name; a class that needs a teacher by its
+ * title and first day, "Router Table, Saturday, March 14."; an open offer to teach by what it is for,
+ * "Offer to teach: Router Table, Saturday, March 14." for a class, "Offer to teach: Woodshop basics" for a
+ * course; and an open instructor application by its course, "Instructor application: Woodshop basics".
  * Each leads where {@see RecordLinks} says. An item names only its record, so each course and each class
  * is read once (`readCourse`, `readEvent`); where it cannot be read, a course's item says nothing more,
  * and an offer for a class names its course.
@@ -24,7 +25,7 @@ use App\Support\Portal\OnItsWayWords;
 final readonly class ClassDemandItems
 {
     /** The queues whose items are said here. */
-    private const array QUEUES = [QueueKey::ClassDemand, QueueKey::NeedsTeacher, QueueKey::TeachingOffers];
+    private const array QUEUES = [QueueKey::ClassDemand, QueueKey::NeedsTeacher, QueueKey::TeachingOffers, QueueKey::InstructorApplications];
 
     /**
      * @param  ApiClient  $api  The API.
@@ -51,7 +52,9 @@ final readonly class ClassDemandItems
             }
             $type = $item->record->type instanceof \BackedEnum ? (string) $item->record->type->value : $item->record->type;
             $line = null;
-            if ($item->teachingOffer !== null) {
+            if ($item->instructorApplication !== null) {
+                $line = 'Instructor application: '.$item->instructorApplication->courseName;
+            } elseif ($item->teachingOffer !== null) {
                 $eventId = $item->teachingOffer->eventId;
                 $event = $eventId === null ? null : ($events[$eventId] ??= $this->event($eventId));
                 $line = 'Offer to teach: '.($event instanceof CalendarEvent ? self::classLine($event) : $item->teachingOffer->courseName);

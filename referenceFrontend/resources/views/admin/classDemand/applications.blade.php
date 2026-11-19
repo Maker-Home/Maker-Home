@@ -1,0 +1,64 @@
+{{--
+    The Applications tab of Class demand (App\Http\Controllers\Admin\ClassDemand\ShowApplications, EVT-41):
+    each open instructor application ($listed, paged by the API's cursor), narrowed to one course where
+    $courseId names it, each row its own anchor (`application-` and its id). Its course, to the course's
+    page where the person may open it ($mayOpenCourse); the person, to their page, as the server names
+    them, or nothing; what they know; and when they applied. Accept asks first behind the confirm box;
+    Decline asks the reason behind it. Each form sends its row's key ($keys). Both are drawn disabled for a
+    person who may not decide applications ($mayDecide).
+--}}
+@use('App\Support\Admin\IdempotencyKeys')
+<x-layouts.admin title="Class demand">
+    @include('admin.classDemand.head')
+    <x-card title="Applications" id="applicationsTitle" flush testid="applications">
+        @if ($courseId !== null)
+            <div class="card-body pb-0"><a href="{{ route('admin.classDemand.applications') }}" data-testid="everyCourse">Show every course</a></div>
+        @endif
+        @if ($listed->items === [])
+            <x-empty icon="inbox" testid="noApplications">No open applications.</x-empty>
+        @else
+            <x-table label="Open instructor applications" :headings="['Course', 'Person', 'What they know', 'Applied', 'Actions']" actions>
+                @foreach ($listed->items as $application)
+                    <tr id="application-{{ $application->id }}" data-testid="applicationRow">
+                        <td>
+                            @if ($mayOpenCourse)
+                                <a href="{{ route('admin.courses.show', ['courseId' => $application->course->id]) }}">{{ $application->course->name }}</a>
+                            @else
+                                {{ $application->course->name }}
+                            @endif
+                        </td>
+                        <td>
+                            @if ($application->person !== null)
+                                <a href="{{ route('admin.people.show', ['personId' => $application->person->id]) }}">{{ $application->person->name }}</a>
+                            @endif
+                        </td>
+                        <td>{{ $application->note }}</td>
+                        <td><x-moment :at="$application->createdAt" /></td>
+                        <td>
+                            <div class="btn-list flex-nowrap">
+                                <x-permitted-action :when="$mayDecide" label="Accept" testid="accept" small>
+                                    <x-confirm-action :id="'accept-'.$application->id" testid="accept" label="Accept" small tone="primary" title="Accept this application?" confirm="Accept"
+                                                      :action="route('admin.classDemand.applications.acceptance', ['instructorApplicationId' => $application->id])">
+                                        <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$application->id]['accept'] }}"></x-slot:fields>
+                                        <p class="mb-0">{{ $application->person?->name ?? 'This person' }} becomes an instructor of {{ $application->course->name }}.</p>
+                                    </x-confirm-action>
+                                </x-permitted-action>
+                                <x-permitted-action :when="$mayDecide" label="Decline" testid="decline" small>
+                                    <x-confirm-action :id="'decline-'.$application->id" testid="decline" label="Decline" small title="Decline this application?" confirm="Decline"
+                                                      :action="route('admin.classDemand.applications.decline', ['instructorApplicationId' => $application->id])">
+                                        <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys[$application->id]['decline'] }}"></x-slot:fields>
+                                        <div class="mb-0">
+                                            <label class="form-label required" for="decline-{{ $application->id }}-reason">Reason</label>
+                                            <textarea class="form-control" id="decline-{{ $application->id }}-reason" name="reason" rows="3" required></textarea>
+                                        </div>
+                                    </x-confirm-action>
+                                </x-permitted-action>
+                            </div>
+                        </td>
+                    </tr>
+                @endforeach
+            </x-table>
+        @endif
+        <x-admin.pager :cursor="$listed->nextCursor" :filters="['courseId']" label="Pages of the applications" footer />
+    </x-card>
+</x-layouts.admin>
