@@ -20,9 +20,9 @@
     hidden `fields`, drawn pressed with the check icon where `pressed` is true. Where an act's `permitted`
     is false, or `guests['permitted']` is for Fewer and More, it is drawn disabled with the kit's sentence
     (<x-permitted-action>), in place of being left out. Each form also carries
-    {@see \App\Services\Events\RosterActions::FROM_SHEET}, so a refusal comes back to this sheet. Each
-    link (`links`) is a full-width button to a page of its own. Last, Close, back to the roster (`back`).
-    Every address and word is the page's. `testid` names the sheet; each act and link is named by its own.
+    {@see \App\Services\Events\RosterActions::FROM_SHEET}, so a refusal comes back to this sheet. Last,
+    Close, back to the roster (`back`). Every address and word is the page's. `testid` names the sheet;
+    each act is named by its own.
     `level` is the title's heading level, 1 for a page of its own.
 
         <x-roster.sheet name="Sample Person" line="Checked in 9:52" :back="$card" :acts="$acts"
@@ -30,7 +30,7 @@
 
     Classes: .mh-roster-sheet, .mh-roster-sheet__guests, .mh-roster-sheet__acts.
 --}}
-@props(['name', 'back', 'line' => null, 'acts' => [], 'links' => [], 'guests' => null, 'refusal' => null, 'email' => null, 'testid' => 'rosterSheet', 'level' => 1])
+@props(['name', 'back', 'line' => null, 'acts' => [], 'guests' => null, 'refusal' => null, 'email' => null, 'testid' => 'rosterSheet', 'level' => 1])
 @use('App\Services\Events\RosterActions')
 @use('App\Services\Portal\TeachingSignatureRequests')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -110,7 +110,7 @@
             </x-permitted-action>
         </form>
     @endif
-    @if ($acts !== [] || $links !== [])
+    @if ($acts !== [])
         <div class="mh-roster-sheet__acts">
             @foreach ($acts as $act)
                 <x-permitted-action :when="($act['permitted'] ?? true) === true" :label="$act['words']" :testid="$testid.$act['testid']" class="w-100">
@@ -130,9 +130,6 @@
                         @endif
                     </form>
                 </x-permitted-action>
-            @endforeach
-            @foreach ($links as $link)
-                <a class="btn btn-outline-secondary w-100" href="{{ $link['href'] }}" data-testid="{{ $testid }}{{ $link['testid'] }}">{{ $link['words'] }}</a>
             @endforeach
         </div>
     @endif

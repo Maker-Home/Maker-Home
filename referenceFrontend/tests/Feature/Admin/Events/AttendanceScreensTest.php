@@ -9,7 +9,6 @@ use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Events\RosterActions;
-use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -59,7 +58,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     {
         return [
             'id' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'createdAt' => A::MOMENT,
-            'guestCount' => 0, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], 'identityCheck' => null, ...$fields,
+            'guestCount' => 0, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
         ];
     }
 
@@ -284,6 +283,18 @@ final class AttendanceScreensTest extends EventsScreenTestCase
             ->assertSeeTextInOrder(['Amy Arrived', 'This class\'s attendance is already submitted.']);
     }
 
+    public function test_a_completion_refused_for_want_of_an_id_check_is_shown_in_its_row_in_the_servers_words(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $words = 'You can\'t mark this person completed until their ID check is on record. An admin records it.';
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 422, A::refusal('identityCheckNeeded', $words));
+
+        $this->from(self::roster())->put(self::person('amy').'/completion')->assertRedirect(self::roster());
+
+        $this->scriptRoster(self::readable(), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended'])]);
+        $this->get(self::roster())->assertOk()->assertSee('data-testid="rosterRowRefused"', false)->assertSeeTextInOrder(['Amy Arrived', $words]);
+    }
+
     public function test_a_check_in_too_early_opens_the_confirm_box_whose_button_sends_it_again_confirmed(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
@@ -461,106 +472,68 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * The roster with Amy checked in, her ID still to check and one of her two guests here, and Bob not
-     * checked in, his ID checked and one guest, at an event whose 3 registered bring 3 guests.
+     * The roster with Amy checked in and one of her two guests here, and Bob not checked in with one guest,
+     * at an event whose 3 registered bring 3 guests.
      *
      * @param  ?string  $submittedAt  When its attendance was submitted; null for not yet.
      */
-    private function scriptGuestsAndChecks(?string $submittedAt = null): void
+    private function scriptGuests(?string $submittedAt = null): void
     {
-        $event = self::readable(true, $submittedAt, ['asksIdentityCheck' => true, 'registeredGuestCount' => 3]);
+        $event = self::readable(true, $submittedAt, ['registeredGuestCount' => 3]);
         $event['event']['meetings'][0]['guestsCheckedInCount'] = 1;
         $this->scriptRoster($event, [
-            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 2, 'identityCheck' => ['needed' => true, 'checkedAt' => null, 'hasOrientationPhoto' => false]]),
-            self::registrant('bob', 'Bob Waiting', ['guestCount' => 1, 'identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => false]]),
+            self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 2]),
+            self::registrant('bob', 'Bob Waiting', ['guestCount' => 1]),
         ], [self::checkIn('amy', 'Amy Arrived', ['guestCount' => 2, 'guestsPresent' => 1])]);
     }
 
-    public function test_an_event_with_an_id_check_step_and_guests_draws_each_state_and_counts_the_guests_apart(): void
+    public function test_an_event_with_guests_draws_each_state_and_counts_the_guests_apart(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
-        $this->scriptGuestsAndChecks();
-        $this->scriptGuestsAndChecks();
-        $this->scriptGuestsAndChecks();
+        $this->scriptGuests();
+        $this->scriptGuests();
+        $this->scriptGuests();
 
         $page = $this->get(self::roster())->assertOk();
 
         $page->assertSeeTextInOrder(['Registered', '3, and 3 guests', 'Checked in', '1, and 1 guest']);
         $page->assertSeeTextInOrder(['Amy Arrived', '1 of 2 guests here', 'Bob Waiting', 'with 1 guest']);
-        $page->assertDontSee('camera.js', false)->assertDontSee('/identityCheck"', false);
         $amy = $this->get(self::person('amy'))->assertOk();
-        $amy->assertSeeTextInOrder(['Amy Arrived', 'Guests here: 1 of 2', 'Fewer', 'More', 'Late', 'Left early', 'Undo check-in', 'Check ID']);
+        $amy->assertSeeTextInOrder(['Amy Arrived', 'Guests here: 1 of 2', 'Fewer', 'More', 'Late', 'Left early', 'Undo check-in']);
         $amy->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterSheetGuestsFewer"', false)
-            ->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterSheetGuestsMore"', false)
-            ->assertSee('href="'.self::person('amy').'/identityCheck" data-testid="rosterSheetCheckId"', false);
-        $this->get(self::person('bob'))->assertOk()->assertSeeTextInOrder(['Bob Waiting', 'No-show', 'Photo'])->assertSee('href="'.self::person('bob').'/orientationPhoto" data-testid="rosterSheetOrientationPhoto"', false);
+            ->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterSheetGuestsMore"', false);
     }
 
-    public function test_check_id_and_photo_on_the_admins_side_send_their_calls_in_order_and_come_back_to_the_roster(): void
+    public function test_the_admins_sheet_draws_no_check_id_and_no_photo_and_their_old_addresses_are_not_found(): void
     {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
-        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::readable(true, null, ['asksIdentityCheck' => true]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => true, 'checkedAt' => null, 'hasOrientationPhoto' => false]])]));
-        $record = '/api/v1/eventRegistrations/'.A::id('amy').'/identityCheck';
-        $photo = '/api/v1/eventRegistrations/'.A::id('amy').'/orientationPhoto';
-        $picture = "\x89PNG\r\n\x1a\nadminOrientationBytes";
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::MembersIdentityCheckRecord, PermissionKey::MembersOrientationPhotoSet);
+        $this->scriptGuests();
+        $this->scriptGuests();
+        $this->scriptGuests();
 
-        $form = $this->get(self::person('amy').'/identityCheck');
-
-        self::assertAdminPage($form);
-        $form->assertSeeTextInOrder(['Check ID', 'Amy Arrived', 'Document type', 'Orientation photo', 'Save'])->assertSee('action="'.self::person('amy').'/identityCheck"', false);
-        $this->get(self::person('amy').'/orientationPhoto')->assertOk()->assertSeeText('Orientation photo')->assertDontSeeText('Document type')
-            ->assertSee('action="'.self::person('amy').'/orientationPhoto"', false);
-
-        $this->api->answer('POST', $record, 201, ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => false]);
-        $this->api->answer('PUT', $photo, 204);
-        $this->post(self::person('amy').'/identityCheck', ['documentType' => 'drivingLicense', 'idempotencyKey' => str_repeat('g', 32), 'photo' => UploadedFile::fake()->createWithContent('id.png', $picture)])
-            ->assertRedirect(self::roster());
-        $this->api->answer('PUT', $photo, 204);
-        $this->put(self::person('amy').'/orientationPhoto', ['photo' => UploadedFile::fake()->createWithContent('id.png', $picture)])->assertRedirect(self::roster());
-
-        $sent = array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => in_array($call['path'], [$record, $photo], true)));
-        $this->assertSame(['POST '.$record, 'PUT '.$photo, 'PUT '.$photo], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $sent));
-        $this->assertSame(['documentType' => 'drivingLicense'], $sent[0]['body']);
-        $this->assertSame($picture, $sent[1]['body']);
-        $this->assertSame($picture, $sent[2]['body']);
+        $this->get(self::roster())->assertOk()->assertDontSee('camera.js', false)->assertDontSee('/identityCheck', false)->assertDontSee('/orientationPhoto', false);
+        foreach (['amy', 'bob'] as $who) {
+            $this->get(self::person($who))->assertOk()->assertDontSeeText('Check ID')->assertDontSeeText('Photo')
+                ->assertDontSee('/identityCheck', false)->assertDontSee('/orientationPhoto', false);
+        }
+        $before = count($this->api->callsBesideTheOrganization());
+        $this->get(self::person('amy').'/identityCheck')->assertNotFound();
+        $this->get(self::person('amy').'/orientationPhoto')->assertNotFound();
+        // A form sent to an address no route has is answered as any such address is: not allowed.
+        $this->post(self::person('amy').'/identityCheck', ['documentType' => 'passport', 'idempotencyKey' => str_repeat('g', 32)])->assertStatus(405);
+        $this->put(self::person('amy').'/orientationPhoto', [])->assertStatus(405);
+        $this->assertCount($before, $this->api->callsBesideTheOrganization(), 'The old addresses call nothing.');
     }
 
     public function test_once_submitted_an_admin_who_manages_events_is_offered_no_guest_button(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsEventManage);
-        $this->scriptGuestsAndChecks(self::at('-1 hour'));
-        $this->scriptGuestsAndChecks(self::at('-1 hour'));
+        $this->scriptGuests(self::at('-1 hour'));
+        $this->scriptGuests(self::at('-1 hour'));
 
         $this->get(self::roster())->assertOk()->assertSeeText('Attendance submitted')->assertSeeText('1 of 2 guests here')->assertSee('data-testid="rosterRowMore"', false);
         $sheet = $this->get(self::person('amy'))->assertOk();
         $sheet->assertDontSee('name="guestsPresent"', false)->assertSeeText('Late');
         $sheet->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'"', false);
-    }
-
-    public function test_photo_for_a_person_with_a_photo_is_not_offered_to_an_admin_who_may_not_replace_an_orientation_photo(): void
-    {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
-        $this->scriptPhotoHolder();
-
-        $this->get(self::person('bob'))->assertOk()->assertSeeText('Bob Waiting')->assertDontSee('data-testid="rosterSheetOrientationPhoto"', false);
-    }
-
-    public function test_photo_for_a_person_with_a_photo_is_offered_to_an_admin_who_may_replace_an_orientation_photo(): void
-    {
-        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::MembersOrientationPhotoSet);
-        $this->scriptPhotoHolder();
-
-        $this->get(self::person('bob'))->assertOk()->assertSee('href="'.self::person('bob').'/orientationPhoto" data-testid="rosterSheetOrientationPhoto"', false);
-    }
-
-    /**
-     * Script the roster with Bob, whose ID is checked and who has a photo.
-     */
-    private function scriptPhotoHolder(): void
-    {
-        $this->scriptRoster(self::readable(true, null, ['asksIdentityCheck' => true]), [
-            self::registrant('bob', 'Bob Waiting', ['identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => true]]),
-        ]);
     }
 }

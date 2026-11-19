@@ -491,9 +491,7 @@ enum Permission: string
 
     /**
      * Keep a person's orientation photo, taken at orientation, in place of the one before. Apart, for a
-     * person only. Nothing removes one. An instructor of a class whose roster has the ID check step holds
-     * it through the relationship `instructor` for the people on that roster, and there sets one only for a
-     * person who has none.
+     * person only. Nothing removes one. A role alone gives it.
      *
      * @see docs/design.md MEM-13, MEM-18
      */
@@ -1626,8 +1624,7 @@ enum Permission: string
 
     /**
      * Record that a person's identity document was looked at in person: its type, by whom and when. Only a
-     * person holds it, never a key. An admin holds it through a role, and an instructor of a class whose
-     * roster has the ID check step through the relationship `instructor`, for the people on that roster.
+     * person holds it, never a key. A role alone gives it.
      *
      * @see docs/design.md MEM-18
      */
@@ -2395,12 +2392,9 @@ enum Permission: string
             self::CertificationsHoldingRevoke => [],
             // The search part.
             self::SystemSearchOwn => [Relationship::Own],
-            // The identity checks part: a person sees their own checks, and records none. An instructor of a
-            // class records the ID check of a person on its roster, and keeps their orientation photo there,
-            // for that class alone (CERT-15).
+            // The identity checks part: a person sees their own checks, and records none. Recording one, and
+            // keeping an orientation photo, is given by a role alone.
             self::MembersIdentityCheckView => [Relationship::Own],
-            self::MembersIdentityCheckRecord,
-            self::MembersOrientationPhotoSet => [Relationship::Instructor],
             default => [],
         };
     }

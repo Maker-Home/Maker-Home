@@ -5,9 +5,9 @@
  * R524): registering for an event and canceling, sending a new class pass, buying seats as a purchase, the
  * holds of seats an admin sees and lets go, a person's own registrations, the press that proves a
  * registration's address, who is registered for an event, and taking a class's attendance: checking
- * people in, marking no-shows and who completed, the ID check step with the orientation photo (CERT-15),
- * and submitting it (EVT-9, EVT-10); and the event walk-in codes an instructor makes to let a person in at
- * the door (EVT-40); and a person acknowledging the warning for a missed class (EVT-21). Loaded under /api/v1 in the api group.
+ * people in, marking no-shows and who completed, and submitting it (EVT-9, EVT-10); and the event walk-in
+ * codes an instructor makes to let a person in at the door (EVT-40); and a person acknowledging the warning
+ * for a missed class (EVT-21). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -46,13 +46,11 @@ use App\Http\Controllers\Api\Registrations\ReadEventRegistrationPhoto;
 use App\Http\Controllers\Api\Registrations\ReadEventWaitlistEntry;
 use App\Http\Controllers\Api\Registrations\ReadEventWalkInCode;
 use App\Http\Controllers\Api\Registrations\ReadSignatureRequest;
-use App\Http\Controllers\Api\Registrations\RecordRegistrationIdentityCheck;
 use App\Http\Controllers\Api\Registrations\RegisterForEvent;
 use App\Http\Controllers\Api\Registrations\RegisterPersonForEvent;
 use App\Http\Controllers\Api\Registrations\ReissueRegistrationPass;
 use App\Http\Controllers\Api\Registrations\RemoveEventCheckIn;
 use App\Http\Controllers\Api\Registrations\SetRegistrationCompletion;
-use App\Http\Controllers\Api\Registrations\SetRegistrationOrientationPhoto;
 use App\Http\Controllers\Api\Registrations\SignSignatureRequestAgreement;
 use App\Http\Controllers\Api\Registrations\StartEventPurchase;
 use App\Http\Controllers\Api\Registrations\SubmitEventAttendance;
@@ -290,29 +288,6 @@ Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegi
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted),
-]);
-// The ID check step of a class whose course grants a certification that requires an ID check (CERT-15):
-// each asks the permission of its own, which an instructor of the class holds through the relationship
-// alone, never by a key or a personal token, and an admin through a role; taking attendance gives neither.
-// For a registration confirmed, and never for the caller's own. A person the roster does not give the caller
-// is answered not found before the body is read. A repeat with the same key answers the first check.
-Route::post('/eventRegistrations/{eventRegistrationId}/identityCheck', [RecordRegistrationIdentityCheck::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersIdentityCheckRecord),
-    RateLimit::using(RateLimitClass::SignedInMember),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::OwnRecord),
-    KeepIdempotency::class,
-    AnswerStatus::using(201),
-]);
-// An instructor sets one only for a person who has none; replacing one is an admin's, through a role.
-Route::put('/eventRegistrations/{eventRegistrationId}/orientationPhoto', [SetRegistrationOrientationPhoto::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MembersOrientationPhotoSet),
-    RateLimit::using(RateLimitClass::SignedInMember),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::OwnRecord, RefusalCode::OrientationPhotoExists, RefusalCode::FileRefused, RefusalCode::Unavailable),
-    AnswerStatus::using(204),
 ]);
 // A repeat is answered as it stands and changes nothing.
 Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::class, '__invoke'])->middleware([

@@ -21,11 +21,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/events/{eventId}/attendance/meetings/{meetingId}/registrations/{eventRegistrationId}`: one
- * person's sheet on an event's roster on the admin's side (docs/design.md EVT-9, EVT-10, CERT-15), which
- * More on their row opens: No-show and its Undo, Late, Left early, how many guests came and Undo check-in,
- * each a form to the route the row's marks always had ({@see AttendanceMarks}, {@see RosterSheet}); and,
- * for an event with an ID check step, Check ID while it is needed and Photo once it is done, for a person
- * with no orientation photo or for an admin who may replace one, each a page of its own. The event is read
+ * person's sheet on an event's roster on the admin's side (docs/design.md EVT-9, EVT-10), which More on
+ * their row opens: No-show and its Undo, Late, Left early, how many guests came and Undo check-in, each a
+ * form to the route the row's marks always had ({@see AttendanceMarks}, {@see RosterSheet}). The event is read
  * as the roster reads it (`readManagedEvent`); the acts are offered as the roster offers its marks: where
  * the admin may take the attendance, and once it is submitted only to an admin who may manage events, and
  * the guests only while it is not submitted. For a person waiting on the waiver, while the event is not
@@ -38,7 +36,7 @@ final readonly class ShowAttendancePerson
      * @param  ApiClient  $api  The API.
      * @param  RosterSheet  $sheet  The sheet.
      * @param  AdminAnswers  $answers  The page when the event cannot be read.
-     * @param  CurrentPerson  $person  Whether the admin may manage events, and may replace an orientation photo.
+     * @param  CurrentPerson  $person  Whether the admin may manage events.
      * @param  UrlGenerator  $urls  The roster's routes.
      * @param  IdempotencyKeys  $keys  The key Send carries.
      */
@@ -79,32 +77,11 @@ final readonly class ShowAttendancePerson
             'checkIn' => $line->checkInId === null ? null : $this->urls->route('admin.events.attendance.checkIns', [...$at, 'eventCheckInId' => $line->checkInId]),
             'noShow' => $this->urls->route('admin.events.attendance.noShow', $at),
             'guestsChange' => ! $submitted,
-            'links' => $this->identityLinks($line, $at),
             'email' => ! $submitted && $event->cancellation === null && $line->checkInId !== null ? [
                 'action' => $this->urls->route('admin.events.attendance.signatureRequests', [...$at, 'eventCheckInId' => $line->checkInId]),
                 'key' => $this->keys->forForm($request, TeachingSignatureRequests::emailForm($eventRegistrationId)),
                 'permitted' => $managed->mayTakeAttendance === true,
             ] : null,
         ], $editable, $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.admin');
-    }
-
-    /**
-     * Check ID while the person's ID check step is needed, and Photo once it is done, where they have no
-     * orientation photo or the admin may replace one.
-     *
-     * @param  RosterLine  $line  The person.
-     * @param  array{eventId: string, meetingId: string, eventRegistrationId: string}  $at  The registration's address.
-     * @return list<array{words: string, href: string, testid: string}>
-     */
-    private function identityLinks(RosterLine $line, array $at): array
-    {
-        if ($line->identityChecked === false) {
-            return [['words' => 'Check ID', 'href' => $this->urls->route('admin.events.attendance.identityCheck.show', $at), 'testid' => 'CheckId']];
-        }
-        if ($line->identityChecked === true && (! $line->hasOrientationPhoto || $this->person->holds(PermissionKey::MembersOrientationPhotoSet))) {
-            return [['words' => 'Photo', 'href' => $this->urls->route('admin.events.attendance.orientationPhoto.show', $at), 'testid' => 'OrientationPhoto']];
-        }
-
-        return [];
     }
 }

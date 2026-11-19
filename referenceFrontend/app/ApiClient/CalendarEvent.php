@@ -45,7 +45,6 @@ final readonly class CalendarEvent
      * @param  list<CalendarInstructor>|null  $instructors  The people who teach it, by name, eight at most; empty for none, and left out of the short answer.
      * @param  int|null  $registeredCount  How many registrations it has that are not canceled, people registered by name; left out for a caller who may not read its roster.
      * @param  int|null  $registeredGuestCount  How many guests those registrations bring; left out for a caller who may not read its roster.
-     * @param  bool|null  $asksIdentityCheck  Whether its roster has an ID check step, as a class whose course grants a certification that requires an ID check has (CERT-15); left out for a caller who may not read its roster.
      * @param  \DateTimeImmutable|null  $attendanceSubmittedAt  When its attendance was submitted, to a caller who may read its roster; left out before that, and for any other caller.
      * @param  \DateTimeImmutable|null  $teachingClosedAt  When the class closed to its instructors, its attendance not submitted: the organization's number of days after its last meeting ended, from which they read no roster and change no mark (EVT-11). Given to a caller named as one of its instructors once it has passed, while its attendance is not submitted; left out otherwise, and for any other caller.
      * @param  PendingChangeRequest|null  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the class and an admin who runs events; left out where none waits, and for any other caller.
@@ -82,7 +81,6 @@ final readonly class CalendarEvent
         public ?array $instructors,
         public ?int $registeredCount,
         public ?int $registeredGuestCount,
-        public ?bool $asksIdentityCheck,
         public ?\DateTimeImmutable $attendanceSubmittedAt,
         public ?\DateTimeImmutable $teachingClosedAt,
         public ?PendingChangeRequest $pendingChangeRequest,
@@ -129,7 +127,6 @@ final readonly class CalendarEvent
             instructors: ($data['instructors'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarInstructor => CalendarInstructor::fromArray(Decode::asObject($item)), Decode::asList($data['instructors'] ?? null)),
             registeredCount: ($data['registeredCount'] ?? null) === null ? null : Decode::asInt($data['registeredCount'] ?? null),
             registeredGuestCount: ($data['registeredGuestCount'] ?? null) === null ? null : Decode::asInt($data['registeredGuestCount'] ?? null),
-            asksIdentityCheck: ($data['asksIdentityCheck'] ?? null) === null ? null : Decode::asBool($data['asksIdentityCheck'] ?? null),
             attendanceSubmittedAt: ($data['attendanceSubmittedAt'] ?? null) === null ? null : Decode::asMoment($data['attendanceSubmittedAt'] ?? null),
             teachingClosedAt: ($data['teachingClosedAt'] ?? null) === null ? null : Decode::asMoment($data['teachingClosedAt'] ?? null),
             pendingChangeRequest: ($data['pendingChangeRequest'] ?? null) === null ? null : PendingChangeRequest::fromArray(Decode::asObject($data['pendingChangeRequest'] ?? null)),
@@ -175,7 +172,6 @@ final readonly class CalendarEvent
         $fields['instructors'] = $this->instructors === null ? null : array_map(static fn (CalendarInstructor $item): array => $item->toArray(), $this->instructors);
         $fields['registeredCount'] = $this->registeredCount;
         $fields['registeredGuestCount'] = $this->registeredGuestCount;
-        $fields['asksIdentityCheck'] = $this->asksIdentityCheck;
         $fields['attendanceSubmittedAt'] = $this->attendanceSubmittedAt === null ? null : Decode::moment($this->attendanceSubmittedAt);
         $fields['teachingClosedAt'] = $this->teachingClosedAt === null ? null : Decode::moment($this->teachingClosedAt);
         $fields['pendingChangeRequest'] = $this->pendingChangeRequest === null ? null : $this->pendingChangeRequest->toArray();

@@ -50,7 +50,7 @@ final readonly class AttendanceSubmissions
      * @param  Completions  $completions  Gives effect to each completion.
      * @param  CertificationsOnTheWay  $onItsWay  The later registrations that rested on the class and need what was not earned there.
      * @param  Dispatcher  $jobs  Pushes the notice to each of them, and the settling of the no-shows' ladder.
-     * @param  ClassCertifications  $certifications  The identity check step of each person completed.
+     * @param  ClassCertifications  $certifications  Which people completed still lack the identity check a certification needs.
      * @param  RosterReach  $reach  Which registrations the caller is given, as the roster gives them.
      * @param  ClassEnding  $ending  Records what ends with the class.
      */
@@ -132,12 +132,9 @@ final readonly class AttendanceSubmissions
         if ($confirmed === [] || $event->course_id === null) {
             return [];
         }
-        $steps = $this->certifications->identityCheckSteps($event->course_id, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed))));
-        if ($steps === null) {
-            return [];
-        }
+        $lacking = array_flip($this->certifications->lackingIdentityCheck($event->course_id, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed)))));
 
-        return array_values(array_filter($confirmed, static fn (Registration $registration): bool => ($steps[$registration->person_id] ?? null)?->needed === true));
+        return array_values(array_filter($confirmed, static fn (Registration $registration): bool => isset($lacking[$registration->person_id])));
     }
 
     /**
@@ -163,8 +160,8 @@ final readonly class AttendanceSubmissions
         return new Refusal(
             RefusalCode::IdentityCheckNeeded,
             count($unchecked) === 1
-                ? 'A person marked as completed has no ID check on record. Record their ID check, or clear the mark, before submitting attendance.'
-                : 'Some people marked as completed have no ID check on record. Record their ID checks, or clear the marks, before submitting attendance.',
+                ? 'You can\'t submit attendance while a person marked completed has no ID check on record. Clear the mark, or ask an admin to record the check.'
+                : 'You can\'t submit attendance while people marked completed have no ID check on record. Clear the marks, or ask an admin to record the checks.',
             'The class\'s course grants a certification that requires an identity check, and a registration marked completed has none on record for its person.',
             registrations: $named,
         );

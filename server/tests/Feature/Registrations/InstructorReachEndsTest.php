@@ -10,19 +10,15 @@ use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\PagedListRequest;
-use App\Http\Requests\Registrations\RecordRegistrationIdentityCheckRequest;
 use App\Http\Requests\TimeEntries\StartClassRequest;
-use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
-use App\Services\Certifications\Certifications;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
 use App\Services\InstructorPay\PayArrangements;
 use App\Services\Registrations\CheckIns;
-use App\Support\Certifications\CertificationChange;
 use App\Support\Events\EventsSettings;
 use App\Support\InstructorPay\PayTerms;
 use App\Support\Registrations\RegistrationSettings;
@@ -35,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Where a class's attendance is never submitted, its instructors' reach over it ends the organization's
  * number of days after its last meeting ends, three to begin with (docs/design.md EVT-11, SEC-2, SEC-10):
  * the critical test set, since this is who may do what. One second before, an instructor reads the roster,
- * checks a person in, marks one, records an ID check, makes and lists event walk-in codes and submits
+ * checks a person in, marks one, makes and lists event walk-in codes and submits
  * the attendance; from then on each is answered as for an instructor once attendance is submitted and the
  * class is over, as not found, and Start class with it. An admin who manages events still takes and
  * submits it. Attendance submitted in time behaves as before. The class's answer tells its instructor when
@@ -45,7 +41,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class InstructorReachEndsTest extends AttendanceTestCase
 {
     /** The form requests the operations bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [PagedListRequest::class, RecordRegistrationIdentityCheckRequest::class, StartClassRequest::class];
+    private const array FORM_REQUESTS = [PagedListRequest::class, StartClassRequest::class];
 
     /**
      * Call an operation, as the base class does, forgetting the form requests the call bound.
@@ -140,8 +136,8 @@ final class InstructorReachEndsTest extends AttendanceTestCase
     }
 
     /**
-     * A timed class whose course grants a certification that requires an ID check, its instructor, a
-     * member, and two people registered; the clock is left where it was.
+     * A timed class whose course grants a certification, its instructor, a member, and two people
+     * registered; the clock is left where it was.
      *
      * @param  int  $meetings  How many meetings it has, a week apart.
      * @return array{0: Event, 1: Person}
@@ -149,8 +145,7 @@ final class InstructorReachEndsTest extends AttendanceTestCase
     private function taughtClass(int $meetings): array
     {
         $event = $this->aClass(meetings: $meetings);
-        $made = $this->app->make(Certifications::class)->change($this->certificationOf($this->courseOf($event)), new CertificationChange(requiresIdCheck: true));
-        $this->assertInstanceOf(Certification::class, $made);
+        $this->certificationOf($this->courseOf($event));
         $this->assertTrue($this->app->make(PayArrangements::class)->setForEvent($event, new PayTerms(PayArrangementType::Hourly, $this->money(2500), hours: PaidHours::Taught), null));
         // A member, in the audience of the class for members, so the calendar lists it to them.
         $teacher = $this->member(null);
@@ -175,14 +170,14 @@ final class InstructorReachEndsTest extends AttendanceTestCase
 
     /**
      * What an instructor's reach over the class gives, each with the status a caller who may do it is
-     * answered: the roster's two reads, a check-in, a mark, an ID check, an event walk-in code made and its
+     * answered: the roster's two reads, a check-in, a mark, an event walk-in code made and its
      * list, and Start class at the last meeting, which its own rule refuses so long after it started.
      *
      * @param  Event  $event  The class, its meetings over.
      * @param  Person  $teacher  Its instructor, whose Start class is pressed.
      * @param  bool  $instructorsOwn  Whether what is given by being an instructor of the class alone, and by
-     *                                no role of taking attendance, is included: the ID check, the walk-in
-     *                                codes and Start class.
+     *                                no role of taking attendance, is included: the walk-in codes and
+     *                                Start class.
      * @return array<string, array{0: \Closure(array<string, string>): TestResponse<Response>, 1: int}>
      */
     private function operations(Event $event, Person $teacher, bool $instructorsOwn = true): array
@@ -209,7 +204,6 @@ final class InstructorReachEndsTest extends AttendanceTestCase
         ];
         if ($instructorsOwn) {
             $operations = [...$operations, ...[
-                'recordRegistrationIdentityCheck' => [fn (array $as): TestResponse => $this->callOperation('POST', '/api/v1/eventRegistrations/'.$first->public_id.'/identityCheck', ['documentType' => 'passport'], [...$as, 'Idempotency-Key' => 'id-'.$this->unknownId()->value]), 201],
                 'createEventWalkInCode' => [fn (array $as): TestResponse => $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/walkInCodes', null, [...$as, 'Idempotency-Key' => 'walk-in-'.$this->unknownId()->value]), 201],
                 'listEventWalkInCodes' => [fn (array $as): TestResponse => $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/walkInCodes', headers: $as), 200],
             ]];

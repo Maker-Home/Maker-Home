@@ -102,7 +102,7 @@ final class TeachingTest extends PortalTestCase
     {
         return [
             'id' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'guestCount' => 0,
-            'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], 'identityCheck' => null, ...$fields,
+            'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
         ];
     }
 
@@ -648,12 +648,12 @@ final class TeachingTest extends PortalTestCase
             ->assertSeeTextInOrder(['Amy Arrived', 'Amy Arrived is marked completed and has no ID check on record.', 'Submit attendance']);
     }
 
-    public function test_the_card_shows_nothing_of_an_id_check_for_a_class_that_asks_one_and_its_forms_are_gone(): void
+    public function test_the_card_shows_nothing_of_an_id_check_and_its_forms_are_gone(): void
     {
         $this->signInTeaching();
-        $this->scriptRoster($this->tonightWithGuests(['asksIdentityCheck' => true]), [
-            self::registrant('amy', 'Amy Arrived', ['identityCheck' => ['needed' => true, 'checkedAt' => null, 'hasOrientationPhoto' => false]]),
-            self::registrant('bob', 'Bob Waiting', ['identityCheck' => ['needed' => false, 'checkedAt' => A::MOMENT, 'hasOrientationPhoto' => false]]),
+        $this->scriptRoster($this->tonightWithGuests(), [
+            self::registrant('amy', 'Amy Arrived'),
+            self::registrant('bob', 'Bob Waiting'),
         ]);
 
         $page = $this->get(self::card())->assertOk();

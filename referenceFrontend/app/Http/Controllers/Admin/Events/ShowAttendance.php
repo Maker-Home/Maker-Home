@@ -41,7 +41,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * date, chosen as the instructor's roster chooses ({@see MeetingChoice}). Then the roster
  * ({@see RosterReader}), each person a row of the kit with its one button, Check in, or Mark completed once
  * they are here, and More, the person's sheet ({@see ShowAttendancePerson}) with No-show, Late, Left
- * early, the guests, each Undo, and Check ID and Photo for an event with an ID check step; each a form that
+ * early, the guests and each Undo; each a form that
  * posts to a route of this page ({@see AttendanceMarks}) and comes back to the same meeting. Each acts in
  * place (public/assets/parts.js), by the parts the teaching card names and this page draws too
  * ({@see ShowTeachingCard::ROSTER}), so the row and the sheet are one. A refusal of one is shown beside

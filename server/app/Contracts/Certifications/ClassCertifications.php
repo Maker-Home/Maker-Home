@@ -6,7 +6,6 @@ namespace App\Contracts\Certifications;
 
 use App\Models\People\Person;
 use App\Support\Certifications\ClassCertification;
-use App\Support\Certifications\IdentityCheckStep;
 use App\Support\Refusal;
 
 /**
@@ -85,13 +84,12 @@ interface ClassCertifications
     public function identityCheckRefusal(Person $person, array $certificationKeys): ?Refusal;
 
     /**
-     * The identity check step of each of some people on the roster of a class of a course (CERT-15): null
-     * where the course grants no certification that requires a check; otherwise each person's, in a fixed
-     * number of statements however many are asked about.
+     * Of some people on the roster of a class of a course, those whose identity check a certification the
+     * course grants still needs (CERT-15), in a fixed number of statements however many are asked about.
      *
      * @param  int  $courseKey  The course's row key.
      * @param  list<int>  $personKeys  The people's row keys.
-     * @return ?array<int, IdentityCheckStep> By the person's row key, every one asked about.
+     * @return list<int> The row keys of those lacking a check, in the order given.
      */
-    public function identityCheckSteps(int $courseKey, array $personKeys): ?array;
+    public function lackingIdentityCheck(int $courseKey, array $personKeys): array;
 }

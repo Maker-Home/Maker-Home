@@ -1139,7 +1139,6 @@ final readonly class PermissionFunction implements FieldsShownByRole, LimitedRea
             Permission::EventsChangeRequestMake, Permission::EventsChangeRequestView => 'ask for a change to a class you teach',
             Permission::EventsTimeEntryRecord, Permission::EventsTimeEntryView => 'record or read the times of a class you teach',
             Permission::EventsWalkInCodeMake => 'add a walk-in to an event you teach',
-            Permission::MembersIdentityCheckRecord, Permission::MembersOrientationPhotoSet => 'check IDs for a class you teach',
             default => 'take attendance for a class you teach',
         };
 

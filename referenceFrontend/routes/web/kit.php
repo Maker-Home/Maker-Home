@@ -50,7 +50,7 @@ if (EnvironmentName::fromVariable(is_string($environment) ? $environment : null)
     Route::get('/components/modal', ShowSampleForm::class)->name('kit.modal');
     Route::post('/components/modal', SaveSampleForm::class)->name('kit.modal.save');
     Route::get('/components/roster', ShowRosterParts::class)->name('kit.roster');
-    Route::match(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], '/components/roster/sample', SendRosterSample::class)->name('kit.roster.send');
+    Route::match(['POST', 'PUT', 'PATCH', 'DELETE'], '/components/roster/sample', SendRosterSample::class)->name('kit.roster.send');
     Route::post('/components/roster/scan', SendScanSample::class)->name('kit.roster.scan');
     Route::get('/components/certifications', ShowCertificationParts::class)->name('kit.certifications');
     Route::get('/components/onboarding', ShowOnboardingParts::class)->name('kit.onboarding');

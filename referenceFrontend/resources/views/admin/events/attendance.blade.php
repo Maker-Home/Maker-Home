@@ -12,7 +12,6 @@
     roster ($rosterRefused) is drawn in its place. Last, the Class time card
     (admin/events/classTime.blade.php), where the admin may read the times and the list gives entries, as it
     does only for a timed class ($classTime not null); for one Submit reads as $submit['label'] says.
-    Check ID and Photo are on the person's sheet, each a page of its own, which loads the camera's script.
     While the event is not canceled and its attendance not submitted ($signing), a person waiting on the
     waiver has Show code to sign on their row and Email the link on their sheet, and the code panel of the
     code to sign (portal.teaching.signingPanel) stands above the roster, with

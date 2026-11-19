@@ -56,7 +56,7 @@ final class CertificationFields
     public const string BY_HAND_WORDS = 'Whether a person allowed to grant it may grant it by hand, after a one-to-one check.';
 
     /** What requiring an identity check is for. */
-    public const string ID_CHECK_WORDS = 'Whether it is granted only to a person whose ID check is on record, however it is granted: by hand, or by completing a class, whose roster then has an ID check step. Certifications brought in by an import are granted without it, and nobody who holds it already loses it.';
+    public const string ID_CHECK_WORDS = 'Whether it is granted only to a person whose ID check is on record, however it is granted: by hand, or by completing a class. Certifications brought in by an import are granted without it, and nobody who holds it already loses it.';
 
     /**
      * The rules of every field, each preceded by `required` or `sometimes` as the operation asks.

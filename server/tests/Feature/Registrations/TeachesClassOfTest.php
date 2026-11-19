@@ -31,10 +31,13 @@ final class TeachesClassOfTest extends AttendanceTestCase
         $callers = $this->app->make(CallerFixture::class);
         $caller = $callers->caller($teacher);
 
-        $this->assertTrue($persons->teachesClassOf($caller, Permission::MembersIdentityCheckRecord, $registration));
-        $this->assertFalse($persons->teachesClassOf($caller, Permission::MembersIdentityCheckRecord, $this->stored(Person::class)->whereKey($registration->person_id)->sole()), 'A person\'s record is no class\'s.');
-        $this->assertFalse($persons->teachesClassOf($caller, Permission::MembersIdentityCheckRecord, $elsewhere), 'A class not taught.');
-        $this->assertFalse($persons->teachesClassOf($callers->caller($teacher, TokenScope::PersonalToken), Permission::MembersIdentityCheckRecord, $registration), 'A personal token.');
+        $this->assertTrue($persons->teachesClassOf($caller, Permission::EventsAttendanceTake, $registration));
+        $this->assertFalse($persons->teachesClassOf($caller, Permission::EventsAttendanceTake, $this->stored(Person::class)->whereKey($registration->person_id)->sole()), 'A person\'s record is no class\'s.');
+        $this->assertFalse($persons->teachesClassOf($caller, Permission::EventsAttendanceTake, $elsewhere), 'A class not taught.');
+        $this->assertFalse($persons->teachesClassOf($callers->caller($teacher, TokenScope::PersonalToken), Permission::EventsAttendanceTake, $registration), 'A personal token.');
         $this->assertFalse($persons->teachesClassOf($caller, Permission::MembersPersonView, $registration), 'A permission the relationship does not give.');
+        foreach ([Permission::MembersIdentityCheckRecord, Permission::MembersOrientationPhotoSet] as $permission) {
+            $this->assertFalse($persons->teachesClassOf($caller, $permission, $registration), "The relationship gives no {$permission->value}: a role alone does.");
+        }
     }
 }

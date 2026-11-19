@@ -78,7 +78,7 @@ final readonly class PracticeMarks
             'title' => $line->name,
             'back' => $sheet['back'],
             'readRefused' => null,
-            'sheet' => [...$sheet, 'links' => [], 'email' => $email],
+            'sheet' => [...$sheet, 'email' => $email],
         ])->render());
     }
 

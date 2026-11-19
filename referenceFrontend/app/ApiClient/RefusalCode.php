@@ -213,7 +213,6 @@ enum RefusalCode: string
     case CertificationInUse = 'certificationInUse';
     case CertificationRequired = 'certificationRequired';
     case IdentityCheckNeeded = 'identityCheckNeeded';
-    case OrientationPhotoExists = 'orientationPhotoExists';
     case AccessCardTaken = 'accessCardTaken';
     case SignInNotSetUp = 'signInNotSetUp';
     case PaidAfterEnd = 'paidAfterEnd';

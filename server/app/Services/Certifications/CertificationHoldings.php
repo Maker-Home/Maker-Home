@@ -210,10 +210,9 @@ final readonly class CertificationHoldings
      *
      * @param  list<int>  $personKeys  The people's row keys.
      * @param  list<Certification>  $certifications  The certifications about to be granted.
-     * @param  ?array<int, \DateTimeInterface>  $checkedAt  When each person's latest check was made, as {@see IdentityChecks::latestOf()} answers it, where the caller read it already; null to read it here.
      * @return array<int, list<Certification>> By the person's row key, those lacking in the order given; a person who lacks none is left out.
      */
-    public function lackingIdentityCheck(array $personKeys, array $certifications, ?array $checkedAt = null): array
+    public function lackingIdentityCheck(array $personKeys, array $certifications): array
     {
         $requiring = [];
         foreach ($certifications as $certification) {
@@ -224,7 +223,7 @@ final readonly class CertificationHoldings
         if ($requiring === [] || $personKeys === []) {
             return [];
         }
-        $checkedAt ??= $this->identityChecks->latestOf($personKeys);
+        $checkedAt = $this->identityChecks->latestOf($personKeys);
         $unchecked = array_values(array_unique(array_filter($personKeys, static fn (int $key): bool => ! isset($checkedAt[$key]))));
         if ($unchecked === []) {
             return [];

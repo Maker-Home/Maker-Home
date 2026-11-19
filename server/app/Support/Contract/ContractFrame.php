@@ -642,7 +642,7 @@ TEXT;
                         ],
                         'registrations' => [
                             'type' => 'array',
-                            'description' => 'For the code identityCheckNeeded, where a class\'s attendance is not submitted: the registrations marked completed in a class whose course grants a certification that requires an ID check, whose person\'s ID check is not on record (CERT-15), each with its person as the roster names them to the caller, so a screen can say whose check to record. Given for no other code.',
+                            'description' => 'For the code identityCheckNeeded, where a class\'s attendance is not submitted: the registrations marked completed in a class whose course grants a certification that requires an ID check, whose person\'s ID check is not on record (CERT-15), each with its person as the roster names them to the caller, so a screen can say whose check is lacking. Given for no other code.',
                             'items' => [
                                 'type' => 'object',
                                 'additionalProperties' => false,

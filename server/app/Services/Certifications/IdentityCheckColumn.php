@@ -11,8 +11,8 @@ use Illuminate\Database\ConnectionInterface;
  * Asks the database whether `certifications` keeps whether a certification requires an identity check yet
  * (docs/design.md CERT-15), and keeps the answer once it is yes: a migration is never taken back, so the
  * column stays. Until the migration that adds it has run, no certification requires one: a certification
- * is made and changed without the column, every grant is made as it was before, and every roster has no
- * identity check step, so a server whose code is newer than its database keeps granting.
+ * is made and changed without the column, and every grant is made as it was before, so a server whose
+ * code is newer than its database keeps granting.
  */
 final class IdentityCheckColumn
 {

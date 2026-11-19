@@ -105,7 +105,7 @@ Route::get('/people/{personId}/photo', [ReadPersonPhoto::class, '__invoke'])->mi
 // Taken at orientation by an admin who met the person, by a role alone, never by a key or a personal token, and never by
 // the person themselves; nothing removes it. Its answer is the person's record, given only to a caller who may see their name.
 Route::put('/people/{personId}/orientationPhoto', [SetPersonOrientationPhoto::class, '__invoke'])->middleware([
-    CheckPermission::byRoleAlone(Permission::MembersOrientationPhotoSet),
+    CheckPermission::using(Permission::MembersOrientationPhotoSet),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

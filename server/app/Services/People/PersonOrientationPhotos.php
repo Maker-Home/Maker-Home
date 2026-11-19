@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
@@ -74,20 +73,16 @@ final readonly class PersonOrientationPhotos
 
     /**
      * Keep a picture as a person's orientation photo, in place of the one they had, under a lock on the
-     * person; or, for a caller who sets one only where there is none, as an instructor at a class's roster
-     * does (CERT-15), only for a person who has none. Who took it and when are written in the same change,
-     * a replacement's in place of the one before, once the columns are there ({@see TakenColumns}). Only
-     * this writes when a photo was taken.
+     * person. Who took it and when are written in the same change, a replacement's in place of the one
+     * before, once the columns are there ({@see TakenColumns}). Only this writes when a photo was taken.
      *
      * @param  Person  $person  Whose photo it is.
      * @param  \SplFileObject  $picture  The picture, read once from its start.
      * @param  ?Person  $takenBy  The person who took it; null where no person is calling.
-     * @param  bool  $onlyWhereNone  Whether one the person has already stays, and the picture is refused.
-     * @return StoredFile|FileRefused|Refusal As {@see PersonPhotos::put()}, and a refusal with code
-     *                                        `orientationPhotoExists` where only a first is set and the
-     *                                        person has one.
+     * @return StoredFile|FileRefused|Refusal As {@see PersonPhotos::put()}, and the not found refusal
+     *                                        for a person merged away.
      */
-    public function put(Person $person, \SplFileObject $picture, ?Person $takenBy = null, bool $onlyWhereNone = false): StoredFile|FileRefused|Refusal
+    public function put(Person $person, \SplFileObject $picture, ?Person $takenBy = null): StoredFile|FileRefused|Refusal
     {
         $withTaker = $this->takenColumns->areThere();
         $takenAt = CarbonImmutable::instance($this->clock->now());
@@ -96,14 +91,11 @@ final readonly class PersonOrientationPhotos
             return $measured;
         }
 
-        return $this->database->transaction(function () use ($person, $picture, $takenBy, $onlyWhereNone, $withTaker, $takenAt): StoredFile|FileRefused|Refusal {
+        return $this->database->transaction(function () use ($person, $picture, $takenBy, $withTaker, $takenAt): StoredFile|FileRefused|Refusal {
             if (Person::query()->whereKey($person->id)->whereNull('merged_into_person_id')->lockForUpdate()->first() === null) {
                 return StandardRefusals::notFound();
             }
             $photo = $this->recordOf($person);
-            if ($onlyWhereNone && $photo !== null) {
-                return new Refusal(RefusalCode::OrientationPhotoExists, 'This person has an orientation photo already. An admin can replace it from their profile.', 'The person has an orientation photo, and the caller sets one only where there is none.');
-            }
             $made = $photo === null;
             if ($photo === null) {
                 $photo = new PersonOrientationPhoto(['person_id' => $person->id, ...($withTaker ? ['taken_by_person_id' => $takenBy?->id, 'taken_at' => $takenAt] : [])]);

@@ -152,7 +152,7 @@ final readonly class PracticeClass
             seats: null, prices: null, priceFor: null, asks: null, waiverAsked: true, dateOfBirthAsked: null, over: false, move: null, terms: null,
             yours: null, note: null, guestLimit: null, requiredCertifications: null, grantedCertifications: [new CertificationSummary(self::ID, self::CERTIFICATION)], waitlistMode: null, instructors: null,
             registeredCount: count($lines), registeredGuestCount: array_sum(array_map(static fn (RosterLine $line): int => $line->guests, $lines)),
-            asksIdentityCheck: false, attendanceSubmittedAt: $this->submittedAt(), teachingClosedAt: null, pendingChangeRequest: null,
+            attendanceSubmittedAt: $this->submittedAt(), teachingClosedAt: null, pendingChangeRequest: null,
         );
     }
 
@@ -196,7 +196,6 @@ final readonly class PracticeClass
                 late: ($marks['late'] ?? false) === true, leftEarly: ($marks['leftEarly'] ?? false) === true, noShow: ($marks['noShow'] ?? false) === true,
                 completed: $completed, attended: $checkedIn !== null, arrived: ($marks['arrived'] ?? false) === true,
                 earned: $completed ? [self::CERTIFICATION] : [], guestsPresent: $checkedIn !== null ? ($marks['guestsPresent'] ?? $person['guests']) : null,
-                identityChecked: null, hasOrientationPhoto: false,
                 waiverAddressHint: $signed ? null : self::ADDRESS_HINT,
             );
         }

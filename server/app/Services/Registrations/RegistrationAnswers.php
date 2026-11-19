@@ -17,7 +17,6 @@ use App\Http\Resources\Registrations\CanceledRegistration;
 use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
 use App\Http\Resources\Registrations\NoShowExcuse;
 use App\Http\Resources\Registrations\Registrant;
-use App\Http\Resources\Registrations\RegistrantIdentityCheck;
 use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
 use App\Http\Resources\Registrations\RegistrationCancellation;
 use App\Http\Resources\Registrations\RegistrationNoShow;
@@ -65,7 +64,7 @@ final readonly class RegistrationAnswers
      * @param  PersonPhotoFiles  $photos  Which people registered have a photo the roster shows.
      * @param  AttendanceReader  $attendance  Whether each attended, and its no-show marks.
      * @param  Completions  $completions  What each earned.
-     * @param  ClassCertifications  $certifications  The names of what was earned, and each person's identity check step.
+     * @param  ClassCertifications  $certifications  The names of what was earned.
      * @param  OnItsWayAnswers  $onItsWay  What each registration rests on, and what rests on it, as the API gives them.
      * @param  EventWalkInCodeColumns  $walkInColumns  Whether a registration and a purchase name their event walk-in code yet.
      * @param  NoShows  $noShows  Where each no-show stands on the ladder.
@@ -243,10 +242,9 @@ final readonly class RegistrationAnswers
     /**
      * The roster of an event, in the order given: who is registered, with whether they are current in its
      * waiver, whether the roster's photo of them is given (only for a registration confirmed, of a person
-     * with an orientation photo or one they gave), whether they attended and when they were last checked in, their no-show marks, and their
-     * mark of completion, with their identity check step where the class's course grants a certification
-     * that requires one (CERT-15); and, to an admin who reads it whole, what each registration rests on and what
-     * rests on it (CERT-5), and who let its person in with an event walk-in code (EVT-40); and where the
+     * with an orientation photo or one they gave), whether they attended and when they were last checked
+     * in, their no-show marks, and their mark of completion; and, to an admin who reads it whole, what each
+     * registration rests on and what rests on it (CERT-5), and who let its person in with an event walk-in code (EVT-40); and where the
      * link to sign the waiver would go, in part, to a caller who reads the roster (AGR-6).
      *
      * @param  Event  $event  The event.
@@ -273,13 +271,11 @@ final readonly class RegistrationAnswers
         }
         $onItsWay = $whole ? $this->onItsWay->ofEach($registrations) : [];
         $walkInBy = $whole && $this->walkInColumns->areThere() ? self::walkInBy($registrations) : [];
-        $steps = $event->course_id === null || $registrations === [] ? null : $this->certifications->identityCheckSteps($event->course_id, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
-        $withOrientationPhoto = $steps === null ? [] : $this->photos->orientationHolders(array_keys($steps));
         $registered = array_values(array_filter(array_map(static fn (Registration $registration): ?Person => $people[$registration->person_id] ?? null, $registrations)));
         $hints = $this->hints->hintsOf(array_values(array_filter($registered, static fn (Person $person): bool => in_array($person->id, $notCurrent, true))));
         $guardianOnRecord = $this->hints->guardianOnRecord($registered);
 
-        return array_map(static function (Registration $registration) use ($event, $people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $steps, $walkInBy, $withOrientationPhoto, $hints, $guardianOnRecord): Registrant {
+        return array_map(static function (Registration $registration) use ($event, $people, $notCurrent, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -296,7 +292,6 @@ final readonly class RegistrationAnswers
                 $registration->completed_at,
                 array_values(array_map(static fn (ClassCertification $certification): CertificationSummary => new CertificationSummary($certification->id, $certification->name), array_filter(array_map(static fn (int $key): ?ClassCertification => $names[$key] ?? null, $earned[$registration->id] ?? [])))),
                 array_values(array_filter(array_map(static fn (int $key): ?PublicId => $meetings[$key] ?? null, $standing->noShowMeetingKeys))),
-                $steps === null || ! isset($steps[$registration->person_id]) ? null : RegistrantIdentityCheck::of($steps[$registration->person_id], isset($withOrientationPhoto[$registration->person_id])),
                 $whole ? $onItsWay[$registration->id]['restsOn'] : null,
                 $whole ? $onItsWay[$registration->id]['heldUp'] : null,
                 $walkInBy[$registration->id] ?? null,

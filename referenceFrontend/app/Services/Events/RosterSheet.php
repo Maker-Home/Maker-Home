@@ -54,7 +54,7 @@ final readonly class RosterSheet
      * @param  string  $eventId  The event.
      * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $registrationId  The registration.
-     * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, links?: list<array{words: string, href: string, testid: string}>, email?: ?array{action: string, key: string, permitted: bool}}  $addresses  Where the person's acts send, by their line, with Email the link where the page offers it.
+     * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, email?: ?array{action: string, key: string, permitted: bool}}  $addresses  Where the person's acts send, by their line, with Email the link where the page offers it.
      * @param  bool  $editable  Whether the marks can still be changed.
      * @param  string  $back  The roster.
      * @param  string  $layout  The layout of the roster it was opened from.
@@ -89,7 +89,6 @@ final readonly class RosterSheet
             'readRefused' => $readRefused,
             'sheet' => $line === null || $at === null ? null : [
                 ...$this->of($line, $at['checkIn'], $at['noShow'], $editable, $at['guestsChange'], $back, $refusal, $permitted),
-                'links' => $editable ? ($at['links'] ?? []) : [],
                 'email' => $email === null ? null : $this->email($line, $email['action'], $email['key'], $email['permitted'], $faults),
             ],
         ])->render());

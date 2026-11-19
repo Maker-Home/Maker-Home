@@ -12,10 +12,8 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
-use App\Services\IdentityChecks\IdentityChecks;
 use App\Support\Api\StandardRefusals;
 use App\Support\Certifications\ClassCertification;
-use App\Support\Certifications\IdentityCheckStep;
 use App\Support\Refusal;
 
 /**
@@ -30,11 +28,9 @@ final readonly class ClassGrants implements ClassCertifications
 {
     /**
      * @param  CertificationHoldings  $holdings  Grants each, and says whose identity check a grant lacks.
-     * @param  IdentityChecks  $identityChecks  When each person's latest identity check was made.
      */
     public function __construct(
         private CertificationHoldings $holdings,
-        private IdentityChecks $identityChecks,
     ) {}
 
     /**
@@ -129,7 +125,7 @@ final readonly class ClassGrants implements ClassCertifications
 
     /**
      * The refusal of a mark of a person completed in a class whose course grants certifications that
-     * require an identity check they do not have on record.
+     * require an identity check they do not have on record, in words for a caller who may not record one.
      *
      * @param  Person  $person  Who would be marked.
      * @param  list<int>  $certificationKeys  The row keys of the certifications the class's course grants.
@@ -141,31 +137,32 @@ final readonly class ClassGrants implements ClassCertifications
         $certifications = $certificationKeys === [] ? [] : array_values(Certification::query()->whereKey(array_values(array_unique($certificationKeys)))->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all());
         $lacking = $this->holdings->lackingIdentityCheck([$person->id], $certifications)[$person->id] ?? [];
 
-        return $lacking === [] ? null : CertificationHoldings::identityCheckNeeded(array_map(static fn (Certification $certification): array => ['id' => $certification->public_id, 'name' => $certification->name], $lacking));
+        return $lacking === [] ? null : new Refusal(
+            RefusalCode::IdentityCheckNeeded,
+            'You can\'t mark this person completed until their ID check is on record. An admin records it.',
+            'The class\'s course grants a certification that requires an identity check, and none is on record for the person.',
+            certifications: array_map(static fn (Certification $certification): array => ['id' => $certification->public_id, 'name' => $certification->name], $lacking),
+        );
     }
 
     /**
-     * The identity check step of each of some people on the roster of a class of a course.
+     * Of some people on the roster of a class of a course, those whose identity check a certification the
+     * course grants still needs (CERT-15).
      *
      * @param  int  $courseKey  The course's row key.
      * @param  list<int>  $personKeys  The people's row keys.
-     * @return ?array<int, IdentityCheckStep>
+     * @return list<int> The row keys of those lacking a check, in the order given.
      */
     #[\Override]
-    public function identityCheckSteps(int $courseKey, array $personKeys): ?array
+    public function lackingIdentityCheck(int $courseKey, array $personKeys): array
     {
-        $requiring = array_values(array_filter(Certification::query()->where('course_id', $courseKey)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all(), static fn (Certification $certification): bool => $certification->requires_id_check === true));
-        if ($requiring === []) {
-            return null;
+        if ($personKeys === []) {
+            return [];
         }
-        $checkedAt = $this->identityChecks->latestOf($personKeys);
-        $lacking = $this->holdings->lackingIdentityCheck($personKeys, $requiring, $checkedAt);
-        $steps = [];
-        foreach ($personKeys as $key) {
-            $steps[$key] = new IdentityCheckStep(isset($lacking[$key]), $checkedAt[$key] ?? null);
-        }
+        $granted = array_values(Certification::query()->where('course_id', $courseKey)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all());
+        $lacking = $this->holdings->lackingIdentityCheck($personKeys, $granted);
 
-        return $steps;
+        return array_values(array_filter($personKeys, static fn (int $key): bool => isset($lacking[$key])));
     }
 
     /**

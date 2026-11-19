@@ -162,13 +162,12 @@ final class KitRosterTest extends TestCase
 
     public function test_the_sheet_draws_its_marks_the_guests_with_fewer_and_more_and_each_act_as_a_full_width_form_carrying_where_it_came_from(): void
     {
-        $html = (string) $this->blade('<x-roster.sheet name="Sample Person" line="Checked in 9:52." back="/roster" :guests="$guests" :acts="$acts" :links="$links" />', [
+        $html = (string) $this->blade('<x-roster.sheet name="Sample Person" line="Checked in 9:52." back="/roster" :guests="$guests" :acts="$acts" />', [
             'guests' => ['present' => 3, 'of' => 3, 'action' => '/checkIn'],
             'acts' => [
                 ['words' => 'Late', 'action' => '/checkIn', 'method' => 'PATCH', 'fields' => ['late' => '0'], 'testid' => 'Late', 'pressed' => true],
                 ['words' => 'Undo check-in', 'action' => '/checkIn', 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoCheckIn'],
             ],
-            'links' => [['words' => 'Check ID', 'href' => '/check', 'testid' => 'CheckId']],
         ]);
 
         $this->assertSeeInOrderIn($html, [
@@ -178,7 +177,6 @@ final class KitRosterTest extends TestCase
             'data-testid="rosterSheetGuestsFewer"', 'value="PATCH"', 'name="guestsPresent" value="2"', 'name="fromSheet" value="1"', 'Fewer',
             'data-testid="rosterSheetLate"', 'value="PATCH"', 'name="late" value="0"', 'name="fromSheet" value="1"', 'aria-pressed="true"', 'Late</button>',
             'data-testid="rosterSheetUndoCheckIn"', 'value="DELETE"', 'name="fromSheet" value="1"', '<button type="submit" class="btn btn-outline-secondary w-100">Undo check-in</button>',
-            '<a class="btn btn-outline-secondary w-100" href="/check" data-testid="rosterSheetCheckId">Check ID</a>',
             '<a class="btn btn-link" href="/roster" data-mh-modal-close data-testid="rosterSheetClose">Close</a>',
         ]);
         $this->assertStringNotContainsString('rosterSheetGuestsMore', $html, 'No More where every guest is here.');
@@ -398,7 +396,7 @@ final class KitRosterTest extends TestCase
 
     public function test_a_sample_rows_form_keeps_nothing_and_comes_back_to_the_page(): void
     {
-        foreach (['get', 'post', 'put', 'patch', 'delete'] as $verb) {
+        foreach (['post', 'put', 'patch', 'delete'] as $verb) {
             $this->{$verb}('/components/roster/sample')->assertStatus(303)->assertRedirect(route('kit.roster'));
         }
         $this->assertSame([], $this->api->callsBesideTheOrganization(), 'A sample row\'s form calls nothing.');

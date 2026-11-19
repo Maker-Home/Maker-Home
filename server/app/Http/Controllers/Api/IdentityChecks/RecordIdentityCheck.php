@@ -14,9 +14,9 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Record an identity check (docs/design.md MEM-18): an admin's page of a person, or the instructor of an
- * orientation, calls it once the person's identity document has been looked at in person, before an access
- * card is handed over. It records the type of document, that the caller looked at it, and when; nothing
+ * Record an identity check (docs/design.md MEM-18): an admin's page of a person, or the onboarding tool,
+ * calls it, by a role alone, once the person's identity document has been looked at in person, before an
+ * access card is handed over. It records the type of document, that the caller looked at it, and when; nothing
  * the document says, and no image. Recording a check is a permission of its own, and for a person only.
  * Nobody records a check of their own: a person's ID is checked by somebody else, so nobody accepts their
  * own legal name. Where the government ID shows another legal name than the one on record, the checker

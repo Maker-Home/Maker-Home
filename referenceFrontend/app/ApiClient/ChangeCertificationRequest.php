@@ -24,7 +24,7 @@ final readonly class ChangeCertificationRequest
      * @param  string|null|Omitted  $courseId  The course whose completion grants it, by its id. Null for none.
      * @param  string|null|Omitted  $refresherCourseId  The course that refreshes it, by its id. Null for none.
      * @param  bool|Omitted  $grantedByHand  Whether a person allowed to grant it may grant it by hand, after a one-to-one check.
-     * @param  bool|Omitted  $requiresIdCheck  Whether it is granted only to a person whose ID check is on record, however it is granted: by hand, or by completing a class, whose roster then has an ID check step. Certifications brought in by an import are granted without it, and nobody who holds it already loses it.
+     * @param  bool|Omitted  $requiresIdCheck  Whether it is granted only to a person whose ID check is on record, however it is granted: by hand, or by completing a class. Certifications brought in by an import are granted without it, and nobody who holds it already loses it.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,

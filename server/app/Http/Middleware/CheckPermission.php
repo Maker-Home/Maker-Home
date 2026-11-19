@@ -50,9 +50,8 @@ use Symfony\Component\HttpFoundation\Response;
  * person the caller may not see exactly as one that does not exist, before the input or a reauthentication is
  * looked at (R129, SEC-10).
  *
- * An operation where only a role gives a permission that a relationship gives elsewhere, such as recording
- * an ID check on a person's own page where an instructor records one only at a roster, says so:
- * `CheckPermission::byRoleAlone(Permission::MembersIdentityCheckRecord)`. Its caller is asked here whether
+ * An operation where only a role gives a permission that a relationship gives on other operations says
+ * so: `CheckPermission::byRoleAlone($permission)`. Its caller is asked here whether
  * they hold the permission for every record, so a caller whose role does not give it is refused for the
  * missing permission, named (PRM-8), ahead of the path, and nothing tells which records exist.
  */
