@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\EventGround\AreaBook;
 use App\Contracts\Events\Teaching;
+use App\Contracts\Metrics\MetricSource;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Search\SearchSource;
@@ -16,8 +17,10 @@ use App\Services\EventGround\EventAreas;
 use App\Services\Events\ClassScheduledNotice;
 use App\Services\Events\EventInstructorReferenceHolder;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventMetrics;
 use App\Services\Events\EventPathResolver;
 use App\Services\Events\EventsSearchSource;
+use App\Services\Metrics\MetricSources;
 use App\Support\Api\PathRecords;
 use App\Support\Events\EventsSettings;
 use App\Support\Events\RosterTypes;
@@ -59,8 +62,8 @@ final class EventsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the path parameter and the notice, offer the events to search, and schedule the
-     * record of what classes ran at.
+     * Declare the settings, the path parameter and the notice, offer the events to search, add the metric
+     * of the seats filled this week, and schedule the record of what classes ran at.
      */
     public function boot(): void
     {
@@ -77,6 +80,7 @@ final class EventsServiceProvider extends ServiceProvider
 
         $this->app->make(PathRecords::class)->register('eventId', fn (): PathRecordResolver => $this->app->make(EventPathResolver::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));
+        $this->app->make(MetricSources::class)->add(fn (): MetricSource => $this->app->make(EventMetrics::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventInstructorReferenceHolder::class));
 
         $this->app->make(NotificationCatalogue::class)->declare(ClassScheduledNotice::entry());

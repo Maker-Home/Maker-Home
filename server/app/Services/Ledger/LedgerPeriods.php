@@ -24,6 +24,7 @@ use App\Support\Ledger\OwedLine;
 use App\Support\Ledger\RefundShares;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * The ledger read over a period, for the money reports (docs/design.md REP-1, REP-2, PAY-69, D310): what
@@ -197,6 +198,94 @@ final readonly class LedgerPeriods
         usort($answer, static fn (array $one, array $other): int => [$one['day'], $one['refund']->id] <=> [$other['day'], $other['refund']->id]);
 
         return $answer;
+    }
+
+    /**
+     * What money came in and went out on the days of a period, by month and currency, summed in the
+     * database in three statements, whatever the period holds: what payments were received on their days;
+     * what refunds gave back on their days, each whole, by the one rule of {@see refunds()}, of lines, of
+     * credit and what neither could take, in the payment's currency, which is its lines' too; and what
+     * payouts of credit paid out on the days they were confirmed (PAY-41). It reads no row into PHP. Over
+     * any month's days it counts exactly what {@see movements()} nets over the same days: what was received,
+     * less what was refunded and paid out, since every other movement is from one account to another.
+     *
+     * @param  string  $from  The first day, `Y-m-d`.
+     * @param  string  $to  The last day, `Y-m-d`, not before the first.
+     * @return array<string, array<string, array{received: int, refunded: int, paidOut: int}>> By month,
+     *                                                                                         `Y-m`, then by
+     *                                                                                         currency; one
+     *                                                                                         where nothing
+     *                                                                                         moved is left
+     *                                                                                         out.
+     */
+    public function totalsByMonth(string $from, string $to): array
+    {
+        [$after, $until] = $this->bounds($from, $to);
+        // The month a moment falls in, by the organization's days: each month of the period ends at the
+        // first moment of the next, set on that day as the ledger's days are.
+        $ends = [];
+        $months = [];
+        $month = substr($from, 0, 7).'-01';
+        while (substr($month, 0, 7) <= substr($to, 0, 7)) {
+            $next = (new \DateTimeImmutable($month, new \DateTimeZone('UTC')))->modify('first day of next month')->format('Y-m-d');
+            $ends[] = '"'.$this->days->startOf($next)->format('Y-m-d H:i:s.uP').'"';
+            $months[] = '"'.substr($month, 0, 7).'"';
+            $month = $next;
+        }
+        $monthBounds = ['{'.implode(',', $ends).'}', '{'.implode(',', $months).'}'];
+        $sums = ['received' => [], 'refunded' => [], 'paidOut' => []];
+        $add = static function (iterable $rows, string $field) use (&$sums): void {
+            foreach ($rows as $row) {
+                /** @var object{month: string, currency: string, amount: int|string|null} $row */
+                $sums[$field][(string) $row->month][(string) $row->currency] = (int) $row->amount;
+            }
+        };
+
+        $add($this->database->table('payments')->whereBetween('received_on', [$from, $to])
+            ->selectRaw("to_char(received_on, 'YYYY-MM') as month, currency, sum(amount) as amount")
+            ->groupByRaw('1, 2')->get(), 'received');
+
+        $lines = $this->database->table('refund_lines')->selectRaw('refund_id, sum(amount) as amount')->groupBy('refund_id');
+        $credits = $this->database->table('refund_credits')->selectRaw('refund_id, sum(amount) as amount')->groupBy('refund_id');
+        $add($this->database->table('refunds')
+            ->join('payments', 'payments.id', '=', 'refunds.payment_id')
+            ->leftJoin('refund_orders', 'refund_orders.public_id', '=', 'refunds.reference')
+            ->leftJoinSub($lines, 'refunded_lines', 'refunded_lines.refund_id', '=', 'refunds.id')
+            ->leftJoinSub($credits, 'refunded_credits', 'refunded_credits.refund_id', '=', 'refunds.id')
+            ->where(static fn (QueryBuilder $query): QueryBuilder => $query
+                ->whereBetween('refunds.given_back_on', [$from, $to])
+                ->orWhere(static fn (QueryBuilder $inner): QueryBuilder => $inner->whereNull('refunds.given_back_on')->whereBetween('refund_orders.given_back_on', [$from, $to]))
+                ->orWhere(static fn (QueryBuilder $inner): QueryBuilder => $inner->whereNull('refunds.given_back_on')->whereNull('refund_orders.given_back_on')
+                    ->where('refunds.created_at', '>', $after)->where('refunds.created_at', '<=', $until)))
+            ->selectRaw("case when refunds.given_back_on is not null then to_char(refunds.given_back_on, 'YYYY-MM')"
+                .' when refund_orders.given_back_on is not null then left(refund_orders.given_back_on, 7)'
+                .' else (select bounds.month from unnest(?::timestamptz[], ?::text[]) as bounds(ends, month) where refunds.created_at < bounds.ends order by bounds.ends limit 1) end as month,'
+                .' payments.currency as currency,'
+                .' sum(refunds.unapplied_amount + coalesce(refunded_lines.amount, 0) + coalesce(refunded_credits.amount, 0)) as amount', $monthBounds)
+            ->groupByRaw('1, 2')->get(), 'refunded');
+
+        $add($this->database->table('credit_payouts')
+            ->join('credit_payout_orders', 'credit_payout_orders.id', '=', 'credit_payouts.credit_payout_order_id')
+            ->where('credit_payouts.created_at', '>', $after)->where('credit_payouts.created_at', '<=', $until)
+            ->selectRaw('(select bounds.month from unnest(?::timestamptz[], ?::text[]) as bounds(ends, month) where credit_payouts.created_at < bounds.ends order by bounds.ends limit 1) as month,'
+                .' credit_payout_orders.currency as currency, sum(credit_payout_orders.amount) as amount', $monthBounds)
+            ->groupByRaw('1, 2')->get(), 'paidOut');
+
+        $totals = [];
+        foreach ($sums as $byMonth) {
+            foreach ($byMonth as $month => $byCurrency) {
+                foreach (array_keys($byCurrency) as $currency) {
+                    $totals[(string) $month][(string) $currency] = [
+                        'received' => $sums['received'][$month][$currency] ?? 0,
+                        'refunded' => $sums['refunded'][$month][$currency] ?? 0,
+                        'paidOut' => $sums['paidOut'][$month][$currency] ?? 0,
+                    ];
+                }
+            }
+        }
+        ksort($totals, SORT_STRING);
+
+        return $totals;
     }
 
     /**
