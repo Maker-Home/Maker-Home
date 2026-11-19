@@ -20,6 +20,11 @@
 // through, and reads the card again. Where the device can, it buzzes once for a code accepted and twice
 // for any other answer.
 //
+// Where the scan form names the parts of the page its answer redraws (data-mh-target), the text read is
+// sent by the page's own sending, form.requestSubmit(), and public/assets/parts.js sends it and redraws
+// those parts; this file still holds one scan at a time, the quiet time and the buzz, and counts the scan
+// as answered once the parts are redrawn (the event mh:parts), or after WAIT_MS and the quiet time.
+//
 // Nothing is built from text: nodes are adopted from the parsed answer and a script in it never runs.
 // Nothing is kept: no text read goes into a browser store, the page's address or the console, and this
 // file talks to no address but the frontend's own.
@@ -92,6 +97,9 @@
     /** The decoder being loaded or loaded; null until it is first asked for. */
     let decoder = null;
 
+    /** The timer that counts a scan sent in place as answered where no redraw came; null for none. */
+    let unanswered = null;
+
     /**
      * Whether an address is the frontend's own.
      *
@@ -123,8 +131,9 @@
         if (typeof navigator.vibrate !== 'function') {
             return;
         }
+        const shown = panel.querySelector('[role="status"]') || line;
         try {
-            navigator.vibrate(line.classList.contains(`${LINE_CLASS}--accepted`) ? 120 : [80, 80, 80]);
+            navigator.vibrate(shown.classList.contains(`${LINE_CLASS}--accepted`) ? 120 : [80, 80, 80]);
         } catch {
             // The device cannot buzz now.
         }
@@ -343,6 +352,40 @@
         busy = false;
     };
 
+    /**
+     * Whether a text read is sent by the page's own sending, for the parts' script to send in place.
+     *
+     * @returns {boolean}
+     */
+    const inPlace = () => form.hasAttribute('data-mh-target') && document.documentElement.hasAttribute('data-mh-parts')
+        && typeof form.requestSubmit === 'function';
+
+    /** A scan sent in place is answered: buzz, and read nothing for the quiet time. */
+    const answered = () => {
+        if (unanswered === null) {
+            return;
+        }
+        window.clearTimeout(unanswered);
+        unanswered = null;
+        buzz();
+        quietUntil = Date.now() + QUIET_MS;
+        busy = false;
+    };
+
+    /**
+     * Send a text read by the page's own sending, and wait for its parts to be redrawn.
+     *
+     * @param {string} text The text.
+     */
+    const sendInPlace = (text) => {
+        busy = true;
+        last = text;
+        field.value = text;
+        unanswered = window.setTimeout(answered, WAIT_MS + QUIET_MS);
+        form.requestSubmit();
+        field.value = '';
+    };
+
     /** Read a frame, send what it holds, and read the next. */
     const tick = async () => {
         frame = null;
@@ -360,7 +403,11 @@
             if (typeof text === 'string' && stream !== null && read === reading) {
                 text = text.replace(/\r?\n$/, '');
                 if (text.trim() !== '' && text !== last) {
-                    send(text);
+                    if (inPlace()) {
+                        sendInPlace(text);
+                    } else {
+                        send(text);
+                    }
                 }
             }
         }
@@ -425,5 +472,6 @@
         }
     });
     window.addEventListener('pagehide', close);
+    document.addEventListener('mh:parts', answered);
     panel.hidden = false;
 })();

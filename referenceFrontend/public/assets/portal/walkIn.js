@@ -19,6 +19,10 @@
 // from the page and stops the reads. It stops too when no panel says the page is live, and while the page
 // is hidden; it reads again when the page is shown.
 //
+// Where the page redraws its parts in place (public/assets/parts.js), each panel is found again by its id
+// once they are redrawn (the event mh:parts), its code drawn again where it holds one, and the reads
+// planned again.
+//
 // Nothing is built from text: nodes are adopted from the parsed page and a script in it never runs.
 // Nothing is kept: the address is in no browser store, no page address and no console line, and this
 // file talks to no address but the frontend's own.
@@ -321,6 +325,27 @@
         }
         plan();
     });
+    /**
+     * Find each panel again by its id after the page's parts were redrawn, draw the code it holds now,
+     * and plan the next read.
+     */
+    const findAgain = () => {
+        PANEL_IDS.forEach((id) => {
+            const found = document.getElementById(id);
+            const at = panels.findIndex((panel) => panel.id === id);
+            if (!(found instanceof HTMLElement) || at === -1) {
+                return;
+            }
+            panels[at] = found;
+            if (found.querySelector('[data-mh-walk-in-code]') !== null) {
+                drawnText.delete(id);
+                draw(found);
+            }
+        });
+        plan();
+    };
+
+    document.addEventListener('mh:parts', findAgain);
     panels.forEach((panel) => draw(panel));
     plan();
 })();

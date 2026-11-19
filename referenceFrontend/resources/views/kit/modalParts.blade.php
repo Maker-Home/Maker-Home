@@ -3,7 +3,10 @@
     script, the first button opens a sample form's own page (/components/modal) in the modal: it can be
     refused (leave the name empty), saved, closed with Cancel, Escape or Back, and seen filling a phone's
     screen. Then each part as it is drawn without script: a form's own page, plain and refused, and the
-    box, closed and open. Nothing here is kept.
+    box, closed and open. Nothing here is kept. The opening link and the box are marked as answered by a
+    page drawn whole (data-mh-page), the way a form that is a page by the rules is answered, so the
+    modal's whole-page answer can be seen here; the answers that act in place are on the page of the
+    parts that act in place (/components/inPlace).
 --}}
 @php
     $sampleDone = app(\App\Services\Admin\AdminFeedback::class)->notice();
@@ -15,8 +18,8 @@
         <div class="alert alert-success" role="status" data-testid="done">{{ $sampleDone }}</div>
     @endif
     <div class="btn-list mb-3">
-        <a class="btn btn-primary" href="{{ route('kit.modal') }}" data-mh-modal data-testid="openSampleForm">Open a sample form</a>
-        <x-confirm-action id="sampleConfirm" testid="sampleConfirm" label="Remove the sample" title="Remove the sample?" confirm="Remove it" :action="route('kit.modal.save')">
+        <a class="btn btn-primary" href="{{ route('kit.modal') }}" data-mh-modal data-testid="openSampleForm" data-mh-page>Open a sample form</a>
+        <x-confirm-action id="sampleConfirm" testid="sampleConfirm" label="Remove the sample" title="Remove the sample?" confirm="Remove it" :action="route('kit.modal.save')" page>
             <x-slot:fields><input type="hidden" name="name" value="The sample"></x-slot:fields>
             <p>The sample is removed for good.</p>
         </x-confirm-action>
@@ -44,7 +47,7 @@
         </div>
         <div class="mh-kit-sample">
             <h3 class="mh-kit-sample__title">Are you sure, opened in place</h3>
-            <x-confirm-action id="sampleConfirmOpen" testid="sampleConfirmOpen" level="4" label="End the role" title="End the role?" confirm="End it" :action="route('kit.modal.save')" open>
+            <x-confirm-action id="sampleConfirmOpen" testid="sampleConfirmOpen" level="4" label="End the role" title="End the role?" confirm="End it" :action="route('kit.modal.save')" open page>
                 <x-slot:fields><input type="hidden" name="name" value="The sample"></x-slot:fields>
                 <p class="mb-0">Sample Person loses what the role gives immediately.</p>
             </x-confirm-action>

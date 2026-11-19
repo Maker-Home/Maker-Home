@@ -2241,6 +2241,42 @@ a.mh-month__day:hover {
 }
 
 /*
+ * ---------- Notices: what a press done in place says ----------
+ *
+ * The shell draws one empty place for notices (`.mh-notices`), and assets/parts.js adds a kit alert to it
+ * for each sentence a press brought back (`.mh-notices__notice`), with Close. It stands over the page
+ * without moving it: across the foot of the screen on a phone, at the top right from 48rem. A press on
+ * the page under it goes through where no notice stands.
+ */
+
+.mh-notices {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    left: 1rem;
+    z-index: 1090;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    pointer-events: none;
+}
+
+.mh-notices__notice {
+    margin: 0;
+    pointer-events: auto;
+    box-shadow: var(--tblr-shadow-dropdown, 0 0.5rem 1rem rgba(0, 0, 0, 0.3));
+}
+
+@media (min-width: 48rem) {
+    .mh-notices {
+        top: 4.5rem;
+        bottom: auto;
+        left: auto;
+        width: 24rem;
+    }
+}
+
+/*
  * ---------- The modal: a form's own page over the page it was opened from, and "are you sure" ----------
  *
  * <x-modal-page> writes a form's page as one box (`.mh-modal-page`): the title, the refusal, the fields

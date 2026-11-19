@@ -7,9 +7,12 @@
     page's path, the list's own `filters` (the query fields it keeps from page to page) and the cursor,
     never from the whole of the request's address. Where a list names no filters, the page's other query
     fields are kept but any that a sign-in secret could travel in (App\Support\SecretFields). `footer`
-    puts it in a card's footer. Nothing is drawn for a list of one page.
+    puts it in a card's footer. Nothing is drawn for a list of one page. `target` names the parts of the
+    page a link redraws in place (public/assets/parts.js), the list's bar and its results, written on each
+    link as data-mh-target, so a page is read and drawn without loading the page and the address follows;
+    nothing more is drawn where none is given.
 --}}
-@props(['first' => null, 'next' => null, 'cursor' => false, 'name' => 'cursor', 'label' => 'Pages of the list', 'footer' => false, 'filters' => null])
+@props(['first' => null, 'next' => null, 'cursor' => false, 'name' => 'cursor', 'label' => 'Pages of the list', 'footer' => false, 'filters' => null, 'target' => null])
 @php
     if ($cursor !== false) {
         $query = request()->query();
@@ -25,12 +28,12 @@
     <nav aria-label="{{ $label }}" data-testid="cursorPages">
         <ul class="pagination m-0 justify-content-end">
             @if ($first !== null)
-                <li class="page-item"><a class="page-link" href="{{ $first }}">First page</a></li>
+                <li class="page-item"><a class="page-link" href="{{ $first }}"@if ($target !== null) data-mh-target="{{ $target }}"@endif>First page</a></li>
             @else
                 <li class="page-item disabled"><span class="page-link">First page</span></li>
             @endif
             @if ($next !== null)
-                <li class="page-item"><a class="page-link" href="{{ $next }}" rel="next" data-testid="nextPage">Next page</a></li>
+                <li class="page-item"><a class="page-link" href="{{ $next }}" rel="next" data-testid="nextPage"@if ($target !== null) data-mh-target="{{ $target }}"@endif>Next page</a></li>
             @else
                 <li class="page-item disabled"><span class="page-link">Next page</span></li>
             @endif

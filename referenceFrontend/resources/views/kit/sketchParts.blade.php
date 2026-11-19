@@ -29,8 +29,8 @@
         </ul>
     </nav>
     <div class="btn-list mb-4">
-        <a class="btn btn-primary" href="{{ route('kit.sketch', ['sketch' => 'visitorPanel']) }}" data-mh-modal data-testid="openVisitorPanel">Open the panel for a visitor</a>
-        <a class="btn mh-btn--soft" href="{{ route('kit.sketch', ['sketch' => 'memberPanel']) }}" data-mh-modal data-testid="openMemberPanel">Open the panel for a member</a>
+        <a class="btn btn-primary" href="{{ route('kit.sketch', ['sketch' => 'visitorPanel']) }}" data-mh-modal data-testid="openVisitorPanel" data-mh-page>Open the panel for a visitor</a>
+        <a class="btn mh-btn--soft" href="{{ route('kit.sketch', ['sketch' => 'memberPanel']) }}" data-mh-modal data-testid="openMemberPanel" data-mh-page>Open the panel for a member</a>
     </div>
 
     <x-hero eyebrow="Classes and events" title="A sample headline" id="sampleHeroTitle" level="3" testid="sampleHero">A sample line under it.</x-hero>

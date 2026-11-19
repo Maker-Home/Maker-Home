@@ -328,7 +328,7 @@
     <x-tabs label="Sample pages with one the person may not open" class="my-3" :tabs="['admin.classDemand.index' => 'Demand', 'admin.classDemand.offers' => 'Offers']" current="admin.classDemand.index"
             :disabled="\App\Support\Kit\NoPermission::tabs(['admin.classDemand.index' => \App\ApiClient\PermissionKey::EventsDemandView, 'admin.classDemand.offers' => \App\ApiClient\PermissionKey::EventsTeachingOfferView], static fn (\App\ApiClient\PermissionKey $key): bool => $key === \App\ApiClient\PermissionKey::EventsDemandView)" />
     @include('admin.shared.field', ['form' => 'sampleNoPermissionField', 'faults' => new \App\Support\Admin\FormFaults(), 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'value' => 'Sample Person', 'hint' => 'As it should appear on the badge.', 'noPermission' => true])
-    <form method="post" action="{{ $here }}" data-testid="sampleNoPermissionForm">
+    <form method="post" action="{{ $here }}" data-testid="sampleNoPermissionForm" data-mh-page>
         @csrf
         <fieldset disabled>
             <div class="mb-3">
@@ -412,6 +412,12 @@
     <h2 class="mh-kit-part__title" id="certificationLinkTitle">The certification card</h2>
     <p class="mh-kit-part__line">A certification's card in each state a person can stand in with one, drawn on a page of its own in the member's layout.</p>
     <a class="btn btn-outline-primary" href="{{ route('kit.certifications') }}">Certification parts</a>
+</section>
+
+<section class="mh-kit-part" aria-labelledby="inPlaceLinkTitle" data-testid="inPlacePartsLink">
+    <h2 class="mh-kit-part__title" id="inPlaceLinkTitle">Acting in place</h2>
+    <p class="mh-kit-part__line">Each pattern of a press that acts in place, drawn on a page of its own in the member's layout: a long list, a modal that redraws a card, a sheet with steps, a confirm, a list with its bar and pages, a part that reads itself again, a refusal beside its press and an answer that does not arrive.</p>
+    <a class="btn btn-outline-primary" href="{{ route('kit.inPlace') }}">In-place parts</a>
 </section>
 
 <section class="mh-kit-part" aria-labelledby="tourLinkTitle" data-testid="tourPartsLink">

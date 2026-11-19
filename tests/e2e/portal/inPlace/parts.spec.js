@@ -1,0 +1,295 @@
+// The parts that act in place on the kit's page (/components/inPlace, public/assets/parts.js), on a phone
+// 360 pixels wide. A mark is set on the window before each press, and its surviving the press proves the
+// page was not loaded again. A check-in in the long list moves its row to Here, the row stays where it
+// stood on the screen and keeps the focus, the count follows, and a notice says what was done; a double
+// press sends once, and two rows pressed one after the other each send their own key. The note's modal
+// is refused in place and saved into its card, and Escape and Back close it. The guests' sheet stays
+// open through its steps, is refused at its edge, and its card is drawn again when it closes. A file's
+// confirm box removes its row. The list's Apply and its next page draw the list in place with the
+// address following, and Back draws it as it was. The part that reads itself again changes by itself.
+// A refusal is drawn beside its press. An answer that does not arrive says it may have gone through and
+// the part is read again. A press the sample answers with a fault is sent once, says so in a notice
+// that stays, and its part is read again. A part whose answer holds a script, an inline handler, a
+// javascript: link and a refresh is drawn with none of them. A form with a password and one marked for a
+// passkey are left to the browser, and the page loads; a button with a route of its own is sent there,
+// in place. With script off each press draws the page whole.
+
+import { NARROWEST, openPage } from '../../helpers/pages.js';
+import { smokeTest } from '../../helpers/smoke.js';
+import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
+
+/** The kit's page of parts that act in place. */
+const PAGE = '/components/inPlace';
+
+/** What the notice says when an answer did not arrive (public/assets/parts.js). */
+const LOST = 'The answer did not arrive, so it may have gone through. Look before you send it again.';
+
+/**
+ * Open the page with the list's bar tour kept as taken, so it does not start over the samples, and set
+ * the mark that a load of the page would clear.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ */
+async function openMarked(page) {
+    await page.addInitScript(() => window.localStorage.setItem('mhTour.listBar', '99'));
+    await openPage(page, PAGE);
+    await page.evaluate(() => {
+        window.mhNotLoaded = true;
+    });
+}
+
+/**
+ * Whether the page was not loaded again since the mark was set.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @returns {Promise<boolean>}
+ */
+const notLoaded = (page) => page.evaluate(() => window.mhNotLoaded === true);
+
+/**
+ * The first notice that says a sentence.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @param {string} text The sentence.
+ * @returns {import('@playwright/test').Locator}
+ */
+const notice = (page, text) => page.getByTestId('notices').getByTestId('notice').filter({ hasText: text });
+
+smokeTest('the page of parts that act in place passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', PAGE);
+
+test('a check-in in a long list keeps its row where it stood and the focus on it, the count follows and a notice says it', async ({ page }) => {
+    await page.setViewportSize({ width: NARROWEST, height: 740 });
+    await openMarked(page);
+    const row = page.locator('#inPlaceRow-20');
+    await row.scrollIntoViewIfNeeded();
+    const before = await row.boundingBox();
+
+    await row.getByRole('button', { name: 'Check in Sample Person 20' }).click();
+
+    await expect(notice(page, 'Checked in Sample Person 20')).toBeVisible();
+    await expect(page.getByTestId('inPlaceCount')).toHaveText('3 of 30 here');
+    await expect(row.getByRole('button', { name: 'Undo Sample Person 20' })).toBeFocused();
+    const after = await row.boundingBox();
+    expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThanOrEqual(2);
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('a double press sends once, and two rows pressed one after the other each send their own key', async ({ page }) => {
+    await openMarked(page);
+    const sent = [];
+    page.on('request', (request) => {
+        if (request.method() === 'POST' && new URL(request.url()).pathname === `${PAGE}/checkIn`) {
+            sent.push(new URLSearchParams(request.postData() || ''));
+        }
+    });
+
+    await page.locator('#inPlaceRow-21').getByRole('button').dblclick();
+    await expect(notice(page, 'Checked in Sample Person 21')).toBeVisible();
+    expect(sent).toHaveLength(1);
+
+    await page.locator('#inPlaceRow-22').getByRole('button').click();
+    await page.locator('#inPlaceRow-23').getByRole('button').click();
+    await expect(page.getByTestId('inPlaceCount')).toHaveText('5 of 30 here');
+    expect(sent).toHaveLength(3);
+    expect(new Set(sent.map((fields) => fields.get('idempotencyKey'))).size).toBe(3);
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('the note\'s modal is refused in place, closes on Escape and Back, and its save redraws the card', async ({ page }) => {
+    await openMarked(page);
+    const modal = page.getByTestId('modalDialog');
+    const edit = page.getByTestId('inPlaceNoteEdit');
+
+    await edit.click();
+    await expect(modal).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(modal).toBeHidden();
+    await edit.click();
+    await expect(modal).toBeVisible();
+    await page.goBack();
+    await expect(modal).toBeHidden();
+    await expect(page).toHaveURL(new RegExp(`${PAGE}$`));
+
+    await edit.click();
+    await modal.getByLabel('Note').fill(' ');
+    await modal.getByRole('button', { name: 'Save the note' }).click();
+    await expect(modal.getByTestId('refusal')).toContainText('Write the note.');
+    await modal.getByLabel('Note').fill('Wear closed shoes.');
+    await modal.getByRole('button', { name: 'Save the note' }).click();
+
+    await expect(modal).toBeHidden();
+    await expect(page.getByTestId('inPlaceNoteText')).toHaveText('Wear closed shoes.');
+    await expect(notice(page, 'The note was saved.')).toBeVisible();
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('the guests\' sheet stays open through its steps, is refused at its edge, and its card follows when it closes', async ({ page }) => {
+    await openMarked(page);
+    const modal = page.getByTestId('modalDialog');
+
+    await page.getByTestId('inPlaceGuestsChange').click();
+    await expect(modal.getByTestId('inPlaceGuestsSheetCount')).toHaveText('3 guests');
+    await modal.getByTestId('inPlaceMore').click();
+    await expect(modal.getByTestId('inPlaceGuestsSheetCount')).toHaveText('4 guests');
+    await modal.getByTestId('inPlaceMore').click();
+    await expect(modal.getByTestId('inPlaceGuestsSheetCount')).toHaveText('5 guests');
+    await modal.getByTestId('inPlaceMore').click();
+    await expect(modal.getByTestId('refusal')).toContainText('You can\'t bring more than 5 guests.');
+    await expect(page.getByTestId('inPlaceGuestsCount')).toHaveText('3 guests are coming.');
+
+    await modal.getByTestId('inPlaceGuestsDone').click();
+    await expect(modal).toBeHidden();
+    await expect(page.getByTestId('inPlaceGuestsCount')).toHaveText('5 guests are coming.');
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('a confirm box\'s Delete closes it and removes the row, and Put them back lists it again', async ({ page }) => {
+    await openMarked(page);
+    const modal = page.getByTestId('modalDialog');
+    const files = page.getByTestId('inPlaceFiles');
+
+    await files.getByTestId('inPlaceDelete').nth(1).locator('summary').click();
+    await expect(modal.getByRole('heading', { name: 'Delete The price list?' })).toBeVisible();
+    await modal.getByRole('button', { name: 'Delete' }).click();
+
+    await expect(modal).toBeHidden();
+    await expect(files.getByTestId('inPlaceFile')).toHaveCount(2);
+    await expect(notice(page, 'The price list was deleted.')).toBeVisible();
+    await files.getByTestId('inPlacePutBack').click();
+    await expect(files.getByTestId('inPlaceFile')).toHaveCount(3);
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('Apply and the next page draw the list in place with the address following, and Back draws it as it was', async ({ page }) => {
+    await openMarked(page);
+    const results = page.getByTestId('listResults');
+
+    await page.getByRole('searchbox', { name: 'Search the sample people' }).fill('2');
+    await page.getByTestId('apply').click();
+    await expect(page).toHaveURL(new RegExp(`${PAGE}\\?search=2$`));
+    await expect(results.getByTestId('inPlaceListRow').first()).toContainText('Sample Person 2');
+    await results.getByTestId('nextPage').click();
+    await expect(page).toHaveURL(new RegExp(`${PAGE}\\?search=2&page=2$`));
+    await expect(results.getByTestId('inPlaceListRow').first()).toContainText('Sample Person 26');
+
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`${PAGE}\\?search=2$`));
+    await expect(results.getByTestId('inPlaceListRow').first()).toContainText('Sample Person 2');
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`${PAGE}$`));
+    await expect(results.getByTestId('inPlaceListRow').first()).toContainText('Sample Person 1');
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('the part that reads itself again changes by itself, with the page not loaded', async ({ page }) => {
+    await openMarked(page);
+    const readAt = page.getByTestId('inPlaceReadAt');
+    const first = await readAt.textContent();
+
+    await expect(readAt).not.toHaveText(first ?? '', { timeout: 8000 });
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('a refusal is drawn beside its press, inside its part', async ({ page }) => {
+    await openMarked(page);
+    const part = page.getByTestId('inPlaceRefusal');
+
+    await part.getByTestId('inPlaceRefuse').click();
+
+    await expect(part.getByTestId('refusal')).toContainText('You can\'t check in Sample Person 31');
+    await expect(part.getByTestId('inPlaceRefuse')).toBeFocused();
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('an answer that does not arrive says it may have gone through, and the part is read again', async ({ page }) => {
+    await page.route(`**${PAGE}/lost`, async (route) => {
+        await route.fetch();
+        await route.abort();
+    });
+    await openMarked(page);
+    const part = page.getByTestId('inPlaceLost');
+
+    await part.getByTestId('inPlaceSend').click();
+
+    await expect(notice(page, LOST)).toBeVisible();
+    await expect(part).toContainText('Sent once.');
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('a press answered with a fault is sent once, says so in a notice that stays, and its part is read again', async ({ page }) => {
+    await openMarked(page);
+    expectErrorStatus(page, `${PAGE}/fail`, 500);
+    const sent = [];
+    page.on('request', (request) => {
+        if (request.method() === 'POST' && new URL(request.url()).pathname === `${PAGE}/fail`) {
+            sent.push(request.url());
+        }
+    });
+    const part = page.getByTestId('inPlaceFail');
+
+    await part.getByTestId('inPlaceFailSend').click();
+
+    await expect(notice(page, 'Something went wrong')).toBeVisible();
+    await expect(part.getByTestId('inPlaceReached')).toHaveText('Its route was reached once.');
+    expect(sent).toHaveLength(1);
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('a part whose answer holds a script, an inline handler, a javascript: link and a refresh is drawn with none of them', async ({ page }) => {
+    await openMarked(page);
+    const part = page.getByTestId('inPlaceHostile');
+
+    await part.getByTestId('inPlaceHostileDraw').click();
+
+    await expect(notice(page, 'The part was drawn.')).toBeVisible();
+    await expect(part.getByTestId('inPlaceHandler')).toBeVisible();
+    await expect(part.locator('script, meta')).toHaveCount(0);
+    await expect(part.getByTestId('inPlaceHandler')).not.toHaveAttribute('onclick', /.*/);
+    await expect(part.getByTestId('inPlaceScriptLink')).not.toHaveAttribute('href', /.*/);
+    await expect(page.getByTestId('inPlaceRan')).toHaveText('Nothing in the part ran.');
+    await expect(page).toHaveURL(new RegExp(`${PAGE}$`));
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test('a form with a password and one marked for a passkey are left to the browser, and the page loads', async ({ page }) => {
+    for (const form of ['inPlacePasswordForm', 'inPlacePasskeyForm']) {
+        await openMarked(page);
+
+        await page.getByTestId(form).getByRole('button').click();
+
+        await expect(page.getByTestId('done')).toHaveText('Sent as a page of its own.');
+        expect(await notLoaded(page)).toBe(false);
+    }
+});
+
+test('a button with a route of its own is sent to that route, in place', async ({ page }) => {
+    await openMarked(page);
+    const sent = [];
+    page.on('request', (request) => {
+        if (request.method() === 'POST') {
+            sent.push(new URL(request.url()).pathname);
+        }
+    });
+    const part = page.getByTestId('inPlacePages');
+
+    await part.getByTestId('inPlaceSecond').click();
+    await expect(part.getByTestId('inPlaceRouted')).toHaveText('Sent last to the second route.');
+    await part.getByTestId('inPlaceFirst').click();
+    await expect(part.getByTestId('inPlaceRouted')).toHaveText('Sent last to the first route.');
+
+    expect(sent).toEqual([`${PAGE}/second`, `${PAGE}/first`]);
+    expect(await notLoaded(page)).toBe(true);
+});
+
+test.describe('with script off', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('a press draws the page whole and says what it did at its top', async ({ page }) => {
+        await page.goto(PAGE);
+        await page.locator('#inPlaceRow-9').getByRole('button').click();
+
+        await expect(page).toHaveURL(new RegExp(`${PAGE}$`));
+        await expect(page.getByTestId('done')).toHaveText('Checked in Sample Person 9');
+        await expect(page.locator('#inPlaceRow-9').getByRole('button')).toHaveText('Undo Sample Person 9');
+    });
+});

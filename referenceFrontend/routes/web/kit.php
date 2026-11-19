@@ -7,23 +7,30 @@
  * kit's parts (/components/sketches/visitorHome, visitorPanel, memberPanel, memberHome, badge), and the
  * roster's parts with the addresses their sample forms and their live scan panel send to (/components/roster), and a certification's
  * card in each state (/components/certifications), and a sample guided tour over the sample form
- * (/components/tour), served in the local and testing environments only: in
+ * (/components/tour), and the parts that act in place with the addresses their presses send to, the
+ * note's form and the guests' sheet (/components/inPlace), served in the local and testing environments only: in
  * production none of these routes exists (App\Http\Controllers\Kit\ShowComponents, ShowComponentShell,
  * ShowSampleForm, SaveSampleForm, ShowSketch, ShowRosterParts, SendRosterSample, SendScanSample, ShowCertificationParts,
- * ShowTourParts).
+ * ShowTourParts, ShowInPlaceParts, ShowInPlaceNote, ShowInPlaceGuests, ShowInPlaceMark, SendInPlaceSample).
  */
 
 declare(strict_types=1);
 
 use App\Enums\EnvironmentName;
+use App\Enums\KitInPlacePress;
 use App\Enums\KitSketch;
 use App\Enums\PageArea;
 use App\Http\Controllers\Kit\SaveSampleForm;
+use App\Http\Controllers\Kit\SendInPlaceSample;
 use App\Http\Controllers\Kit\SendRosterSample;
 use App\Http\Controllers\Kit\SendScanSample;
 use App\Http\Controllers\Kit\ShowCertificationParts;
 use App\Http\Controllers\Kit\ShowComponents;
 use App\Http\Controllers\Kit\ShowComponentShell;
+use App\Http\Controllers\Kit\ShowInPlaceGuests;
+use App\Http\Controllers\Kit\ShowInPlaceMark;
+use App\Http\Controllers\Kit\ShowInPlaceNote;
+use App\Http\Controllers\Kit\ShowInPlaceParts;
 use App\Http\Controllers\Kit\ShowRosterParts;
 use App\Http\Controllers\Kit\ShowSampleForm;
 use App\Http\Controllers\Kit\ShowSketch;
@@ -45,5 +52,12 @@ if (EnvironmentName::fromVariable(is_string($environment) ? $environment : null)
     Route::post('/components/roster/scan', SendScanSample::class)->name('kit.roster.scan');
     Route::get('/components/certifications', ShowCertificationParts::class)->name('kit.certifications');
     Route::get('/components/tour', ShowTourParts::class)->name('kit.tour');
+    Route::get('/components/inPlace', ShowInPlaceParts::class)->name('kit.inPlace');
+    Route::get('/components/inPlace/note', ShowInPlaceNote::class)->name('kit.inPlace.note');
+    Route::get('/components/inPlace/guests', ShowInPlaceGuests::class)->name('kit.inPlace.guests');
+    Route::get('/components/inPlace/mark.js', ShowInPlaceMark::class)->name('kit.inPlace.mark');
+    Route::post('/components/inPlace/{press}', SendInPlaceSample::class)
+        ->whereIn('press', array_map(static fn (KitInPlacePress $press): string => $press->value, KitInPlacePress::cases()))
+        ->name('kit.inPlace.send');
     Route::get('/components/{face?}', ShowComponents::class)->whereIn('face', ShowComponents::FACES)->name('kit.components');
 }

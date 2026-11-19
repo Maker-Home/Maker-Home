@@ -5,12 +5,15 @@
 // switched off once the browser has taken what the form sends, so the pressed button's own name and
 // value still go with it. A form another script holds back until it is ready (the passkey script,
 // which sends the form itself once the browser has answered) is left as it is until it is sent. A page
-// the browser brings back from its history has its forms ready to send again. It loads nothing, stores
-// nothing and talks to no address.
+// the browser brings back from its history has its forms ready to send again, and so has a form that
+// public/assets/parts.js sent in place and says is free again (the event mh:release on the form), once
+// its answer is drawn: only the buttons this file switched off are switched on again. It loads nothing,
+// stores nothing and talks to no address.
 'use strict';
 
 (() => {
-    const sent = new WeakSet();
+    /** The forms sent, each with the buttons this file switched off. */
+    const sent = new WeakMap();
 
     const submitButtons = (form) => Array.from(form.elements).filter((element) =>
         (element instanceof HTMLButtonElement || element instanceof HTMLInputElement) && element.type === 'submit');
@@ -24,12 +27,38 @@
             event.preventDefault();
             return;
         }
-        sent.add(form);
+        const switched = [];
+        sent.set(form, switched);
         window.setTimeout(() => {
             for (const button of submitButtons(form)) {
-                button.disabled = true;
+                if (!button.disabled) {
+                    button.disabled = true;
+                    switched.push(button);
+                }
             }
         }, 0);
+    });
+
+    /**
+     * Make a sent form ready to send again, switching on the buttons this file switched off.
+     *
+     * @param {HTMLFormElement} form The form.
+     */
+    const ready = (form) => {
+        const switched = sent.get(form);
+        if (switched === undefined) {
+            return;
+        }
+        sent.delete(form);
+        for (const button of switched) {
+            button.disabled = false;
+        }
+    };
+
+    document.addEventListener('mh:release', (event) => {
+        if (event.target instanceof HTMLFormElement) {
+            ready(event.target);
+        }
     });
 
     window.addEventListener('pageshow', (event) => {
@@ -37,12 +66,7 @@
             return;
         }
         for (const form of document.querySelectorAll('form')) {
-            if (sent.has(form)) {
-                sent.delete(form);
-                for (const button of submitButtons(form)) {
-                    button.disabled = false;
-                }
-            }
+            ready(form);
         }
     });
 })();

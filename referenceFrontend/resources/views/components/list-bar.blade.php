@@ -35,20 +35,27 @@
     starts by itself the first time a person opens any of them. Each control the tour lights says so with
     `data-mh-tour-target`; a step whose control is not drawn, or not shown, is left out, and a list with no
     saved views draws the tour without its step for Save view.
+
+    `target` names the parts of the page that Apply, a view and Clear all redraw in place
+    (public/assets/parts.js): the bar itself and the list's results, which the page draws as a part of its
+    own. Where it is given, the bar is drawn as a part, with the id `part` (`listBar` unless given) and
+    the mark data-mh-part, and the form and those links carry data-mh-target, so the list is read and
+    drawn again without loading the page and its address is added to the history. Nothing more is drawn
+    where none is given, and the bar is the plain GET form it always was.
 --}}
-@props(['bar', 'label'])
+@props(['bar', 'label', 'target' => null, 'part' => 'listBar'])
 @php
     $from = \App\Support\Admin\Lists\ListAddress::FIELD;
     $form = 'listBarForm';
 @endphp
-<div {{ $attributes->class(['mh-bar']) }} data-testid="listBar" data-mh-list-bar>
+<div {{ $attributes->class(['mh-bar']) }} data-testid="listBar"@if ($target !== null) id="{{ $part }}" data-mh-part @endif data-mh-list-bar>
     <div class="mh-bar__row">
         @if ($bar->views !== [] || $bar->saved !== [] || $bar->saveAsNew !== null)
             <details class="mh-bar__menu" data-testid="views" data-mh-tour-target="barViews">
                 <summary class="btn btn-outline-secondary">{{ $bar->viewButton }}<x-icon name="chevron-down" /></summary>
                 <div class="mh-bar__list">
                     @foreach ($bar->views as $view)
-                        <a class="mh-bar__choice" href="{{ $view->href }}" @if ($view->current) aria-current="true" @endif>{{ $view->label }}</a>
+                        <a class="mh-bar__choice" href="{{ $view->href }}"@if ($target !== null) data-mh-target="{{ $target }}"@endif @if ($view->current) aria-current="true" @endif>{{ $view->label }}</a>
                     @endforeach
                     @if ($bar->saveAsNew !== null)
                         @if ($bar->views !== [])
@@ -93,7 +100,7 @@
             </details>
         @endif
         @if ($bar->search !== null || $bar->pills !== [] || $bar->more !== [] || $bar->sort !== null)
-            <form method="get" action="{{ $bar->action }}" class="mh-bar__main" id="{{ $form }}" role="search" aria-label="Filter the {{ strtolower($label) }}" data-testid="listForm">
+            <form method="get" action="{{ $bar->action }}" class="mh-bar__main" id="{{ $form }}" role="search" aria-label="Filter the {{ strtolower($label) }}" data-testid="listForm"@if ($target !== null) data-mh-target="{{ $target }}"@endif>
                 @if ($bar->openView !== null)
                     <input type="hidden" name="{{ \App\Support\Admin\Lists\ListDeclaration::VIEW }}" value="{{ $bar->openView }}">
                 @endif
@@ -147,7 +154,7 @@
             </form>
         @endif
         @if ($bar->clear !== null)
-            <a class="btn btn-link mh-bar__clear" href="{{ $bar->clear }}" data-testid="clearAll" data-mh-tour-target="barClearAll">Clear all</a>
+            <a class="btn btn-link mh-bar__clear" href="{{ $bar->clear }}" data-testid="clearAll" data-mh-tour-target="barClearAll"@if ($target !== null) data-mh-target="{{ $target }}"@endif>Clear all</a>
         @endif
         <x-tour.start />
     </div>

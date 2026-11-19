@@ -7,7 +7,10 @@
 // again, so Apply sends it cleared. At Apply the fields left empty are left out, so the address holds only
 // what is set. Save view and Save as new view save what the form holds now, applied or not. With script
 // off the same form works as it is drawn: every field is in the form, Remove filter is a link, and a view
-// is saved as the address last applied. It loads nothing and keeps nothing.
+// is saved as the address last applied. Where the bar names the parts its Apply redraws, the parts'
+// script (public/assets/parts.js) sends it in place, once this file has left the empty fields out, and a
+// bar it draws again is made ready in the same way as one drawn with the page (the event mh:parts). It
+// loads nothing and keeps nothing.
 'use strict';
 
 (() => {
@@ -192,15 +195,24 @@
         return form instanceof HTMLFormElement ? form : null;
     };
 
-    for (const group of document.querySelectorAll('[data-mh-list-bar] [data-mh-add]')) {
-        group.querySelector('[data-mh-add-pick]')?.removeAttribute('hidden');
-        const heading = group.querySelector('[data-mh-add-heading]');
-        const fields = group.querySelector('[data-mh-add-fields]');
-        if (heading instanceof HTMLElement && fields instanceof HTMLElement) {
-            heading.hidden = true;
-            fields.hidden = true;
+    /**
+     * Make the bars on the page ready for script: each filter under Add filter is offered as a button
+     * that makes it a pill, its heading and its fields folded away.
+     */
+    const prepare = () => {
+        for (const group of document.querySelectorAll('[data-mh-list-bar] [data-mh-add]')) {
+            group.querySelector('[data-mh-add-pick]')?.removeAttribute('hidden');
+            const heading = group.querySelector('[data-mh-add-heading]');
+            const fields = group.querySelector('[data-mh-add-fields]');
+            if (heading instanceof HTMLElement && fields instanceof HTMLElement) {
+                heading.hidden = true;
+                fields.hidden = true;
+            }
         }
-    }
+    };
+
+    prepare();
+    document.addEventListener('mh:parts', prepare);
 
     document.addEventListener('change', (event) => {
         const field = event.target;

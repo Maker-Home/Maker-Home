@@ -3,9 +3,12 @@
     the question (`title`), what will happen (the slot), the real button (`confirm`) in its form, and Keep
     it. With script off it opens in place, under its button, and every part works. With script,
     public/assets/modal.js shows the same body as a modal (the kit's `.mh-modal`), and gives it back when it
-    closes; the form is then sent as an ordinary form, so the page the server answers is drawn whole, its
-    sentence, its refusal or the dialog that confirms it is you among it, and there are never two dialogs
-    at once.
+    closes. Where the box names the parts of the page its answer redraws (`target`, ids of parts written on
+    its form as data-mh-target), Confirm acts in place: public/assets/parts.js sends the form, closes the
+    dialog and redraws those parts, with the sentence as a notice. Without one, or marked as a page of its
+    own (`page`, written as data-mh-page), the form is sent as an ordinary form, so the page the server
+    answers is drawn whole. Either way the dialog that confirms it is you is drawn whole over its page, so
+    there are never two dialogs at once.
 
     `action` and `method` are the form's address and method (POST by default; any other is sent as
     Laravel's `_method`); `fields` is a slot for the form's hidden fields. `tone` is the kit's colour of
@@ -16,9 +19,10 @@
     component page shows it. `keepLabel` is what Keep it says where "it" points at nothing, as "Stay
     signed in". `opens` draws the box open and marks it for public/assets/modal.js to show as a modal as
     the page is drawn, for a box the server's answer asks of the person. `signOut` marks the form as one that signs this browser out (data-mh-sign-out), so
-    public/assets/signOut.js forgets what the browser kept as it is sent.
+    public/assets/signOut.js forgets what the browser kept as it is sent; such a form is always a page of its
+    own and carries no target.
 --}}
-@props(['id', 'label', 'title', 'action', 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Cancel', 'signOut' => false, 'opens' => false])
+@props(['id', 'label', 'title', 'action', 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Cancel', 'signOut' => false, 'opens' => false, 'target' => null, 'page' => false])
 @php
     $verb = strtoupper($method);
     $keepHref = $keep ?? request()->getPathInfo();
@@ -29,7 +33,7 @@
         <header class="mh-modal__header">
             <h{{ (int) $level }} class="mh-modal__title" id="{{ $id }}Title">{{ $title }}</h{{ (int) $level }}>
         </header>
-        <form class="mh-modal__form" method="post" action="{{ $action }}"@if ($signOut) data-mh-sign-out @endif>
+        <form class="mh-modal__form" method="post" action="{{ $action }}"@if ($signOut) data-mh-sign-out @elseif ($target !== null) data-mh-target="{{ $target }}" @elseif ($page) data-mh-page @endif>
             @csrf
             @if ($verb !== 'POST')
                 @method($verb)

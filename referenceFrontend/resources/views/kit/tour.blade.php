@@ -3,7 +3,8 @@
     tour in the page's head, and the kit's sample form, whose name, choice and Save each say they are a
     target of the sample tour. The tour's step for notes names a target this page does not draw, and its
     step for Reset a control drawn hidden, so both are left out. $tour is the sample tour, $action where the form sends (the kit's sample form, which keeps
-    nothing), and $components the component page in the member's layout.
+    nothing), and $components the component page in the member's layout. The form is sent as a page of
+    its own (data-mh-page): what it shows is the tour, not its answer.
 --}}
 <x-layouts.portal title="Tour parts" width="reading">
     <x-page-header title="Tour parts" :back="$components" back-label="Components">
@@ -13,7 +14,7 @@
 
     <section class="mh-kit-part" aria-labelledby="tourPartsTitle" data-testid="tourParts">
         <h2 class="mh-kit-part__title" id="tourPartsTitle">The sample form</h2>
-        <form method="post" action="{{ $action }}">
+        <form method="post" action="{{ $action }}" data-mh-page>
             @csrf
             <div class="mb-3" data-mh-tour-target="sampleName">
                 <label class="form-label" for="tourSample-name">Name</label>

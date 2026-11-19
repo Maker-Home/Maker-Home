@@ -19,6 +19,9 @@
 // to says so (data-mh-tour-now) and starts the tour at once, whether or not it was taken. The store is
 // read and written inside a try, so a browser that refuses it still runs the tour and simply offers it
 // again; a tour that starts by itself is then not set for, so the page is not set again at each opening.
+// A step's target is found as the tour starts, so a control in a part the page redrew in place
+// (public/assets/parts.js) is found as it stands then, and a Take the tour drawn in such a part is shown
+// and started like one drawn with the page (the event mh:parts).
 // It loads nothing and talks to no address but the page's own.
 'use strict';
 
@@ -199,14 +202,28 @@
             tour.drive();
         };
 
-        const shownAtFirst = steps().length > 0;
-        for (const button of document.querySelectorAll('[data-mh-tour-start]')) {
-            if (!(button instanceof HTMLButtonElement) || !shownAtFirst) {
-                continue;
+        const wired = new WeakSet();
+
+        /**
+         * Show each Take the tour not shown yet and have it start the tour, where the tour has a step
+         * to show.
+         *
+         * @returns {void}
+         */
+        const wire = () => {
+            const any = steps().length > 0;
+            for (const button of document.querySelectorAll('[data-mh-tour-start]')) {
+                if (!(button instanceof HTMLButtonElement) || !any || wired.has(button)) {
+                    continue;
+                }
+                wired.add(button);
+                button.hidden = false;
+                button.addEventListener('click', start);
             }
-            button.hidden = false;
-            button.addEventListener('click', start);
-        }
+        };
+
+        wire();
+        document.addEventListener('mh:parts', wire);
 
         if (now) {
             start();

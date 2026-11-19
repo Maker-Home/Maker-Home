@@ -13,8 +13,13 @@
 // once. A form that holds a password field is never sent here: it is left to the browser, as an ordinary
 // form, and so is a form marked data-mh-shown-once, whose answer shows a secret once and is always a
 // page of its own. The answer is read by its status (App\Http\Middleware\AnswerModal): 204 with MH-Go
-// is a save, or a reauthentication asked, and the modal closes before the browser goes there, so the page under it is drawn again by
-// the server with its sentence, or with the one dialog that confirms it is you; a page that holds a
+// is a save, or a reauthentication asked. Where the link that opened the modal names parts of the page
+// under it (data-mh-target) and MH-Go is that page, the modal closes and public/assets/parts.js redraws
+// those parts from it, with its sentence as a notice (the event mh:redraw); otherwise the modal closes
+// before the browser goes there, so the page is drawn again by the server with its sentence, or with the
+// one dialog that confirms it is you. A form of the dialog marked data-mh-step (a count up or down on a
+// sheet) is a step: its save reads the dialog's own page again in the dialog, and the modal stays open.
+// A page that holds a
 // data-mh-modal-body is the form refused, redrawn in the modal with the server's words and the focus on
 // them; any other page (the forgery check, a limit, a fault) has its main part shown in the modal, with
 // Close.
@@ -22,17 +27,24 @@
 // A page that draws the answers of its own forms inside itself marks its body data-mh-modal-stays (an
 // event's panel). While the dialog holds such a page, everything that follows a press stays in the dialog:
 // a 204 whose MH-Go names the page the dialog was opened at, or the page it shows now, is fetched and
-// drawn in the dialog in place of closing it, so the page under it is not drawn again; a link inside it
+// drawn in the dialog in place of closing it; a link inside it
 // to either page, or marked data-mh-modal, opens its page in the same dialog, a page that holds the
 // dialog that confirms it is you excepted, which the browser goes to; and an element of it marked
 // data-mh-check-again, the wait for a charge, has its link read again in the dialog after the seconds it
 // names, a set number of times for one charge, as public/assets/checkAgain.js does on a page of its own.
+// When a modal in which something was saved, by a step or by a page that stays, closes, the parts its
+// opener names are redrawn.
 //
 // An "are you sure" box (a <details data-mh-confirm-action>) shows its own body in the dialog, and gets
-// it back when the dialog closes; its form is sent as an ordinary form. Such a box inside a page the
-// dialog shows opens in place, and its Keep it closes the box alone.
-// A box marked data-mh-confirm-action-opens, which the server draws open where its answer asks the
-// person to confirm, is shown in the dialog as the page is drawn.
+// it back when the dialog closes; its form is sent as an ordinary form, or, where it names parts
+// (data-mh-target), by public/assets/parts.js, which closes the dialog (mh:modal-close) or hands its
+// place to a page (mh:modal-go) once it is answered. Such a box inside a page the dialog shows opens in
+// place, and its Keep it closes the box alone. A box marked data-mh-confirm-action-opens, which the
+// server draws open where its answer asks the person to confirm, is shown in the dialog as the page is
+// drawn, or as the parts that hold it are redrawn (mh:parts). The dialog names what opened it, by the id
+// of the opener or its nearest ancestor with one, in data-mh-opened-from, so the parts' script puts the
+// focus back there. Once it has closed and given the focus back, it fires mh:modal-closed, and only
+// then asks for its opener's parts to be redrawn, so the history has come back to the page under it.
 //
 // Opening adds one step to the browser's history, at the same address: Back closes the modal, and so do
 // Cancel and Keep it. A page whose body is marked data-mh-modal-address, an event's own page, adds that
@@ -91,6 +103,21 @@
     /** How many times each charge was read again in the dialog, by the charge. */
     const checks = new Map();
 
+    /** The parts of the page under the dialog its opener names, to redraw; null where it names none. */
+    let targets = null;
+
+    /** The address of the page under the dialog, as it was opened. */
+    let under = null;
+
+    /** The address of the form's page the dialog was opened at. */
+    let openedAt = null;
+
+    /** Whether something was saved in the dialog that stays open, by a step or a page that stays. */
+    let saved = false;
+
+    /** The parts to redraw once the dialog has closed and the history has come back; null for none. */
+    let pending = null;
+
     /**
      * Whether the dialog that confirms it is you is open.
      *
@@ -131,6 +158,40 @@
         } catch {
             return false;
         }
+    };
+
+    /**
+     * The parts an opener names, where the parts' script can redraw them; null otherwise.
+     *
+     * @param {Element} element The link or the box that opens the dialog.
+     * @returns {string[]|null}
+     */
+    const targetsOf = (element) => {
+        const ids = (element.getAttribute('data-mh-target') || '').split(/\s+/).filter((id) => id !== '');
+        return ids.length > 0 && !element.hasAttribute('data-mh-page') && document.documentElement.hasAttribute('data-mh-parts') ? ids : null;
+    };
+
+    /**
+     * Name what opened the dialog, by its id or its nearest ancestor's with one.
+     *
+     * @param {Element} element The opener.
+     */
+    const nameOpener = (element) => {
+        const named = element.closest('[id]');
+        if (named) {
+            dialog.setAttribute('data-mh-opened-from', named.id);
+        } else {
+            dialog.removeAttribute('data-mh-opened-from');
+        }
+    };
+
+    /**
+     * Ask the parts' script to redraw the opener's parts from the page under the dialog.
+     *
+     * @param {{ids: string[], address: string, control: (Element|null)}} redraw What to redraw, and from where.
+     */
+    const askRedraw = (redraw) => {
+        document.dispatchEvent(new CustomEvent('mh:redraw', { detail: redraw }));
     };
 
     /**
@@ -252,8 +313,15 @@
      */
     const finish = () => {
         stopAgain();
+        const redraw = pending || (saved && targets !== null && under !== null ? { ids: targets, address: under, control: opener } : null);
+        pending = null;
         home = null;
         current = null;
+        targets = null;
+        under = null;
+        openedAt = null;
+        saved = false;
+        dialog.removeAttribute('data-mh-opened-from');
         closing = true;
         if (dialog.open) {
             dialog.close();
@@ -271,6 +339,10 @@
             opener.focus();
         }
         opener = null;
+        document.dispatchEvent(new CustomEvent('mh:modal-closed'));
+        if (redraw !== null) {
+            askRedraw(redraw);
+        }
     };
 
     /**
@@ -292,12 +364,28 @@
     const go = (address) => {
         const replace = stepped;
         stepped = false;
+        saved = false;
+        pending = null;
         finish();
         if (replace) {
             window.location.replace(address);
         } else {
             window.location.assign(address);
         }
+    };
+
+    /**
+     * Close the dialog after a save and have the parts its opener names redrawn from the page it saved
+     * to, which is the page under it, once the dialog has closed and the history has come back to that
+     * page (a dialog opened at an address of its own adds a step there).
+     *
+     * @param {string} address The page under the dialog, as the save named it.
+     */
+    const closeAndRedraw = (address) => {
+        pending = { ids: targets, address, control: opener };
+        saved = false;
+        targets = null;
+        close();
     };
 
     /**
@@ -366,6 +454,11 @@
         }
         home = body.hasAttribute('data-mh-modal-stays') ? link.href : null;
         current = home;
+        targets = targetsOf(link);
+        under = window.location.href;
+        openedAt = link.href;
+        saved = false;
+        nameOpener(link);
         show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'), body.hasAttribute('data-mh-modal-address') ? link.href : null);
     };
 
@@ -438,7 +531,19 @@
         if (answer.status === 204 && goTo) {
             if (staysHere(goTo)) {
                 busy = false;
+                saved = true;
                 readInto(goTo);
+                return;
+            }
+            if (form.hasAttribute('data-mh-step') && openedAt !== null) {
+                busy = false;
+                saved = true;
+                readInto(current || openedAt);
+                return;
+            }
+            if (targets !== null && samePage(goTo, under)) {
+                busy = false;
+                closeAndRedraw(goTo);
                 return;
             }
             go(goTo);
@@ -473,6 +578,7 @@
         }
         box.open = false;
         lent = { box, body };
+        nameOpener(box);
         show('confirm', [body], body.getAttribute('data-mh-modal-title-id'));
     };
 
@@ -592,6 +698,37 @@
         if (event.persisted && dialog.open) {
             stepped = false;
             finish();
+        }
+    });
+
+    // The parts' script closes the dialog once a confirm box sent from it is answered, or sends the
+    // browser to a page in its place.
+    document.addEventListener('mh:modal-close', () => {
+        if (dialog.open) {
+            close();
+        }
+    });
+
+    document.addEventListener('mh:modal-go', (event) => {
+        const address = event instanceof CustomEvent && event.detail ? event.detail.address : null;
+        if (typeof address === 'string' && ownAddress(address)) {
+            go(address);
+        }
+    });
+
+    // A box the server drew open in a part just redrawn is shown in the dialog, as one drawn with the page is.
+    document.addEventListener('mh:parts', (event) => {
+        const ids = event instanceof CustomEvent && event.detail && Array.isArray(event.detail.ids) ? event.detail.ids : [];
+        if (dialog.open || confirming()) {
+            return;
+        }
+        for (const id of ids) {
+            const part = document.getElementById(id);
+            const box = part ? part.querySelector('details[data-mh-confirm-action][data-mh-confirm-action-opens]') : null;
+            if (box instanceof HTMLDetailsElement) {
+                openConfirm(box);
+                return;
+            }
         }
     });
 })();
