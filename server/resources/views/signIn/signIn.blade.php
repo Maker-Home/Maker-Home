@@ -13,7 +13,9 @@
         <form method="post" action="/signIn/password">
             <input type="hidden" name="_token" value="{{ csrf_token() }}">
 @if ($sampleAdmin->isOffered())
-            <p>On this development machine you can sign in as {{ $sampleAdmin::SHORT_NAME }} with the password {{ $sampleAdmin::PASSWORD }}.</p>
+@foreach ($sampleAdmin->shortSignIns() as $shortName => $password)
+            <p>On this development machine you can sign in as {{ $shortName }} with the password {{ $password }}.</p>
+@endforeach
 @endif
             <p>
                 <label for="password-address">Email address</label>

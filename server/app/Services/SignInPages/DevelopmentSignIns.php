@@ -12,15 +12,16 @@ use App\Models\SignIn\SignInSession;
 use App\Support\SignInPages\SampleAdmin;
 
 /**
- * The development sign-in (docs/design.md OPS-37, D192): the one decider of whether a sign-in is the
- * sample admin's on a developer's machine, which there makes the role's powers live with no second
- * factor, so a developer reaches every admin screen straight after installing.
+ * The development sign-in (docs/design.md OPS-37): the one decider of whether a sign-in is a sample
+ * admin's on a developer's machine, which there makes the role's powers live with no second factor, so a
+ * developer reaches the admin screens of the sample admin's roles straight after installing. It is the
+ * one path for both sample admins ({@see SampleAdmin}): the system admin and the second sample sign-in.
  *
- * It is the person who signs in with the sample address, typing the sample password, where the short
+ * It is a person who signs in with a sample address, typing that address's sample password, where the short
  * sign-in is offered ({@see SampleAdmin::isOffered()}, the one check of the environment), while they have
  * no second factor set up. Such a sign-in is recorded on its session as a development sign-in
  * ({@see SignInFactor::DevelopmentSignIn}), never as a second factor, and a session counts it only while
- * all of that still holds: once the sample admin sets up a second factor, or anywhere else, they are as
+ * all of that still holds: once a sample admin sets up a second factor, or anywhere else, they are as
  * anyone else. The two timers of a role's powers run from it as from a second factor (SEC-21), so signing
  * in again brings the powers back. A reauthentication needs nothing of its own here: a person with no second
  * factor proves with their password (SEC-59).
@@ -46,12 +47,17 @@ final readonly class DevelopmentSignIns
      */
     public function appliesTo(Person $person, #[\SensitiveParameter] string $password): bool
     {
-        return hash_equals(SampleAdmin::PASSWORD, $password) && $this->isSampleAdminHere($person);
+        if (! $this->isSampleAdminHere($person)) {
+            return false;
+        }
+        $sample = SampleAdmin::passwordOf($this->addresses->of($person)?->value);
+
+        return $sample !== null && hash_equals($sample, $password);
     }
 
     /**
      * Whether a session's development sign-in makes its role's powers live now: it is a browser's, one was
-     * recorded on it, and its person is still the sample admin with no second factor, on a developer's
+     * recorded on it, and its person is still a sample admin with no second factor, on a developer's
      * machine. A session of any other type proves nothing.
      *
      * @param  SignInSession  $session  A browser's live session, with its person.
@@ -64,8 +70,8 @@ final readonly class DevelopmentSignIns
     }
 
     /**
-     * Whether a person is the sample admin, with no second factor set up, where the short sign-in is
-     * offered: the one question the step that gives the second factor again asks, where the sample admin
+     * Whether a person is a sample admin, with no second factor set up, where the short sign-in is
+     * offered: the one question the step that gives the second factor again asks, where a sample admin
      * gives their password in its place (R127).
      *
      * @param  Person  $person  The person.
@@ -75,8 +81,7 @@ final readonly class DevelopmentSignIns
         if (! $this->sampleAdmin->isOffered()) {
             return false;
         }
-        $address = $this->addresses->of($person)?->value;
 
-        return $address !== null && strcasecmp($address, SampleAdmin::ADDRESS) === 0 && ! $this->factors->isSetUp($person);
+        return SampleAdmin::passwordOf($this->addresses->of($person)?->value) !== null && ! $this->factors->isSetUp($person);
     }
 }

@@ -23,7 +23,9 @@ use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\SignInPages\SampleAdmins;
 
 /**
  * The sample admin's development sign-in (docs/design.md OPS-37, D192, SEC-21, SEC-59): on a developer's
@@ -32,13 +34,16 @@ use Symfony\Component\HttpFoundation\Response;
  * still run, and signing in again brings the powers back; a reauthentication is given with the password. In a
  * test run as it normally is and in production the sample password is refused outright, as too short,
  * at the sign-in and at the reauthentication (R99); another role holder is never treated this way, and a
- * sample admin who has set up a second factor is asked for it.
+ * sample admin who has set up a second factor is asked for it. The refusal at the sign-in in a test run
+ * and in production is pinned for each sample admin.
  *
  * The sample admin is one person for the whole run, so a test that sets a second factor up on them
  * removes it before it ends.
  */
 final class DevelopmentSignInTest extends SecondFactorPagesTestCase
 {
+    use SampleAdmins;
+
     public function test_on_a_developers_machine_the_sample_admin_signs_in_with_live_powers_and_no_second_factor_asked(): void
     {
         $admin = $this->sampleAdmin();
@@ -58,16 +63,17 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
             ->assertJsonPath('factors.1.factor', 'developmentSignIn');
     }
 
-    public function test_in_a_test_run_and_in_production_the_sample_password_is_refused_as_too_short(): void
+    #[DataProvider('sampleAdmins')]
+    public function test_in_a_test_run_and_in_production_the_sample_password_is_refused_as_too_short(string $address, string $shortName, string $password, string $roleOperation): void
     {
-        $admin = $this->sampleAdmin();
+        $admin = $this->sampleAdminAt($address);
 
         foreach ([EnvironmentName::Testing, EnvironmentName::Production] as $environment) {
             $this->inEnvironment($environment);
             $this->cookie = null;
             $before = count($this->sessionsOf($admin));
 
-            $refused = $this->signInWithPassword(SampleAdmin::ADDRESS, SampleAdmin::PASSWORD);
+            $refused = $this->signInWithPassword($address, $password);
 
             $this->assertSame('/signIn', $this->pathOf($refused), $environment->value);
             $this->follow($refused)->assertSee(PasswordChecks::TOO_SHORT);
@@ -146,21 +152,22 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
         $this->registerClient($headers)->assertStatus(201);
     }
 
-    public function test_in_production_the_sample_admins_reauthentication_by_password_is_refused_as_too_short_and_finishes_no_action(): void
+    #[DataProvider('sampleAdmins')]
+    public function test_in_production_the_sample_admins_reauthentication_by_password_is_refused_as_too_short_and_finishes_no_action(string $address, string $shortName, string $password, string $roleOperation): void
     {
-        $admin = $this->sampleAdmin();
+        $admin = $this->sampleAdminAt($address);
         $this->inEnvironment(EnvironmentName::Local);
-        $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
+        $this->signInWithPassword($shortName, $password);
         [$headers, $returnAddress] = $this->tokenAndReturnFor($this->newestSessionOf($admin));
         $this->inEnvironment(EnvironmentName::Production);
 
         $reauthenticationId = $this->askForReauthentication($returnAddress, $headers);
-        $refused = $this->browse('POST', '/signIn/reauthentication/'.$reauthenticationId.'/password', ['password' => SampleAdmin::PASSWORD]);
+        $refused = $this->browse('POST', '/signIn/reauthentication/'.$reauthenticationId.'/password', ['password' => $password]);
 
         $this->assertSame('/signIn/reauthentication/'.$reauthenticationId, $this->pathOf($refused));
         $this->follow($refused)->assertSee(PasswordChecks::TOO_SHORT);
         $this->assertNull($this->reauthentication($reauthenticationId)->given_with, 'No reauthentication is given.');
-        $this->registerClient($headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+        $this->callOperation('GET', $roleOperation, headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
     }
 
     /**

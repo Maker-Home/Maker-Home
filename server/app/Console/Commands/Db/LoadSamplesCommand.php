@@ -37,7 +37,9 @@ use Illuminate\Contracts\Container\Container;
  * The samples are the development frontend's registered client and its integration key, with the values
  * `compose.override.yml` gives the frontend's container ({@see FrontendFixture::development()}), so a
  * person can sign in through the development frontend, and the sample admin ({@see SampleAdminFixture}),
- * who signs in on a developer's machine as `admin` with the password `admin`. The key passes on sign-ins
+ * who signs in on a developer's machine as `admin` with the password `admin`, and the second sample
+ * sign-in, who holds the Membership role alone and signs in as `membership` with the password
+ * `membership`, made with the people of the sample set. The key passes on sign-ins
  * (API-13), which the command says in one line each time, since its text is known to everyone; where the
  * development key from before that still worked it is revoked, and the command says so and that the
  * frontend's container must be made again to read the new one. Loading them again leaves what is there
@@ -109,6 +111,7 @@ final class LoadSamplesCommand extends DatabaseCommand
             $this->warn("Revoked the development frontend's earlier key {$frontend['revoked']->short_code}, which could not pass on sign-ins: make the frontend's container again (docker compose up -d mh-frontend) so it is given the new one.");
         }
         $this->line("The sample admin {$admin->public_id} signs in with ".SampleAdmin::ADDRESS.', or as '.SampleAdmin::SHORT_NAME.' on a developer\'s machine, with the password '.SampleAdmin::PASSWORD.'.');
+        $this->line('The second sample sign-in, who holds the Membership role alone, signs in with '.SampleAdmin::MEMBERSHIP_ADDRESS.', or as '.SampleAdmin::MEMBERSHIP_SHORT_NAME.' on a developer\'s machine, with the password '.SampleAdmin::MEMBERSHIP_PASSWORD.'.');
         $this->line("The sample people {$signers} sign in with the password ".SamplePerson::SIGN_IN_PASSWORD.'.');
         foreach ($actors->actingAs($system, static fn (): array => $container->make(AccessBenchFixture::class)->bench()) as $line) {
             $this->line($line);

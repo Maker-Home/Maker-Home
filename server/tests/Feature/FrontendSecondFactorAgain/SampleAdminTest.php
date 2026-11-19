@@ -19,6 +19,8 @@ use App\Support\Database\RuntimeEnvironment;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\SignInPages\SampleAdmins;
 
 /**
  * The sample admin of a developer's machine gives the second factor again on a first-party frontend
@@ -31,6 +33,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class SampleAdminTest extends AgainTestCase
 {
+    use SampleAdmins;
+
     public function test_on_a_developers_machine_the_sample_admin_is_asked_the_password_alone_and_it_brings_the_powers_back(): void
     {
         $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
@@ -55,9 +59,10 @@ final class SampleAdminTest extends AgainTestCase
         }
     }
 
-    public function test_anywhere_but_a_developers_machine_the_sample_admin_is_told_a_set_up_is_due_and_the_sample_password_brings_nothing_back(): void
+    #[DataProvider('sampleAdmins')]
+    public function test_anywhere_but_a_developers_machine_the_sample_admin_is_told_a_set_up_is_due_and_the_sample_password_brings_nothing_back(string $address, string $shortName, string $password, string $roleOperation): void
     {
-        $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
+        $admin = $this->sampleAdminAt($address);
         try {
             $this->inEnvironment(EnvironmentName::Local);
             $browser = $this->signedInWithTheSamplePassword($admin);
@@ -67,8 +72,8 @@ final class SampleAdminTest extends AgainTestCase
                 $this->inEnvironment($environment);
 
                 $this->begin($browser)->assertStatus(200)->assertExactJson(['state' => 'setUpDue', 'ways' => [], 'passkeyOptions' => null, 'elsewhere' => false]);
-                $this->give($browser, ['way' => 'password', 'answer' => SampleAdmin::PASSWORD])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-                $this->callOperation('GET', self::ROLES, headers: $browser['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+                $this->give($browser, ['way' => 'password', 'answer' => $password])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+                $this->callOperation('GET', $roleOperation, headers: $browser['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
             }
         } finally {
             $this->endSessionsOf($admin);

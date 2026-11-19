@@ -27,7 +27,9 @@ use App\Support\SignInPages\SignInPagesSettings;
 use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\SignInPages\SampleAdmins;
 
 /**
  * The second factor given again (docs/design.md SEC-21, SEC-2, R127): a client sends a signed-in person
@@ -40,6 +42,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class AgainStepTest extends SecondFactorPagesTestCase
 {
+    use SampleAdmins;
+
     /** A client's state, as long as a client must send. */
     private const string STATE = 'state-of-the-sample-client-again';
 
@@ -206,30 +210,31 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $this->assertSame(['person', $made['person']->public_id, $session->public_id], [$reauthentication->actor_type, $reauthentication->actor_person_id, $reauthentication->sign_in_session_id], 'The reauthentication recorded at the step is the person\'s, naming the session.');
     }
 
-    public function test_on_a_developers_machine_the_sample_admin_brings_the_powers_back_with_the_password_and_elsewhere_is_sent_to_set_up(): void
+    #[DataProvider('sampleAdmins')]
+    public function test_on_a_developers_machine_the_sample_admin_brings_the_powers_back_with_the_password_and_elsewhere_is_sent_to_set_up(string $address, string $shortName, string $password, string $roleOperation): void
     {
-        $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
+        $admin = $this->sampleAdminAt($address);
         $this->inEnvironment(EnvironmentName::Local);
-        $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
-        // The sample admin is one person for the whole run, and other tests leave sessions of theirs open.
+        $this->signInWithPassword($shortName, $password);
+        // Each sample admin is one person for the whole run, and other tests leave sessions of theirs open.
         $sessions = $this->sessionsOf($admin);
         $session = $sessions[count($sessions) - 1];
         [$headers, $client] = $this->tokenFor($session);
         $this->travel($this->settings->integer(SignInSettings::ROLE_POWERS_IDLE_SECONDS) + 60)->seconds();
-        $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+        $this->callOperation('GET', $roleOperation, headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
 
         $page = $this->browse('GET', $this->againAddress($client));
 
         $page->assertStatus(200)->assertSee('the sample admin enters the password');
         $this->assertSame('/signIn/secondFactor/again', $this->pathOf($this->browse('POST', '/signIn/secondFactor/again/password', ['password' => 'not the password'])));
-        $back = $this->browse('POST', '/signIn/secondFactor/again/password', ['password' => SampleAdmin::PASSWORD]);
+        $back = $this->browse('POST', '/signIn/secondFactor/again/password', ['password' => $password]);
         $this->assertSame($client->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]), (string) $back->headers->get('Location'));
         $this->assertNotNull($this->stored($session)->provenAt(SignInFactor::DevelopmentSignIn));
-        $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(200);
+        $this->callOperation('GET', $roleOperation, headers: $headers)->assertStatus(200);
 
         $this->inEnvironment(EnvironmentName::Production);
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('GET', $this->againAddress($client))), 'Elsewhere the same person is a role holder with no second factor.');
-        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/secondFactor/again/password', ['password' => SampleAdmin::PASSWORD])), 'And the password stands in for nothing.');
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/secondFactor/again/password', ['password' => $password])), 'And the password stands in for nothing.');
     }
 
     public function test_the_sample_admins_password_held_after_too_many_wrong_ones_proves_nothing_and_is_told_to_wait(): void

@@ -9,34 +9,40 @@ use App\Http\Controllers\SignIn\SignInPage;
 use App\Models\People\Person;
 use App\Services\SignInPages\PasswordChecks;
 use App\Support\Database\RuntimeEnvironment;
-use App\Support\SignInPages\SampleAdmin;
-use Database\Fixtures\SampleAdminFixture;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\SignInPages\SampleAdmins;
 
 /**
- * The short sign-in of a developer's machine (docs/design.md OPS-37, D192): where the environment is
- * named as a developer's machine, the password form takes `admin` for the sample address, its field
- * lets the browser send it, and the page says so in one line. In a test run as it normally is and in
- * production the page and the field are as for anybody, and `admin` is an address nobody has, with the
- * sample admin on file all the same.
+ * The short sign-in of a developer's machine (docs/design.md OPS-37), for each sample admin: where the
+ * environment is named as a developer's machine, the password form takes `admin` and `membership` for
+ * their sample addresses, its field lets the browser send them, and the page says so in a line each. In a
+ * test run as it normally is and in production the page and the field are as for anybody, and each short
+ * name is an address nobody has, with the sample admins on file all the same.
  */
 final class SampleAdminSignInTest extends SignInPagesTestCase
 {
-    /** The line the page shows where the short sign-in is offered. */
-    private const string LINE = 'On this development machine you can sign in as admin with the password admin.';
+    use SampleAdmins;
+
+    /** The lines the page shows where the short sign-in is offered, one for each sample admin. */
+    private const array LINES = [
+        'On this development machine you can sign in as admin with the password admin.',
+        'On this development machine you can sign in as membership with the password membership.',
+    ];
 
     /** The address field as it is for anybody. */
     private const string EMAIL_FIELD = '<input id="password-address" name="address" type="email" autocomplete="username" required value="">';
 
-    public function test_on_a_developers_machine_admin_with_admin_signs_the_sample_admin_in(): void
+    #[DataProvider('sampleAdmins')]
+    public function test_on_a_developers_machine_the_short_name_with_its_password_signs_the_sample_admin_in(string $address, string $shortName, string $password, string $roleOperation): void
     {
-        $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
+        $admin = $this->sampleAdminAt($address);
         $this->inEnvironment(EnvironmentName::Local);
         $before = count($this->openSessionsOf($admin));
 
         $page = $this->browse('GET', '/signIn');
-        $signedIn = $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
+        $signedIn = $this->signInWithPassword($shortName, $password);
 
-        $page->assertStatus(200)->assertSee(self::LINE);
+        $page->assertStatus(200)->assertSeeInOrder(self::LINES);
         $page->assertSee('<input id="password-address" name="address" type="text" autocomplete="username" required value="">', false);
         $this->assertNotSame('/signIn', $this->pathOf($signedIn), 'The browser is signed in, not sent back to the form.');
         $sessions = $this->openSessionsOf($admin);
@@ -44,34 +50,38 @@ final class SampleAdminSignInTest extends SignInPagesTestCase
         $this->assertNotNull($sessions[count($sessions) - 1]->password_proven_at);
     }
 
-    public function test_on_a_developers_machine_a_wrong_password_for_admin_is_the_ordinary_refusal(): void
+    #[DataProvider('sampleAdmins')]
+    public function test_on_a_developers_machine_a_wrong_password_for_the_short_name_is_the_ordinary_refusal(string $address, string $shortName, string $password, string $roleOperation): void
     {
-        $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
+        $admin = $this->sampleAdminAt($address);
         $this->inEnvironment(EnvironmentName::Local);
 
-        $this->assertOrdinaryRefusal($admin, SampleAdmin::SHORT_NAME, 'not the password of anybody');
+        $this->assertOrdinaryRefusal($admin, $shortName, 'not the password of anybody');
     }
 
-    public function test_in_a_test_run_admin_is_an_address_nobody_has_and_the_page_is_as_for_anybody(): void
+    #[DataProvider('sampleAdmins')]
+    public function test_in_a_test_run_the_short_name_is_an_address_nobody_has_and_the_page_is_as_for_anybody(string $address, string $shortName, string $password, string $roleOperation): void
     {
-        $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
+        $admin = $this->sampleAdminAt($address);
 
         $this->assertPageAsForAnybody();
-        $this->assertOrdinaryRefusal($admin, SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
+        $this->assertOrdinaryRefusal($admin, $shortName, $password);
     }
 
-    public function test_in_production_admin_is_an_address_nobody_has_and_the_page_is_as_for_anybody(): void
+    #[DataProvider('sampleAdmins')]
+    public function test_in_production_the_short_name_is_an_address_nobody_has_and_the_page_is_as_for_anybody(string $address, string $shortName, string $password, string $roleOperation): void
     {
-        $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
+        $admin = $this->sampleAdminAt($address);
         $this->inEnvironment(EnvironmentName::Production);
 
         $this->assertPageAsForAnybody();
-        $this->assertOrdinaryRefusal($admin, SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
+        $this->assertOrdinaryRefusal($admin, $shortName, $password);
     }
 
-    public function test_anywhere_but_a_developers_machine_the_sample_password_is_too_short_to_sign_in_even_at_the_full_address(): void
+    #[DataProvider('sampleAdmins')]
+    public function test_anywhere_but_a_developers_machine_the_sample_password_is_too_short_to_sign_in_even_at_the_full_address(string $address, string $shortName, string $password, string $roleOperation): void
     {
-        $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
+        $admin = $this->sampleAdminAt($address);
         foreach ([EnvironmentName::Production, null] as $name) {
             if ($name !== null) {
                 $this->inEnvironment($name);
@@ -79,7 +89,7 @@ final class SampleAdminSignInTest extends SignInPagesTestCase
             $this->cookie = null;
             $before = count($this->openSessionsOf($admin));
 
-            $refused = $this->signInWithPassword(SampleAdmin::ADDRESS, SampleAdmin::PASSWORD);
+            $refused = $this->signInWithPassword($address, $password);
 
             $this->assertSame('/signIn', $this->pathOf($refused));
             $this->follow($refused)->assertSee(PasswordChecks::TOO_SHORT);
@@ -98,7 +108,7 @@ final class SampleAdminSignInTest extends SignInPagesTestCase
     }
 
     /**
-     * That the sign-in page carries no line about the sample admin and the address field asks for an
+     * That the sign-in page carries no line about the sample admins and the address field asks for an
      * email address.
      */
     private function assertPageAsForAnybody(): void
@@ -106,7 +116,7 @@ final class SampleAdminSignInTest extends SignInPagesTestCase
         $this->cookie = null;
         $page = $this->browse('GET', '/signIn');
 
-        $page->assertStatus(200)->assertDontSee('development machine')->assertDontSee(self::LINE);
+        $page->assertStatus(200)->assertDontSee('development machine')->assertDontSee(self::LINES[0])->assertDontSee(self::LINES[1]);
         $page->assertSee(self::EMAIL_FIELD, false);
     }
 

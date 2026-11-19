@@ -30,6 +30,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\PrintedCodes\PrintedCodes;
 use App\Services\SignInPages\Passwords;
+use App\Services\SignInPages\SignInAccounts;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -43,6 +44,7 @@ use App\Support\People\ProfileFieldValueToSet;
 use App\Support\Refusal;
 use App\Support\SignInPages\SampleAdmin;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\SampleAdminFixture;
 
 /**
  * The sixth chapter of the sample set: the people of {@see SampleRoster}, each found by their email
@@ -54,6 +56,9 @@ use Carbon\CarbonImmutable;
  * the directory with values of the organization's profile fields, ten of them with a photo, five have the
  * photo an admin took at orientation, fourteen hold a printed code and twenty changed a notification preference. Three members are suspended part way through
  * the walk. A person who is there already is left as they are, but for what an earlier load did not make.
+ * At the end of each load it makes the second sample sign-in where they are not there yet, a member of
+ * Regular Monthly who signed both agreements ({@see SampleAdminFixture::sampleMembership()}), so a
+ * database that already holds the samples gains them by loading again.
  */
 final readonly class PeopleSamples implements SampleChapter
 {
@@ -80,6 +85,8 @@ final readonly class PeopleSamples implements SampleChapter
      * @param  NotificationPreferenceBook  $preferences  Their choices.
      * @param  AgreementBook  $agreements  The current version of each agreement.
      * @param  AgreementSignatures  $signatures  Records the signatures.
+     * @param  SampleAdminFixture  $sampleAdmins  Makes the second sample sign-in.
+     * @param  SignInAccounts  $accounts  Whether the second sample sign-in is there already.
      */
     public function __construct(
         private PersonRecords $people,
@@ -101,6 +108,8 @@ final readonly class PeopleSamples implements SampleChapter
         private NotificationPreferenceBook $preferences,
         private AgreementBook $agreements,
         private AgreementSignatures $signatures,
+        private SampleAdminFixture $sampleAdmins,
+        private SignInAccounts $accounts,
     ) {}
 
     /**
@@ -187,7 +196,8 @@ final readonly class PeopleSamples implements SampleChapter
     }
 
     /**
-     * Mend what an earlier load left as the set no longer makes it: a password, and a suspension.
+     * Mend what an earlier load left as the set no longer makes it: a password, and a suspension. Make the
+     * second sample sign-in where an earlier load did not.
      *
      * @param  SampleContext  $context  The load.
      */
@@ -210,6 +220,13 @@ final readonly class PeopleSamples implements SampleChapter
                 self::accepted($this->suspensions->suspend($person, SampleSetWords::REASONS['suspension'], $context->admin()));
                 $mended++;
             }
+        }
+        $plan = $context->plans['regularMonthly'] ?? null;
+        if ($plan !== null) {
+            $made = $this->accounts->byAddress(SampleAdmin::MEMBERSHIP_ADDRESS) === null;
+            $agreements = array_values(array_filter([$context->agreements['liabilityWaiver'] ?? null, $context->agreements['memberAgreement'] ?? null]));
+            $this->sampleAdmins->sampleMembership($plan, $agreements);
+            $mended += $made ? 1 : 0;
         }
 
         return $mended;

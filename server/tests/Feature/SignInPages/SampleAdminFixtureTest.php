@@ -13,6 +13,7 @@ use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAccounts;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\SignInPages\SampleAdmin;
+use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -21,7 +22,7 @@ use Illuminate\Support\Str;
  * The sample admin the sample data makes (docs/design.md OPS-37, D192): a person who signs in with the
  * address is made a system admin with the sample password when nobody does, the person who already
  * signs in with it is taken when somebody does, loading it again writes nothing, and production makes
- * nobody.
+ * nobody, neither the sample admin nor the second sample sign-in.
  */
 final class SampleAdminFixtureTest extends SignInPagesTestCase
 {
@@ -76,6 +77,21 @@ final class SampleAdminFixtureTest extends SignInPagesTestCase
         }
         $this->assertSame($people, DB::table('people')->count());
         $this->assertNull($this->app->make(SignInAccounts::class)->byAddress($address));
+    }
+
+    public function test_production_makes_no_second_sample_sign_in(): void
+    {
+        $plan = $this->app->make(MembershipFixture::class)->plan();
+        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
+        $people = DB::table('people')->count();
+
+        try {
+            $this->app->make(SampleAdminFixture::class)->sampleMembership($plan);
+            $this->fail('Production made the second sample sign-in.');
+        } catch (\LogicException $refused) {
+            $this->assertStringContainsString('only in development and in a test run', $refused->getMessage());
+        }
+        $this->assertSame($people, DB::table('people')->count());
     }
 
     /**

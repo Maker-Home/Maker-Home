@@ -36,8 +36,9 @@ use Illuminate\Database\ConnectionInterface;
  * The least length is asked again at every check, for the person as they are now (R99): a right
  * password shorter than it is answered {@see PasswordCheck::TooShort}, which signs nobody in and proves
  * nothing, so raising a length, or removing the second factor a shorter length was chosen beside, never
- * leaves a short password as somebody's only factor. The sample admin of a developer's machine, whose
- * password is shorter than any least length, is the one exception, as {@see SampleAdmin} decides.
+ * leaves a short password as somebody's only factor. The sample admins of a developer's machine are the
+ * one exception there, as {@see SampleAdmin} decides, and anywhere else their sample passwords are
+ * answered too short whatever their length, so a database that holds the samples opens nothing by them.
  */
 final readonly class Passwords
 {
@@ -58,8 +59,8 @@ final readonly class Passwords
      * @param  Hasher  $hasher  Laravel's hasher.
      * @param  SettingsReader  $settings  The least lengths.
      * @param  SecondFactorStates  $secondFactors  Whether the person has a second factor.
-     * @param  SignInAddresses  $signInAddresses  The person's sign-in address, for the sample admin.
-     * @param  SampleAdmin  $sampleAdmin  Whether a short password is the sample admin's on a developer's machine.
+     * @param  SignInAddresses  $signInAddresses  The person's sign-in address, for the sample admins.
+     * @param  SampleAdmin  $sampleAdmin  Whether a short password is a sample admin's on a developer's machine, and whether a sample password is refused here.
      * @param  BreachedPasswords  $breached  Whether a password chosen is known to have been breached.
      */
     public function __construct(
@@ -79,7 +80,8 @@ final readonly class Passwords
      * @param  string  $password  The password typed.
      * @return PasswordCheck Wrong for nobody, a person with no password, or a wrong one, each after the
      *                       same work; too short for the person's own that is shorter than their least
-     *                       length now.
+     *                       length now, or that is a sample admin's sample password where the short
+     *                       sign-in is not offered.
      */
     public function check(?Person $person, #[\SensitiveParameter] string $password): PasswordCheck
     {
@@ -88,7 +90,9 @@ final readonly class Passwords
         if (! $right || $stored === null) {
             return PasswordCheck::Wrong;
         }
-        if (mb_strlen($password) < $this->minPasswordLength($person) && ! $this->sampleAdmin->mayKeepShortPassword($this->signInAddresses->of($person)?->value)) {
+        $address = $this->signInAddresses->of($person)?->value;
+        if ($this->sampleAdmin->refusesSamplePassword($address, $password)
+            || (mb_strlen($password) < $this->minPasswordLength($person) && ! $this->sampleAdmin->mayKeepShortPassword($address))) {
             return PasswordCheck::TooShort;
         }
         if ($this->hasher->needsRehash($stored->hash)) {

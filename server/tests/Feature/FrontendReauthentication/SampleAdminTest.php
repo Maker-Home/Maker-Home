@@ -19,6 +19,8 @@ use App\Support\Database\RuntimeEnvironment;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\SignInPages\SampleAdmins;
 
 /**
  * The sample admin's reauthentication through a first-party frontend's dialog (docs/design.md OPS-37, D192,
@@ -31,6 +33,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class SampleAdminTest extends FrontendReauthenticationTestCase
 {
+    use SampleAdmins;
+
     public function test_on_a_developers_machine_the_sample_admin_gives_the_reauthentication_with_the_sample_password_and_the_action_is_done(): void
     {
         $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
@@ -53,16 +57,17 @@ final class SampleAdminTest extends FrontendReauthenticationTestCase
         }
     }
 
-    public function test_in_production_the_sample_password_is_refused_as_too_short_and_gives_no_reauthentication(): void
+    #[DataProvider('sampleAdmins')]
+    public function test_in_production_the_sample_password_is_refused_as_too_short_and_gives_no_reauthentication(string $address, string $shortName, string $password, string $roleOperation): void
     {
-        $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
+        $admin = $this->sampleAdminAt($address);
         try {
             $this->inEnvironment(EnvironmentName::Local);
             $browser = $this->sampleBrowser($admin);
             $this->inEnvironment(EnvironmentName::Production);
             $reauthenticationId = (string) $this->begin($browser)->json('id');
 
-            $refused = $this->dialog($browser, "/frontendReauthentications/{$reauthenticationId}/answers", ['way' => 'password', 'answer' => SampleAdmin::PASSWORD]);
+            $refused = $this->dialog($browser, "/frontendReauthentications/{$reauthenticationId}/answers", ['way' => 'password', 'answer' => $password]);
 
             $refused->assertStatus(422)->assertJsonPath('error.code', 'passwordTooShort');
             $this->assertNull($this->reauthentication($reauthenticationId)->given_at);
