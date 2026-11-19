@@ -12,6 +12,7 @@ use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\Ledger\Invoice;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerSight;
+use App\Services\Lists\DayRanges;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\Neighbors;
@@ -38,6 +39,7 @@ final readonly class ReadInvoiceNeighbors
      * @param  PayerSight  $sight  Whether the caller may see every payer's money and name.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
         private LedgerReader $reader,
@@ -45,6 +47,7 @@ final readonly class ReadInvoiceNeighbors
         private PayerSight $sight,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
+        private DayRanges $ranges,
     ) {}
 
     /**
@@ -75,7 +78,7 @@ final readonly class ReadInvoiceNeighbors
                 return ListNeighbors::of(Neighbors::none());
             }
         }
-        $neighbors = $this->reader->invoiceNeighbors(new InvoiceFilter($payer, $request->type(), $request->state(), $request->raisedFrom(), $request->raisedBefore(), $request->overdue()), $invoiceId);
+        $neighbors = $this->reader->invoiceNeighbors(new InvoiceFilter($payer, $request->type(), $request->state(), $request->raisedFrom($this->ranges), $request->raisedBefore($this->ranges), $request->overdue()), $invoiceId);
 
         return ListNeighbors::of($neighbors->map(static fn (Invoice $invoice): ListNeighbor => new ListNeighbor($invoice->publicId(), LedgerReferences::of($invoice->public_id))));
     }

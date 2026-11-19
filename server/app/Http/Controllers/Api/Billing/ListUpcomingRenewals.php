@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Billing;
 use App\Http\Requests\Billing\ListUpcomingRenewalsRequest;
 use App\Http\Resources\Billing\BillingUpcomingRenewalList;
 use App\Services\Billing\BillingAccounts;
+use App\Services\Lists\DayRanges;
 use App\Support\Api\Caller;
 
 /**
@@ -20,8 +21,9 @@ final readonly class ListUpcomingRenewals
 {
     /**
      * @param  BillingAccounts  $accounts  Reads the renewals.
+     * @param  DayRanges  $ranges  Resolves a preset of days.
      */
-    public function __construct(private BillingAccounts $accounts) {}
+    public function __construct(private BillingAccounts $accounts, private DayRanges $ranges) {}
 
     /**
      * List them.
@@ -30,6 +32,6 @@ final readonly class ListUpcomingRenewals
      */
     public function __invoke(ListUpcomingRenewalsRequest $request): BillingUpcomingRenewalList
     {
-        return new BillingUpcomingRenewalList($this->accounts->upcoming($request->from(), $request->until(), Caller::of($request)));
+        return new BillingUpcomingRenewalList($this->accounts->upcoming($request->from($this->ranges), $request->until($this->ranges), Caller::of($request)));
     }
 }

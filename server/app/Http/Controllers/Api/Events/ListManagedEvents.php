@@ -9,6 +9,7 @@ use App\Http\Resources\Events\ManagedEventList;
 use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventLists;
+use App\Services\Lists\DayRanges;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -22,11 +23,13 @@ final readonly class ListManagedEvents
      * @param  EventLists  $lists  The list.
      * @param  EventAnswers  $answers  The answer for each.
      * @param  EventAudiences  $audiences  Which price the caller would pay.
+     * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
         private EventLists $lists,
         private EventAnswers $answers,
         private EventAudiences $audiences,
+        private DayRanges $ranges,
     ) {}
 
     /**
@@ -37,7 +40,7 @@ final readonly class ListManagedEvents
      */
     public function __invoke(ListManagedEventsRequest $request): ManagedEventList|Refusal
     {
-        $page = $this->lists->managed($request->filter(), $request->page());
+        $page = $this->lists->managed($request->filter($this->ranges), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

@@ -70,6 +70,6 @@ final readonly class BillingRunList
     {
         [$from, $until] = $this->days($query);
 
-        return $this->api->listBillingRuns($from, $until, $query->get(ListDeclaration::CURSOR));
+        return $this->api->listBillingRuns($from, $until, cursor: $query->get(ListDeclaration::CURSOR));
     }
 }

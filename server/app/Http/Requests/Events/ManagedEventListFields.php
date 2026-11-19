@@ -6,6 +6,8 @@ namespace App\Http\Requests\Events;
 
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventState;
+use App\Http\Requests\DayRangeFields;
+use App\Services\Lists\DayRanges;
 use App\Support\Contract\QueryBoolean;
 use App\Support\Events\ManagedFilter;
 use Illuminate\Validation\Rule;
@@ -17,6 +19,8 @@ use Illuminate\Validation\Validator;
  */
 trait ManagedEventListFields
 {
+    use DayRangeFields;
+
     /**
      * The rules of the filters.
      *
@@ -29,6 +33,7 @@ trait ManagedEventListFields
             'audience' => ['sometimes', Rule::enum(EventAudience::class)],
             'from' => ['sometimes', 'string', EventFields::DAY_FORMAT],
             'until' => ['sometimes', 'string', EventFields::DAY_FORMAT],
+            ...$this->presetRules(),
             'categoryId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'courseId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'areaId' => ['sometimes', 'string', EventFields::ID_PATTERN],
@@ -37,13 +42,15 @@ trait ManagedEventListFields
     }
 
     /**
-     * The checks the rules cannot state: the span does not end before it starts.
+     * The checks the rules cannot state: the span does not end before it starts, and a preset is not sent
+     * beside a day.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
         return [
+            ...$this->presetCheck(),
             'until' => function (Validator $validator): void {
                 $from = $this->input('from');
                 $until = $this->input('until');
@@ -55,10 +62,13 @@ trait ManagedEventListFields
     }
 
     /**
-     * The events asked for.
+     * The events asked for, a preset's days resolved now.
+     *
+     * @param  DayRanges  $ranges  Resolves a preset.
      */
-    public function filter(): ManagedFilter
+    public function filter(DayRanges $ranges): ManagedFilter
     {
+        [$from, $until] = $this->rangeDays($ranges);
         $text = fn (string $field): ?string => is_string($this->validated($field)) ? (string) $this->validated($field) : null;
         $state = $text('state');
         $audience = $text('audience');
@@ -67,8 +77,8 @@ trait ManagedEventListFields
         return new ManagedFilter(
             state: $state === null ? null : EventState::from($state),
             audience: $audience === null ? null : EventAudience::from($audience),
-            from: $text('from'),
-            until: $text('until'),
+            from: $from,
+            until: $until,
             categoryId: $text('categoryId'),
             courseId: $text('courseId'),
             areaId: $text('areaId'),

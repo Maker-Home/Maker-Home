@@ -8,6 +8,7 @@ use App\Contracts\RateLimits\RefusedPermissions;
 use App\Http\Requests\Recovery\ListRecoveryCasesRequest;
 use App\Http\Resources\Recovery\RecoveryCaseDetail;
 use App\Services\Ledger\PayerSight;
+use App\Services\Lists\DayRanges;
 use App\Services\RateLimits\AfterTransactions;
 use App\Services\Recovery\RecoveryCaseAnswers;
 use App\Services\Recovery\RecoveryCaseListing;
@@ -38,6 +39,7 @@ final readonly class ListRecoveryCases
      * @param  PayerSight  $sight  Whether the caller may see every payer's money and name.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
         private RecoveryCaseListing $listing,
@@ -45,6 +47,7 @@ final readonly class ListRecoveryCases
         private PayerSight $sight,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
+        private DayRanges $ranges,
     ) {}
 
     /**
@@ -68,7 +71,7 @@ final readonly class ListRecoveryCases
 
             return $everyone;
         }
-        $page = $this->listing->page($request->filter(), $request->page());
+        $page = $this->listing->page($request->filter($this->ranges), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

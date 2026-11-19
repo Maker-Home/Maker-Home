@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Billing;
 
+use App\Http\Requests\DayRangeFields;
+use App\Services\Lists\DayRanges;
 use App\Support\Billing\Term;
 use Illuminate\Validation\Validator;
 
 /**
  * The two days that bound a list of the billing part (docs/design.md PAY-33): the first and the last, both
  * included, the last on or after the first and at most {@see self::MOST_DAYS} days on from it, so one call
- * costs what one season's renewals do.
+ * costs what one season's renewals do; or in their place a preset of days, which covers a month at most.
  */
 trait BillingDayBounds
 {
+    use DayRangeFields;
+
     /** The most days a list spans. */
     public const int MOST_DAYS = 92;
 
@@ -21,26 +25,28 @@ trait BillingDayBounds
     private const string DAY_FORMAT = 'date_format:Y-m-d';
 
     /**
-     * The rules of the two days.
+     * The rules of the two days, each needed where no preset is sent, and of the preset.
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
     private function dayRules(): array
     {
         return [
-            'from' => ['required', 'string', self::DAY_FORMAT],
-            'until' => ['required', 'string', self::DAY_FORMAT],
+            'from' => ['required_without:datePreset', 'string', self::DAY_FORMAT],
+            'until' => ['required_without:datePreset', 'string', self::DAY_FORMAT],
+            ...$this->presetRules(),
         ];
     }
 
     /**
-     * The check the rules cannot state: the last day is on or after the first, and not too far on.
+     * The checks the rules cannot state: the last day sent is on or after the first, and not too far on,
+     * and a preset is not sent beside a day.
      *
-     * @return array<string, \Closure(Validator): void> The check, by the field it can fail.
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
-        return ['until' => function (Validator $validator): void {
+        return [...$this->presetCheck(), 'until' => function (Validator $validator): void {
             $from = $this->input('from');
             $until = $this->input('until');
             if (! is_string($from) || ! is_string($until) || $validator->errors()->has('from') || $validator->errors()->has('until')) {
@@ -53,18 +59,22 @@ trait BillingDayBounds
     }
 
     /**
-     * The first day, `Y-m-d`.
+     * The first day, `Y-m-d`: as sent, or as the preset resolves now.
+     *
+     * @param  DayRanges  $ranges  Resolves a preset.
      */
-    public function from(): string
+    public function from(DayRanges $ranges): string
     {
-        return (string) $this->validated('from');
+        return (string) $this->rangeDays($ranges)[0];
     }
 
     /**
-     * The last day, `Y-m-d`.
+     * The last day, `Y-m-d`: as sent, or as the preset resolves now.
+     *
+     * @param  DayRanges  $ranges  Resolves a preset.
      */
-    public function until(): string
+    public function until(DayRanges $ranges): string
     {
-        return (string) $this->validated('until');
+        return (string) $this->rangeDays($ranges)[1];
     }
 }

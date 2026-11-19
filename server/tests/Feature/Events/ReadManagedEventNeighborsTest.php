@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Events\EventRegistration;
 use Database\Fixtures\EventFixture;
+use Tests\Support\Lists\OrganizationDays;
 
 /**
  * readManagedEventNeighbors (docs/design.md ADM-1, R526): an event's place in the admins' list of every
@@ -55,6 +56,27 @@ final class ReadManagedEventNeighborsTest extends EventsTestCase
 
         $this->assertSame([$first->public_id, $last->public_id, false, null, 2], [$left->json('previous.id'), $left->json('next.id'), $left->json('inList'), $left->json('place'), $left->json('total')]);
         $this->assertSame([null, null, false, null, 0], [$nowhere->json('previous'), $nowhere->json('next'), $nowhere->json('inList'), $nowhere->json('place'), $nowhere->json('total')]);
+    }
+
+    public function test_a_preset_lists_and_places_what_its_two_days_list(): void
+    {
+        $category = $this->ground->category();
+        $area = EventFixture::area($this->ground->area());
+        $this->events->event('Days ago', [$category], $area, $this->at(1), self::FREE);
+        $yesterday = $this->events->event('Yesterday', [$category], $area, $this->at(3), self::FREE);
+        $this->events->event('Later', [$category], $area, $this->at(10), self::FREE);
+        $this->travel(4)->days();
+        [, $as] = $this->signedIn([Permission::EventsEventViewAll]);
+        $days = $this->app->make(OrganizationDays::class);
+        $query = 'categoryId='.$category->id;
+
+        $lastWeek = $this->listedIds("/api/v1/managedEvents?{$query}&datePreset=last7Days", $as);
+        $this->assertCount(2, $lastWeek);
+        $this->assertSame($this->listedIds("/api/v1/managedEvents?{$query}&from={$days->day(-6)}&until={$days->day()}", $as), $lastWeek);
+        $this->assertSame([$yesterday->public_id], $this->listedIds("/api/v1/managedEvents?{$query}&datePreset=yesterday", $as));
+        $placed = $this->callOperation('GET', "/api/v1/managedEvents/{$yesterday->public_id}/neighbors?{$query}&datePreset=last7Days", headers: $as)->assertStatus(200);
+        $this->assertSame($this->callOperation('GET', "/api/v1/managedEvents/{$yesterday->public_id}/neighbors?{$query}&from={$days->day(-6)}&until={$days->day()}", headers: $as)->json(), $placed->json());
+        $this->assertSame(2, $placed->json('total'));
     }
 
     public function test_the_call_refuses_what_the_list_refuses(): void

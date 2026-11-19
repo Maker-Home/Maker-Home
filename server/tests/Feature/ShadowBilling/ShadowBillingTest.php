@@ -46,6 +46,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Imports\RecordingReadPause;
+use Tests\Support\Lists\OrganizationDays;
 
 /**
  * Shadow billing through its job, its list and its two reports (docs/design.md MIG-15, MIG-40), with the
@@ -138,6 +139,10 @@ final class ShadowBillingTest extends BillingTestCase
         $this->assertContains($taxed->public_id, $ids);
         $this->assertContains($late->public_id, $ids);
         $this->assertNotContains($amount->public_id, $ids, 'A filter by difference keeps only the rows that show one.');
+        $days = $this->app->make(OrganizationDays::class);
+        $lastWeek = $this->callOperation('GET', '/api/v1/shadowCharges?differences=tax,day&datePreset=last7Days', headers: $as)->assertStatus(200)->json('items');
+        $this->assertSame($this->callOperation('GET', '/api/v1/shadowCharges?differences=tax,day&from='.$days->day(-6).'&until='.$days->day(), headers: $as)->assertStatus(200)->json('items'), $lastWeek, 'A preset keeps what its two days keep.');
+        $this->assertContains($taxed->public_id, array_column(array_column((array) $lastWeek, 'payer'), 'id'));
     }
 
     public function test_a_membership_under_a_renewal_hold_and_a_service_holding_write_no_charge(): void

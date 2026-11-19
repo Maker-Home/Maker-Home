@@ -8,12 +8,15 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\People\ListPeopleRequest;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Services\Contract\ListFilterSchemas;
+use App\Support\Contract\DayRange;
 use App\Support\Contract\SchemaRegistry;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\Filters\FilteredSketch;
 use Tests\Unit\Contract\Samples\Filters\FilteredSketchesRequest;
 use Tests\Unit\Contract\Samples\Filters\MisfiledSketchesRequest;
+use Tests\Unit\Contract\Samples\Filters\MisrangedSketchesRequest;
 use Tests\Unit\Contract\Samples\Filters\SketchOwnersRequest;
+use Tests\Unit\Contract\Samples\Filters\TwiceRangedSketchesRequest;
 use Tests\Unit\Contract\Samples\SketchOwner;
 
 /**
@@ -77,6 +80,64 @@ final class ListFilterSchemasTest extends TestCase
             'readSketch: its request declares filters, and it answers no list',
             'readStrayNeighbors: it answers a record\'s neighbors, and no list stands at /api/v1/strays beside it',
         ], $problems);
+    }
+
+    public function test_the_generator_stops_at_a_range_of_days_declared_wrong_and_at_two_ranges(): void
+    {
+        $misranged = self::list('listMisrangedSketches', '/api/v1/misrangedSketches', 'filteredSketchList', ['priceFrom', 'pricePreset']);
+        $twice = self::list('listTwiceRangedSketches', '/api/v1/twiceRangedSketches', 'filteredSketchList', ['priceFrom', 'priceBefore', 'pricePreset']);
+
+        [, $problems] = $this->written([$misranged, $twice], [
+            'listMisrangedSketches' => MisrangedSketchesRequest::class,
+            'listTwiceRangedSketches' => TwiceRangedSketchesRequest::class,
+        ]);
+
+        $this->assertSame([
+            'listMisrangedSketches: its range of days names priceBefore, which is not a field its request takes',
+            'listMisrangedSketches: the preset pricePreset has no filter that reads what its bounds read',
+            'listTwiceRangedSketches: its request declares more than one range of days',
+        ], $problems);
+    }
+
+    public function test_each_lists_preset_of_days_takes_the_presets_and_names_what_its_bounds_name(): void
+    {
+        $contract = json_decode((string) file_get_contents(base_path('../api/openapi.json')), true, 512, JSON_THROW_ON_ERROR);
+        $presets = [];
+        foreach ($contract['paths'] as $operations) {
+            foreach ($operations as $operation) {
+                $parameters = [];
+                foreach (is_array($operation) ? $operation['parameters'] ?? [] : [] as $parameter) {
+                    if (isset($parameter['name'])) {
+                        $parameters[$parameter['name']] = $parameter;
+                    }
+                }
+                foreach (['raisedPreset' => 'raisedFrom', 'checkedAtPreset' => 'checkedAtFrom', 'datePreset' => 'from'] as $preset => $bound) {
+                    if (isset($parameters[$preset])) {
+                        $presets[$operation['operationId']] = $preset;
+                        $this->assertSame(['$ref' => '#/components/schemas/datePreset'], $parameters[$preset]['schema'], $operation['operationId']);
+                        $this->assertSame(DayRange::DESCRIPTION, $parameters[$preset]['description'], $operation['operationId']);
+                        $this->assertSame($parameters[$bound]['x-shownWith'] ?? null, $parameters[$preset]['x-shownWith'] ?? null, $operation['operationId']);
+                        $this->assertFalse($parameters[$preset]['required']);
+                    }
+                }
+            }
+        }
+        ksort($presets);
+
+        $this->assertSame([
+            'listAccessRecords' => 'checkedAtPreset',
+            'listAuditEntries' => 'datePreset',
+            'listBillingRuns' => 'datePreset',
+            'listInvoices' => 'raisedPreset',
+            'listLogEntries' => 'datePreset',
+            'listManagedEvents' => 'datePreset',
+            'listRecoveryCases' => 'datePreset',
+            'listShadowCharges' => 'datePreset',
+            'listUpcomingRenewals' => 'datePreset',
+            'readInvoiceNeighbors' => 'raisedPreset',
+            'readManagedEventNeighbors' => 'datePreset',
+        ], $presets);
+        $this->assertSame(['today', 'yesterday', 'last7Days', 'last30Days', 'thisMonth', 'lastMonth'], $contract['components']['schemas']['datePreset']['enum']);
     }
 
     public function test_the_list_of_people_names_for_each_filter_and_order_the_permission_its_refusal_asks(): void

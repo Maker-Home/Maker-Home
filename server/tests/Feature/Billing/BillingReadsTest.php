@@ -35,6 +35,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Lists\OrganizationDays;
 
 /**
  * Billing's reads and the notice of a missing method (docs/design.md PAY-20, PAY-32, PAY-33, PAY-49,
@@ -89,6 +90,24 @@ final class BillingReadsTest extends BillingTestCase
         $named = array_values(array_filter($rows, static fn (array $one): bool => ($one['payer']['id'] ?? null) === $payer->public_id));
         $this->assertSame([['id' => $payer->public_id, 'name' => $payer->display_name], 'leftOut', null], [$named[0]['payer'], $named[0]['outcome'], $named[0]['invoiceId']]);
         $this->assertArrayNotHasKey('payerPersonId', $named[0]);
+    }
+
+    public function test_a_preset_lists_the_renewals_and_the_runs_its_two_days_list_and_without_either_the_days_are_needed(): void
+    {
+        $this->travelTo(CarbonImmutable::now()->startOfMonth()->addMonthNoOverflow()->addDays(9)->setTime(12, 0));
+        $today = $this->billingToday();
+        $due = MembershipTermDays::after($today, 3);
+        $renewing = $this->paidMembership($this->payer(), $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($today, 2));
+        [, $as] = $this->signedIn([Permission::MoneyBillingView, Permission::MembersPersonView, Permission::MoneyAccountView]);
+        $days = $this->app->make(OrganizationDays::class);
+        $month = CarbonImmutable::parse($today);
+        $read = fn (string $path): array => (array) $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->json();
+
+        $preset = $read('/api/v1/upcomingRenewals?datePreset=thisMonth');
+        $this->assertSame($read('/api/v1/upcomingRenewals?from='.$month->startOfMonth()->format('Y-m-d').'&until='.$month->endOfMonth()->format('Y-m-d')), $preset);
+        $this->assertCount(1, $this->renewalsOf((array) $preset['items'], $renewing->public_id));
+        $this->assertSame($read('/api/v1/billingRuns?from='.$days->day(-6).'&until='.$days->day()), $read('/api/v1/billingRuns?datePreset=last7Days'));
+        $this->callOperation('GET', '/api/v1/billingRuns', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['from', 'until']]]);
     }
 
     public function test_people_are_filtered_by_their_saved_method_only_with_the_permission_to_view_it(): void

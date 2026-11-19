@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\ShadowBilling;
 
 use App\Http\Requests\ShadowBilling\ListShadowChargesRequest;
 use App\Http\Resources\ShadowBilling\ShadowCharge;
+use App\Services\Lists\DayRanges;
 use App\Services\ShadowBilling\ShadowChargeList;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -26,8 +27,9 @@ final readonly class ListShadowCharges
 {
     /**
      * @param  ShadowChargeList  $list  Reads the comparison.
+     * @param  DayRanges  $ranges  Resolves a preset of days.
      */
-    public function __construct(private ShadowChargeList $list) {}
+    public function __construct(private ShadowChargeList $list, private DayRanges $ranges) {}
 
     /**
      * One page of it.
@@ -37,6 +39,6 @@ final readonly class ListShadowCharges
      */
     public function __invoke(ListShadowChargesRequest $request): Page|Refusal
     {
-        return $this->list->page($request->filter(), $request->page(), Caller::of($request));
+        return $this->list->page($request->filter($this->ranges), $request->page(), Caller::of($request));
     }
 }

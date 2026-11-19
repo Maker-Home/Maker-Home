@@ -74,6 +74,25 @@ final readonly class MembershipDays
     }
 
     /**
+     * The first moment of a day, set on the day itself: midnight, or where the clock change skips
+     * midnight, the first moment the day has. Never found by counting hours from another day, since a day
+     * of a clock change is 23 or 25 hours long.
+     *
+     * @param  string  $day  The day, `Y-m-d`.
+     *
+     * @throws \LogicException When the day is not `Y-m-d`.
+     */
+    public function startOf(string $day): \DateTimeImmutable
+    {
+        $start = \DateTimeImmutable::createFromFormat('!Y-m-d', $day, $this->zone());
+        if ($start === false || $start->format('Y-m-d') !== $day) {
+            throw new \LogicException("{$day} is not a day written Y-m-d.");
+        }
+
+        return $start;
+    }
+
+    /**
      * The organization's time zone.
      *
      * @throws \LogicException When the setting's value is not a zone name.

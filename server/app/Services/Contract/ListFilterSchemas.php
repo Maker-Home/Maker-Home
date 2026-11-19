@@ -9,6 +9,7 @@ use App\Http\Resources\Lists\ListNeighbors;
 use App\Support\Api\Visibility;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
+use App\Support\Contract\DayRange;
 use App\Support\Contract\Filter;
 use App\Support\Contract\SchemaRegistry;
 use App\Support\Contract\ShownWith;
@@ -33,7 +34,8 @@ use App\Support\Contract\ShownWith;
  * both reads a field and says a permission of its own, at a field or an order that a row does not carry,
  * at a field shown both by a visibility class and by a permission, at a request that declares filters
  * and answers no list, and at a neighbors read with no list beside it or with other filters than its
- * list's.
+ * list's. It stops too at a range of days ({@see DayRange}) that names a field the request does not take,
+ * at one whose preset has no filter reading what its bounds read, and at a request with two ranges.
  */
 final readonly class ListFilterSchemas
 {
@@ -80,7 +82,7 @@ final readonly class ListFilterSchemas
                 continue;
             }
             try {
-                $described[$index]['operation']['parameters'] = $this->parameters($operation['operation'], $filters, $row, $registry);
+                $described[$index]['operation']['parameters'] = $this->parameters($operation['operation'], $filters, $row, $registry, $request);
             } catch (ContractError $error) {
                 $problems = [...$problems, ...array_map(static fn (string $problem): string => "{$operation['operationId']}: {$problem}", $error->problems)];
             }
@@ -191,11 +193,12 @@ final readonly class ListFilterSchemas
      * @param  list<\ReflectionAttribute<Filter>>  $filters  The filters its request declares.
      * @param  class-string  $row  The resource class of one row.
      * @param  SchemaRegistry  $registry  The named schemas.
+     * @param  ?class-string  $request  The form request, for its range of days; null for none.
      * @return list<mixed>
      *
      * @throws ContractError For what the filters declare wrong.
      */
-    private function parameters(array $operation, array $filters, string $row, SchemaRegistry $registry): array
+    private function parameters(array $operation, array $filters, string $row, SchemaRegistry $registry, ?string $request): array
     {
         /** @var list<mixed> $parameters */
         $parameters = is_array($operation['parameters'] ?? null) ? $operation['parameters'] : [];
@@ -221,6 +224,9 @@ final readonly class ListFilterSchemas
                 continue;
             }
             $declared[$filter->field] = $filter;
+        }
+        if ($request !== null) {
+            $problems = [...$problems, ...self::rangeProblems($request, $taken, $declared)];
         }
         foreach ($parameters as $index => $parameter) {
             if (! is_array($parameter) || ($parameter['in'] ?? null) !== 'query' || ! is_string($parameter['name'] ?? null)) {
@@ -251,6 +257,40 @@ final readonly class ListFilterSchemas
         }
 
         return array_values($parameters);
+    }
+
+    /**
+     * What is wrong with a request's range of days: one range at most, each of its fields one the request
+     * takes, and its preset filtered on what its first bound reads, so the two ask the same permission.
+     *
+     * @param  class-string  $request  The form request.
+     * @param  array<string, int>  $taken  The query fields it takes, by name.
+     * @param  array<string, Filter>  $declared  Its filters, by field.
+     * @return list<string>
+     */
+    private static function rangeProblems(string $request, array $taken, array $declared): array
+    {
+        $ranges = (new \ReflectionClass($request))->getAttributes(DayRange::class);
+        if (count($ranges) > 1) {
+            return ['its request declares more than one range of days'];
+        }
+        if ($ranges === []) {
+            return [];
+        }
+        $range = $ranges[0]->newInstance();
+        $problems = [];
+        foreach ([$range->from, $range->to, $range->preset] as $field) {
+            if (! isset($taken[$field])) {
+                $problems[] = "its range of days names {$field}, which is not a field its request takes";
+            }
+        }
+        $preset = $declared[$range->preset] ?? null;
+        $bound = $declared[$range->from] ?? null;
+        if ($preset === null || $bound === null || ($preset->reads ?? $preset->field) !== ($bound->reads ?? $bound->field) || ($preset->shownWith === null ? [] : $preset->shownWith->permissions) !== ($bound->shownWith === null ? [] : $bound->shownWith->permissions)) {
+            $problems[] = "the preset {$range->preset} has no filter that reads what its bounds read";
+        }
+
+        return $problems;
     }
 
     /**

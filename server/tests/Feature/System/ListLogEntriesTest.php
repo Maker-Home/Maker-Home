@@ -12,6 +12,7 @@ use App\Services\System\StoredLog;
 use App\Support\System\LogLine;
 use Carbon\CarbonImmutable;
 use Psr\Log\LoggerInterface;
+use Tests\Support\Lists\OrganizationDays;
 
 /**
  * The operation listLogEntries (docs/design.md LOG-1, LOG-2, LOG-4): the stored log searched by request,
@@ -79,6 +80,25 @@ final class ListLogEntriesTest extends SystemTestCase
         $this->assertSame(['after '.$tag, 'inside '.$tag], array_column((array) $fromOnly->assertStatus(200)->json('items'), 'message'));
         $this->assertSame(['before '.$tag], array_column((array) $toOnly->assertStatus(200)->json('items'), 'message'));
         $this->assertNotSame($adminId->value, $personId);
+    }
+
+    public function test_a_preset_lists_the_lines_its_two_moments_list(): void
+    {
+        [, $as] = $this->person([Permission::SystemLogView]);
+        $tag = $this->ids->next()->value;
+        $personId = $this->ids->next()->value;
+        $now = CarbonImmutable::now()->startOfSecond();
+        $log = $this->app->make(StoredLog::class);
+        foreach ([-2 => 'before', 0 => 'today'] as $days => $message) {
+            $log->write(new LogLine($now->addDays($days)->utc()->toDateTimeImmutable(), LogLevel::Info, $message.' '.$tag, null, $personId, []));
+        }
+        $base = '/api/v1/logEntries?personId='.$personId;
+        $bounds = $this->app->make(OrganizationDays::class)->moments('from', 'to', 0, 0);
+        $messages = fn (string $query): array => array_column((array) $this->callOperation('GET', $base.'&'.$query, headers: $as)->assertStatus(200)->json('items'), 'message');
+
+        $this->assertSame(['today '.$tag], $messages('datePreset=today'));
+        $this->assertSame($messages($bounds), $messages('datePreset=today'));
+        $this->assertSame(['today '.$tag, 'before '.$tag], $messages('datePreset=last7Days'));
     }
 
     public function test_a_cursor_this_list_did_not_give_and_an_undeclared_field_are_refused(): void

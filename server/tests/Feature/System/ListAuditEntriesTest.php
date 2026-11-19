@@ -23,6 +23,7 @@ use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Lists\OrganizationDays;
 
 /**
  * The operation listAuditEntries (docs/design.md AUD-7, AUD-9): a record's history field by field,
@@ -180,6 +181,26 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->assertSame(['2'], $values($inOffset->assertStatus(200)));
         $this->assertSame(['3', '2'], $values($fromOnly->assertStatus(200)));
         $this->assertSame(['1'], $values($toOnly->assertStatus(200)));
+    }
+
+    public function test_a_preset_lists_the_entries_its_two_moments_list(): void
+    {
+        $setting = $this->declareSetting(SettingType::Integer, 0);
+        [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemAuditView]);
+        $this->permissions->reachSetting($adminId, $setting->name);
+        $now = CarbonImmutable::now()->startOfSecond();
+        foreach ([-2 => 1, 0 => 2] as $days => $value) {
+            $this->travelTo($now->addDays($days));
+            $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => $value], $as)->assertStatus(200);
+        }
+        $recordId = (string) DB::table('settings')->where('name', $setting->name)->value('public_id');
+        $base = '/api/v1/auditEntries?recordType=setting&recordId='.$recordId;
+        $bounds = $this->app->make(OrganizationDays::class)->moments('from', 'to', 0, 0);
+        $values = fn (string $query): array => array_map(static fn (array $entry): string => (string) self::change($entry, 'value')['after'], (array) $this->callOperation('GET', $base.'&'.$query, headers: $as)->assertStatus(200)->json('items'));
+
+        $this->assertSame(['2'], $values('datePreset=today'));
+        $this->assertSame($values($bounds), $values('datePreset=today'));
+        $this->assertSame(['2', '1'], $values('datePreset=last7Days'));
     }
 
     public function test_entries_are_narrowed_by_type_operation_request_and_integration_key(): void

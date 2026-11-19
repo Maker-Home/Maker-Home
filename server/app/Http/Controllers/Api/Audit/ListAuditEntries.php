@@ -13,6 +13,7 @@ use App\Http\Resources\Audit\AuditEntryList;
 use App\Models\People\Person;
 use App\Services\Audit\AuditReader;
 use App\Services\Audit\SensitiveReads;
+use App\Services\Lists\DayRanges;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\StandardRefusals;
@@ -57,6 +58,7 @@ final readonly class ListAuditEntries
      * @param  PersonRecords  $people  The person a merged record's id leads to, and the records merged into a person.
      * @param  PermissionAnswer  $permissions  Which of a person's fields the caller may see.
      * @param  SensitiveReads  $readings  Whether showing a person's values is a reading recorded, and records it.
+     * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
         private AuditReader $reader,
@@ -64,6 +66,7 @@ final readonly class ListAuditEntries
         private PersonRecords $people,
         private PermissionAnswer $permissions,
         private SensitiveReads $readings,
+        private DayRanges $ranges,
     ) {}
 
     /**
@@ -91,6 +94,7 @@ final readonly class ListAuditEntries
         $actor = $request->actorPersonId();
         [$recordType, $recordId] = $request->record();
         $filter = $request->filter(
+            $this->ranges,
             $about === null ? [] : $this->people->mergedInto($about),
             $actor === null ? [] : $this->people->mergedInto($actor),
             $recordId !== null && $recordType === (new Person)->auditRecordType() ? $this->people->mergedInto($recordId) : [],

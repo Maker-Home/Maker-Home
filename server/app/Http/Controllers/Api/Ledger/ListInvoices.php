@@ -11,6 +11,7 @@ use App\Http\Resources\Ledger\LedgerInvoice;
 use App\Models\Ledger\Invoice;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\PayerSight;
+use App\Services\Lists\DayRanges;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -36,6 +37,7 @@ final readonly class ListInvoices
      * @param  PayerSight  $sight  Whether the caller may see every payer's money and name.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
         private LedgerReader $reader,
@@ -43,6 +45,7 @@ final readonly class ListInvoices
         private PayerSight $sight,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
+        private DayRanges $ranges,
     ) {}
 
     /**
@@ -73,7 +76,7 @@ final readonly class ListInvoices
                 return new Page([], null);
             }
         }
-        $page = $this->reader->invoices(new InvoiceFilter($payer, $request->type(), $request->state(), $request->raisedFrom(), $request->raisedBefore(), $request->overdue()), $request->page());
+        $page = $this->reader->invoices(new InvoiceFilter($payer, $request->type(), $request->state(), $request->raisedFrom($this->ranges), $request->raisedBefore($this->ranges), $request->overdue()), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

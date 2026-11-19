@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Audit;
 use App\Http\Requests\Audit\ListLogEntriesRequest;
 use App\Http\Resources\Audit\LogEntry;
 use App\Http\Resources\Audit\LogEntryList;
+use App\Services\Lists\DayRanges;
 use App\Services\System\StoredLog;
 use App\Support\Refusal;
 
@@ -19,8 +20,9 @@ final readonly class ListLogEntries
 {
     /**
      * @param  StoredLog  $log  The stored log.
+     * @param  DayRanges  $ranges  Resolves a preset of days.
      */
-    public function __construct(private StoredLog $log) {}
+    public function __construct(private StoredLog $log, private DayRanges $ranges) {}
 
     /**
      * One page of the lines asked for.
@@ -32,7 +34,7 @@ final readonly class ListLogEntries
      */
     public function __invoke(ListLogEntriesRequest $request): LogEntryList|Refusal
     {
-        $page = $this->log->page($request->filter(), $request->page());
+        $page = $this->log->page($request->filter($this->ranges), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

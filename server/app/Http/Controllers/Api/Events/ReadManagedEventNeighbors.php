@@ -10,6 +10,7 @@ use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\Events\Event;
 use App\Services\Events\EventLists;
 use App\Services\Events\EventRules;
+use App\Services\Lists\DayRanges;
 
 /**
  * Read where an event stands in the admins' list of every event (docs/design.md ADM-1, R526): the events
@@ -23,10 +24,12 @@ final readonly class ReadManagedEventNeighbors
     /**
      * @param  EventLists  $lists  The list.
      * @param  EventRules  $rules  Each neighbor's title, a class's its course's name.
+     * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
         private EventLists $lists,
         private EventRules $rules,
+        private DayRanges $ranges,
     ) {}
 
     /**
@@ -37,7 +40,7 @@ final readonly class ReadManagedEventNeighbors
      */
     public function __invoke(ReadManagedEventNeighborsRequest $request, Event $eventId): ListNeighbors
     {
-        $neighbors = $this->lists->managedNeighbors($request->filter(), $eventId);
+        $neighbors = $this->lists->managedNeighbors($request->filter($this->ranges), $eventId);
         $rules = $this->rules->of(array_values(array_filter([$neighbors->previous, $neighbors->next], static fn (mixed $event): bool => $event instanceof Event)));
 
         return ListNeighbors::of($neighbors->map(static fn (Event $event): ListNeighbor => new ListNeighbor($event->publicId(), $rules[$event->id]->title)));

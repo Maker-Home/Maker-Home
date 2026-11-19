@@ -7,21 +7,24 @@ namespace App\Http\Requests\Access;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\DayRangeFields;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Http\Requests\PagedRequest;
 use App\Http\Requests\Places\PlaceFields;
+use App\Services\Lists\DayRanges;
+use App\Support\Contract\DayRange;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 use App\Support\Contract\ShownWith;
-use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
  * The input of listing the access record (docs/design.md ACC-13, SEC-8): only the checks of one person, of
  * one tool, of one area and every area inside it, or from one piece of hardware; only those allowed or
- * refused, or refused for one reason; only those answered in a range of moments; each if wanted, and the
- * page.
+ * refused, or refused for one reason; only those answered in a range of moments, or in the days of a
+ * preset; each if wanted, and the page.
  */
 #[Describes('Only the checks of this person, by their id.', field: 'personId')]
 #[Describes('Only the checks made at this tool, by its id. It asks the permission to view that tool.', field: 'toolId')]
@@ -31,6 +34,7 @@ use Illuminate\Validation\Rule;
 #[Describes('Only the checks refused for this reason.', field: 'reason')]
 #[Describes('Only the checks answered at or after this moment.', field: 'checkedAtFrom')]
 #[Describes('Only the checks answered before this moment.', field: 'checkedAtBefore')]
+#[Describes(DayRange::DESCRIPTION, field: 'checkedAtPreset', checkedBeyondRules: true)]
 #[Filter('personId', reads: 'person')]
 #[Filter('toolId', shownWith: new ShownWith(Permission::AccessToolView))]
 #[Filter('areaId', shownWith: new ShownWith(Permission::AccessAreaView))]
@@ -39,8 +43,11 @@ use Illuminate\Validation\Rule;
 #[Filter('reason')]
 #[Filter('checkedAtFrom', reads: 'checkedAt')]
 #[Filter('checkedAtBefore', reads: 'checkedAt')]
+#[Filter('checkedAtPreset', reads: 'checkedAt')]
+#[DayRange(from: 'checkedAtFrom', to: 'checkedAtBefore', preset: 'checkedAtPreset', moments: true)]
 final class ListAccessRecordsRequest extends ApiRequest
 {
+    use DayRangeFields;
     use PagedRequest;
 
     /**
@@ -60,8 +67,19 @@ final class ListAccessRecordsRequest extends ApiRequest
             'reason' => ['sometimes', Rule::enum(AccessReason::class)->except([AccessReason::None])],
             'checkedAtFrom' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
             'checkedAtBefore' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
+            ...$this->presetRules(),
             ...$this->pageRules(),
         ];
+    }
+
+    /**
+     * The check the rules cannot state: a preset is not sent beside a moment.
+     *
+     * @return array<string, \Closure(Validator): void> The check, by the field it can fail.
+     */
+    public function after(): array
+    {
+        return $this->presetCheck();
     }
 
     /**
@@ -121,19 +139,23 @@ final class ListAccessRecordsRequest extends ApiRequest
     }
 
     /**
-     * Answered at or after this moment; null for no bound.
+     * Answered at or after this moment, as sent or as the preset resolves now; null for no bound.
+     *
+     * @param  DayRanges  $ranges  Resolves a preset.
      */
-    public function checkedAtFrom(): ?\DateTimeImmutable
+    public function checkedAtFrom(DayRanges $ranges): ?\DateTimeImmutable
     {
-        return $this->moment('checkedAtFrom');
+        return $this->rangeMoments($ranges)[0];
     }
 
     /**
-     * Answered before this moment; null for no bound.
+     * Answered before this moment, as sent or as the preset resolves now; null for no bound.
+     *
+     * @param  DayRanges  $ranges  Resolves a preset.
      */
-    public function checkedAtBefore(): ?\DateTimeImmutable
+    public function checkedAtBefore(DayRanges $ranges): ?\DateTimeImmutable
     {
-        return $this->moment('checkedAtBefore');
+        return $this->rangeMoments($ranges)[1];
     }
 
     /**
@@ -146,17 +168,5 @@ final class ListAccessRecordsRequest extends ApiRequest
         $value = $this->validated($field);
 
         return is_string($value) ? $value : null;
-    }
-
-    /**
-     * A moment of the query, in UTC; null when not sent.
-     *
-     * @param  string  $field  The field.
-     */
-    private function moment(string $field): ?\DateTimeImmutable
-    {
-        $value = $this->validated($field);
-
-        return is_string($value) ? CarbonImmutable::parse($value)->utc()->toDateTimeImmutable() : null;
     }
 }

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Billing;
 use App\Http\Requests\Billing\ListBillingRunsRequest;
 use App\Http\Resources\Billing\BillingRunEntry;
 use App\Services\Billing\BillingAccounts;
+use App\Services\Lists\DayRanges;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -21,8 +22,9 @@ final readonly class ListBillingRuns
 {
     /**
      * @param  BillingAccounts  $accounts  Reads the runs.
+     * @param  DayRanges  $ranges  Resolves a preset of days.
      */
-    public function __construct(private BillingAccounts $accounts) {}
+    public function __construct(private BillingAccounts $accounts, private DayRanges $ranges) {}
 
     /**
      * One page of them.
@@ -32,6 +34,6 @@ final readonly class ListBillingRuns
      */
     public function __invoke(ListBillingRunsRequest $request): Page|Refusal
     {
-        return $this->accounts->runs($request->from(), $request->until(), $request->page(), Caller::of($request));
+        return $this->accounts->runs($request->from($this->ranges), $request->until($this->ranges), $request->page(), Caller::of($request));
     }
 }

@@ -12,6 +12,7 @@ use App\Http\Requests\Access\ListAccessRecordsRequest;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Models\Access\AccessRecord;
 use App\Models\People\Person;
+use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\PrintedCodeFixture;
@@ -20,6 +21,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\Access\WithheldReach;
+use Tests\Support\Lists\OrganizationDays;
 
 /**
  * Reading the access record (docs/design.md ACC-13, SEC-8, AUD-2, PRM-5, R608): every check made with
@@ -183,6 +185,26 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->assertSame($ownBefore, $this->readsOf($admin['person']), 'The caller reading their own checks is not recorded.');
         $this->list('hardwareId='.$this->ids->next()->value, $admin['headers'])->assertStatus(200);
         $this->assertSame($before + 1, $this->readsOf($person), 'A page that names nobody records nothing.');
+    }
+
+    public function test_a_preset_lists_the_checks_its_two_moments_list(): void
+    {
+        $now = CarbonImmutable::now();
+        $this->travelTo($now->subDays(2));
+        $admin = $this->recordReader();
+        [$top] = $this->chain($admin['headers'], 1);
+        $reader = $this->readerAt($admin['headers'], 'area', $top);
+        [, $code] = $this->member();
+        $this->scan($code, $reader['key']);
+        $this->travelTo($now);
+        $this->scan($code, $reader['key']);
+        $as = $this->recordReader()['headers'];
+        $days = $this->app->make(OrganizationDays::class);
+
+        $today = $this->ids($this->list('areaId='.$top.'&checkedAtPreset=today', $as));
+        $this->assertCount(1, $today);
+        $this->assertSame($this->ids($this->list('areaId='.$top.'&'.$days->moments('checkedAtFrom', 'checkedAtBefore', 0, 0), $as)), $today);
+        $this->assertCount(2, $this->ids($this->list('areaId='.$top.'&checkedAtPreset=last7Days', $as)));
     }
 
     public function test_a_look_up_of_one_person_is_recorded_as_read_even_where_it_finds_nothing(): void

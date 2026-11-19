@@ -112,6 +112,7 @@ final readonly class InvoiceListReport implements ListReport
             new ReportParameter('state', 'Only the invoices with this status now.', array_map(static fn (LedgerInvoiceState $state): string => $state->value, LedgerInvoiceState::cases()), filters: VisibilityClass::Money),
             new ReportParameter('raisedFrom', 'Only the invoices raised at or after this moment, written as ISO 8601 with its offset.', filters: VisibilityClass::Money),
             new ReportParameter('raisedBefore', 'Only the invoices raised before this moment, written as ISO 8601 with its offset.', filters: VisibilityClass::Money),
+            ReportParameter::datePreset(ListInvoicesRequest::class, filters: VisibilityClass::Money),
             new ReportParameter('overdue', 'Only the overdue invoices, with true; only those not overdue, with false.', ['true', 'false'], filters: VisibilityClass::Money),
         ];
     }

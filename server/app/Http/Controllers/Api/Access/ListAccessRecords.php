@@ -16,6 +16,7 @@ use App\Services\Access\AccessRecordFilters;
 use App\Services\Access\AccessRecords;
 use App\Services\Areas\Areas;
 use App\Services\Hardware\HardwareService;
+use App\Services\Lists\DayRanges;
 use App\Services\RateLimits\AfterTransactions;
 use App\Services\Tools\Tools;
 use App\Support\Api\Caller;
@@ -48,6 +49,7 @@ final readonly class ListAccessRecords
      * @param  HardwareService  $hardware  A piece of hardware a filter names.
      * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
+     * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
         private AccessRecords $records,
@@ -58,6 +60,7 @@ final readonly class ListAccessRecords
         private HardwareService $hardware,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
+        private DayRanges $ranges,
     ) {}
 
     /**
@@ -100,8 +103,8 @@ final readonly class ListAccessRecords
             $piece,
             $request->allowed(),
             $request->reason(),
-            $request->checkedAtFrom(),
-            $request->checkedAtBefore(),
+            $request->checkedAtFrom($this->ranges),
+            $request->checkedAtBefore($this->ranges),
         ));
         if ($page instanceof Refusal) {
             return $page;

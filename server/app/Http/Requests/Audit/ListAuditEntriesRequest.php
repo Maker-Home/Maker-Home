@@ -6,21 +6,25 @@ namespace App\Http\Requests\Audit;
 
 use App\Enums\AuditEntryType;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\DayRangeFields;
 use App\Http\Requests\PagedRequest;
 use App\Models\Settings\Setting;
+use App\Services\Lists\DayRanges;
 use App\Support\Audit\AuditFilter;
+use App\Support\Contract\DayRange;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Validator;
 
 /**
- * The input of searching the audit trail (docs/design.md AUD-7): a span of time, who acted, the record,
- * the type of entry, the operation, the request, the person the entries are about and the system setting
- * they are about, each optional, and the page.
+ * The input of searching the audit trail (docs/design.md AUD-7): a span of time or a preset of days, who
+ * acted, the record, the type of entry, the operation, the request, the person the entries are about and
+ * the system setting they are about, each optional, and the page.
  */
 #[Describes('Only entries at or after this time.', field: 'from')]
 #[Describes('Only entries before this time.', field: 'to')]
+#[Describes(DayRange::DESCRIPTION, field: 'datePreset', checkedBeyondRules: true)]
 #[Describes('Only what this person did.', field: 'actorPersonId')]
 #[Describes('Only what was done with this integration key.', field: 'integrationKeyId')]
 #[Describes('Only entries about this type of record. Used with recordId.', field: 'recordType')]
@@ -32,6 +36,8 @@ use Illuminate\Support\Str;
 #[Describes('Only entries about the system setting of this key: every value it was given, changed or put back to its default, across the rows that held it.', field: 'settingKey')]
 #[Filter('from', reads: 'at')]
 #[Filter('to', reads: 'at')]
+#[Filter('datePreset', reads: 'at')]
+#[DayRange(from: 'from', to: 'to', preset: 'datePreset', moments: true)]
 #[Filter('actorPersonId', reads: 'actor')]
 #[Filter('integrationKeyId', reads: 'credential')]
 #[Filter('recordType', reads: 'record')]
@@ -43,6 +49,7 @@ use Illuminate\Support\Str;
 #[Filter('settingKey', reads: 'record')]
 final class ListAuditEntriesRequest extends ApiRequest
 {
+    use DayRangeFields;
     use PagedRequest;
 
     /** The formats a moment is accepted in: ISO 8601 with an offset or `Z`, whole seconds, milliseconds or microseconds. */
@@ -54,7 +61,7 @@ final class ListAuditEntriesRequest extends ApiRequest
     /**
      * The filters, then the page.
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
     #[\Override]
     public function rules(): array
@@ -62,6 +69,7 @@ final class ListAuditEntriesRequest extends ApiRequest
         return [
             'from' => ['sometimes', 'string', 'date_format:'.self::MOMENT_FORMATS],
             'to' => ['sometimes', 'string', 'date_format:'.self::MOMENT_FORMATS],
+            ...$this->presetRules(),
             'actorPersonId' => ['sometimes', 'string', self::ID_PATTERN],
             'integrationKeyId' => ['sometimes', 'string', self::ID_PATTERN],
             'recordType' => ['sometimes', 'string', 'max:60'],
@@ -73,6 +81,16 @@ final class ListAuditEntriesRequest extends ApiRequest
             'settingKey' => ['sometimes', 'string', 'max:100', 'regex:/^[a-z][A-Za-z0-9]*$/'],
             ...$this->pageRules(),
         ];
+    }
+
+    /**
+     * The check the rules cannot state: a preset is not sent beside a moment.
+     *
+     * @return array<string, \Closure(Validator): void> The check, by the field it can fail.
+     */
+    public function after(): array
+    {
+        return $this->presetCheck();
     }
 
     /**
@@ -106,21 +124,23 @@ final class ListAuditEntriesRequest extends ApiRequest
     }
 
     /**
-     * The entries asked for.
+     * The entries asked for, a preset's span resolved now.
      *
+     * @param  DayRanges  $ranges  Resolves a preset.
      * @param  list<string>  $mergedPersonIds  The ids of the records merged into the person the entries
      *                                         are about, whose entries are theirs too (MEM-14, R73).
      * @param  list<string>  $mergedActorIds  The ids of the records merged into the person who acted.
      * @param  list<string>  $mergedRecordIds  Where the record asked for is a person, the ids of the
      *                                         records merged into theirs.
      */
-    public function filter(array $mergedPersonIds = [], array $mergedActorIds = [], array $mergedRecordIds = []): AuditFilter
+    public function filter(DayRanges $ranges, array $mergedPersonIds = [], array $mergedActorIds = [], array $mergedRecordIds = []): AuditFilter
     {
         $type = $this->text('type');
+        [$from, $to] = $this->rangeMoments($ranges);
 
         return new AuditFilter(
-            from: $this->moment('from'),
-            to: $this->moment('to'),
+            from: $from,
+            to: $to,
             actorPersonId: $this->text('actorPersonId'),
             integrationKeyId: $this->text('integrationKeyId'),
             recordType: $this->text('recordType'),
@@ -158,17 +178,5 @@ final class ListAuditEntriesRequest extends ApiRequest
         $value = $this->validated($field);
 
         return is_string($value) ? $value : null;
-    }
-
-    /**
-     * A moment field in UTC, or null when it was not sent.
-     *
-     * @param  string  $field  The field.
-     */
-    private function moment(string $field): ?\DateTimeImmutable
-    {
-        $value = $this->text($field);
-
-        return $value === null ? null : CarbonImmutable::parse($value)->utc()->toDateTimeImmutable();
     }
 }

@@ -20,6 +20,7 @@ use App\Enums\Reports\ReportRunState;
 use App\Jobs\Reports\RunHeavyReport;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
+use App\Services\Lists\DayRanges;
 use App\Services\Memberships\MembershipDays;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
@@ -74,6 +75,7 @@ final readonly class ReportEngine
      * @param  Dispatcher  $jobs  Pushes the work of a heavy report.
      * @param  RefusedPermissions  $refusals  Counts a run refused for a class the caller does not see.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end before counting.
+     * @param  DayRanges  $ranges  Turns a list's preset of days into the bounds a run covers.
      */
     public function __construct(
         private ReportRuns $runs,
@@ -84,6 +86,7 @@ final readonly class ReportEngine
         private Dispatcher $jobs,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
+        private DayRanges $ranges,
     ) {}
 
     /**
@@ -309,7 +312,8 @@ final readonly class ReportEngine
      * report of one day, today where none is given; both days of a report of a period; neither after
      * today; a period before set beside only where the report compares periods; a group only by one of
      * its columns; only its own parameters, each with one of its choices where it lists them; and an order
-     * only of a list's report, one of its list's.
+     * only of a list's report, one of its list's. A preset of days given is turned into its range's bounds,
+     * counted from the run's last day, so the query, and the run kept with it, holds the days it covers.
      *
      * @param  ReportDefinition  $definition  The report.
      * @param  ReportRunInput  $input  What it is asked for.
@@ -360,12 +364,13 @@ final readonly class ReportEngine
             return StandardRefusals::malformed($faults, 'A run of a report is checked against its definition; fields names what is at fault.');
         }
 
-        return new ReportQuery($from, $to, $this->days->momentOf($to), $input->parameters, $input->sort);
+        return new ReportQuery($from, $to, $this->days->momentOf($to), $this->ranges->parameters($definition, $input->parameters, $to), $input->sort);
     }
 
     /**
      * What is wrong with a set of a report's own parameters, by field: one the report does not take, a
-     * value that is not one of its choices, or one it needs and was not given.
+     * value that is not one of its choices, one it needs and was not given, or a preset of days given
+     * beside a bound of its range.
      *
      * @param  ReportDefinition  $definition  The report.
      * @param  array<string, string>  $parameters  The values, by name.
@@ -387,6 +392,8 @@ final readonly class ReportEngine
                 $faults['parameters'] = "The report takes no parameter {$name}.";
             } elseif ($parameter->choices !== [] && ! in_array($value, $parameter->choices, true)) {
                 $faults['parameters'] = "The parameter {$name} is one of: ".implode(', ', $parameter->choices).'.';
+            } elseif ($parameter->range !== null && (isset($parameters[$parameter->range->from]) || isset($parameters[$parameter->range->to]))) {
+                $faults['parameters'] = DayRanges::BOTH;
             }
         }
 

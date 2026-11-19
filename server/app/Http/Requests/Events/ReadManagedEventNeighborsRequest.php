@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Events;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\DayRange;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
@@ -16,6 +17,7 @@ use App\Support\Contract\Filter;
 #[Describes('Only events for this audience.', field: 'audience')]
 #[Describes('Only events with a meeting that starts on this day or later, where the organization is.', field: 'from')]
 #[Describes('Only events with a meeting that starts on this day or earlier, where the organization is; not before from.', field: 'until', checkedBeyondRules: true)]
+#[Describes(DayRange::DESCRIPTION, field: 'datePreset', checkedBeyondRules: true)]
 #[Describes('Only events that name this category.', field: 'categoryId')]
 #[Describes('Only classes of this course.', field: 'courseId')]
 #[Describes('Only events held in this area.', field: 'areaId')]
@@ -24,10 +26,12 @@ use App\Support\Contract\Filter;
 #[Filter('audience', reads: 'event')]
 #[Filter('from', reads: 'event')]
 #[Filter('until', reads: 'event')]
+#[Filter('datePreset', reads: 'event')]
 #[Filter('categoryId', reads: 'event')]
 #[Filter('courseId', reads: 'event')]
 #[Filter('areaId', reads: 'event')]
 #[Filter('needsTeacher', reads: 'event')]
+#[DayRange(from: 'from', to: 'until', preset: 'datePreset', moments: false)]
 final class ReadManagedEventNeighborsRequest extends ApiRequest
 {
     use ManagedEventListFields;

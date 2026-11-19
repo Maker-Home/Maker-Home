@@ -94,6 +94,8 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->assertSame([$contacted->public_id], $ids('contacted=true'));
         $this->assertSame([], $ids('from='.$this->ledgerRows->day(1)));
         $this->assertSame([$waiting->public_id, $retrying->public_id, $held->public_id, $contacted->public_id], $ids('from='.$this->ledgerRows->day(0).'&until='.$this->ledgerRows->day(0)));
+        $this->assertSame($ids('from='.$this->ledgerRows->day(0).'&until='.$this->ledgerRows->day(0)), $ids('datePreset=today'), 'A preset keeps what its two days keep.');
+        $this->assertSame([], $ids('datePreset=yesterday'));
         $this->callOperation('GET', '/api/v1/recoveryCases?standing=open', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('GET', '/api/v1/recoveryCases?payer=me', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }

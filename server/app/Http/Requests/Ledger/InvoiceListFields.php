@@ -6,17 +6,21 @@ namespace App\Http\Requests\Ledger;
 
 use App\Enums\Ledger\LedgerInvoiceState;
 use App\Enums\Ledger\LedgerInvoiceType;
+use App\Http\Requests\DayRangeFields;
+use App\Services\Lists\DayRanges;
 use App\Support\Contract\QueryBoolean;
-use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
  * The fields that say which invoices a list of them keeps (docs/design.md ADM-1, PAY-5): the payer, the
- * type, where they stand, when they were raised and whether something on them is overdue, each optional,
- * as the list and an invoice's place in it both read them.
+ * type, where they stand, when they were raised, by two moments or by a preset of days, and whether
+ * something on them is overdue, each optional, as the list and an invoice's place in it both read them.
  */
 trait InvoiceListFields
 {
+    use DayRangeFields;
+
     /**
      * The rules of the filters.
      *
@@ -30,8 +34,19 @@ trait InvoiceListFields
             'state' => ['sometimes', Rule::enum(LedgerInvoiceState::class)],
             'raisedFrom' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
             'raisedBefore' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
+            ...$this->presetRules(),
             'overdue' => ['sometimes', new QueryBoolean],
         ];
+    }
+
+    /**
+     * The check the rules cannot state: a preset is not sent beside a moment.
+     *
+     * @return array<string, \Closure(Validator): void> The check, by the field it can fail.
+     */
+    public function after(): array
+    {
+        return $this->presetCheck();
     }
 
     /**
@@ -65,19 +80,23 @@ trait InvoiceListFields
     }
 
     /**
-     * Raised at or after this moment; null for no bound.
+     * Raised at or after this moment, as sent or as the preset resolves now; null for no bound.
+     *
+     * @param  DayRanges  $ranges  Resolves a preset.
      */
-    public function raisedFrom(): ?\DateTimeImmutable
+    public function raisedFrom(DayRanges $ranges): ?\DateTimeImmutable
     {
-        return $this->moment('raisedFrom');
+        return $this->rangeMoments($ranges)[0];
     }
 
     /**
-     * Raised before this moment; null for no bound.
+     * Raised before this moment, as sent or as the preset resolves now; null for no bound.
+     *
+     * @param  DayRanges  $ranges  Resolves a preset.
      */
-    public function raisedBefore(): ?\DateTimeImmutable
+    public function raisedBefore(DayRanges $ranges): ?\DateTimeImmutable
     {
-        return $this->moment('raisedBefore');
+        return $this->rangeMoments($ranges)[1];
     }
 
     /**
@@ -92,17 +111,5 @@ trait InvoiceListFields
             $value === false || $value === 'false' => false,
             default => null,
         };
-    }
-
-    /**
-     * A moment of the query; null when not sent.
-     *
-     * @param  string  $field  The field.
-     */
-    private function moment(string $field): ?\DateTimeImmutable
-    {
-        $value = $this->validated($field);
-
-        return is_string($value) ? CarbonImmutable::parse($value)->utc()->toDateTimeImmutable() : null;
     }
 }

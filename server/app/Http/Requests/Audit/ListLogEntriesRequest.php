@@ -6,36 +6,43 @@ namespace App\Http\Requests\Audit;
 
 use App\Enums\System\LogLevel;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\DayRangeFields;
 use App\Http\Requests\PagedRequest;
+use App\Services\Lists\DayRanges;
+use App\Support\Contract\DayRange;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use App\Support\System\LogFilter;
-use Carbon\CarbonImmutable;
+use Illuminate\Validation\Validator;
 
 /**
- * The input of searching the stored log (docs/design.md LOG-4, R107): a span of time, a request, a
- * person, the lowest level and one line's id, each optional, and the page.
+ * The input of searching the stored log (docs/design.md LOG-4, R107): a span of time or a preset of
+ * days, a request, a person, the lowest level and one line's id, each optional, and the page.
  */
 #[Describes('Only lines at or after this time.', field: 'from')]
 #[Describes('Only lines before this time.', field: 'to')]
+#[Describes(DayRange::DESCRIPTION, field: 'datePreset', checkedBeyondRules: true)]
 #[Describes('Only lines of this request.', field: 'requestId')]
 #[Describes('Only lines about what this person did.', field: 'personId')]
 #[Describes('Only the line of this id.', field: 'id')]
 #[Describes('Only lines at this level or above.', field: 'level')]
 #[Filter('from', reads: 'at')]
 #[Filter('to', reads: 'at')]
+#[Filter('datePreset', reads: 'at')]
+#[DayRange(from: 'from', to: 'to', preset: 'datePreset', moments: true)]
 #[Filter('requestId')]
 #[Filter('personId', reads: 'context')]
 #[Filter('id')]
 #[Filter('level')]
 final class ListLogEntriesRequest extends ApiRequest
 {
+    use DayRangeFields;
     use PagedRequest;
 
     /**
      * The filters, then the page.
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<mixed>>
      */
     #[\Override]
     public function rules(): array
@@ -43,6 +50,7 @@ final class ListLogEntriesRequest extends ApiRequest
         return [
             'from' => ['sometimes', 'string', 'date_format:'.ListAuditEntriesRequest::MOMENT_FORMATS],
             'to' => ['sometimes', 'string', 'date_format:'.ListAuditEntriesRequest::MOMENT_FORMATS],
+            ...$this->presetRules(),
             'requestId' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
             'personId' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
             'id' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
@@ -52,15 +60,28 @@ final class ListLogEntriesRequest extends ApiRequest
     }
 
     /**
-     * The lines asked for.
+     * The check the rules cannot state: a preset is not sent beside a moment.
+     *
+     * @return array<string, \Closure(Validator): void> The check, by the field it can fail.
      */
-    public function filter(): LogFilter
+    public function after(): array
+    {
+        return $this->presetCheck();
+    }
+
+    /**
+     * The lines asked for, a preset's span resolved now.
+     *
+     * @param  DayRanges  $ranges  Resolves a preset.
+     */
+    public function filter(DayRanges $ranges): LogFilter
     {
         $level = $this->text('level');
+        [$from, $to] = $this->rangeMoments($ranges);
 
         return new LogFilter(
-            from: $this->moment('from'),
-            to: $this->moment('to'),
+            from: $from,
+            to: $to,
             requestId: $this->text('requestId'),
             personId: $this->text('personId'),
             level: $level === null ? null : LogLevel::from($level),
@@ -78,17 +99,5 @@ final class ListLogEntriesRequest extends ApiRequest
         $value = $this->validated($field);
 
         return is_string($value) ? $value : null;
-    }
-
-    /**
-     * A moment field in UTC, or null when it was not sent.
-     *
-     * @param  string  $field  The field.
-     */
-    private function moment(string $field): ?\DateTimeImmutable
-    {
-        $value = $this->text($field);
-
-        return $value === null ? null : CarbonImmutable::parse($value)->utc()->toDateTimeImmutable();
     }
 }

@@ -24,6 +24,7 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Reports\ReportSchedule;
 use App\Models\Reports\SavedView;
+use App\Services\Lists\DayRanges;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Permissions\RoleGrantService;
@@ -107,6 +108,7 @@ final readonly class ReportSchedules
      * @param  MembershipDays  $days  The organization's days.
      * @param  LoggerInterface  $log  The log.
      * @param  ReportOrderColumns  $orderColumns  Whether a schedule keeps its order yet.
+     * @param  DayRanges  $ranges  Turns a view's preset of days into the bounds a send covers.
      */
     public function __construct(
         private CursorPager $pager,
@@ -127,6 +129,7 @@ final readonly class ReportSchedules
         private MembershipDays $days,
         private LoggerInterface $log,
         private ReportOrderColumns $orderColumns,
+        private DayRanges $ranges,
     ) {}
 
     /**
@@ -520,6 +523,8 @@ final readonly class ReportSchedules
     /**
      * The query a schedule's report is run with for a day it was due: the day before for a report of
      * one day, and for a report of a period the period from the day it was due before to the day before.
+     * A preset of days the schedule keeps is counted from that day before, so a monthly "this month" sent
+     * on the first covers the month just ended.
      *
      * @param  ReportDefinition  $definition  The report.
      * @param  ReportSchedule  $schedule  The schedule.
@@ -532,7 +537,7 @@ final readonly class ReportSchedules
             $from = $to;
         }
 
-        return new ReportQuery($from, $to, $this->days->momentOf($to), $schedule->parameters, $schedule->sort);
+        return new ReportQuery($from, $to, $this->days->momentOf($to), $this->ranges->parameters($definition, $schedule->parameters, $to), $schedule->sort);
     }
 
     /**

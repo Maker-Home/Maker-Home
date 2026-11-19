@@ -105,6 +105,7 @@ final readonly class AuditTrailReport implements ReportDefinition
         return [
             new ReportParameter('from', 'Only entries at or after this moment, written as ISO 8601 with its offset.'),
             new ReportParameter('to', 'Only entries before this moment, written as ISO 8601 with its offset.'),
+            ReportParameter::datePreset(ListAuditEntriesRequest::class),
             new ReportParameter('actorPersonId', 'Only what this person did, by their id.'),
             new ReportParameter('integrationKeyId', 'Only what was done with this integration key, by its id.'),
             new ReportParameter('recordType', 'Only entries about this type of record. Used with recordId.'),

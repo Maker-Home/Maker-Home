@@ -38,7 +38,8 @@ use Illuminate\Validation\Rules\Enum;
  *   is surely there; under a parent that may be left out or null, a field that must be there whenever
  *   its parent is says `required_with:<its parent>`, and the parent says `min:1`, since an empty parent
  *   would pass it. `present_with:<its parent>` is the same for a field that must be there and may be
- *   null.
+ *   null. `required_without:<field>`, a field needed where another is not sent, may be left out as far
+ *   as a schema can say, so its description says when it is needed.
  * - Type: exactly one of `string`, `integer`, `numeric`, `boolean` (in a body; a query's is
  *   {@see QueryBoolean}, since the rule refuses the text `true`), `list` (items under `field.*`), or
  *   `array` (named fields under `field.name`, or values under `field.*`, which make a map), or an enum
@@ -593,6 +594,7 @@ final readonly class RuleSchemas
             match (true) {
                 in_array($name, ['required', 'present'], true) => [$required, $refusesEmpty] = [true, $refusesEmpty || $name === 'required'],
                 in_array($name, ['required_with', 'present_with'], true) => [$requiredWith, $refusesEmpty] = [$parameters, $refusesEmpty || $name === 'required_with'],
+                $name === 'required_without' => $refusesEmpty = true,
                 $name === 'nullable' => $nullable = true,
                 $name === 'sometimes' => $sometimes = true,
                 $name === 'bail' => null,
