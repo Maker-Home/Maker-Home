@@ -210,15 +210,17 @@ final class RosterIdentityCheckTest extends AttendanceTestCase
         $this->photo($registration, $as)->assertStatus(204);
         $first = $this->app->make(PersonOrientationPhotos::class)->fileOf($person);
         $this->assertNotNull($first);
+        $this->assertSame($teacher->id, $this->stored(PersonOrientationPhoto::class)->where('person_id', $person->id)->sole()->taken_by_person_id, 'Who took it is kept.');
         $exists = $this->photo($registration, $as, self::png(3, 3))->assertStatus(409)->assertJsonPath('error.code', 'orientationPhotoExists');
         $this->assertStringContainsString('has an orientation photo already', (string) $exists->json('error.message'));
         $this->assertSame($first->public_id, $this->app->make(PersonOrientationPhotos::class)->fileOf($person)?->public_id, 'An instructor sets one only where there is none.');
-        [, $admin] = $this->signedIn([Permission::MembersOrientationPhotoSet, Permission::MembersPersonView]);
+        [$replacer, $admin] = $this->signedIn([Permission::MembersOrientationPhotoSet, Permission::MembersPersonView]);
         // The clock stands still in a test: the admin's replacement comes a minute after the instructor's photo.
         $this->travelTo(CarbonImmutable::now()->addMinute());
         $this->photo($registration, $admin, self::png(3, 3))->assertStatus(204);
+        $this->assertSame($replacer->id, $this->stored(PersonOrientationPhoto::class)->where('person_id', $person->id)->sole()->taken_by_person_id, 'A replacement keeps who took it in place of the one before.');
 
-        $this->assertNotSame($first->public_id, $this->app->make(PersonOrientationPhotos::class)->fileOf($person)->public_id, 'An admin who holds it through a role keeps the new one in place of the one before.');
+        $this->assertNotSame($first->public_id, $this->app->make(PersonOrientationPhotos::class)->fileOf($person)?->public_id, 'An admin who holds it through a role keeps the new one in place of the one before.');
         $this->assertSame(1, $this->stored(PersonOrientationPhoto::class)->where('person_id', $person->id)->count());
         $this->callOperationWithBody('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/orientationPhoto', 'not a picture', 'image/png', $as)->assertStatus(422)->assertJsonPath('error.code', 'fileRefused');
         $this->photo($own, $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');

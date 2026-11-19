@@ -27,11 +27,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $person_id Whose photo it is.
+ * @property CarbonImmutable $taken_at When the picture on record now was taken.
+ * @property ?int $taken_by_person_id Who set the picture on record now; null for one set with no person calling, or before this was kept.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('person_orientation_photos')]
-#[Fillable(['person_id'])]
+#[Fillable(['person_id', 'taken_by_person_id', 'taken_at'])]
 final class PersonOrientationPhoto extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -49,6 +51,8 @@ final class PersonOrientationPhoto extends Model implements AuditedRecord, Recor
         return [
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
+            'taken_by_person_id' => AuditClass::Ordinary,
+            'taken_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -71,7 +75,10 @@ final class PersonOrientationPhoto extends Model implements AuditedRecord, Recor
     #[\Override]
     public static function auditReferences(): array
     {
-        return ['person_id' => AuditReference::toRecord(Person::class)];
+        return [
+            'person_id' => AuditReference::toRecord(Person::class),
+            'taken_by_person_id' => AuditReference::toRecord(Person::class),
+        ];
     }
 
     /**
@@ -84,6 +91,8 @@ final class PersonOrientationPhoto extends Model implements AuditedRecord, Recor
     {
         return [
             'person_id' => 'integer',
+            'taken_by_person_id' => 'integer',
+            'taken_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

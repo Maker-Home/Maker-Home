@@ -8,6 +8,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Registrations\SetRegistrationOrientationPhotoRequest;
 use App\Models\Registrations\Registration;
+use App\Services\People\CallingPerson;
 use App\Services\People\PersonOrientationPhotos;
 use App\Services\Registrations\RosterIdentityChecks;
 use App\Services\Registrations\RosterReach;
@@ -34,12 +35,14 @@ final readonly class SetRegistrationOrientationPhoto
      * @param  RosterReach  $reach  The person registered.
      * @param  PersonOrientationPhotos  $photos  Keeps the photo.
      * @param  PermissionAnswer  $permissions  Whether the caller holds the permission through a role, and so replaces one.
+     * @param  CallingPerson  $calling  Who takes it.
      */
     public function __construct(
         private RosterIdentityChecks $steps,
         private RosterReach $reach,
         private PersonOrientationPhotos $photos,
         private PermissionAnswer $permissions,
+        private CallingPerson $calling,
     ) {}
 
     /**
@@ -71,7 +74,7 @@ final readonly class SetRegistrationOrientationPhoto
             return $sent;
         }
         $replaces = $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::MembersOrientationPhotoSet) === true;
-        $kept = $this->photos->put($person, $sent, onlyWhereNone: ! $replaces);
+        $kept = $this->photos->put($person, $sent, $this->calling->find($request), ! $replaces);
         if ($kept instanceof FileRefused) {
             return $kept->refusal();
         }

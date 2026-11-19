@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Certifications;
 
 use App\Enums\Catalogue\Permission;
-use App\Http\Requests\PagedListRequest;
+use App\Http\Requests\Certifications\ListCertificationsRequest;
 use App\Http\Resources\Certifications\Certification;
 use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\CertificationLimits;
@@ -19,7 +19,8 @@ use App\Support\Refusal;
  * included, by name, each with its figures, its courses and the area it is managed from. The
  * Certifications page reads it, and so does the form that grants one. An area's steward is given those
  * managed from their own area and every area inside it alone, and an instructor for their own classes
- * those their course grants or refreshes.
+ * those their course grants or refreshes. It keeps, if asked, to those required to enter, as the
+ * onboarding tool asks to name what its last step grants.
  */
 final readonly class ListCertifications
 {
@@ -37,12 +38,12 @@ final readonly class ListCertifications
     /**
      * One page of the certifications.
      *
-     * @param  PagedListRequest  $request  The page.
+     * @param  ListCertificationsRequest  $request  The filter and the page.
      * @return Page<Certification>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function __invoke(PagedListRequest $request): Page|Refusal
+    public function __invoke(ListCertificationsRequest $request): Page|Refusal
     {
-        $page = $this->certifications->page($request->page(), $this->limits->reach(Caller::of($request), Permission::CertificationsCertificationView));
+        $page = $this->certifications->page($request->page(), $this->limits->reach(Caller::of($request), Permission::CertificationsCertificationView), $request->requiredToEnter());
         if ($page instanceof Refusal) {
             return $page;
         }

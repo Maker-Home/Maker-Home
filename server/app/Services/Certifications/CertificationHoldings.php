@@ -27,6 +27,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * Who holds each certification (docs/design.md CERT-4, CERT-6, CERT-7, CERT-9, CERT-13): the one place a
@@ -378,6 +379,31 @@ final readonly class CertificationHoldings
         }
 
         return array_map(static fn (array $keys): array => array_values(array_unique($keys)), $counting);
+    }
+
+    /**
+     * The people who hold every certification required to enter ({@see Certifications::requiredToEnter()}),
+     * each in a state that counts today as the access decision counts a holding (CERT-6, ACC-2 step 7): not
+     * revoked, with a grant, current or due for renewal by its last grant, as {@see CertificationStandings}
+     * works it out. Where nothing is required to enter, everyone holds it. One statement, for a query of
+     * people to keep to.
+     *
+     * @return QueryBuilder The people's row keys.
+     */
+    public function holdersOfEveryRequiredToEnter(): QueryBuilder
+    {
+        $today = $this->days->today();
+        [$current, $currentBindings] = $this->standings->condition(CertificationState::Current, $today);
+        [$due, $dueBindings] = $this->standings->condition(CertificationState::DueForRenewal, $today);
+        $counting = CertificationHolding::query()->toBase()->selectRaw('1')
+            ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
+            ->whereColumn('certification_holdings.person_id', 'holder.id')
+            ->whereColumn('certification_holdings.certification_id', 'required.certification_id')
+            ->whereExists(static fn (QueryBuilder $grants): QueryBuilder => $grants->selectRaw('1')->from('certification_grants')->whereColumn('certification_grants.certification_holding_id', 'certification_holdings.id'))
+            ->whereRaw("({$current} OR {$due})", [...$currentBindings, ...$dueBindings]);
+        $lacking = $this->database->table(Certifications::requiredToEnter()->toBase(), 'required')->selectRaw('1')->whereNotExists($counting);
+
+        return $this->database->table('people', 'holder')->select('holder.id')->whereNotExists($lacking);
     }
 
     /**

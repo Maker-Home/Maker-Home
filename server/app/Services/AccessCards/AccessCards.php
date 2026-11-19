@@ -64,6 +64,7 @@ final readonly class AccessCards
      * @param  CursorPager  $pager  Pages a person's cards.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  Says that a card was assigned or unassigned, by its id.
+     * @param  AssignedByColumn  $assignedBy  Whether a card keeps who assigned it yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -74,15 +75,18 @@ final readonly class AccessCards
         private CursorPager $pager,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private AssignedByColumn $assignedBy,
     ) {}
 
     /**
      * Assign a card to a person, replacing one of theirs where one is named. The caller has its actor set.
+     * Who assigned it is kept with it, once the column is there ({@see AssignedByColumn}).
      *
      * @param  Person  $person  Whose it is to be.
      * @param  AccessCardNumber  $number  The card's number.
      * @param  ?string  $name  What it is listed by, 1 to 100 characters; the default where null.
      * @param  ?string  $replacementFor  The public id of the person's card it replaces; null for none.
+     * @param  ?Person  $assignedBy  The person assigning it; null where no person is calling.
      * @return AccessCard|Refusal The card, or the one already assigned to the person with this number; or a
      *                            refusal: `signInNotSetUp` for a child on a plan who has never signed in,
      *                            `unknownReference` where the card to replace is none of the person's,
@@ -90,7 +94,7 @@ final readonly class AccessCards
      *
      * @throws \RuntimeException When another assignment holds the lock past the wait.
      */
-    public function assign(Person $person, AccessCardNumber $number, ?string $name, ?string $replacementFor): AccessCard|Refusal
+    public function assign(Person $person, AccessCardNumber $number, ?string $name, ?string $replacementFor, ?Person $assignedBy = null): AccessCard|Refusal
     {
         if ($this->children->awaitsSignIn($person)) {
             return new Refusal(RefusalCode::SignInNotSetUp, 'This person has not set up their own way to sign in yet, so they are given no card. They come in with their parent until they do.', 'The person is a child on a plan who has never signed in, and is given no card (D273).');
@@ -103,8 +107,9 @@ final readonly class AccessCards
             }
         }
         $digest = $this->numbers->digest($number);
+        $withAssigner = $this->assignedBy->isThere();
 
-        return $this->database->transaction(function () use ($person, $number, $name, $replaced, $digest): AccessCard|Refusal {
+        return $this->database->transaction(function () use ($person, $number, $name, $replaced, $digest, $assignedBy, $withAssigner): AccessCard|Refusal {
             if (! $this->locks->takeForTransaction(self::LOCK, self::LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another access card is still being assigned.');
             }
@@ -128,6 +133,7 @@ final readonly class AccessCards
                 'number_digest' => $digest,
                 'encrypted_number' => $this->numbers->encrypt($number),
                 'unassigned_at' => null,
+                ...($withAssigner ? ['assigned_by_person_id' => $assignedBy?->id] : []),
             ]);
             $card->save();
             $this->hooks->announce(HookName::AccessCardAssigned, ['personId' => $person->public_id, 'accessCardId' => $card->public_id]);
@@ -166,6 +172,39 @@ final readonly class AccessCards
         }
 
         return new Page(array_values(array_filter($found->items, static fn (mixed $card): bool => $card instanceof AccessCard)), $found->nextCursor);
+    }
+
+    /**
+     * The people who assigned some cards, by their row keys, in one statement however many cards are asked
+     * about. Until the column is there ({@see AssignedByColumn}), nobody is recorded, and nothing is read.
+     *
+     * @param  list<AccessCard>  $cards  The cards.
+     * @return array<int, Person> By the person's row key; a card whose assigner is not recorded names none.
+     */
+    public function assignersOf(array $cards): array
+    {
+        if (! $this->assignedBy->isThere()) {
+            return [];
+        }
+        $keys = array_values(array_unique(array_filter(array_map(static fn (AccessCard $card): ?int => $card->assigned_by_person_id, $cards), static fn (?int $key): bool => $key !== null)));
+        $people = [];
+        foreach ($keys === [] ? [] : Person::query()->whereKey($keys)->get() as $person) {
+            $people[$person->id] = $person;
+        }
+
+        return $people;
+    }
+
+    /**
+     * The person who assigned a card; null where nobody is recorded.
+     *
+     * @param  AccessCard  $card  The card.
+     */
+    public function assignerOf(AccessCard $card): ?Person
+    {
+        $key = $card->assigned_by_person_id;
+
+        return $key === null ? null : ($this->assignersOf([$card])[$key] ?? null);
     }
 
     /**
@@ -222,7 +261,8 @@ final readonly class AccessCards
 
     /**
      * Move a merged person's cards to the person kept, through the audit path (MEM-14): each stays as it
-     * was, assigned or not, and is the kept person's.
+     * was, assigned or not, and is the kept person's; and each card the merged person assigned names the
+     * person kept as its assigner.
      *
      * @param  Person  $from  The person merged.
      * @param  Person  $to  The person kept.
@@ -231,6 +271,13 @@ final readonly class AccessCards
     {
         foreach (AccessCard::query()->where('person_id', $from->id)->orderBy('id')->lockForUpdate()->get() as $card) {
             $card->person_id = $to->id;
+            $card->save();
+        }
+        if (! $this->assignedBy->isThere()) {
+            return;
+        }
+        foreach (AccessCard::query()->where('assigned_by_person_id', $from->id)->orderBy('id')->lockForUpdate()->get() as $card) {
+            $card->assigned_by_person_id = $to->id;
             $card->save();
         }
     }

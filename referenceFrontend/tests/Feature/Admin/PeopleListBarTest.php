@@ -167,6 +167,28 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'));
     }
 
+    public function test_holds_what_entering_requires_is_offered_with_the_permission_to_see_holdings_and_sends_its_parameter(): void
+    {
+        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView, PermissionKey::CertificationsHoldingView);
+        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+
+        $plain = (string) $this->get('/admin/people')->assertOk()->getContent();
+        $set = (string) $this->get('/admin/people?holdsCertificationsToEnter=no&sort=-createdAt')->assertOk()->getContent();
+
+        $group = self::between(self::menu($plain, 'addFilter'), 'data-testid="more-holdsCertificationsToEnter"', '</div>'."\n".'                                            </div>');
+        $this->assertStringContainsString('data-mh-add-pick hidden>Holds what entering requires</button>', $group);
+        $this->assertSame(['holdsCertificationsToEnter' => 'false', 'sort' => '-createdAt'], $this->api->callsTo('GET', self::PEOPLE)[1]['query'], 'One Apply sends the filter with the order.');
+        $this->assertStringContainsString('>Holds what entering requires: No', self::menu($set, 'pill-holdsCertificationsToEnter'));
+    }
+
+    public function test_holds_what_entering_requires_is_not_offered_without_the_permission_to_see_holdings(): void
+    {
+        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView);
+        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+
+        $this->assertStringNotContainsString('more-holdsCertificationsToEnter', (string) $this->get('/admin/people')->assertOk()->getContent());
+    }
+
     public function test_an_address_the_reader_mends_is_answered_with_a_redirect_to_the_address_as_mended_before_anything_is_read(): void
     {
         $this->holding(...self::SEES_ALL);

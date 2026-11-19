@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * A person's cards as the include `accessCards` of their read (docs/design.md API-25, R577, ACC-6): the
  * first page of listAccessCards, given to a caller who holds the list's permission for the person, the
- * person themselves included, and left out and not offered to one who does not; read in one statement
- * whatever the number of cards; never a number.
+ * person themselves included, and left out and not offered to one who does not; read in two statements,
+ * the cards and who assigned them, whatever the number of cards; never a number.
  */
 final class AccessCardsIncludeTest extends AccessCardsTestCase
 {
@@ -48,9 +48,10 @@ final class AccessCardsIncludeTest extends AccessCardsTestCase
         $this->assertNotContains('accessCards', (array) $read->json('includable'));
     }
 
-    public function test_it_runs_one_statement_whatever_the_number_of_cards(): void
+    public function test_it_runs_two_statements_whatever_the_number_of_cards(): void
     {
         $person = $this->people->person();
+        $assigner = $this->people->person();
         $include = $this->app->make(AccessCardsInclude::class);
         $count = function () use ($include, $person): int {
             DB::flushQueryLog();
@@ -61,10 +62,10 @@ final class AccessCardsIncludeTest extends AccessCardsTestCase
 
             return $statements;
         };
-        $this->cardOf($person);
+        $this->cardOf($person, assignedBy: $assigner);
         $few = $count();
         for ($made = 0; $made < 60; $made++) {
-            $this->cardOf($person);
+            $this->cardOf($person, assignedBy: $made % 2 === 0 ? $assigner : $this->people->person());
         }
         $many = $count();
 

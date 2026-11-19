@@ -25,6 +25,7 @@ final readonly class PersonFilter
      * @param  ?bool  $hasChatAccount  Only people who have, or have not, an account tied at a chat transport.
      * @param  PersonSort  $sort  The order.
      * @param  ?SavedMethodFilter  $savedMethod  Only people whose saved payment method is so now.
+     * @param  ?bool  $holdsCertificationsToEnter  Only people who do, or do not, hold every certification required to enter, each counting now.
      */
     public function __construct(
         public array $words = [],
@@ -36,5 +37,6 @@ final readonly class PersonFilter
         public ?bool $hasChatAccount = null,
         public PersonSort $sort = PersonSort::DisplayName,
         public ?SavedMethodFilter $savedMethod = null,
+        public ?bool $holdsCertificationsToEnter = null,
     ) {}
 }

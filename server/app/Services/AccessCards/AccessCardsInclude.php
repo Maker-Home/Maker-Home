@@ -31,7 +31,7 @@ final readonly class AccessCardsInclude implements RecordInclude
     public function __construct(private AccessCards $cards) {}
 
     /**
-     * One page of the person's cards, newest first.
+     * One page of the person's cards, newest first, each with who assigned it.
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
@@ -44,8 +44,9 @@ final readonly class AccessCardsInclude implements RecordInclude
             return $cards;
         }
         $owner = $person->publicId();
+        $assigners = $this->cards->assignersOf($cards->items);
 
-        return new Page(array_map(static fn (AccessCardRecord $card): AccessCard => AccessCard::of($card, $owner), $cards->items), $cards->nextCursor);
+        return new Page(array_map(static fn (AccessCardRecord $card): AccessCard => AccessCard::of($card, $owner, $card->assigned_by_person_id === null ? null : ($assigners[$card->assigned_by_person_id] ?? null)), $cards->items), $cards->nextCursor);
     }
 
     /**
@@ -87,12 +88,12 @@ final readonly class AccessCardsInclude implements RecordInclude
     }
 
     /**
-     * One statement reads the page: the cards, one more than the size.
+     * Two statements read the page: the cards, one more than the size, and the people who assigned them.
      */
     #[\Override]
     public function statements(): int
     {
-        return 1;
+        return 2;
     }
 
     /**

@@ -94,20 +94,20 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         foreach ([TokenScope::Everything->value => ['messages', 'agreements', 'identityChecks'], TokenScope::PersonalToken->value => ['messages', 'agreements']] as $scope => $given) {
             $answer = $this->read($person, $this->signedIn($person, TokenScope::from($scope)), self::ALL)->assertStatus(200);
 
-            $this->assertSame($scope === TokenScope::Everything->value ? [...$given, 'accessCards'] : $given, $answer->json('includable'), $scope.': the access cards are the scope everything\'s alone.');
+            $this->assertSame($scope === TokenScope::Everything->value ? [...$given, 'accessCards', 'certificationHoldings'] : [...$given, 'certificationHoldings'], $answer->json('includable'), $scope.': the access cards are the scope everything\'s alone.');
             $this->assertSame($given, array_keys((array) $answer->json('included')), $scope);
             $this->assertSame([], $answer->json('includeWaiting'), $scope);
             $this->assertCount(1, (array) $answer->json('included.messages.items'));
         }
     }
 
-    public function test_a_payer_and_another_adult_of_the_household_are_given_none_and_a_guardian_the_agreements(): void
+    public function test_a_payer_is_offered_none_another_adult_the_payers_certifications_alone_and_a_guardian_the_agreements(): void
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
 
-        foreach ([[$payer, $adult], [$adult, $payer]] as [$caller, $subject]) {
+        foreach ([[$payer, $adult, []], [$adult, $payer, ['certificationHoldings']]] as [$caller, $subject, $offered]) {
             $answer = $this->read($subject, $this->signedIn($caller), self::ALL)->assertStatus(200);
-            $this->assertSame([[], [], []], [$answer->json('includable'), (array) $answer->json('included'), $answer->json('includeWaiting')]);
+            $this->assertSame([$offered, [], []], [$answer->json('includable'), (array) $answer->json('included'), $answer->json('includeWaiting')], 'Another adult reads the payer\'s certifications, as their list gives them.');
             $this->assertStringContainsString('"included":{}', (string) $answer->getContent(), 'Nothing given is an empty object.');
         }
         $byGuardian = $this->read($minor, $this->signedIn($payer), self::ALL)->assertStatus(200);
@@ -134,7 +134,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $everything = $this->read($person, $this->signedIn($this->admin()), self::ALL)->assertStatus(200);
         $members = $this->read($person, $this->signedIn($this->staff(Level::View)), self::ALL)->assertStatus(200);
 
-        $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards'], $everything->json('includable'));
+        $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards', 'certificationHoldings'], $everything->json('includable'));
         $this->assertSame(['messages', 'agreements', 'identityChecks'], array_keys((array) $everything->json('included')));
         $this->assertSame(['agreements', 'identityChecks'], $members->json('includable'), 'A role of the members area alone gives no messages.');
         $this->assertSame(['agreements', 'identityChecks'], array_keys((array) $members->json('included')));
@@ -150,7 +150,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $some = $this->read($minor, $notLive, 'agreements')->assertStatus(200);
 
         $this->assertSame(['agreements'], array_keys((array) $named->json('included')));
-        $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards'], $named->json('includable'));
+        $this->assertSame(['messages', 'agreements', 'identityChecks', 'accessCards', 'certificationHoldings'], $named->json('includable'));
         $this->assertSame(['messages', 'identityChecks'], $named->json('includeWaiting'), 'Only a role gives them, and its powers are not live.');
         $this->assertSame([], $some->json('includeWaiting'), 'One not named does not wait.');
     }

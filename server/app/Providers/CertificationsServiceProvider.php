@@ -7,10 +7,12 @@ namespace App\Providers;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Certifications\CertificationGrants;
 use App\Contracts\Certifications\ClassCertifications;
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\HoldingLimitType;
+use App\Enums\People\PersonInclude;
 use App\Jobs\Certifications\AnnounceCertificationMoments;
 use App\Services\Activity\ActivitySources;
 use App\Services\Certifications\CertificationActivitySource;
@@ -20,7 +22,9 @@ use App\Services\Certifications\CertificationReferenceHolder;
 use App\Services\Certifications\ClassGrants;
 use App\Services\Certifications\HandGrants;
 use App\Services\Certifications\IdentityCheckColumn;
+use App\Services\Certifications\PersonCertificationHoldingsInclude;
 use App\Services\Courses\Courses;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\Notifications\NotificationCatalogue;
@@ -39,7 +43,7 @@ use Illuminate\Support\ServiceProvider;
  * {@see CertificationGrants}, as a course keeps its instructors (CERT-11). It resolves the path
  * parameters `certificationId` and `certificationHoldingId`; answers which records a holding may be limited to as a course, since a limit to a course is what reaches the certifications a
  * course grants or refreshes; registers its holder of references to people, so a merge moves a person's
- * holdings; gives the certification lines of a person's activity; declares the notices of a grant, a
+ * holdings; adds the include `certificationHoldings` to a person's read; gives the certification lines of a person's activity; declares the notices of a grant, a
  * revocation, renewal opening, the end coming soon and the end passed; and schedules the daily job that
  * announces those three moments, at nine in the morning in the organization's time zone. It answers what
  * a class's attendance asks of certifications ({@see ClassCertifications}) with {@see ClassGrants}. Its
@@ -71,6 +75,7 @@ final class CertificationsServiceProvider extends ServiceProvider
         }
         $this->app->make(HoldingLimitRecords::class)->add(HoldingLimitType::Course, fn (string $id): bool => $this->app->make(Courses::class)->record($id) !== null);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(CertificationReferenceHolder::class));
+        $this->app->make(RecordIncludes::class)->add(PersonInclude::CertificationHoldings, fn (): RecordInclude => $this->app->make(PersonCertificationHoldingsInclude::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Certification, fn (): ActivitySource => $this->app->make(CertificationActivitySource::class));
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach (CertificationNotices::entries() as $entry) {

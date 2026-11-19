@@ -14,6 +14,7 @@ use App\Services\AccessCards\AccessCardNumbers;
 use App\Services\AccessCards\AccessCardPathResolver;
 use App\Services\AccessCards\AccessCardReferenceHolder;
 use App\Services\AccessCards\AccessCardsInclude;
+use App\Services\AccessCards\AssignedByColumn;
 use App\Services\AccessCards\NoChildAwaitsSignIn;
 use App\Services\Includes\RecordIncludes;
 use App\Support\Api\PathRecords;
@@ -35,14 +36,15 @@ use Illuminate\Support\ServiceProvider;
 final class AccessCardsServiceProvider extends ServiceProvider
 {
     /**
-     * The answer of no for every child, where no other part has bound one, and the digest key, read once
-     * a process.
+     * The answer of no for every child, where no other part has bound one, and the digest key and whether
+     * a card keeps who assigned it, each read once a process.
      */
     #[\Override]
     public function register(): void
     {
         $this->app->bindIf(ChildrenAwaitingSignIn::class, NoChildAwaitsSignIn::class);
         $this->app->singleton(AccessCardDigestKey::class);
+        $this->app->singleton(AssignedByColumn::class);
     }
 
     /**

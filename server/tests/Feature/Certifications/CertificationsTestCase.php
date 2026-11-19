@@ -11,6 +11,7 @@ use App\Http\Requests\Certifications\ChangeCertificationRequest;
 use App\Http\Requests\Certifications\CreateCertificationRequest;
 use App\Http\Requests\Certifications\GrantCertificationRequest;
 use App\Http\Requests\Certifications\ListCertificationHoldingsRequest;
+use App\Http\Requests\Certifications\ListCertificationsRequest;
 use App\Http\Requests\Certifications\RevokeCertificationHoldingRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Models\People\Person;
@@ -57,7 +58,7 @@ abstract class CertificationsTestCase extends AreasTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([PagedListRequest::class, CreateCertificationRequest::class, ChangeCertificationRequest::class, ListCertificationHoldingsRequest::class, GrantCertificationRequest::class, RevokeCertificationHoldingRequest::class] as $formRequest) {
+        foreach ([PagedListRequest::class, ListCertificationsRequest::class, CreateCertificationRequest::class, ChangeCertificationRequest::class, ListCertificationHoldingsRequest::class, GrantCertificationRequest::class, RevokeCertificationHoldingRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 

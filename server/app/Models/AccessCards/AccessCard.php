@@ -33,11 +33,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $number_digest The number's keyed digest, in hexadecimal.
  * @property string $encrypted_number The number, encrypted under the keyring.
  * @property ?CarbonImmutable $unassigned_at When it stopped being the person's; null while it is.
+ * @property ?int $assigned_by_person_id Who assigned it; null for a card assigned with no person calling, or before this was kept.
  * @property CarbonImmutable $created_at When it was assigned.
  * @property CarbonImmutable $updated_at
  */
 #[Table('access_cards')]
-#[Fillable(['person_id', 'name', 'number_digest', 'encrypted_number', 'unassigned_at'])]
+#[Fillable(['person_id', 'name', 'number_digest', 'encrypted_number', 'unassigned_at', 'assigned_by_person_id'])]
 #[Hidden(['number_digest', 'encrypted_number'])]
 final class AccessCard extends Model implements AuditedRecord, RecordOfPerson
 {
@@ -60,6 +61,7 @@ final class AccessCard extends Model implements AuditedRecord, RecordOfPerson
             'number_digest' => AuditClass::Secret,
             'encrypted_number' => AuditClass::Secret,
             'unassigned_at' => AuditClass::Ordinary,
+            'assigned_by_person_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -75,6 +77,7 @@ final class AccessCard extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => AuditReference::toRecord(Person::class),
+            'assigned_by_person_id' => AuditReference::toRecord(Person::class),
         ];
     }
 
@@ -107,6 +110,7 @@ final class AccessCard extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => 'integer',
+            'assigned_by_person_id' => 'integer',
             'unassigned_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

@@ -43,6 +43,7 @@ final readonly class PersonView
      * @param  ?PersonWhole  $whole  What their own read says beyond a row of a list; null for a row.
      * @param  ?\DateTimeImmutable  $registrationBlockedUntil  When the block from registering that holds now ends; null where none holds.
      * @param  bool  $legalNameLocked  Whether an ID check accepted their legal name, derived from the checks on record (MEM-13).
+     * @param  ?OrientationPhotoView  $orientationPhoto  Their orientation photo on record, when and by whom it was taken; null where there is none.
      */
     public function __construct(
         public Person $person,
@@ -67,5 +68,6 @@ final readonly class PersonView
         public ?PersonWhole $whole = null,
         public ?\DateTimeImmutable $registrationBlockedUntil = null,
         public bool $legalNameLocked = false,
+        public ?OrientationPhotoView $orientationPhoto = null,
     ) {}
 }

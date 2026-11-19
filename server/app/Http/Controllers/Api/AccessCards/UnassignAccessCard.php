@@ -31,6 +31,8 @@ final readonly class UnassignAccessCard
      */
     public function __invoke(Person $personId, AccessCardRecord $accessCardId): AccessCard
     {
-        return AccessCard::of($this->cards->unassign($accessCardId), $personId->publicId());
+        $card = $this->cards->unassign($accessCardId);
+
+        return AccessCard::of($card, $personId->publicId(), $this->cards->assignerOf($card));
     }
 }

@@ -987,13 +987,14 @@ final readonly class ApiClient
      * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
      * @param  bool|null  $hasChatAccount  Only people who have, or have not, an account tied at a chat transport (SLK-2).
      * @param  SavedMethodFilter|null  $savedMethod  Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company whose plugin is closing. It asks the permission to view payment methods for everyone.
+     * @param  bool|null  $holdsCertificationsToEnter  Only people who do, or do not, hold every certification required to enter, each current now as the access decider counts a holding. Where nothing is required to enter, everyone holds it.
      * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?SavedMethodFilter $savedMethod = null, ?PersonSort $sort = null, ?string $cursor = null, ?int $limit = null): PersonList|Refusal
+    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $cursor = null, ?int $limit = null): PersonList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -1016,6 +1017,9 @@ final readonly class ApiClient
         }
         if ($savedMethod !== null) {
             $query['savedMethod'] = $savedMethod->value;
+        }
+        if ($holdsCertificationsToEnter !== null) {
+            $query['holdsCertificationsToEnter'] = $holdsCertificationsToEnter ? 'true' : 'false';
         }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
@@ -1215,11 +1219,12 @@ final readonly class ApiClient
      * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
      * @param  bool|null  $hasChatAccount  Only people who have, or have not, an account tied at a chat transport (SLK-2).
      * @param  SavedMethodFilter|null  $savedMethod  Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company whose plugin is closing. It asks the permission to view payment methods for everyone.
+     * @param  bool|null  $holdsCertificationsToEnter  Only people who do, or do not, hold every certification required to enter, each current now as the access decider counts a holding. Where nothing is required to enter, everyone holds it.
      * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?SavedMethodFilter $savedMethod = null, ?PersonSort $sort = null): ListNeighbors|Refusal
+    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -1242,6 +1247,9 @@ final readonly class ApiClient
         }
         if ($savedMethod !== null) {
             $query['savedMethod'] = $savedMethod->value;
+        }
+        if ($holdsCertificationsToEnter !== null) {
+            $query['holdsCertificationsToEnter'] = $holdsCertificationsToEnter ? 'true' : 'false';
         }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
@@ -12895,14 +12903,18 @@ final readonly class ApiClient
      *
      * `GET /api/v1/certifications`, permission certifications.certification.view.
      *
+     * @param  bool|null  $requiredToEnter  Only certifications that are, or are not, required to enter: marked as required by an area with no area above it.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCertifications(?string $cursor = null, ?int $limit = null): CertificationList|Refusal
+    public function listCertifications(?bool $requiredToEnter = null, ?string $cursor = null, ?int $limit = null): CertificationList|Refusal
     {
         $query = [];
+        if ($requiredToEnter !== null) {
+            $query['requiredToEnter'] = $requiredToEnter ? 'true' : 'false';
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }

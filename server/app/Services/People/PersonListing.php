@@ -15,6 +15,7 @@ use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\Billing\ChargeableMethods;
+use App\Services\Certifications\CertificationHoldings;
 use App\Services\Memberships\MembershipPlans;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -58,6 +59,7 @@ final readonly class PersonListing
      * @param  ClockInterface  $clock  Now, for who is suspended.
      * @param  ChargeableMethods  $chargeable  Whose saved payment method can be charged, and whose is at a closing plugin.
      * @param  MembershipPlans  $plans  Which memberships are on a plan today.
+     * @param  CertificationHoldings  $holdings  Who holds every certification required to enter.
      */
     public function __construct(
         private CursorPager $pager,
@@ -69,6 +71,7 @@ final readonly class PersonListing
         private ClockInterface $clock,
         private ChargeableMethods $chargeable,
         private MembershipPlans $plans,
+        private CertificationHoldings $holdings,
     ) {}
 
     /**
@@ -181,6 +184,9 @@ final readonly class PersonListing
                 SavedMethodFilter::Chargeable => $query->whereIn('id', $this->chargeable->holders()),
                 SavedMethodFilter::AtClosingPlugin => $query->whereIn('id', $this->chargeable->holdersAtClosing()),
             };
+        }
+        if ($filter->holdsCertificationsToEnter !== null) {
+            $query->whereIn('id', $this->holdings->holdersOfEveryRequiredToEnter(), 'and', ! $filter->holdsCertificationsToEnter);
         }
         $direction = $filter->sort->isDescending() ? 'desc' : 'asc';
 

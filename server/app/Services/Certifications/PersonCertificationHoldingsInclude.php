@@ -1,0 +1,161 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Certifications;
+
+use App\Contracts\Includes\RecordInclude;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\People\PersonInclude;
+use App\Http\Resources\Certifications\CertificationHolding;
+use App\Models\People\Person;
+use App\Support\Api\Caller;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Refusal;
+
+/**
+ * A person's certifications as an include of their read (docs/design.md API-25, R577, CERT-6, MEM-22): the
+ * first page of the list of their holdings the caller may see, revoked ones included, by the
+ * certification's name, at the list's own default size, which listPersonCertificationHoldings goes on
+ * from. Both build their page here, so a page and its cursor are the same wherever they are read, and a
+ * caller whose limits reach some certifications alone is given those alone in either.
+ */
+final readonly class PersonCertificationHoldingsInclude implements RecordInclude
+{
+    /**
+     * @param  CertificationHoldings  $holdings  The holdings.
+     * @param  PermissionAnswer  $permissions  Whether the caller reaches every holding of the person.
+     * @param  CertificationLimits  $limits  What a limited caller reaches.
+     * @param  CertificationAnswers  $answers  Each row.
+     */
+    public function __construct(
+        private CertificationHoldings $holdings,
+        private PermissionAnswer $permissions,
+        private CertificationLimits $limits,
+        private CertificationAnswers $answers,
+    ) {}
+
+    /**
+     * One page of the person's holdings the caller may see.
+     *
+     * @param  Person  $person  The person.
+     * @param  PageRequest  $page  The page asked for.
+     * @param  Caller  $caller  Who is calling.
+     * @return Page<CertificationHolding>|Refusal A refusal with code `malformed` for a cursor this list did
+     *                                            not give, or `notFound` for a person whose holdings the
+     *                                            caller reaches none of.
+     */
+    public function page(Person $person, PageRequest $page, Caller $caller): Page|Refusal
+    {
+        $whole = $this->permissions->forRecord($caller, Permission::CertificationsHoldingView, $person);
+        $reach = $whole === true ? null : $this->limits->reach($caller, Permission::CertificationsHoldingView);
+        if ($whole instanceof Refusal && ($reach === null || ($reach->areaKeys === [] && $reach->courseKeys === []))) {
+            return $whole;
+        }
+        $found = $this->holdings->pageOfPerson($person, $page, $reach);
+        if ($found instanceof Refusal) {
+            return $found;
+        }
+
+        return new Page($this->answers->holdingAnswers($found->items, $caller), $found->nextCursor);
+    }
+
+    /**
+     * Its name: certificationHoldings.
+     */
+    #[\Override]
+    public function name(): PersonInclude
+    {
+        return PersonInclude::CertificationHoldings;
+    }
+
+    /**
+     * The list's own permission.
+     */
+    #[\Override]
+    public function permission(): Permission
+    {
+        return Permission::CertificationsHoldingView;
+    }
+
+    /**
+     * It asks no reauthentication, as the list asks none.
+     */
+    #[\Override]
+    public function reauthentication(): Reauthentication
+    {
+        return Reauthentication::None;
+    }
+
+    /**
+     * The list's own scopes: a person reads their own with a personal token too.
+     *
+     * @return non-empty-list<TokenScope>
+     */
+    #[\Override]
+    public function scopes(): array
+    {
+        return [TokenScope::Everything, TokenScope::PersonalToken];
+    }
+
+    /**
+     * The most statements of the page: the holdings, then their people, certifications and last grants, the
+     * people who granted and revoked them and whose names the caller sees, the classes they came from with
+     * their titles, and the refresher courses.
+     */
+    #[\Override]
+    public function statements(): int
+    {
+        return 12;
+    }
+
+    /**
+     * The list that goes on from its cursor.
+     */
+    #[\Override]
+    public function continuedBy(): string
+    {
+        return 'listPersonCertificationHoldings';
+    }
+
+    /**
+     * Fifty, the list's own default page.
+     */
+    #[\Override]
+    public function size(): int
+    {
+        return PageRequest::DEFAULT_LIMIT;
+    }
+
+    /**
+     * None: it is a list.
+     */
+    #[\Override]
+    public function resource(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * The first page of the person's holdings.
+     *
+     * @param  object  $record  The person, a {@see Person}.
+     * @param  Caller  $caller  Who is calling.
+     * @return Page<CertificationHolding>|Refusal
+     *
+     * @throws \LogicException When the record is not a person.
+     */
+    #[\Override]
+    public function give(object $record, Caller $caller): Page|Refusal
+    {
+        if (! $record instanceof Person) {
+            throw new \LogicException('The certification holdings are an include of a person.');
+        }
+
+        return $this->page($record, new PageRequest(null, PageRequest::DEFAULT_LIMIT), $caller);
+    }
+}

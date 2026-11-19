@@ -21,6 +21,7 @@ use App\Support\Contract\ShownWith;
 #[Describes('Only people who have, or have not, a sign-in.', field: 'hasSignIn')]
 #[Describes('Only people who have, or have not, an account tied at a chat transport (SLK-2).', field: 'hasChatAccount')]
 #[Describes('Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company whose plugin is closing. It asks the permission to view payment methods for everyone.', field: 'savedMethod')]
+#[Describes('Only people who do, or do not, hold every certification required to enter, each current now as the access decider counts a holding. Where nothing is required to enter, everyone holds it.', field: 'holdsCertificationsToEnter')]
 #[Describes('The field to sort on. A leading minus sorts from last to first.', field: 'sort')]
 #[Filter('search', reads: 'displayName')]
 #[Filter('standing')]
@@ -29,6 +30,7 @@ use App\Support\Contract\ShownWith;
 #[Filter('hasSignIn', reads: 'signInAddress')]
 #[Filter('hasChatAccount', reads: 'contactPoints')]
 #[Filter('savedMethod', shownWith: new ShownWith(Permission::MoneyPaymentMethodView))]
+#[Filter('holdsCertificationsToEnter', shownWith: new ShownWith(Permission::CertificationsHoldingView))]
 final class ReadPersonNeighborsRequest extends ApiRequest
 {
     use PersonListFields;

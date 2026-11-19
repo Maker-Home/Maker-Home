@@ -16,6 +16,7 @@ use App\Services\People\PersonPhotoFileReader;
 use App\Services\People\PersonPhotos;
 use App\Services\People\ProfileFieldPathResolver;
 use App\Services\People\ProfileFields;
+use App\Services\People\TakenColumns;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Contract\PathParameterSchemas;
@@ -27,6 +28,7 @@ use App\Support\Settings\SettingChecks;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\ServiceProvider;
+use Psr\Clock\ClockInterface;
 
 /**
  * The directory part, with the fields the organization defines and the photos it adds to a person's
@@ -53,9 +55,12 @@ final class DirectoryServiceProvider extends ServiceProvider
         $this->app->singleton(PersonPhotos::class);
         // The two below make the file store only when a file is asked for, so a part that takes them as it
         // is made never makes the store early.
+        $this->app->singleton(TakenColumns::class);
         $this->app->singleton(PersonOrientationPhotos::class, static fn (Application $app): PersonOrientationPhotos => new PersonOrientationPhotos(
             static fn (): StoredFiles => $app->make(StoredFiles::class),
             $app->make(ConnectionInterface::class),
+            $app->make(TakenColumns::class),
+            $app->make(ClockInterface::class),
         ));
         $this->app->singleton(PersonPhotoFiles::class, static fn (Application $app): PersonPhotoFileReader => new PersonPhotoFileReader(
             static fn (): PersonPhotos => $app->make(PersonPhotos::class),

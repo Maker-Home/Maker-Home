@@ -25,6 +25,9 @@ enum PersonInclude: string implements RecordIncludeName
     /** The person's access cards, newest first, unassigned ones included, fifty to a page, as listAccessCards lists them. */
     case AccessCards = 'accessCards';
 
+    /** The person's certifications the caller may see, revoked ones included, by the certification's name, fifty to a page, as listPersonCertificationHoldings lists them. */
+    case CertificationHoldings = 'certificationHoldings';
+
     /**
      * The person's read.
      */

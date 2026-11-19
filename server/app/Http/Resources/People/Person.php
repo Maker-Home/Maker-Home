@@ -112,6 +112,12 @@ final readonly class Person implements PersonRecordAnswer
     #[Visibility(VisibilityClass::SignIn)]
     public bool $secondFactorSetUp;
 
+    // Of the class the person sees of themselves and an admin who looks people up sees of anyone, so it
+    // is given to exactly those whom readPersonOrientationPhoto gives the picture.
+    /** @var ?OrientationPhoto The orientation photo on record: when it was taken and by whom; null where there is none. */
+    #[Visibility(VisibilityClass::SignIn)]
+    public ?OrientationPhoto $orientationPhoto;
+
     /** @var ?PublicId The household the person is in. */
     #[Visibility(VisibilityClass::Account)]
     public ?PublicId $householdId;
@@ -227,6 +233,7 @@ final readonly class Person implements PersonRecordAnswer
         $this->dateOfBirth = $person->date_of_birth;
         $this->signInAddress = $view->signInAddress;
         $this->secondFactorSetUp = $view->secondFactorSetUp;
+        $this->orientationPhoto = OrientationPhoto::of($view->orientationPhoto);
         $this->householdId = $view->householdId;
         $this->suspended = $view->suspension !== null;
         $this->standing = $view->standing;

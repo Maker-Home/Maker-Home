@@ -8,6 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Directory\SetPersonOrientationPhotoRequest;
 use App\Http\Resources\Directory\PersonPhoto;
 use App\Models\People\Person;
+use App\Services\People\CallingPerson;
 use App\Services\People\PersonOrientationPhotos;
 use App\Support\Api\Caller;
 use App\Support\Files\FileRefused;
@@ -18,14 +19,19 @@ use App\Support\Refusal;
  * SEC-17): the picture an admin takes when bringing the person on at orientation, by a permission that
  * stands apart and that no key or personal token holds. Nobody sets their own, whatever they hold, and
  * nothing removes one: a wrong one is replaced. Its type is read from its bytes, whatever it is said to
- * be, and it is kept encrypted. It is answered as the photo a person gives is.
+ * be, and it is kept encrypted. Who took it is kept with it, a replacement's taker in place of the one
+ * before. It is answered as the photo a person gives is.
  */
 final readonly class SetPersonOrientationPhoto
 {
     /**
      * @param  PersonOrientationPhotos  $photos  Keeps the photo.
+     * @param  CallingPerson  $calling  Who takes it.
      */
-    public function __construct(private PersonOrientationPhotos $photos) {}
+    public function __construct(
+        private PersonOrientationPhotos $photos,
+        private CallingPerson $calling,
+    ) {}
 
     /**
      * Keep it.
@@ -46,7 +52,7 @@ final readonly class SetPersonOrientationPhoto
         if ($sent instanceof Refusal) {
             return $sent;
         }
-        $kept = $this->photos->put($personId, $sent);
+        $kept = $this->photos->put($personId, $sent, $this->calling->find($request));
         if ($kept instanceof FileRefused) {
             return $kept->refusal();
         }

@@ -47,7 +47,7 @@ final readonly class ListCertifications
     public function __invoke(Request $request): Response
     {
         $cursor = FormInput::query($request, 'cursor');
-        $certifications = $this->api->listCertifications($cursor);
+        $certifications = $this->api->listCertifications(cursor: $cursor);
         if ($certifications instanceof Refusal) {
             return $this->pages->refusedPage($certifications, 'listCertifications', self::TITLE);
         }

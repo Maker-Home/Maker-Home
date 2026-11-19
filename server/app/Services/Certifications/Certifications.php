@@ -267,19 +267,38 @@ final readonly class Certifications
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  ?CertificationReach  $reach  Only those a caller's limits reach; null for every certification.
+     * @param  ?bool  $requiredToEnter  Only those that are, or are not, required to enter ({@see requiredToEnter()}); null for either.
      * @return Page<Certification>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?CertificationReach $reach): Page|Refusal
+    public function page(PageRequest $page, ?CertificationReach $reach, ?bool $requiredToEnter = null): Page|Refusal
     {
         $query = Certification::query();
         if ($reach !== null) {
             $reach->keep($query->getQuery(), 'certifications');
+        }
+        if ($requiredToEnter !== null) {
+            $query->whereIn('id', self::requiredToEnter(), 'and', ! $requiredToEnter);
         }
         /** @var Builder<Model> $ordered The pager takes any model's query. */
         $ordered = $query->orderBy('name')->orderBy('id');
 
         /** @var Page<Certification>|Refusal */
         return $this->pager->page($ordered, $page);
+    }
+
+    /**
+     * The certifications required to enter (docs/design.md MEM-5, MEM-22, CERT-2), as one statement for a
+     * query to keep to: those an area that is not retired and has no area above it marks as required. A
+     * mark on an area inside another, and a certification attached to an area without the mark, are not
+     * required to enter.
+     *
+     * @return Builder<AreaCertification> The certifications' row keys, a certification marked by two areas named twice.
+     */
+    public static function requiredToEnter(): Builder
+    {
+        return AreaCertification::query()->select('area_certifications.certification_id')
+            ->where('area_certifications.required', true)
+            ->whereIn('area_certifications.area_id', Area::query()->select('areas.id')->whereNull('areas.parent_id')->whereNull('areas.retired_at'));
     }
 
     /**

@@ -36,6 +36,7 @@ trait PersonListFields
     /** The permission each filter asks for everyone, where it is on what no visibility class shows. */
     private const array FILTER_PERMISSIONS = [
         'savedMethod' => Permission::MoneyPaymentMethodView,
+        'holdsCertificationsToEnter' => Permission::CertificationsHoldingView,
     ];
 
     /**
@@ -53,6 +54,7 @@ trait PersonListFields
             'hasSignIn' => ['sometimes', new QueryBoolean],
             'hasChatAccount' => ['sometimes', new QueryBoolean],
             'savedMethod' => ['sometimes', Rule::enum(SavedMethodFilter::class)],
+            'holdsCertificationsToEnter' => ['sometimes', new QueryBoolean],
             'sort' => ['sometimes', Rule::enum(PersonSort::class)],
         ];
     }
@@ -120,6 +122,7 @@ trait PersonListFields
             hasChatAccount: $this->has('hasChatAccount') ? $this->boolean('hasChatAccount') : null,
             sort: $this->sort() ?? PersonSort::DisplayName,
             savedMethod: is_string($savedMethod) ? SavedMethodFilter::from($savedMethod) : null,
+            holdsCertificationsToEnter: $this->has('holdsCertificationsToEnter') ? $this->boolean('holdsCertificationsToEnter') : null,
         );
     }
 

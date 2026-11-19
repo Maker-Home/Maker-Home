@@ -100,12 +100,13 @@ abstract class AccessCardsTestCase extends AccessTestCase
      *
      * @param  Person  $person  Whose it is.
      * @param  ?string  $number  Its number; a new one when null.
+     * @param  ?Person  $assignedBy  Who assigns it; nobody when null.
      */
-    protected function cardOf(Person $person, ?string $number = null): AccessCard
+    protected function cardOf(Person $person, ?string $number = null, ?Person $assignedBy = null): AccessCard
     {
         $parsed = AccessCardNumber::parse($number ?? $this->newNumber());
         $this->assertNotNull($parsed);
-        $card = $this->app->make(AccessCards::class)->assign($person, $parsed, 'Sample card', null);
+        $card = $this->app->make(AccessCards::class)->assign($person, $parsed, 'Sample card', null, $assignedBy);
         $this->assertInstanceOf(AccessCard::class, $card);
 
         return $card;
