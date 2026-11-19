@@ -17,6 +17,13 @@
     teacher" ($needs, portal.teaching.needTeacher) and "Courses you teach" ($taught,
     portal.teaching.coursesYouTeach), each drawn only where it is not null. A refusal of Withdraw or of
     Mark active ($pressRefused) is drawn at the top, in the server's words.
+
+    The Classes card and the instructor's cards are drawn for a teacher alone ($teacher). For a person who
+    is not, the organization's words about teaching ($about, its lines) stand first, in a plain card with no
+    title, as plain text with each line break kept, and are not drawn while there are none. Every person is
+    then shown "Courses that need teachers" ($needed, portal.teaching.coursesNeedTeachers) and, where it is
+    not null, "Your applications" ($applications, portal.teaching.applications), whose Withdraw is refused
+    at the top as well.
 --}}
 @use('App\Http\Controllers\Portal\Teaching\ShowTeaching')
 @use('App\Services\Portal\PracticeClass')
@@ -41,48 +48,63 @@
         <div class="alert alert-success" role="status" data-testid="practiceDone" data-mh-practice-done>{{ $practiceDone }}</div>
     @endif
 
-    <x-card title="Classes" id="teachingTitle" testid="teachingClasses" flush>
-        @if ($refused !== null)
-            <div class="card-body"><x-refusal :refusal="$refused" /></div>
-        @elseif ($classes === [] && $practice === null)
-            <div class="card-body"><x-empty icon="calendar-event" testid="nothingToTeach">No classes to teach</x-empty></div>
-        @else
-            <div class="list-group list-group-flush" data-mh-practice-list>
-                @if ($practice !== null)
-                    <a class="list-group-item list-group-item-action" href="{{ $practice }}" data-testid="practiceClass" data-mh-practice>
-                        <span class="d-block fw-bold text-primary">{{ PracticeClass::TITLE }}</span>
-                        <span class="badge bg-primary text-primary-fg">Practice</span>
-                        <span class="d-block text-secondary">Made-up people.</span>
-                    </a>
-                @endif
-                @foreach ($classes as $class)
-                    @if ($class->closed !== null)
-                        <div class="list-group-item" data-testid="teachingClassClosed">
-                            <span class="d-block fw-bold">{{ $class->title }}</span>
-                            <span class="d-block text-secondary">{{ $class->whenAndWhere() }}</span>
-                            <span class="d-block mb-2" data-testid="teachingClosed">{{ $class->closed }}</span>
-                            <span class="btn btn-sm disabled" role="link" aria-disabled="true" data-testid="teachingRosterDisabled">Roster<span class="visually-hidden">, closed</span></span>
-                        </div>
-                    @else
-                        <a class="list-group-item list-group-item-action" href="{{ $class->href }}" data-testid="teachingClass">
-                            <span class="d-block fw-bold">{{ $class->title }}</span>
-                            @if ($class->requested !== null)
-                                <span class="badge bg-warning-lt" data-testid="changeRequested">{{ $class->requested }}</span>
-                            @endif
-                            <span class="d-block text-secondary">{{ $class->whenAndWhere() }}</span>
-                            @if ($class->counts !== null)
-                                <span class="d-block" data-testid="teachingCounts">{{ $class->counts }}</span>
-                            @endif
+    @if (! $teacher && $about !== [])
+        <section class="card mh-card mh-card--plain" aria-label="About teaching" data-testid="aboutTeaching">
+            <div class="card-body">
+                <p class="mb-0">@foreach ($about as $line){{ $line }}@if (! $loop->last)<br>@endif @endforeach</p>
+            </div>
+        </section>
+    @endif
+    @if ($teacher)
+        <x-card title="Classes" id="teachingTitle" testid="teachingClasses" flush>
+            @if ($refused !== null)
+                <div class="card-body"><x-refusal :refusal="$refused" /></div>
+            @elseif ($classes === [] && $practice === null)
+                <div class="card-body"><x-empty icon="calendar-event" testid="nothingToTeach">No classes to teach</x-empty></div>
+            @else
+                <div class="list-group list-group-flush" data-mh-practice-list>
+                    @if ($practice !== null)
+                        <a class="list-group-item list-group-item-action" href="{{ $practice }}" data-testid="practiceClass" data-mh-practice>
+                            <span class="d-block fw-bold text-primary">{{ PracticeClass::TITLE }}</span>
+                            <span class="badge bg-primary text-primary-fg">Practice</span>
+                            <span class="d-block text-secondary">Made-up people.</span>
                         </a>
                     @endif
-                @endforeach
-            </div>
-        @endif
-    </x-card>
+                    @foreach ($classes as $class)
+                        @if ($class->closed !== null)
+                            <div class="list-group-item" data-testid="teachingClassClosed">
+                                <span class="d-block fw-bold">{{ $class->title }}</span>
+                                <span class="d-block text-secondary">{{ $class->whenAndWhere() }}</span>
+                                <span class="d-block mb-2" data-testid="teachingClosed">{{ $class->closed }}</span>
+                                <span class="btn btn-sm disabled" role="link" aria-disabled="true" data-testid="teachingRosterDisabled">Roster<span class="visually-hidden">, closed</span></span>
+                            </div>
+                        @else
+                            <a class="list-group-item list-group-item-action" href="{{ $class->href }}" data-testid="teachingClass">
+                                <span class="d-block fw-bold">{{ $class->title }}</span>
+                                @if ($class->requested !== null)
+                                    <span class="badge bg-warning-lt" data-testid="changeRequested">{{ $class->requested }}</span>
+                                @endif
+                                <span class="d-block text-secondary">{{ $class->whenAndWhere() }}</span>
+                                @if ($class->counts !== null)
+                                    <span class="d-block" data-testid="teachingCounts">{{ $class->counts }}</span>
+                                @endif
+                            </a>
+                        @endif
+                    @endforeach
+                </div>
+            @endif
+        </x-card>
+    @endif
     @if ($needs !== null)
         @include('portal.teaching.needTeacher')
     @endif
     @if ($taught !== null)
         @include('portal.teaching.coursesYouTeach')
+    @endif
+    @if ($needed !== null)
+        @include('portal.teaching.coursesNeedTeachers')
+    @endif
+    @if ($applications !== null)
+        @include('portal.teaching.applications')
     @endif
 </x-layouts.portal>

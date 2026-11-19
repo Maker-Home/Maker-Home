@@ -8,6 +8,8 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\Course;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\InstructorApplication;
+use App\ApiClient\InstructorApplicationStatus;
 use App\ApiClient\Refusal;
 use App\ApiClient\TeachingOffer;
 use App\ApiClient\TeachingOfferStatus;
@@ -15,6 +17,9 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 use App\Support\Events\MeetingChoice;
+use App\Support\Portal\CourseCard;
+use App\Support\Portal\CourseNeedingTeachers;
+use App\Support\Portal\OpenInstructorApplication;
 use App\Support\Portal\TaughtClass;
 use App\Support\Portal\TaughtCourse;
 use App\Support\Portal\TeachingNeed;
@@ -37,6 +42,12 @@ use Psr\Clock\ClockInterface;
  *
  * Neither card is drawn where the person is on no course's list, or who is calling cannot be read. A read
  * refused is the refusal of the card it feeds: that of the courses, of both.
+ *
+ * What every person reads there (EVT-41): the organization's own words about teaching (readOrganization's
+ * `aboutTeaching`, read as every page reads the organization), the courses that need more instructors
+ * (`listCourses` with `needsMoreInstructors`), each with its one button ({@see CourseNeedingTeachers}),
+ * and the person's open applications to teach (`listPersonInstructorApplications`). A refused read of
+ * the courses or of the applications is the refusal of its card.
  */
 final readonly class TeachingBoard
 {
@@ -82,6 +93,75 @@ final readonly class TeachingBoard
         }
 
         return ['needs' => $this->needs($token, $courses->items), 'courses' => $this->taught($courses->items)];
+    }
+
+    /**
+     * The lines of the organization's words about teaching, as it wrote them; empty while none are
+     * written or the organization cannot be read.
+     *
+     * @return list<string>
+     */
+    public function aboutTeaching(): array
+    {
+        $about = $this->organization->organization()?->aboutTeaching;
+
+        return $about === null || trim($about) === '' ? [] : explode("\n", str_replace(["\r\n", "\r"], "\n", rtrim($about, "\r\n")));
+    }
+
+    /**
+     * The cards of "Courses that need teachers", in the order listed, a course the person teaches
+     * actively left out; the refusal of its read; or null where who is calling cannot be read.
+     *
+     * @return list<CourseNeedingTeachers>|ShownRefusal|null
+     */
+    public function coursesNeedingTeachers(): array|ShownRefusal|null
+    {
+        if (! $this->person->token() instanceof CurrentToken) {
+            return null;
+        }
+        $courses = $this->api->listCourses(needsMoreInstructors: true, limit: self::MOST);
+        if ($courses instanceof Refusal) {
+            return $this->refusals->forPerson($courses, 'listCourses');
+        }
+        $cards = [];
+        foreach ($courses->items as $course) {
+            $card = CourseNeedingTeachers::of(
+                $course,
+                $this->urls->route('portal.teaching.courses.instructor', ['courseId' => $course->id]),
+                $this->urls->route('portal.teaching.applications.new', ['courseId' => $course->id]),
+            );
+            if ($card !== null) {
+                $cards[] = $card;
+            }
+        }
+
+        return $cards;
+    }
+
+    /**
+     * The rows of "Your applications": the person's open applications to teach; the refusal of its read;
+     * or null where who is calling cannot be read.
+     *
+     * @return list<OpenInstructorApplication>|ShownRefusal|null
+     */
+    public function applications(): array|ShownRefusal|null
+    {
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return null;
+        }
+        $applications = $this->api->listPersonInstructorApplications($token->personId, status: InstructorApplicationStatus::Open, limit: self::MOST);
+        if ($applications instanceof Refusal) {
+            return $this->refusals->forPerson($applications, 'listPersonInstructorApplications');
+        }
+        $zone = $this->organization->zone();
+
+        return array_values(array_map(fn (InstructorApplication $application): OpenInstructorApplication => new OpenInstructorApplication(
+            $application->course->name,
+            $application->note,
+            $application->createdAt->setTimezone($zone)->format(CourseCard::DAY),
+            $this->urls->route('portal.teaching.applications.withdraw', ['instructorApplicationId' => $application->id]),
+        ), array_filter($applications->items, static fn (InstructorApplication $application): bool => $application->status === InstructorApplicationStatus::Open)));
     }
 
     /**

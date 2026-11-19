@@ -39,6 +39,7 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/instructorApplications', 200, A::list([]));
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->answer('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
         $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));

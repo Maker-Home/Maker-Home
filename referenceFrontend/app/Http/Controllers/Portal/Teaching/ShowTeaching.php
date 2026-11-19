@@ -34,6 +34,14 @@ use Illuminate\Http\Response;
  * open, "You offered" and Withdraw ({@see WithdrawTeachingOffer}); and "Courses you teach", each with Mark
  * active or Mark not active ({@see ChangeActive}). A refusal of one of those presses is drawn at the top of
  * the page, in the server's words.
+ *
+ * Teaching is for every person signed in (EVT-41). A teacher is a person the Teaching entry is offered to
+ * ({@see TeachingClasses::offered()}), or one whose list of courses holds any. A person who is not is shown,
+ * in place of Classes, the practice class and the instructor's cards, the organization's words about
+ * teaching where it wrote them. Every person is then shown "Courses that need teachers", each with I can
+ * teach that! ({@see ShowApplyToTeach}) or Mark active, and, where they have an open application, "Your
+ * applications", each with Withdraw ({@see WithdrawInstructorApplication}), whose refusal is drawn at the
+ * top as well.
  */
 final readonly class ShowTeaching
 {
@@ -70,15 +78,22 @@ final readonly class ShowTeaching
         $classes = $this->classes->classes();
         $faults = FormFaults::fromSession($this->session);
         $cards = $this->board->cards();
+        $teacher = TeachingClasses::offered($this->person) || is_array($cards['courses']);
+        $needed = $this->board->coursesNeedingTeachers();
+        $applications = $this->board->applications();
 
         return new Response($this->views->make('portal.teaching.index', [
             'classes' => is_array($classes) ? $classes : [],
             'refused' => is_array($classes) ? null : $classes,
             'schedule' => TeachingClasses::schedules($this->person) ? $this->urls->route('portal.teaching.schedule') : null,
             'faults' => $faults,
-            'pressRefused' => $faults->refusalFor(WithdrawTeachingOffer::FORM) ?? $faults->refusalFor(ChangeActive::FORM),
-            'needs' => $cards['needs'],
-            'taught' => $cards['courses'],
+            'pressRefused' => $faults->refusalFor(WithdrawTeachingOffer::FORM) ?? $faults->refusalFor(ChangeActive::FORM) ?? $faults->refusalFor(WithdrawInstructorApplication::FORM),
+            'teacher' => $teacher,
+            'about' => $teacher ? [] : $this->board->aboutTeaching(),
+            'needs' => $teacher ? $cards['needs'] : null,
+            'taught' => $teacher ? $cards['courses'] : null,
+            'needed' => $needed,
+            'applications' => $applications === [] ? null : $applications,
             'practice' => is_array($classes) && TeachingClasses::offered($this->person) ? $this->urls->route('portal.teaching.practice.card') : null,
             'practiceDone' => $this->practice->takeDone() ? PracticeClass::DONE : null,
         ])->render());

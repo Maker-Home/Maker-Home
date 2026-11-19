@@ -15,6 +15,8 @@
  * Offer to teach is its form, for a course or a class that needs a teacher, and the press that sends it;
  * Withdraw takes back an offer still open, and Mark active or Mark not active marks the person for a
  * course they teach; each lands on Teaching.
+ * I can teach that! (EVT-41) is its form, for a course that needs more instructors, and the press that
+ * sends it; Withdraw takes back an application still open; each lands on Teaching.
  * Every route passes the sign-in door. App\Providers\PortalTeachingServiceProvider adds the list to the
  * member's menu and the card to their home.
  */
@@ -22,6 +24,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Portal\Teaching\AddWalkIn;
+use App\Http\Controllers\Portal\Teaching\ApplyToTeach;
 use App\Http\Controllers\Portal\Teaching\ChangeActive;
 use App\Http\Controllers\Portal\Teaching\ChangeCheckIn;
 use App\Http\Controllers\Portal\Teaching\CheckIn;
@@ -40,6 +43,7 @@ use App\Http\Controllers\Portal\Teaching\RemoveCheckIn;
 use App\Http\Controllers\Portal\Teaching\RequestChange;
 use App\Http\Controllers\Portal\Teaching\ScanCode;
 use App\Http\Controllers\Portal\Teaching\ScheduleClass;
+use App\Http\Controllers\Portal\Teaching\ShowApplyToTeach;
 use App\Http\Controllers\Portal\Teaching\ShowAskToCancel;
 use App\Http\Controllers\Portal\Teaching\ShowAskToMove;
 use App\Http\Controllers\Portal\Teaching\ShowMarkCompleted;
@@ -52,6 +56,7 @@ use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Controllers\Portal\Teaching\StartClass;
 use App\Http\Controllers\Portal\Teaching\SubmitAttendance;
 use App\Http\Controllers\Portal\Teaching\WithdrawChangeRequest;
+use App\Http\Controllers\Portal\Teaching\WithdrawInstructorApplication;
 use App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer;
 use App\Http\Middleware\RequireSignIn;
 use App\Services\Portal\PracticeClass;
@@ -95,6 +100,9 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::post('/offers', OfferToTeach::class)->name('.offers.send');
     Route::delete('/offers/{teachingOfferId}', WithdrawTeachingOffer::class)->where('teachingOfferId', $id)->name('.offers.withdraw');
     Route::patch('/courses/{courseId}/instructor', ChangeActive::class)->where('courseId', $id)->name('.courses.instructor');
+    Route::get('/applications/new', ShowApplyToTeach::class)->name('.applications.new');
+    Route::post('/applications', ApplyToTeach::class)->name('.applications.send');
+    Route::delete('/applications/{instructorApplicationId}', WithdrawInstructorApplication::class)->where('instructorApplicationId', $id)->name('.applications.withdraw');
     Route::get('/{eventId}', ShowTeachingCard::class)->where($event)->name('.class');
     Route::get('/{eventId}/meetings/{meetingId}', ShowTeachingCard::class)->where($meeting)->name('.meeting');
     Route::get('/{eventId}/registrations/{eventRegistrationId}/photo', ShowRosterPhoto::class)->where([...$event, 'eventRegistrationId' => $id])->name('.photo');

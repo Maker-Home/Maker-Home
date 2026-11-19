@@ -36,6 +36,7 @@ final class PracticeClassTest extends PortalTestCase
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/instructorApplications', 200, A::list([]));
     }
 
     public function test_the_list_draws_the_practice_class_first_for_an_instructor_and_alone_where_they_teach_nothing(): void
@@ -69,14 +70,17 @@ final class PracticeClassTest extends PortalTestCase
         $this->assertLessThan(strpos($html, 'data-testid="teachingClass"'), strpos($html, 'data-testid="practiceClass"'));
     }
 
-    public function test_the_list_draws_no_practice_class_for_a_person_who_neither_teaches_nor_may_schedule_nor_where_the_list_was_refused(): void
+    public function test_the_list_draws_no_practice_class_for_a_person_who_neither_teaches_nor_may_schedule(): void
     {
         $this->signInTeaching(false);
         $html = (string) $this->get('/portal/teaching')->assertOk()->getContent();
         $this->assertStringNotContainsString('data-mh-practice', $html);
         $this->assertStringNotContainsString('practice.js', $html);
         $this->get(self::CARD)->assertNotFound();
+    }
 
+    public function test_the_list_draws_no_practice_class_where_the_list_was_refused(): void
+    {
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events', 503, A::refusal('unavailable', 'The list could not be read just now.'));
         $html = (string) $this->get('/portal/teaching')->assertOk()->getContent();

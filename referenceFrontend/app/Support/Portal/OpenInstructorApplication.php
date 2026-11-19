@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Portal;
+
+/**
+ * One row of "Your applications" on the Teaching page (docs/design.md EVT-41, POR-12): an open
+ * application to teach a course, as listPersonInstructorApplications answers it, with the address that
+ * withdraws it.
+ */
+final readonly class OpenInstructorApplication
+{
+    /**
+     * @param  string  $course  The course's name.
+     * @param  string  $note  What the person wrote they know about it.
+     * @param  string  $applied  The day they applied, in words.
+     * @param  string  $withdraw  The address Withdraw sends to.
+     */
+    public function __construct(
+        public string $course,
+        public string $note,
+        public string $applied,
+        public string $withdraw,
+    ) {}
+}

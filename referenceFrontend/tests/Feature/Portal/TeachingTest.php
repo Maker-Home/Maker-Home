@@ -38,6 +38,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/walkInCodes', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/instructorApplications', 200, A::list([]));
     }
 
     /**
@@ -209,6 +210,16 @@ final class TeachingTest extends PortalTestCase
     {
         $this->signInTeaching(false);
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/courses', 200, A::list([[
+            'id' => A::id('wood'), 'name' => 'Woodshop basics', 'description' => "A sample course.\n", 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null,
+            'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
+            'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
+            'waiverAsked' => false, 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
+            'needsMoreInstructors' => false, 'nextClass' => null,
+            'yours' => ['classRequest' => null, 'mayRequest' => false, 'missing' => null, 'instructor' => ['active' => true], 'instructorApplication' => null, 'mayApply' => false],
+            'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+        ]]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/teachingOffers', 200, A::list([]));
 
         $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="nothingToTeach"', false)->assertSeeText('No classes to teach');
     }
