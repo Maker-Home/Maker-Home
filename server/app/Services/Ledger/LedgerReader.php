@@ -518,12 +518,13 @@ final readonly class LedgerReader
 
     /**
      * What each of some refunds gave back in all, by the refund's row key: what it gave back of lines, what
-     * it took back of credit, and what neither could take.
+     * it took back of credit, and what neither could take: what a payment's answer adds up as `refunded`.
+     * In three statements however many there are.
      *
      * @param  list<int>  $refundKeys  The refunds' row keys.
      * @return array<int, int> In minor units.
      */
-    private function refundTotals(array $refundKeys): array
+    public function refundTotals(array $refundKeys): array
     {
         if ($refundKeys === []) {
             return [];
@@ -715,12 +716,7 @@ final readonly class LedgerReader
      */
     private function invoiceList(InvoiceFilter $filter): Builder
     {
-        $candidates = $filter->payer === null ? null : $this->payerCandidates($filter->payer);
-        $payerLines = $candidates === null ? null : $this->database->table('invoice_lines')->select('invoice_lines.id')->whereIn('invoice_lines.invoice_id', $candidates);
-        $inner = FiguresQuery::invoiceFigures($this->database, $payerLines)->select('invoices.*');
-        if ($candidates !== null) {
-            $inner->whereIn('invoices.id', $candidates)->whereRaw(PresentPayer::whoseInvoice('figures.owed').' = ?', [$filter->payer->id]);
-        }
+        $inner = $this->figuredInvoices($filter->payer)->select('invoices.*');
         if ($filter->type !== null) {
             $inner->where('invoices.type', $filter->type->value);
         }
@@ -741,6 +737,40 @@ final readonly class LedgerReader
         }
 
         return Invoice::query()->fromSub($inner, 'invoices')->orderByDesc('id');
+    }
+
+    /**
+     * The invoices that belong to a payer now, the same as their list holds ({@see invoiceList()}), each
+     * with `total`: what its lines come to with tax, as the invoice's answer works it out, read with the
+     * row. Unordered; one statement however many are read.
+     *
+     * @param  Person  $payer  The payer.
+     * @return Builder<Invoice>
+     */
+    public function invoicesOfPayerWithTotals(Person $payer): Builder
+    {
+        $inner = $this->figuredInvoices($payer)->select('invoices.*')->selectRaw('coalesce(figures.total, 0) as total');
+
+        return Invoice::query()->fromSub($inner, 'invoices');
+    }
+
+    /**
+     * Invoices joined to what their lines come to ({@see FiguresQuery::invoiceFigures()}); where a payer is
+     * named, only those that belong to that payer now ({@see PresentPayer::whoseInvoice()}), of those the
+     * payer could be given at all ({@see payerCandidates()}), whose lines alone are added up.
+     *
+     * @param  ?Person  $payer  The payer; null for every invoice.
+     */
+    private function figuredInvoices(?Person $payer): QueryBuilder
+    {
+        if ($payer === null) {
+            return FiguresQuery::invoiceFigures($this->database);
+        }
+        $candidates = $this->payerCandidates($payer);
+        $payerLines = $this->database->table('invoice_lines')->select('invoice_lines.id')->whereIn('invoice_lines.invoice_id', $candidates);
+
+        return FiguresQuery::invoiceFigures($this->database, $payerLines)
+            ->whereIn('invoices.id', $candidates)->whereRaw(PresentPayer::whoseInvoice('figures.owed').' = ?', [$payer->id]);
     }
 
     /**
@@ -772,13 +802,21 @@ final readonly class LedgerReader
     public function payments(?Person $payer, PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = Payment::query()->orderByDesc('id');
-        if ($payer !== null) {
-            $query->where('payer_person_id', $payer->id);
-        }
+        $query = $payer === null ? Payment::query() : $this->paymentsOfPayer($payer);
 
         /** @var Page<Payment>|Refusal */
-        return $this->pager->page($query, $page);
+        return $this->pager->page($query->orderByDesc('id'), $page);
+    }
+
+    /**
+     * The payments a payer made, the same as their list holds ({@see payments()}). Unordered.
+     *
+     * @param  Person  $payer  The payer.
+     * @return Builder<Payment>
+     */
+    public function paymentsOfPayer(Person $payer): Builder
+    {
+        return Payment::query()->where('payments.payer_person_id', $payer->id);
     }
 
     /**

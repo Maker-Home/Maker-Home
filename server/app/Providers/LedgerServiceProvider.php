@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Activity\ActivitySource;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
 use App\Contracts\Search\SearchSource;
+use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
+use App\Services\Activity\ActivitySources;
 use App\Services\Ledger\CreditPayoutOrderPathResolver;
+use App\Services\Ledger\InvoiceActivitySource;
 use App\Services\Ledger\InvoicePathResolver;
 use App\Services\Ledger\InvoiceSearchSource;
 use App\Services\Ledger\Ledger;
@@ -21,6 +25,7 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Ledger\LedgerReferenceHolder;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Ledger\PayerLegalNameColumns;
+use App\Services\Ledger\PaymentActivitySource;
 use App\Services\Ledger\PaymentPathResolver;
 use App\Services\Ledger\PaymentsAwaitingDecision;
 use App\Services\Ledger\PaymentSearchSource;
@@ -37,6 +42,7 @@ use App\Support\Queues\QueueDeclarations;
 use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use Illuminate\Http\Request;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -68,8 +74,8 @@ final class LedgerServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's settings with their floors, resolve its path parameters, and register its holder,
-     * its notices and its words for a reauthentication.
+     * Declare the part's settings with their floors, resolve its path parameters, add its activity sources,
+     * and register its holder, its notices and its words for a reauthentication.
      */
     public function boot(): void
     {
@@ -80,6 +86,16 @@ final class LedgerServiceProvider extends ServiceProvider
         $paths->register('invoiceId', fn (): PathRecordResolver => $this->app->make(InvoicePathResolver::class));
         $paths->register('paymentId', fn (): PathRecordResolver => $this->app->make(PaymentPathResolver::class));
         $paths->register('creditPayoutOrderId', fn (): PathRecordResolver => $this->app->make(CreditPayoutOrderPathResolver::class));
+
+        $caller = function (): Caller {
+            try {
+                return Caller::of($this->app->make(Request::class));
+            } catch (\LogicException) {
+                return Caller::nobody();
+            }
+        };
+        $this->app->make(ActivitySources::class)->add(ActivityType::Invoice, fn (): ActivitySource => $this->app->make(InvoiceActivitySource::class, ['caller' => $caller]));
+        $this->app->make(ActivitySources::class)->add(ActivityType::Payment, fn (): ActivitySource => $this->app->make(PaymentActivitySource::class, ['caller' => $caller]));
 
         $this->app->make(PersonFieldRecords::class)->add(Invoice::class, Payment::class);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(LedgerReferenceHolder::class));
