@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
+use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\Permission;
 use App\Jobs\Events\RecordWhatClassesRanAt;
 use App\Models\Events\EventCategoryLink;
 use App\Services\Audit\MigrationWindow;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
 
 /**
  * A class keeps a record of what it ran at (docs/design.md EVT-1, P6, P7): a class follows its course until
@@ -66,6 +69,25 @@ final class ClassRecordTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertStatus(200)
             ->assertJsonPath('prices.member.amount', 800)->assertJsonPath('seats.limit', 12)->assertJsonPath('description', $course->description);
         $this->assertSame($canceled->getTimestamp(), $this->fresh($class)->recorded_at?->getTimestamp());
+    }
+
+    public function test_the_built_in_schedule_which_sets_nobody_as_acting_records_a_class_as_the_system(): void
+    {
+        $course = $this->ground->twoPriceCourse($this->money(1200), $this->money(2400), $this->money(500));
+        $past = $this->events->event('Over', [$this->ground->category()], self::elsewhere(), $this->at(1), ['courseId' => $course->id]);
+        $this->travelTo($this->at(2));
+        $nobody = new FakeActorContext;
+
+        $this->app->call([new RecordWhatClassesRanAt, 'handle'], ['actors' => $nobody]);
+
+        $this->assertNotNull($this->fresh($past)->recorded_at);
+        $this->assertCount(1, $nobody->history, 'With nobody acting, the job acts as the system for its writes.');
+        $this->assertSame([ActorOrigin::Job, ActorType::System, RecordWhatClassesRanAt::key()], [$nobody->history[0]->origin, $nobody->history[0]->type, $nobody->history[0]->cause]);
+        $this->assertNull($nobody->current(), 'The job leaves nobody acting behind it.');
+
+        $person = new FakeActorContext(FakeActorContext::person());
+        $this->app->call([new RecordWhatClassesRanAt, 'handle'], ['actors' => $person]);
+        $this->assertSame([], $person->history, 'Scheduled by a person, the job acts as that person.');
     }
 
     public function test_the_job_records_each_class_that_is_over_and_does_nothing_the_second_time_and_a_general_event_keeps_no_record(): void
