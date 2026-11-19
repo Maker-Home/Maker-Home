@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RefererPage;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -21,7 +22,8 @@ use Illuminate\Http\Request;
  * `POST /admin/agreements` and `PATCH /admin/agreements/{agreementKey}`: make an agreement with the text
  * of its first version, or change one's name, whether it holds memberships and how long a signature
  * counts (docs/design.md AGR-1, AGR-3), from its form, and go back to the list, at the page of it the
- * person had ({@see RefererPage}), which the modal then redraws in place. A refusal goes back to
+ * person had ({@see RefererPage}), which the modal then redraws in place. A new one's form carries the
+ * idempotency key its page drew, so a second press makes no second agreement. A refusal goes back to
  * the form in the API's words, with what was typed put back.
  */
 final readonly class SaveAgreement
@@ -61,7 +63,7 @@ final readonly class SaveAgreement
         }
         $holds = FormInput::ticked($request, 'holdsMemberships');
         $saved = $agreementKey === null
-            ? $this->api->createAgreement(new CreateAgreementRequest(FormInput::text($request, 'key'), FormInput::text($request, 'name'), FormInput::text($request, 'text'), $holds, $lifetime))
+            ? $this->api->createAgreement(new CreateAgreementRequest(FormInput::text($request, 'key'), FormInput::text($request, 'name'), FormInput::text($request, 'text'), $holds, $lifetime), FormInput::text($request, IdempotencyKeys::FIELD))
             : $this->api->changeAgreement($agreementKey, new ChangeAgreementRequest(FormInput::text($request, 'name'), $holds, $lifetime));
         if ($saved instanceof Refusal) {
             return $this->outcome->refused($request, $saved, $agreementKey === null ? 'createAgreement' : 'changeAgreement', self::FORM, $backTo);

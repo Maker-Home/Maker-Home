@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Http\Middleware\AnswerModal;
+use App\Support\Admin\IdempotencyKeys;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -13,12 +14,17 @@ use Tests\Support\InPlace;
  * with each agreement's version, how long a signature counts and whether it holds memberships; the form
  * that makes one with its first text, asking whether signatures expire with "no" chosen; the form that
  * changes one; publishing a new version, which asks whether everyone must sign again and by which day,
- * and the same question, and changes the agreement only where the answer changed; a version shown whole,
+ * and the same question, and changes the agreement only where the answer changed; the idempotency key
+ * each of the two forms that make a record draws and sends, drawn again after a sending whose outcome is
+ * not known; a version shown whole,
  * with the day by which everyone must sign it where it has one; and the menu entry and each change, which a role
  * without the permission is shown disabled.
  */
 final class AgreementsScreensTest extends AdminScreenTestCase
 {
+    /** A key a form sent. */
+    private const string KEY = '0123456789abcdef0123456789abcdef';
+
     public function test_the_list_names_each_agreements_version_lifetime_and_hold_and_offers_what_a_manager_may_do(): void
     {
         $this->signInHolding(['members.agreement.manage']);
@@ -232,6 +238,32 @@ final class AgreementsScreensTest extends AdminScreenTestCase
 
         $this->assertBackWithRefusal($this->post('/admin/agreements/liabilityWaiver/versions', ['text' => ' ', 'signaturesExpire' => 'no']), '/admin/agreements/liabilityWaiver/versions/new', 'Give the text of the new version.', 'agreementVersion-text');
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/agreements/liabilityWaiver'));
+    }
+
+    public function test_the_form_that_adds_an_agreement_draws_a_key_sends_it_and_draws_it_again_after_an_unsure_answer(): void
+    {
+        $this->signInHolding(['members.agreement.manage']);
+
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="[0-9a-f]{32}">#', (string) $this->get('/admin/agreements/new')->getContent());
+        $this->api->answer('POST', '/api/v1/agreements', 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'));
+        $this->post('/admin/agreements', ['name' => 'Liability waiver', 'key' => 'liabilityWaiver', 'text' => 'Text.', 'signaturesExpire' => 'no', IdempotencyKeys::FIELD => self::KEY])->assertRedirect('/admin/agreements/new');
+
+        $this->assertSame(self::KEY, $this->api->callsTo('POST', '/api/v1/agreements')[0]['headers']['Idempotency-Key']);
+        $this->get('/admin/agreements/new')->assertSee('value="'.self::KEY.'"', false)->assertSee('The member system is busy. Try again in a moment.');
+    }
+
+    public function test_the_form_that_publishes_a_version_draws_a_key_sends_it_and_draws_it_again_after_an_unsure_answer(): void
+    {
+        $this->signInHolding(['members.agreement.manage']);
+        $this->api->answer('GET', '/api/v1/agreements', 200, A::list([self::agreement('liabilityWaiver', 'Liability waiver', 2)]));
+        $this->api->answer('GET', '/api/v1/agreements/liabilityWaiver/versions/2', 200, self::version('liabilityWaiver', 2, 'Now.', true));
+
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="[0-9a-f]{32}">#', (string) $this->get('/admin/agreements/liabilityWaiver/versions/new')->getContent());
+        $this->api->answer('POST', '/api/v1/agreements/liabilityWaiver/versions', 503, A::refusal('unavailable', 'The member system is busy. Try again in a moment.'));
+        $this->post('/admin/agreements/liabilityWaiver/versions', ['text' => 'New words.', 'signaturesExpire' => 'no', IdempotencyKeys::FIELD => self::KEY])->assertRedirect('/admin/agreements/liabilityWaiver/versions/new');
+
+        $this->assertSame(self::KEY, $this->api->callsTo('POST', '/api/v1/agreements/liabilityWaiver/versions')[0]['headers']['Idempotency-Key']);
+        $this->get('/admin/agreements/liabilityWaiver/versions/new')->assertSee('value="'.self::KEY.'"', false)->assertSee('The member system is busy. Try again in a moment.');
     }
 
     public function test_a_version_is_shown_whole_one_paragraph_a_line_with_the_way_to_the_others(): void

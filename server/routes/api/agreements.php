@@ -46,6 +46,7 @@ Route::post('/agreements', [CreateAgreement::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AgreementKeyTaken),
+    KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);
 Route::patch('/agreements/{agreementKey}', [ChangeAgreement::class, '__invoke'])->middleware([
@@ -59,6 +60,7 @@ Route::post('/agreements/{agreementKey}/versions', [PublishAgreementVersion::cla
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);
 Route::get('/agreements/{agreementKey}/versions/{agreementVersionNumber}', [ReadAgreementVersion::class, '__invoke'])->middleware([

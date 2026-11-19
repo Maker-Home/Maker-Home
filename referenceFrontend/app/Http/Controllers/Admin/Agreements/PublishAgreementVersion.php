@@ -13,6 +13,7 @@ use App\Services\Admin\Agreements;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MembershipWords;
 use App\Support\Admin\RefererPage;
 use App\Support\Api\ShownRefusal;
@@ -27,6 +28,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * ({@see RefererPage}), which the modal then redraws in place. Its text takes effect at once. Where the
  * form's tick asks everyone to sign again, the day it gives is sent as `signAgainBy`, and everyone who
  * signed an earlier version must sign this one by then; unticked, nothing is sent and they stay current.
+ * The form carries the idempotency key its page drew, so a second press publishes no second version.
  * The form also answers whether signatures expire:
  * where that answer is not what the agreement says now, the agreement is changed to it once the version
  * is published. A refusal of the version goes back to the form in the API's words. A refusal of the
@@ -86,7 +88,7 @@ final readonly class PublishAgreementVersion
         if ($agreement === null) {
             throw new NotFoundHttpException;
         }
-        $published = $this->api->publishAgreementVersion($agreementKey, new PublishAgreementVersionRequest(FormInput::text($request, 'text'), ...($signAgainBy === null ? [] : ['signAgainBy' => $signAgainBy])));
+        $published = $this->api->publishAgreementVersion($agreementKey, new PublishAgreementVersionRequest(FormInput::text($request, 'text'), ...($signAgainBy === null ? [] : ['signAgainBy' => $signAgainBy])), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($published instanceof Refusal) {
             return $this->outcome->refused($request, $published, 'publishAgreementVersion', self::FORM, $backTo);
         }

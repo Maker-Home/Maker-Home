@@ -4953,12 +4953,17 @@ final readonly class ApiClient
      * `POST /api/v1/agreements`, permission members.agreement.manage.
      *
      * @param  CreateAgreementRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function createAgreement(CreateAgreementRequest $body): Agreement|Refusal
+    public function createAgreement(CreateAgreementRequest $body, ?string $idempotencyKey = null): Agreement|Refusal
     {
-        $response = $this->transport->send('POST', '/api/v1/agreements', [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/agreements', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4993,12 +4998,17 @@ final readonly class ApiClient
      *
      * @param  string  $agreementKey  The agreement's key.
      * @param  PublishAgreementVersionRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function publishAgreementVersion(string $agreementKey, PublishAgreementVersionRequest $body): AgreementVersion|Refusal
+    public function publishAgreementVersion(string $agreementKey, PublishAgreementVersionRequest $body, ?string $idempotencyKey = null): AgreementVersion|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/agreements/{agreementKey}/versions', ['{agreementKey}' => rawurlencode((string) $agreementKey)]), [], $body->toArray(), []);
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/agreements/{agreementKey}/versions', ['{agreementKey}' => rawurlencode((string) $agreementKey)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

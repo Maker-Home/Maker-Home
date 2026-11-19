@@ -3,10 +3,12 @@
     AGR-1, AGR-3). $agreement is the agreement changed, or null for a new one. Both ask its name, whether
     it holds a membership until it is signed, and whether signatures expire (admin.agreements.expires), with
     "no" chosen for a new one. A new one also asks its key and the text of its first version, which take
-    effect at once and never change. It is a form's own page (<x-modal-page>): the list opens it in a
+    effect at once and never change, and $idempotencyKey, the key its save sends, so a second press makes no
+    second agreement. It is a form's own page (<x-modal-page>): the list opens it in a
     modal, and it is a page of its own with script off.
 --}}
 @use('App\Http\Controllers\Admin\Agreements\SaveAgreement')
+@use('App\Support\Admin\IdempotencyKeys')
 @php
     $form = SaveAgreement::FORM;
     $title = $agreement === null ? 'Add an agreement' : 'Edit '.$agreement->name;
@@ -23,6 +25,7 @@
         <x-slot:line>{{ $agreement === null ? 'Its text is published immediately, as version 1, and people sign it from then on.' : 'Its wording is changed by publishing a new version.' }}</x-slot:line>
         @include('admin.shared.field', ['form' => $form, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $agreement?->name, 'hint' => 'As people read it, such as Liability waiver.'])
         @if ($agreement === null)
+            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
             @include('admin.shared.field', ['form' => $form, 'field' => 'key', 'name' => 'key', 'label' => 'Key', 'required' => true, 'autocomplete' => 'off', 'hint' => 'A short name for the system: a lower-case letter, then letters and digits, with no spaces, such as liabilityWaiver. It never changes.'])
             @include('admin.shared.field', ['form' => $form, 'field' => 'text', 'name' => 'text', 'label' => 'Text', 'type' => 'textarea', 'rows' => 12, 'required' => true, 'hint' => 'Exactly what people sign. Each line is a paragraph. A published text is never changed.'])
         @endif

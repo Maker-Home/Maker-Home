@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Agreements;
 
+use App\Enums\Catalogue\Permission;
 use App\Models\Agreements\Agreement;
 use App\Models\Agreements\AgreementSignature;
+use App\Models\Agreements\AgreementVersion;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Agreements\ConcurrentAgreementCall;
 use Tests\Support\Agreements\ConcurrentAgreementWrite;
 
 /**
@@ -15,7 +18,9 @@ use Tests\Support\Agreements\ConcurrentAgreementWrite;
  * own, released together from a gate, so they truly meet. A signature that meets a merge of its signer
  * either lands before it and is moved to the person kept, or finds its signer merged and records
  * nothing, so no signature is left on a record that is nobody. Two agreements made at once with one key
- * make one, and the other is told the key is taken, whichever goes first.
+ * make one, and the other is told the key is taken, whichever goes first. An agreement made, or a version
+ * published, twice at once with one idempotency key and one body is done once: each answer that is not
+ * the first's is that answer again, or `idempotencyKeyInFlight` while the first is still being done.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -53,6 +58,55 @@ final class AgreementRacesTest extends AgreementsTestCase
         $this->assertSame(1, $this->stored(Agreement::class)->where('key', $key)->count());
     }
 
+    public function test_an_agreement_made_twice_at_once_with_one_idempotency_key_is_made_once(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        $key = 'together'.bin2hex(random_bytes(5));
+        $call = ['path' => '/api/v1/agreements', 'body' => ['key' => $key, 'name' => 'Liability waiver', 'text' => 'The words.'], 'headers' => [...$as, 'Idempotency-Key' => 'create-'.$this->unknownId()->value]];
+
+        $answers = $this->sendTogether([$call, $call]);
+
+        $agreement = $this->stored(Agreement::class)->where('key', $key)->sole();
+        $this->assertSame(1, $this->stored(AgreementVersion::class)->where('agreement_id', $agreement->id)->count());
+        $this->assertOneDone($answers, 'key', $key);
+    }
+
+    public function test_a_version_published_twice_at_once_with_one_idempotency_key_is_published_and_announced_once(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        $agreement = $this->agreement();
+        $call = ['path' => "/api/v1/agreements/{$agreement->key}/versions", 'body' => ['text' => 'The second text.'], 'headers' => [...$as, 'Idempotency-Key' => 'publish-'.$this->unknownId()->value]];
+
+        $answers = $this->sendTogether([$call, $call]);
+
+        $this->assertSame([1, 2], $this->stored(AgreementVersion::class)->where('agreement_id', $agreement->id)->orderBy('number')->pluck('number')->all());
+        $this->assertSame(2, DB::table('hook_outbox')->where('name', 'agreement.versionPublished')->whereRaw("facts->>'agreementKey' = ?", [$agreement->key])->count(), 'The new version is announced once, beside the first.');
+        $this->assertOneDone($answers, 'number', 2);
+    }
+
+    /**
+     * Hold that of some answers to one call sent together, the first is a 201 and each other is the same
+     * 201 again or a refusal that the key is still in flight.
+     *
+     * @param  list<array{0: int, 1: array<string, mixed>}>  $answers  The answers.
+     * @param  string  $field  A field of the answer that names what was done.
+     * @param  string|int  $value  Its value.
+     */
+    private function assertOneDone(array $answers, string $field, string|int $value): void
+    {
+        $made = 0;
+        foreach ($answers as [$status, $answer]) {
+            if ($status === 201) {
+                $this->assertSame($value, $answer[$field] ?? null, 'Each 201 names the one done.');
+                $made++;
+            } else {
+                $this->assertSame(409, $status);
+                $this->assertSame('idempotencyKeyInFlight', $answer['error']['code'] ?? null);
+            }
+        }
+        $this->assertGreaterThanOrEqual(1, $made);
+    }
+
     /**
      * Run several writes in processes of their own, released together, and give what each printed, in
      * the order they were given.
@@ -61,6 +115,44 @@ final class AgreementRacesTest extends AgreementsTestCase
      * @return list<string>
      */
     private function runTogether(array $writes): array
+    {
+        return $this->startTogether(array_map(
+            static fn (array $write): \Closure => static fn (string $gate): string => ConcurrentAgreementWrite::command($write[0], $write[1], $gate),
+            $writes,
+        ));
+    }
+
+    /**
+     * Send several calls in processes of their own, released together, and give the status and the
+     * decoded body each was answered with, in the order they were given.
+     *
+     * @param  list<array{path: string, body: array<string, string|null>, headers: array<string, string>}>  $calls  The calls.
+     * @return list<array{0: int, 1: array<string, mixed>}>
+     */
+    private function sendTogether(array $calls): array
+    {
+        $commands = [];
+        foreach ($calls as $sender => $call) {
+            $commands[] = static fn (string $gate): string => ConcurrentAgreementCall::command([...$call, 'address' => '2001:db8:17:fe::'.dechex($sender + 1), 'gate' => $gate]);
+        }
+        $answers = [];
+        foreach ($this->startTogether($commands) as $printed) {
+            [$status, $json] = explode(' ', $printed, 2) + [1 => ''];
+            $decoded = json_decode($json, true);
+            $answers[] = [(int) $status, is_array($decoded) ? $decoded : []];
+        }
+
+        return $answers;
+    }
+
+    /**
+     * Start several processes, each from the `php -r` code it is given for the gate, release them
+     * together, and give what each printed, in the order they were given.
+     *
+     * @param  list<\Closure(string): string>  $commands  Each process's code, for the gate.
+     * @return list<string>
+     */
+    private function startTogether(array $commands): array
     {
         $gate = 'test.gate:agreementWrite-'.bin2hex(random_bytes(4));
         $gatekeeper = new \PDO(
@@ -71,8 +163,8 @@ final class AgreementRacesTest extends AgreementsTestCase
         );
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $started = [];
-        foreach ($writes as [$write, $values]) {
-            $process = proc_open([PHP_BINARY, '-r', ConcurrentAgreementWrite::command($write, $values, $gate)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+        foreach ($commands as $command) {
+            $process = proc_open([PHP_BINARY, '-r', $command($gate)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];
         }
