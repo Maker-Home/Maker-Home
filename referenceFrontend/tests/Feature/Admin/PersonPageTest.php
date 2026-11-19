@@ -301,6 +301,23 @@ final class PersonPageTest extends AdminTestCase
         $this->assertSame([['cursor' => 'pageTwo', 'limit' => '10']], array_column($this->api->callsTo('GET', self::PERSON.'/messages'), 'query'));
     }
 
+    public function test_a_message_of_a_blast_names_the_blast_as_a_link_to_its_page(): void
+    {
+        // The read names a message's blast only to a caller who may read blasts.
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesRecordView, PermissionKey::MessagesBlastView);
+        $blastId = 'BlastBlastBlastBlast01';
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, self::included(['messages' => self::page([
+            ['id' => 'MessageMessageMessag01', 'blast' => ['id' => $blastId, 'name' => 'Open house <night>'], 'notificationKey' => null, 'channel' => 'email', 'sentAt' => self::at('-1 day'), 'state' => 'sent', 'test' => false],
+            ['id' => 'MessageMessageMessag02', 'blast' => null, 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-2 days'), 'state' => 'sent', 'test' => false],
+        ])])));
+
+        $page = $this->get(self::MESSAGES)->assertOk();
+
+        $page->assertSee('Blast: <a href="http://localhost/admin/blasts/'.$blastId.'" data-testid="messageBlast">Open house &lt;night&gt;</a>', false);
+        $page->assertSee('Membership lapsed');
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="messageBlast"'));
+    }
+
     public function test_messages_that_wait_say_to_confirm_it_is_you_ones_not_read_say_so_and_ones_not_offered_draw_no_card(): void
     {
         $this->holding(PermissionKey::MembersPersonView);

@@ -18,9 +18,11 @@
     script alike. The script never sends a form that holds a password field, so a page that changes a
     sign-in secret is never drawn with this (a test of the views holds to that). `shownOnce` marks a form
     whose answer shows a secret once (data-mh-shown-once): the script leaves it to the browser, so that
-    answer is always a whole page of its own and never drawn in the modal.
+    answer is always a whole page of its own and never drawn in the modal. `saveShownWhen` marks Save as
+    shown only while a choice of the form fits it (data-mh-shown-when, public/assets/formFits.js), where a
+    second button in `actions` stands for the other choice; with script off both are drawn.
 --}}
-@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false])
+@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null])
 @php
     $verb = strtoupper($method);
 @endphp
@@ -49,7 +51,7 @@
             @if ($actions !== null && trim((string) $actions) !== '')
                 {{ $actions }}
             @endif
-            <button type="submit" class="btn btn-primary">{{ $save }}</button>
+            <button type="submit" class="btn btn-primary"@if ($saveShownWhen !== null) data-mh-shown-when="{{ $saveShownWhen }}"@endif>{{ $save }}</button>
         </footer>
     </form>
 </section>

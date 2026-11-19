@@ -1,6 +1,6 @@
 {{--
     The Messages card of a person's Messages tab (MSG-8): each message sent to the person, newest first,
-    with its notification, its channel, when it was sent and its status, and a mark on one an admin sent as
+    with its notification, or the blast it was, as a link to the blast's page (MSG-4), its channel, when it was sent and its status, and a mark on one an admin sent as
     a test. $messages is null where the caller may not be given them, which draws no card, an IncludeStatus
     where they wait or could not be read, a ShownRefusal where a later page was refused, and otherwise the
     page, ten at a time, with the pager in the foot.
@@ -39,7 +39,11 @@
                 @foreach ($messages->items as $message)
                     <tr data-testid="message">
                         <td>
-                            {{ $message->notificationKey !== null ? $noticeWords($message->notificationKey) : '—' }}
+                            @if ($message->blast !== null)
+                                Blast: <a href="{{ route('admin.blasts.show', ['blastId' => $message->blast->id]) }}" data-testid="messageBlast">{{ $message->blast->name }}</a>
+                            @else
+                                {{ $message->notificationKey !== null ? $noticeWords($message->notificationKey) : '—' }}
+                            @endif
                             @if ($message->test)
                                 <span class="badge bg-info-lt" data-testid="testMessage">Test</span>
                             @endif
