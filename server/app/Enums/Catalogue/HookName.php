@@ -125,6 +125,13 @@ enum HookName: string
      */
     case AgreementVersionPublished = 'agreement.versionPublished';
 
+    /**
+     * A person who signed an earlier version of an agreement is asked to sign the current one by a day,
+     * announced when it is published and 7 days before the day (AGR-3). It carries the person's id, the
+     * agreement's key, the number of the version that asks it and the day.
+     */
+    case AgreementSignAgainDue = 'agreement.signAgainDue';
+
     // The services part.
 
     /** A person began to hold an extra service (SVC-2). */
@@ -431,7 +438,8 @@ enum HookName: string
             self::AccessCardUnassigned => HookArea::SignInAndSecurity,
             // The agreements part.
             self::AgreementSigned,
-            self::AgreementVersionPublished => HookArea::People,
+            self::AgreementVersionPublished,
+            self::AgreementSignAgainDue => HookArea::People,
             // The services part.
             self::RecurringItemStarted,
             self::RecurringItemRenewed,

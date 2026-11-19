@@ -10,8 +10,10 @@ use App\Contracts\Memberships\StandingCondition;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\People\PersonInclude;
+use App\Jobs\Agreements\AnnounceSignAgain;
 use App\Models\Agreements\AgreementSignature;
 use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementNotices;
 use App\Services\Agreements\AgreementPathResolver;
 use App\Services\Agreements\AgreementReferenceHolder;
 use App\Services\Agreements\AgreementSignaturePathResolver;
@@ -32,9 +34,12 @@ use App\Support\Audit\PersonRecordReferences;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Files\FilePurposes;
 use App\Support\Memberships\StandingConditions;
+use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -47,7 +52,9 @@ use Illuminate\Support\ServiceProvider;
  * setting with its check, which reads today and the day stored when a value is checked, resolves and
  * declares the path parameters `agreementKey` and `agreementVersionNumber`, resolves
  * `agreementSignatureId`, declares the file purpose of a scan, registers its holder of references to
- * people for a merge, and names the signature as a record of a person's fields in the trail.
+ * people for a merge, and names the signature as a record of a person's fields in the trail. It declares
+ * the notice that asks a person to sign a new version again by a day, and schedules the hourly job that
+ * announces it, so a version whose day is tomorrow is told today.
  */
 final class AgreementsServiceProvider extends ServiceProvider
 {
@@ -67,7 +74,7 @@ final class AgreementsServiceProvider extends ServiceProvider
 
     /**
      * Declare the setting, register the condition, the path parameters, the holder and the record's
-     * person fields.
+     * person fields, declare the notice and schedule its job.
      */
     public function boot(): void
     {
@@ -102,5 +109,14 @@ final class AgreementsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AgreementReferenceHolder::class));
         $this->app->make(PersonFieldRecords::class)->add(AgreementSignature::class);
         $this->app->make(PersonRecordReferences::class)->add(AgreementSignature::class);
+
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (AgreementNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
+        $this->app->make(SchedulableJobs::class)->register(AnnounceSignAgain::class);
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(AnnounceSignAgain::class)->name(AnnounceSignAgain::key())->hourly();
+        });
     }
 }

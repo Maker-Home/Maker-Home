@@ -124,6 +124,9 @@ enum WorkingTable: string
     // The no-shows part.
     case NoShowAnnouncements = 'no_show_announcements';
 
+    // The agreements part.
+    case AgreementAnnouncements = 'agreement_announcements';
+
     /**
      * Why the table holds working state and not a record: one line, for the review.
      */
@@ -209,6 +212,8 @@ enum WorkingTable: string
             self::TeacherNeededAnnouncements => 'Which courses and classes were announced as needing a teacher, so each is announced once while it lasts (EVT-18).',
             // The no-shows part.
             self::NoShowAnnouncements => 'Which registrations were announced as no-shows that count, so each is announced once however often its person is settled (EVT-21).',
+            // The agreements part.
+            self::AgreementAnnouncements => 'Which person was told to sign a new version of an agreement again by a day, and at which moment, so each is told once (AGR-3).',
         };
     }
 

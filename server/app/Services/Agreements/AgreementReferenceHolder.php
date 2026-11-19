@@ -7,9 +7,11 @@ namespace App\Services\Agreements;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Agreements\AgreementSignatureVoidReason;
 use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\WorkingTable;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementSignatureVoid;
 use App\Models\People\Person;
+use App\Services\Audit\WorkingStore;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,9 +25,22 @@ use Illuminate\Database\Eloquent\Builder;
  * itself or as a guardian, is voided (D214): it was typed before anyone proved that the address was the
  * typist's, so it never counts as the kept record's own, and stays on record as not counted. Where
  * neither record had a sign-in, neither is the one whose sign-in is lost, and nothing is voided.
+ *
+ * Each claim that a person was told to sign an agreement again moves too (AGR-3), and one that says what
+ * a claim of the person kept says already is dropped, so the kept person is not told twice. Until the
+ * claims' table is there, there is none to move.
  */
 final readonly class AgreementReferenceHolder implements PersonReferenceHolder
 {
+    /**
+     * @param  WorkingStore  $store  The claims of who was told to sign again.
+     * @param  AgreementAnnouncementsTable  $announcements  Whether the claims' table is there yet.
+     */
+    public function __construct(
+        private WorkingStore $store,
+        private AgreementAnnouncementsTable $announcements,
+    ) {}
+
     /**
      * Nothing of agreements stands in a merge's way.
      *
@@ -38,7 +53,8 @@ final readonly class AgreementReferenceHolder implements PersonReferenceHolder
     }
 
     /**
-     * Move the person each signature is for, and its guardian, to the person kept.
+     * Move the person each signature is for, and its guardian, and each claim of who was told to sign
+     * again, to the person kept.
      *
      * @param  PersonMerge  $merge  The merge.
      */
@@ -53,6 +69,14 @@ final readonly class AgreementReferenceHolder implements PersonReferenceHolder
             foreach (AgreementSignature::query()->where($column, $merge->from->id)->orderBy('id')->get() as $signature) {
                 $signature->movePersonReference($column, $merge);
             }
+        }
+        if ($this->announcements->isThere()) {
+            $this->store->statement(
+                WorkingTable::AgreementAnnouncements,
+                'DELETE FROM agreement_announcements merged WHERE merged.person_id = ? AND EXISTS (SELECT 1 FROM agreement_announcements kept WHERE kept.person_id = ? AND kept.agreement_id = merged.agreement_id AND kept.sign_again_by = merged.sign_again_by AND kept.moment = merged.moment)',
+                [$merge->from->id, $merge->to->id],
+            );
+            $this->store->statement(WorkingTable::AgreementAnnouncements, 'UPDATE agreement_announcements SET person_id = ? WHERE person_id = ?', [$merge->to->id, $merge->from->id]);
         }
     }
 

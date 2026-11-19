@@ -46,6 +46,7 @@ final class Hooks
         'webhookSubscription.changed' => 'integrations',
         'agreement.signed' => 'people',
         'agreement.versionPublished' => 'people',
+        'agreement.signAgainDue' => 'people',
         'recurringItem.started' => 'store',
         'recurringItem.renewed' => 'store',
         'recurringItem.expiring' => 'store',

@@ -37,6 +37,7 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\FixedAuditReadAllowance;
 use Tests\Support\FakeActorContext;
 use Tests\Support\People\FailingReferenceHolder;
@@ -415,7 +416,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
 
     /**
      * Every row of every table whose foreign key refers to `people` that refers to one person, as the
-     * table and the row's public id: whatever part made the table.
+     * table and the row's public id, or its row key where it keeps none: whatever part made the table.
      *
      * @param  Person  $person  The person.
      * @return list<array{string, string}>
@@ -436,7 +437,8 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $rows = [];
         /** @var list<object{table_name: string, column_name: string}> $columns */
         foreach ($columns as $column) {
-            $ids = DB::table($column->table_name)->where($column->column_name, $person->id)->pluck('public_id');
+            // A working table, such as a part's claims, keeps no public id, so its rows are named by their row keys.
+            $ids = DB::table($column->table_name)->where($column->column_name, $person->id)->pluck(Schema::hasColumn($column->table_name, 'public_id') ? 'public_id' : 'id');
             foreach ($ids as $publicId) {
                 $rows[] = [$column->table_name, (string) $publicId];
             }

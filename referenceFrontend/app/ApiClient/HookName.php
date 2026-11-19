@@ -45,6 +45,7 @@ enum HookName: string
     case WebhookSubscriptionChanged = 'webhookSubscription.changed';
     case AgreementSigned = 'agreement.signed';
     case AgreementVersionPublished = 'agreement.versionPublished';
+    case AgreementSignAgainDue = 'agreement.signAgainDue';
     case RecurringItemStarted = 'recurringItem.started';
     case RecurringItemRenewed = 'recurringItem.renewed';
     case RecurringItemExpiring = 'recurringItem.expiring';

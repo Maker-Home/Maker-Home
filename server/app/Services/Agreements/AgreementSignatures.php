@@ -122,27 +122,44 @@ final readonly class AgreementSignatures implements Agreements
     #[\Override]
     public function currentOfEach(array $people, Agreement $agreement, \DateTimeImmutable $at): array
     {
-        if ($people === []) {
-            return [];
-        }
-        $versions = $this->versionsOf([$agreement]);
-        $byPerson = [];
-        if ($versions['numbers'] !== []) {
-            $found = AgreementSignature::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))->whereIn('agreement_version_id', array_keys($versions['numbers']))
-                ->where('signed_at', '<=', $at->format(self::MOMENT_FORMAT))->withExists('void')->orderBy('signed_at')->orderBy('id')->get()->all();
-            foreach ($found as $signature) {
-                if ($signature->getAttribute('void_exists') !== true) {
-                    $byPerson[$signature->person_id][] = $signature;
-                }
-            }
-        }
         $current = [];
-        foreach ($people as $person) {
-            $theirs = ['byAgreement' => [$agreement->id => $byPerson[$person->id] ?? []], 'numbers' => $versions['numbers'], 'voided' => [], 'againBy' => $versions['againBy']];
-            $current[$person->id] = $this->judged($person, [$agreement], $theirs, $at)[$agreement->id];
+        foreach ($this->signaturesOfEach($people, $agreement, $at) as $personId => ['person' => $person, 'signatures' => $theirs]) {
+            $current[$personId] = $this->judged($person, [$agreement], $theirs, $at)[$agreement->id];
         }
 
         return $current;
+    }
+
+    /**
+     * Who of some people is asked to sign an agreement again by a day still to come, at a moment
+     * (AGR-3): each who is current in it then, as {@see currentOfEach()} judges them, is not known to be
+     * under 18 then, and has a day to sign again by, as {@see statesOf()} answers it: being current, it is
+     * after the moment's day, in the organization's days. Each asked is given the day and the number of
+     * the version that holds it; a person not asked is left out. A person under 18 never signs alone, so
+     * is not asked (AGR-8). The versions are read in one statement and the signatures of them all in one
+     * more.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  Agreement  $agreement  The agreement.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, array{signAgainBy: string, versionNumber: int}> By the people's row keys.
+     */
+    public function askedToSignAgain(array $people, Agreement $agreement, \DateTimeImmutable $at): array
+    {
+        $asked = [];
+        foreach ($this->signaturesOfEach($people, $agreement, $at) as $personId => ['person' => $person, 'signatures' => $theirs]) {
+            $age = $this->ages->ageOn($person, $at);
+            if ($age !== null && $age < self::ADULT_AGE) {
+                continue;
+            }
+            $again = self::dayToSignAgain($theirs['byAgreement'][$agreement->id], $theirs['numbers'], $theirs['againBy'][$agreement->id] ?? []);
+            if ($again === null || ! $this->judged($person, [$agreement], $theirs, $at)[$agreement->id]) {
+                continue;
+            }
+            $asked[$personId] = ['signAgainBy' => $again['day'], 'versionNumber' => $again['number']];
+        }
+
+        return $asked;
     }
 
     /**
@@ -324,6 +341,40 @@ final readonly class AgreementSignatures implements Agreements
     }
 
     /**
+     * Each of some people's signatures of one agreement up to a moment, the voided ones left out, as
+     * {@see judged()} takes them: the agreement's versions read in one statement, and their signatures of
+     * it in one more for them all.
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  Agreement  $agreement  The agreement.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, array{person: Person, signatures: array{byAgreement: array<int, list<AgreementSignature>>, numbers: array<int, int>, voided: array<int, list<AgreementSignature>>, againBy: array<int, array<int, string>>}}> By the people's row keys.
+     */
+    private function signaturesOfEach(array $people, Agreement $agreement, \DateTimeImmutable $at): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $versions = $this->versionsOf([$agreement]);
+        $byPerson = [];
+        if ($versions['numbers'] !== []) {
+            $found = AgreementSignature::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))->whereIn('agreement_version_id', array_keys($versions['numbers']))
+                ->where('signed_at', '<=', $at->format(self::MOMENT_FORMAT))->withExists('void')->orderBy('signed_at')->orderBy('id')->get()->all();
+            foreach ($found as $signature) {
+                if ($signature->getAttribute('void_exists') !== true) {
+                    $byPerson[$signature->person_id][] = $signature;
+                }
+            }
+        }
+        $each = [];
+        foreach ($people as $person) {
+            $each[$person->id] = ['person' => $person, 'signatures' => ['byAgreement' => [$agreement->id => $byPerson[$person->id] ?? []], 'numbers' => $versions['numbers'], 'voided' => [], 'againBy' => $versions['againBy']]];
+        }
+
+        return $each;
+    }
+
+    /**
      * Whether a person who signed for themselves was not under 18 that day, by the date of birth on
      * record now; with none on record, nothing says they were.
      *
@@ -410,14 +461,28 @@ final readonly class AgreementSignatures implements Agreements
      */
     private static function signAgainBy(array $signed, array $numbers, array $againBy): ?string
     {
+        return self::dayToSignAgain($signed, $numbers, $againBy)['day'] ?? null;
+    }
+
+    /**
+     * The day by which a person must sign an agreement again, as {@see signAgainBy()} gives it, with the
+     * number of the version that holds it: of two that hold the same day, the lower.
+     *
+     * @param  list<AgreementSignature>  $signed  Their signatures of it that are not voided.
+     * @param  array<int, int>  $numbers  The versions' numbers by their row keys.
+     * @param  array<int, string>  $againBy  Its days to sign again by, by the versions' numbers.
+     * @return ?array{day: string, number: int}
+     */
+    private static function dayToSignAgain(array $signed, array $numbers, array $againBy): ?array
+    {
         if ($signed === []) {
             return null;
         }
         $highest = max(array_map(static fn (AgreementSignature $signature): int => $numbers[$signature->agreement_version_id] ?? 0, $signed));
         $earliest = null;
         foreach ($againBy as $number => $day) {
-            if ($number > $highest && ($earliest === null || $day < $earliest)) {
-                $earliest = $day;
+            if ($number > $highest && ($earliest === null || $day < $earliest['day'] || ($day === $earliest['day'] && $number < $earliest['number']))) {
+                $earliest = ['day' => $day, 'number' => $number];
             }
         }
 
