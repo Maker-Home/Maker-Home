@@ -19,7 +19,7 @@
         @else
             <p data-testid="membershipInvitationWho">{{ $invitation->payer->name ?? 'Someone' }} invited you to their {{ $invitation->plan->name }} membership with {{ $organizationName }}. The adults on this plan can see each other's payments, classes and visits.</p>
             @php($fault = $faults->fieldFor(ShowMembershipInvitation::FORM, 'dateOfBirth'))
-            <form method="post" action="{{ route('membershipInvitation.response', ['membershipInvitationId' => $invitation->id], false) }}" autocomplete="off" data-testid="membershipInvitationForm">
+            <form method="post" action="{{ route('membershipInvitation.response', ['membershipInvitationId' => $invitation->id], false) }}" autocomplete="off" data-testid="membershipInvitationForm" data-mh-page>
                 @csrf
                 <div class="mb-3">
                     <label class="form-label" for="membershipInvitation-dateOfBirth">Date of birth</label>

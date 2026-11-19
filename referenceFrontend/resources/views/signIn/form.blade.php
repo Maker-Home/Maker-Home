@@ -41,7 +41,7 @@
                             @endif
                         </div>
                     @endif
-                    <form method="post" action="/signIn/linkRequest">
+                    <form method="post" action="/signIn/linkRequest" data-mh-page>
                         @csrf
                         <input type="hidden" name="type" value="signIn">
                         <div class="mb-3">

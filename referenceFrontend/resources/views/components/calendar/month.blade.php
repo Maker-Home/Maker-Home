@@ -10,8 +10,10 @@
 
     `id` names the month's heading; `prefix` is the calendar's own, which the list's days are named by.
     It is a group and not a region of the page, since every calendar on a page names the same month.
+    `target`, given where the calendar is a part of its page, is what each line of the big month names,
+    as a line of the list does.
 --}}
-@props(['month', 'id', 'prefix' => 'calendar', 'big' => false, 'events' => [], 'linked' => [], 'previousHref', 'nextHref'])
+@props(['month', 'id', 'prefix' => 'calendar', 'big' => false, 'events' => [], 'linked' => [], 'previousHref', 'nextHref', 'target' => null])
 @php
     $byDay = [];
     foreach ($events as $event) {
@@ -48,7 +50,7 @@
                                 <div class="mh-month__box">
                                     <span @class($dayClasses) @if ($day->today) aria-current="date" @endif>{{ $day->date->format('j') }}</span>
                                     @foreach ($dayEvents as $event)
-                                        <a class="mh-month__event" href="{{ $event->href }}" data-mh-modal>{{ $event->title }}</a>
+                                        <a class="mh-month__event" href="{{ $event->href }}"@if ($target !== null) data-mh-target="{{ $target }}"@endif data-mh-modal>{{ $event->title }}</a>
                                     @endforeach
                                 </div>
                             @elseif ($day->on && $day->inMonth && in_array($day->date->format('Y-m-d'), $linked, true))

@@ -87,42 +87,30 @@ final class InPlaceDeclaredTest extends TestCase
         'resources/views/admin/store/recurringItem.blade.php',
         'resources/views/admin/store/show.blade.php',
         'resources/views/admin/store/unit.blade.php',
-        'resources/views/checkout/show.blade.php',
-        'resources/views/components/calendar/event.blade.php',
-        'resources/views/components/calendar/month.blade.php',
         'resources/views/components/certification.blade.php',
         'resources/views/components/confirm-dialog.blade.php',
         'resources/views/components/dev-bar.blade.php',
         'resources/views/components/recurring.blade.php',
-        'resources/views/components/register/waiver.blade.php',
-        'resources/views/confirmLink/opened.blade.php',
-        'resources/views/confirmLink/sent.blade.php',
         'resources/views/portal/passkeys/show.blade.php',
         'resources/views/portal/secondFactors/setUp.blade.php',
         'resources/views/portal/secondFactors/show.blade.php',
         'resources/views/portal/security/show.blade.php',
         'resources/views/portal/signInSecurity/reauthenticationLink.blade.php',
         'resources/views/portal/store/buy.blade.php',
-        'resources/views/public/donate/purchase.blade.php',
-        'resources/views/public/donate/show.blade.php',
-        'resources/views/public/donate/stop.blade.php',
-        'resources/views/public/events/memberSide.blade.php',
-        'resources/views/public/events/nonmemberSide.blade.php',
-        'resources/views/public/events/waitlistButtons.blade.php',
-        'resources/views/public/join/agreement.blade.php',
-        'resources/views/public/join/plan.blade.php',
-        'resources/views/public/join/purchase.blade.php',
-        'resources/views/public/links/pay.blade.php',
-        'resources/views/public/lists/confirm.blade.php',
-        'resources/views/public/lists/manage.blade.php',
-        'resources/views/public/membershipInvitation/show.blade.php',
-        'resources/views/public/registrations/confirmAddress.blade.php',
-        'resources/views/public/registrations/show.blade.php',
-        'resources/views/public/signing/show.blade.php',
-        'resources/views/signIn/form.blade.php',
-        'resources/views/signIn/links/emailedLink.blade.php',
-        'resources/views/signIn/links/reset.blade.php',
-        'resources/views/signIn/secondFactor/step.blade.php',
+    ];
+
+    /** @var array<string, list<string>> The forms and boxes that register, pay, give money back or end a charge, by view, each by its test id. */
+    private const array PAYING = [
+        'resources/views/checkout/show.blade.php' => ['checkoutForm', 'checkoutRetryForm'],
+        'resources/views/public/join/purchase.blade.php' => ['joinPayForm', 'joinFinishForm'],
+        'resources/views/public/donate/show.blade.php' => ['donateForm'],
+        'resources/views/public/donate/purchase.blade.php' => ['donationPayForm'],
+        'resources/views/public/donate/stop.blade.php' => ['stopDonationConfirm'],
+        'resources/views/public/links/pay.blade.php' => ['payLinkForm'],
+        'resources/views/public/events/memberSide.blade.php' => ['eventRegisterForm', 'eventCancel'],
+        'resources/views/public/events/nonmemberSide.blade.php' => ['eventPurchaseForm', 'eventPurchasePay', 'eventPurchaseFinish'],
+        'resources/views/public/events/waitlistButtons.blade.php' => ['eventTakeSeat'],
+        'resources/views/public/registrations/show.blade.php' => ['manageCancel'],
     ];
 
     /** @var list<string> Each script, from the frontend's folder, that still reads an answer as a document. */
@@ -131,10 +119,13 @@ final class InPlaceDeclaredTest extends TestCase
     ];
 
     /** @var list<string> The views whose form or link is declared by the properties of the kit part each draws, read where the part is drawn. */
-    private const array DRAWN_BY_PROPERTIES = ['resources/views/components/confirm-action.blade.php', 'resources/views/components/onboarding/step.blade.php'];
+    private const array DRAWN_BY_PROPERTIES = ['resources/views/components/calendar/event.blade.php', 'resources/views/components/calendar/month.blade.php', 'resources/views/components/confirm-action.blade.php', 'resources/views/components/onboarding/step.blade.php'];
 
-    /** @var list<string> The kit parts that draw a link to a modal where they are given a target, which is then read where the part is drawn. */
-    private const array MODAL_LINK_PARTS = ['x-onboarding.step'];
+    /**
+     * @var list<string> The kit parts that draw a link to a modal where they are given a target, which is then read where the part is drawn.
+     *                   A calendar given a feed and no target names its own parts (App\Support\Calendar\CalendarShown::PARTS).
+     */
+    private const array MODAL_LINK_PARTS = ['x-calendar', 'x-onboarding.step'];
 
     /** @var list<string> The scripts that read an answer as a document. */
     private const array PARSERS = ['public/assets/parts.js', 'public/assets/modal.js'];
@@ -213,6 +204,28 @@ final class InPlaceDeclaredTest extends TestCase
 
         $this->assertSame([], $found, 'A form that holds a sign-in secret, shows a secret once or signs out is a page of its own, and the script never sends it.');
         $this->assertSame(self::SECRET_SAMPLES, $samples, 'The kit draws its samples of such a form, and no more.');
+    }
+
+    public function test_every_form_that_registers_pays_cancels_or_stops_a_charge_is_a_page_and_names_no_part(): void
+    {
+        $views = $this->views();
+        $found = [];
+        foreach (self::PAYING as $path => $named) {
+            $markup = self::markup($views[$path] ?? '');
+            foreach ($named as $testid) {
+                $tags = [
+                    ...array_map(static fn (array $form): string => $form[0], self::forms($markup)),
+                    ...self::tags($markup, 'x-confirm-action'),
+                ];
+                $tag = array_values(array_filter($tags, static fn (string $tag): bool => preg_match('/\s(?:data-)?testid="'.preg_quote($testid, '/').'"/', $tag) === 1))[0] ?? null;
+                $page = $tag !== null && preg_match('/\s(?:data-mh-page|page)(?=[\s>\/=])/', $tag) === 1;
+                if ($tag === null || ! $page || preg_match('/\s:?(?:data-mh-)?target=/', $tag) === 1) {
+                    $found[] = $path.': '.$testid;
+                }
+            }
+        }
+
+        $this->assertSame([], $found, 'Each of these registers, pays, gives money back or ends a charge: it is a page of its own, sent once by the person\'s own press, and names no part.');
     }
 
     public function test_no_form_is_itself_a_part(): void

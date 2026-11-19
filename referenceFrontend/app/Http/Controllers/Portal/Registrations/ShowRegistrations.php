@@ -86,6 +86,11 @@ final readonly class ShowRegistrations
         foreach (is_array($coming) ? $coming : [] as $row) {
             $later[$row['registrationId']] = $this->later->of($row['registrationId'], $row['heldUp']);
         }
+        $waitlists = $this->waitlists->standing();
+        $waitlistKeys = [];
+        foreach (is_array($waitlists) ? $waitlists : [] as $row) {
+            $waitlistKeys[$row['entryId']] = $this->keys->forForm($request, MemberSide::WAITLIST_FORM.' '.$row['entryId']);
+        }
 
         return new Response($this->views->make('portal.registrations.index', [
             'coming' => is_array($coming) ? $coming : [],
@@ -98,8 +103,8 @@ final readonly class ShowRegistrations
             'bringing' => $all instanceof RegistrationList ? array_column(array_map(static fn (Registration $registration): array => [$registration->id, Guests::words($registration->guestCount)], $all->items), 1, 0) : [],
             'madeAddress' => $madeAddress,
             'later' => $later,
-            'waitlists' => $this->waitlists->standing(),
-            'waitlistKey' => $this->keys->forForm($request, MemberSide::WAITLIST_FORM),
+            'waitlists' => $waitlists,
+            'waitlistKeys' => $waitlistKeys,
         ])->render(), $status);
     }
 }

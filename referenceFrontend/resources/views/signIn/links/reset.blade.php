@@ -16,7 +16,7 @@
     <div class="card">
         <div class="card-body">
             <p>Give the address you sign in with. A link to choose a new password is sent to it.</p>
-            <form method="post" action="{{ \App\Support\SignIn\LinkPaths::RESET }}" data-testid="resetForm">
+            <form method="post" action="{{ \App\Support\SignIn\LinkPaths::RESET }}" data-testid="resetForm" data-mh-page>
                 @csrf
                 <div class="mb-3">
                     <label class="form-label" for="resetAddress">Email address</label>

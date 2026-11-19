@@ -62,7 +62,7 @@ final class ReauthenticationByLinkTest extends SignInSecurityTestCase
         $this->get('/confirm/link?secret='.self::SECRET)->assertStatus(303)->assertRedirect(route('confirmLink.opened'));
         $opened = $this->get('/confirm/linkOpened');
         $opened->assertOk()->assertSee('data-testid="reauthentication-action"', false)->assertSee('Change your sign-in.');
-        $opened->assertSee('<form method="post" action="/confirm">', false)->assertSee('name="way" value="emailedLink"', false);
+        $opened->assertSee('<form method="post" action="/confirm" data-mh-page>', false)->assertSee('name="way" value="emailedLink"', false);
         $this->assertSame(1, preg_match('/name="'.Reauthentications::STATE_FIELD.'" value="([^"]+)"/', (string) $opened->getContent(), $found));
         $state = $found[1] ?? '';
 

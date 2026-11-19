@@ -27,6 +27,12 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class WaitlistsReader
 {
+    /**
+     * The part "Waiting lists" of the page of registrations (public/assets/parts.js), always drawn, which
+     * "Leave the waiting list" pressed there redraws.
+     */
+    public const string PART = 'registrationWaitlists';
+
     /** How many places are read. */
     public const int MOST = 50;
 

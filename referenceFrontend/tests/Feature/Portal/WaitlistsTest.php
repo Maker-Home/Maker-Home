@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Http\Controllers\Portal\Registrations\WaitlistsReader;
 use App\Http\Controllers\Public\Events\WaitlistWords;
+use App\Http\Middleware\AnswerModal;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 
 /**
  * The part "Waiting lists" of the person's page of registrations (docs/design.md EVT-31, POR-8): drawn
  * only where they stand on a waiting list, each event with its day, their place or the seat offered and
- * until when, and the buttons the event's panel has, which go back to the event's page.
+ * until when, and the buttons the event's panel has. "Take the seat" goes on to the event's page as
+ * registering does; "Leave the waiting list" acts in place, redrawing the part, with what it did as the
+ * notice and a refusal at the top of the part.
  */
 final class WaitlistsTest extends PortalTestCase
 {
@@ -40,6 +45,52 @@ final class WaitlistsTest extends PortalTestCase
         ]);
         $this->assertStringNotContainsString('Left class', $html, 'A place that ended is not drawn.');
         $this->assertStringContainsString('action="http://localhost/events/'.A::id('waitclass').'/waitlistEntries/'.A::id('waits').'"', $html);
+    }
+
+    public function test_each_rows_take_the_seat_carries_its_own_key(): void
+    {
+        $this->signInAsMember();
+        $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([
+            self::entry('one', 'oneclass', 'One class', 'offered', 1, CarbonImmutable::now('UTC')->addMinutes(30)),
+            self::entry('two', 'twoclass', 'Two class', 'offered', 1, CarbonImmutable::now('UTC')->addMinutes(40)),
+        ]));
+        $this->api->answer('GET', '/api/v1/events/'.A::id('oneclass'), 200, C::event('oneclass', 'One class', $starts));
+        $this->api->answer('GET', '/api/v1/events/'.A::id('twoclass'), 200, C::event('twoclass', 'Two class', $starts->addDays(1)));
+
+        $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        preg_match_all('#data-testid="eventTakeSeat">.*?name="idempotencyKey" value="([0-9a-f]{32})"#s', $html, $keys);
+        $this->assertCount(2, $keys[1]);
+        $this->assertNotSame($keys[1][0], $keys[1][1]);
+    }
+
+    public function test_leaving_acts_in_place_redrawing_the_part_and_a_refusal_is_drawn_in_it(): void
+    {
+        $this->signInAsMember();
+        $page = url('/portal/registrations');
+        $leave = '/events/'.A::id('waitclass').'/waitlistEntries/'.A::id('waits');
+        $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.A::id('waits'), 200, self::entry('waits', 'waitclass', 'Waiting class', 'left', null));
+
+        $this->call('DELETE', $leave, [], [], [], InPlace::pressed(WaitlistsReader::PART, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
+        $html = (string) $this->get('/portal/registrations', InPlace::read(WaitlistsReader::PART))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('Waiting lists', InPlace::part($html, WaitlistsReader::PART), 'The part is drawn empty, so it can be drawn again.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.WaitlistWords::LEFT.'</div>', $html);
+
+        $this->api->forgetAnswers();
+        $this->signInAsMember();
+        $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.A::id('waits'), 404, A::refusal('notFound', 'You are no longer on this waiting list.'));
+        $this->call('DELETE', $leave, [], [], [], InPlace::pressed(WaitlistsReader::PART, $page))->assertRedirect($page);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
+        $html = (string) $this->get('/portal/registrations', InPlace::read(WaitlistsReader::PART))->assertOk()->getContent();
+
+        $this->assertStringContainsString('You are no longer on this waiting list.', InPlace::part($html, WaitlistsReader::PART));
     }
 
     public function test_a_person_on_no_waiting_list_sees_no_such_part(): void

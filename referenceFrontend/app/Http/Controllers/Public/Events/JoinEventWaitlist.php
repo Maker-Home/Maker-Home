@@ -22,9 +22,10 @@ use Illuminate\Http\Request;
  * EVT-6, EVT-31, `joinEventWaitlist`). Nothing is paid to join. A person signed in joins as themselves
  * and sends nothing more; the panel then reads their place from the server. A visitor joins with the
  * email address the place's messages go to, typed twice as registering asks it, which is checked here and
- * sent once; the server gives a visitor no place in line, so the side says once that they are on it. The
- * form carries its idempotency key, so a second press joins once, and every answer goes back to the
- * event's page, a refusal drawn on the side in the server's words.
+ * sent once; the server gives a visitor no place in line, so the side says once that they are on it. Either
+ * way what was done is said ("You are on the waiting list."), as a notice where the press acts in place
+ * (public/assets/parts.js). The form carries its idempotency key, so a second press joins once, and every
+ * answer goes back to the event's page, a refusal drawn on the side in the server's words.
  */
 final readonly class JoinEventWaitlist
 {
@@ -56,7 +57,7 @@ final readonly class JoinEventWaitlist
 
             return $joined instanceof Refusal
                 ? $this->outcome->refused($request, $joined, 'joinEventWaitlist', MemberSide::WAITLIST_FORM, $backTo)
-                : new RedirectResponse($backTo, 303);
+                : $this->outcome->done($request, $backTo, WaitlistWords::JOINED);
         }
         $email = trim(FormInput::text($request, 'email'));
         if (StartEventPurchase::comparable($email) !== StartEventPurchase::comparable(FormInput::text($request, StartEventPurchase::CONFIRM_EMAIL_FIELD))) {

@@ -48,7 +48,7 @@
                 @endif
             </div>
         </x-card>
-        <form method="post" action="{{ route('join.done', ['purchaseId' => $purchase->id], false) }}" class="mt-3" data-testid="joinDoneForm">
+        <form method="post" action="{{ route('join.done', ['purchaseId' => $purchase->id], false) }}" class="mt-3" data-testid="joinDoneForm" data-mh-page>
             @csrf
             <button type="submit" class="btn mh-btn--soft w-100" data-testid="joinDoneButton">Done</button>
         </form>
@@ -62,7 +62,7 @@
             <p>You were charged, but your membership could not be started. {{ $purchase->unfulfilledReason }}</p>
             <p class="mb-0">The money is kept for you, and we have sent you a message about it. An admin will be in touch. Do not pay again.</p>
         </x-card>
-        <form method="post" action="{{ route('join.done', ['purchaseId' => $purchase->id], false) }}" class="mt-3" data-testid="joinDoneForm">
+        <form method="post" action="{{ route('join.done', ['purchaseId' => $purchase->id], false) }}" class="mt-3" data-testid="joinDoneForm" data-mh-page>
             @csrf
             <button type="submit" class="btn mh-btn--soft w-100" data-testid="joinDoneButton">Done</button>
         </form>
@@ -107,7 +107,7 @@
         @if ($showsAddress)
             <x-card title="Your email address" id="joinAddressTitle" testid="joinAddress">
                 <p data-testid="joinAddressShown">We will send your confirmation to <span class="fw-bold">{{ $email }}</span>. It is the only way to reach your new account.</p>
-                <form method="post" action="{{ route('join.address', ['purchaseId' => $purchase->id], false) }}" data-testid="joinChangeAddressForm">
+                <form method="post" action="{{ route('join.address', ['purchaseId' => $purchase->id], false) }}" data-testid="joinChangeAddressForm" data-mh-page>
                     @csrf
                     <button type="submit" class="btn mh-btn--soft" data-testid="joinChangeAddress">Change it</button>
                 </form>
@@ -117,7 +117,7 @@
             @if (! $ready)
                 <p class="mb-0" data-testid="joinSignFirst">Sign each agreement above first. Then you can pay.</p>
             @elseif ($total->amount === 0)
-                <form method="post" action="{{ route('join.completion', ['purchaseId' => $purchase->id], false) }}" data-testid="joinFinishForm">
+                <form method="post" action="{{ route('join.completion', ['purchaseId' => $purchase->id], false) }}" data-testid="joinFinishForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <p>There is nothing to pay.</p>
@@ -128,7 +128,7 @@
             @elseif ($guardWords !== null)
                 <p class="mb-0" data-testid="joinGuard">{{ $guardWords }}</p>
             @else
-                <form method="post" action="{{ route('join.checkouts', ['purchaseId' => $purchase->id], false) }}" autocomplete="off" data-testid="joinPayForm">
+                <form method="post" action="{{ route('join.checkouts', ['purchaseId' => $purchase->id], false) }}" autocomplete="off" data-testid="joinPayForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <p class="form-hint">You type your card on the next page.@if ($purchase->savesMethod) It is then saved, and your renewals are charged to it.@endif</p>
@@ -136,7 +136,7 @@
                 </form>
             @endif
         </x-card>
-        <form method="post" action="{{ route('join.cancellation', ['purchaseId' => $purchase->id], false) }}" class="mt-3" data-testid="joinChooseAnotherForm">
+        <form method="post" action="{{ route('join.cancellation', ['purchaseId' => $purchase->id], false) }}" class="mt-3" data-testid="joinChooseAnotherForm" data-mh-page>
             @csrf
             <button type="submit" class="btn mh-btn--soft w-100" data-testid="joinChooseAnother">Choose another plan</button>
         </form>

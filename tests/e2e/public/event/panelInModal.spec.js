@@ -3,7 +3,9 @@
 // panel is the modal over the calendar: registering, the wait for the charge, "You are registered", the
 // waiver signed on its own page and coming back, and canceling are each drawn in the same modal, the
 // page under it is never loaded again and no sentence is put at the top of it. Keep my registration
-// closes the "are you sure" box alone. Each is done at 360 pixels and on a wide screen.
+// closes the "are you sure" box alone. Once the panel closes after a press in it, the calendar under it
+// draws its marks again in place (public/assets/parts.js): the line of the class registered for says so,
+// with the page still not loaded again. Each is done at 360 pixels and on a wide screen.
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { checkAccessibility } from '../../helpers/accessibility.js';
@@ -82,6 +84,21 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await modal.getByRole('button', { name: 'Cancel my registration' }).click();
             await expect(modal.getByTestId('eventDone')).toContainText('Your registration is canceled.');
             await expect(modal.getByTestId('eventRegisterButton')).toBeVisible();
+            await expectPageUnderKept(page);
+        });
+
+        test('closing the panel after registering redraws the calendar\'s marks in place', async ({ page, request }) => {
+            const events = await makeAndSignIn(page, request);
+            const modal = await openPanel(page, events.freeClass);
+            const line = page.locator(`a.mh-event[href$="/events/${events.freeClass.publicId}"]`).first();
+            await expect(line).not.toContainText('You are registered');
+
+            await modal.getByTestId('eventRegisterMember').getByRole('button', { name: 'Register', exact: true }).click();
+            await expect(modal.getByTestId('eventYoursMark')).toBeVisible();
+            await modal.getByTestId('eventPanelClose').click();
+
+            await expect(modal).toBeHidden();
+            await expect(line).toContainText('You are registered');
             await expectPageUnderKept(page);
         });
 

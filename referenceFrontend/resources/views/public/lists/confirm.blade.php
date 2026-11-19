@@ -18,7 +18,7 @@
                 <p class="mb-0" data-testid="listConfirmOpenAgain">This page needs the link from the email we sent you. Open that link again.</p>
             @else
                 <p>Someone asked for this email address to get one of our mailing lists. If that was you, confirm it here. If not, do nothing and no list is sent.</p>
-                <form method="post" action="{{ route('lists.confirm', ['requestId' => $requestId], false) }}" data-testid="listConfirmForm">
+                <form method="post" action="{{ route('lists.confirm', ['requestId' => $requestId], false) }}" data-testid="listConfirmForm" data-mh-page>
                     @csrf
                     <button type="submit" class="btn btn-primary">Confirm my sign-up</button>
                 </form>

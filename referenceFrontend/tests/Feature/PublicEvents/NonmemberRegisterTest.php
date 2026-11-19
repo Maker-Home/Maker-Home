@@ -147,7 +147,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $until = CarbonImmutable::now('UTC')->addMinutes(10)->format('g:i a');
         $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventNonmemberTitle">'.NonmemberSide::HELD_TITLE.'</h2>', 'Until '.$until.'. After that it is released for someone else.', 'Free',
             NonmemberSide::TO_SIGN_WORDS, 'Liability waiver, for you',
-            'href="/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiver/versions/3/attendees/0" data-mh-modal="">Sign it now</a>',
+            'href="/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiver/versions/3/attendees/0" data-mh-modal="" data-mh-page="">Sign it now</a>',
             e(NonmemberSide::SIGN_LATER_WORDS), NonmemberSide::FINISH, NonmemberSide::LET_GO_BUTTON]);
         $this->assertInOrder($side, [e('We will send your confirmation to visitor@example.org. It is the only way to reach this registration.'), '>Change it</button>', NonmemberSide::FINISH]);
         $this->assertStringNotContainsString('type="checkbox"', $side, 'No tick: not for the address, and an agreement is never a tick.');

@@ -28,18 +28,27 @@
     their name as readPerson answers it, $side the member's side (null for a visitor, or where no sides
     are drawn), $nonmember the nonmember's side (null for a person signed in, or where no sides are
     drawn), $faults what the last press left, $here this page's path, and $home the caller's home, which the close leads back to.
+
+    For a person signed in the mark "You are registered" stands in a part of its own (ShowEvent::MARK),
+    always drawn and empty where they are not, which a modal opened from the calendar under the panel
+    redraws when it closes. The facts are a part of the page (ShowEvent::ABOUT), always drawn, which the member's presses on the
+    waiting list redraw with their side where the panel is a page of its own (public/assets/parts.js).
 --}}
 @php
     $twoSides = $panel->sides && ! $signedIn;
 @endphp
 <x-event-panel id="eventPanel" testid="eventPanel" :title="$event->title" :back="$home" :mark="$panel->mark" :tone="$panel->tone" :jump-to="$twoSides ? 'eventRegisterMember' : null" data-mh-modal-address data-mh-modal-stays>
-    @if ($panel->marks !== [] || $side?->confirmed())
+    @if ($panel->marks !== [] || $side !== null)
         <x-slot:marks>
             @foreach ($panel->marks as $category)
                 <span class="{{ \App\Enums\CalendarTone::Plain->classes() }}">{{ $category }}</span>
             @endforeach
-            @if ($side?->confirmed())
-                <span class="{{ \App\Enums\CalendarTone::Open->classes() }}" data-testid="eventYoursMark">You are registered</span>
+            @if ($side !== null)
+                <span id="{{ \App\Http\Controllers\Public\Events\ShowEvent::MARK }}" data-mh-part>
+                    @if ($side->confirmed())
+                        <span class="{{ \App\Enums\CalendarTone::Open->classes() }}" data-testid="eventYoursMark">You are registered</span>
+                    @endif
+                </span>
             @endif
         </x-slot:marks>
     @endif
@@ -50,32 +59,34 @@
         <p class="fw-medium" data-testid="eventNote">{{ $event->note }}</p>
     @endif
     <x-slot:facts>
-        @if ($panel->facts !== [])
-            <x-facts testid="eventFacts">
-                @foreach ($panel->facts as $fact)
-                    @if (isset($fact['instructors']))
-                        @include('public.events.instructorsFact', ['label' => $fact['label'], 'instructors' => $fact['instructors'], 'eventId' => $event->id])
-                    @else
-                        <x-facts.fact :label="$fact['label']" :value="$fact['value']" :attention="$fact['attention']" />
-                    @endif
-                @endforeach
-            </x-facts>
-        @endif
-        @if (($event->requiredCertifications ?? []) !== [])
-            <p class="mh-modal__notice" data-testid="eventRequires">Requires: {{ implode(', ', array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => $certification->name, $event->requiredCertifications)) }}.</p>
-        @endif
-        @if (($event->grantedCertifications ?? []) !== [])
-            <p class="mh-modal__notice" data-testid="eventGrants">Grants: {{ implode(', ', array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => $certification->name, $event->grantedCertifications)) }}.</p>
-        @endif
-        @if ($panel->meetingDays !== null)
-            <p class="mh-modal__notice" data-testid="eventMeetings">{{ $panel->meetingDays }}</p>
-        @endif
-        @if ($panel->asks !== null)
-            <p class="mh-modal__notice" data-testid="eventAsks">{{ $panel->asks }}</p>
-        @endif
-        @if ($panel->waitlist !== null)
-            <p class="mh-modal__notice" data-testid="eventWaitlist">{{ $panel->waitlist }}</p>
-        @endif
+        <div id="{{ \App\Http\Controllers\Public\Events\ShowEvent::ABOUT }}" data-mh-part>
+            @if ($panel->facts !== [])
+                <x-facts testid="eventFacts">
+                    @foreach ($panel->facts as $fact)
+                        @if (isset($fact['instructors']))
+                            @include('public.events.instructorsFact', ['label' => $fact['label'], 'instructors' => $fact['instructors'], 'eventId' => $event->id])
+                        @else
+                            <x-facts.fact :label="$fact['label']" :value="$fact['value']" :attention="$fact['attention']" />
+                        @endif
+                    @endforeach
+                </x-facts>
+            @endif
+            @if (($event->requiredCertifications ?? []) !== [])
+                <p class="mh-modal__notice" data-testid="eventRequires">Requires: {{ implode(', ', array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => $certification->name, $event->requiredCertifications)) }}.</p>
+            @endif
+            @if (($event->grantedCertifications ?? []) !== [])
+                <p class="mh-modal__notice" data-testid="eventGrants">Grants: {{ implode(', ', array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => $certification->name, $event->grantedCertifications)) }}.</p>
+            @endif
+            @if ($panel->meetingDays !== null)
+                <p class="mh-modal__notice" data-testid="eventMeetings">{{ $panel->meetingDays }}</p>
+            @endif
+            @if ($panel->asks !== null)
+                <p class="mh-modal__notice" data-testid="eventAsks">{{ $panel->asks }}</p>
+            @endif
+            @if ($panel->waitlist !== null)
+                <p class="mh-modal__notice" data-testid="eventWaitlist">{{ $panel->waitlist }}</p>
+            @endif
+        </div>
     </x-slot:facts>
     @if ($panel->notice !== null)
         <x-slot:notice>{{ $panel->notice }}</x-slot:notice>

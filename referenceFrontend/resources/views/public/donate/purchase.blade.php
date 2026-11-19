@@ -54,7 +54,7 @@
             @elseif ($guardWords !== null)
                 <p class="mb-0" data-testid="donationGuard">{{ $guardWords }}</p>
             @else
-                <form method="post" action="{{ route('donate.checkouts', ['purchaseId' => $purchase->id], false) }}" autocomplete="off" data-testid="donationPayForm">
+                <form method="post" action="{{ route('donate.checkouts', ['purchaseId' => $purchase->id], false) }}" autocomplete="off" data-testid="donationPayForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <p class="form-hint">You type your card on the next page.</p>

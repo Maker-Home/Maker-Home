@@ -11,6 +11,18 @@ namespace App\Support\Calendar;
  */
 final readonly class CalendarShown
 {
+    /** The calendar's list, its chips and, in the Month view, its big month: a part of its page (public/assets/parts.js). */
+    public const string MAIN = 'calendarLines';
+
+    /** The small month beside the list, drawn empty and hidden in the Month view: a part of its page. */
+    public const string MONTH = 'calendarDays';
+
+    /**
+     * What a line of the calendar opens over it, an event's panel, redraws when it closes after a press
+     * in it: the calendar's marks, its list and its month together.
+     */
+    public const string PARTS = self::MAIN.' '.self::MONTH;
+
     /**
      * @param  list<CalendarEvent>  $events  The lines, in the order the server listed them.
      * @param  list<array{id: string, name: string}>  $categories  The organization's categories, each a chip.

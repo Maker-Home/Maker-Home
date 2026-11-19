@@ -23,7 +23,7 @@
                 <p data-testid="newPasswordFor">This sets the password of {{ $opened->name }}@if ($opened->signInAddress !== null), {{ $opened->signInAddress }}@endif.</p>
             @endif
             <p id="newPassword-hint">@if ($opened?->minPasswordLength !== null)Use at least {{ $opened->minPasswordLength }} characters.@if ($opened->suggestedPasswordLength !== null) {{ $opened->suggestedPasswordLength }} or more is better.@endif @endif Any characters will do: a few words make a good one.</p>
-            <form method="post" action="{{ \App\Support\SignIn\LinkPaths::NEW_PASSWORD }}" data-testid="newPasswordForm">
+            <form method="post" action="{{ \App\Support\SignIn\LinkPaths::NEW_PASSWORD }}" data-testid="newPasswordForm" data-mh-page>
                 @csrf
                 @if ($opened !== null)
                     <input type="hidden" name="{{ \App\Support\SignIn\OpenedLink::FIELD }}" value="{{ $opened->openingId }}">

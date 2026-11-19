@@ -12,7 +12,7 @@
         <div class="card-body">
             <p>We sent a link to your sign-in email address. Open it in this browser, where you are signed in, and press Confirm on the page it opens. The link works for a few minutes.</p>
             <div class="btn-list">
-                <form method="post" action="{{ route('confirmLink.request') }}">
+                <form method="post" action="{{ route('confirmLink.request') }}" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ \App\Http\Controllers\ConfirmLink\RequestReauthenticationLink::REAUTHENTICATION_FIELD }}" value="{{ $reauthenticationId }}">
                     <button type="submit" class="btn btn-secondary">Send another link</button>

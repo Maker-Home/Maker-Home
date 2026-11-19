@@ -68,7 +68,7 @@
                         <section class="card" aria-labelledby="withCode">
                             <div class="card-header"><h2 class="card-title" id="withCode">With a code from your authenticator app</h2></div>
                             <div class="card-body">
-                                <form method="post" action="{{ route('signIn.secondFactor.answer') }}">
+                                <form method="post" action="{{ route('signIn.secondFactor.answer') }}" data-mh-page>
                                     @csrf
                                     <input type="hidden" name="step" value="{{ $step }}">
                                     <input type="hidden" name="way" value="{{ $way->value }}">
@@ -89,7 +89,7 @@
                                     <p data-testid="passkeyElsewhere">Your passkey or security key was created on the sign-in pages at another address, and works only there. Use a recovery code here, or sign in where you created it.</p>
                                 @endif
                                 <p>Use one of the recovery codes you were given when you set up your second factor. Each works once.</p>
-                                <form method="post" action="{{ route('signIn.secondFactor.answer') }}">
+                                <form method="post" action="{{ route('signIn.secondFactor.answer') }}" data-mh-page>
                                     @csrf
                                     <input type="hidden" name="step" value="{{ $step }}">
                                     <input type="hidden" name="way" value="{{ $way->value }}">

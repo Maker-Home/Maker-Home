@@ -33,6 +33,12 @@
     - otherwise one sentence: what is missing in the server's words, or that it cannot be told now; and no button. The wait covers the payment of a seat held for another card
       too, while the checkout's charge is settled.
 
+    Registering, which may charge the saved card or go on to the checkout, and canceling, which may give
+    money back and changes the panel's mark, facts and side, are pages of their own (data-mh-page): each
+    is sent once by the person's own press, and on the event's own page it loads the page again. Over the
+    calendar the panel's modal draws their answers itself. The buttons of the waiting list act in place
+    (public/events/waitlistButtons.blade.php), and so does signing the waiver from here.
+
     The refusal of the last press is drawn at the top of the side in the server's words, and what the
     last press did above it, unless it only repeats the panel's mark or the side's sentence, so "You are
     registered" is said once, by the mark. While the payment goes through, the head reads "Payment in
@@ -47,7 +53,7 @@
 @endphp
 <x-register.side id="eventYoursTitle" part="eventYours" :data-mh-read-again="$side->state === MemberSide::WAITING ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$side->state === MemberSide::WAITING ? ($side->chargeId ?? '') : null" :title="$side->title()" :line="$personName !== null ? 'As '.$personName : null" :price="$panel->yourPrice" :price-note="$panel->yourPriceIsMembers ? 'member price' : null" level="2" :good="$panel->yourFree">
     @if ($side->shownDone() !== null)
-        <div class="alert alert-success" role="status" data-testid="eventDone">{{ $side->shownDone() }}</div>
+        <div class="alert alert-success" role="status" data-mh-notice data-testid="eventDone">{{ $side->shownDone() }}</div>
     @endif
     @if ($side->registered() && $side->toSign !== null)
         <x-register.waiver :href="$side->toSign" :sentence="MemberSide::REMINDER_WORDS" :button="false" data-testid="eventWaiverReminder" />
@@ -59,7 +65,7 @@
         <p data-testid="eventWaitlistPlace">{{ $side->waitlistWords }}</p>
     @endif
     @if ($side->registers())
-        <form method="post" action="{{ route('events.register', ['eventId' => $event->id]) }}" data-testid="eventRegisterForm">
+        <form method="post" action="{{ route('events.register', ['eventId' => $event->id]) }}" data-mh-page data-testid="eventRegisterForm">
             @csrf
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
             @if ($side->walkInAmount !== null)
@@ -117,7 +123,7 @@
         @else
             <x-confirm-action id="eventCancel" testid="eventCancel" label="Cancel my registration" title="Cancel your registration?"
                               :confirm="$side->later['later'] === [] ? 'Cancel my registration' : OnItsWayWords::button($side->later['later'])" keep-label="Keep my registration" :keep="route('events.event', ['eventId' => $event->id], false)"
-                              :action="route('events.cancelRegistration', ['eventId' => $event->id, 'eventRegistrationId' => $side->registrationId])" :open="$side->refusal !== null || $side->later['refused']" level="3">
+                              :action="route('events.cancelRegistration', ['eventId' => $event->id, 'eventRegistrationId' => $side->registrationId])" :open="$side->refusal !== null || $side->later['refused']" level="3" page>
                 <x-slot:fields>
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
                 </x-slot:fields>

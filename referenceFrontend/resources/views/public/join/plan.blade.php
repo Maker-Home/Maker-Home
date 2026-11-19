@@ -57,7 +57,7 @@
                 <p class="mb-3"><a href="{{ route('portal.home', [], false) }}" data-testid="joinHome">Go to your home page</a></p>
             @endif
         @endif
-        <form method="post" action="{{ route('join.start', ['planId' => $plan->id], false) }}" class="card" novalidate data-testid="joinForm">
+        <form method="post" action="{{ route('join.start', ['planId' => $plan->id], false) }}" class="card" novalidate data-testid="joinForm" data-mh-page>
             <div class="card-body">
                 @csrf
                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

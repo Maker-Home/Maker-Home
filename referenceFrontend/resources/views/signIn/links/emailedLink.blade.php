@@ -20,7 +20,7 @@
                 <p data-testid="linkReplaces">This browser is signed in as {{ $opened->replaces }}. Signing in with the link signs {{ $opened->replaces }} out here.</p>
             @endif
             <p>Press Sign in to sign in on this browser. If this is not you, close this page: nothing has happened.</p>
-            <form method="post" action="{{ \App\Support\SignIn\LinkPaths::EMAILED_LINK }}">
+            <form method="post" action="{{ \App\Support\SignIn\LinkPaths::EMAILED_LINK }}" data-mh-page>
                 @csrf
                 <input type="hidden" name="{{ \App\Support\SignIn\OpenedLink::FIELD }}" value="{{ $opened->openingId }}">
                 <button type="submit" class="btn btn-primary">Sign in</button>

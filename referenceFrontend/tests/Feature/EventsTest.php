@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Support\Calendar\CalendarShown;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 
 /**
  * The home covers classes and events: `/events`, the old address of the calendar's own page, leads a
  * visitor to the visitor's home and a person signed in to the member's home, keeping what the address
  * asked of the calendar and nothing else of it; neither menu offers a page of classes and events. Each
  * view of the home's calendar asks the server for its own span of days, and a line of it opens the event's
- * own page. What the calendar draws of each event is held by CalendarPagesTest.
+ * own page, naming the calendar's list and month, the parts the panel redraws when it closes after a
+ * press in it. What the calendar draws of each event is held by CalendarPagesTest.
  */
 final class EventsTest extends PortalTestCase
 {
@@ -75,6 +78,22 @@ final class EventsTest extends PortalTestCase
 
         $response = $this->get('/');
 
-        $response->assertSee('<a class="mh-event" href="http://localhost/events/'.A::id('opened').'" data-mh-modal>', false);
+        $response->assertSee('<a class="mh-event" href="http://localhost/events/'.A::id('opened').'" data-mh-target="calendarLines calendarDays" data-mh-modal>', false);
+    }
+
+    public function test_the_calendars_list_and_month_are_parts_drawn_again_from_the_page_and_the_month_is_always_there(): void
+    {
+        $this->signInAsMember();
+        $starts = new \DateTimeImmutable('+1 day 18:00', new \DateTimeZone('UTC'));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('mine', 'A class of theirs', $starts, ['priceFor' => 'member', 'yours' => ['registrationId' => A::id('registration'), 'registrationState' => 'confirmed', 'mayRegister' => false, 'missing' => null, 'toSign' => null, 'paymentUnderWay' => false, 'fullRefundUntil' => null, 'mayCancel' => true, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayTakeAttendance' => false, 'restsOn' => [], 'heldUp' => []]])]));
+
+        $parts = InPlace::parts((string) $this->get('/portal', InPlace::read(CalendarShown::PARTS))->assertOk()->getContent(), CalendarShown::PARTS);
+
+        $this->assertMatchesRegularExpression('#data-mh-target="'.CalendarShown::PARTS.'" data-mh-modal="">.*You are registered</span>.*A class of theirs#s', $parts[CalendarShown::MAIN], 'The mark a press in the panel changes is in the list it redraws.');
+        $this->assertStringContainsString('mh-month__day--on', $parts[CalendarShown::MONTH]);
+
+        $month = InPlace::part((string) $this->get('/portal?view=month')->assertOk()->getContent(), CalendarShown::MONTH);
+        $this->assertStringContainsString('hidden', explode('>', $month)[0], 'In the Month view the small month is drawn hidden, so it can be drawn again.');
+        $this->assertStringNotContainsString('mh-month__day', $month);
     }
 }

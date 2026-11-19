@@ -2,7 +2,9 @@
     The page a donation's stop link opens (App\Http\Controllers\Public\Links\ShowStopDonationLink): the
     donation's item, its amount and its next charge day, as the server answers them to the link, and one
     button, Stop donation, behind the kit's confirm. Once stopped it says so. Where the browser holds no
-    token for it, it says to open the link from the receipt again, or to sign in.
+    token for it, it says to open the link from the receipt again, or to sign in. The page is the stop
+    link's one act, and stopping ends a monthly charge: its confirm is a page of its own (`page`), and the
+    page is drawn again as stopped.
 --}}
 @use('App\Http\Controllers\Public\Links\ShowStopDonationLink')
 @use('App\Support\Admin\MembershipWords')
@@ -29,7 +31,7 @@
                 <dd class="mb-0" data-testid="stopDonationNext">{{ MembershipWords::day($donation->nextDueOn) }}</dd>
             </dl>
             <x-confirm-action id="stopDonationConfirm" testid="stopDonationConfirm" label="Stop donation" :title="'Stop '.$donation->item->name.'?'" confirm="Stop donation" method="put"
-                              :action="route('donate.stop.end', ['recurringItemId' => $donation->id], false)" keep-label="Keep donation">
+                              :action="route('donate.stop.end', ['recurringItemId' => $donation->id], false)" keep-label="Keep donation" page>
                 <p class="mb-0">You will not be charged for it again.</p>
             </x-confirm-action>
         </x-card>

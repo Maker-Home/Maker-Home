@@ -6,19 +6,24 @@ namespace Tests\Feature\PublicEvents;
 
 use App\Http\Controllers\Public\Events\EventPanel;
 use App\Http\Controllers\Public\Events\HeldPurchases;
+use App\Http\Controllers\Public\Events\ShowEvent;
 use App\Http\Controllers\Public\Events\WaitlistWords;
+use App\Http\Middleware\AnswerModal;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 
 /**
  * An event's waiting list on its panel (docs/design.md EVT-6, EVT-31, W-43), drawn from what the server
  * answers: for a member who may join a full class, one waiting, one offered a seat, one waiting where
  * everyone is told and a seat is open, one not waiting there, and one the server keeps out for another
  * reason; for a visitor, the email address the place's messages go to. Joining, leaving and taking the
- * seat, each with its call and back to the event, and a refusal drawn in the server's words.
+ * seat, each with its call and back to the event, and a refusal drawn in the server's words. On the
+ * event's own page joining and leaving act in place, redrawing the side and the facts with what was done
+ * as the notice; taking the seat registers, and is a page of its own.
  */
 final class WaitlistTest extends PortalTestCase
 {
@@ -103,7 +108,7 @@ final class WaitlistTest extends PortalTestCase
         $this->assertStringContainsString('A seat is open for the waiting list until ', self::part($page, 'eventWaitlist'));
         $this->assertStringNotContainsString('is full.', $side);
         $this->assertStringNotContainsString('>Register</button>', $side);
-        $this->assertStringContainsString('>'.WaitlistWords::JOIN.'</button>', $side);
+        $this->assertStringContainsString('data-mh-target="'.ShowEvent::WAITLIST.'" data-testid="eventJoinWaitlist"', $side, 'Join names the same parts.');
     }
 
     public function test_a_member_the_server_keeps_out_for_another_reason_reads_it_and_has_no_button(): void
@@ -163,6 +168,64 @@ final class WaitlistTest extends PortalTestCase
         $this->delete($this->path().'/waitlistEntries/'.$this->entryId)->assertRedirect('http://localhost'.$this->path());
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId));
+    }
+
+    public function test_a_member_joins_in_place_and_the_side_and_the_facts_redraw_with_their_place(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, $this->entry('waiting', 3));
+
+        $this->call('POST', $this->path().'/waitlistEntries', ['idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowEvent::WAITLIST, url($this->path())))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($this->path()));
+        $this->scriptEvent(self::full(), [...self::yours(false, 'eventFull', 'This event is full.'), 'waitlistEntry' => $this->entry('waiting', 3)]);
+        $html = (string) $this->get($this->path(), InPlace::read(ShowEvent::WAITLIST))->assertOk()->getContent();
+
+        $parts = InPlace::parts($html, ShowEvent::WAITLIST);
+        $this->assertStringContainsString('You are 3rd on the waiting list.', $parts['eventYours']);
+        $this->assertStringContainsString('data-mh-notice="" data-testid="eventDone">'.WaitlistWords::JOINED.'</div>', $parts['eventYours']);
+        $this->assertStringContainsString(EventPanel::WAITLIST_IN_TURN, $parts[ShowEvent::ABOUT], 'The line of how a seat is given out is now the place\'s.');
+        $this->assertStringContainsString('data-mh-target="'.ShowEvent::WAITLIST.'"', $parts['eventYours'], 'Leave names the same parts.');
+    }
+
+    public function test_a_member_leaves_in_place_and_the_side_offers_to_join_again(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('DELETE', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, $this->entry('left', null));
+
+        $this->call('DELETE', $this->path().'/waitlistEntries/'.$this->entryId, [], [], [], InPlace::pressed(ShowEvent::WAITLIST, url($this->path())))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($this->path()));
+        $this->scriptEvent(self::full(), self::yours(false, 'eventFull', 'This event is full.'));
+        $html = (string) $this->get($this->path(), InPlace::read(ShowEvent::WAITLIST))->assertOk()->getContent();
+
+        $side = InPlace::parts($html, ShowEvent::WAITLIST)['eventYours'];
+        $this->assertStringContainsString('data-mh-notice="" data-testid="eventDone">'.WaitlistWords::LEFT.'</div>', $side);
+        $this->assertStringContainsString('>'.WaitlistWords::JOIN.'</button>', $side);
+    }
+
+    public function test_a_visitor_joins_in_place_and_the_side_says_so_without_the_address_typed(): void
+    {
+        $this->scriptEvent(self::full(), null);
+        $this->assertStringContainsString('data-mh-target="'.ShowEvent::NONMEMBER_WAITLIST.'" data-testid="eventJoinWaitlist"', (string) $this->get($this->path())->getContent());
+        $this->api->forgetAnswers();
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/waitlistEntries', 201, ['id' => $this->entryId, 'eventId' => $this->eventId, 'eventTitle' => 'Sample class', 'quantity' => 1, 'state' => 'waiting']);
+
+        $this->call('POST', $this->path().'/waitlistEntries', ['idempotencyKey' => str_repeat('f', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'], [], [], InPlace::pressed(ShowEvent::NONMEMBER_WAITLIST, url($this->path())))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($this->path()));
+        $this->scriptEvent(self::full(), null);
+        $html = (string) $this->get($this->path(), InPlace::read(ShowEvent::NONMEMBER_WAITLIST))->assertOk()->getContent();
+
+        $side = InPlace::part($html, ShowEvent::NONMEMBER_WAITLIST);
+        $this->assertStringContainsString('data-testid="eventNonmemberDone">'.WaitlistWords::JOINED.'</div>', $side, 'The side keeps the line that says they are on it.');
+        $this->assertStringContainsString('aria-live="polite"', explode('>', $side)[0], 'The side is a polite live region, so a screen reader hears it.');
+        $this->assertStringNotContainsString('visitor@example.org', $html, 'Nothing redrawn repeats the address typed.');
+    }
+
+    public function test_taking_the_seat_and_registering_are_pages_of_their_own_and_name_no_part(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(self::full(), [...self::yours(false, 'eventFull', 'This event is full.'), 'waitlistEntry' => $this->entry('offered', 1, CarbonImmutable::now('UTC')->addMinutes(30))]);
+
+        $this->assertStringContainsString('data-mh-page="" data-testid="eventTakeSeat"', $this->side());
     }
 
     public function test_taking_a_free_seat_opens_its_purchase_completes_it_and_comes_back_registered(): void

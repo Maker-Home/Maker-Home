@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Links;
 
+use App\Http\Controllers\Public\Lists\ShowAddressSubscriptions;
+use App\Http\Middleware\AnswerModal;
 use App\Services\Links\LinkTokens;
 use Illuminate\Contracts\Session\Session;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Feature\Portal\MailingListsTest;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
 
 /**
  * The pages a mailing list's emails lead to (docs/design.md MSG-5, SEC-32, SEC-14), with the client faked
  * and nobody signed in: each landing exchanges the secret and sends the browser on to an address with
  * none, keeping the token on the frontend's server; a link that does not work, or has run out, says so;
  * the sign-up's page confirms it with one press and the link's token; the address's page shows its lists
- * and saves the boxes ticked, or leaves every list with one press; and a page opened with no token, or one
- * that ran out, says to open the link again.
+ * and saves the boxes ticked, or leaves every list with one press, each redrawing the card in place with
+ * what was done as the notice and a refusal inside the card; and a page opened with no token, or one that
+ * ran out, says to open the link again.
  */
 final class ListLinksTest extends AdminScreenTestCase
 {
@@ -180,6 +184,40 @@ final class ListLinksTest extends AdminScreenTestCase
         $this->assertSame(['subscribed' => [], 'unsubscribedFromEveryList' => true], $this->api->callsTo('PUT', '/api/v1/addressSubscriptions')[0]['body']);
         $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, ['address' => 'someone@example.org', 'unsubscribedFromEveryList' => true, 'lists' => []]);
         $this->get('/lists/addresses/'.$this->addressId)->assertSeeText('someone@example.org left every list.');
+    }
+
+    public function test_saving_the_choices_in_place_redraws_the_card_and_says_so(): void
+    {
+        $this->holdToken($this->addressId, 'manageSubscriptions');
+        $page = url('/lists/addresses/'.$this->addressId);
+        $this->api->answer('PUT', '/api/v1/addressSubscriptions', 200, self::addressLists());
+
+        $this->call('PUT', '/lists/addresses/'.$this->addressId, ['lists' => [A::id('news'), A::id('classes')]], [], [], InPlace::pressed(ShowAddressSubscriptions::PART, $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/lists/addresses/'.$this->addressId);
+        $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, ['address' => 'someone@example.org', 'unsubscribedFromEveryList' => false, 'lists' => [
+            MailingListsTest::option('news', 'Sample news', true),
+            MailingListsTest::option('classes', 'Sample classes', true),
+        ]]);
+        $html = (string) $this->get('/lists/addresses/'.$this->addressId, InPlace::read(ShowAddressSubscriptions::PART))->assertOk()->getContent();
+
+        $card = InPlace::part($html, ShowAddressSubscriptions::PART);
+        $this->assertMatchesRegularExpression('#value="'.A::id('classes').'"\s+checked#', $card);
+        $this->assertStringContainsString('data-mh-target="'.ShowAddressSubscriptions::PART.'" data-testid="addressListsForm"', $card, 'The form is drawn again in the card, naming it.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Your choices were saved.</div>', $html);
+        $this->assertStringNotContainsString('data-mh-notice', $card, 'What was done is the notice, outside the card.');
+    }
+
+    public function test_a_refusal_of_leaving_every_list_in_place_is_drawn_inside_the_card(): void
+    {
+        $this->holdToken($this->addressId, 'manageSubscriptions');
+        $this->api->answer('PUT', '/api/v1/addressSubscriptions', 503, A::refusal('unavailable', 'Your lists could not be changed. Try again in a minute.'));
+
+        $this->call('PUT', '/lists/addresses/'.$this->addressId, ['leaveAll' => '1'], [], [], InPlace::pressed(ShowAddressSubscriptions::PART, url('/lists/addresses/'.$this->addressId)))
+            ->assertRedirect('/lists/addresses/'.$this->addressId);
+        $this->api->answer('GET', '/api/v1/addressSubscriptions', 200, self::addressLists());
+        $html = (string) $this->get('/lists/addresses/'.$this->addressId, InPlace::read(ShowAddressSubscriptions::PART))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="addressListsRefused">.*Your lists could not be changed\. Try again in a minute\..*data-testid="addressListsForm"#s', InPlace::part($html, ShowAddressSubscriptions::PART));
     }
 
     public function test_a_press_with_no_token_sends_nothing(): void

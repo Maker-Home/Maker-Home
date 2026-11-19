@@ -9,6 +9,7 @@ use App\Http\Controllers\Portal\Agreements\SignAgreement;
 use App\Http\Controllers\Portal\Registrations\Cancellations;
 use App\Http\Controllers\Public\Events\ChargeOutcome;
 use App\Http\Controllers\Public\Events\RegisterForEvent;
+use App\Http\Controllers\Public\Events\ShowEvent;
 use App\Http\Middleware\AnswerModal;
 use App\Support\Portal\AgreementTick;
 use Carbon\CarbonImmutable;
@@ -20,6 +21,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CountedPause;
+use Tests\Support\InPlace;
 
 /**
  * Everything that follows a press on an event's panel stays in the panel (docs/design.md EVT-3, EVT-7,
@@ -127,7 +129,7 @@ final class PanelInModalTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(null, toSign: true);
 
-        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'" data-mh-modal="">Sign it now</a>', $this->panel($modal));
+        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>', $this->panel($modal));
     }
 
     #[DataProvider('ways')]
@@ -155,6 +157,24 @@ final class PanelInModalTest extends PortalTestCase
         $panel = $this->panel($modal);
         $this->assertStringContainsString('data-testid="eventDone">'.SignAgreement::DONE.'</div>', $panel);
         $this->assertStringNotContainsString('Sign it now', $panel);
+    }
+
+    public function test_signing_the_waiver_in_the_modal_over_the_events_own_page_redraws_the_members_side(): void
+    {
+        $this->signInAsMember();
+        $page = url('/events/'.$this->eventId);
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
+            'id' => A::id('signature'), 'personId' => $this->personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => null, 'place' => 'portal', 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false,
+        ]);
+
+        $this->call('POST', '/portal/agreements/liabilityWaiver/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'event' => $this->eventId, 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+        $this->scriptEvent(null);
+        $html = (string) $this->get('/events/'.$this->eventId, InPlace::read(ShowEvent::YOURS))->assertOk()->getContent();
+
+        $side = InPlace::part($html, ShowEvent::YOURS);
+        $this->assertStringContainsString('data-testid="eventDone">'.SignAgreement::DONE.'</div>', $side);
+        $this->assertStringNotContainsString('Sign it now', $side);
     }
 
     /**

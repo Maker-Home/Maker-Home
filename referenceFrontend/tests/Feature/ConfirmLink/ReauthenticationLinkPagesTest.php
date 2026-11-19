@@ -124,7 +124,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
         self::assertPortalPage($page);
         $page->assertSee('<p class="fw-bold" data-testid="reauthentication-action">Create a personal access token named Door script.</p>', false)->assertSee('Door script');
         $html = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::FORM_PATH, '#').'">#', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::FORM_PATH, '#').'" data-mh-page>#', $html);
         $page->assertSee('name="'.Reauthentications::STATE_FIELD.'" value="'.$state.'"', false)->assertSee('name="way" value="emailedLink"', false);
         $page->assertSee('>Confirm</button>', false)->assertDontSee('name="_method"', false);
         $this->assertStringNotContainsString(self::SECRET, $html);
@@ -153,7 +153,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
         $page = $this->get('/confirm/linkOpened');
 
         self::assertAdminPage($page);
-        $page->assertSee('<form method="post" action="/confirm">', false)->assertDontSee('name="_method"', false);
+        $page->assertSee('<form method="post" action="/confirm" data-mh-page>', false)->assertDontSee('name="_method"', false);
     }
 
     public function test_a_link_opened_where_nobody_is_signed_in_says_to_open_it_where_they_are_and_asks_nothing(): void

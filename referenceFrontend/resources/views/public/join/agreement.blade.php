@@ -23,7 +23,7 @@
                     @endforeach
                 </div>
             </section>
-            <form method="post" action="{{ $action }}" class="card" data-testid="agreementSignForm">
+            <form method="post" action="{{ $action }}" class="card" data-testid="agreementSignForm" data-mh-page>
                 <div class="card-body">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

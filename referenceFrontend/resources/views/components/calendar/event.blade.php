@@ -5,10 +5,12 @@
     past a rule: the price, the other price small under it, how the seats stand with a dot, and its one
     button. The whole card is one link to the event's own page, marked `data-mh-modal` so that with script
     the page opens over the calendar; the button is drawn as a button and is part of the link, so the card
-    has one place to press. An event the person is registered for says so.
+    has one place to press. An event the person is registered for says so. `target`, given where the
+    calendar is a part of its page, is what the link names: the calendar's parts, and on the event's own
+    page the panel's too, which are redrawn when the modal closes after a press in it (<x-calendar>).
 --}}
-@props(['event'])
-<a {{ $attributes->class(['mh-event', 'mh-event--mine' => $event->mine]) }} href="{{ $event->href }}" data-mh-modal>
+@props(['event', 'target' => null])
+<a {{ $attributes->class(['mh-event', 'mh-event--mine' => $event->mine]) }} href="{{ $event->href }}"@if ($target !== null) data-mh-target="{{ $target }}"@endif data-mh-modal>
     <span class="mh-event__body">
         <span class="mh-event__head">
             <span class="{{ $event->typeTone->classes() }}">{{ $event->type }}</span>

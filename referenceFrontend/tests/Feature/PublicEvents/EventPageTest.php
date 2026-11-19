@@ -8,6 +8,7 @@ use App\Http\Controllers\Public\Events\EventPanel;
 use App\Http\Controllers\Public\Events\JoinSide;
 use App\Http\Controllers\Public\Events\MemberSide;
 use App\Http\Controllers\Public\Events\NonmemberSide;
+use App\Http\Controllers\Public\Events\ShowEvent;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
@@ -15,6 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
 
 /**
  * One event's own page, `/events/{eventId}` (docs/design.md EVT-2, EVT-12, EVT-28, SEC-16), drawn from
@@ -431,10 +433,25 @@ final class EventPageTest extends PortalTestCase
         $html = self::assertPublicEventPage($this->get($this->path()));
 
         $this->assertSeeInOrder($html, ['data-testid="eventPanel"', 'Sample class', 'Upcoming', 'Another sample class']);
-        $this->assertMatchesRegularExpression('#<a class="mh-event"[^>]*href="http://localhost/events/'.$other.'" data-mh-modal>#', $html, 'A line of the calendar is one link to its event, marked to open in the modal.');
+        $this->assertMatchesRegularExpression('#<a class="mh-event"[^>]*href="http://localhost/events/'.$other.'" data-mh-target="'.ShowEvent::CALENDAR_NONMEMBER.'" data-mh-modal>#', $html, 'A line of the calendar is one link to its event, marked to open in the modal and to redraw the calendar and the panel\'s side and facts when it closes.');
+        $this->assertCount(4, InPlace::parts($html, ShowEvent::CALENDAR_NONMEMBER), 'The page draws every part a line names.');
         $this->assertStringContainsString('href="http://localhost/?', $html, 'The calendar\'s links lead to the home, whose calendar it is.');
         $this->assertStringNotContainsString('href="http://localhost/events?', $html);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events'), 'The calendar is read once.');
+    }
+
+    public function test_for_a_person_signed_in_a_line_of_the_calendar_under_the_panel_names_the_members_side_and_the_facts(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent();
+        $this->api->answer('GET', '/api/v1/eventCategories', 200, A::list([C::category('category', 'Sample category')]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('otherEvent', 'Another sample class', CarbonImmutable::now('UTC')->startOfDay()->addDays(3)->setTime(18, 0))]));
+
+        $html = (string) $this->get($this->path(), InPlace::read(ShowEvent::CALENDAR_YOURS))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#href="http://localhost/events/'.A::id('otherEvent').'" data-mh-target="'.ShowEvent::CALENDAR_YOURS.'" data-mh-modal>#', $html);
+        $this->assertArrayHasKey(ShowEvent::MARK, InPlace::parts($html, ShowEvent::CALENDAR_YOURS), 'The mark "You are registered" is redrawn with them, drawn empty where the person is not registered.');
+        $this->assertCount(5, InPlace::parts($html, ShowEvent::CALENDAR_YOURS), 'Closing a modal opened from the calendar redraws the panel\'s side and facts with the calendar, so the panel never keeps a press already made.');
     }
 
     public function test_fetched_for_the_modal_the_page_reads_no_calendar(): void

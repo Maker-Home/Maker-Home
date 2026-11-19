@@ -3,8 +3,9 @@
     (<x-calendar.event>). `events` are in the order they start. `days`, for the week, are the days to
     draw whether or not anything is on, and a day with nothing says so. Each day's heading has the id the
     month's day links to (App\Support\Calendar\CalendarDay::anchorOf()), made with the calendar's `prefix`.
+    `target` is what each line names, where the calendar is a part of its page; null for none.
 --}}
-@props(['events', 'prefix' => 'calendar', 'days' => null])
+@props(['events', 'prefix' => 'calendar', 'days' => null, 'target' => null])
 @php
     $byDay = [];
     foreach ($events as $event) {
@@ -31,7 +32,7 @@
             </h3>
             <div class="mh-day__events">
                 @forelse ($byDay[$key] ?? [] as $event)
-                    <x-calendar.event :event="$event" />
+                    <x-calendar.event :event="$event" :target="$target" />
                 @empty
                     <p class="mh-day__nothing">Nothing on.</p>
                 @endforelse

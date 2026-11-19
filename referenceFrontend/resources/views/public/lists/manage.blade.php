@@ -5,16 +5,20 @@
     system still keeps is shown and cannot be changed. Under it Leave every list, one press, which sends
     the address nothing more. Nothing of any person is shown. Where this browser holds no token for the
     address, or the API no longer takes it, it says to open the link from the email again.
+
+    The card is a part of the page (ShowAddressSubscriptions::PART): Save my choices and Leave every list
+    redraw it in place (public/assets/parts.js), with the refusal of either at its top in the server's
+    words and what was done said as a notice. Nothing it draws is more than the page already shows.
 --}}
 @use('App\Http\Controllers\Public\Lists\ChangeAddressSubscriptions')
 @use('App\Http\Controllers\Public\Lists\ShowAddressSubscriptions')
 <x-layouts.public :title="ShowAddressSubscriptions::TITLE" width="reading">
     <x-page-header :title="ShowAddressSubscriptions::TITLE" />
     @include('admin.shared.done')
-    @if ($faults->refusalFor(ShowAddressSubscriptions::FORM) !== null)
-        <x-refusal :refusal="$faults->refusalFor(ShowAddressSubscriptions::FORM)" />
-    @endif
-    <x-card title="What this address gets" id="addressListsTitle" testid="addressLists">
+    <x-card title="What this address gets" id="addressListsTitle" testid="addressLists" part="{{ \App\Http\Controllers\Public\Lists\ShowAddressSubscriptions::PART }}">
+        @if ($faults->refusalFor(ShowAddressSubscriptions::FORM) !== null)
+            <div class="mb-3" data-testid="addressListsRefused"><x-refusal :refusal="$faults->refusalFor(ShowAddressSubscriptions::FORM)" /></div>
+        @endif
         @if ($subscriptions === null)
             @if ($readRefusal !== null)
                 <x-refusal :refusal="$readRefusal" />
@@ -28,7 +32,7 @@
             @if ($subscriptions->lists === [])
                 <p class="mb-0" data-testid="addressListsNone">There are no lists for this address.</p>
             @else
-                <form method="post" action="{{ route('lists.change', ['addressId' => $addressId], false) }}" data-testid="addressListsForm">
+                <form method="post" action="{{ route('lists.change', ['addressId' => $addressId], false) }}" data-mh-target="{{ \App\Http\Controllers\Public\Lists\ShowAddressSubscriptions::PART }}" data-testid="addressListsForm">
                     @csrf
                     @method('PUT')
                     <fieldset class="mb-3">
@@ -55,7 +59,7 @@
                     </fieldset>
                     <button type="submit" class="btn btn-primary">Save my choices</button>
                 </form>
-                <form method="post" action="{{ route('lists.change', ['addressId' => $addressId], false) }}" class="mt-3" data-testid="leaveAllForm">
+                <form method="post" action="{{ route('lists.change', ['addressId' => $addressId], false) }}" class="mt-3" data-mh-target="{{ \App\Http\Controllers\Public\Lists\ShowAddressSubscriptions::PART }}" data-testid="leaveAllForm">
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="{{ ChangeAddressSubscriptions::LEAVE_ALL_FIELD }}" value="1">

@@ -28,7 +28,7 @@
     @elseif ($donations === [])
         <p data-testid="donateNone">{{ ShowDonate::NONE }}</p>
     @else
-        <form method="post" action="{{ route('donate.give', [], false) }}" novalidate autocomplete="off" data-testid="donateForm">
+        <form method="post" action="{{ route('donate.give', [], false) }}" novalidate autocomplete="off" data-testid="donateForm" data-mh-page>
             @csrf
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
             @unless ($signedIn)

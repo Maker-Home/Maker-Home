@@ -3,7 +3,9 @@
     member's layout for a person signed in, and in the public layout for a visitor, under the
     organization's name, with a sign-in that comes back here. The page itself is the event's panel,
     public/events/panel.blade.php, the same in both. Opened by its address, the calendar is drawn under
-    it, as the home draws it ($calendar); fetched for the modal, over the calendar, it is not ($calendar null).
+    it, as the home draws it ($calendar), its lines naming the panel's side and facts beside the
+    calendar's own parts, so a modal opened from it redraws both when it closes; fetched for the modal,
+    over the calendar, it is not ($calendar null).
     Above the panel, for a person let in with an event walk-in code, one line ($walkInLine): until when they
     may register and pay, or, once registered, that they are on the roster.
 --}}
@@ -12,7 +14,7 @@
         @include('public.events.walkInLine')
         @include('public.events.panel')
         @if ($calendar !== null)
-            <x-calendar :feed="$calendar" title="Upcoming" views />
+            <x-calendar :feed="$calendar" title="Upcoming" views :target="\App\Http\Controllers\Public\Events\ShowEvent::CALENDAR_YOURS" />
         @endif
     </x-layouts.portal>
 @else
@@ -20,7 +22,7 @@
         @include('public.events.walkInLine')
         @include('public.events.panel')
         @if ($calendar !== null)
-            <x-calendar :feed="$calendar" title="Upcoming" views>
+            <x-calendar :feed="$calendar" title="Upcoming" views :target="\App\Http\Controllers\Public\Events\ShowEvent::CALENDAR_NONMEMBER">
                 @include('events.membersCard', ['signInHref' => route('signIn.start')])
             </x-calendar>
         @endif

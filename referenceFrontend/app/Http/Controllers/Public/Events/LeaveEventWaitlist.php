@@ -15,15 +15,18 @@ use Illuminate\Http\Request;
  * `DELETE /events/{eventId}/waitlistEntries/{eventWaitlistEntryId}`: the person signed in leaves an
  * event's waiting list (docs/design.md EVT-31, `leaveEventWaitlist`), from the event's panel or from their
  * page of registrations, behind an "are you sure" box. With a seat offered this declines it, and the
- * server passes it on at once. The browser goes back to the event's page, which then offers to join again;
- * a refusal is drawn on the panel in the server's words.
+ * server passes it on at once. The browser goes back to the page the press was made on: the page of
+ * registrations where the request's Referer from this frontend names it, and otherwise the event's page,
+ * which then offers to join again. So a press made in place (public/assets/parts.js) is answered with the
+ * page it was made on. What was done is said ("You left the waiting list."), and a refusal is drawn on the
+ * panel, or at the top of the part "Waiting lists", in the server's words.
  */
 final readonly class LeaveEventWaitlist
 {
     /**
      * @param  ApiClient  $api  The API, with the person's token.
-     * @param  FormOutcome  $outcome  Back to the event's page.
-     * @param  UrlGenerator  $urls  The event's page.
+     * @param  FormOutcome  $outcome  Back to the page the press was made on.
+     * @param  UrlGenerator  $urls  The event's page and the page of registrations.
      */
     public function __construct(
         private ApiClient $api,
@@ -40,11 +43,29 @@ final readonly class LeaveEventWaitlist
      */
     public function __invoke(Request $request, string $eventId, string $eventWaitlistEntryId): RedirectResponse
     {
-        $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
+        $backTo = $this->backTo($request, $eventId);
         $left = $this->api->leaveEventWaitlist($eventWaitlistEntryId);
 
         return $left instanceof Refusal
             ? $this->outcome->refused($request, $left, 'leaveEventWaitlist', MemberSide::WAITLIST_FORM, $backTo)
-            : new RedirectResponse($backTo, 303);
+            : $this->outcome->done($request, $backTo, WaitlistWords::LEFT);
+    }
+
+    /**
+     * The page the press was made on: the page of registrations where the Referer is that page of this
+     * frontend, and otherwise the event's page.
+     *
+     * @param  Request  $request  The press.
+     * @param  string  $eventId  The event's id.
+     */
+    private function backTo(Request $request, string $eventId): string
+    {
+        $registrations = $this->urls->route('portal.registrations');
+        $from = (string) $request->headers->get('referer', '');
+        $ours = str_starts_with($from, $request->getSchemeAndHttpHost().'/');
+
+        return $ours && parse_url($from, PHP_URL_PATH) === parse_url($registrations, PHP_URL_PATH)
+            ? $registrations
+            : $this->urls->route('events.event', ['eventId' => $eventId]);
     }
 }

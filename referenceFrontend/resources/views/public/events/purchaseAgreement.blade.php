@@ -37,7 +37,7 @@
                 </div>
             </section>
             @if (! $signed)
-                <form method="post" action="{{ $action }}" class="card" data-testid="purchaseAgreementForm">
+                <form method="post" action="{{ $action }}" class="card" data-testid="purchaseAgreementForm" data-mh-page>
                     <div class="card-body">
                         @csrf
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">

@@ -29,7 +29,7 @@
                 <x-refusal :refusal="$faults->refusalFor(ShowConfirmAddress::FORM)" />
             @endif
             <p data-testid="confirmAddressWhat">Press the button to show that this email address is yours. If you did not register for a class, do nothing: someone typed your address by mistake.</p>
-            <form method="post" action="{{ route('registrationLinks.confirmAddress', ['eventRegistrationId' => $eventRegistrationId]) }}" data-testid="confirmAddressForm">
+            <form method="post" action="{{ route('registrationLinks.confirmAddress', ['eventRegistrationId' => $eventRegistrationId]) }}" data-testid="confirmAddressForm" data-mh-page>
                 @csrf
                 <button type="submit" class="btn btn-primary w-100" data-testid="confirmAddressButton">Confirm my email address</button>
             </form>

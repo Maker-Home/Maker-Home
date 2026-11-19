@@ -29,8 +29,14 @@ final readonly class ShowAddressSubscriptions
     /** The page's title. */
     public const string TITLE = 'Your mailing lists';
 
-    /** The name of the page's forms, for a refusal shown above them. */
+    /** The name of the page's forms, for a refusal shown above them, inside the card. */
     public const string FORM = 'addressSubscriptions';
+
+    /**
+     * The card "What this address gets", a part of the page (public/assets/parts.js) that Save my choices
+     * and Leave every list redraw in place.
+     */
+    public const string PART = 'addressListsCard';
 
     /**
      * @param  LinkApi  $links  The API with the link's token.

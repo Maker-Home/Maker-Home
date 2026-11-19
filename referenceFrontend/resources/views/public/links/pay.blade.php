@@ -34,7 +34,7 @@
             @elseif ($guardWords !== null)
                 <p class="mb-0" data-testid="payLinkGuard">{{ $guardWords }}</p>
             @else
-                <form method="post" action="{{ route('payLink.checkouts', ['recoveryCaseId' => $case->id], false) }}" autocomplete="off" data-testid="payLinkForm">
+                <form method="post" action="{{ route('payLink.checkouts', ['recoveryCaseId' => $case->id], false) }}" autocomplete="off" data-testid="payLinkForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <p class="form-hint">You type the card on the next page. It is then saved, and your renewals are charged to it.</p>

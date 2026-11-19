@@ -100,7 +100,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['data-testid="eventRegisterForm"', MemberSide::TO_SIGN_WORDS, 'href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'" data-mh-modal="">Sign it now</a>', e(MemberSide::SIGN_LATER_WORDS), '>Register</button>']);
+        $this->assertInOrder($side, ['data-testid="eventRegisterForm"', MemberSide::TO_SIGN_WORDS, 'href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>', e(MemberSide::SIGN_LATER_WORDS), '>Register</button>']);
         $this->assertStringNotContainsString('type="checkbox"', $side, 'No tick anywhere.');
         $this->assertStringNotContainsString('name="waiver', $side, 'The form sends nothing of the waiver.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/agreements'), 'The agreement is the one the server names, and no list is searched for it.');
@@ -464,7 +464,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertSame(['eventId' => $this->eventId], $call['body'], 'Registering signs nothing, whatever the form sends.');
         $this->assertSame(str_repeat('ab', 16), $call['headers']['Idempotency-Key']);
         $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, registered: 'confirmed', toSign: ['liabilityWaiver', 3])]);
-        $this->assertInOrder($this->side(), ['Your registration</h2>', 'data-testid="eventWaiverReminder"', MemberSide::REMINDER_WORDS, 'href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'" data-mh-modal="">Sign it now</a>']);
+        $this->assertInOrder($this->side(), ['Your registration</h2>', 'data-testid="eventWaiverReminder"', MemberSide::REMINDER_WORDS, 'href="/portal/agreements/liabilityWaiver/versions/3?event='.$this->eventId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>']);
         $this->assertStringNotContainsString('eventWaiverReminder', $this->side(), 'The reminder is drawn once, with the confirmation.');
     }
 

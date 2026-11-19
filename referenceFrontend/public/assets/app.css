@@ -2566,6 +2566,12 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     padding-right: 2.5rem;
 }
 
+/* The mark "You are registered" is a part of the page (public/assets/parts.js), drawn as its contents so
+   the marks' gaps are the same as without it. */
+.mh-modal__marks > [data-mh-part] {
+    display: contents;
+}
+
 .mh-modal__heading {
     margin: 0.5rem 2.5rem 0.35rem 0;
     font-size: 1.45rem;

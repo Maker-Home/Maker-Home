@@ -27,6 +27,15 @@
     - the event's waiting list open: "This class is full." where its seats stand full, the email address
       typed twice, "Email" and "Confirm email", and "Join the waiting list"; once joined, the side says so.
 
+    Holding the seats, paying, finishing, letting them go, changing the address, signing an agreement the
+    seats ask and starting again are steps of registering and paying, each a page of its own
+    (data-mh-page), sent once by the visitor's own press; over the calendar the panel's modal draws their
+    answers itself. "Join the waiting list" acts in place on the event's own page: it redraws this side
+    (ShowEvent::NONMEMBER_WAITLIST), whose line of what was done then says they are on it, and never
+    repeats the address typed. That line is the side's only word that they are on it, so it stays drawn in
+    the side and is not marked as the notice, which would take it out of the side; the side is a polite
+    live region, which stays across a redraw, so a screen reader hears the line when it is drawn.
+
     The refusal of the last press is drawn at the top of the side in the server's words, and what the
     last press did above it. $event is readEvent's answer, $panel its words, $faults what the last press
     left.
@@ -36,7 +45,7 @@
 @use('App\Http\Controllers\Public\Events\MemberSide')
 @use('App\Support\Admin\IdempotencyKeys')
 @php($waiting = $side->state === NonmemberSide::PAYING || $side->state === NonmemberSide::UNKNOWN)
-<x-register.side id="eventNonmemberTitle" part="eventNonmember" :data-mh-read-again="$waiting ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$waiting ? ($side->purchaseId ?? $event->id) : null" :title="$side->title()" :line="match ($side->state) { NonmemberSide::FORM, NonmemberSide::WAITLIST => NonmemberSide::LINE, NonmemberSide::HELD => $side->heldUntil, default => null }"
+<x-register.side id="eventNonmemberTitle" part="eventNonmember" aria-live="polite" :data-mh-read-again="$waiting ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$waiting ? ($side->purchaseId ?? $event->id) : null" :title="$side->title()" :line="match ($side->state) { NonmemberSide::FORM, NonmemberSide::WAITLIST => NonmemberSide::LINE, NonmemberSide::HELD => $side->heldUntil, default => null }"
                  :price="$side->state === NonmemberSide::HELD ? $side->total : (in_array($side->state, [NonmemberSide::FORM, NonmemberSide::WAITLIST], true) ? $panel->nonmemberPrice : null)" level="2">
     @if ($side->done !== null)
         <div class="alert alert-success" role="status" data-testid="eventNonmemberDone">{{ $side->done }}</div>
@@ -51,7 +60,7 @@
         @if ($side->notice !== null)
             <p data-testid="eventWaitlistPlace">{{ $side->notice }}</p>
         @endif
-        <form method="post" action="{{ route('events.joinWaitlist', ['eventId' => $event->id]) }}" data-testid="eventJoinWaitlist">
+        <form method="post" action="{{ route('events.joinWaitlist', ['eventId' => $event->id]) }}" data-mh-target="{{ \App\Http\Controllers\Public\Events\ShowEvent::NONMEMBER_WAITLIST }}" data-testid="eventJoinWaitlist">
             @csrf
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
             @include('public.events.purchaseField', ['field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'autocomplete' => 'email'])
@@ -59,7 +68,7 @@
             <button type="submit" class="btn btn-primary w-100">{{ \App\Http\Controllers\Public\Events\WaitlistWords::JOIN }}</button>
         </form>
     @elseif ($side->state === NonmemberSide::FORM)
-        <form method="post" action="{{ route('events.purchase', ['eventId' => $event->id]) }}" id="{{ NonmemberSide::START_FORM }}" data-testid="eventPurchaseForm">
+        <form method="post" action="{{ route('events.purchase', ['eventId' => $event->id]) }}" id="{{ NonmemberSide::START_FORM }}" data-mh-page data-testid="eventPurchaseForm">
             @csrf
             @if ($side->childRows > 0)
                 <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</button>
@@ -114,7 +123,7 @@
         @if ($side->addressWords() !== null)
             <div class="mb-3" data-testid="eventPurchaseAddress">
                 <p class="mb-2" data-testid="eventPurchaseAddressShown">{{ $side->addressWords() }}</p>
-                <form method="post" action="{{ route('events.purchaseAddress', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-testid="eventPurchaseChangeAddressForm">
+                <form method="post" action="{{ route('events.purchaseAddress', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventPurchaseChangeAddressForm">
                     @csrf
                     <button type="submit" class="btn btn-sm mh-btn--soft" data-testid="eventPurchaseChangeAddress">Change it</button>
                 </form>
@@ -135,7 +144,7 @@
                                 <span class="badge bg-green-lt" data-testid="eventPurchaseAgreementSigned">Signed</span>
                             @else
                                 <span>{{ $agreement['label'] }}</span>
-                                <a class="btn btn-sm mh-btn--soft" href="{{ $agreement['href'] }}" data-mh-modal>Sign it now</a>
+                                <a class="btn btn-sm mh-btn--soft" href="{{ $agreement['href'] }}" data-mh-modal data-mh-page>Sign it now</a>
                             @endif
                         </li>
                     @endforeach
@@ -149,20 +158,20 @@
         @endif
         @if (! $side->mustSign())
             @if ($side->paid)
-                <form method="post" action="{{ route('events.purchaseCheckout', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-testid="eventPurchasePay">
+                <form method="post" action="{{ route('events.purchaseCheckout', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventPurchasePay">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
                     <button type="submit" class="btn btn-primary w-100" data-testid="eventPurchasePayButton">Pay {{ $side->total }}</button>
                 </form>
             @else
-                <form method="post" action="{{ route('events.purchaseCompletion', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-testid="eventPurchaseFinish">
+                <form method="post" action="{{ route('events.purchaseCompletion', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventPurchaseFinish">
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
                     <button type="submit" class="btn btn-primary w-100" data-testid="eventPurchaseFinishButton">{{ NonmemberSide::FINISH }}</button>
                 </form>
             @endif
         @endif
-        <form method="post" action="{{ route('events.purchaseCancellation', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" class="mt-2" data-testid="eventPurchaseLetGo">
+        <form method="post" action="{{ route('events.purchaseCancellation', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" class="mt-2" data-mh-page data-testid="eventPurchaseLetGo">
             @csrf
             <button type="submit" class="btn btn-link w-100" data-testid="eventPurchaseLetGoButton">{{ NonmemberSide::LET_GO_BUTTON }}</button>
         </form>
@@ -175,13 +184,13 @@
         </div>
     @elseif ($side->state === NonmemberSide::DONE)
         <p data-testid="eventNonmemberEmail">{{ $side->doneWords() }}</p>
-        <form method="post" action="{{ route('events.purchaseDone', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-testid="eventNonmemberAgainForm">
+        <form method="post" action="{{ route('events.purchaseDone', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventNonmemberAgainForm">
             @csrf
             <button type="submit" class="btn mh-btn--soft w-100" data-testid="eventNonmemberAgain">{{ NonmemberSide::AGAIN_BUTTON }}</button>
         </form>
     @else
         <p data-testid="eventNonmemberUnfulfilled">{{ $side->reason ?? NonmemberSide::UNFULFILLED_WORDS }}</p>
-        <form method="post" action="{{ route('events.purchaseDone', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-testid="eventNonmemberDoneForm">
+        <form method="post" action="{{ route('events.purchaseDone', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventNonmemberDoneForm">
             @csrf
             <button type="submit" class="btn mh-btn--soft w-100" data-testid="eventNonmemberDoneButton">{{ NonmemberSide::DONE_BUTTON }}</button>
         </form>

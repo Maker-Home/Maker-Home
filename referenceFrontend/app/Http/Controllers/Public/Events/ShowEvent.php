@@ -19,6 +19,7 @@ use App\Services\Portal\PortalPerson;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Admin\FormFaults;
 use App\Support\Api\ShownRefusal;
+use App\Support\Calendar\CalendarShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -69,6 +70,16 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *
  * Where a refusal forgot the code and the event is drawn in its short form, the refusal's words are drawn
  * at the top of that page.
+ *
+ * Opened by its address, the page is the panel, and a press on it is a step of registering or paying
+ * and loads it again, but for the presses of the waiting list, which act in place (public/assets/parts.js):
+ * the member's Join and Leave redraw the member's side and the facts ({@see self::WAITLIST}), a visitor's
+ * Join the nonmember's side ({@see self::NONMEMBER_WAITLIST}), and signing the waiver from the member's
+ * side, in the modal over the page, redraws that side ({@see self::YOURS}). The calendar under the panel
+ * names the panel's side and facts beside its own parts ({@see self::CALENDAR_YOURS},
+ * {@see self::CALENDAR_NONMEMBER}), so closing a modal opened from it after a press redraws the panel
+ * too; where the panel draws no such side, the close loads the page whole. Over the calendar the panel is
+ * the modal's, which draws its own answers.
  */
 final readonly class ShowEvent
 {
@@ -80,6 +91,34 @@ final readonly class ShowEvent
 
     /** What the page says where the event walk-in code kept for the event could not be read. */
     public const string NOT_LOADED = 'This page could not be loaded. Try again.';
+
+    /** The panel's facts, the line of how its waiting list gives a seat out among them: a part of the page (public/assets/parts.js). */
+    public const string ABOUT = 'eventAbout';
+
+    /**
+     * What the member's presses on the waiting list redraw on the event's own page: the member's side,
+     * which draws their place, and the facts, whose line of how a seat is given out is the place's.
+     */
+    public const string WAITLIST = 'eventYours '.self::ABOUT;
+
+    /** What a visitor's press that joins the waiting list redraws on the event's own page: the nonmember's side. */
+    public const string NONMEMBER_WAITLIST = 'eventNonmember';
+
+    /** The panel's mark "You are registered", for a person signed in: a part, empty where they are not. */
+    public const string MARK = 'eventPanelMark';
+
+    /**
+     * What a line of the calendar under the panel names on the event's own page for a person signed in:
+     * the calendar's parts, and the panel's member's side, facts and mark "You are registered", which a press in the modal it opens
+     * may change, since the modal may hold this same event.
+     */
+    public const string CALENDAR_YOURS = CalendarShown::PARTS.' '.self::WAITLIST.' '.self::MARK;
+
+    /** The same for a visitor: the calendar's parts, and the panel's nonmember's side and facts. */
+    public const string CALENDAR_NONMEMBER = CalendarShown::PARTS.' '.self::NONMEMBER_WAITLIST.' '.self::ABOUT;
+
+    /** The member's side, which signing the waiver from it redraws on the event's own page. */
+    public const string YOURS = 'eventYours';
 
     /** How the time an event walk-in code runs out is written. */
     private const string WALK_IN_TIME = 'g:i A';

@@ -22,7 +22,7 @@
             @endif
             <p>Press Confirm to do it. Your link counts for this one action.</p>
             <div class="btn-list">
-                <form method="post" action="{{ $address }}">
+                <form method="post" action="{{ $address }}" data-mh-page>
                     @csrf
                     @if (! in_array($method, ['GET', 'POST'], true))
                         @method($method)

@@ -9,7 +9,9 @@
     link from the email again, or to sign in. Under how it stands, where the registration answers them,
     "Checked in" with the time, "Completed" and "No-show" (App\Support\Portal\AttendanceWords). Then what
     it rests on and what depends on it (portal.registrations.onItsWay); the cancel box warns of the later
-    registrations it cancels too, and its button says so ($later, portal.registrations.cancelLater).
+    registrations it cancels too, and its button says so ($later, portal.registrations.cancelLater). The
+    page is the link's one record, and canceling may give money back: its confirm is a page of its own
+    (`page`), and the page is drawn again with what it did.
 --}}
 @use('App\Http\Controllers\Public\Events\Guests')
 @use('App\Http\Controllers\Public\Registrations\ShowManagedRegistration')
@@ -66,7 +68,7 @@
             @if ($cancel === 'cancel')
                 <x-confirm-action id="manageCancel" testid="manageCancel" label="Cancel my registration" title="Cancel your registration?"
                                   :confirm="$later['later'] === [] ? 'Cancel my registration' : OnItsWayWords::button($later['later'])" keep-label="Keep my registration" :keep="route('registrationLinks.show', ['eventRegistrationId' => $registration->id], false)"
-                                  :action="route('registrationLinks.cancel', ['eventRegistrationId' => $registration->id])" :open="$faults->refusalFor(ShowManagedRegistration::FORM) !== null || $later['refused']" level="3">
+                                  :action="route('registrationLinks.cancel', ['eventRegistrationId' => $registration->id])" :open="$faults->refusalFor(ShowManagedRegistration::FORM) !== null || $later['refused']" level="3" page>
                     <x-slot:fields>
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     </x-slot:fields>

@@ -70,7 +70,7 @@
 
             @if ($state === CheckoutsState::Open)
                 @if ($fields)
-                    <form method="post" action="{{ route('checkout.completions', ['checkoutId' => $kept->id], false) }}" autocomplete="off" novalidate data-mh-checkout-form data-testid="checkoutForm">
+                    <form method="post" action="{{ route('checkout.completions', ['checkoutId' => $kept->id], false) }}" autocomplete="off" novalidate data-mh-checkout-form data-testid="checkoutForm" data-mh-page>
                         @csrf
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                         <input type="hidden" name="{{ \App\Http\Controllers\Checkout\CompleteCheckout::ENTRY_FIELD }}" value="" data-mh-checkout-entry>
@@ -115,7 +115,7 @@
                 <a class="btn btn-primary w-100" href="{{ $kept->backTo }}" data-testid="checkoutBack">{{ $kept->backLabel }}</a>
             @elseif ($state === CheckoutsState::Failed)
                 <div class="alert alert-danger" role="alert" data-testid="checkoutFailed">{{ CheckoutWords::failed($checkout->failureReason) }}@if ($savesOnly) Nothing was saved.@endif</div>
-                <form method="post" action="{{ route('checkout.retries', ['checkoutId' => $kept->id], false) }}" data-testid="checkoutRetryForm">
+                <form method="post" action="{{ route('checkout.retries', ['checkoutId' => $kept->id], false) }}" data-testid="checkoutRetryForm" data-mh-page>
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <button type="submit" class="btn btn-primary w-100" data-testid="checkoutRetry">Try again</button>
