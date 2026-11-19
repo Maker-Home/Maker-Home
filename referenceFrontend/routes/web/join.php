@@ -5,17 +5,19 @@
  * chosen with the form that starts joining, and the pages of one joining this browser started, each
  * agreement on a page of its own, the press that goes on to the checkout page and the one that finishes
  * where nothing is to pay, the press that lets a joining go to choose another plan, the one that lets it
- * go to correct the email address typed, and "Done", which forgets a joining once it is paid. A person signed in uses the same pages and joins as themselves. No route asks a
+ * go to correct the email address typed, "Apply" and "Remove" of a discount code under what it pays, and "Done", which forgets a joining once it is paid. A person signed in uses the same pages and joins as themselves. No route asks a
  * sign-in: a joining is reached only through this browser's session, which keeps its secret.
  */
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Public\Join\ApplyJoiningCode;
 use App\Http\Controllers\Public\Join\CancelJoining;
 use App\Http\Controllers\Public\Join\ChangeJoiningAddress;
 use App\Http\Controllers\Public\Join\CompleteJoining;
 use App\Http\Controllers\Public\Join\FinishWithJoining;
 use App\Http\Controllers\Public\Join\PayForJoining;
+use App\Http\Controllers\Public\Join\RemoveJoiningCode;
 use App\Http\Controllers\Public\Join\ShowJoining;
 use App\Http\Controllers\Public\Join\ShowJoiningAgreement;
 use App\Http\Controllers\Public\Join\ShowPlan;
@@ -40,4 +42,6 @@ Route::prefix('join')->name('join')->group(function () use ($plan, $purchase, $a
     Route::post('/purchases/{purchaseId}/cancellation', CancelJoining::class)->where($purchase)->name('.cancellation');
     Route::post('/purchases/{purchaseId}/address', ChangeJoiningAddress::class)->where($purchase)->name('.address');
     Route::post('/purchases/{purchaseId}/done', FinishWithJoining::class)->where($purchase)->name('.done');
+    Route::put('/purchases/{purchaseId}/discountCode', ApplyJoiningCode::class)->where($purchase)->name('.discountCode');
+    Route::delete('/purchases/{purchaseId}/discountCode', RemoveJoiningCode::class)->where($purchase)->name('.discountCodeRemove');
 });

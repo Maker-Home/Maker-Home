@@ -16,7 +16,9 @@
     - the held seats, for a buyer who comes back without having paid: the title says the seat is held, with until when under it, and the total on the
       right; the email address the confirmation goes to, with "Change it"; each agreement asked, for whom, signed or with "Sign it now", or, for a buyer under 18, that a
       parent or guardian signs it and comes with them, with no button; "Sign it now" opens its own page in the
-      panel's window (never a tick), and that it can be signed later; then "Pay" with the amount, or
+      panel's window (never a tick), and that it can be signed later; each priced line a rule changed,
+      with its discounts by the server's words; while no payment is under way, the discount code
+      (<x-discount-code>); then "Pay" with the amount, or
       "Finish registering" where there is nothing to pay; and
       "Let my seat go";
     - the payment still going through, or the seats that cannot be read now: so, with a link that checks
@@ -34,9 +36,13 @@
     (ShowEvent::NONMEMBER_WAITLIST), whose line of what was done then says they are on it, and never
     repeats the address typed. That line is the side's only word that they are on it, so it stays drawn in
     the side and is not marked as the notice, which would take it out of the side; the side is a polite
-    live region, which stays across a redraw, so a screen reader hears the line when it is drawn.
+    live region, which stays across a redraw, so a screen reader hears the line when it is drawn. The
+    discount code's Apply and Remove act in place too, on the event's own page and in the calendar's
+    panel, redrawing this side (NonmemberSide::PART), whose head then shows the server's new total and
+    whose Pay button its amount; their line of what was done is the notice, and a refusal is drawn
+    beside the press.
 
-    The refusal of the last press is drawn at the top of the side in the server's words, and what the
+    Any other refusal of the last press is drawn at the top of the side in the server's words, and what the
     last press did above it. $event is readEvent's answer, $panel its words, $faults what the last press
     left.
 --}}
@@ -45,7 +51,7 @@
 @use('App\Http\Controllers\Public\Events\MemberSide')
 @use('App\Support\Admin\IdempotencyKeys')
 @php($waiting = $side->state === NonmemberSide::PAYING || $side->state === NonmemberSide::UNKNOWN)
-<x-register.side id="eventNonmemberTitle" part="eventNonmember" aria-live="polite" :data-mh-read-again="$waiting ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$waiting ? ($side->purchaseId ?? $event->id) : null" :title="$side->title()" :line="match ($side->state) { NonmemberSide::FORM, NonmemberSide::WAITLIST => NonmemberSide::LINE, NonmemberSide::HELD => $side->heldUntil, default => null }"
+<x-register.side id="eventNonmemberTitle" part="{{ \App\Http\Controllers\Public\Events\NonmemberSide::PART }}" aria-live="polite" :data-mh-read-again="$waiting ? (string) MemberSide::CHECK_AGAIN_SECONDS : null" :data-mh-read-again-for="$waiting ? ($side->purchaseId ?? $event->id) : null" :title="$side->title()" :line="match ($side->state) { NonmemberSide::FORM, NonmemberSide::WAITLIST => NonmemberSide::LINE, NonmemberSide::HELD => $side->heldUntil, default => null }"
                  :price="$side->state === NonmemberSide::HELD ? $side->total : (in_array($side->state, [NonmemberSide::FORM, NonmemberSide::WAITLIST], true) ? $panel->nonmemberPrice : null)" level="2">
     @if ($side->done !== null)
         <div class="alert alert-success" role="status" data-testid="eventNonmemberDone">{{ $side->done }}</div>
@@ -154,6 +160,19 @@
                 @elseif ($side->toSign())
                     <p class="mh-register__after" data-testid="eventPurchaseSignLater">{{ NonmemberSide::SIGN_LATER_WORDS }}</p>
                 @endif
+            </div>
+        @endif
+        @if ($side->lines !== [])
+            <ul class="list-unstyled mb-2" data-testid="eventPurchaseLines">
+                @foreach ($side->lines as $line)
+                    @include('public.purchases.priceLine', ['line' => $line])
+                @endforeach
+            </ul>
+        @endif
+        @if ($side->code !== null)
+            <div class="mb-3">
+                <x-discount-code :action="$side->code->action" :applied="$side->code->applied" :target="\App\Http\Controllers\Public\Events\NonmemberSide::PART"
+                                 :key="$side->code->key" :refusal="$side->code->refusal" :done="$side->code->done" />
             </div>
         @endif
         @if (! $side->mustSign())

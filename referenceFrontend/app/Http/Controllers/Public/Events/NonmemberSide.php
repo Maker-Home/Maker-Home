@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Events;
 
+use App\ApiClient\PricingQuoteLine;
+use App\Services\Purchases\DiscountCodePart;
 use App\Support\Api\ShownRefusal;
 
 /**
@@ -25,8 +27,10 @@ use App\Support\Api\ShownRefusal;
  *   signed, which the held step offers.
  * - {@see HELD}: the seats are held, as a buyer who comes back without having paid sees them: until when, the email address the confirmation goes to with "Change
  *   it", each agreement asked with the offer to sign it now on its own page or later (never a tick), the
- *   total, and one button that pays, or finishes where there is nothing to pay; and a way to let the seats
- *   go.
+ *   total, each priced line a rule changed with its discounts, and, while no payment is under way, the
+ *   discount code (<x-discount-code>), whose Apply and Remove act in place and redraw the side
+ *   ({@see PART}); then one button that pays, or finishes where there is nothing to pay; and a way to let
+ *   the seats go.
  * - {@see PAYING}: the hold's time is past and the purchase is still open, since its payment is still
  *   going through: so, and a link that checks again.
  * - {@see DONE}: the purchase is completed: they are registered, and an email was sent with a link to
@@ -62,6 +66,9 @@ final readonly class NonmemberSide
     /** The event's waiting list is open, and the side joins it. */
     public const string WAITLIST = 'waitlist';
 
+    /** The side as a part of the event's page and of the calendar's panel, which its presses in place redraw. */
+    public const string PART = 'eventNonmember';
+
     /** The side's title (D214: never "guest"). */
     public const string TITLE = 'Not a member? Register here';
 
@@ -82,6 +89,9 @@ final readonly class NonmemberSide
 
     /** The name of the forms on the held step, as their refusal names them. */
     public const string HELD_FORM = 'heldPurchase';
+
+    /** The name of the discount code's forms on the held step, as their refusal names them. */
+    public const string CODE_FORM = 'discountCode';
 
     /** The most children one registration brings, as the server takes them. */
     public const int MOST_CHILDREN = 8;
@@ -168,6 +178,8 @@ final readonly class NonmemberSide
      * @param  ?string  $total  The total to pay, in words; null where none is held.
      * @param  ?string  $reason  Where it could not be given, the server's words.
      * @param  ?string  $email  Where the seats are held or it is done, the email address typed, which the confirmation goes to; null for none kept.
+     * @param  list<PricingQuoteLine>  $lines  Where the seats are held, each priced line a rule changed, as the server priced it last.
+     * @param  ?DiscountCodePart  $code  Where the seats are held and no payment is under way, the discount code; null where it is not drawn.
      */
     public function __construct(
         public string $state,
@@ -188,6 +200,8 @@ final readonly class NonmemberSide
         public ?string $total = null,
         public ?string $reason = null,
         public ?string $email = null,
+        public array $lines = [],
+        public ?DiscountCodePart $code = null,
     ) {}
 
     /**

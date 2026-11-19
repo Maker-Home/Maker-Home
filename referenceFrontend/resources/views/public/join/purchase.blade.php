@@ -1,13 +1,17 @@
 {{--
     The page of one joining (App\Http\Controllers\Public\Join\ShowJoining), at the reading width, drawn by
     where the purchase stands. Open: the steps, a refusal of the last press in the server's words (an
-    address on file adds the way to sign in), what is paid line by line with the total, by when to finish,
+    address on file adds the way to sign in), what is paid line by line with each line's discounts and
+    taxes and the total, then, while no payment is under way, the discount code (<x-discount-code>), by when to finish,
     each agreement signed or with the way to its page, and for a visitor the address the confirmation goes
     to with "Change it"; once all are signed the one button that pays or finishes; while payments cannot be taken it says so instead; then "Choose
     another plan", which lets this joining go and goes back to the plans. Completed: a member now, and what
     comes next, with "Done", which forgets the joining in this browser. Expired or canceled: nothing was
     charged, and the way to start again. Unfulfilled: the payment was taken and the membership could not be
-    started, in the server's words, with "Done". Every press is a plain form and works with script off.
+    started, in the server's words, with "Done". Every press is a plain form and works with script off. The
+    discount code's Apply and Remove act in place: they redraw "What you pay" and the card that pays
+    (ShowJoining::PRICE), so the button's amount follows the server's new total; every other press is a
+    step of joining and loads the page.
 --}}
 @use('App\ApiClient\PurchaseState')
 @use('App\ApiClient\RefusalCode')
@@ -79,14 +83,20 @@
                 <p class="mb-3"><a class="btn btn-primary" href="{{ $planPage }}" data-testid="joinStartAgain">Start again</a></p>
             @endif
         @endif
-        <x-card title="What you pay" id="joinPriceTitle" testid="joinPrice">
+        <x-card title="What you pay" id="joinPriceTitle" testid="joinPrice" part="joinPrice">
             <ul class="list-unstyled mb-2" data-testid="joinLines">
                 @foreach ($purchase->price->lines as $line)
-                    <li class="d-flex justify-content-between"><span>{{ $line->words }}</span><span>{{ MoneyAmount::shown($line->total->amount, $line->total->currency) }}</span></li>
+                    @include('public.purchases.priceLine', ['line' => $line])
                 @endforeach
             </ul>
             <p class="fw-bold d-flex justify-content-between mb-2"><span>Total</span><span data-testid="joinTotal">{{ MoneyAmount::shown($total->amount, $total->currency) }}</span></p>
-            <p class="text-secondary mb-0" data-testid="joinFinishBy">Finish by <x-moment :at="$purchase->expiresAt" />. After that, you start again.</p>
+            @if ($codeOpen)
+                <x-discount-code :action="$codeAction" :applied="$purchase->discountCodeApplied" :target="\App\Http\Controllers\Public\Join\ShowJoining::PRICE"
+                                 :key="$codeKey" :refusal="$codeRefusal" :done="$codeDone" :start-again="$planPage" />
+            @elseif ($codeRefusal !== null)
+                <div class="mt-3" data-testid="discountCodeRefused"><x-refusal :refusal="$codeRefusal" /></div>
+            @endif
+            <p class="text-secondary mt-3 mb-0" data-testid="joinFinishBy">Finish by <x-moment :at="$purchase->expiresAt" />. After that, you start again.</p>
         </x-card>
         @if ($purchase->agreements !== [])
             <x-card title="Agreements to sign" id="joinAgreementsTitle" testid="joinAgreements" flush>
@@ -113,7 +123,7 @@
                 </form>
             </x-card>
         @endif
-        <x-card title="{{ $total->amount > 0 ? 'Pay' : 'Finish' }}" id="joinPayTitle" testid="joinPay">
+        <x-card title="{{ $total->amount > 0 ? 'Pay' : 'Finish' }}" id="joinPayTitle" testid="joinPay" part="joinPay">
             @if (! $ready)
                 <p class="mb-0" data-testid="joinSignFirst">Sign each agreement above first. Then you can pay.</p>
             @elseif ($total->amount === 0)

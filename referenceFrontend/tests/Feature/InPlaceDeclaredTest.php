@@ -43,10 +43,10 @@ use Tests\TestCase;
  *   stay on the next tab.
  *
  * The box's own view draws the one form every box sends, declared by the box's properties where it is
- * drawn, so it is read there and not in its own file. A kit part whose one press is a box that takes the
- * target the page gives the part (PRESS_PARTS) is read in its own file like any view, where that one box,
- * and nothing else, may name its target by the property (TARGET_BY_PROPERTY), and where each place that
- * draws it must give one the check can read.
+ * drawn, so it is read there and not in its own file. A kit part whose presses take the target the page
+ * gives the part (PRESS_PARTS: a box, or the forms of a discount code) is read in its own file like any
+ * view, where those presses, as many as it names and nothing else, may name their target by the property
+ * (TARGET_BY_PROPERTY), and where each place that draws it must give one the check can read.
  *
  * Every view and every script is held to each check, with no exemption. SECRET_SAMPLES names the kit's
  * samples of a form that is a page by its secret and still names a target, which the kit's page draws so
@@ -72,10 +72,18 @@ final class InPlaceDeclaredTest extends TestCase
     private const array DRAWN_BY_PROPERTIES = ['resources/views/components/calendar/event.blade.php', 'resources/views/components/calendar/month.blade.php', 'resources/views/components/confirm-action.blade.php', 'resources/views/components/onboarding/step.blade.php'];
 
     /** @var list<string> The kit parts whose presses take the target the page gives the part, which is then read where the part is drawn. */
-    private const array PRESS_PARTS = ['x-recurring'];
+    private const array PRESS_PARTS = ['x-recurring', 'x-discount-code'];
 
-    /** @var array<string, string> The view of each part of PRESS_PARTS, with how its one press names the target the page gives the part. */
-    private const array TARGET_BY_PROPERTY = ['resources/views/components/recurring.blade.php' => ':target="$target"'];
+    /**
+     * @var array<string, array{0: string, 1: string, 2: int}> The view of each part of PRESS_PARTS, with the tag each of its presses
+     *                                                         opens with, how it names the target the page gives the part, as a
+     *                                                         finding shows it, and how many such presses it draws; in the order the
+     *                                                         views are read.
+     */
+    private const array TARGET_BY_PROPERTY = [
+        'resources/views/components/discount-code.blade.php' => ['<form ', 'data-mh-target="…"', 2],
+        'resources/views/components/recurring.blade.php' => ['<x-confirm-action ', ':target="$target"', 1],
+    ];
 
     /**
      * @var list<string> The kit parts that draw a link to a modal where they are given a target, which is then read where the part is drawn.
@@ -113,14 +121,15 @@ final class InPlaceDeclaredTest extends TestCase
         $byProperty = [];
         foreach (array_diff_key($this->views(), array_flip(self::DRAWN_BY_PROPERTIES)) as $path => $source) {
             foreach (self::undeclaredPresses($source) as $press) {
-                if (isset(self::TARGET_BY_PROPERTY[$path]) && str_starts_with($press, '<x-confirm-action ') && str_contains($press, ' '.self::TARGET_BY_PROPERTY[$path])) {
+                $byTarget = self::TARGET_BY_PROPERTY[$path] ?? null;
+                if ($byTarget !== null && str_starts_with($press, $byTarget[0]) && str_contains($press, ' '.$byTarget[1])) {
                     $byProperty[$path] = ($byProperty[$path] ?? 0) + 1;
                 } else {
                     $found[] = $path.': '.$press;
                 }
             }
         }
-        $this->assertSame(array_map(static fn (string $named): int => 1, self::TARGET_BY_PROPERTY), $byProperty, 'Each part of PRESS_PARTS draws one box that takes the target the page gives it.');
+        $this->assertSame(array_map(static fn (array $named): int => $named[2], self::TARGET_BY_PROPERTY), $byProperty, 'Each part of PRESS_PARTS draws its presses that take the target the page gives it, and no more.');
 
         $this->assertSame([], $found, 'Each of these is sent without naming the parts its answer redraws. Give it data-mh-target (a box its target) with the ids of the parts, or mark it data-mh-page where it is a page by the rules.');
     }

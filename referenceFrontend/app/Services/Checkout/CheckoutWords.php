@@ -53,7 +53,9 @@ final class CheckoutWords
     }
 
     /**
-     * What to do next where a purchase's checkout was refused because of where the purchase stands, said
+     * What to do next where a purchase's checkout was refused because of where the purchase stands (its
+     * discount code no longer holds, or what it costs changed since the checkout began, which the API
+     * answers `nothingOwed` for a purchase), said
      * under the API's own sentence, beside the way back to the purchase's page; null for a refusal the
      * API's sentence says all of, or that is not about the purchase.
      *
@@ -67,6 +69,8 @@ final class CheckoutWords
             RefusalCode::AccountExists => 'Nothing was charged. Sign in, then join as yourself from your home page.',
             RefusalCode::AlreadyMember, RefusalCode::StillDependedOn => 'Nothing was charged.',
             RefusalCode::PaymentUnderWay => 'Do not pay again. Wait a few minutes, then go back and look.',
+            RefusalCode::CodeRefused => 'Nothing was charged. Go back and remove the discount code, then pay.',
+            RefusalCode::NothingOwed => 'Nothing was charged. Go back to see what it costs now, then pay.',
             default => null,
         };
     }

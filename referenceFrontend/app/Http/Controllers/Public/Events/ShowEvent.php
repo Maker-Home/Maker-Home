@@ -102,7 +102,7 @@ final readonly class ShowEvent
     public const string WAITLIST = 'eventYours '.self::ABOUT;
 
     /** What a visitor's press that joins the waiting list redraws on the event's own page: the nonmember's side. */
-    public const string NONMEMBER_WAITLIST = 'eventNonmember';
+    public const string NONMEMBER_WAITLIST = NonmemberSide::PART;
 
     /** The panel's mark "You are registered", for a person signed in: a part, empty where they are not. */
     public const string MARK = 'eventPanelMark';

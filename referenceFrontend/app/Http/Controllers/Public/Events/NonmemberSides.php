@@ -9,6 +9,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\Money;
+use App\ApiClient\PricingQuoteLine;
 use App\ApiClient\Purchase;
 use App\ApiClient\PurchaseAgreement;
 use App\ApiClient\PurchaseState;
@@ -16,6 +17,8 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Purchases\DiscountCodePart;
+use App\Services\Purchases\DiscountCodeWords;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
@@ -34,7 +37,10 @@ use Psr\Clock\ClockInterface;
  *   Nothing of a child is drawn until "Add a child" is pressed; the date of birth is then asked of the
  *   parent too, since a guardian is an adult.
  * - **The held seats:** how many, until when (`expiresAt`, in the organization's time), each agreement
- *   the purchase asks, for whom and whether it is signed, and the total it was priced at.
+ *   the purchase asks, for whom and whether it is signed, the total it was priced at, and each line a
+ *   rule changed with its adjustments. While no payment is under way, the discount code, applied or not
+ *   as `discountCodeApplied` says, with the refusal of its last press beside it; where it is not drawn,
+ *   or the seats are no longer held, that refusal is drawn at the top of the side.
  * - **How it stands:** an open purchase whose time is past is one whose payment is still going through; a
  *   completed one is the confirmation, and one paid and not given says the server's words, each drawn so
  *   for a while and then forgotten ({@see HeldPurchases::stillShown()}); one that ran out or was let go is
@@ -91,7 +97,9 @@ final readonly class NonmemberSides
     public function of(Request $request, CalendarEvent $event, FormFaults $faults, bool $walkIn = false, ?Money $walkInAmount = null): NonmemberSide
     {
         $closing = $event->terms === null ? '' : TermsWords::closingLine($event->terms, self::firstStart($event));
-        $refusal = $faults->refusalFor(NonmemberSide::START_FORM) ?? $faults->refusalFor(NonmemberSide::HELD_FORM);
+        $codeRefusal = $faults->refusalFor(NonmemberSide::CODE_FORM);
+        $held = $faults->refusalFor(NonmemberSide::START_FORM) ?? $faults->refusalFor(NonmemberSide::HELD_FORM);
+        $refusal = $held ?? $codeRefusal;
         $kept = $this->held->find($event->id);
         if ($kept === null) {
             return $this->form($request, $event, $closing, $refusal, $faults->done, walkIn: $walkIn, walkInAmount: $walkInAmount);
@@ -116,7 +124,7 @@ final readonly class NonmemberSides
 
         return match ($purchase->state) {
             PurchaseState::Open => $purchase->expiresAt > $now
-                ? $this->heldStep($request, $event, $purchase, $kept['children'], $kept['email'], $closing, $refusal, $faults->done)
+                ? $this->heldStep($request, $event, $purchase, $kept['children'], $kept['email'], $closing, $held, $codeRefusal, $faults->done)
                 : new NonmemberSide(NonmemberSide::PAYING, $closing, $refusal, null, purchaseId: $purchase->id),
             PurchaseState::Completed => new NonmemberSide(NonmemberSide::DONE, $closing, null, null, purchaseId: $purchase->id, email: $kept['email']),
             PurchaseState::Unfulfilled => new NonmemberSide(NonmemberSide::UNFULFILLED, $closing, null, null, purchaseId: $purchase->id, reason: $purchase->unfulfilledReason),
@@ -185,16 +193,24 @@ final readonly class NonmemberSides
      * @param  int  $children  How many children it registers.
      * @param  ?string  $email  The email address typed, which the confirmation goes to.
      * @param  string  $closing  The closing line.
-     * @param  ?ShownRefusal  $refusal  The refusal of the last press.
+     * @param  ?ShownRefusal  $refusal  The refusal of the last press of the step's other forms.
+     * @param  ?ShownRefusal  $codeRefusal  The refusal of the last press of the discount code.
      * @param  ?string  $done  What the last press did.
      */
-    private function heldStep(Request $request, CalendarEvent $event, Purchase $purchase, int $children, ?string $email, string $closing, ?ShownRefusal $refusal, ?string $done): NonmemberSide
+    private function heldStep(Request $request, CalendarEvent $event, Purchase $purchase, int $children, ?string $email, string $closing, ?ShownRefusal $refusal, ?ShownRefusal $codeRefusal, ?string $done): NonmemberSide
     {
         $total = $purchase->price->total;
         $until = $purchase->expiresAt->setTimezone($this->organization->zone())->format(self::TIME);
+        $code = $purchase->paymentUnderWay ? null : new DiscountCodePart(
+            $this->urls->route('events.purchaseDiscountCode', ['eventId' => $event->id, 'purchaseId' => $purchase->id], false),
+            $purchase->discountCodeApplied,
+            $this->keys->forForm($request, NonmemberSide::CODE_FORM),
+            $codeRefusal,
+            DiscountCodeWords::doneOf($done),
+        );
 
         return new NonmemberSide(
-            NonmemberSide::HELD, $closing, $refusal, $done,
+            NonmemberSide::HELD, $closing, $refusal ?? ($code === null ? $codeRefusal : null), $code?->done === null ? $done : null,
             key: $this->keys->forForm($request, NonmemberSide::HELD_FORM),
             paid: $total->amount > 0,
             purchaseId: $purchase->id,
@@ -212,6 +228,8 @@ final readonly class NonmemberSides
             ], $purchase->agreements),
             total: $total->amount > 0 ? MoneyAmount::shown($total->amount, $total->currency) : 'Free',
             email: $email,
+            lines: array_values(array_filter($purchase->price->lines, static fn (PricingQuoteLine $line): bool => $line->adjustments !== [])),
+            code: $code,
         );
     }
 

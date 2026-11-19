@@ -5,7 +5,7 @@
  * line of the calendar opens over the calendar, in the public layout for a visitor and in the member's
  * for a person signed in. An address whose last part cannot be an event's id is no page at all. Beside
  * it, open to a visitor, the nonmember's side: the press that holds their seats, paying for them, finishing or
- * letting the seats go, letting them go to correct the email address typed, forgetting a registration made, and the page of its own that signs an agreement the held seats ask, for the person or their
+ * letting the seats go, letting them go to correct the email address typed, applying and removing a discount code, forgetting a registration made, and the page of its own that signs an agreement the held seats ask, for the person or their
  * child. Open to a visitor and to a person signed in, joining a full event's waiting list. Behind the
  * sign-in door, the member's forms: registering, canceling a registration, leaving the waiting list and
  * taking the seat it offers; a member signs the waiver on a page of its own (routes/web/portalAgreements.php).
@@ -13,6 +13,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Public\Events\ApplyEventPurchaseCode;
 use App\Http\Controllers\Public\Events\CancelFromPanel;
 use App\Http\Controllers\Public\Events\ChangeEventPurchaseAddress;
 use App\Http\Controllers\Public\Events\FinishEventPurchase;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Public\Events\LeaveEventWaitlist;
 use App\Http\Controllers\Public\Events\LetSeatsGo;
 use App\Http\Controllers\Public\Events\PayForEventPurchase;
 use App\Http\Controllers\Public\Events\RegisterForEvent;
+use App\Http\Controllers\Public\Events\RemoveEventPurchaseCode;
 use App\Http\Controllers\Public\Events\ShowEvent;
 use App\Http\Controllers\Public\Events\ShowPurchaseAgreement;
 use App\Http\Controllers\Public\Events\SignPurchaseAgreement;
@@ -45,6 +47,8 @@ Route::prefix('/events/{eventId}/purchases/{purchaseId}')->where(['eventId' => $
     Route::post('/checkouts', PayForEventPurchase::class)->name('events.purchaseCheckout');
     Route::post('/address', ChangeEventPurchaseAddress::class)->name('events.purchaseAddress');
     Route::post('/done', FinishWithEventPurchase::class)->name('events.purchaseDone');
+    Route::put('/discountCode', ApplyEventPurchaseCode::class)->name('events.purchaseDiscountCode');
+    Route::delete('/discountCode', RemoveEventPurchaseCode::class)->name('events.purchaseDiscountCodeRemove');
     Route::get($agreement, ShowPurchaseAgreement::class)->where($where)->name('events.purchaseAgreement');
     Route::post($agreement.'/signature', SignPurchaseAgreement::class)->where($where)->name('events.purchaseSignature');
 });

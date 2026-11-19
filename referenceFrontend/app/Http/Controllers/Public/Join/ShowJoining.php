@@ -12,6 +12,7 @@ use App\ApiClient\PurchaseState;
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\CheckoutWords;
+use App\Services\Purchases\DiscountCodeWords;
 use App\Services\Purchases\PurchaseSessions;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
@@ -26,7 +27,10 @@ use Psr\Clock\ClockInterface;
  * `GET /join/purchases/{purchaseId}`: the page of one joining this browser started (docs/design.md MEM-4,
  * MEM-5, D243), drawn by where the purchase stands as `readPurchase` answers it:
  *
- * - **Open:** what is paid, line by line with the total, by when it must be finished, each agreement it
+ * - **Open:** what is paid, line by line with each line's discounts and taxes by the server's words, and
+ *   the total; while no payment is under way, the discount code (<x-discount-code>), whose Apply and Remove
+ *   act in place and redraw what is paid and the button that pays ({@see self::PRICE}, {@see ApplyJoiningCode},
+ *   {@see RemoveJoiningCode}); by when it must be finished, each agreement it
  *   asks, signed or with the way to its own page, and once all are signed one button that goes on to the
  *   checkout page, or, where nothing is to pay, one that finishes it. For a visitor it shows back the
  *   address the confirmation goes to, with
@@ -49,6 +53,12 @@ final readonly class ShowJoining
 {
     /** The name of the page's form, as its refusal names it. */
     public const string FORM = 'joining';
+
+    /** The name of the discount code's forms, as their refusal names them. */
+    public const string CODE_FORM = 'discountCode';
+
+    /** What the discount code's presses redraw: what is paid, and the card with the button that pays its total. */
+    public const string PRICE = 'joinPrice joinPay';
 
     /** How long a joining paid, or paid and not given, is drawn as that from the first time, in seconds. */
     public const int DONE_SECONDS = 1800;
@@ -100,6 +110,7 @@ final readonly class ShowJoining
             }
         }
         $ready = $purchase instanceof Purchase && $purchase->state === PurchaseState::Open && JoinSteps::nextAgreement($purchase) === null;
+        $faults = FormFaults::fromSession($this->session);
         $guard = $ready && $purchase->price->total->amount > 0 ? $this->api->readCheckoutState() : null;
 
         return new Response($this->views->make('public.join.purchase', [
@@ -116,9 +127,14 @@ final readonly class ShowJoining
                 default => null,
             },
             'guardRefusal' => $guard instanceof Refusal ? $this->refusals->forPerson($guard, 'readCheckoutState') : null,
-            'faults' => FormFaults::fromSession($this->session),
+            'faults' => $faults,
             'form' => self::FORM,
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
+            'codeOpen' => $purchase instanceof Purchase && $purchase->state === PurchaseState::Open && ! $purchase->paymentUnderWay,
+            'codeAction' => $this->urls->route('join.discountCode', ['purchaseId' => $kept->id], false),
+            'codeRefusal' => $faults->refusalFor(self::CODE_FORM),
+            'codeDone' => DiscountCodeWords::doneOf($faults->done),
+            'codeKey' => $this->keys->forForm($request, self::CODE_FORM),
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }
 }
