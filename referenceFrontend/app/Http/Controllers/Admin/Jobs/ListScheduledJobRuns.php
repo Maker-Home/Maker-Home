@@ -4,41 +4,45 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Jobs;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\ApiClient\ScheduledJobRunState;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\QueryText;
-use Illuminate\Contracts\Routing\UrlGenerator;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/jobs/runs`: every run of a scheduled job, with its state, process, host, start and end
- * (listScheduledJobRuns, docs/design.md OPS-12), filtered by the job's key, by the job a person
- * scheduled and by state, a page at a time by the API's cursor. Runs older than a week are purged by
- * the server.
+ * `GET /admin/jobs/runs`: every run of a scheduled task, with its state, start and end
+ * (listScheduledJobRuns, docs/design.md OPS-12, ADM-1), drawn from what the list declares
+ * ({@see ScheduledJobRunList}): its address is read by the list's reader, and the API is asked with that,
+ * paged by its cursor. Over the runs stands the list's bar ({@see ListBars}): Views, with the built-in
+ * views; then the bar's one form, with Status and Task, sent by its one Apply; then Clear all. The
+ * scheduled task the schedule's Runs sets has no pill and is said in a line of its own, which clears it.
+ * An address the reader had to mend is answered with a redirect to the address as mended before anything
+ * is read for the bar. A refusal of the list is shown above the runs in the API's words, on a page answered
+ * with the status that refusal has on every screen ({@see AdminAnswers::statusOf()}). Runs older than a
+ * week are purged by the server.
  */
 final readonly class ListScheduledJobRuns
 {
-    /** The query's filters, as the operation names them. */
-    public const array FILTERS = ['job', 'scheduledJobId', 'state'];
-
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  OrganizationTime  $time  The organization's time zone.
+     * @param  ScheduledJobRunList  $runs  The list's calls to the API.
+     * @param  ListRegistry  $lists  The registered lists, this one among them.
+     * @param  ListBars  $bars  The list's bar.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
-     * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
-        private OrganizationTime $time,
+        private ScheduledJobRunList $runs,
+        private ListRegistry $lists,
+        private ListBars $bars,
         private RefusalsForPeople $refusals,
-        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
@@ -47,26 +51,29 @@ final readonly class ListScheduledJobRuns
      *
      * @param  Request  $request  The request, with the filters and the cursor in its query.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
-        $filters = QueryText::all($request, self::FILTERS);
-        $cursor = QueryText::of($request, 'cursor');
-        $list = $this->api->listScheduledJobRuns(
-            $filters['job'] ?? null,
-            $filters['scheduledJobId'] ?? null,
-            ScheduledJobRunState::tryFrom($filters['state'] ?? ''),
-            $cursor,
-        );
-        $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listScheduledJobRuns') : null;
+        $list = $this->lists->named(ScheduledJobRunList::ROUTE);
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
+        $asked = FormInput::query($request, ListDeclaration::VIEW);
+        $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
+        $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
+        if ($mended !== null) {
+            return new RedirectResponse($mended, 303);
+        }
+        $bar = $this->bars->bar($list, $query, $view);
+        if ($bar->openView !== $view) {
+            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+        }
+        $runs = $this->runs->page($query);
+        $refused = $runs instanceof Refusal ? $this->refusals->forPerson($runs, ScheduledJobRunList::OPERATION) : null;
 
         return new Response($this->views->make('admin.jobs.runs', [
-            'runs' => $list instanceof Refusal ? [] : $list->items,
-            'filters' => $filters,
-            'statuses' => ScheduledJobRunState::cases(),
+            'runs' => $runs instanceof Refusal ? null : $runs,
             'listRefusal' => $refused,
-            'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.jobs.runs', [...$filters, 'cursor' => $list->nextCursor]),
-            'first' => $cursor === null ? null : $this->urls->route('admin.jobs.runs', $filters),
-            'zone' => $this->time->zone(),
+            'bar' => $bar,
+            'cursor' => $query->get(ListDeclaration::CURSOR),
+            'kept' => $query->withoutPage(),
         ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
     }
 }

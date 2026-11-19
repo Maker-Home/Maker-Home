@@ -6,16 +6,21 @@ namespace Tests\Feature\Admin\Hooks;
 
 use App\ApiClient\HookName;
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Hooks\IncomingWebhookList;
+use App\Http\Controllers\Admin\Hooks\WebhookDeliveryList;
 use App\Services\Admin\Reauthentications;
+use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
 use Tests\Support\PluginAnswers;
 
 /**
  * The hooks and webhooks screens (docs/design.md ADM-5, INT-8, INT-9, OPS-13): outgoing subscriptions
- * listed, added with the signing secret shown once, changed, removed; the delivery log read and a
- * delivery replayed; incoming webhooks listed, read and replayed; the reauthentications these operations ask
- * for; each refusal in the API's words; and nothing offered to a person without the permission.
+ * listed, added with the signing secret shown once, changed, removed; the delivery log read under the
+ * list's bar, with the webhook a subscription sets said in a line, and a delivery replayed; incoming
+ * webhooks listed under the bar, with the plugins read once, read and replayed; the built-in views; the
+ * reauthentications these operations ask for; each refusal in the API's words; and nothing offered to a
+ * person without the permission.
  */
 final class HooksScreenTest extends IntegrationScreenTestCase
 {
@@ -281,19 +286,100 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             ->assertSessionHas('admin.refusal', ['code' => 'notFound', 'message' => 'There is no such subscription.', 'fields' => []]);
     }
 
+    public function test_the_hooks_screens_register_their_lists_declarations(): void
+    {
+        $this->assertEquals(WebhookDeliveryList::declaration(), app(ListRegistry::class)->named(WebhookDeliveryList::ROUTE));
+        $this->assertEquals(IncomingWebhookList::declaration(), app(ListRegistry::class)->named(IncomingWebhookList::ROUTE));
+    }
+
+    public function test_the_delivery_log_draws_status_and_what_happened_on_the_bar_from_the_start_and_its_built_in_views(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookDeliveryView);
+        $this->api->always('GET', '/api/v1/webhookDeliveries', 200, ['items' => [self::delivery()], 'nextCursor' => null]);
+
+        $plain = (string) $this->get('/admin/webhookDeliveries')->assertOk()->getContent();
+        $failed = (string) $this->get('/admin/webhookDeliveries?state=failed')->assertOk()->getContent();
+
+        $this->assertSame([[], ['state' => 'failed']], array_column($this->api->callsTo('GET', '/api/v1/webhookDeliveries'), 'query'), 'Nothing narrows the list that its address does not say.');
+        $called = array_values(array_unique(array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls)));
+        sort($called);
+        $this->assertSame(['GET /api/v1/organization', 'GET /api/v1/tokens/current', 'GET /api/v1/webhookDeliveries'], $called, 'The page asks for the list and for its frame alone.');
+        $form = self::between($plain, '<form method="get" action="http://localhost/admin/webhookDeliveries"', '</form>');
+        foreach (['state' => 'Status', 'hookName' => 'What happened'] as $field => $label) {
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+        }
+        $this->assertMatchesRegularExpression('#name="state" value="delivered"\s*>\s*<span>Delivered</span>#', $form);
+        $this->assertMatchesRegularExpression('#name="hookName" value="person.created"\s*>\s*<span>Person created</span>#', $form, 'What happened in the words the rows read.');
+        $this->assertStringNotContainsString('data-testid="addFilter"', $form, 'Every filter is shown from the start.');
+        $views = self::between($plain, 'data-testid="views"', '</details>');
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
+        $at = 0;
+        foreach (['?state=waiting&amp;view=built-in-waiting" >Waiting', '?state=delivered&amp;view=built-in-delivered" >Delivered', '?state=failed&amp;view=built-in-failed" >Failed'] as $view) {
+            $here = strpos($views, '<a class="mh-bar__choice" href="http://localhost/admin/webhookDeliveries'.$view.'</a>');
+            $this->assertNotFalse($here, $view);
+            $this->assertGreaterThan($at, $here);
+            $at = $here;
+        }
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Failed<', $failed);
+        foreach (['data-testid="saveAsNewView"', 'data-testid="chips"', 'deliveryFilters', '>Show all<'] as $none) {
+            $this->assertStringNotContainsString($none, $plain, 'No saved views, and nothing of the old filters.');
+        }
+    }
+
     public function test_the_delivery_log_sends_its_filters_and_pages_on(): void
     {
         $this->holding(PermissionKey::SystemWebhookDeliveryView);
         $this->api->answer('GET', '/api/v1/webhookDeliveries', 200, ['items' => [self::delivery()], 'nextCursor' => 'nextDeliveries']);
 
-        $response = $this->get('/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'&state=failed&hookName=person.created');
+        $response = $this->get('/admin/webhookDeliveries?state=failed&hookName=person.created');
 
         $response->assertOk();
         self::assertAnAdminPage($response);
         $response->assertSeeInOrder(['>Last attempt</th>', '>Last response</th>', '>Next attempt</th>'], false);
         $response->assertSeeInOrder(['person.created', 'Failed', '3', self::shown('-30 minutes'), '500']);
-        $this->assertSame(['webhookSubscriptionId' => self::SUBSCRIPTION_ID, 'state' => 'failed', 'hookName' => 'person.created'], $this->onlyCallTo('GET', '/api/v1/webhookDeliveries')['query']);
-        $response->assertSee('href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'&amp;state=failed&amp;hookName=person.created&amp;cursor=nextDeliveries"', false);
+        $this->assertSame(['state' => 'failed', 'hookName' => 'person.created'], $this->onlyCallTo('GET', '/api/v1/webhookDeliveries')['query']);
+        $response->assertSee('>Status: Failed<', false)->assertSee('>What happened: Person created<', false);
+        $response->assertSee('href="http://localhost/admin/webhookDeliveries?state=failed&amp;hookName=person.created&amp;cursor=nextDeliveries"', false);
+        $response->assertSee('href="http://localhost/admin/webhookDeliveries" data-testid="clearAll"', false);
+    }
+
+    public function test_the_webhook_a_subscription_sets_is_said_in_a_line_carried_by_apply_and_kept_by_clear_all(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookDeliveryView);
+        $this->api->always('GET', '/api/v1/webhookDeliveries', 200, ['items' => [], 'nextCursor' => null]);
+
+        $html = (string) $this->get('/admin/webhookDeliveries?state=failed&webhookSubscriptionId='.self::SUBSCRIPTION_ID)->assertOk()->getContent();
+
+        $this->assertSame(['webhookSubscriptionId' => self::SUBSCRIPTION_ID, 'state' => 'failed'], $this->onlyCallTo('GET', '/api/v1/webhookDeliveries')['query']);
+        $this->assertStringContainsString('<p class="mb-3" data-testid="oneSubscription">Showing only the deliveries to <a href="http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID.'">one outgoing webhook</a>. <a href="http://localhost/admin/webhookDeliveries?state=failed">Show all deliveries</a>.</p>', $html, 'Show all deliveries clears that filter alone.');
+        $form = self::between($html, '<form method="get" action="http://localhost/admin/webhookDeliveries"', '</form>');
+        $this->assertStringContainsString('<input type="hidden" name="webhookSubscriptionId" value="'.self::SUBSCRIPTION_ID.'">', $form, 'Apply carries it.');
+        $this->assertStringNotContainsString('pill-webhookSubscriptionId', $html, 'It has no pill.');
+        $this->assertStringContainsString('href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'" data-testid="clearAll"', $html, 'Clear all keeps it.');
+        $this->assertStringContainsString('href="http://localhost/admin/webhookDeliveries?state=waiting&amp;webhookSubscriptionId='.self::SUBSCRIPTION_ID.'&amp;view=built-in-waiting"', $html, 'A built-in view keeps it.');
+        $this->assertStringContainsString('No results.', $html);
+    }
+
+    public function test_an_address_of_the_delivery_log_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookDeliveryView);
+
+        $this->get('/admin/webhookDeliveries?state=bogus&hookName=&webhookSubscriptionId=not-an-id&cursor=')->assertStatus(303)->assertRedirect('http://localhost/admin/webhookDeliveries');
+        $this->get('/admin/webhookDeliveries?state=failed&status=failed')->assertStatus(303)->assertRedirect('http://localhost/admin/webhookDeliveries?state=failed');
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/webhookDeliveries'), 'The list is asked only at the address as mended.');
+    }
+
+    public function test_a_refusal_of_the_delivery_log_is_shown_above_the_deliveries_under_the_bar(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookDeliveryView);
+        $this->api->answer('GET', '/api/v1/webhookDeliveries', 400, self::refusal('malformed', 'There is no such subscription.', ['webhookSubscriptionId' => 'There is no such subscription.']));
+
+        $html = (string) $this->get('/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID)->assertStatus(400)->getContent();
+
+        $this->assertLessThan(strpos($html, 'There is no such subscription.'), strpos($html, 'data-testid="listBar"'));
+        $this->assertLessThan(strpos($html, 'There is no such subscription.'), strpos($html, 'id="deliveriesTitle"'));
+        $this->assertStringNotContainsString('data-testid="noDeliveries"', $html);
     }
 
     public function test_the_delivery_log_asks_for_a_recent_reauthentication_and_comes_back_to_the_page(): void
@@ -362,21 +448,59 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->assertSame(['pluginId' => 'PluginId00000000000001', 'state' => 'refused'], $this->onlyCallTo('GET', '/api/v1/incomingWebhooks')['query']);
     }
 
-    public function test_the_plugins_are_offered_by_name_and_a_refused_filter_keeps_the_form_with_its_field_marked(): void
+    public function test_the_incoming_log_draws_status_and_plugin_from_the_start_its_built_in_views_and_the_plugins_read_once(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemPluginView);
         $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'nextCursor' => null, 'waitingForSender' => 0, 'waitingForSenderSince' => null]);
-        $this->api->always('GET', '/api/v1/plugins', 200, ['items' => [self::receivingPlugin()], 'nextCursor' => null]);
+        $this->api->always('GET', '/api/v1/plugins', 200, ['items' => [self::receivingPlugin(), self::receivingPlugin('PluginId00000000000002', 'Sample mailer', false)], 'nextCursor' => null]);
 
-        $listed = $this->get('/admin/incomingWebhooks?pluginId=PluginId00000000000001');
-        $this->api->answer('GET', '/api/v1/incomingWebhooks', 400, self::refusal('malformed', 'Check the filters.', ['pluginId' => 'This is not a plugin id.']));
-        $refused = $this->get('/admin/incomingWebhooks?pluginId=mistyped');
+        $html = (string) $this->get('/admin/incomingWebhooks?state=refused')->assertOk()->getContent();
 
-        $listed->assertOk()->assertSee('<option value="PluginId00000000000001" selected>Sample chat</option>', false);
-        $listed->assertSeeInOrder([self::shown('-5 minutes'), 'Sample chat', 'Rejected']);
-        $refused->assertStatus(400)->assertSee('data-testid="incomingFilters"', false)->assertSee('Check the filters.')->assertSee('This is not a plugin id.');
-        $refused->assertSee('class="form-select is-invalid" id="filterPlugin" name="pluginId"', false);
-        self::assertAnAdminPage($refused);
+        $this->assertSame(['state' => 'refused'], $this->onlyCallTo('GET', '/api/v1/incomingWebhooks')['query']);
+        $this->assertSame(['limit' => '200'], $this->onlyCallTo('GET', '/api/v1/plugins')['query'], 'The plugins are read once for the page.');
+        $form = self::between($html, '<form method="get" action="http://localhost/admin/incomingWebhooks"', '</form>');
+        $this->assertMatchesRegularExpression('#data-testid="pill-state".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Status: Rejected<#s', $form);
+        $this->assertMatchesRegularExpression('#data-testid="pill-pluginId".*?<summary class="mh-pill" >Plugin<#s', $form, 'Plugin is shown, not set.');
+        $this->assertMatchesRegularExpression('#name="pluginId" value="PluginId00000000000001"\s*>\s*<span>Sample chat</span>#', $form, 'A plugin that receives calls is a choice.');
+        $this->assertStringNotContainsString('Sample mailer', $form, 'A plugin with no incoming webhook address is not.');
+        $this->assertSeeInOrderOf($html, [self::shown('-5 minutes'), 'Sample chat', 'Rejected'], 'The rows name each plugin from the same read.');
+        $views = self::between($html, 'data-testid="views"', '</details>');
+        $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Rejected<', $views);
+        foreach (['waiting' => 'Waiting', 'processed' => 'Processed', 'failed' => 'Failed', 'refused' => 'Rejected'] as $state => $name) {
+            $this->assertMatchesRegularExpression('#<a class="mh-bar__choice" href="http://localhost/admin/incomingWebhooks\?state='.$state.'&amp;view=built-in-'.strtolower($name).'"\s+(aria-current="true"\s*)?>'.$name.'</a>#', $views);
+        }
+        foreach (['incomingFilters', 'data-testid="chips"', '>Show all<', 'data-testid="saveAsNewView"'] as $none) {
+            $this->assertStringNotContainsString($none, $html, 'Nothing of the old filters.');
+        }
+    }
+
+    public function test_a_person_who_may_not_see_plugins_is_offered_any_alone(): void
+    {
+        $this->holding(PermissionKey::SystemIncomingWebhookView);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'nextCursor' => null, 'waitingForSender' => 0, 'waitingForSenderSince' => null]);
+
+        $html = (string) $this->get('/admin/incomingWebhooks')->assertOk()->getContent();
+
+        $pill = self::between($html, 'data-testid="pill-pluginId"', '</details>');
+        $this->assertSame(1, substr_count($pill, 'name="pluginId"'), 'Plugin offers Any alone.');
+        $this->assertMatchesRegularExpression('#name="pluginId" value=""\s*checked\s*>\s*<span>Any</span>#', $pill);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plugins'), 'The plugins are not asked of a person who may not see them.');
+        $this->assertStringContainsString('A plugin you may not see', $html);
+    }
+
+    public function test_a_refusal_of_the_incoming_log_is_shown_above_the_messages_under_the_bar(): void
+    {
+        $this->holding(PermissionKey::SystemIncomingWebhookView);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks', 400, self::refusal('malformed', 'Check the filters.', ['pluginId' => 'There is no such plugin.']));
+
+        $response = $this->get('/admin/incomingWebhooks?pluginId=PluginId00000000000009');
+
+        $response->assertStatus(400);
+        self::assertAnAdminPage($response);
+        $html = (string) $response->getContent();
+        $this->assertLessThan(strpos($html, 'Check the filters.'), strpos($html, 'data-testid="listBar"'), 'The bar stays above, to change the filter.');
+        $this->assertLessThan(strpos($html, 'Check the filters.'), strpos($html, 'id="callsTitle"'));
+        $this->assertStringNotContainsString('is-invalid', $html, 'No field of the old form is marked.');
     }
 
     public function test_the_calls_waiting_for_a_sender_that_could_not_be_asked_are_counted_with_since_when(): void
@@ -566,15 +690,18 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     }
 
     /**
-     * A plugin that receives calls, as `listPlugins` answers it.
+     * A plugin, as `listPlugins` answers it: one that receives calls, or one with no incoming webhook address.
      *
+     * @param  string  $id  Its id.
+     * @param  string  $name  Its name.
+     * @param  bool  $receives  Whether it has an incoming webhook address.
      * @return array<string, mixed>
      */
-    private static function receivingPlugin(): array
+    private static function receivingPlugin(string $id = 'PluginId00000000000001', string $name = 'Sample chat', bool $receives = true): array
     {
         return PluginAnswers::withSettings([
-            'id' => 'PluginId00000000000001',
-            'name' => 'Sample chat',
+            'id' => $id,
+            'name' => $name,
             'capability' => 'messageTransportInterface',
             'interfaceVersion' => '1.0',
             'state' => 'inUse',
@@ -584,9 +711,43 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             'abilities' => [],
             'settings' => [],
             'leastAuthority' => null,
-            'incomingWebhookAddress' => 'https://server.mh.test/api/v1/plugins/PluginId00000000000001/incomingWebhooks',
+            'incomingWebhookAddress' => $receives ? 'https://server.mh.test/api/v1/plugins/'.$id.'/incomingWebhooks' : null,
             'listensTo' => [],
             'recentFaultCount' => 0,
         ]);
+    }
+
+    /**
+     * Assert that texts stand in a page in this order.
+     *
+     * @param  string  $html  The page.
+     * @param  list<string>  $texts  The texts.
+     * @param  string  $message  What it shows.
+     */
+    private function assertSeeInOrderOf(string $html, array $texts, string $message): void
+    {
+        $at = 0;
+        foreach ($texts as $text) {
+            $here = strpos($html, $text, $at);
+            $this->assertNotFalse($here, $message.' '.$text);
+            $at = $here + strlen($text);
+        }
+    }
+
+    /**
+     * The part of a page from one text to the next text after it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $from  Where the part begins.
+     * @param  string  $to  Where it ends.
+     */
+    private static function between(string $html, string $from, string $to): string
+    {
+        $start = strpos($html, $from);
+        self::assertNotFalse($start, 'The page draws '.$from.'.');
+        $end = strpos($html, $to, $start + strlen($from));
+        self::assertNotFalse($end, 'The page draws '.$to.' after '.$from.'.');
+
+        return substr($html, $start, $end - $start);
     }
 }

@@ -98,7 +98,7 @@ final readonly class RecordLinks
             'integrationKey' => ['integrationKeyId' => $id],
             'webhookDelivery' => ['webhookDeliveryId' => $id],
             'logEntry' => ['id' => $id],
-            'scheduledJobRun' => ['status' => 'failed'],
+            'scheduledJobRun' => ['state' => 'failed'],
             'pluginFaultAt' => ['pluginId' => (string) $item->pluginId],
             'securityEvent' => ['securityEventId' => $id],
             'payment' => ['paymentId' => $id],

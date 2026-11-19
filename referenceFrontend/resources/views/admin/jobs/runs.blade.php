@@ -1,54 +1,47 @@
 {{--
-    The runs of scheduled tasks (App\Http\Controllers\Admin\Jobs\ListScheduledJobRuns): filtered by state
-    with plain choices that are links, and by task with one field. A list of one scheduled task's runs
-    says so, with the way back to every run. Each run is shown by its task's name in words, its state,
-    and when it started and ended.
+    The runs of scheduled tasks (App\Http\Controllers\Admin\Jobs\ListScheduledJobRuns, ADM-1): $runs is a
+    page of listScheduledJobRuns and $cursor the page's cursor. Over it stands the list's bar
+    (<x-list-bar>, $bar), drawn from what the list declares (App\Http\Controllers\Admin\Jobs\ScheduledJobRunList):
+    Views, with a built-in view for each status; then one form with Status and Task, sent by its one Apply;
+    then Clear all. The scheduled task the schedule's Runs sets has no pill: a line says the list shows its
+    runs alone, with Show all runs, which clears that filter and keeps the others. $runs is null where the
+    API refused, with $listRefusal then, shown above the runs. $kept is the address's filters, for the
+    pager. Each run is shown by its task's name in words, its status by App\Support\Admin\JobWords, as the
+    bar's choices are, and when it started and ended.
 --}}
+@use('App\Support\Admin\JobWords')
 @php
-    $statusNow = $filters['state'] ?? '';
-    $statusWords = ['' => 'All', 'running' => 'Running', 'succeeded' => 'Succeeded', 'failed' => 'Failed'];
-    $chips = [];
-    foreach ($statusWords as $statusValue => $statusLabel) {
-        $chips[] = ['label' => $statusLabel, 'href' => route('admin.jobs.runs', array_filter([...$filters, 'state' => $statusValue], static fn (string $given): bool => $given !== '')), 'current' => $statusNow === $statusValue];
-    }
-    $withoutStatus = array_filter([...$filters, 'state' => ''], static fn (string $given): bool => $given !== '');
+    $rows = $runs !== null ? $runs->items : [];
 @endphp
 <x-layouts.admin title="Task runs">
+    <x-slot:scripts>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header title="Task runs">Runs are kept for a week.</x-page-header>
     @include('admin.jobs.tabs')
-    <x-chips label="Which runs" :chips="$chips" class="mb-3" />
-    <x-filters :action="route('admin.jobs.runs')" id="runFilters" :active="($filters['job'] ?? '') !== '' ? 1 : 0" label="Find a task's runs">
-        <div>
-            <label class="form-label" for="filterJob">Task</label>
-            <input type="text" @class(['form-control', 'is-invalid' => $listRefusal?->concerns('job')]) id="filterJob" name="job" value="{{ $filters['job'] ?? '' }}" spellcheck="false">
-        </div>
-        @if ($statusNow !== '')
-            <input type="hidden" name="state" value="{{ $statusNow }}">
-        @endif
-    </x-filters>
-    @if (($filters['scheduledJobId'] ?? '') !== '')
-        <p data-testid="oneScheduledJob">The runs of one scheduled task. <a href="{{ route('admin.jobs.runs', array_diff_key($withoutStatus, ['scheduledJobId' => true])) }}">Show all runs</a></p>
-    @endif
+    @foreach ($bar->setElsewhere as $scheduled)
+        <p class="mb-3" data-testid="oneScheduledJob">The runs of one scheduled task. <a href="{{ $scheduled->clear }}">Show all runs</a></p>
+    @endforeach
+    <x-list-bar :bar="$bar" label="Task runs" class="mb-3" />
     <x-card title="Runs" id="runsTitle" testid="runs" flush>
         @if ($listRefusal !== null)
             <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
-        @elseif ($runs === [])
+        @elseif ($rows === [])
             <x-empty testid="noRuns">No runs found.</x-empty>
         @else
             <x-table label="The runs" :headings="['Task', 'Status', 'Started', 'Ended']">
-                @foreach ($runs as $run)
+                @foreach ($rows as $run)
                     @php($runStatus = is_string($run->state) ? $run->state : $run->state->value)
                     <tr data-testid="run">
                         <td>@include('admin.jobs.name', ['jobKey' => $run->job])</td>
-                        <td><span @class(['badge', 'bg-success-lt' => $runStatus === 'succeeded', 'bg-danger-lt' => $runStatus === 'failed', 'bg-info-lt' => $runStatus === 'running'])>{{ $statusWords[$runStatus] ?? \App\Support\Admin\Words::of($runStatus) }}</span></td>
+                        <td><span @class(['badge', 'bg-success-lt' => $runStatus === 'succeeded', 'bg-danger-lt' => $runStatus === 'failed', 'bg-info-lt' => $runStatus === 'running'])>{{ JobWords::runState($run->state) }}</span></td>
                         <td><x-moment :at="$run->startedAt" /></td>
                         <td><x-moment :at="$run->endedAt" /></td>
                     </tr>
                 @endforeach
             </x-table>
         @endif
-        <div class="card-footer">
-            <x-admin.pager :next="$next" :first="$first" />
-        </div>
+        <x-admin.pager footer :first="$cursor !== null ? route('admin.jobs.runs', $kept) : null"
+                       :next="$runs !== null && $runs->nextCursor !== null ? route('admin.jobs.runs', [...$kept, 'cursor' => $runs->nextCursor]) : null" label="Pages of the runs" />
     </x-card>
 </x-layouts.admin>

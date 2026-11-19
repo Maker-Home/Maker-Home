@@ -1,64 +1,38 @@
 {{--
-    The stored log (App\Http\Controllers\Admin\Log\ListLogEntries): a search by time, by request, by
-    person, by a line's id and by level, and the lines found, each with its named context and a link to
-    the line alone. The log never holds a secret.
+    The stored log (App\Http\Controllers\Admin\Log\ListLogEntries, ADM-1): $entries is a page of
+    listLogEntries and $cursor the page's cursor. Over it stands the list's bar (<x-list-bar>, $bar), drawn
+    from what the list declares (App\Http\Controllers\Admin\Log\LogList): one form with When, Level,
+    Request id and Done by, and under Add filter one line by its id, sent by its one Apply; then Clear all.
+    $entries is null where the API refused, with $listRefusal then, shown above the lines. $kept is the
+    address's filters, for the pager. The log never holds a secret.
 
     The lines are a table that stacks on a phone. A line's context is folded under it, a <details>
-    element that opens on a press with script off and holds the same text as before. The level is asked
-    as plain choices. A line's id is set by the link on its time, so its field is drawn only while it is
-    set, to be seen and cleared.
+    element that opens on a press with script off. A line's time links to the line alone and its request to
+    the lines of that request, each the list with that filter set, which the bar draws as a pill; "In the
+    audit trail" leads to what the same request changed.
 --}}
 @php
     use App\Support\Admin\Words;
 
-    $typed = [
-        'from' => ['From', 'datetime-local'],
-        'to' => ['Until', 'datetime-local'],
-        'requestId' => ['Request id', 'text'],
-        'personId' => ['What this person did', 'text'],
-        'id' => ['One line, by its id', 'text'],
-    ];
-    // Set by a link on a line, and drawn only while set.
-    $setByLinks = ['id'];
-    $levelChoices = ['' => 'All'];
-    foreach ($levels as $level) {
-        $levelChoices[$level->value] = Words::of($level);
-    }
-    $active = count(array_filter($filters, static fn (?string $value): bool => $value !== null && $value !== ''));
+    $items = $entries !== null ? $entries->items : [];
 @endphp
 <x-layouts.admin title="System log">
+    <x-slot:scripts>
+        <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header title="System log">What the server noted as it ran: errors, warnings and details for whoever looks after it. You may be asked to confirm it is you.</x-page-header>
 
-    <x-filters :action="route('admin.log')" id="logFilters" :active="$active" label="Search the log" data-testid="logSearch">
-        @foreach ($typed as $filterName => [$filterLabel, $filterType])
-            @continue(in_array($filterName, $setByLinks, true) && ($filters[$filterName] ?? '') === '')
-            <div>
-                <label class="form-label" for="log-{{ $filterName }}">{{ $filterLabel }}</label>
-                <input type="{{ $filterType }}" @class(['form-control', 'is-invalid' => $listRefusal?->concerns($filterName)]) id="log-{{ $filterName }}" name="{{ $filterName }}" value="{{ $filters[$filterName] ?? '' }}" spellcheck="false"
-                       @if ($listRefusal?->concerns($filterName)) aria-describedby="log-{{ $filterName }}-error" aria-invalid="true" @endif>
-                @if ($listRefusal?->concerns($filterName))
-                    <div class="invalid-feedback" id="log-{{ $filterName }}-error">{{ $listRefusal->fields[$filterName] }}</div>
-                @endif
-            </div>
-        @endforeach
-        <x-choices name="level" id="log-level" label="This level and above" :choices="$levelChoices" :value="$filters['level'] ?? ''" />
-        <p class="form-hint mb-0" data-testid="logTimes">Times are in the organization's own time zone.</p>
-    </x-filters>
+    <x-list-bar :bar="$bar" label="System log" class="mb-3" />
 
     <section class="card" aria-labelledby="linesTitle" data-testid="logEntries">
         <div class="card-header"><h2 class="card-title" id="linesTitle">Lines</h2></div>
         @if ($listRefusal !== null)
             <div class="card-body"><x-refusal :refusal="$listRefusal" /></div>
-        @elseif ($entries === [])
-            <x-empty testid="noLines">
-                No lines found.
-                @if ($active > 0)
-                    <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.log') }}">Show all lines</a></x-slot:action>
-                @endif
-            </x-empty>
+        @elseif ($items === [])
+            <x-empty testid="noLines">No lines found.</x-empty>
         @else
             <x-table label="Log lines" :headings="['When', 'Level', 'Message', 'Details', 'Request']">
-                @foreach ($entries as $entry)
+                @foreach ($items as $entry)
                     @php $entryLevel = is_string($entry->level) ? $entry->level : $entry->level->value; @endphp
                     <tr data-testid="logEntry">
                         <td><a href="{{ route('admin.log', ['id' => $entry->id]) }}"><x-moment :at="$entry->at" /><span class="visually-hidden">, this line alone</span></a></td>
@@ -86,8 +60,7 @@
                 @endforeach
             </x-table>
         @endif
-        <div class="card-footer">
-            <x-admin.pager :next="$next" :first="$first" />
-        </div>
+        <x-admin.pager footer :first="$cursor !== null ? route('admin.log', $kept) : null"
+                       :next="$entries !== null && $entries->nextCursor !== null ? route('admin.log', [...$kept, 'cursor' => $entries->nextCursor]) : null" label="Pages of the system log" />
     </section>
 </x-layouts.admin>

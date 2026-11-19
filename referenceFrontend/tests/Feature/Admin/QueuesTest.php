@@ -202,7 +202,7 @@ final class QueuesTest extends AdminTestCase
         $page->assertSee('href="http://localhost/admin/log?id=LineLineLineLineLine01"', false);
         $page->assertSee('href="http://localhost/admin/jobs/queue"', false);
         $page->assertDontSee('/admin/jobs/queue?state=failed', false);
-        $page->assertSee('href="http://localhost/admin/jobs/runs?status=failed"', false);
+        $page->assertSee('href="http://localhost/admin/jobs/runs?state=failed"', false);
         $page->assertSee('href="http://localhost/admin/webhookDeliveries/DeliveryDeliveryDeli01"', false);
         $page->assertDontSee('href="http://localhost/admin/plugins', false);
         $this->assertSame(5, substr_count((string) $page->getContent(), 'data-testid="itemLeadsTo"'), 'A plugin fault leads nowhere for a person who may not see plugins.');

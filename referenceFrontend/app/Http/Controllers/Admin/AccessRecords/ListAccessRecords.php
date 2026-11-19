@@ -4,54 +4,50 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\AccessRecords;
 
-use App\ApiClient\AccessRecordList;
-use App\ApiClient\ApiClient;
-use App\ApiClient\ListAccessRecordsReason;
+use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\QueryText;
-use App\Support\Api\ShownRefusal;
-use Illuminate\Contracts\Routing\UrlGenerator;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/accessRecords`: the access record read (listAccessRecords, docs/design.md ACC-13, SEC-8),
- * newest first, one page of the API's list for each page drawn. It is filtered by person, tool, area,
- * hardware, result, reason and time, as the operation takes them. The operation asks for a recent
- * reauthentication: without one the page is drawn under the dialog that confirms it is you, and is
- * opened again once it is given. Each person, tool, area and piece of hardware is drawn as the API
- * answered it, and one it gave as null is not shown. The server alone limits a steward to their area.
+ * `GET /admin/accessRecords`: the access record (listAccessRecords, docs/design.md ACC-13, SEC-8, ADM-1),
+ * newest first, drawn from what the list declares ({@see AccessRecordList}): its address is read by the
+ * list's reader, and the API is asked with that, each day as the moment it begins in the organization's
+ * time zone, paged by its cursor. Over the checks stands the list's bar ({@see ListBars}): the bar's one
+ * form, with When, Allowed, Reason and Add filter, sent by its one Apply; then Clear all. An address the
+ * reader had to mend is answered with a redirect to the address as mended before anything is read for the
+ * bar. The operation asks for a recent reauthentication: without one the page is drawn under the dialog
+ * that confirms it is you, and is opened again once it is given. Any other refusal, a filter the API finds
+ * at fault among them, is shown above the checks in the API's words, on a page answered with the status
+ * that refusal has on every screen ({@see AdminAnswers::statusOf()}). Each person, tool, area and piece of
+ * hardware is drawn as the API answered it, and one it gave as null is not shown. The server alone limits
+ * a steward to their area.
  */
 final readonly class ListAccessRecords
 {
-    /** The operation the page reads. */
-    public const string OPERATION = 'listAccessRecords';
-
-    /** The query's filters, as the operation names them. */
-    public const array FILTERS = ['personId', 'toolId', 'areaId', 'hardwareId', 'allowed', 'reason', 'checkedAtFrom', 'checkedAtBefore'];
-
-    /** The filters that hold a moment, typed in the organization's time zone. */
-    private const array MOMENTS = ['checkedAtFrom', 'checkedAtBefore'];
-
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  OrganizationTime  $time  The organization's time zone.
+     * @param  AccessRecordList  $records  The list's calls to the API.
+     * @param  ListRegistry  $lists  The registered lists, this one among them.
+     * @param  ListBars  $bars  The list's bar.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
-     * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
-        private ApiClient $api,
-        private OrganizationTime $time,
+        private AccessRecordList $records,
+        private ListRegistry $lists,
+        private ListBars $bars,
         private RefusalsForPeople $refusals,
         private Reauthentications $reauthentications,
-        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
@@ -62,52 +58,34 @@ final readonly class ListAccessRecords
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $filters = QueryText::all($request, self::FILTERS);
-        $cursor = QueryText::of($request, 'cursor');
-        $moments = $this->time->typedMoments($filters, self::MOMENTS);
-        $list = $moments instanceof ShownRefusal ? $moments : $this->api->listAccessRecords(
-            personId: $filters['personId'] ?? null,
-            toolId: $filters['toolId'] ?? null,
-            areaId: $filters['areaId'] ?? null,
-            hardwareId: $filters['hardwareId'] ?? null,
-            allowed: self::allowed($filters['allowed'] ?? null),
-            reason: ListAccessRecordsReason::tryFrom($filters['reason'] ?? ''),
-            checkedAtFrom: $moments['checkedAtFrom'] ?? null,
-            checkedAtBefore: $moments['checkedAtBefore'] ?? null,
-            cursor: $cursor,
-        );
+        $list = $this->lists->named(AccessRecordList::ROUTE);
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
+        $asked = FormInput::query($request, ListDeclaration::VIEW);
+        $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
+        $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
+        if ($mended !== null) {
+            return new RedirectResponse($mended, 303);
+        }
+        $bar = $this->bars->bar($list, $query, $view);
+        if ($bar->openView !== $view) {
+            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+        }
+        $records = $this->records->page($query);
         $refused = null;
-        if ($list instanceof ShownRefusal) {
-            $refused = $list;
-        } elseif (! $list instanceof AccessRecordList) {
-            $refused = $this->reauthentications->roundTrip($this->refusals->forPerson($list, self::OPERATION), self::OPERATION, [], $request);
+        if ($records instanceof Refusal) {
+            $refused = $this->reauthentications->roundTrip($this->refusals->forPerson($records, AccessRecordList::OPERATION), AccessRecordList::OPERATION, [], $request);
             if ($refused instanceof RedirectResponse) {
                 return $refused;
             }
         }
+        $filters = $query->withoutPage();
 
         return new Response($this->views->make('admin.accessRecords.index', [
-            'records' => $list instanceof AccessRecordList ? $list->items : [],
-            'filters' => $filters,
-            'reasons' => ListAccessRecordsReason::cases(),
+            'records' => $records instanceof Refusal ? null : $records,
             'listRefusal' => $refused,
-            'next' => $list instanceof AccessRecordList && $list->nextCursor !== null ? $this->urls->route('admin.accessRecords', [...$filters, 'cursor' => $list->nextCursor]) : null,
-            'first' => $cursor === null ? null : $this->urls->route('admin.accessRecords', $filters),
+            'bar' => $bar,
+            'cursor' => $query->get(ListDeclaration::CURSOR),
+            'kept' => $filters,
         ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
-    }
-
-    /**
-     * The result filter as the operation takes it: only the checks that allowed, only those that
-     * refused, or both where the choice is neither.
-     *
-     * @param  ?string  $given  The choice as the query gave it: `true`, `false`, or anything else for both.
-     */
-    private static function allowed(?string $given): ?bool
-    {
-        return match ($given) {
-            'true' => true,
-            'false' => false,
-            default => null,
-        };
     }
 }

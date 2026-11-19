@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\AccessRecords;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\AccessRecords\AccessRecordList;
 use App\Services\Admin\Reauthentications;
-use Carbon\CarbonImmutable;
+use App\Support\Admin\Lists\ListRegistry;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
 
 /**
- * The access record's screen (docs/design.md ACC-13, SEC-8, SEC-59): the checks listed newest first as
- * the API answers them, each filter sent as the operation takes it, one page read for each page drawn,
- * the reauthentication the read asks for, a person, tool, area or hardware the API gave as null not
- * shown, each refusal in the API's words, and the menu entry offered only to a person who may read it.
+ * The access record's screen (docs/design.md ACC-13, SEC-8, SEC-59, ADM-1): the checks listed newest first
+ * as the API answers them, under the list's bar drawn from what the list declares, with When, Allowed and
+ * Reason shown from the start and the person, tool, area and hardware under Add filter, each left out
+ * without the permission that shows it; each day sent as the moment it begins, a row's link drawing its
+ * pill, a mended address, one page read for each page drawn, the reauthentication the read asks for, a
+ * person, tool, area or hardware the API gave as null not shown, a refusal above the checks in the API's
+ * words, and the menu entry offered only to a person who may read it.
  */
 final class AccessRecordScreenTest extends IntegrationScreenTestCase
 {
@@ -55,78 +59,105 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $this->assertSame(['GET /api/v1/accessRecords', 'GET /api/v1/organization', 'GET /api/v1/tokens/current'], $called, 'The page asks for the list and for its frame alone.');
     }
 
-    public function test_each_filter_is_sent_as_the_operation_takes_it_and_kept_on_the_next_page(): void
+    public function test_the_access_record_registers_its_lists_declaration(): void
+    {
+        $this->assertEquals(AccessRecordList::declaration(), app(ListRegistry::class)->named(AccessRecordList::ROUTE));
+    }
+
+    public function test_when_allowed_and_reason_are_on_the_bar_from_the_start_not_set_and_the_rest_under_add_filter(): void
+    {
+        $this->holding(PermissionKey::AccessRecordView, PermissionKey::AccessToolView, PermissionKey::AccessAreaView, PermissionKey::AccessHardwareView);
+        $this->api->answer('GET', self::PATH, 200, ['items' => [], 'nextCursor' => null]);
+
+        $html = (string) $this->get('/admin/accessRecords')->assertOk()->getContent();
+
+        $form = self::between($html, '<form method="get" action="http://localhost/admin/accessRecords"', '</form>');
+        $at = 0;
+        foreach (['checkedAtFrom' => 'When', 'allowed' => 'Allowed', 'reason' => 'Reason'] as $field => $label) {
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+            $this->assertGreaterThan($at, (int) strpos($form, 'pill-'.$field), 'In the order the list declares.');
+            $at = (int) strpos($form, 'pill-'.$field);
+        }
+        $this->assertStringContainsString('<label class="form-label" for="bar-checkedAtBefore">Before</label>', $form);
+        $this->assertMatchesRegularExpression('#name="allowed" value="yes"\s*>\s*<span>Yes</span>#', $form);
+        $this->assertMatchesRegularExpression('#name="allowed" value="no"\s*>\s*<span>No</span>#', $form);
+        $this->assertMatchesRegularExpression('#name="reason" value="membershipLapsed"\s*>\s*<span>Membership lapsed</span>#', $form, 'A reason in the words the rows read.');
+        $more = self::between($form, 'data-testid="addFilter"', '</details>');
+        $at = 0;
+        foreach (['personId' => 'Person', 'toolId' => 'Tool', 'areaId' => 'Area', 'hardwareId' => 'Hardware'] as $field => $label) {
+            $here = strpos($more, 'data-testid="more-'.$field.'" data-mh-add="'.$field.'" data-label="'.$label.'"');
+            $this->assertNotFalse($here, $label.' is under Add filter.');
+            $this->assertGreaterThan($at, $here);
+            $at = $here;
+        }
+        foreach (['data-testid="views"', 'data-testid="listSearch"', 'data-testid="sort"', 'data-testid="clearAll"', 'accessRecordFilters', 'own time zone', 'Show all scans'] as $none) {
+            $this->assertStringNotContainsString($none, $html, 'No views, no search, no order, nothing to clear, and nothing of the old filters.');
+        }
+    }
+
+    public function test_tool_area_and_hardware_are_left_out_of_the_bar_without_the_permission_that_shows_them(): void
+    {
+        $this->holding(PermissionKey::AccessRecordView);
+        $this->api->always('GET', self::PATH, 200, ['items' => [], 'nextCursor' => null]);
+
+        $html = (string) $this->get('/admin/accessRecords')->assertOk()->getContent();
+        $this->get('/admin/accessRecords?toolId='.self::TOOL)->assertStatus(303)->assertRedirect('http://localhost/admin/accessRecords');
+
+        $this->assertStringContainsString('data-testid="more-personId"', $html);
+        foreach (['toolId', 'areaId', 'hardwareId'] as $field) {
+            $this->assertStringNotContainsString('data-testid="more-'.$field.'"', $html, 'A field the person is not shown has no filter.');
+        }
+        $this->assertCount(1, $this->api->callsTo('GET', self::PATH), 'The address that names a field the person is not shown is mended before the list is read.');
+    }
+
+    public function test_a_filter_under_add_filter_is_sent_by_apply_with_the_others_and_drawn_as_its_pill(): void
     {
         $this->holding(PermissionKey::AccessRecordView);
         $this->api->answer('GET', self::PATH, 200, ['items' => [self::record('RecordId00000000000001', '-5 minutes', allowed: false, reason: 'outOfService')], 'nextCursor' => 'nextRecords']);
-        $from = CarbonImmutable::now()->subDay()->setTimezone(self::ZONE);
-        $before = CarbonImmutable::now()->setTimezone(self::ZONE);
-        $query = [
-            'personId' => self::PERSON,
-            'toolId' => self::TOOL,
-            'areaId' => self::AREA,
-            'hardwareId' => self::HARDWARE,
-            'allowed' => 'false',
-            'reason' => 'outOfService',
-            'checkedAtFrom' => $from->format('Y-m-d\TH:i'),
-            'checkedAtBefore' => $before->format('Y-m-d\TH:i'),
-        ];
 
-        $response = $this->get('/admin/accessRecords?'.http_build_query($query));
+        $html = (string) $this->get('/admin/accessRecords?allowed=no&reason=outOfService&personId='.self::PERSON)->assertOk()->getContent();
 
-        $response->assertOk();
-        $this->assertSame([
-            'personId' => self::PERSON,
-            'toolId' => self::TOOL,
-            'areaId' => self::AREA,
-            'hardwareId' => self::HARDWARE,
-            'allowed' => 'false',
-            'reason' => 'outOfService',
-            'checkedAtFrom' => self::at('-1 day'),
-            'checkedAtBefore' => self::at('+0 minutes'),
-        ], $this->onlyCallTo('GET', self::PATH)['query']);
-        foreach (['personId', 'toolId', 'areaId', 'hardwareId'] as $setByLink) {
-            $response->assertSee('name="'.$setByLink.'" value="'.$query[$setByLink].'"', false);
-        }
-        $response->assertSee('<option value="outOfService" selected>Out of service</option>', false);
-        $response->assertSee('href="http://localhost/admin/accessRecords?'.htmlspecialchars(http_build_query([...$query, 'cursor' => 'nextRecords'])).'"', false);
+        $this->assertSame(['personId' => self::PERSON, 'allowed' => 'false', 'reason' => 'outOfService'], $this->onlyCallTo('GET', self::PATH)['query']);
+        $this->assertMatchesRegularExpression('#data-testid="pill-personId".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Person: '.self::PERSON.'<#s', $html);
+        $this->assertStringContainsString('>Allowed: No<', $html);
+        $this->assertStringContainsString('>Reason: Out of service<', $html);
+        $this->assertStringNotContainsString('data-testid="more-personId"', $html, 'A filter set is a pill, no longer under Add filter.');
+        $this->assertStringContainsString('href="http://localhost/admin/accessRecords?allowed=no&amp;reason=outOfService&amp;personId='.self::PERSON.'&amp;cursor=nextRecords"', $html, 'The next page keeps the filters.');
+        $this->assertStringContainsString('href="http://localhost/admin/accessRecords" data-testid="clearAll"', $html);
     }
 
-    public function test_the_result_filter_asks_for_the_checks_that_allowed(): void
+    public function test_when_is_sent_as_the_moments_its_days_begin_in_the_organizations_zone(): void
     {
         $this->holding(PermissionKey::AccessRecordView);
         $this->api->answer('GET', self::PATH, 200, ['items' => [], 'nextCursor' => null]);
 
-        $response = $this->get('/admin/accessRecords?allowed=true');
+        $html = (string) $this->get('/admin/accessRecords?checkedAtFrom=2030-01-01&checkedAtBefore=2030-02-01')->assertOk()->getContent();
 
-        $response->assertOk()->assertSee('No scans found.')->assertSee('Show all scans');
-        $this->assertSame(['allowed' => 'true'], $this->onlyCallTo('GET', self::PATH)['query']);
+        $this->assertSame(['checkedAtFrom' => '2030-01-01T05:00:00Z', 'checkedAtBefore' => '2030-02-01T05:00:00Z'], $this->onlyCallTo('GET', self::PATH)['query'], 'A day is the moment it begins in the organization\'s time zone.');
+        $this->assertStringContainsString('>When: from 1 Jan 2030, before 1 Feb 2030<', $html);
     }
 
-    public function test_the_person_tool_area_and_hardware_fields_are_drawn_only_while_set(): void
+    public function test_each_link_of_a_row_opens_the_list_with_its_filter_drawn_as_a_pill(): void
     {
-        $this->holding(PermissionKey::AccessRecordView);
-        $this->api->answer('GET', self::PATH, 200, ['items' => [], 'nextCursor' => null]);
+        $this->holding(PermissionKey::AccessRecordView, PermissionKey::AccessToolView, PermissionKey::AccessAreaView, PermissionKey::AccessHardwareView);
+        $this->api->always('GET', self::PATH, 200, ['items' => [], 'nextCursor' => null]);
+        $links = ['personId' => ['Person', self::PERSON], 'toolId' => ['Tool', self::TOOL], 'areaId' => ['Area', self::AREA], 'hardwareId' => ['Hardware', self::HARDWARE]];
 
-        $response = $this->get('/admin/accessRecords');
+        foreach ($links as $field => [$label, $id]) {
+            $this->get('/admin/accessRecords?'.$field.'='.$id)->assertOk()->assertSee('>'.$label.': '.$id.'<', false);
+        }
 
-        foreach (['personId', 'toolId', 'areaId', 'hardwareId'] as $setByLink) {
-            $response->assertDontSee('name="'.$setByLink.'"', false);
-        }
-        foreach (['checkedAtFrom', 'checkedAtBefore', 'allowed', 'reason'] as $always) {
-            $response->assertSee('name="'.$always.'"', false);
-        }
-        $response->assertDontSee('Show all scans');
+        $this->assertSame(array_map(static fn (array $link): array => [array_search($link, $links, true) => $link[1]], array_values($links)), array_column($this->api->callsTo('GET', self::PATH), 'query'));
     }
 
-    public function test_a_time_that_is_not_one_is_refused_without_asking_the_api(): void
+    public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
     {
         $this->holding(PermissionKey::AccessRecordView);
 
-        $response = $this->get('/admin/accessRecords?checkedAtFrom=yesterday');
+        $this->get('/admin/accessRecords?checkedAtFrom=2030-01-01T08:00&allowed=true&reason=bogus&personId=&bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/accessRecords');
+        $this->get('/admin/accessRecords?allowed=false&reason=outOfService')->assertStatus(303)->assertRedirect('http://localhost/admin/accessRecords?reason=outOfService');
 
-        $response->assertStatus(400)->assertSee('This is not a date and time.')->assertSee('aria-invalid="true"', false);
-        $this->assertSame([], $this->api->callsTo('GET', self::PATH));
+        $this->assertSame([], $this->api->callsTo('GET', self::PATH), 'The list is asked only at the address as mended.');
     }
 
     public function test_a_row_draws_no_person_place_credential_or_hardware_the_api_did_not_give(): void
@@ -154,26 +185,28 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', self::PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
 
-        $this->get('/admin/accessRecords?allowed=false')->assertStatus(403)->assertSee('data-testid="confirmDialog"', false)->assertSee('action="/confirm"', false);
+        $this->get('/admin/accessRecords?allowed=no')->assertStatus(403)->assertSee('data-testid="confirmDialog"', false)->assertSee('action="/confirm"', false);
         $body = $this->onlyCallTo('POST', '/api/v1/frontendReauthentications')['body'];
         $this->assertIsArray($body);
         $this->assertSame(['listAccessRecords', []], [$body['operationId'], $body['pathParameters']]);
         $state = $this->askedState();
 
-        $this->confirmThePage()->assertRedirect('/admin/accessRecords?allowed=false');
+        $this->confirmThePage()->assertRedirect('/admin/accessRecords?allowed=no');
         $this->api->answer('GET', self::PATH, 200, ['items' => [self::record('RecordId00000000000001', '-5 minutes')], 'nextCursor' => null]);
-        $this->get('/admin/accessRecords?allowed=false')->assertOk()->assertSee('Bench reader')->assertDontSee('data-testid="confirmDialog"', false);
+        $this->get('/admin/accessRecords?allowed=no')->assertOk()->assertSee('Bench reader')->assertDontSee('data-testid="confirmDialog"', false);
         $this->post('/confirm', [Reauthentications::STATE_FIELD => $state])->assertStatus(409);
     }
 
-    public function test_a_refused_list_is_shown_in_the_api_words(): void
+    public function test_a_refused_list_is_shown_above_the_checks_in_the_api_words_under_the_bar(): void
     {
         $this->holding(PermissionKey::AccessRecordView);
         $this->api->answer('GET', self::PATH, 403, self::refusal('permissionMissing', 'You may not see the access record.'));
 
-        $response = $this->get('/admin/accessRecords');
+        $html = (string) $this->get('/admin/accessRecords?reason=outOfService')->assertForbidden()->getContent();
 
-        $response->assertForbidden()->assertSee('You may not see the access record.');
+        $this->assertLessThan(strpos($html, 'You may not see the access record.'), strpos($html, 'data-testid="listBar"'), 'The bar stays above, to change the filter.');
+        $this->assertLessThan(strpos($html, 'You may not see the access record.'), strpos($html, 'data-testid="accessRecords"'));
+        $this->assertStringNotContainsString('data-testid="noAccessRecords"', $html);
     }
 
     public function test_the_menu_offers_the_page_only_to_a_person_who_may_read_it(): void
@@ -238,5 +271,22 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $this->assertSame(1, $found, 'The row is drawn.');
 
         return $match[1];
+    }
+
+    /**
+     * The part of a page from one text to the next text after it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $from  Where the part begins.
+     * @param  string  $to  Where it ends.
+     */
+    private static function between(string $html, string $from, string $to): string
+    {
+        $start = strpos($html, $from);
+        self::assertNotFalse($start, 'The page draws '.$from.'.');
+        $end = strpos($html, $to, $start + strlen($from));
+        self::assertNotFalse($end, 'The page draws '.$to.' after '.$from.'.');
+
+        return substr($html, $start, $end - $start);
     }
 }

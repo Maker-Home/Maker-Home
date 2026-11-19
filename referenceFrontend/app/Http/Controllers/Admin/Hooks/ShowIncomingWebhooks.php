@@ -4,109 +4,94 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Hooks;
 
-use App\ApiClient\ApiClient;
-use App\ApiClient\IncomingWebhookList;
-use App\ApiClient\IncomingWebhookState;
-use App\ApiClient\PermissionKey;
-use App\ApiClient\Plugin;
-use App\ApiClient\PluginList;
 use App\ApiClient\Refusal;
-use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\IntegrationScreenAnswers;
+use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\PluginPage;
-use App\Support\Admin\ReauthenticationFor;
-use Illuminate\Contracts\Routing\UrlGenerator;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The log of incoming webhooks (docs/design.md OPS-13, INT-9, ADM-5), by `listIncomingWebhooks`: every
- * call a plugin's outside system made and where its processing stands, filtered by plugin and state
- * as the operation takes them, a page at a time. The operation asks for a recent reauthentication.
- *
- * The plugins are offered by name, by `listPlugins`, where the person may list them: those that
- * receive calls, and a plugin is named so in the list too; otherwise the plugin is typed by its id,
- * which its own page shows. A filter the API refuses keeps the form on the page with the field marked,
- * in the API's words. The page says how many of the calls it is filtered to wait for a sender that could
- * not be asked, and since when: such a call waits to be asked again, and an admin may give it up.
+ * `GET /admin/incomingWebhooks`: the log of incoming webhooks (docs/design.md OPS-13, INT-9, ADM-5, ADM-1,
+ * listIncomingWebhooks), every call a plugin's outside system made and where its processing stands, drawn
+ * from what the list declares ({@see IncomingWebhookList}): its address is read by the list's reader, and
+ * the API is asked with that, paged by its cursor. Over the calls stands the list's bar ({@see ListBars}):
+ * Views, with the built-in views; then the bar's one form, with Status and Plugin, sent by its one Apply;
+ * then Clear all. An address the reader had to mend is answered with a redirect to the address as mended
+ * before anything is read for the bar. The plugins are read once for the page ({@see PluginChoices}): the
+ * bar's Plugin offers those that receive calls, and the rows name each plugin from the same read. The
+ * operation asks for a recent reauthentication: without one the page is drawn under the dialog that
+ * confirms it is you, and is opened again once it is given. Any other refusal, a filter the API finds at
+ * fault among them, is shown above the calls in the API's words, on a page answered with the status that
+ * refusal has on every screen ({@see AdminAnswers::statusOf()}). The page says how many of the calls it
+ * is filtered to wait for a sender that could not be asked, and since when: such a call waits to be
+ * asked again, and an admin may give it up.
  */
 final readonly class ShowIncomingWebhooks
 {
-    /** The most plugins offered: more than any installation has. */
-    private const int MOST_PLUGINS = 200;
-
-    /** The fields of the filter form, as the operation names them. */
-    private const array FILTERS = ['pluginId', 'state'];
-
     /**
-     * @param  ApiClient  $api  The API.
+     * @param  IncomingWebhookList  $calls  The list's calls to the API.
+     * @param  PluginChoices  $plugins  The plugins, read once for the page.
+     * @param  ListRegistry  $lists  The registered lists, this one among them.
+     * @param  ListBars  $bars  The list's bar.
+     * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
+     * @param  Reauthentications  $reauthentications  The dialog that confirms it is you.
      * @param  Factory  $views  Blade.
-     * @param  IntegrationScreenAnswers  $answers  A refused read as a page, or the reauthentication.
-     * @param  RefusalsForPeople  $refusals  A refused filter as the form shows it.
-     * @param  CurrentPerson  $permissions  Whether the plugins can be listed.
-     * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
-        private ApiClient $api,
-        private Factory $views,
-        private IntegrationScreenAnswers $answers,
+        private IncomingWebhookList $calls,
+        private PluginChoices $plugins,
+        private ListRegistry $lists,
+        private ListBars $bars,
         private RefusalsForPeople $refusals,
-        private CurrentPerson $permissions,
-        private UrlGenerator $urls,
+        private Reauthentications $reauthentications,
+        private Factory $views,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with `pluginId`, `state` and `cursor` in its query.
+     * @param  Request  $request  The request, with the filters and the cursor in its query.
      */
-    public function __invoke(Request $request): View|Response|RedirectResponse
+    public function __invoke(Request $request): Response|RedirectResponse
     {
-        $pluginId = FormInput::query($request, 'pluginId');
-        $state = IncomingWebhookState::tryFrom(FormInput::query($request, 'state') ?? '');
-        $filters = array_filter(['pluginId' => $pluginId, 'state' => $state?->value]);
-        $answer = $this->api->listIncomingWebhooks($pluginId, $state, FormInput::query($request, 'cursor'));
-        $filterRefusal = $answer instanceof Refusal && self::refusesAFilter($answer) ? $this->refusals->forPerson($answer, 'listIncomingWebhooks') : null;
-        if (! $answer instanceof IncomingWebhookList && $filterRefusal === null) {
-            return $this->answers->unreadable($answer, 'listIncomingWebhooks', 'Incoming webhooks', new ReauthenticationFor([], $request));
+        $list = $this->lists->named(IncomingWebhookList::ROUTE);
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
+        $asked = FormInput::query($request, ListDeclaration::VIEW);
+        $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
+        $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
+        if ($mended !== null) {
+            return new RedirectResponse($mended, 303);
         }
-        $plugins = $this->permissions->holds(PermissionKey::SystemPluginView) ? $this->api->listPlugins(null, null, null, self::MOST_PLUGINS) : null;
-        $names = [];
-        foreach ($plugins instanceof PluginList ? $plugins->items : [] as $plugin) {
-            $names[$plugin->id] = $plugin->name;
+        $bar = $this->bars->bar($list, $query, $view);
+        if ($bar->openView !== $view) {
+            return new RedirectResponse($this->bars->address($list, $query, null), 303);
         }
+        $calls = $this->calls->page($query);
+        $refused = null;
+        if ($calls instanceof Refusal) {
+            $refused = $this->reauthentications->roundTrip($this->refusals->forPerson($calls, IncomingWebhookList::OPERATION), IncomingWebhookList::OPERATION, [], $request);
+            if ($refused instanceof RedirectResponse) {
+                return $refused;
+            }
+        }
+        $filters = $query->withoutPage();
 
-        $page = $this->views->make('admin.hooks.incoming', [
-            'calls' => $answer instanceof IncomingWebhookList ? $answer->items : [],
-            'waitingForSender' => $answer instanceof IncomingWebhookList ? $answer->waitingForSender : 0,
-            'waitingForSenderSince' => $answer instanceof IncomingWebhookList ? $answer->waitingForSenderSince : null,
-            'pluginId' => $pluginId,
-            'state' => $state,
-            'plugins' => $plugins instanceof PluginList ? array_values(array_filter($plugins->items, static fn (Plugin $plugin): bool => PluginPage::settings($plugin)?->incomingWebhookAddress !== null)) : null,
-            'names' => $names,
-            'filterRefusal' => $filterRefusal,
-            'firstPage' => $this->urls->route('admin.incomingWebhooks', $filters),
-            'nextPage' => $answer instanceof IncomingWebhookList && $answer->nextCursor !== null ? $this->urls->route('admin.incomingWebhooks', [...$filters, 'cursor' => $answer->nextCursor]) : null,
-        ]);
-
-        return $filterRefusal === null ? $page : new Response($page->render(), AdminAnswers::statusOf($filterRefusal));
-    }
-
-    /**
-     * Whether the API refused the list for a filter the form sent, which the form can mark.
-     *
-     * @param  Refusal  $refusal  The API's refusal.
-     */
-    private static function refusesAFilter(Refusal $refusal): bool
-    {
-        return $refusal->error->code === RefusalCode::Malformed->value
-            && array_intersect(array_map('strval', array_keys($refusal->error->fields)), self::FILTERS) !== [];
+        return new Response($this->views->make('admin.hooks.incoming', [
+            'calls' => $calls instanceof Refusal ? null : $calls,
+            'names' => $this->plugins->names(),
+            'listRefusal' => $refused,
+            'bar' => $bar,
+            'filtered' => $filters !== [],
+            'cursor' => $query->get(ListDeclaration::CURSOR),
+            'kept' => $filters,
+        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
     }
 }

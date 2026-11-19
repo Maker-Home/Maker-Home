@@ -1,6 +1,6 @@
-// The stored log's screen (docs/design.md LOG-4, SEC-59), driven as an admin does: reading it asks for
-// a recent reauthentication, given in the dialog drawn over the refused page, whose answer opens the same
-// search again.
+// The stored log's screen (docs/design.md LOG-4, SEC-59, ADM-1), driven as an admin does: reading it asks
+// for a recent reauthentication, given in the dialog drawn over the refused page, whose answer opens the
+// same search again, with its level drawn as the Level pill of the list's bar.
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
@@ -19,6 +19,7 @@ test('the log is read after a reauthentication, at the level asked for', async (
 
     await expect(page).toHaveURL(/\/admin\/log\?level=info$/);
     await expect(page.getByTestId('logEntries')).toBeVisible();
-    await expect(page.getByRole('radio', { name: 'Info', exact: true })).toBeChecked();
+    await expect(page.getByTestId('pill-level').locator('summary')).toHaveText('Level: Info and above');
+    await expect(page.getByRole('radio', { name: 'Info and above', exact: true })).toBeChecked();
     await openPage(page, '/admin/log?level=info');
 });

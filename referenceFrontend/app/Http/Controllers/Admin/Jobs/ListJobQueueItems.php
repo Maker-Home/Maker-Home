@@ -4,46 +4,50 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Jobs;
 
-use App\ApiClient\ApiClient;
-use App\ApiClient\JobQueueItemState;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\QueryText;
-use Illuminate\Contracts\Routing\UrlGenerator;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\Lists\ListBars;
+use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListReader;
+use App\Support\Admin\Lists\ListRegistry;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/jobs/queue`: the job queue, the work that follows from something that happened
- * (listJobQueueItems, docs/design.md section 5.5, OPS-4), filtered by state and by type of work, a page
- * at a time by the API's cursor. A failed item stays visible and can be tried again.
+ * `GET /admin/jobs/queue`: the background tasks, the work that follows from something that happened
+ * (listJobQueueItems, docs/design.md section 5.5, OPS-4, ADM-1), drawn from what the list declares
+ * ({@see JobQueueList}): its address is read by the list's reader, and the API is asked with that, paged
+ * by its cursor. Over the tasks stands the list's bar ({@see ListBars}): Views, with the built-in views;
+ * then the bar's one form, with Status and Task type, sent by its one Apply; then Clear all. An address
+ * the reader had to mend is answered with a redirect to the address as mended before anything is read for
+ * the bar. A refusal of the list is shown above the tasks in the API's words, on a page answered with the
+ * status that refusal has on every screen ({@see AdminAnswers::statusOf()}). A failed task stays visible
+ * and can be tried again; what trying it again left is said above the bar.
  */
 final readonly class ListJobQueueItems
 {
-    /** The query's filters, as the operation names them. */
-    public const array FILTERS = ['state', 'type'];
-
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  OrganizationTime  $time  The organization's time zone.
+     * @param  JobQueueList  $items  The list's calls to the API.
+     * @param  ListRegistry  $lists  The registered lists, this one among them.
+     * @param  ListBars  $bars  The list's bar.
      * @param  AdminFeedback  $feedback  What the page before left.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
-     * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  Factory  $views  Blade.
-     * @param  CurrentPerson  $access  Whether the person may try a failed item again.
+     * @param  CurrentPerson  $access  Whether the person may try a failed task again.
      */
     public function __construct(
-        private ApiClient $api,
-        private OrganizationTime $time,
+        private JobQueueList $items,
+        private ListRegistry $lists,
+        private ListBars $bars,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
-        private UrlGenerator $urls,
         private Factory $views,
         private CurrentPerson $access,
     ) {}
@@ -53,22 +57,30 @@ final readonly class ListJobQueueItems
      *
      * @param  Request  $request  The request, with the filters and the cursor in its query.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
-        $filters = QueryText::all($request, self::FILTERS);
-        $cursor = QueryText::of($request, 'cursor');
-        $list = $this->api->listJobQueueItems(JobQueueItemState::tryFrom($filters['state'] ?? ''), $filters['type'] ?? null, $cursor);
-        $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listJobQueueItems') : null;
+        $list = $this->lists->named(JobQueueList::ROUTE);
+        $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));
+        $asked = FormInput::query($request, ListDeclaration::VIEW);
+        $view = $asked !== null && $this->bars->namesView($list, $asked) ? $asked : null;
+        $mended = $this->bars->mended($list, $request->query->all(), $query, $view);
+        if ($mended !== null) {
+            return new RedirectResponse($mended, 303);
+        }
+        $bar = $this->bars->bar($list, $query, $view);
+        if ($bar->openView !== $view) {
+            return new RedirectResponse($this->bars->address($list, $query, null), 303);
+        }
+        $items = $this->items->page($query);
+        $refused = $items instanceof Refusal ? $this->refusals->forPerson($items, JobQueueList::OPERATION) : null;
 
         return new Response($this->views->make('admin.jobs.queue', [
             'mayRetry' => $this->access->holds(PermissionKey::SystemJobRetry),
-            'items' => $list instanceof Refusal ? [] : $list->items,
-            'filters' => $filters,
-            'states' => JobQueueItemState::cases(),
+            'items' => $items instanceof Refusal ? null : $items,
             'listRefusal' => $refused,
-            'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.jobs.queue', [...$filters, 'cursor' => $list->nextCursor]),
-            'first' => $cursor === null ? null : $this->urls->route('admin.jobs.queue', $filters),
-            'zone' => $this->time->zone(),
+            'bar' => $bar,
+            'cursor' => $query->get(ListDeclaration::CURSOR),
+            'kept' => $query->withoutPage(),
             'done' => $this->feedback->notice(),
             'refusal' => $this->feedback->refusal(),
         ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));

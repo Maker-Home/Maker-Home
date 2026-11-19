@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Log\LogList;
 use App\Services\Admin\Reauthentications;
+use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
 
 /**
  * The stored log's screen (docs/design.md LOG-4, SEC-59) through the whole frontend, the API answering
- * as the contract describes listLogEntries, which asks for a recent reauthentication.
+ * as the contract describes listLogEntries, which asks for a recent reauthentication. The lines are drawn
+ * under the list's bar, from what the list declares: When, Level, Request id and Done by shown from the
+ * start and the line's id under Add filter, each day sent as the moment it begins, each link into the
+ * log drawing its pill, a mended address and a refusal above the lines.
  */
 final class LogScreenTest extends SystemScreenTestCase
 {
@@ -18,14 +23,7 @@ final class LogScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemLogView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [[
-            'id' => 'Line000000000000000000001',
-            'at' => gmdate('Y-m-d\TH:i:s\Z', time() - 30),
-            'level' => 'warning',
-            'message' => 'A delivery was retried <b>later</b>',
-            'requestId' => 'Request0000000000000000001',
-            'context' => ['subscriptionId' => 'Sub00000000000000000000001', 'attempt' => 2],
-        ]], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [self::line()], 'nextCursor' => null]);
 
         $response = $this->get('/admin/log')->assertOk();
 
@@ -40,27 +38,102 @@ final class LogScreenTest extends SystemScreenTestCase
         self::assertNothingInline($response);
     }
 
-    public function test_one_line_is_opened_by_its_own_id(): void
+    public function test_the_log_registers_its_lists_declaration(): void
+    {
+        $this->assertEquals(LogList::declaration(), app(ListRegistry::class)->named(LogList::ROUTE));
+    }
+
+    public function test_when_level_request_and_person_are_on_the_bar_from_the_start_and_the_line_id_under_add_filter(): void
     {
         $this->signInHolding(PermissionKey::SystemLogView);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => null]);
 
-        $this->get('/admin/log?id=Line000000000000000000001')->assertOk()->assertSee('name="id" value="Line000000000000000000001"', false);
+        $html = (string) $this->get('/admin/log')->assertOk()->getContent();
 
-        $this->assertSame(['id' => 'Line000000000000000000001'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
+        $this->assertSame([[]], array_map(self::queryOf(...), $this->sent('GET', '/api/v1/logEntries')), 'Nothing narrows the list that its address does not say.');
+        $form = self::between($html, '<form method="get" action="http://localhost/admin/log"', '</form>');
+        $at = 0;
+        foreach (['from' => 'When', 'level' => 'Level', 'requestId' => 'Request id', 'personId' => 'Done by'] as $field => $label) {
+            $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown, not set.');
+            $this->assertGreaterThan($at, (int) strpos($form, 'pill-'.$field), 'In the order the list declares.');
+            $at = (int) strpos($form, 'pill-'.$field);
+        }
+        foreach (['debug' => 'Debug', 'info' => 'Info', 'warning' => 'Warning', 'error' => 'Error'] as $value => $words) {
+            $this->assertMatchesRegularExpression('#name="level" value="'.$value.'"\s*>\s*<span>'.$words.' and above</span>#', $form);
+        }
+        $this->assertStringContainsString('<label class="form-label" for="bar-to">Before</label>', $form);
+        $this->assertStringContainsString('data-testid="more-id" data-mh-add="id" data-label="Line id"', self::between($form, 'data-testid="addFilter"', '</details>'));
+        foreach (['data-testid="views"', 'data-testid="listSearch"', 'data-testid="clearAll"', 'logSearch', 'logTimes', 'own time zone', 'Show all lines'] as $none) {
+            $this->assertStringNotContainsString($none, $html, 'No views, no search, nothing to clear, and nothing of the old search.');
+        }
+        $this->assertStringContainsString('No lines found.', $html);
     }
 
-    public function test_the_search_sends_its_filters(): void
+    public function test_the_filters_are_sent_by_apply_each_day_as_the_moment_it_begins_in_the_organizations_zone(): void
+    {
+        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->organizationIn('America/New_York');
+        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => 'more']);
+
+        $html = (string) $this->get('/admin/log?from=2030-01-01&to=2030-02-01&level=error&personId='.self::PERSON_ID.'&id=Line000000000000000000001')->assertOk()->getContent();
+
+        $this->assertSame(['from' => '2030-01-01T05:00:00Z', 'to' => '2030-02-01T05:00:00Z', 'personId' => self::PERSON_ID, 'id' => 'Line000000000000000000001', 'level' => 'error'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
+        $this->assertStringContainsString('>When: from 1 Jan 2030, before 1 Feb 2030<', $html);
+        $this->assertStringContainsString('>Level: Error and above<', $html);
+        $this->assertStringContainsString('>Done by: '.self::PERSON_ID.'<', $html);
+        $this->assertMatchesRegularExpression('#data-testid="pill-id".*?<summary class="mh-pill mh-pill--set"\s+aria-current="true"\s*>Line id: Line000000000000000000001<#s', $html, 'A filter added under Add filter is drawn as its pill.');
+        $this->assertStringContainsString('href="http://localhost/admin/log?from=2030-01-01&amp;to=2030-02-01&amp;level=error&amp;personId='.self::PERSON_ID.'&amp;id=Line000000000000000000001&amp;cursor=more"', $html, 'The next page keeps the filters.');
+        $this->assertStringContainsString('href="http://localhost/admin/log" data-testid="clearAll"', $html);
+    }
+
+    public function test_each_link_into_the_log_opens_it_with_its_filter_drawn_as_a_pill(): void
+    {
+        $this->signInHolding(PermissionKey::SystemLogView, PermissionKey::SystemJobView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [self::line()], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [[
+            'id' => 'QueueItem000000000000001', 'type' => 'hook.deliver', 'state' => 'failed', 'attempts' => 3, 'nextAttemptAt' => null,
+            'lastError' => 'The address answered 500.', 'requestId' => 'Request0000000000000000001', 'createdAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600),
+        ]], 'nextCursor' => null]);
+
+        $log = (string) $this->get('/admin/log')->assertOk()->getContent();
+        $queue = (string) $this->get('/admin/jobs/queue')->assertOk()->getContent();
+        $line = (string) $this->get('/admin/log?id=Line000000000000000000001')->assertOk()->getContent();
+        $request = (string) $this->get('/admin/log?requestId=Request0000000000000000001')->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="http://localhost/admin/log?id=Line000000000000000000001"', $log, 'A line\'s time.');
+        $this->assertStringContainsString('href="http://localhost/admin/log?requestId=Request0000000000000000001"', $log, 'A line\'s request.');
+        $this->assertStringContainsString('href="http://localhost/admin/log?requestId=Request0000000000000000001">See the log</a>', $queue, 'The background task\'s See the log.');
+        $this->assertStringContainsString('href="http://localhost/admin/audit?requestId=Request0000000000000000001">In the audit trail</a>', $log);
+        $this->assertStringContainsString('>Line id: Line000000000000000000001<', $line);
+        $this->assertStringContainsString('>Request id: Request0000000000000000001<', $request);
+        $this->assertSame([[], ['id' => 'Line000000000000000000001'], ['requestId' => 'Request0000000000000000001']], array_map(self::queryOf(...), $this->sent('GET', '/api/v1/logEntries')));
+    }
+
+    public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
     {
         $this->signInHolding(PermissionKey::SystemLogView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => 'more']);
 
-        $response = $this->get('/admin/log?level=error&personId='.self::PERSON_ID.'&requestId=Request0000000000000000001')->assertOk();
+        $this->get('/admin/log?from=2030-01-01T08:00&level=everything&requestId=&bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/log');
+        $this->get('/admin/log?level=error&to=yesterday')->assertStatus(303)->assertRedirect('http://localhost/admin/log?level=error');
 
-        $this->assertSame(['requestId' => 'Request0000000000000000001', 'personId' => self::PERSON_ID, 'level' => 'error'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
-        $response->assertSee('cursor=more', false)->assertSee('id="log-level-4" name="level" value="error" checked', false);
+        $this->assertSame([], $this->sent('GET', '/api/v1/logEntries'), 'The list is asked only at the address as mended.');
+    }
+
+    public function test_a_refusal_of_the_log_is_shown_above_the_lines_under_the_bar(): void
+    {
+        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->organizationIn();
+        $this->refuse('GET', '/api/v1/logEntries', 400, 'malformed', 'Check the search.', ['requestId' => 'This is not a request id.']);
+
+        $html = (string) $this->get('/admin/log?requestId=Request0000000000000000001')->assertStatus(400)->getContent();
+
+        $this->assertLessThan(strpos($html, 'Check the search.'), strpos($html, 'data-testid="listBar"'), 'The bar stays above, to change the filter.');
+        $this->assertLessThan(strpos($html, 'Check the search.'), strpos($html, 'data-testid="logEntries"'));
+        $this->assertStringNotContainsString('data-testid="noLines"', $html);
+        $this->assertStringNotContainsString('is-invalid', $html, 'No field of the old search is marked.');
     }
 
     public function test_one_line_is_asked_for_by_its_own_id(): void
@@ -72,17 +145,6 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->get('/admin/log?id=LineLineLineLineLine01')->assertOk();
 
         $this->assertSame(['id' => 'LineLineLineLineLine01'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
-    }
-
-    public function test_an_empty_log_says_so_and_a_search_that_finds_nothing_leads_back_to_every_line(): void
-    {
-        $this->signInHolding(PermissionKey::SystemLogView);
-        $this->organizationIn();
-        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => null]);
-
-        $this->get('/admin/log')->assertOk()->assertSee('No lines found.')->assertDontSee('Show all lines')->assertDontSee('name="id"', false);
-        $this->get('/admin/log?level=error')->assertOk()->assertSee('No lines found.')
-            ->assertSee('<a class="btn btn-outline-secondary" href="http://localhost/admin/log">Show all lines</a>', false);
     }
 
     public function test_reading_without_a_recent_reauthentication_draws_the_dialog_and_opens_the_same_search_again_once_it_is_given(): void
@@ -139,5 +201,39 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemLogView);
         $this->homeWithNoQueues();
         $this->get('/admin')->assertOk()->assertSee('<span class="nav-link-title">Log</span>', false);
+    }
+
+    /**
+     * A line of the log as the API answers it.
+     *
+     * @return array<string, mixed>
+     */
+    private static function line(): array
+    {
+        return [
+            'id' => 'Line000000000000000000001',
+            'at' => gmdate('Y-m-d\TH:i:s\Z', time() - 30),
+            'level' => 'warning',
+            'message' => 'A delivery was retried <b>later</b>',
+            'requestId' => 'Request0000000000000000001',
+            'context' => ['subscriptionId' => 'Sub00000000000000000000001', 'attempt' => 2],
+        ];
+    }
+
+    /**
+     * The part of a page from one text to the next text after it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $from  Where the part begins.
+     * @param  string  $to  Where it ends.
+     */
+    private static function between(string $html, string $from, string $to): string
+    {
+        $start = strpos($html, $from);
+        self::assertNotFalse($start, 'The page draws '.$from.'.');
+        $end = strpos($html, $to, $start + strlen($from));
+        self::assertNotFalse($end, 'The page draws '.$to.' after '.$from.'.');
+
+        return substr($html, $start, $end - $start);
     }
 }
