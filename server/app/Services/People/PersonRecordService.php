@@ -57,6 +57,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @param  ClockInterface  $clock  When an address is confirmed.
      * @param  LegalNameLocks  $locks  Whether a legal name is locked.
      * @param  LegalNameChangeReasonColumn  $reasonColumn  Whether a person keeps why their legal name changed yet.
+     * @param  StatedAgeColumn  $statedAgeColumn  Whether a person keeps the age they stated yet.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -65,6 +66,7 @@ final readonly class PersonRecordService implements PersonRecords
         private ClockInterface $clock,
         private LegalNameLocks $locks,
         private LegalNameChangeReasonColumn $reasonColumn,
+        private StatedAgeColumn $statedAgeColumn,
     ) {}
 
     /**
@@ -160,7 +162,9 @@ final readonly class PersonRecordService implements PersonRecords
      *
      * @param  Person  $person  The person.
      * @param  DetailsChange  $change  What to change.
-     * @return Person|Refusal A refusal with code `legalNameLocked` for a change of a locked legal name.
+     * @return Person|Refusal A refusal with code `legalNameLocked` for a change of a locked legal name;
+     *                        `dateOfBirthOnRecord` for an age saved beside a date of birth, asked of the
+     *                        row as held; `unavailable` for an age saved while its migration is pending.
      *
      * @throws RecordGone When the person was merged into another.
      */
@@ -172,6 +176,13 @@ final readonly class PersonRecordService implements PersonRecords
             $person->refresh();
             if ($this->changesLockedName($person, $change->legalName)) {
                 return LegalNameLocks::changeRefused();
+            }
+            if ($change->changesStatedAge) {
+                $refused = $this->statedAgeRefusal($person);
+                if ($refused !== null) {
+                    return $refused;
+                }
+                $person->setAttribute('stated_age', $change->statedAge?->value);
             }
             $changed = $this->fillNames($person, $change->legalName, $change->displayName, null);
             if ($change->changesEmail && $this->setMessagePoint($person, ContactPointType::Email, $change->email, $change->emailConfirmed)) {
@@ -192,6 +203,9 @@ final readonly class PersonRecordService implements PersonRecords
                     $changed[] = 'emergencyContact';
                 }
             }
+            if ($person->isDirty('stated_age')) {
+                $changed[] = 'statedAge';
+            }
             if ($person->isDirty()) {
                 $person->save();
             }
@@ -199,6 +213,24 @@ final readonly class PersonRecordService implements PersonRecords
 
             return $person;
         });
+    }
+
+    /**
+     * Why no age may be saved on a person, if none may: a date of birth is on record, from which the age
+     * is worked out (AGE-1), or the column that keeps it is not there yet.
+     *
+     * @param  Person  $person  The person, as stored and held.
+     */
+    private function statedAgeRefusal(Person $person): ?Refusal
+    {
+        if (! $this->statedAgeColumn->isThere()) {
+            return new Refusal(RefusalCode::Unavailable, 'You can\'t save a person\'s age yet. Please try again later.', 'The migration that adds people.stated_age is pending.');
+        }
+        if ($person->date_of_birth !== null) {
+            return new Refusal(RefusalCode::DateOfBirthOnRecord, "{$person->display_name}'s date of birth is on record, so their age is worked out from it.", 'A date of birth is on record, and no age is saved beside it.', ['statedAge' => 'The date of birth is on record.']);
+        }
+
+        return null;
     }
 
     /**

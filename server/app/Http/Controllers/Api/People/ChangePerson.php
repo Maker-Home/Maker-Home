@@ -28,7 +28,9 @@ use App\Support\Refusal;
  * name while the two were the same. While the import source is in charge of the person's details, a
  * change of a field the import brings, the legal name, the email address or the phone number, is
  * refused; the display name, a postal address and an emergency contact, which the import never brings,
- * are entered here (MIG-25).
+ * are entered here (MIG-25). The age saved where no date of birth is known is changed here too, under the
+ * permission that changes a date of birth (`members.person.correct`) and its rules: never on the caller's
+ * own record, nor while the import source is in charge, nor beside a date of birth (AGR-8, MEM-22, PRM-10).
  */
 final readonly class ChangePerson
 {
@@ -58,7 +60,10 @@ final readonly class ChangePerson
      *                        `inChargeElsewhere` for a change of the legal name, the email address or the
      *                        phone number while the import source keeps the details; `legalNameLocked`
      *                        for a legal name other than the one an ID check accepted, which only an
-     *                        admin changes, by setPersonLegalName.
+     *                        admin changes, by setPersonLegalName; for an age saved, `permissionMissing`
+     *                        for a caller who may not correct the record, `ownRecord` for their own,
+     *                        `inChargeElsewhere`, `dateOfBirthOnRecord`, and `unavailable` while its
+     *                        migration is pending.
      */
     public function __invoke(ChangePersonRequest $request, PersonRecord $personId): Person|Refusal
     {
@@ -69,8 +74,14 @@ final readonly class ChangePerson
                 return $allowed;
             }
         }
+        if ($request->changesStatedAge()) {
+            $allowed = $this->mayChangeStatedAge($caller, $personId);
+            if ($allowed !== true) {
+                return $allowed;
+            }
+        }
         $change = $request->change();
-        if (($request->changesLegalName() || $change->changesEmail || $change->changesPhone) && $this->charge->isInChargeElsewhere($personId)) {
+        if (($request->changesLegalName() || $change->changesEmail || $change->changesPhone || $change->changesStatedAge) && $this->charge->isInChargeElsewhere($personId)) {
             return ImportCharge::refusal();
         }
 
@@ -80,6 +91,28 @@ final readonly class ChangePerson
         }
 
         return Person::of($this->views->of($changed, $caller));
+    }
+
+    /**
+     * Whether the caller may save the age of a person whose date of birth is not known: as a date of birth
+     * is changed, by `members.person.correct` for that record, and never on their own (PRM-10).
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PersonRecord  $person  The person the path named.
+     * @return true|Refusal A refusal with code `ownRecord`, `permissionMissing`, or `secondFactorNeeded`
+     *                      where only the caller's powers are not live.
+     */
+    private function mayChangeStatedAge(Caller $caller, PersonRecord $person): true|Refusal
+    {
+        $correct = $this->permissions->forRecord($caller, Permission::MembersPersonCorrect, $person);
+        if ($correct !== true && $correct->code !== RefusalCode::SecondFactorNeeded) {
+            return StandardRefusals::permissionMissing(Permission::MembersPersonCorrect);
+        }
+        if ($caller->personId?->value === $person->public_id) {
+            return new Refusal(RefusalCode::OwnRecord, 'You cannot save your own age. Another admin does.', 'The path names the caller\'s own record, and nobody changes their own age (PRM-10).');
+        }
+
+        return $correct;
     }
 
     /**

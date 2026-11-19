@@ -429,7 +429,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->scriptRoster(self::readable(), ...$waiting());
         $made = '/api/v1/eventCheckIns/'.A::id('zedC').'/signatureRequests';
         $at = self::person('zed').'/checkIns/'.A::id('zedC').'/signatureRequests';
-        $request = ['id' => A::id('code'), 'status' => 'open', 'expiresAt' => self::at('+10 minutes'), 'agreement' => null, 'forName' => 'Zed Waiting', 'signer' => 'person',
+        $request = ['id' => A::id('code'), 'status' => 'open', 'expiresAt' => self::at('+10 minutes'), 'agreement' => null, 'forName' => 'Zed Waiting', 'stillToSign' => ['person'],
             'event' => ['id' => self::EVENT, 'title' => 'Sample event', 'startsAt' => self::at('-1 hour')], 'eventCheckInId' => A::id('zedC'), 'delivery' => 'code',
             'createdBy' => null, 'createdAt' => self::at('now'), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null];
         $this->api->answer('POST', $made, 201, [...$request, 'secret' => 'AdminSecretAdminSecretAdminSecretAdminSec1']);

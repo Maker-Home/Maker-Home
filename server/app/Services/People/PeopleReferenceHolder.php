@@ -129,7 +129,9 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
 
     /**
      * Fill the kept person's date of birth, postal address and emergency contact from the merged row,
-     * each where the kept one has none.
+     * each where the kept one has none, and the age the merged person stated where the kept one has
+     * neither a date of birth nor a stated age (AGR-8). The stated age is written only where the merged
+     * row holds one, so a merge while its migration is pending writes no such column.
      *
      * @param  Person  $from  The person merged, as stored.
      * @param  Person  $to  The person kept, as stored.
@@ -138,6 +140,9 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
     {
         if ($to->date_of_birth === null) {
             $to->date_of_birth = $from->date_of_birth;
+        }
+        if ($to->date_of_birth === null && $to->statedAge() === null && $from->statedAge() !== null) {
+            $to->setAttribute('stated_age', $from->statedAge()->value);
         }
         foreach ([self::POSTAL_COLUMNS, self::EMERGENCY_CONTACT_COLUMNS] as $columns) {
             $keptHasOne = array_filter($columns, static fn (string $column): bool => $to->getAttribute($column) !== null) !== [];

@@ -7,6 +7,7 @@ namespace App\Models\People;
 use App\Contracts\AuditedRecord;
 use App\Contracts\AuditedTogether;
 use App\Enums\AuditClass;
+use App\Enums\People\StatedAge;
 use App\Http\Resources\People\Person as PersonAnswer;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -40,6 +41,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $legal_name The name as the person's government ID shows it, one line of free text.
  * @property ?string $legal_name_change_reason Why the legal name last changed, as the admin who changed it said; null where no reason was given. Written with every change of the legal name, so each change's audit entry holds its own, and given by no answer.
  * @property ?string $date_of_birth The day of birth, `Y-m-d`.
+ * @property ?string $stated_age The age the person was said to be where no date of birth is known, a {@see StatedAge}; null where none was said. Read by statedAge(), which answers null while its migration is pending.
  * @property ?string $postal_line_1
  * @property ?string $postal_line_2
  * @property ?string $postal_line_3
@@ -56,7 +58,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('people')]
 #[Fillable([
-    'display_name', 'legal_name', 'legal_name_change_reason', 'date_of_birth',
+    'display_name', 'legal_name', 'legal_name_change_reason', 'date_of_birth', 'stated_age',
     'postal_line_1', 'postal_line_2', 'postal_line_3', 'postal_city', 'postal_region', 'postal_code', 'postal_country',
     'emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship',
     'merged_into_person_id',
@@ -74,8 +76,8 @@ final class Person extends Model implements AuditedRecord, AuditedTogether
     public const array EMERGENCY_COLUMNS = ['emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship'];
 
     /**
-     * Each column's audit class: the two names, the date of birth and every contact detail are sensitive
-     * (AUD-9), so none of them is held inside an entry where a removal cannot reach it.
+     * Each column's audit class: the two names, the date of birth, the age stated in its place and every
+     * contact detail are sensitive (AUD-9), so none of them is held inside an entry where a removal cannot reach it.
      *
      * @return array<string, AuditClass>
      */
@@ -88,6 +90,7 @@ final class Person extends Model implements AuditedRecord, AuditedTogether
             'legal_name' => AuditClass::Sensitive,
             'legal_name_change_reason' => AuditClass::Sensitive,
             'date_of_birth' => AuditClass::Sensitive,
+            'stated_age' => AuditClass::Sensitive,
             'merged_into_person_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -125,7 +128,7 @@ final class Person extends Model implements AuditedRecord, AuditedTogether
     /**
      * Every sensitive column is a field of this person, read in the trail by whoever may see the field on
      * them: each name by its own class, why the legal name changed as the legal name is, the date of birth
-     * by its own, the postal address and the emergency contact by theirs (AUD-7, AUD-9).
+     * and the age stated in its place by theirs, the postal address and the emergency contact by theirs (AUD-7, AUD-9).
      */
     #[\Override]
     public static function auditPersonFields(): PersonFields
@@ -135,6 +138,7 @@ final class Person extends Model implements AuditedRecord, AuditedTogether
             'legal_name' => [new PersonField(PersonAnswer::class, 'legalName')],
             'legal_name_change_reason' => [new PersonField(PersonAnswer::class, 'legalName')],
             'date_of_birth' => [new PersonField(PersonAnswer::class, 'dateOfBirth')],
+            'stated_age' => [new PersonField(PersonAnswer::class, 'statedAge')],
         ];
         foreach (self::POSTAL_COLUMNS as $column) {
             $fields[$column] = [new PersonField(PersonAnswer::class, 'postalAddress')];
@@ -157,6 +161,17 @@ final class Person extends Model implements AuditedRecord, AuditedTogether
         $day = CarbonImmutable::createFromFormat('!Y-m-d', $this->date_of_birth, 'UTC');
 
         return $day instanceof CarbonImmutable ? $day : null;
+    }
+
+    /**
+     * The age the person was said to be where no date of birth is known; null where none was said, and
+     * while the column's migration is pending, when the row has no such column.
+     */
+    public function statedAge(): ?StatedAge
+    {
+        $stated = $this->getAttribute('stated_age');
+
+        return is_string($stated) ? StatedAge::tryFrom($stated) : null;
     }
 
     /**

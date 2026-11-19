@@ -44,7 +44,7 @@ abstract class SigningTestCase extends PortalTestCase
      * The request as its read answers it to the code or the link.
      *
      * @param  string  $status  How it stands.
-     * @param  string  $signer  Who signs: `person` or `guardian`.
+     * @param  string  $signer  Who signs: `person`, the person alone, or `guardian`, where a parent or guardian signs too.
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
@@ -53,7 +53,7 @@ abstract class SigningTestCase extends PortalTestCase
         return [
             'id' => $this->requestId, 'status' => $status, 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
             'agreement' => ['key' => 'waiver', 'versionNumber' => 2, 'name' => 'Sample waiver'],
-            'forName' => 'Sample Person', 'signer' => $signer,
+            'forName' => 'Sample Person', 'stillToSign' => $signer === 'guardian' ? ['person', 'guardian'] : ['person'],
             'event' => ['id' => A::id('event'), 'title' => 'Sample class', 'startsAt' => $this->startsAt->format('Y-m-d\TH:i:s\Z')],
             ...$fields,
         ];

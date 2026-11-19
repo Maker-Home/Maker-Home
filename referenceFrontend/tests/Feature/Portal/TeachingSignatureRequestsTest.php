@@ -353,7 +353,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     {
         return [
             'id' => A::id($word), 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
-            'agreement' => ['key' => 'waiver', 'versionNumber' => 1, 'name' => 'Liability waiver'], 'forName' => 'Zed Waiting', 'signer' => 'person',
+            'agreement' => ['key' => 'waiver', 'versionNumber' => 1, 'name' => 'Liability waiver'], 'forName' => 'Zed Waiting', 'stillToSign' => ['person'],
             'event' => ['id' => A::id(self::CLASS_WORD), 'title' => 'Woodshop basics', 'startsAt' => $this->now->setTime(18, 0)->format(C::MOMENT)],
             'eventCheckInId' => A::id('zedC'), 'delivery' => 'code', 'createdBy' => ['id' => $this->personId, 'name' => 'Sample Member'],
             'createdAt' => $this->now->format(C::MOMENT), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null, ...$fields,

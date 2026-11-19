@@ -73,7 +73,7 @@ Route::post('/people/identifications', [IdentifyPerson::class, '__invoke'])->mid
 Route::get('/people/{personId}', [ReadPerson::class, '__invoke'])->middleware($member(Permission::MembersPersonView));
 Route::patch('/people/{personId}', [ChangePerson::class, '__invoke'])->middleware([
     ...$member(Permission::MembersPersonUpdate),
-    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::LegalNameLocked),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::LegalNameLocked, RefusalCode::OwnRecord, RefusalCode::DateOfBirthOnRecord, RefusalCode::Unavailable),
 ]);
 Route::put('/people/{personId}/legalName', [SetPersonLegalName::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonCorrect),

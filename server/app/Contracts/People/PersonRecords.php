@@ -68,11 +68,14 @@ interface PersonRecords
      * Change the details sent and leave the rest (MEM-13). An email address sent is the one messages go
      * to, never the sign-in address, which is changed only through {@see SignInAddresses} (MEM-21). A
      * change that changes nothing writes and announces nothing. A legal name other than the one stored is
-     * refused whole while the name is locked.
+     * refused whole while the name is locked. An age saved is refused whole while a date of birth is on
+     * record, and while the column that keeps it is not there yet.
      *
      * @param  Person  $person  The person, who stands.
      * @param  DetailsChange  $change  What to change.
-     * @return Person|Refusal A refusal with code `legalNameLocked` for a change of a locked legal name.
+     * @return Person|Refusal A refusal with code `legalNameLocked` for a change of a locked legal name;
+     *                        `dateOfBirthOnRecord` naming `statedAge` for an age saved beside a date of
+     *                        birth; `unavailable` for an age saved while its migration is pending.
      *
      * @throws RecordGone When the person was merged into another.
      */

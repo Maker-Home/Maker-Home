@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\People\PersonAges;
-use App\Enums\Registrations\SignatureRequestSigner;
+use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Registrations\SignatureRequestStatus;
 use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
 use App\Http\Resources\Registrations\SignatureRequestAgreement;
@@ -21,33 +20,34 @@ use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Agreements\AgreementBook;
+use App\Services\Agreements\AgreementSignatures;
 use App\Services\Events\EventBook;
 use App\Support\People\MaskedEmail;
+use Psr\Clock\ClockInterface;
 
 /**
  * The answers of signature requests (docs/design.md AGR-6, MEM-22), for one or a page in a fixed number of
  * statements for each event and each agreement: where each stands, the agreement it asks, whom it is for
- * and who signs, and the class, with the fields the staff are given beside them. A request made for a
- * person has no class, asks its own agreement, and is signed by the person.
+ * and who still signs it for them, and the class, with the fields the staff are given beside them. A
+ * request made for a person has no class and asks its own agreement.
  */
 final readonly class SignatureRequestAnswers
 {
-    /** The age from which a person signs for themselves. */
-    private const int ADULT_AGE = 18;
-
     /**
      * @param  SignatureRequests  $requests  Where each stands, and the signatures given through them.
      * @param  RegistrationChecks  $checks  The waiver an event asks now.
      * @param  EventBook  $book  An event's title as it stands.
-     * @param  PersonAges  $ages  Whether the person is under 18.
      * @param  AgreementBook  $agreementBook  The current version of a request's own agreement.
+     * @param  AgreementSignatures  $signatures  Who still signs an agreement for each person.
+     * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private SignatureRequests $requests,
         private RegistrationChecks $checks,
         private EventBook $book,
-        private PersonAges $ages,
         private AgreementBook $agreementBook,
+        private AgreementSignatures $signatures,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -101,12 +101,13 @@ final readonly class SignatureRequestAnswers
         $agreements = Agreement::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->agreement_id, $requests))))->get()->keyBy('id')->all();
         $current = $this->agreementBook->currentVersions(array_values($agreements));
         $signedVersions = AgreementVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->agreement_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'agreement_id', 'number'])->keyBy('id')->all();
+        $stillToSign = $this->stillToSign(array_map(static fn (SignatureRequest $request): array => [$people[$request->person_id], $agreements[$request->agreement_id]], $requests));
 
         $answers = [];
-        foreach ($requests as $request) {
+        foreach ($requests as $index => $request) {
             $person = $people[$request->person_id];
             $agreement = $agreements[$request->agreement_id];
-            $signature = $signatures[$request->id] ?? null;
+            $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
             $version = $signature === null ? $current[$agreement->id] : ($signedVersions[$signature->agreement_version_id] ?? $current[$agreement->id]);
             $maker = $people[$request->made_by_person_id] ?? null;
             $answers[$request->id] = new SignatureRequestAnswer(
@@ -115,7 +116,7 @@ final readonly class SignatureRequestAnswers
                 $request->expires_at,
                 new SignatureRequestAgreement($agreement->key, $version->number, $agreement->name),
                 $person->display_name,
-                SignatureRequestSigner::Person,
+                $stillToSign[$index],
                 null,
                 $secret,
                 null,
@@ -163,24 +164,34 @@ final readonly class SignatureRequestAnswers
         $agreementKeys = array_map(static fn (AgreementVersion $version): int => $version->agreement_id, [...array_filter($waivers), ...array_values($signedVersions)]);
         $agreements = Agreement::query()->whereKey(array_values(array_unique($agreementKeys)))->get()->keyBy('id')->all();
 
+        $asked = [];
+        foreach ($requests as $index => $request) {
+            $checkIn = $checkIns[(int) $request->event_check_in_id];
+            $registration = $registrations[$checkIn->event_registration_id];
+            $event = $events[$registration->event_id];
+            $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
+            $version = $signature === null ? $waivers[$event->id] : ($signedVersions[$signature->agreement_version_id] ?? null);
+            $asked[$index] = [$people[$registration->person_id], $version === null ? null : ($agreements[$version->agreement_id] ?? null)];
+        }
+        $stillToSign = $this->stillToSign($asked);
+
         $answers = [];
-        foreach ($requests as $request) {
+        foreach ($requests as $index => $request) {
             $checkIn = $checkIns[(int) $request->event_check_in_id];
             $registration = $registrations[$checkIn->event_registration_id];
             $event = $events[$registration->event_id];
             $person = $people[$registration->person_id];
-            $signature = $signatures[$request->id] ?? null;
+            $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
             $version = $signature === null ? $waivers[$event->id] : ($signedVersions[$signature->agreement_version_id] ?? null);
-            $agreement = $version === null ? null : ($agreements[$version->agreement_id] ?? null);
+            $agreement = $asked[$index][1];
             $maker = $people[$request->made_by_person_id] ?? null;
-            $age = $this->ages->age($person);
             $answers[$request->id] = new SignatureRequestAnswer(
                 $request->publicId(),
                 $statuses[$request->id],
                 $request->expires_at,
                 $version === null || $agreement === null ? null : new SignatureRequestAgreement($agreement->key, $version->number, $agreement->name),
                 $person->display_name,
-                $age !== null && $age < self::ADULT_AGE ? SignatureRequestSigner::Guardian : SignatureRequestSigner::Person,
+                $stillToSign[$index],
                 new SignatureRequestEvent($event->publicId(), $titles[$event->id], $meetings[$checkIn->event_meeting_id]->starts_at),
                 $secret,
                 $checkIn->publicId(),
@@ -195,5 +206,27 @@ final readonly class SignatureRequestAnswers
         }
 
         return $answers;
+    }
+
+    /**
+     * Who still signs, now, for the person of each of some requests in the agreement it asks, read once
+     * for them all: the person first, then a parent or guardian; empty once they are current, and where
+     * the request asks no agreement.
+     *
+     * @param  array<int, array{0: Person, 1: ?Agreement}>  $asked  Each request's person and agreement, by the requests' places in the list.
+     * @return array<int, list<AgreementSigner>> By the same places.
+     */
+    private function stillToSign(array $asked): array
+    {
+        $known = array_filter($asked, static fn (array $pair): bool => $pair[1] !== null);
+        /** @var array<int, array{0: Person, 1: Agreement}> $known */
+        $missing = $this->signatures->stillToSignOfEach($known, $this->clock->now());
+
+        $each = [];
+        foreach (array_keys($asked) as $index) {
+            $each[$index] = $missing[$index] ?? [];
+        }
+
+        return $each;
     }
 }

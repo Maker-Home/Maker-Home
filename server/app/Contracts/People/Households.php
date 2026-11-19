@@ -42,7 +42,9 @@ interface Households
 
     /**
      * Give a person a place on a plan's household from today, as its payer added them (MEM-2, D271): the
-     * place keeps the age band they were added as, which is never their age (AGE-1), and who added them.
+     * place keeps the age band they were added as, which is never their age (AGE-1) and says whether they are
+     * under 18 for an agreement only where no date of birth and no stated age is on record (AGR-8), and who
+     * added them.
      *
      * @param  Household  $household  The household.
      * @param  Person  $person  The person.

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\People\Guardianships;
-use App\Contracts\People\PersonAges;
+use App\Contracts\People\Minors;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
@@ -63,9 +63,6 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class SignatureRequestEmails
 {
-    /** The age from which a person signs for themselves. */
-    private const int ADULT_AGE = 18;
-
     /** The window the count of a class's requests is taken over, in seconds. */
     private const int HOUR = 3_600;
 
@@ -77,7 +74,7 @@ final readonly class SignatureRequestEmails
      * @param  SignatureRequests  $requests  The check that the person still waits, under the event's lock.
      * @param  PersonRecords  $people  The address each person's messages go to.
      * @param  Guardianships  $guardianships  The parents and guardians on record of a person under 18.
-     * @param  PersonAges  $ages  Whether the person is under 18.
+     * @param  Minors  $minors  Whether a person is under 18, as the one place that decides it says.
      * @param  SettingsReader  $settings  The limits and the link's lifetime.
      * @param  EventDays  $days  The moment now, and the organization's time of a moment.
      * @param  Dispatcher  $jobs  Pushes the jobs that send the links.
@@ -89,7 +86,7 @@ final readonly class SignatureRequestEmails
         private SignatureRequests $requests,
         private PersonRecords $people,
         private Guardianships $guardianships,
-        private PersonAges $ages,
+        private Minors $minors,
         private SettingsReader $settings,
         private EventDays $days,
         private Dispatcher $jobs,
@@ -275,8 +272,7 @@ final readonly class SignatureRequestEmails
     private function targets(Person $person, ?string $typed): array
     {
         $targets = [];
-        $age = $this->ages->age($person);
-        if ($age !== null && $age < self::ADULT_AGE) {
+        if ($this->minors->isUnder18($person)) {
             foreach ($this->guardianships->guardiansOf($person) as $guardian) {
                 $address = $this->people->email($guardian)?->value;
                 if ($address !== null) {

@@ -38,7 +38,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting();
 
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->display_name)
-            ->assertJsonPath('signer', 'person')->assertJsonPath('event.id', $at['event']->public_id)->assertJsonPath('agreement.key', $this->waiver->key)->assertJsonPath('agreement.name', 'Liability waiver');
+            ->assertJsonPath('stillToSign', ['person'])->assertJsonPath('event.id', $at['event']->public_id)->assertJsonPath('agreement.key', $this->waiver->key)->assertJsonPath('agreement.name', 'Liability waiver');
         $this->assertStringContainsString('no-store', (string) $made->headers->get('Cache-Control'));
         $secret = (string) $made->json('secret');
         $this->assertGreaterThanOrEqual(43, strlen($secret), '256 random bits.');
@@ -53,7 +53,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         foreach (['eventCheckInId', 'delivery', 'createdBy', 'addressHint', 'addressTyped', 'signedAt', 'secret'] as $field) {
             $public->assertJsonMissingPath($field);
         }
-        $this->assertSame(['id', 'status', 'expiresAt', 'agreement', 'forName', 'signer', 'event'], array_keys((array) $public->json()), 'Nothing else is given.');
+        $this->assertSame(['id', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'event'], array_keys((array) $public->json()), 'Nothing else is given.');
 
         $roster = $this->read((string) $made->json('id'), null, $at['as'])->assertStatus(200)->assertJsonPath('eventCheckInId', $at['checkInId'])->assertJsonPath('delivery', 'code')
             ->assertJsonPath('createdBy.id', $at['teacher']->public_id)->assertJsonPath('addressHint', null)->assertJsonPath('addressTyped', false)->assertJsonPath('signedAt', null);

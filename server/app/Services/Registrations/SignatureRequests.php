@@ -6,12 +6,13 @@ namespace App\Services\Registrations;
 
 use App\Contracts\Agreements\Agreements;
 use App\Contracts\Events\Teaching;
-use App\Contracts\People\PersonAges;
+use App\Contracts\People\Minors;
 use App\Contracts\People\Suspensions;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\RandomSource;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\SettingsReader;
+use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -60,17 +61,17 @@ use Psr\Log\LoggerInterface;
  * is no credential. A new code for the same check-in ends the one before it, by the rule of where a
  * request stands, with nothing stored.
  *
- * Signing locks the request, asks that it is `open`, and records the signature through the agreements
- * part's one path, naming the request, in one transaction: of two at once one signs and the other is
- * refused. The signature is announced as every signature is, and the check-in follows it.
+ * Signing locks the request, asks that it is `open`, and records one part of the signature through the
+ * agreements part's one path, naming the request, in one transaction: of two at once one signs and the
+ * other is refused or waits its turn. A person under 18 is current once both their own part and a parent's
+ * or guardian's are signed (AGR-8), so one request takes the two, one after the other, and stays `open`
+ * until its person is current. Each signature is announced as every signature is, and the check-in
+ * follows the person becoming current, never the first part.
  */
 final readonly class SignatureRequests
 {
     /** How many random bytes a code's secret has: 256 bits. */
     public const int SECRET_BYTES = 32;
-
-    /** The age from which a person signs for themselves. */
-    private const int ADULT_AGE = 18;
 
     /**
      * @param  ConnectionInterface  $database  The transaction a request is made and signed in.
@@ -87,7 +88,7 @@ final readonly class SignatureRequests
      * @param  EventDays  $days  The moment now.
      * @param  CursorPager  $pager  Pages a list.
      * @param  LoggerInterface  $log  The log.
-     * @param  PersonAges  $ages  Whether the person is under 18, signed for by a parent or guardian.
+     * @param  Minors  $minors  Whether the person is under 18, so a parent or guardian signs too, and whether any age is on record.
      * @param  ScopeSubjects  $subjects  The request a link's token was issued for.
      * @param  AgreementSignatures  $signatures  Whether a person is current in each of some agreements, asked once.
      * @param  SentToPersonColumn  $columns  Whether a request names its person and agreement yet.
@@ -107,7 +108,7 @@ final readonly class SignatureRequests
         private EventDays $days,
         private CursorPager $pager,
         private LoggerInterface $log,
-        private PersonAges $ages,
+        private Minors $minors,
         private ScopeSubjects $subjects,
         private AgreementSignatures $signatures,
         private SentToPersonColumn $columns,
@@ -310,7 +311,10 @@ final readonly class SignatureRequests
      * @param  Person  $by  The admin who pressed.
      * @return ?Refusal `notFound` for a person merged away, or a maker suspended or no longer holding
      *                  `members.agreement.recordPaper` by a role, as the permission step answers one;
-     *                  `guardianNeeded` for a person under 18; `alreadySigned` for a person current in it.
+     *                  `alreadySigned` for a person current in it; `ageNeeded` for a person with no age
+     *                  on record, neither a date of birth nor an age saved, so it is not known whether a
+     *                  parent or guardian signs with them. A person under 18 is asked for, and signs with
+     *                  a parent or guardian on the same request.
      */
     public function personUnderLock(Person $person, Agreement $agreement, Person $by): ?Refusal
     {
@@ -320,12 +324,11 @@ final readonly class SignatureRequests
         if ($stored === null || $stored->isMerged() || ! isset($held[$by->id]) || $held[$by->id]->isMerged() || $this->makersWhoMayRecord([$by->id], $now) === []) {
             return StandardRefusals::notFound();
         }
-        $age = $this->ages->age($stored);
-        if ($age !== null && $age < self::ADULT_AGE) {
-            return new Refusal(RefusalCode::GuardianNeeded, "{$stored->display_name} is under 18, so a guardian signs for them. Record the guardian's signature on paper.", 'A person under 18 is signed for by a guardian, recorded on paper; no signature request is made for them.');
-        }
         if ($this->agreements->isCurrent($stored, $agreement, $now)) {
             return new Refusal(RefusalCode::AlreadySigned, "{$stored->display_name} has signed this already.", 'The person is current in the agreement.');
+        }
+        if (! $this->minors->ageOnRecord($stored)->isKnown()) {
+            return new Refusal(RefusalCode::AgeNeeded, "Say whether {$stored->display_name} is 18 or older, or under 18, first.", 'The person has no date of birth and no age saved, so whether a parent or guardian signs with them is not known; changePerson saves statedAge.');
         }
 
         return null;
@@ -372,30 +375,33 @@ final readonly class SignatureRequests
     }
 
     /**
-     * Sign the waiver through a request, its secret proven, in one transaction: the request locked, asked
-     * to be `open`, and the signature recorded for its person at the check-in, naming the request. The
-     * name is taken as typed, and for a person under 18 it is a parent's or guardian's.
+     * Sign one part of the waiver through a request, its secret proven, in one transaction: the request
+     * locked, asked to be `open`, and the part recorded for its person at the check-in, naming the request.
+     * The name is taken as typed. For a person under 18 the caller says whose part it is: their own, or a
+     * parent's or guardian's, which is recorded as by a guardian not on record. An adult signs their own.
      *
      * @param  SignatureRequest  $request  The request.
      * @param  string  $agreementKey  The key of the agreement signed.
      * @param  int  $versionNumber  The version read and signed.
      * @param  string  $nameAsSigned  The name as typed.
+     * @param  ?AgreementSigner  $signer  Whose part it is; null where none was said.
      * @return SignatureRequest|Refusal A refusal: `signatureRequestRefused` for a request that is not
      *                                  open; `unknownReference` naming `agreementKey` or `versionNumber`
      *                                  for an agreement that is not the one the request asks, or a
-     *                                  version not on file; `versionNotCurrent`. A person under 18
-     *                                  is signed for by a parent or guardian in the name typed, marked
-     *                                  as by a guardian not on record, and never refused for it.
+     *                                  version not on file; `signerNeeded` naming `signer` for a person
+     *                                  under 18 with no part said; `notUnder18` naming `signer` for a
+     *                                  guardian's part of an adult; `alreadySigned` for a part that counts
+     *                                  already, as the agreements part refuses one; `versionNotCurrent`.
      */
-    public function sign(SignatureRequest $request, string $agreementKey, int $versionNumber, string $nameAsSigned): SignatureRequest|Refusal
+    public function sign(SignatureRequest $request, string $agreementKey, int $versionNumber, string $nameAsSigned, ?AgreementSigner $signer = null): SignatureRequest|Refusal
     {
-        return $this->database->transaction(function () use ($request, $agreementKey, $versionNumber, $nameAsSigned): SignatureRequest|Refusal {
+        return $this->database->transaction(function () use ($request, $agreementKey, $versionNumber, $nameAsSigned, $signer): SignatureRequest|Refusal {
             $locked = SignatureRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
             if ($this->statusesOf([$locked])[$locked->id] !== SignatureRequestStatus::Open) {
                 return self::refused();
             }
             if ($locked->isForPerson()) {
-                return $this->signForPerson($locked, $agreementKey, $versionNumber, $nameAsSigned);
+                return $this->signForPerson($locked, $agreementKey, $versionNumber, $nameAsSigned, $signer);
             }
             $checkIn = EventCheckIn::query()->whereKey($locked->event_check_in_id)->firstOrFail();
             $event = $this->eventOf($locked) ?? throw new \LogicException('A check-in\'s request has a class.');
@@ -412,9 +418,7 @@ final readonly class SignatureRequests
             if ($version === null) {
                 return new Refusal(RefusalCode::UnknownReference, 'That agreement has no version with that number.', 'versionNumber names no version of the agreement.', ['versionNumber' => 'The agreement has no such version.']);
             }
-            // A person under 18 is signed for by a parent or guardian, in the name typed, with no guardian on record named.
-            $age = $this->ages->age($person);
-            $signed = $this->agreements->record(new SignatureToRecord($version, $person, $nameAsSigned, AgreementSigningPlace::CheckIn, signatureRequestKey: $locked->id, guardianNotOnRecord: $age !== null && $age < self::ADULT_AGE));
+            $signed = $this->recordPart($locked, $version, $person, $nameAsSigned, AgreementSigningPlace::CheckIn, $signer);
             if ($signed instanceof Refusal) {
                 return $signed;
             }
@@ -425,17 +429,50 @@ final readonly class SignatureRequests
     }
 
     /**
+     * Record one part of a signature through a locked, open request, inside the transaction of
+     * {@see sign()}: for a person under 18, as {@see Minors} decides it, the part said, the guardian's in
+     * the name typed with no guardian on record named; for anyone else their own. A part that counts
+     * already is refused as the agreements part's one rule refuses it.
+     *
+     * @param  SignatureRequest  $locked  The request, locked.
+     * @param  AgreementVersion  $version  The version signed.
+     * @param  Person  $person  The person the request is for.
+     * @param  string  $nameAsSigned  The name as typed.
+     * @param  AgreementSigningPlace  $place  Where it is signed: at a check-in, or at onboarding.
+     * @param  ?AgreementSigner  $signer  Whose part it is; null where none was said.
+     * @return AgreementSignature|Refusal A refusal as {@see sign()} gives one.
+     */
+    private function recordPart(SignatureRequest $locked, AgreementVersion $version, Person $person, string $nameAsSigned, AgreementSigningPlace $place, ?AgreementSigner $signer): AgreementSignature|Refusal
+    {
+        $minor = $this->minors->isUnder18($person);
+        if ($minor && $signer === null) {
+            return new Refusal(RefusalCode::SignerNeeded, "Say who is signing: {$person->display_name} or a parent or guardian.", 'The person is under 18, so both they and a parent or guardian sign; signer says whose part this is.', ['signer' => 'Say who is signing.']);
+        }
+        if (! $minor && $signer === AgreementSigner::Guardian) {
+            return new Refusal(RefusalCode::NotUnder18, "{$person->display_name} signs this themselves.", 'The person is not under 18, so only their own part is signed.', ['signer' => 'An adult signs only their own part.']);
+        }
+        $part = new SignatureToRecord($version, $person, $nameAsSigned, $place, signatureRequestKey: $locked->id, guardianNotOnRecord: $signer === AgreementSigner::Guardian);
+        $already = $this->signatures->alreadySigned($part);
+        if ($already !== null) {
+            return $already;
+        }
+
+        return $this->agreements->record($part);
+    }
+
+    /**
      * Sign a request made for a person, locked and open, inside the transaction of {@see sign()}: in its own
-     * agreement, at its current version, at the place `onboarding`, naming the request, by the person
-     * themselves and never as a guardian.
+     * agreement, at its current version, at the place `onboarding`, naming the request, one part as
+     * {@see recordPart()} records it.
      *
      * @param  SignatureRequest  $locked  The request, locked.
      * @param  string  $agreementKey  The key of the agreement signed.
      * @param  int  $versionNumber  The version read and signed.
      * @param  string  $nameAsSigned  The name as typed.
+     * @param  ?AgreementSigner  $signer  Whose part it is; null where none was said.
      * @return SignatureRequest|Refusal A refusal as {@see sign()} gives one.
      */
-    private function signForPerson(SignatureRequest $locked, string $agreementKey, int $versionNumber, string $nameAsSigned): SignatureRequest|Refusal
+    private function signForPerson(SignatureRequest $locked, string $agreementKey, int $versionNumber, string $nameAsSigned, ?AgreementSigner $signer): SignatureRequest|Refusal
     {
         ['person' => $person, 'agreement' => $own] = $this->subjectOf($locked) ?? throw new \LogicException('A request made for a person names one.');
         $agreement = $this->book->find($agreementKey);
@@ -446,7 +483,7 @@ final readonly class SignatureRequests
         if ($version === null) {
             return new Refusal(RefusalCode::UnknownReference, 'That agreement has no version with that number.', 'versionNumber names no version of the agreement.', ['versionNumber' => 'The agreement has no such version.']);
         }
-        $signed = $this->agreements->record(new SignatureToRecord($version, $person, $nameAsSigned, AgreementSigningPlace::Onboarding, signatureRequestKey: $locked->id));
+        $signed = $this->recordPart($locked, $version, $person, $nameAsSigned, AgreementSigningPlace::Onboarding, $signer);
         if ($signed instanceof Refusal) {
             return $signed;
         }
@@ -498,7 +535,9 @@ final readonly class SignatureRequests
     }
 
     /**
-     * The signatures given through some requests, by the requests' row keys, in one statement.
+     * The newest signature given through each of some requests, by the requests' row keys, in one
+     * statement: for a person under 18, whose two parts may both be signed through one request, the part
+     * signed last.
      *
      * @param  list<SignatureRequest>  $requests  The requests.
      * @return array<int, AgreementSignature>
@@ -510,7 +549,7 @@ final readonly class SignatureRequests
         }
         $signatures = [];
         foreach (AgreementSignature::query()->whereIn('signature_request_id', array_map(static fn (SignatureRequest $request): int => $request->id, $requests))->orderBy('id')->get() as $signature) {
-            $signatures[(int) $signature->signature_request_id] ??= $signature;
+            $signatures[(int) $signature->signature_request_id] = $signature;
         }
 
         return $signatures;
@@ -519,9 +558,12 @@ final readonly class SignatureRequests
     /**
      * Where each of some requests stands now, by the first that fits, in a fixed number of statements for
      * each event and each maker of a check-in's request, and for each person of a request made for a
-     * person. A check-in's request:
+     * person. Either is `signed` once a signature names it that made its person current when it was given,
+     * as the agreements part judges it ({@see AgreementSignatures::currentWhenSigned()}): an adult's first,
+     * and for a person under 18 the second of their two parts. Until then a request that names a signature
+     * is judged as one that names none. A check-in's request:
      *
-     * - `signed`: a signature names it;
+     * - `signed`: a signature names it that made its person current;
      * - `open`: it has not run out; today, in the organization's days, is the day of its check-in's
      *   meeting, so it ends with that day whatever its link has left; its registration is confirmed; its
      *   check-in still waits, not checked in and its person not current in the waiver the event asks; the
@@ -532,9 +574,8 @@ final readonly class SignatureRequests
      *
      * A request made for a person, at onboarding:
      *
-     * - `signed`: a signature names it;
-     * - `open`: it has not run out; its person is 18 or over, not merged away, and not current in its
-     *   agreement; its maker is not suspended and holds `members.agreement.recordPaper` by a role now; and,
+     * - `signed`: a signature names it that made its person current;
+     * - `open`: it has not run out; its person is not merged away, and not current in its agreement; its maker is not suspended and holds `members.agreement.recordPaper` by a role now; and,
      *   for a code, it is the newest code for that person and agreement among the requests made for a
      *   person;
      * - `ended`: otherwise. No day rule.
@@ -565,20 +606,33 @@ final readonly class SignatureRequests
             return [];
         }
         $now = CarbonImmutable::instance($this->days->now());
-        $signed = $this->signaturesOf($requests);
+        $newestSigned = $this->signaturesOf($requests);
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->person_id, $requests))))->get()->keyBy('id')->all();
         $agreements = Agreement::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => $request->agreement_id, $requests))))->get()->keyBy('id')->all();
-        // Asked once for each person, of every agreement their requests ask: a person's page is one person.
+        // Asked once for each person, of every agreement their requests ask, now and when each was signed through: a person's page is one person.
         $current = [];
+        $whenSigned = [];
         foreach ($people as $person) {
             $theirs = [];
+            $given = [];
             foreach ($requests as $request) {
                 if ($request->person_id === $person->id && isset($agreements[$request->agreement_id])) {
                     $theirs[$request->agreement_id] = $agreements[$request->agreement_id];
+                    if (isset($newestSigned[$request->id])) {
+                        $given[] = $newestSigned[$request->id];
+                    }
                 }
             }
-            foreach ($this->signatures->currentIn($person, array_values($theirs), $now) as $agreementKey => $isCurrent) {
+            $standing = $this->signatures->currentNowAndWhenSigned($person, array_values($theirs), $now, $given);
+            foreach ($standing['current'] as $agreementKey => $isCurrent) {
                 $current[$agreementKey][$person->id] = $isCurrent;
+            }
+            $whenSigned += $standing['whenSigned'];
+        }
+        $signed = [];
+        foreach ($newestSigned as $requestKey => $signature) {
+            if ($whenSigned[$signature->id] ?? false) {
+                $signed[$requestKey] = true;
             }
         }
         $newest = [];
@@ -590,13 +644,11 @@ final readonly class SignatureRequests
         $statuses = [];
         foreach ($requests as $request) {
             $person = $people[$request->person_id] ?? null;
-            $age = $person === null ? null : $this->ages->age($person);
             $statuses[$request->id] = match (true) {
                 isset($signed[$request->id]) => SignatureRequestStatus::Signed,
                 $person !== null
                     && $request->expires_at > $now
                     && ! $person->isMerged()
-                    && ($age === null || $age >= self::ADULT_AGE)
                     && ($current[$request->agreement_id][$person->id] ?? false) === false
                     && isset($mayRecord[$request->made_by_person_id])
                     && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$request->person_id.':'.$request->agreement_id] ?? null) === $request->id) => SignatureRequestStatus::Open,
@@ -619,7 +671,7 @@ final readonly class SignatureRequests
             return [];
         }
         $now = CarbonImmutable::instance($this->days->now());
-        $signed = $this->signaturesOf($requests);
+        $signed = $this->completed($requests);
         $checkInKeys = array_values(array_unique(array_map(static fn (SignatureRequest $request): int => (int) $request->event_check_in_id, $requests)));
         $checkIns = EventCheckIn::query()->whereKey($checkInKeys)->get()->keyBy('id')->all();
         $meetings = EventMeeting::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_meeting_id, $checkIns))))->get()->keyBy('id')->all();
@@ -657,6 +709,27 @@ final readonly class SignatureRequests
         }
 
         return $statuses;
+    }
+
+    /**
+     * Which of some check-ins' requests are signed: a signature names it that made its person current when
+     * it was given, as {@see statusesOf()} says.
+     *
+     * @param  list<SignatureRequest>  $requests  The requests.
+     * @return array<int, true> By the requests' row keys.
+     */
+    private function completed(array $requests): array
+    {
+        $newest = $this->signaturesOf($requests);
+        $current = $this->signatures->currentWhenSigned(array_values($newest));
+        $completed = [];
+        foreach ($newest as $requestKey => $signature) {
+            if ($current[$signature->id] ?? false) {
+                $completed[$requestKey] = true;
+            }
+        }
+
+        return $completed;
     }
 
     /**

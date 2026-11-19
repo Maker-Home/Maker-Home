@@ -26,7 +26,7 @@ use App\Models\People\SignInAddressCheck;
  *   not announced.
  * - `person.merged`: `personId` (the record kept), `mergedPersonId`, and `signInAddressChangeId` where
  *   the merge released a sign-in address; changed, the kept record's own fields that the merge filled
- *   from the merged one (`dateOfBirth`, `postalAddress`, `emergencyContact`), and `contactPoints` where
+ *   from the merged one (`dateOfBirth`, `statedAge`, `postalAddress`, `emergencyContact`), and `contactPoints` where
  *   the merged record's points moved to it.
  * - `signInAddress.changed`: `personId`, `contactPointId`, `signInAddressChangeId`, and `idCheckId`
  *   where an ID check allowed it; changed, `signInAddress`, and `email` where the new address is now
@@ -39,6 +39,7 @@ final readonly class PeopleAnnouncements
         'display_name' => 'displayName',
         'legal_name' => 'legalName',
         'date_of_birth' => 'dateOfBirth',
+        'stated_age' => 'statedAge',
         'postal_line_1' => 'postalAddress',
         'postal_line_2' => 'postalAddress',
         'postal_line_3' => 'postalAddress',

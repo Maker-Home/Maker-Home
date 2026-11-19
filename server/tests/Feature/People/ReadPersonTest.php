@@ -30,7 +30,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
     /** The fields of every class a person sees of themselves: all but what admins record. */
     private const array OWN_FIELDS = [
         'id', 'displayName', 'legalName', 'legalNameLocked', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf',
-        'inChargeElsewhere', 'importedAt', 'dateOfBirth', 'signInAddress', 'secondFactorSetUp', 'orientationPhoto', 'householdId', 'suspended', 'standing',
+        'inChargeElsewhere', 'importedAt', 'dateOfBirth', 'statedAge', 'signInAddress', 'secondFactorSetUp', 'orientationPhoto', 'householdId', 'suspended', 'standing',
         'plan', 'paidThrough', 'registrationBlockedUntil', 'untiedChatAccounts', 'nameFields', 'profileFields', 'mayBeTexted', 'household', 'memberships', 'roles', 'noShowWarning', 'balance',
     ];
 
@@ -80,8 +80,9 @@ final class ReadPersonTest extends PeopleOperationsTestCase
             $this->assertArrayHasKey($field, $seen, "{$field} is seen by every admin who can look the person up.");
         }
         $this->assertArrayNotHasKey('dateOfBirth', $seen, 'The date of birth keeps a permission of its own.');
+        $this->assertArrayNotHasKey('statedAge', $seen, 'So does the age stated in its place.');
         $this->assertSame($person->date_of_birth, $atEdit['dateOfBirth']);
-        $this->assertSame(array_keys($seen), array_values(array_diff(array_keys($atEdit), ['dateOfBirth'])), 'The edit level sees no more than the view level but the date of birth.');
+        $this->assertSame(array_keys($seen), array_values(array_diff(array_keys($atEdit), ['dateOfBirth', 'statedAge'])), 'The edit level sees no more than the view level but the age.');
     }
 
     public function test_a_payer_and_another_adult_of_the_household_see_the_account_and_no_more(): void

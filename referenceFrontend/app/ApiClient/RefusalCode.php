@@ -58,6 +58,7 @@ enum RefusalCode: string
     case HouseholdConflict = 'householdConflict';
     case OwnRecord = 'ownRecord';
     case DateOfBirthConflict = 'dateOfBirthConflict';
+    case DateOfBirthOnRecord = 'dateOfBirthOnRecord';
     case AlreadySuspended = 'alreadySuspended';
     case ChatAccountTaken = 'chatAccountTaken';
     case NoSecondFactor = 'noSecondFactor';
@@ -87,6 +88,8 @@ enum RefusalCode: string
     case LinkRefused = 'linkRefused';
     case VersionNotCurrent = 'versionNotCurrent';
     case GuardianNeeded = 'guardianNeeded';
+    case SignerNeeded = 'signerNeeded';
+    case AgeNeeded = 'ageNeeded';
     case ScanNotTaken = 'scanNotTaken';
     case AgreementKeyTaken = 'agreementKeyTaken';
     case AgreementNeeded = 'agreementNeeded';

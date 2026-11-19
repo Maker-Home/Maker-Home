@@ -16,12 +16,14 @@ final readonly class SignSignatureRequestAgreementRequest
      * @param  int  $versionNumber  The version read and signed, which is the current one.
      * @param  string  $nameAsSigned  The name of whoever signs, as they typed it.
      * @param  string|Omitted  $secret  The secret the code was made with, which with its id is the credential: its id alone is none. Left out by a caller whose token the emailed link was exchanged for.
+     * @param  AgreementSigner|Omitted  $signer  Whose part is signed: `person`, the person the request is for, or `guardian`, a parent or guardian of a person under 18, in the name typed, matched against nobody on record. Required where the person is under 18, refused signerNeeded when left out; only `person` is taken for anyone else, and left out it is `person`. The request's stillToSign lists the parts still to sign.
      */
     public function __construct(
         public string $agreementKey,
         public int $versionNumber,
         public string $nameAsSigned,
         #[\SensitiveParameter] public string|Omitted $secret = Omitted::Field,
+        public AgreementSigner|Omitted $signer = Omitted::Field,
     ) {}
 
     /**
@@ -38,6 +40,7 @@ final readonly class SignSignatureRequestAgreementRequest
             versionNumber: Decode::asInt(Decode::field($data, 'versionNumber')),
             nameAsSigned: Decode::asString(Decode::field($data, 'nameAsSigned')),
             secret: array_key_exists('secret', $data) ? (Decode::asString($data['secret'])) : Omitted::Field,
+            signer: array_key_exists('signer', $data) ? (Decode::case(AgreementSigner::class, Decode::asString($data['signer']))) : Omitted::Field,
         );
     }
 
@@ -54,6 +57,9 @@ final readonly class SignSignatureRequestAgreementRequest
         $fields['nameAsSigned'] = $this->nameAsSigned;
         if ($this->secret !== Omitted::Field) {
             $fields['secret'] = $this->secret;
+        }
+        if ($this->signer !== Omitted::Field) {
+            $fields['signer'] = $this->signer->value;
         }
 
         return $fields;

@@ -21,10 +21,10 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A person under 18 signed for at the door (docs/design.md AGR-6, AGR-8, AGE-7): the full set, since it
- * decides who is current in the waiver. Through a signature request a parent or guardian signs in the name
- * they type, with no guardian on record named, and the signature is marked so. It is the guardian's part:
- * once the person's own is signed too they are current, so they are checked in, and it stops counting on
- * their eighteenth birthday as a guardian's does.
+ * decides who is current in the waiver. Through a signature request a parent or guardian signs their part
+ * in the name they type, with no guardian on record named, and the signature is marked so. Once the
+ * person's own is signed too, through the same request, they are current, so they are checked in, and it
+ * stops counting on their eighteenth birthday as a guardian's does.
  * A minor with a guardian on record is signed for the same way, and the guardian's own signing is as it
  * was. The mark is refused from every other way of signing, and the day by which everyone signs again
  * holds for it as for any signature. While the column's migration is pending, signing and who is
@@ -36,9 +36,9 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
     {
         $minor = $this->bornOn(CarbonImmutable::now()->subYears(15));
         $at = $this->arrivedWaiting($minor);
-        $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('signer', 'guardian');
+        $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('stillToSign', ['person', 'guardian']);
 
-        $this->sign($made, ['nameAsSigned' => 'Any Parent Typed'])->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('signer', 'guardian');
+        $this->sign($made, ['nameAsSigned' => 'Any Parent Typed', 'signer' => 'guardian'])->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('stillToSign', ['person']);
 
         $signature = $this->theirAtTheDoor($minor);
         $this->assertSame([null, true, 'Any Parent Typed'], [$signature->guardian_person_id, $signature->signed_by_guardian_not_on_record, $signature->name_as_signed]);
@@ -46,7 +46,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
         $this->deliverSignatureHooks($minor);
         $this->assertNull($this->checkInNow($at['checkInId'])->checked_in_at, 'Not checked in on the guardian\'s part alone.');
 
-        $this->signWaiver($minor);
+        $this->sign($made, ['nameAsSigned' => $minor->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('stillToSign', []);
         $this->assertTrue($this->isCurrent($minor));
         $this->deliverSignatureHooks($minor);
         $this->assertNotNull($this->checkInNow($at['checkInId'])->checked_in_at, 'Checked in once both have signed.');
@@ -57,7 +57,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
         // The class meets in three days; the person turns 18 five days after that.
         $minor = $this->bornOn(CarbonImmutable::now()->addDays(8)->subYears(18));
         $at = $this->arrivedWaiting($minor);
-        $this->sign($this->press($at['checkInId'], $at['as'])->assertStatus(201))->assertStatus(200);
+        $this->sign($this->press($at['checkInId'], $at['as'])->assertStatus(201), ['signer' => 'guardian'])->assertStatus(200);
         $this->signWaiver($minor);
         $this->assertTrue($this->isCurrent($minor));
 
@@ -71,7 +71,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
         $at = $this->arrivedWaiting($minor);
-        $this->sign($this->press($at['checkInId'], $at['as'])->assertStatus(201), ['nameAsSigned' => 'Someone Else Typed'])->assertStatus(200);
+        $this->sign($this->press($at['checkInId'], $at['as'])->assertStatus(201), ['nameAsSigned' => 'Someone Else Typed', 'signer' => 'guardian'])->assertStatus(200);
         $signature = $this->theirAtTheDoor($minor);
         $this->assertSame([null, true], [$signature->guardian_person_id, $signature->signed_by_guardian_not_on_record], 'The typed name is compared with nobody on record.');
         $this->signWaiver($minor);
@@ -120,7 +120,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
     {
         $minor = $this->bornOn(CarbonImmutable::now()->subYears(15));
         $at = $this->arrivedWaiting($minor);
-        $this->sign($this->press($at['checkInId'], $at['as'])->assertStatus(201))->assertStatus(200);
+        $this->sign($this->press($at['checkInId'], $at['as'])->assertStatus(201), ['signer' => 'guardian'])->assertStatus(200);
         $this->signWaiver($minor);
         $day = $this->app->make(MembershipDays::class)->dayOf(CarbonImmutable::now()->addDays(2));
         $this->app->make(AgreementBook::class)->publish($this->waiver, 'The second text.', $day);

@@ -40,7 +40,7 @@ final class SigningCredentialTest extends TestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant(self::MEMBER_TOKEN, 'renewalValue', time() + 600))->toArray()]);
         $request = [
             'id' => $this->requestId, 'status' => 'open', 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
-            'agreement' => ['key' => 'waiver', 'versionNumber' => 2, 'name' => 'Sample waiver'], 'forName' => 'Sample Person', 'signer' => 'person',
+            'agreement' => ['key' => 'waiver', 'versionNumber' => 2, 'name' => 'Sample waiver'], 'forName' => 'Sample Person', 'stillToSign' => ['person'],
             'event' => ['id' => A::id('event'), 'title' => 'Sample class', 'startsAt' => CarbonImmutable::now('UTC')->addDays(7)->format('Y-m-d\TH:i:s\Z')],
         ];
         Http::fake(function (SentRequest $sent) use ($personId, $request): PromiseInterface {

@@ -205,8 +205,8 @@ final class OnboardingSigningTest extends PortalTestCase
     public function test_a_refused_code_is_drawn_in_the_row_in_the_servers_words(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $words = 'Sam is under 18, so a guardian signs for them. Record the guardian\'s signature on paper.';
-        $this->api->answer('POST', self::PERSON.'/signatureRequests', 422, A::refusal('guardianNeeded', $words));
+        $words = 'Say whether Sam is 18 or older, or under 18, first.';
+        $this->api->answer('POST', self::PERSON.'/signatureRequests', 422, A::refusal('ageNeeded', $words));
 
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'agreementKey' => 'waiver', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
             ->assertRedirect('http://localhost'.self::PAGE);
@@ -311,7 +311,7 @@ final class OnboardingSigningTest extends PortalTestCase
     {
         return [
             'id' => A::id($word), 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
-            'agreement' => ['key' => 'waiver', 'versionNumber' => 3, 'name' => 'Waiver'], 'forName' => 'Sam', 'signer' => 'person',
+            'agreement' => ['key' => 'waiver', 'versionNumber' => 3, 'name' => 'Waiver'], 'forName' => 'Sam', 'stillToSign' => ['person'],
             'event' => null, 'eventCheckInId' => null, 'delivery' => 'code', 'createdBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin'],
             'createdAt' => $this->now->format(C::MOMENT), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null, ...$fields,
         ];

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Signing;
 
+use App\ApiClient\AgreementSigner;
 use App\ApiClient\AgreementVersion;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SignatureRequest;
-use App\ApiClient\SignatureRequestSigner;
 use App\ApiClient\SignatureRequestStatus;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
@@ -109,7 +109,7 @@ final readonly class ShowSignatureRequest
 
             return $this->page(['heading' => ['title' => self::PLAIN_TITLE, 'for' => null, 'forName' => null], 'readRefusal' => $shown], $faults);
         }
-        $values = ['heading' => self::heading($read, $this->time->zone()), 'guardian' => $read->signer === SignatureRequestSigner::Guardian];
+        $values = ['heading' => self::heading($read, $this->time->zone()), 'guardian' => in_array(AgreementSigner::Guardian, $read->stillToSign, true)];
         $agreement = $read->agreement;
         if ($read->status === SignatureRequestStatus::Signed) {
             return $this->page([...$values, 'state' => self::SIGNED_ALREADY], $faults);

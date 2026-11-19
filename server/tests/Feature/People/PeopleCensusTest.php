@@ -23,8 +23,11 @@ use Tests\TestCase;
  */
 final class PeopleCensusTest extends TestCase
 {
-    /** The columns that hold an age group as a person gave it, never as their age, each with why. */
-    private const array GIVEN_NOT_DERIVED = ['household_members.added_as_age_band' => 'the age group the payer added the person in, which a date of birth is held to and which is never read as their age (MEM-2, AGE-1)'];
+    /** The columns that hold an age as a person gave it, never one worked out, each with why. */
+    private const array GIVEN_NOT_DERIVED = [
+        'household_members.added_as_age_band' => 'the age group the payer added the person in, which a date of birth is held to, and which says whether they are under 18 for an agreement only where no date of birth and no stated age is on record (MEM-2, AGE-1, AGR-8)',
+        'people.stated_age' => 'the answer given at onboarding to whether a person with no date of birth is 18 or older, which a date of birth on record takes the place of (AGR-8, MEM-22)',
+    ];
 
     /** The part's record tables. */
     private const array TABLES = ['people', 'contact_points', 'households', 'household_members', 'guardianships', 'suspensions', 'sign_in_address_checks', 'sign_in_address_changes'];

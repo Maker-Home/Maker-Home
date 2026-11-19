@@ -183,6 +183,7 @@ final class PersonFieldsTest extends TestCase
         $this->assertNotNull($point);
 
         $this->assertSame([VisibilityClass::Age], $person->classesOf('dateOfBirth'));
+        $this->assertSame([VisibilityClass::Age], $person->classesOf('statedAge'), 'The age stated is read as the date of birth is.');
         $this->assertSame([VisibilityClass::Name], $person->classesOf('displayName'));
         $this->assertSame([VisibilityClass::Profile], $person->classesOf('legalName'));
         $this->assertSame([VisibilityClass::Profile], $person->classesOf('postalLine1'));

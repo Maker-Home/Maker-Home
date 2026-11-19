@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\People\Guardianships;
-use App\Contracts\People\PersonAges;
+use App\Contracts\People\Minors;
 use App\Contracts\People\PersonRecords;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
@@ -19,17 +19,14 @@ use App\Support\People\MaskedEmail;
  */
 final readonly class WaiverAddressHints
 {
-    /** The age from which a person signs for themselves. */
-    private const int ADULT_AGE = 18;
-
     /**
      * @param  PersonRecords  $people  The address each person's messages go to.
-     * @param  PersonAges  $ages  Whether a person is under 18.
+     * @param  Minors  $minors  Whether a person is under 18, as the one place that decides it says.
      * @param  Guardianships  $guardianships  The parents and guardians on record of a person under 18.
      */
     public function __construct(
         private PersonRecords $people,
-        private PersonAges $ages,
+        private Minors $minors,
         private Guardianships $guardianships,
     ) {}
 
@@ -59,8 +56,7 @@ final readonly class WaiverAddressHints
         $guardians = [];
         $of = [];
         foreach ($people as $person) {
-            $age = $this->ages->age($person);
-            if ($age !== null && $age < self::ADULT_AGE) {
+            if ($this->minors->isUnder18($person)) {
                 $of[$person->id] = $this->guardianships->guardiansOf($person);
                 array_push($guardians, ...$of[$person->id]);
             }

@@ -110,7 +110,10 @@ enum RefusalCode: string
     /** A guardian is an adult. */
     case GuardianNotAdult = 'guardianNotAdult';
 
-    /** A guardian is on record only for a person under 18. */
+    /**
+     * A guardian is on record only for a person under 18, and a parent's or guardian's part of a signature
+     * is signed only for one (AGR-8).
+     */
     case NotUnder18 = 'notUnder18';
 
     /** The maker cannot give a key a permission they do not hold (PRM-12). */
@@ -174,6 +177,12 @@ enum RefusalCode: string
 
     /** The two records hold different dates of birth. Correct one of them, then merge (MEM-14, R74). */
     case DateOfBirthConflict = 'dateOfBirthConflict';
+
+    /**
+     * The person's date of birth is on record, so their age is worked out from it and no age is saved in
+     * its place (AGE-1, AGR-8).
+     */
+    case DateOfBirthOnRecord = 'dateOfBirthOnRecord';
 
     /** The person is suspended already, and the suspension that holds stays as it is (MEM-10, R77). */
     case AlreadySuspended = 'alreadySuspended';
@@ -277,6 +286,18 @@ enum RefusalCode: string
 
     /** A person under 18 signs with a guardian on record (AGR-8). */
     case GuardianNeeded = 'guardianNeeded';
+
+    /**
+     * The person is under 18, so both they and a parent or guardian sign, and the signature does not say
+     * whose part it is. Names the field `signer` (AGR-8).
+     */
+    case SignerNeeded = 'signerNeeded';
+
+    /**
+     * No age of the person is on record, neither a date of birth nor an age saved, so it is not known
+     * whether a parent or guardian signs with them: their age is saved first (AGR-8, MEM-22).
+     */
+    case AgeNeeded = 'ageNeeded';
 
     /**
      * The signature takes no scan: it has its scan already, which is never replaced, or it was not
@@ -660,7 +681,8 @@ enum RefusalCode: string
 
     /**
      * The person is current in the agreement already, so no signature request is made for them to sign it
-     * at onboarding (MEM-22).
+     * at onboarding (MEM-22); or the part signed, the person's own or a parent's or guardian's, counts
+     * already for that version (AGR-8).
      */
     case AlreadySigned = 'alreadySigned';
 
@@ -954,6 +976,7 @@ enum RefusalCode: string
             self::NotStructured,
             self::OwnAddress,
             self::OwnRecord,
+            self::DateOfBirthOnRecord,
             self::EndOnlyEarlier,
             self::ChatTransportWindingDown,
             self::WordingDropsParameter,
@@ -1003,6 +1026,8 @@ enum RefusalCode: string
             self::AgreementKeyTaken,
             self::ScanNotTaken => RefusalType::Conflict,
             self::GuardianNeeded,
+            self::SignerNeeded,
+            self::AgeNeeded,
             self::AgreementNeeded,
             self::GuestsNotAllowed => RefusalType::Rule,
             // The services part.

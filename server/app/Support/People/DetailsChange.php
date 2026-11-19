@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Support\People;
 
+use App\Enums\People\StatedAge;
+
 /**
  * A change to the details a person keeps up to date themselves (docs/design.md MEM-13): only the
  * details marked as sent are changed, and a detail sent as null is removed. The two names are changed
- * here too, where sent; the date of birth is not: it is corrected under a role (MEM-1, AGE-1).
+ * here too, where sent; the date of birth is not: it is corrected under a role (MEM-1, AGE-1). The age
+ * saved where no date of birth is known is changed here, where sent, by a caller who may correct the
+ * record, as the operation asks (AGR-8, MEM-22).
  */
 final readonly class DetailsChange
 {
@@ -25,6 +29,8 @@ final readonly class DetailsChange
      * @param  ?string  $displayName  The new display name; null leaves it as it is.
      * @param  ?string  $legalName  The new legal name; null leaves it as it is. The display name follows
      *                              it while the two were the same, unless a display name is sent too.
+     * @param  bool  $changesStatedAge  Whether the age saved where no date of birth is known is sent.
+     * @param  ?StatedAge  $statedAge  The age saved; null removes it.
      */
     public function __construct(
         public bool $changesEmail = false,
@@ -38,5 +44,7 @@ final readonly class DetailsChange
         public bool $emailConfirmed = false,
         public ?string $displayName = null,
         public ?string $legalName = null,
+        public bool $changesStatedAge = false,
+        public ?StatedAge $statedAge = null,
     ) {}
 }

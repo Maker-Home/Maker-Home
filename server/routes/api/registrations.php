@@ -352,7 +352,7 @@ Route::post('/people/{personId}/signatureRequests', [CreatePersonSignatureReques
     CheckScope::using(TokenScope::Everything),
     // noCredential: a key, which has no person behind the press. overLimit: the address typed, the person's
     // number of links for the agreement in a day, or the maker's in an hour.
-    DeclareRefusals::using(RefusalCode::NoCredential, RefusalCode::UnknownReference, RefusalCode::GuardianNeeded, RefusalCode::AlreadySigned, RefusalCode::EmailNeeded, RefusalCode::OverLimit, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::NoCredential, RefusalCode::UnknownReference, RefusalCode::AlreadySigned, RefusalCode::AgeNeeded, RefusalCode::EmailNeeded, RefusalCode::OverLimit, RefusalCode::Unavailable),
     // A press sent twice with one key makes one request and sends one link, and the secret the first answer gave stands (API-4).
     KeepIdempotency::class,
     AnswerStatus::using(201),
@@ -391,6 +391,6 @@ Route::post('/signatureRequests/{signatureRequestId}/agreementSignatures', [Sign
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     // overLimit: an address past its number of refused credentials, each a wrong secret.
-    DeclareRefusals::using(RefusalCode::SignatureRequestRefused, RefusalCode::OverLimit, RefusalCode::UnknownReference, RefusalCode::VersionNotCurrent),
+    DeclareRefusals::using(RefusalCode::SignatureRequestRefused, RefusalCode::OverLimit, RefusalCode::UnknownReference, RefusalCode::SignerNeeded, RefusalCode::NotUnder18, RefusalCode::AlreadySigned, RefusalCode::VersionNotCurrent),
     KeepIdempotency::class,
 ]);

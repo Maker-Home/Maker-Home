@@ -33,7 +33,8 @@ use Tests\Support\TableText;
  * SEC-32): the full set, as for a credential that signs an agreement. Membership, Employee and the System
  * admin make one, by a role; a member, an instructor, a key and a personal token cannot, and a person not
  * given is not found. A code is shown once; a link goes to the address on record or to one typed, and
- * names nobody. A person under 18, a person current in it and an agreement not on file are refused. The
+ * names nobody. A person current in it and an agreement not on file are refused; a person under 18 and a
+ * person whose age is not on record are the tests of PersonSignatureRequestMinorTest. The
  * person's links for an agreement in a day and the maker's in an hour are limited, and a typed address is
  * counted as every typed address is. One key twice makes one. It is read with its secret, by its link's
  * token and by the staff, with no class; the staff fields go to those who read a roster or record paper,
@@ -49,7 +50,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
             $person = $this->people->withSignIn();
 
             $made = $this->pressFor($person, $as)->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('forName', $person->display_name)
-                ->assertJsonPath('signer', 'person')->assertJsonPath('event', null)->assertJsonPath('eventCheckInId', null)->assertJsonPath('delivery', 'code')
+                ->assertJsonPath('stillToSign', ['person'])->assertJsonPath('event', null)->assertJsonPath('eventCheckInId', null)->assertJsonPath('delivery', 'code')
                 ->assertJsonPath('agreement.key', $this->agreement->key)->assertJsonPath('agreement.name', 'Membership agreement')->assertJsonPath('createdBy.id', $admin->public_id);
             $this->assertStringContainsString('no-store', (string) $made->headers->get('Cache-Control'), $name);
             $secret = (string) $made->json('secret');
@@ -80,15 +81,9 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $this->assertSame($before, $this->stored(SignatureRequest::class)->count(), 'Nothing refused is stored.');
     }
 
-    public function test_a_person_under_18_a_person_current_in_it_and_an_agreement_not_on_file_are_refused(): void
+    public function test_a_person_current_in_it_and_an_agreement_not_on_file_are_refused(): void
     {
         ['as' => $as] = $this->onboarding();
-        $minor = $this->bornOn(CarbonImmutable::now()->subYears(15)->toDateTimeImmutable());
-        $this->assertSame(
-            "{$minor->display_name} is under 18, so a guardian signs for them. Record the guardian's signature on paper.",
-            $this->answered($this->pressFor($minor, $as), 422, 'under 18')->assertJsonPath('error.code', 'guardianNeeded')->json('error.message'),
-        );
-        $this->answered($this->emailFor($minor, $as), 422, 'under 18 by email')->assertJsonPath('error.code', 'guardianNeeded');
 
         $signed = $this->people->withSignIn();
         $this->signedOnPaper($signed);
@@ -100,20 +95,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $this->answered($this->pressFor($person, $as, ['delivery' => 'code', 'address' => 'someone@example.org']), 400, 'a field not declared');
         $this->answered($this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/signatureRequests', ['delivery' => 'code'], [...$as, 'Idempotency-Key' => 'k-'.$this->unknownId()->value]), 400, 'no agreement');
 
-        $this->assertSame(0, $this->stored(SignatureRequest::class)->whereIn('person_id', [$minor->id, $signed->id, $person->id])->count(), 'Nothing refused is stored.');
-    }
-
-    public function test_a_person_whose_age_is_not_known_signs_for_themselves_as_the_portal_takes_them(): void
-    {
-        ['as' => $as] = $this->onboarding();
-        $unknown = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(3))));
-        $this->assertNull($unknown->date_of_birth, 'No date of birth on record.');
-
-        $made = $this->pressFor($unknown, $as)->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('signer', 'person');
-        $this->assertSame('open', $this->statusOf($made), 'Read as open.');
-        $this->signFor($made)->assertStatus(200)->assertJsonPath('status', 'signed');
-        $signature = $this->stored(AgreementSignature::class)->where('signature_request_id', $this->storedRequest($made)->id)->sole();
-        $this->assertSame([$unknown->id, null, false], [$signature->person_id, $signature->guardian_person_id, $signature->signed_by_guardian_not_on_record]);
+        $this->assertSame(0, $this->stored(SignatureRequest::class)->whereIn('person_id', [$signed->id, $person->id])->count(), 'Nothing refused is stored.');
     }
 
     public function test_the_link_goes_to_the_address_on_record_or_one_typed_and_names_nobody(): void
@@ -248,9 +230,9 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
     {
         ['as' => $as, 'person' => $person] = $this->onboarding();
         $made = $this->pressFor($person, $as)->assertStatus(201);
-        $public = $this->read((string) $made->json('id'), (string) $made->json('secret'))->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('event', null)->assertJsonPath('signer', 'person');
+        $public = $this->read((string) $made->json('id'), (string) $made->json('secret'))->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('event', null)->assertJsonPath('stillToSign', ['person']);
         $this->assertStringContainsString('no-store', (string) $public->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'status', 'expiresAt', 'agreement', 'forName', 'signer', 'event'], array_keys((array) $public->json()), 'Nothing else is given.');
+        $this->assertSame(['id', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'event'], array_keys((array) $public->json()), 'Nothing else is given.');
         $this->answered($this->read((string) $made->json('id'), 'wrong'.$made->json('secret')), 404, 'a wrong secret');
         $this->answered($this->read((string) $made->json('id'), null), 404, 'no secret from anyone');
 

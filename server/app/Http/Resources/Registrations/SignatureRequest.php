@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
+use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Registrations\SignatureRequestDelivery;
-use App\Enums\Registrations\SignatureRequestSigner;
 use App\Enums\Registrations\SignatureRequestStatus;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Events\Event;
@@ -18,7 +18,7 @@ use App\Support\PublicId;
 
 /**
  * A signature request, as the API gives it (docs/design.md AGR-6, MEM-22): where it stands, when it runs
- * out, the agreement it asks, whom it is for and who signs, and the class, which a request made for a
+ * out, the agreement it asks, whom it is for and who still signs it for them, and the class, which a request made for a
  * person at onboarding has none of. Its secret is given once, by the press that makes it, and never again.
  * How it was sent and to which address in part, who made it, when, and when it was signed are given only to
  * a caller who reads the class's roster or records paper signatures, asked of the class for a check-in's
@@ -28,11 +28,11 @@ final readonly class SignatureRequest implements ShownForRecord
 {
     /**
      * @param  PublicId  $id  The request's id, which alone is no credential.
-     * @param  SignatureRequestStatus  $status  Where it stands now: `open` while the person can sign through it, `signed` once they did, and `ended` otherwise.
+     * @param  SignatureRequestStatus  $status  Where it stands now: `open` while the person can sign through it, `signed` once a signature through it made them current, and `ended` otherwise. A request for a person under 18 stays `open` after the first of their two parts, so the second is signed through it too.
      * @param  \DateTimeInterface  $expiresAt  When it runs out.
      * @param  ?SignatureRequestAgreement  $agreement  The agreement it asks: the version signed through it once `signed`, and otherwise the current version of the waiver the class asks, or for a request made for a person of its own agreement; null where the class asks none, or none is set up.
      * @param  string  $forName  The display name of the person it is for.
-     * @param  SignatureRequestSigner  $signer  Who signs: `person` for the person themselves, `guardian` for a parent or guardian of a person under 18.
+     * @param  list<AgreementSigner>  $stillToSign  Who still signs the agreement it asks for its person, now: `person`, the person themselves, and for a person under 18 `guardian`, a parent or guardian, each until their part counts. An adult's is `person` alone; empty once the person is current, and where it asks no agreement.
      * @param  ?SignatureRequestEvent  $event  The class, and the meeting the person waits at; null for a request made for a person.
      * @param  ?string  $secret  A code's secret, 256 random bits, which with its id is the credential the person signs with: given only by the press that made it, and left out of every other answer.
      * @param  ?PublicId  $eventCheckInId  The check-in that waits on the waiver; null for a request made for a person.
@@ -50,7 +50,7 @@ final readonly class SignatureRequest implements ShownForRecord
         public \DateTimeInterface $expiresAt,
         public ?SignatureRequestAgreement $agreement,
         public string $forName,
-        public SignatureRequestSigner $signer,
+        public array $stillToSign,
         public ?SignatureRequestEvent $event,
         #[MayBeLeftOut] public ?string $secret = null,
         #[ShownWith(Permission::EventsRosterView, Permission::MembersAgreementRecordPaper)] public ?PublicId $eventCheckInId = null,

@@ -16,6 +16,7 @@ final readonly class ChangePersonRequest
      *
      * @param  string|Omitted  $displayName  The name other people see.
      * @param  string|Omitted  $legalName  The name as the person's government ID shows it. The display name changes with it while the two are the same. Changed here by the person, a guardian, or a caller who holds members.person.correct for the person; anyone else is refused permissionMissing. Refused while the import source is in charge of the person's details. Once an ID check has accepted it (legalNameLocked on the person), a name other than the one stored is refused legalNameLocked, and only an admin changes it, by setPersonLegalName.
+     * @param  StatedAge|null|Omitted  $statedAge  The age saved where no date of birth is known: `adult`, 18 or older, or `under18`; null removes it. It decides whether a parent or guardian signs an agreement with the person. Changed only by a caller who holds members.person.correct for the person, never on their own record (ownRecord), and refused while the import source is in charge of the person's details. Refused dateOfBirthOnRecord where a date of birth is on record, from which the age is worked out.
      */
     public function __construct(
         public string|Omitted $displayName = Omitted::Field,
@@ -24,6 +25,7 @@ final readonly class ChangePersonRequest
         public string|null|Omitted $phone = Omitted::Field,
         public PostalAddressInput|null|Omitted $postalAddress = Omitted::Field,
         public EmergencyContactInput|null|Omitted $emergencyContact = Omitted::Field,
+        public StatedAge|null|Omitted $statedAge = Omitted::Field,
     ) {}
 
     /**
@@ -42,6 +44,7 @@ final readonly class ChangePersonRequest
             phone: array_key_exists('phone', $data) ? (($data['phone']) === null ? null : Decode::asString($data['phone'])) : Omitted::Field,
             postalAddress: array_key_exists('postalAddress', $data) ? (($data['postalAddress']) === null ? null : PostalAddressInput::fromArray(Decode::asObject($data['postalAddress']))) : Omitted::Field,
             emergencyContact: array_key_exists('emergencyContact', $data) ? (($data['emergencyContact']) === null ? null : EmergencyContactInput::fromArray(Decode::asObject($data['emergencyContact']))) : Omitted::Field,
+            statedAge: array_key_exists('statedAge', $data) ? (($data['statedAge']) === null ? null : Decode::case(StatedAge::class, Decode::asString($data['statedAge']))) : Omitted::Field,
         );
     }
 
@@ -70,6 +73,9 @@ final readonly class ChangePersonRequest
         }
         if ($this->emergencyContact !== Omitted::Field) {
             $fields['emergencyContact'] = $this->emergencyContact === null ? null : $this->emergencyContact->toArray();
+        }
+        if ($this->statedAge !== Omitted::Field) {
+            $fields['statedAge'] = $this->statedAge === null ? null : $this->statedAge->value;
         }
 
         return $fields;

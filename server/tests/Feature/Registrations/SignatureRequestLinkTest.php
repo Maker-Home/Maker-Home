@@ -36,7 +36,7 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
 
         $read = $this->read((string) $made->json('id'), null, $token)->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->display_name);
         $this->assertStringContainsString('no-store', (string) $read->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'status', 'expiresAt', 'agreement', 'forName', 'signer', 'event'], array_keys((array) $read->json()), 'None of the roster\'s fields.');
+        $this->assertSame(['id', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'event'], array_keys((array) $read->json()), 'None of the roster\'s fields.');
 
         $signed = $this->signByToken((string) $made->json('id'), $token)->assertStatus(200)->assertJsonPath('status', 'signed');
         $signed->assertJsonMissingPath('addressHint')->assertJsonMissingPath('createdAt');
@@ -98,9 +98,10 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $guardians = $this->stored(SignatureRequest::class)->where('sent_to_person_id', $guardian->id)->sole();
         $token = $this->exchanged($this->secretOf($this->mailTo($guardian->id)));
 
-        $this->read($guardians->public_id, null, $token)->assertStatus(200)->assertJsonPath('signer', 'guardian');
-        $this->signByToken($guardians->public_id, $token, 'Any Parent Typed')->assertStatus(200)->assertJsonPath('status', 'signed');
+        $this->read($guardians->public_id, null, $token)->assertStatus(200)->assertJsonPath('stillToSign', ['person', 'guardian']);
+        $this->signByToken($guardians->public_id, $token, 'Any Parent Typed', 'guardian')->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('stillToSign', ['person']);
         $this->assertTrue($this->stored(AgreementSignature::class)->where('signature_request_id', $guardians->id)->sole()->signed_by_guardian_not_on_record);
+        $this->signByToken($guardians->public_id, $token, $minor->display_name, 'person')->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('stillToSign', []);
     }
 
     public function test_a_token_of_another_type_neither_reads_nor_signs_with_no_secret(): void
@@ -135,13 +136,15 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
      * @param  string  $id  The request's id.
      * @param  array<string, string>  $token  The token's headers.
      * @param  string  $name  The name typed.
+     * @param  ?string  $signer  Whose part is signed; none sent when null.
      * @return TestResponse<Response>
      */
-    private function signByToken(string $id, array $token, string $name = 'Sample Signer'): TestResponse
+    private function signByToken(string $id, array $token, string $name = 'Sample Signer', ?string $signer = null): TestResponse
     {
         $version = $this->app->make(AgreementBook::class)->currentVersions([$this->waiver])[$this->waiver->id];
+        $body = ['agreementKey' => $this->waiver->key, 'versionNumber' => $version->number, 'nameAsSigned' => $name, ...($signer === null ? [] : ['signer' => $signer])];
 
-        return $this->callOperation('POST', '/api/v1/signatureRequests/'.$id.'/agreementSignatures', ['agreementKey' => $this->waiver->key, 'versionNumber' => $version->number, 'nameAsSigned' => $name], [...$token, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/signatureRequests/'.$id.'/agreementSignatures', $body, [...$token, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value]);
     }
 
     /**

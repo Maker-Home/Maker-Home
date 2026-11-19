@@ -28,7 +28,9 @@ use App\Support\Refusal;
  * agreement on their own phone, never on the admin's device (docs/design.md MEM-22, AGR-6). A code is shown
  * on the admin's screen for the person to scan, and its answer carries the code's secret, this once; a new
  * code for the same person and agreement ends the one before it. The link goes by email to the address the
- * person's messages go to, or to one the admin typed for this one message. A typed address is counted
+ * person's messages go to, or to one the admin typed for this one message. A person under 18 signs their
+ * own part and a parent or guardian theirs through the one request (AGR-8). A person with no age on record
+ * is refused until their age is saved (changePerson's statedAge). A typed address is counted
  * under the one count every message to a typed address shares (SEC-14).
  */
 final readonly class CreatePersonSignatureRequest
@@ -60,9 +62,9 @@ final readonly class CreatePersonSignatureRequest
      * @return SignatureRequestAnswer|Refusal|RefusalResponse A refusal: `noCredential` for a caller who is
      *                                                        no person signed in, as a key; `malformed` for an address
      *                                                        sent with a code; `unknownReference` naming
-     *                                                        `agreementKey`; `guardianNeeded` for a person
-     *                                                        under 18; `alreadySigned` for a person current
-     *                                                        in it; `emailNeeded` where the link has no
+     *                                                        `agreementKey`; `alreadySigned` for a person
+     *                                                        current in it; `ageNeeded` for a person with
+     *                                                        no age on record; `emailNeeded` where the link has no
      *                                                        address to go to; `overLimit` past the count of
      *                                                        the address typed, the person's number of links
      *                                                        for the agreement in a day, or the maker's in an

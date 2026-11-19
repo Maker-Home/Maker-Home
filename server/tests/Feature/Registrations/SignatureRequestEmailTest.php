@@ -93,7 +93,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
         $at = $this->arrivedWaiting($minor);
-        $made = $this->email($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('signer', 'guardian');
+        $made = $this->email($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('stillToSign', ['person', 'guardian']);
         $rows = $this->stored(SignatureRequest::class)->where('event_check_in_id', $this->checkInNow($at['checkInId'])->id)->orderBy('id')->get();
         $this->assertSame([$guardian->id, $minor->id], $rows->pluck('sent_to_person_id')->all(), 'The guardian first, then the person.');
         $this->assertSame($rows->last()?->public_id, $made->json('id'), 'The answer is the last request made.');

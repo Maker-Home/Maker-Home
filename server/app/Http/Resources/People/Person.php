@@ -11,6 +11,7 @@ use App\Enums\Contract\StringFormat;
 use App\Enums\Memberships\Standing;
 use App\Enums\People\PersonInclude;
 use App\Enums\People\ProfileFieldVisibility;
+use App\Enums\People\StatedAge;
 use App\Http\Resources\Directory\ProfileFieldValue;
 use App\Http\Resources\Ledger\LedgerBalance;
 use App\Http\Resources\Memberships\Membership;
@@ -105,6 +106,10 @@ final readonly class Person implements PersonRecordAnswer, RowAnswer
     /** @var ?string The day of birth. */
     #[Visibility(VisibilityClass::Age)] #[Format(StringFormat::Date)]
     public ?string $dateOfBirth;
+
+    /** @var ?StatedAge The age saved where no date of birth is known, the answer given at onboarding: `adult` or `under18`. Null where none was saved. A date of birth, where one is on record, is read in its place (AGR-8, MEM-22). */
+    #[Visibility(VisibilityClass::Age)]
+    public ?StatedAge $statedAge;
 
     /** @var ?string The email address the person signs in with. It is theirs alone. Null where the person has no sign-in (MEM-20). */
     #[Visibility(VisibilityClass::SignIn)] #[Format(StringFormat::Email)]
@@ -238,6 +243,7 @@ final readonly class Person implements PersonRecordAnswer, RowAnswer
         $this->inChargeElsewhere = $view->inChargeElsewhere;
         $this->importedAt = $view->importedAt;
         $this->dateOfBirth = $person->date_of_birth;
+        $this->statedAge = $person->statedAge();
         $this->signInAddress = $view->signInAddress;
         $this->secondFactorSetUp = $view->secondFactorSetUp;
         $this->orientationPhoto = OrientationPhoto::of($view->orientationPhoto);
