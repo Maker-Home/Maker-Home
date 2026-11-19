@@ -30,10 +30,19 @@ use Illuminate\Http\Response;
  * phone (docs/design.md AGR-2, AGR-6, AGR-8). It reads the request with what this browser keeps for it
  * alone ({@see SigningCredentials}), never with a signed-in person's token, and the agreement's text as
  * anyone may read it. Its title is the agreement's name, under it whom it is for, the class and its day;
- * then the whole text, and the form: the box that says they agree, the full legal name, and Sign. Where a
- * parent or guardian signs, the page says so and the name's label says whose it is. A request signed
- * already, or one that no longer works, says so and draws no form. Straight after the press that signed,
- * the page says it is signed.
+ * then the whole text, and the form: the box that says they agree, the full legal name, and Sign. A
+ * request signed already, or one that no longer works, says so and draws no form. Straight after the
+ * press that signed, the page says it is signed.
+ *
+ * For a person under 18 the agreement takes two parts, their own and a parent or guardian's, signed in
+ * either order through the one request. The page says so under the title, draws the text once, and a
+ * form for each part the request still lists (`stillToSign`), in order: the person's own, then the parent
+ * or guardian's, each with its own box, name, idempotency key and Sign, sending its `signer`. A part
+ * signed already has no form. The request says the person is under 18 only while the guardian's part is
+ * still to sign, so where only the person's own part is left, the page draws it as a minor's only where
+ * the press just before said so (a form drawn for a minor); otherwise it draws an adult's one form, which
+ * signs the person's own part all the same. The page is the part {@see self::PART}, which each Sign
+ * redraws in place.
  *
  * Where the browser keeps nothing for the request, the page that says it no longer works, unless the press
  * just before forgot it: then the server's words, with no form. A read the server answers not found, or
@@ -58,6 +67,12 @@ final readonly class ShowSignatureRequest
 
     /** The name's label where a parent or guardian signs. */
     public const string GUARDIAN_NAME_LABEL = 'Your full legal name (parent or guardian)';
+
+    /** The heading of a parent or guardian's form. */
+    public const string GUARDIAN_SIGNS = 'A parent or guardian signs';
+
+    /** The part of the page each Sign redraws: what the last press left, the text and the forms. */
+    public const string PART = 'signingBody';
 
     /** How the class's day is written. */
     private const string DAY = 'D j F';
@@ -109,9 +124,10 @@ final readonly class ShowSignatureRequest
 
             return $this->page(['heading' => ['title' => self::PLAIN_TITLE, 'for' => null, 'forName' => null], 'readRefusal' => $shown], $faults);
         }
-        $values = ['heading' => self::heading($read, $this->time->zone()), 'guardian' => in_array(AgreementSigner::Guardian, $read->stillToSign, true)];
+        $minor = in_array(AgreementSigner::Guardian, $read->stillToSign, true) || $this->feedback->kept(SignSignatureRequest::MINOR) !== null;
+        $values = ['heading' => self::heading($read, $this->time->zone()), 'minor' => $minor, 'done' => $faults->done];
         $agreement = $read->agreement;
-        if ($read->status === SignatureRequestStatus::Signed) {
+        if ($read->status === SignatureRequestStatus::Signed || ($read->status === SignatureRequestStatus::Open && $read->stillToSign === [])) {
             return $this->page([...$values, 'state' => self::SIGNED_ALREADY], $faults);
         }
         if ($read->status !== SignatureRequestStatus::Open || $agreement === null) {
@@ -129,9 +145,45 @@ final readonly class ShowSignatureRequest
                 'action' => $this->urls->route('signing.sign', ['signatureRequestId' => $signatureRequestId], false),
                 'agreementKey' => $agreement->key,
                 'versionNumber' => (string) $agreement->versionNumber,
-                'key' => $this->keys->forForm($request, SignSignatureRequest::FORM),
             ],
+            'parts' => $this->parts($request, $read, $minor),
         ], $faults);
+    }
+
+    /**
+     * The forms the page draws, in order, one for each part the request still lists: for an adult the
+     * one form with no heading of its own; for a person under 18 "{name} signs" with the person's own
+     * label, then "A parent or guardian signs" with the guardian's. Each carries its own idempotency key.
+     *
+     * @param  Request  $request  The request, for the key of a form refused.
+     * @param  SignatureRequest  $read  The request, as read.
+     * @param  bool  $minor  Whether the person is under 18, as the page knows it.
+     * @return list<array{signer: string, form: string, title: ?string, label: string, key: string}>
+     */
+    private function parts(Request $request, SignatureRequest $read, bool $minor): array
+    {
+        $parts = [];
+        if (in_array(AgreementSigner::Person, $read->stillToSign, true)) {
+            $parts[] = ['signer' => AgreementSigner::Person->value, 'form' => SignSignatureRequest::FORM, 'title' => $minor ? $read->forName.' signs' : null,
+                'label' => self::NAME_LABEL, 'key' => $this->keys->forForm($request, SignSignatureRequest::FORM)];
+        }
+        if (in_array(AgreementSigner::Guardian, $read->stillToSign, true)) {
+            $parts[] = ['signer' => AgreementSigner::Guardian->value, 'form' => SignSignatureRequest::GUARDIAN_FORM, 'title' => self::GUARDIAN_SIGNS,
+                'label' => self::GUARDIAN_NAME_LABEL, 'key' => $this->keys->forForm($request, SignSignatureRequest::GUARDIAN_FORM)];
+        }
+
+        return $parts;
+    }
+
+    /**
+     * The line under the title for a person under 18: "For Sample Child. Sample Child signs, and a parent
+     * or guardian signs."
+     *
+     * @param  string  $name  The person's display name.
+     */
+    public static function minorLine(string $name): string
+    {
+        return 'For '.$name.'. '.$name.' signs, and a parent or guardian signs.';
     }
 
     /**
@@ -165,7 +217,7 @@ final readonly class ShowSignatureRequest
         if ($faults->done !== null && is_string($signed['title'] ?? null)) {
             return $this->page(['heading' => ['title' => $signed['title'], 'for' => $signed['for'] ?? null, 'forName' => null], 'done' => $faults->done], new FormFaults);
         }
-        if ($faults->refusalFor(SignSignatureRequest::FORM) !== null) {
+        if ($faults->refusalFor(SignSignatureRequest::FORM) !== null || $faults->refusalFor(SignSignatureRequest::GUARDIAN_FORM) !== null) {
             return $this->page(['heading' => ['title' => ShowSigningNotWorking::TITLE, 'for' => null, 'forName' => null]], $faults);
         }
 
@@ -188,11 +240,14 @@ final readonly class ShowSignatureRequest
      */
     private function page(array $values, FormFaults $faults): Response
     {
-        $refusal = $faults->refusalFor(SignSignatureRequest::FORM);
+        $drawn = array_column(is_array($values['parts'] ?? null) ? $values['parts'] : [], 'form');
+        $refusal = $faults->refusal !== null && $faults->form !== null && ! in_array($faults->form, $drawn, true)
+            && in_array($faults->form, [SignSignatureRequest::FORM, SignSignatureRequest::GUARDIAN_FORM], true) ? $faults->refusal : null;
 
         return new Response($this->views->make('public.signing.show', [
             'heading' => ['title' => self::PLAIN_TITLE, 'for' => null, 'forName' => null],
-            'guardian' => false,
+            'minor' => false,
+            'parts' => [],
             'state' => null,
             'done' => null,
             'readRefusal' => null,
@@ -205,11 +260,11 @@ final readonly class ShowSignatureRequest
     }
 
     /**
-     * Whether a refusal of the form is said at its fields alone: the box or the name left empty.
+     * Whether a refusal of a form is said at its fields alone: the box or the name left empty.
      *
      * @param  ShownRefusal  $refusal  The refusal.
      */
-    private static function atFieldsAlone(ShownRefusal $refusal): bool
+    public static function atFieldsAlone(ShownRefusal $refusal): bool
     {
         return $refusal->code === RefusalCode::Malformed->value && $refusal->fields !== []
             && array_diff_key($refusal->fields, [AgreementTick::FIELD => true, SignSignatureRequest::NAME_FIELD => true]) === [];

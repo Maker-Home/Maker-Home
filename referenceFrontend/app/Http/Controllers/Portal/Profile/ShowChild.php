@@ -5,11 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Profile;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Person;
+use App\ApiClient\PersonAgreement;
+use App\ApiClient\PersonAgreementList;
 use App\ApiClient\Refusal;
+use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
+use App\Support\Portal\MinorSignatures;
 use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -21,17 +27,28 @@ use Illuminate\Http\Response;
  * else, a household adult the API would let the person read among them, is answered as not found, and the
  * API is not asked (SEC-10). Edit their details opens in the modal, and saving redraws the page's head,
  * which names the child, and the two cards of details in place ({@see self::DETAILS}).
+ *
+ * Agreements (AGR-8, `listPersonAgreements`): each agreement the child stands in, with who has signed its
+ * two parts and what is still to sign ({@see MinorSignatures}). Where the guardian's part is still to
+ * sign, or a newer version asks it again, Sign for {child} opens the agreement's text and the guardian's
+ * part in the modal ({@see ShowChildAgreement}), and signing redraws the card ({@see self::AGREEMENTS}). A
+ * part already signed says so and offers nothing.
  */
 final readonly class ShowChild
 {
     /** The parts a change of the child's details redraws: the head with their name, the contact details and the emergency contact. */
     public const string DETAILS = 'childHead profileDetails profileContact';
 
+    /** The part a signature for the child redraws: the card of their agreements. */
+    public const string AGREEMENTS = 'childAgreements';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  The guardian, and their children.
      * @param  PortalAnswers  $answers  The page when the child is not theirs or the API refuses.
      * @param  Session  $session  What the last form left.
+     * @param  RefusalsForPeople  $refusals  A refusal of the agreements, as the card shows it.
+     * @param  UrlGenerator  $urls  The page that signs for the child.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -39,6 +56,8 @@ final readonly class ShowChild
         private PortalPerson $person,
         private PortalAnswers $answers,
         private Session $session,
+        private RefusalsForPeople $refusals,
+        private UrlGenerator $urls,
         private Factory $views,
     ) {}
 
@@ -57,9 +76,33 @@ final readonly class ShowChild
             return $this->answers->refusedPage($child, 'readPerson', 'Your child');
         }
 
+        $agreements = $this->api->listPersonAgreements($personId);
+
         return new Response($this->views->make('portal.profile.child', [
             'child' => $child,
+            'agreements' => $agreements instanceof PersonAgreementList ? array_map(fn (PersonAgreement $agreement): array => $this->agreementLine($agreement, $child), $agreements->items) : [],
+            'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'faults' => FormFaults::fromSession($this->session),
         ])->render());
+    }
+
+    /**
+     * One agreement of the child's: its name, who has signed its two parts, what is still to sign, and the
+     * page that signs the guardian's part where it is still to sign or a newer version asks it again.
+     *
+     * @param  PersonAgreement  $agreement  Where the child stands in it.
+     * @param  Person  $child  The child.
+     * @return array{name: string, signedBy: ?string, stillToSign: string, sign: ?string}
+     */
+    private function agreementLine(PersonAgreement $agreement, Person $child): array
+    {
+        return [
+            'name' => $agreement->name,
+            'signedBy' => MinorSignatures::sentence($agreement, $child->displayName),
+            'stillToSign' => MinorSignatures::stillToSignLine($agreement, $child->displayName),
+            'sign' => MinorSignatures::guardianToSign($agreement)
+                ? $this->urls->route('portal.profile.child.agreement', ['personId' => $child->id, 'agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->currentVersionNumber], false)
+                : null,
+        ];
     }
 }

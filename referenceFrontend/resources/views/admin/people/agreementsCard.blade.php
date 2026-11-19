@@ -6,7 +6,8 @@
     be read, and otherwise the page. Each agreement is a row with its status, and each of its signatures a
     row under it, the newest first, with its version, the day it was signed, where, and a paper one's
     scan to download; an agreement never signed says so. A signature is never changed or removed, so no
-    row offers either. Record a paper waiver opens its form in a modal, and, for a paper signature without
+    row offers either. For a person under 18 ($personName), the first row of an agreement says who has
+    signed its two parts (App\Support\Portal\MinorSignatures). Record a paper waiver opens its form in a modal, and, for a paper signature without
     its scan, Attach the scan opens its own; each is drawn disabled without $mayRecord. A scan the API refused when the paper was recorded
     is shown here, in its words. $zone is the organization's time zone, which the days are in. The card
     is the part personAgreements, drawn empty and hidden where there is no card, and each save redraws it
@@ -52,6 +53,9 @@
                             <td>
                                 @if ($loop->first)
                                     <span @class(['badge', 'bg-success-lt' => $agreement->current, 'bg-warning-lt' => ! $agreement->current])>{{ $agreement->current ? 'Current' : 'Not current' }}</span>
+                                    @if (\App\Support\Portal\MinorSignatures::sentence($agreement, $personName) !== null)
+                                        <div class="small" data-testid="minorSignedBy">{{ \App\Support\Portal\MinorSignatures::sentence($agreement, $personName) }}</div>
+                                    @endif
                                 @endif
                                 @if ($signature->voided)
                                     <span class="badge bg-secondary-lt" data-testid="signatureVoided">Not counted</span>

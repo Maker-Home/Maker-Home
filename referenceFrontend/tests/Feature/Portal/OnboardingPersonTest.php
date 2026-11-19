@@ -271,6 +271,71 @@ final class OnboardingPersonTest extends PortalTestCase
         self::assertControlDisabled($page, 'stepPhotoAction');
     }
 
+    public function test_with_no_age_on_record_the_agreements_step_asks_it_first_and_offers_no_code_or_link(): void
+    {
+        $this->scriptPage(self::newMember([self::waiver(false)], fields: ['dateOfBirth' => null, 'statedAge' => null]), permissions: [...self::ONBOARDS, 'members.person.correct']);
+
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringContainsString('data-testid="stepAgreementsLine">Is Sam 18 or older?</span>', $steps);
+        foreach (['adult' => '18 or older', 'under18' => 'Under 18'] as $value => $words) {
+            $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost'.self::PAGE.'/statedAge" data-testid="stepAgreementsAge'.ucfirst($value).'" data-mh-target="'.ShowOnboardingPerson::STEPS.'">.*?name="_method" value="PUT".*?name="statedAge" value="'.$value.'".*?>'.$words.'</button>#s', $steps);
+        }
+        $this->assertStringNotContainsString('Show code to sign', $steps);
+        $this->assertStringNotContainsString('Email the link', $steps);
+        $this->assertStringContainsString('Record paper signature', $steps);
+    }
+
+    public function test_under_18_saves_the_age_and_the_step_then_says_both_parts_are_needed_and_which_is_still_to_sign(): void
+    {
+        $this->signInAsMember(permissions: [...self::ONBOARDS, 'members.person.correct']);
+        $this->api->answer('PATCH', self::PERSON, 200, self::newMember(fields: ['dateOfBirth' => null, 'statedAge' => 'under18']));
+
+        $this->call('PUT', self::PAGE.'/statedAge', ['statedAge' => 'under18'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, 'http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $this->assertSame(['statedAge' => 'under18'], $this->api->callsTo('PATCH', self::PERSON)[0]['body']);
+
+        $this->scriptPage(self::newMember([[...self::waiver(false), 'stillToSign' => ['person', 'guardian']]], fields: ['dateOfBirth' => null, 'statedAge' => 'under18']), permissions: [...self::ONBOARDS, 'members.person.correct']);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent();
+        $steps = InPlace::part($html, ShowOnboardingPerson::STEPS);
+        $this->assertStringContainsString('Not signed: Waiver. Both Sam and a parent or guardian sign. Still to sign: Sam and a parent or guardian.', $steps);
+        $this->assertStringContainsString('Show code to sign', $steps);
+        $this->assertStringContainsString('Saved: under 18.', $html);
+
+        $this->scriptPage(self::newMember([[...self::waiver(false), 'stillToSign' => ['guardian']]], fields: ['dateOfBirth' => null, 'statedAge' => 'under18']));
+        $this->assertStringContainsString('Still to sign: a parent or guardian.', InPlace::part((string) $this->get(self::PAGE)->getContent(), ShowOnboardingPerson::STEPS), 'The row follows the request as the steps are read again.');
+    }
+
+    public function test_18_or_older_saves_the_age_and_the_step_is_then_drawn_as_for_an_adult(): void
+    {
+        $this->signInAsMember(permissions: [...self::ONBOARDS, 'members.person.correct']);
+        $this->api->answer('PATCH', self::PERSON, 200, self::newMember(fields: ['dateOfBirth' => null, 'statedAge' => 'adult']));
+
+        $this->call('PUT', self::PAGE.'/statedAge', ['statedAge' => 'adult'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, 'http://localhost'.self::PAGE))->assertNoContent();
+        $this->assertSame(['statedAge' => 'adult'], $this->api->callsTo('PATCH', self::PERSON)[0]['body']);
+
+        $this->scriptPage(self::newMember([self::waiver(false)], fields: ['dateOfBirth' => null, 'statedAge' => 'adult']));
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+        $this->assertStringContainsString('data-testid="stepAgreementsLine">Not signed: Waiver.</span>', $steps);
+        $this->assertStringContainsString('Show code to sign', $steps);
+    }
+
+    public function test_the_answers_are_drawn_disabled_without_the_permission_and_a_refusal_is_drawn_in_the_row(): void
+    {
+        $this->scriptPage(self::newMember([self::waiver(false)], fields: ['dateOfBirth' => null, 'statedAge' => null]));
+        $page = $this->get(self::PAGE)->assertOk();
+        self::assertControlDisabled($page, 'stepAgreementsAgeAdult');
+        self::assertControlDisabled($page, 'stepAgreementsAgeUnder18');
+
+        $words = 'You can\'t change the age on your own record.';
+        $this->api->answer('PATCH', self::PERSON, 422, A::refusal('ownRecord', $words));
+        $this->call('PUT', self::PAGE.'/statedAge', ['statedAge' => 'adult'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, 'http://localhost'.self::PAGE))->assertRedirect('http://localhost'.self::PAGE);
+        $this->scriptPage(self::newMember([self::waiver(false)], fields: ['dateOfBirth' => null, 'statedAge' => null]), permissions: [...self::ONBOARDS, 'members.person.correct']);
+        $steps = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+        $this->assertStringContainsString('data-testid="stepAgreementsRefusal">', $steps);
+        $this->assertStringContainsString($words, $steps);
+    }
+
     public function test_record_paper_signature_offers_the_agreements_not_signed_and_sends_the_current_version_from_the_modal(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
@@ -278,20 +343,33 @@ final class OnboardingPersonTest extends PortalTestCase
 
         $form = $this->get(self::PAGE.'/paperSignatures/new');
         self::assertPortalPage($form);
-        $form->assertSeeInOrder(['Record paper signature', 'For Sam.', 'Agreement', 'Waiver', 'Signed on', 'value="'.$this->now->format('Y-m-d').'"', 'Name as signed', 'Signed by', 'Sample Guardian, guardian', 'Record it'], false)
+        $form->assertSeeInOrder(['Record paper signature', 'For Sam.', 'Agreement', 'Waiver', 'Signed on', 'value="'.$this->now->format('Y-m-d').'"', "The member's signature", 'Name as signed', "A parent or guardian's signature", 'Not on record', 'Sample Guardian', 'Name as signed', 'Record it'], false)
             ->assertDontSee('House rules');
 
         $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [self::signature('paper', $this->today('11:00'))]]);
-        $this->call('POST', self::PAGE.'/paperSignatures', ['agreementKey' => 'waiver', 'versions' => ['waiver' => '3'], 'signedOn' => $this->now->format('Y-m-d'), 'nameAsSigned' => 'Samuel Sample', 'guardianPersonId' => '', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal(self::PAGE))
+        $this->call('POST', self::PAGE.'/paperSignatures', ['agreementKey' => 'waiver', 'versions' => ['waiver' => '3'], 'signedOn' => $this->now->format('Y-m-d'), 'minor' => '1', 'nameAsSigned' => 'Samuel Sample', 'guardianPersonId' => '', 'guardianNameAsSigned' => '', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal(self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
 
         $call = $this->api->callsTo('POST', self::PERSON.'/paperSignatures')[0];
-        $this->assertSame(['agreementKey' => 'waiver', 'versionNumber' => 3, 'signedOn' => $this->now->format('Y-m-d'), 'nameAsSigned' => 'Samuel Sample', 'guardianPersonId' => null], $call['body']);
+        $this->assertSame(['agreementKey' => 'waiver', 'versionNumber' => 3, 'signedOn' => $this->now->format('Y-m-d'), 'nameAsSigned' => 'Samuel Sample'], $call['body'], 'The guardian\'s part left empty is left out.');
         $this->assertSame(str_repeat('a', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->scriptPage(self::newMember([self::waiver(true, [self::signature('paper', $this->today('11:00'))])]));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent();
         $this->assertStringContainsString('Waiver signed at 11:00, on paper', InPlace::part($html, ShowOnboardingPerson::STEPS));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Paper signature recorded.</div>', $html);
+    }
+
+    public function test_a_minors_paper_with_the_members_part_left_empty_sends_the_guardians_part_alone(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $guardian = A::id('guardian');
+        $this->api->answer('POST', self::PERSON.'/paperSignatures', 201, ['items' => [[...self::signature('paper', $this->today('11:00')), 'guardianPersonId' => $guardian, 'signer' => 'guardian']]]);
+
+        $this->post(self::PAGE.'/paperSignatures', ['agreementKey' => 'waiver', 'versions' => ['waiver' => '3'], 'signedOn' => $this->now->format('Y-m-d'), 'minor' => '1', 'nameAsSigned' => '',
+            'guardianPersonId' => $guardian, 'guardianNameAsSigned' => 'Sample Guardian', 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect('http://localhost'.self::PAGE);
+
+        $this->assertSame(['agreementKey' => 'waiver', 'versionNumber' => 3, 'signedOn' => $this->now->format('Y-m-d'), 'guardianNameAsSigned' => 'Sample Guardian', 'guardianPersonId' => $guardian],
+            $this->api->callsTo('POST', self::PERSON.'/paperSignatures')[0]['body']);
     }
 
     public function test_a_refused_paper_signature_stays_on_the_form_in_the_servers_words_with_what_was_typed(): void

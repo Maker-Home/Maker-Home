@@ -46,6 +46,7 @@ final class ProfileTest extends PortalTestCase
         $this->signInAsMember(['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]);
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]));
         $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child', 'phone' => '+15555550142', ...$fields]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
 
         return $child;
     }

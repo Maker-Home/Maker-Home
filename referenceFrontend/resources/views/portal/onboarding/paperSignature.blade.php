@@ -2,9 +2,9 @@
     Record paper signature, step 1 of onboarding (App\Http\Controllers\Portal\Onboarding\ShowRecordPaperSignature,
     MEM-22, AGR-7), a form's own page (<x-modal-page>) that the person's page opens in the modal, made
     for a phone. Agreement is a choice among $agreements, those the person is not current in, each sent
-    at its current version; Signed on is $today; Name as signed is as written on the paper; and Signed by,
-    drawn only where the person has guardians on record ($guardians), is the person or one of them, by
-    display name. $idempotencyKey is the key the form sends, so a second press records no second
+    at its current version; Signed on is $today; and Name as signed is as written on the paper. For a
+    person under 18 ($minor) the paper has two parts, the member's signature and a parent or guardian's
+    (admin.shared.paperParts), among $guardians or one not on record, either of which may be left empty. $idempotencyKey is the key the form sends, so a second press records no second
     signature. A refusal comes back here in the server's words, at the field it names, with what was typed.
 --}}
 @use('App\Http\Controllers\Portal\Onboarding\RecordPaperSignature')
@@ -14,9 +14,7 @@
     $refused = $faults->form === $form;
     $chosen = $refused ? old('agreementKey') : null;
     $chosen = is_string($chosen) ? $chosen : (count($agreements) === 1 ? $agreements[0]->agreementKey : null);
-    $signer = $refused ? old('guardianPersonId') : null;
     $agreementFault = $faults->fieldFor($form, 'agreementKey');
-    $signerFault = $faults->fieldFor($form, 'guardianPersonId');
 @endphp
 <x-layouts.portal :title="$title" width="reading">
     <x-modal-page :title="$title" id="paperSignature" testid="paperSignatureForm" save="Record it"
@@ -42,22 +40,10 @@
             @endif
         </div>
         @include('admin.shared.field', ['form' => $form, 'field' => 'signedOn', 'name' => 'signedOn', 'label' => 'Signed on', 'type' => 'date', 'required' => true, 'autocomplete' => 'off', 'value' => $today, 'testid' => 'signedOn'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'nameAsSigned', 'name' => 'nameAsSigned', 'label' => 'Name as signed', 'required' => true, 'autocomplete' => 'off', 'hint' => 'As it is written on the paper.', 'testid' => 'nameAsSigned'])
-        @if ($guardians !== [])
-            <div class="mb-3">
-                <label class="form-label" for="{{ $form }}-guardianPersonId">Signed by</label>
-                <select @class(['form-select', 'is-invalid' => $signerFault !== null]) id="{{ $form }}-guardianPersonId" name="guardianPersonId" data-testid="guardianPersonId"
-                        aria-describedby="{{ $form }}-guardianPersonId-hint{{ $signerFault !== null ? ' '.$form.'-guardianPersonId-error' : '' }}" @if ($signerFault !== null) aria-invalid="true" @endif>
-                    <option value="">{{ $person->displayName }}</option>
-                    @foreach ($guardians as $guardian)
-                        <option value="{{ $guardian->id }}" @selected($signer === $guardian->id)>{{ $guardian->name }}, guardian</option>
-                    @endforeach
-                </select>
-                <div class="form-hint" id="{{ $form }}-guardianPersonId-hint">For a person under 18, the guardian who signed.</div>
-                @if ($signerFault !== null)
-                    <div class="invalid-feedback" id="{{ $form }}-guardianPersonId-error">{{ $signerFault }}</div>
-                @endif
-            </div>
+        @if ($minor)
+            @include('admin.shared.paperParts', ['form' => $form, 'guardians' => $guardians])
+        @else
+            @include('admin.shared.field', ['form' => $form, 'field' => 'nameAsSigned', 'name' => 'nameAsSigned', 'label' => 'Name as signed', 'required' => true, 'autocomplete' => 'off', 'hint' => 'As it is written on the paper.', 'testid' => 'nameAsSigned'])
         @endif
     </x-modal-page>
 </x-layouts.portal>

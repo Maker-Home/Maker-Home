@@ -10,7 +10,11 @@
 
     Step 1, while not done, has Show code to sign, a press with its key and the agreement it asks
     ($steps['agreements']['code']) that redraws the code's part and the steps, its refusal drawn in the row
-    in the server's words, and More, with Email the link and Record paper signature. The code's part
+    in the server's words, and More, with Email the link and Record paper signature. Where no age is on
+    record ($steps['agreements']['age']), the step first asks "Is {name} 18 or older?" with 18 or older
+    and Under 18, each a press that saves the answer and redraws the steps, drawn disabled without the
+    permission, its refusal drawn in the row; until it is answered only Record paper signature is under
+    More. The code's part
     (#onboardingCode), between the head and the steps, holds the code to sign (portal.teaching.signingPanel,
     given onboarding's target and words, $signing), empty with no code kept; public/assets/portal/walkIn.js
     draws its QR code. While a code is shown ($signing['live']), the steps read themselves again every few seconds with the
@@ -58,12 +62,26 @@
             @isset($steps['agreements'])
                 @php
                     $code = $steps['agreements']['code'];
-                    $codeRefusal = $faults->refusalFor(OnboardingSignatureRequests::CODE_FORM);
+                    $age = $steps['agreements']['age'];
+                    $codeRefusal = $faults->refusalFor(OnboardingSignatureRequests::CODE_FORM) ?? $faults->refusalFor(ShowOnboardingPerson::AGE_FORM);
                 @endphp
-                <x-onboarding.step id="stepAgreements" testid="stepAgreements" title="Agreements" :mark="$steps['agreements']['mark']" :line="$steps['agreements']['line']"
+                <x-onboarding.step id="stepAgreements" testid="stepAgreements" title="Agreements" :mark="$steps['agreements']['mark']" :line="$age === null ? $steps['agreements']['line'] : $age['question']"
                                    :refusal="$codeRefusal?->message" :more="$steps['agreements']['more']"
                                    :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS">
-                    @if ($code !== null)
+                    @if ($age !== null)
+                        <div class="d-flex flex-wrap gap-2" data-testid="stepAgreementsAge">
+                            @foreach (['adult' => '18 or older', 'under18' => 'Under 18'] as $value => $words)
+                                <x-permitted-action :when="$age['permitted']" :label="$words" :testid="'stepAgreementsAge'.ucfirst($value)">
+                                    <form method="post" action="{{ $age['action'] }}" data-testid="stepAgreementsAge{{ ucfirst($value) }}" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS }}">
+                                        @csrf
+                                        @method('PUT')
+                                        <input type="hidden" name="{{ \App\Http\Controllers\Portal\Onboarding\SaveStatedAge::FIELD }}" value="{{ $value }}">
+                                        <button type="submit" class="btn btn-primary">{{ $words }}</button>
+                                    </form>
+                                </x-permitted-action>
+                            @endforeach
+                        </div>
+                    @elseif ($code !== null)
                         <x-permitted-action :when="$steps['agreements']['permitted']" :label="$steps['agreements']['action']" testid="stepAgreementsAction">
                             <form method="post" action="{{ $code['action'] }}" data-testid="stepAgreementsAction" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::CODE_AND_STEPS }}">
                                 @csrf

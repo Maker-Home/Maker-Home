@@ -4,7 +4,8 @@
     are a guardian, and their agreements, the liability waiver among them, each on one line: signed, with
     the day, or not signed, with a link to the page that signs it, and where a newer version must be signed
     by a day, that day while they are current or "sign again" once it has come, with a link to sign it; under it a link for each signature
-    to the page that shows the text it signed ($agreements), as cards that stand side by side on a wide
+    to the page that shows the text it signed ($agreements). For a person under 18 the line says who has
+    signed its two parts, and offers nothing to sign while only a parent or guardian's is left. The cards stand side by side on a wide
     screen. The page's action, Edit your details, opens the form's own page
     (portal.profile.edit) in a modal over this one, and is that page with script off; while the old member
     system still keeps the details (MIG-25) it is offered too, for what the import does not bring. The sentence that says a change was
@@ -41,7 +42,9 @@
                         @foreach ($agreements as $agreement)
                             <div class="list-group-item" data-testid="agreementLine">
                                 <span class="fw-bold">{{ $agreement['name'] }}:</span>
-                                @if ($agreement['sign'] === null)
+                                @if ($agreement['minor'] !== null && $agreement['sign'] === null && $agreement['signedOn'] === null)
+                                    <span data-testid="minorSignedBy">{{ $agreement['minor'] }}</span>
+                                @elseif ($agreement['sign'] === null)
                                     {{ $agreement['signedOn'] === null ? 'signed' : 'signed on '.$agreement['signedOn'] }}
                                 @elseif ($agreement['signAgainBy'] !== null && $agreement['signedOn'] !== null)
                                     signed on {{ $agreement['signedOn'] }}. Sign again by {{ $agreement['signAgainBy'] }}. <a href="{{ $agreement['sign'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowProfile::AGREEMENTS }}">Sign the new version</a>
@@ -49,6 +52,9 @@
                                     sign again. <a href="{{ $agreement['sign'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowProfile::AGREEMENTS }}">Sign the new version</a>
                                 @else
                                     not signed. <a href="{{ $agreement['sign'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowProfile::AGREEMENTS }}">Sign it</a>
+                                @endif
+                                @if ($agreement['minor'] !== null && ($agreement['sign'] !== null || $agreement['signedOn'] !== null))
+                                    <div data-testid="minorSignedBy">{{ $agreement['minor'] }}</div>
                                 @endif
                                 @if ($agreement['voided'])
                                     <div class="text-secondary" data-testid="agreementVoided">Not counted: signed before the email address was confirmed.</div>

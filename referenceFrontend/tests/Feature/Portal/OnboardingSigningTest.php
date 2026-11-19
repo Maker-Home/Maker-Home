@@ -210,11 +210,13 @@ final class OnboardingSigningTest extends PortalTestCase
 
         $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'agreementKey' => 'waiver', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
             ->assertRedirect('http://localhost'.self::PAGE);
-        $this->scriptPage([], true);
+        $this->scriptPage([]);
 
         $steps = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::CODE_AND_STEPS))->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
         $this->assertStringContainsString('data-testid="stepAgreementsRefusal">', $steps);
         $this->assertStringContainsString($words, $steps);
+        $this->assertStringContainsString('data-testid="stepAgreementsAgeAdult"', $steps, 'The answers are offered after the refusal.');
+        $this->assertStringContainsString('data-testid="stepAgreementsAgeUnder18"', $steps);
         $this->assertSame([], session(OnboardingSignatureRequests::SESSION) ?? [], 'No code is kept.');
     }
 

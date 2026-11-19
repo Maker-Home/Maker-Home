@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Profile;
 
 use App\ApiClient\AgreementSignature;
+use App\ApiClient\AgreementSigner;
 use App\ApiClient\ApiClient;
 use App\ApiClient\FileAnswer;
 use App\ApiClient\Person;
@@ -19,6 +20,7 @@ use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\MembershipWords;
 use App\Support\Portal\AgreementDays;
+use App\Support\Portal\MinorSignatures;
 use App\Support\Portal\PictureData;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -107,7 +109,7 @@ final readonly class ShowProfile
         return new Response($this->views->make('portal.profile.show', [
             'person' => $record,
             'faults' => FormFaults::fromSession($this->session),
-            'agreements' => $agreements instanceof PersonAgreementList ? array_map($this->agreementLine(...), $agreements->items) : [],
+            'agreements' => $agreements instanceof PersonAgreementList ? array_map(fn (PersonAgreement $agreement): array => $this->agreementLine($agreement, $record->displayName), $agreements->items) : [],
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'photo' => $photo instanceof FileAnswer ? PictureData::of($photo) : null,
             'photoRefused' => $photo instanceof Refusal && $photo->error->code !== RefusalCode::NotFound->value ? $this->refusals->forPerson($photo, 'readPersonPhoto') : null,
@@ -120,21 +122,27 @@ final readonly class ShowProfile
      * One agreement's line: its name, the day it was signed, the day by which a newer version must be
      * signed, the page that signs the current version where they have not signed it or must again, whether a
      * signature of it is not counted, since it was typed before the email address was confirmed, and each
-     * signature, newest first, with its version, its day and the page that shows what it signed.
+     * signature, newest first, with its version, its day and the page that shows what it signed. For a
+     * person under 18, who has signed its two parts ({@see MinorSignatures}); while only a parent or
+     * guardian's part is left, nothing to sign is offered, since the person has signed theirs.
      *
      * @param  PersonAgreement  $agreement  Where the person stands in it.
-     * @return array{name: string, signedOn: ?string, signAgainBy: ?string, sign: ?string, voided: bool, signatures: list<array{versionNumber: int, day: string, href: string}>}
+     * @param  string  $name  The person's display name.
+     * @return array{name: string, signedOn: ?string, signAgainBy: ?string, sign: ?string, voided: bool, minor: ?string, signatures: list<array{versionNumber: int, day: string, href: string}>}
      */
-    private function agreementLine(PersonAgreement $agreement): array
+    private function agreementLine(PersonAgreement $agreement, string $name): array
     {
         $signedOn = $agreement->current ? AgreementDays::signedOn($agreement, $this->time->zone()) : null;
+        $minor = MinorSignatures::sentence($agreement, $name);
+        $ownSigned = $minor !== null && ! $agreement->current && ! MinorSignatures::stillToSign($agreement, AgreementSigner::Person);
 
         return [
             'name' => $agreement->name,
             'signedOn' => $signedOn,
             'signAgainBy' => $agreement->signAgainBy === null ? null : MembershipWords::day($agreement->signAgainBy),
             'voided' => array_filter($agreement->signatures, static fn (AgreementSignature $signature): bool => $signature->voided) !== [],
-            'sign' => $agreement->current && $agreement->signAgainBy === null ? null : $this->urls->route('portal.agreements.sign', ['agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->currentVersionNumber], false),
+            'minor' => $minor,
+            'sign' => ($agreement->current && $agreement->signAgainBy === null) || $ownSigned ? null : $this->urls->route('portal.agreements.sign', ['agreementKey' => $agreement->agreementKey, 'versionNumber' => $agreement->currentVersionNumber], false),
             'signatures' => array_map(fn (AgreementSignature $signature): array => [
                 'versionNumber' => $signature->versionNumber,
                 'day' => MembershipWords::day($signature->signedAt->setTimezone($this->time->zone())->format('Y-m-d')),

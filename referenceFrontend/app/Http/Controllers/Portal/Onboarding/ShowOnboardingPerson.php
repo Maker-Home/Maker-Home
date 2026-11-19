@@ -17,14 +17,17 @@ use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\Enums\OnboardingMark;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\OnboardingSignatureRequests;
 use App\Services\Portal\PortalAnswers;
+use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\IdentityDocuments;
+use App\Support\Portal\MinorSignatures;
 use App\Support\Portal\OnboardingWords;
 use App\Support\Portal\PictureData;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -61,6 +64,12 @@ use Psr\Clock\ClockInterface;
  * the address, App\Services\Portal\OnboardingRosterScreen), the page reads that class (`readEvent`) and
  * draws "Back to {class}" above the steps, leading to the class's page at the same meeting; where the class
  * cannot be read, or the page was opened from the tool's own first page, it draws no such link.
+ *
+ * A person under 18 signs their own part and a parent or guardian theirs (AGR-8). Where no age is on
+ * record (no date of birth and no age saved), step 1 first asks "Is {name} 18 or older?", with 18 or
+ * older and Under 18, each saving the answer in place ({@see SaveStatedAge}) and then drawing the step as
+ * it is for that answer; until then neither the code nor the link is offered. For a person under 18 the
+ * line says both parts are needed and which is still to sign, as the steps are read again.
  */
 final readonly class ShowOnboardingPerson
 {
@@ -84,6 +93,9 @@ final readonly class ShowOnboardingPerson
 
     /** The seconds between two reads of the steps while a request is open or a code is kept. */
     public const int READ_AGAIN_SECONDS = 5;
+
+    /** The form of each answer to the question of age, as its refusal names it. */
+    public const string AGE_FORM = 'onboardingStatedAge';
 
     /** What Grant says while the ID is not checked. */
     public const string CHECK_ID_FIRST = 'Check the ID first.';
@@ -194,13 +206,16 @@ final readonly class ShowOnboardingPerson
      * newest open link went. While one is not signed, its button is Show code to sign, a press that makes a
      * code for the first not signed, in the record's order, and its More holds Email the link and Record
      * paper signature, each opening its form in the modal. Null where the read does not give the agreements.
+     * Where no age is on record, the step asks it first ({@see self::ageQuestion()}): `age` holds the
+     * question, and neither the code nor the link is offered until it is answered. For a person under 18
+     * the line adds that both parts are needed, and which is still to sign.
      *
      * @param  Request  $request  The request, for the key Show code to sign carries.
      * @param  Person  $person  The person, as read.
      * @param  ?string  $sent  Where the newest open link went, as a sentence; null where none is open.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool, code: ?array{action: string, key: string, agreementKey: string}, more: list<array{words: string, href: string, permitted: bool}>}
+     * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool, code: ?array{action: string, key: string, agreementKey: string}, age: ?array{question: string, action: string, permitted: bool}, more: list<array{words: string, href: string, permitted: bool}>}
      */
     private function agreements(Request $request, Person $person, ?string $sent, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
     {
@@ -220,11 +235,17 @@ final readonly class ShowOnboardingPerson
             }
         }
         $done = $pending === [];
+        $minor = ! $done && MinorSignatures::isMinors($pending[0]);
+        $ageNeeded = FormFaults::fromSession($request->session())->refusalFor(OnboardingSignatureRequests::CODE_FORM)?->code === RefusalCode::AgeNeeded->value;
+        $age = $done || $minor ? null : $this->ageQuestion($person, $ageNeeded);
         $line = $done
             ? ($newest instanceof AgreementSignature ? $newestOf.' signed '.OnboardingWords::when($newest->signedAt, $now, $zone).', '.OnboardingWords::how($newest->place) : null)
-            : 'Not signed: '.implode(', ', array_map(static fn (PersonAgreement $agreement): string => $agreement->name, $pending)).'.'.($sent === null ? '' : ' '.$sent);
+            : 'Not signed: '.implode(', ', array_map(static fn (PersonAgreement $agreement): string => $agreement->name, $pending)).'.'
+                .($minor ? ' Both '.$person->displayName.' and a parent or guardian sign. '.MinorSignatures::stillToSignLine($pending[0], $person->displayName) : '')
+                .($sent === null ? '' : ' '.$sent);
         $permitted = $this->caller->holds(PermissionKey::MembersAgreementRecordPaper);
         $at = ['personId' => $person->id];
+        $paper = ['words' => 'Record paper signature', 'href' => $this->urls->route('portal.onboarding.paperSignatures.create', $at), 'permitted' => $permitted];
 
         return [
             'mark' => $done ? OnboardingMark::Done : OnboardingMark::ToDo,
@@ -232,15 +253,40 @@ final readonly class ShowOnboardingPerson
             'action' => $done ? null : 'Show code to sign',
             'href' => $this->urls->route('portal.onboarding.paperSignatures.create', $at),
             'permitted' => $permitted,
-            'code' => $done ? null : [
+            'age' => $age,
+            'code' => $done || $age !== null ? null : [
                 'action' => $this->urls->route('portal.onboarding.signatureRequests', $at),
                 'key' => $this->keys->forForm($request, OnboardingSignatureRequests::CODE_FORM),
                 'agreementKey' => $pending[0]->agreementKey,
             ],
-            'more' => $done ? [] : [
-                ['words' => 'Email the link', 'href' => $this->urls->route('portal.onboarding.signatureRequests.email', $at), 'permitted' => $permitted],
-                ['words' => 'Record paper signature', 'href' => $this->urls->route('portal.onboarding.paperSignatures.create', $at), 'permitted' => $permitted],
-            ],
+            'more' => match (true) {
+                $done => [],
+                $age !== null => [$paper],
+                default => [['words' => 'Email the link', 'href' => $this->urls->route('portal.onboarding.signatureRequests.email', $at), 'permitted' => $permitted], $paper],
+            },
+        ];
+    }
+
+    /**
+     * The question of age, where the record holds no date of birth, no age saved and no parent or
+     * guardian: "Is Sample Person 18 or older?", with where each answer is sent and whether the person may
+     * save it (members.person.correct, which changePerson asks for the age). Null where an age is on
+     * record, unless the server refused a code for want of one (`ageNeeded`), which asks it all the same.
+     *
+     * @param  Person  $person  The person, as read.
+     * @param  bool  $ageNeeded  Whether the last press of the code was refused for want of an age.
+     * @return ?array{question: string, action: string, permitted: bool}
+     */
+    private function ageQuestion(Person $person, bool $ageNeeded): ?array
+    {
+        if (! $ageNeeded && ($person->dateOfBirth !== null || $person->statedAge !== null || ($person->guardians ?? []) !== [])) {
+            return null;
+        }
+
+        return [
+            'question' => 'Is '.$person->displayName.' 18 or older?',
+            'action' => $this->urls->route('portal.onboarding.statedAge', ['personId' => $person->id]),
+            'permitted' => $this->caller->holds(PermissionKey::MembersPersonCorrect),
         ];
     }
 

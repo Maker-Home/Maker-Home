@@ -7,7 +7,9 @@
     already ($signedOn), it says so with the day and draws no form. Where they signed an earlier version
     and must sign this one by a day ($signAhead), it says both days in place of the line that it is signed
     once, and draws the form. A refusal of the form is drawn above
-    the name, in the server's words, with the name typed put back. The page is one element marked
+    the name, in the server's words, with the name typed put back. For a person under 18 ($minor) it says
+    a parent or guardian signs it too, and where their own part is signed and only the parent or
+    guardian's is left ($ownSigned), it says so and draws no form. The page is one element marked
     data-mh-modal-body, so that, opened from an event's panel over the calendar, public/assets/modal.js
     shows it in the panel's modal, and signing, or the way back, draws the panel there again.
 --}}
@@ -27,6 +29,11 @@
         @else
             <p data-testid="agreementOnce">You sign it once. It is kept on your profile and counts for every class and event.</p>
         @endif
+        @if ($minor && $ownSigned)
+            <div class="alert alert-info" role="status" data-testid="agreementOwnSigned">{{ \App\Http\Controllers\Portal\Agreements\ShowSignAgreement::OWN_SIGNED }}</div>
+        @elseif ($minor && $signedOn === null)
+            <p data-testid="agreementGuardianToo">{{ \App\Http\Controllers\Portal\Agreements\ShowSignAgreement::GUARDIAN_TOO }}</p>
+        @endif
         <section class="card mb-3" aria-label="{{ $title }}" data-testid="agreementText">
             <div class="card-body">
                 @foreach ($paragraphs as $paragraph)
@@ -34,7 +41,7 @@
                 @endforeach
             </div>
         </section>
-        @if ($signedOn === null)
+        @if ($signedOn === null && ! $ownSigned)
             <form method="post" action="{{ $action }}" class="card" data-testid="agreementSignForm">
                 <div class="card-body">
                     @csrf

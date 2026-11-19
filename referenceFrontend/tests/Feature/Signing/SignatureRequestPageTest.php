@@ -13,7 +13,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 /**
  * The page a code or a link to sign the waiver opens, and its press (docs/design.md AGR-2, AGR-6, AGR-8),
  * with the client's answers scripted and script off throughout: the agreement's name, whom it is for with
- * the class and its day, the whole text and the form, in the person's words and the guardian's; a request
+ * the class and its day, the whole text and the form, in an adult's words (a minor's two parts are
+ * MinorSigningPageTest's); a request
  * signed already or ended says so with no form; nothing kept for the request leads to the page that says
  * it no longer works. The press sends the version drawn, the name and the form's key, with the code's
  * secret or with nothing more for a link; without the box or the name it sends nothing and says so at that
@@ -33,7 +34,7 @@ final class SignatureRequestPageTest extends SigningTestCase
         $page->assertSeeInOrder(['Sample waiver', 'For Sample Person · Sample class, '.$this->startsAt->format('D j F'), 'First paragraph of the waiver.', 'Second paragraph of the waiver.',
             ShowSignatureRequest::AGREE, ShowSignatureRequest::NAME_LABEL, '>Sign</button>'], false);
         $page->assertSee('name="versionNumber" value="2"', false)->assertSee('name="agreementKey" value="waiver"', false)->assertSee('name="idempotencyKey"', false);
-        $page->assertDontSee('A parent or guardian signs')->assertSee('<form method="post" action="/sign/'.$this->requestId.'/signature"', false);
+        $page->assertDontSee('A parent or guardian signs')->assertDontSee('data-testid="signingMinor"', false)->assertSee('name="signer" value="person"', false)->assertSee('<form method="post" action="/sign/'.$this->requestId.'/signature"', false);
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('GET', '/api/v1/signatureRequests/'.$this->requestId)[0]['query']);
     }
 
@@ -46,16 +47,6 @@ final class SignatureRequestPageTest extends SigningTestCase
         $this->scriptText();
 
         $this->get('/sign/'.$this->requestId)->assertOk()->assertSee('Sample class, '.$this->startsAt->addDay()->format('D j F'));
-    }
-
-    public function test_where_a_parent_or_guardian_signs_the_page_says_so_and_the_name_says_whose_it_is(): void
-    {
-        $this->holdToken();
-        $this->scriptRequest('open', 'guardian', ['forName' => 'Sample Child']);
-        $this->scriptText();
-
-        $this->get('/sign/'.$this->requestId)->assertOk()
-            ->assertSeeInOrder(['For Sample Child · Sample class', 'A parent or guardian signs for Sample Child.', ShowSignatureRequest::GUARDIAN_NAME_LABEL]);
     }
 
     public function test_a_request_made_for_a_person_draws_whom_it_is_for_with_no_class_and_once_signed_says_they_may_close_it(): void
@@ -123,7 +114,7 @@ final class SignatureRequestPageTest extends SigningTestCase
         $body = $call['body'];
         $this->assertIsArray($body);
         ksort($body);
-        $this->assertSame(['agreementKey' => 'waiver', 'nameAsSigned' => 'Sample Person', 'secret' => self::SECRET, 'versionNumber' => 2], $body);
+        $this->assertSame(['agreementKey' => 'waiver', 'nameAsSigned' => 'Sample Person', 'secret' => self::SECRET, 'signer' => 'person', 'versionNumber' => 2], $body);
         $this->assertSame(str_repeat('c', 32), $call['headers']['Idempotency-Key'] ?? null);
         $page->assertSeeInOrder(['Sample waiver', 'For Sample Person · Sample class', SignSignatureRequest::DONE])->assertSee('alert-success', false)->assertDontSee('>Sign</button>', false);
         $this->assertSame([], session(SigningCodes::SESSION));
@@ -170,7 +161,7 @@ final class SignatureRequestPageTest extends SigningTestCase
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
 
-        $page->assertSeeInOrder(['A newer version of this agreement has taken effect.', 'The newer text of the waiver.', '>Sign</button>'], false)->assertSee('name="versionNumber" value="3"', false);
+        $page->assertSeeInOrder(['The newer text of the waiver.', 'A newer version of this agreement has taken effect.', '>Sign</button>'], false)->assertSee('name="versionNumber" value="3"', false);
         $this->assertSame(self::SECRET, session(SigningCodes::SESSION)[$this->requestId]['secret'] ?? null);
     }
 

@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use App\Http\Controllers\Portal\Agreements\ShowChildAgreement;
+use App\Http\Controllers\Portal\Agreements\ShowSignAgreement;
+use App\Http\Controllers\Portal\Profile\ShowChild;
+use App\Http\Controllers\Portal\Profile\ShowProfile;
+use App\Http\Middleware\AnswerModal;
+use App\Support\Portal\AgreementTick;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
+
+/**
+ * A person under 18's agreements in the portal (docs/design.md AGR-8, W-87), whose agreement takes their
+ * own part and a parent or guardian's: the minor's own page says a parent or guardian signs it too and
+ * takes their part, or says theirs is signed and offers nothing; their profile says who has signed; and a
+ * guardian's page of their child lists the child's agreements with what is still to sign and Sign for
+ * {child}, whose page signs the guardian's part for the child, and offers nothing where it is signed.
+ */
+final class MinorAgreementsTest extends PortalTestCase
+{
+    /** The address of the minor's own page for version 3 of the waiver. */
+    private const string PAGE = '/portal/agreements/liabilityWaiver/versions/3';
+
+    public function test_a_minors_own_page_says_a_parent_or_guardian_signs_it_too_and_takes_their_part(): void
+    {
+        $this->signInAsMember();
+        $this->scriptText();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing($this->personId, ['person', 'guardian'], [])]));
+
+        $this->get(self::PAGE)->assertOk()->assertSeeInOrder([ShowSignAgreement::GUARDIAN_TOO, 'Sign it at the foot.', '>Sign</button>'], false);
+    }
+
+    public function test_a_minor_whose_own_part_is_signed_is_told_so_and_offered_no_form(): void
+    {
+        $this->signInAsMember();
+        $this->scriptText();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([self::standing($this->personId, ['guardian'], [self::signature($this->personId, 'person', 'Sample Child')])]));
+
+        $this->get(self::PAGE)->assertOk()->assertSee(ShowSignAgreement::OWN_SIGNED)->assertDontSee('>Sign</button>', false);
+    }
+
+    public function test_a_minors_profile_says_who_has_signed_and_offers_nothing_while_only_the_guardians_part_is_left(): void
+    {
+        $this->signInAsMember(['displayName' => 'Sample Child', ...self::agreementsIncluded([self::standing($this->personId, ['guardian'], [self::signature($this->personId, 'person', 'Sample Child')])])]);
+
+        $line = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::AGREEMENTS);
+
+        $this->assertStringContainsString('Signed by Sample Child. A parent or guardian has not signed.', $line);
+        $this->assertStringNotContainsString('Sign it</a>', $line);
+    }
+
+    public function test_a_guardians_page_of_their_child_lists_what_is_still_to_sign_and_offers_sign_for_the_child_only_where_their_part_is_left(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([
+            [...self::standing($child, ['guardian'], [self::signature($child, 'person', 'Sample Child')]), 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver'],
+            [...self::standing($child, ['person'], [self::signature($child, 'guardian', 'Jane Sample')]), 'agreementKey' => 'toolRules', 'name' => 'Tool rules'],
+        ]));
+
+        $card = InPlace::part((string) $this->get('/portal/profile/children/'.$child)->assertOk()->getContent(), ShowChild::AGREEMENTS);
+
+        $this->assertStringContainsString('Liability waiver:</span> Still to sign: a parent or guardian.', $card);
+        $this->assertStringContainsString('Signed by Sample Child. A parent or guardian has not signed.', $card);
+        $this->assertStringContainsString('Tool rules:</span> Still to sign: Sample Child.', $card);
+        $this->assertStringContainsString('Signed by a parent or guardian, Jane Sample. Sample Child has not signed.', $card);
+        $this->assertSame(1, substr_count($card, 'data-testid="signForChild"'), 'A part already signed offers nothing.');
+        $this->assertStringContainsString('href="/portal/profile/children/'.$child.'/agreements/liabilityWaiver/versions/3" data-mh-modal="" data-mh-target="'.ShowChild::AGREEMENTS.'"', $card);
+        $this->assertStringContainsString('>Sign for Sample Child</a>', $card);
+    }
+
+    public function test_sign_for_the_child_draws_the_text_and_the_guardians_part_and_signs_it_for_the_child_once(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->scriptText();
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([self::standing($child, ['person', 'guardian'], [])]));
+        $page = '/portal/profile/children/'.$child.'/agreements/liabilityWaiver/versions/3';
+
+        $this->get($page)->assertOk()->assertSeeInOrder(['Liability waiver', 'For Sample Child.', 'Sign it at the foot.', 'A parent or guardian signs', ShowChildAgreement::NAME_LABEL, '>Sign</button>'], false);
+
+        $this->api->answer('POST', '/api/v1/people/'.$child.'/agreementSignatures', 201, self::signature($child, 'guardian', 'Jane Sample'));
+        $this->call('POST', $page.'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample'], [], [], InPlace::fromModal(url('/portal/profile/children/'.$child)))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile/children/'.$child));
+
+        $call = $this->api->callsTo('POST', '/api/v1/people/'.$child.'/agreementSignatures')[0];
+        $this->assertSame(['agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'nameAsSigned' => 'Jane Sample'], $call['body']);
+        $this->assertSame(str_repeat('ef', 16), $call['headers']['Idempotency-Key']);
+    }
+
+    public function test_sign_for_the_child_where_the_guardians_part_is_signed_says_so_and_offers_no_form(): void
+    {
+        $child = $this->signInAsGuardian();
+        $this->scriptText();
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([self::standing($child, ['person'], [self::signature($child, 'guardian', 'Jane Sample')])]));
+
+        $this->get('/portal/profile/children/'.$child.'/agreements/liabilityWaiver/versions/3')->assertOk()
+            ->assertSee('Signed by a parent or guardian, Jane Sample. Sample Child has not signed.')->assertDontSee('>Sign</button>', false);
+    }
+
+    public function test_a_person_who_is_not_their_child_is_answered_as_not_found_and_the_api_is_not_asked(): void
+    {
+        $this->signInAsGuardian();
+        $other = A::id('notTheirChild');
+
+        $this->get('/portal/profile/children/'.$other.'/agreements/liabilityWaiver/versions/3')->assertNotFound();
+        $this->post('/portal/profile/children/'.$other.'/agreements/liabilityWaiver/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample'])->assertNotFound();
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$other.'/agreementSignatures'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$other.'/agreements'));
+    }
+
+    /**
+     * Sign in a guardian of one child, Sample Child, whose record the API answers on every read.
+     *
+     * @return string The child's id.
+     */
+    private function signInAsGuardian(): string
+    {
+        $child = A::id('child');
+        $this->signInAsMember(['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'name' => 'Sample Child']]]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
+
+        return $child;
+    }
+
+    /**
+     * Script the text of version 3 of the waiver, the current one.
+     */
+    private function scriptText(): void
+    {
+        $this->api->fallback('GET', '/api/v1/agreements/liabilityWaiver/versions/3', 200, [
+            'agreementKey' => 'liabilityWaiver', 'number' => 3, 'text' => "You take part at your own risk.\n\nSign it at the foot.", 'takesEffectAt' => A::MOMENT, 'signAgainBy' => null, 'current' => true,
+        ]);
+    }
+
+    /**
+     * Where a person under 18 stands in the waiver, as listPersonAgreements answers it.
+     *
+     * @param  string  $personId  The person.
+     * @param  list<string>  $stillToSign  The parts still to sign.
+     * @param  list<array<string, mixed>>  $signatures  Their signatures, the newest first.
+     * @return array<string, mixed>
+     */
+    private static function standing(string $personId, array $stillToSign, array $signatures): array
+    {
+        return ['personId' => $personId, 'agreementKey' => 'liabilityWaiver', 'name' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $stillToSign === [],
+            'stillToSign' => $stillToSign, 'signAgainBy' => null, 'signatures' => $signatures];
+    }
+
+    /**
+     * A signature of version 3 of the waiver, as the server answers it.
+     *
+     * @param  string  $personId  Whom it is for.
+     * @param  string  $signer  Whose part: `person` or `guardian`.
+     * @param  string  $name  The name signed with.
+     * @return array<string, mixed>
+     */
+    private static function signature(string $personId, string $signer, string $name): array
+    {
+        return ['id' => A::id('signature'.$signer), 'personId' => $personId, 'agreementKey' => 'liabilityWaiver', 'versionNumber' => 3, 'guardianPersonId' => $signer === 'guardian' ? A::id('guardian') : null,
+            'signer' => $signer, 'place' => 'portal', 'nameAsSigned' => $name, 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false];
+    }
+}

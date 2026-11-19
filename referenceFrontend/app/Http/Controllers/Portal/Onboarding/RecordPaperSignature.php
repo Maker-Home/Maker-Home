@@ -21,8 +21,10 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/onboarding/{personId}/paperSignatures`: record an agreement the person signed on paper, at
  * onboarding (docs/design.md MEM-22, AGR-5, AGR-7, recordPaperSignature): the agreement chosen, at the
- * version the form offered it at, which is its current one; the day it was signed; the name as it is
- * written on the paper; and, for a child, the guardian on record who signed. The signature is sent with
+ * version the form offered it at, which is its current one; the day it was signed; and the name as it is
+ * written on the paper. For a person under 18 (the form says so with the field `minor`) the paper's two
+ * parts, the member's own name and a parent or guardian's, the guardian on record chosen or one not on
+ * record, either part left out where it is empty. The signature is sent with
  * the idempotency key the form's page drew, so a second press records no second signature (API-4). Saved,
  * the browser goes to the person's page, which says so; a refusal goes back to the form in the server's
  * words, at the field it names, with what was typed put back.
@@ -36,7 +38,7 @@ final readonly class RecordPaperSignature
     public const string VERSIONS = 'versions';
 
     /** The fields typed, which come back after a refusal. */
-    private const array TYPED = ['agreementKey', 'signedOn', 'nameAsSigned', 'guardianPersonId', IdempotencyKeys::FIELD];
+    private const array TYPED = ['agreementKey', 'signedOn', 'nameAsSigned', 'guardianPersonId', 'guardianNameAsSigned', 'minor', IdempotencyKeys::FIELD];
 
     /**
      * @param  ApiClient  $api  The API.
@@ -68,16 +70,17 @@ final readonly class RecordPaperSignature
 
             return new RedirectResponse($backTo, 303);
         }
-        $guardian = FormInput::filled($request, 'guardianPersonId');
-        $name = FormInput::text($request, 'nameAsSigned');
-        // The form takes one name: with a guardian chosen, it is the guardian's part of a child's paper.
+        $minor = FormInput::text($request, 'minor') === '1';
+        $guardianName = FormInput::filled($request, 'guardianNameAsSigned');
+        $name = FormInput::filled($request, 'nameAsSigned');
+        // A minor's paper has two parts, either of which may be left empty; an adult's, the one name.
         $signature = $this->api->recordPaperSignature($personId, new RecordPaperSignatureRequest(
             $agreementKey,
             $version,
             FormInput::text($request, 'signedOn'),
-            nameAsSigned: $guardian === null ? $name : Omitted::Field,
-            guardianNameAsSigned: $guardian === null ? Omitted::Field : $name,
-            guardianPersonId: $guardian,
+            nameAsSigned: $minor && $name === null ? Omitted::Field : (string) $name,
+            guardianNameAsSigned: $minor && $guardianName !== null ? $guardianName : Omitted::Field,
+            guardianPersonId: $minor ? (FormInput::filled($request, 'guardianPersonId') ?? Omitted::Field) : Omitted::Field,
         ), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($signature instanceof Refusal) {
             return $this->outcome->refused($request, $signature, 'recordPaperSignature', self::FORM, $backTo);

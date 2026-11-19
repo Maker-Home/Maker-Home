@@ -23,8 +23,10 @@ use Illuminate\Http\UploadedFile;
 /**
  * `POST /admin/people/{personId}/paperSignatures`: record an agreement the person signed on paper, then
  * attach its scan (docs/design.md AGR-2, AGR-7, AGR-8, recordPaperSignature, setSignatureScan). The form
- * names the agreement, the version on the paper, the day it was signed, the name written on it, and, for
- * a child, the guardian who signed; the scan's bytes go to the API as they came, which reads their type
+ * names the agreement, the version on the paper, the day it was signed, and the name written on it; for a
+ * person under 18 (the form says so with the field `minor`) the paper's two parts, the member's own name
+ * and a parent or guardian's, the guardian on record chosen or one not on record, either part left out
+ * where it is empty, so the answer lists one signature or two, and the scan is put on each; the scan's bytes go to the API as they came, which reads their type
  * from them. A form without a scan, or with a version that is not a whole number, is sent back before
  * anything is recorded. The signature is sent with the idempotency key the form's page drew, so a second
  * press records no second signature (API-4).
@@ -47,7 +49,7 @@ final readonly class RecordPaperSignature
     public const string FILE_FIELD = 'scan';
 
     /** The fields typed, which come back after a refusal. */
-    private const array TYPED = ['agreementKey', 'versionNumber', 'signedOn', 'nameAsSigned', 'guardianPersonId', IdempotencyKeys::FIELD];
+    private const array TYPED = ['agreementKey', 'versionNumber', 'signedOn', 'nameAsSigned', 'guardianPersonId', 'guardianNameAsSigned', 'minor', IdempotencyKeys::FIELD];
 
     /**
      * @param  ApiClient  $api  The API.
@@ -83,16 +85,17 @@ final readonly class RecordPaperSignature
                 self::FILE_FIELD => $scan === '' ? 'Choose the scan of the paper.' : null,
             ], static fn (?string $fault): bool => $fault !== null)), $backTo);
         }
-        $guardian = FormInput::filled($request, 'guardianPersonId');
-        $name = FormInput::text($request, 'nameAsSigned');
-        // The form takes one name: with a guardian chosen, it is the guardian's part of a child's paper.
+        $minor = FormInput::text($request, 'minor') === '1';
+        $guardianName = FormInput::filled($request, 'guardianNameAsSigned');
+        $name = FormInput::filled($request, 'nameAsSigned');
+        // A minor's paper has two parts, either of which may be left empty; an adult's, the one name.
         $signatures = $this->api->recordPaperSignature($personId, new RecordPaperSignatureRequest(
             FormInput::text($request, 'agreementKey'),
             $version,
             FormInput::text($request, 'signedOn'),
-            nameAsSigned: $guardian === null ? $name : Omitted::Field,
-            guardianNameAsSigned: $guardian === null ? Omitted::Field : $name,
-            guardianPersonId: $guardian,
+            nameAsSigned: $minor && $name === null ? Omitted::Field : (string) $name,
+            guardianNameAsSigned: $minor && $guardianName !== null ? $guardianName : Omitted::Field,
+            guardianPersonId: $minor ? (FormInput::filled($request, 'guardianPersonId') ?? Omitted::Field) : Omitted::Field,
         ), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($signatures instanceof Refusal) {
             return $this->outcome->refused($request, $signatures, 'recordPaperSignature', self::FORM, $backTo);

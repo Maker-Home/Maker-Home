@@ -3,8 +3,9 @@
     AGR-7): $person is whom it is for, $agreements the agreements the API gave, with $agreementsRefusal
     where it refused, and $idempotencyKey the key the form sends, so a second press records no second
     signature. The version is typed, since the paper may carry an earlier one; the hint names each
-    agreement's current version. Who signed is asked only of a person with a guardian on record: the
-    person, or one of their guardians. The scan is sent as a file. It is a form's own page
+    agreement's current version. For a person under 18 ($minor) the paper has two parts, the member's
+    signature and a parent or guardian's (admin.shared.paperParts), either of which may be left empty; for
+    an adult, the one name. The scan is sent as a file, and put on each signature recorded. It is a form's own page
     (<x-modal-page>): the person's page opens it in a modal, and it is a page of its own with script off.
 --}}
 @use('App\Http\Controllers\Admin\People\RecordPaperSignature')
@@ -14,11 +15,9 @@
     $form = RecordPaperSignature::FORM;
     $chosen = $faults->form === $form ? old('agreementKey') : null;
     $chosen = is_string($chosen) ? $chosen : (count($agreements) === 1 ? $agreements[0]->key : null);
-    $signer = $faults->form === $form ? old('guardianPersonId') : null;
     $versions = implode(', ', array_map(static fn ($agreement): string => $agreement->name.' '.$agreement->currentVersion->number, $agreements));
     $scanFault = $faults->fieldFor($form, RecordPaperSignature::FILE_FIELD);
     $agreementFault = $faults->fieldFor($form, 'agreementKey');
-    $signerFault = $faults->fieldFor($form, 'guardianPersonId');
 @endphp
 <x-layouts.admin :title="ShowRecordPaperSignature::TITLE">
     <x-modal-page :title="ShowRecordPaperSignature::TITLE" id="paperSignature" testid="paperSignatureForm" save="Record it" files
@@ -49,22 +48,10 @@
             'value' => count($agreements) === 1 ? (string) $agreements[0]->currentVersion->number : '',
             'hint' => $versions === '' ? 'The version printed on the paper.' : 'The version printed on the paper. Current versions: '.$versions.'.'])
         @include('admin.shared.field', ['form' => $form, 'field' => 'signedOn', 'name' => 'signedOn', 'label' => 'Date signed', 'type' => 'date', 'required' => true, 'autocomplete' => 'off', 'hint' => 'Today or earlier.'])
-        @include('admin.shared.field', ['form' => $form, 'field' => 'nameAsSigned', 'name' => 'nameAsSigned', 'label' => 'Name as signed', 'required' => true, 'autocomplete' => 'off', 'hint' => 'As it is written on the paper.'])
-        @if (is_array($person->guardians) && $person->guardians !== [])
-            <div class="mb-3">
-                <label class="form-label" for="paperSignature-guardianPersonId">Signed by</label>
-                <select @class(['form-select', 'is-invalid' => $signerFault !== null]) id="paperSignature-guardianPersonId" name="guardianPersonId"
-                        aria-describedby="paperSignature-guardianPersonId-hint{{ $signerFault !== null ? ' paperSignature-guardianPersonId-error' : '' }}" @if ($signerFault !== null) aria-invalid="true" @endif>
-                    <option value="">{{ $person->displayName }}</option>
-                    @foreach ($person->guardians as $guardian)
-                        <option value="{{ $guardian->id }}" @selected($signer === $guardian->id)>{{ $guardian->name }}, guardian</option>
-                    @endforeach
-                </select>
-                <div class="form-hint" id="paperSignature-guardianPersonId-hint">For a person under 18, the guardian who signed.</div>
-                @if ($signerFault !== null)
-                    <div class="invalid-feedback" id="paperSignature-guardianPersonId-error">{{ $signerFault }}</div>
-                @endif
-            </div>
+        @if ($minor)
+            @include('admin.shared.paperParts', ['form' => $form, 'guardians' => $person->guardians ?? []])
+        @else
+            @include('admin.shared.field', ['form' => $form, 'field' => 'nameAsSigned', 'name' => 'nameAsSigned', 'label' => 'Name as signed', 'required' => true, 'autocomplete' => 'off', 'hint' => 'As it is written on the paper.'])
         @endif
         <div class="mb-0">
             <label class="form-label required" for="paperSignature-scan">Scan</label>

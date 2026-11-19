@@ -5,7 +5,7 @@
  * a name typed or a code scanned and lists the people waiting, and a person's page, which lists the steps
  * of onboarding with what each step's record says. Each step's form is a page of its own, which the
  * person's page opens in a modal: Record paper signature, Email the link, Check ID, the orientation photo
- * and the confirm of Grant. Show code to sign and New code make a code at once, and Close forgets it. Each
+ * and the confirm of Grant. 18 or older and Under 18 save the person's age where none is on record. Show code to sign and New code make a code at once, and Close forgets it. Each
  * save comes back to the person's page, and a scan that finds a person goes to theirs.
  * Every route passes the sign-in door. App\Providers\PortalOnboardingServiceProvider adds the first page
  * to the member's menu.
@@ -19,6 +19,7 @@ use App\Http\Controllers\Portal\Onboarding\IdentifyByScan;
 use App\Http\Controllers\Portal\Onboarding\MakeSignatureRequest;
 use App\Http\Controllers\Portal\Onboarding\RecordIdentityCheck;
 use App\Http\Controllers\Portal\Onboarding\RecordPaperSignature;
+use App\Http\Controllers\Portal\Onboarding\SaveStatedAge;
 use App\Http\Controllers\Portal\Onboarding\SetOrientationPhoto;
 use App\Http\Controllers\Portal\Onboarding\ShowCheckId;
 use App\Http\Controllers\Portal\Onboarding\ShowEmailLink;
@@ -37,6 +38,7 @@ Route::prefix('portal/onboarding')->middleware(RequireSignIn::ALIAS)->name('port
         Route::get('/', ShowOnboardingPerson::class)->name('.person');
         Route::get('/paperSignatures/new', ShowRecordPaperSignature::class)->name('.paperSignatures.create');
         Route::post('/paperSignatures', RecordPaperSignature::class)->name('.paperSignatures.store');
+        Route::put('/statedAge', SaveStatedAge::class)->name('.statedAge');
         Route::post('/signatureRequests', MakeSignatureRequest::class)->name('.signatureRequests');
         Route::get('/signatureRequests/email', ShowEmailLink::class)->name('.signatureRequests.email');
         Route::delete('/signingCode', CloseSigningCode::class)->name('.signingCode.close');

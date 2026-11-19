@@ -4,7 +4,10 @@
     the form's own page (portal.profile.edit) in a modal over this one, and is that page with script off;
     while the old member system still keeps the details (MIG-25) it is offered too, for what the import
     does not bring. Saving closes the modal and redraws the head, which names the child, and the two cards
-    of details in place (ShowChild::DETAILS, public/assets/parts.js).
+    of details in place (ShowChild::DETAILS, public/assets/parts.js). Agreements ($agreements) lists each
+    agreement with who has signed its two parts and what is still to sign; where the guardian's part is
+    to sign, Sign for {child} opens its page in the modal, and signing redraws the card
+    (ShowChild::AGREEMENTS). A part already signed offers nothing.
 --}}
 @php
     $edit = route('portal.profile.child.edit', ['personId' => $child->id]);
@@ -20,5 +23,26 @@
     @include('admin.shared.done')
     <x-grid>
         @include('portal.profile.details', ['person' => $child, 'own' => false])
+        @if ($agreements !== [] || $agreementsRefused !== null)
+            <x-card title="Agreements" id="childAgreementsTitle" part="childAgreements" testid="childAgreements" flush>
+                @if ($agreementsRefused !== null)
+                    <div class="card-body"><x-refusal :refusal="$agreementsRefused" /></div>
+                @else
+                    <div class="list-group list-group-flush">
+                        @foreach ($agreements as $agreement)
+                            <div class="list-group-item" data-testid="childAgreementLine">
+                                <span class="fw-bold">{{ $agreement['name'] }}:</span> {{ $agreement['stillToSign'] }}
+                                @if ($agreement['signedBy'] !== null)
+                                    <div data-testid="minorSignedBy">{{ $agreement['signedBy'] }}</div>
+                                @endif
+                                @if ($agreement['sign'] !== null)
+                                    <div class="mt-2"><a class="btn btn-primary" href="{{ $agreement['sign'] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowChild::AGREEMENTS }}" data-testid="signForChild">Sign for {{ $child->displayName }}</a></div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </x-card>
+        @endif
     </x-grid>
 </x-layouts.portal>

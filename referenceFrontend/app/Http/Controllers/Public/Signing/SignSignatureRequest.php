@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Signing;
 
+use App\ApiClient\AgreementSigner;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\SignatureRequestStatus;
 use App\ApiClient\SignSignatureRequestAgreementRequest;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
@@ -22,10 +24,14 @@ use Illuminate\Http\Request;
 /**
  * `POST /sign/{signatureRequestId}/signature`: the press of Sign on the page a code or a link to sign the
  * waiver opens (docs/design.md AGR-2, AGR-6, AGR-8, `signSignatureRequestAgreement`). With what this
- * browser keeps for that request alone ({@see SigningCredentials}), the version the page drew, the name
- * typed and the form's idempotency key, so a second press signs once. The box that says the person agrees
+ * browser keeps for that request alone ({@see SigningCredentials}), the version the page drew, whose part
+ * it signs (`signer`: the person's own, or for a person under 18 a parent or guardian's), the name typed
+ * and the form's idempotency key, so a second press signs once. Each part is a form of its own on the
+ * page, by its name ({@see self::FORM}, {@see self::GUARDIAN_FORM}), so a refusal is drawn beside it. The box that says the person agrees
  * must be ticked and the name typed: without either nothing is sent, and the page says so at that field,
- * with what was typed kept. Signed, the code or the link is forgotten and the page says it is signed.
+ * with what was typed kept. Signed, and the request signed with it, the code or the link is forgotten and
+ * the page says it is signed. Where the first of a minor's two parts was signed, the request stays open:
+ * what is kept stays, and the page says who signed and who signs now.
  * Refused, it goes back to the page in the server's words; a refusal that says the request no longer
  * works for this browser forgets the code or the link, so the page draws no form. Where the browser keeps
  * nothing for the request, the page that says it no longer works.
@@ -34,6 +40,18 @@ final readonly class SignSignatureRequest
 {
     /** The form's name on its page, as its refusal names it. */
     public const string FORM = 'signSignatureRequest';
+
+    /** The form of a parent or guardian's part, on the page of a person under 18. */
+    public const string GUARDIAN_FORM = 'signSignatureRequestGuardian';
+
+    /** The field of whose part the form signs, as the operation names it. */
+    public const string SIGNER_FIELD = 'signer';
+
+    /** The field a form drawn for a person under 18 carries, so the page after it is drawn as theirs. */
+    public const string MINOR_FIELD = 'minor';
+
+    /** The name under which the page after a press is told the person is under 18. */
+    public const string MINOR = 'signing.minor';
 
     /** The field of the name typed, as the operation names it. */
     public const string NAME_FIELD = 'nameAsSigned';
@@ -54,7 +72,7 @@ final readonly class SignSignatureRequest
     public const string DONE = '✓ Signed. Your instructor will see you checked in. You can close this page.';
 
     /** The line after signing a request made for a person at onboarding, which checks nobody in. */
-    public const string DONE_FOR_PERSON = 'Signed. You can close this page.';
+    public const string DONE_FOR_PERSON = '✓ Signed. You can close this page.';
 
     /** The name under which the request's words are kept for the page that says it is signed. */
     public const string SIGNED = 'signing.signed';
@@ -90,13 +108,19 @@ final readonly class SignSignatureRequest
         if ($credential === null) {
             return new RedirectResponse($this->urls->route('signing.notWorking', [], false), 303);
         }
+        $signer = FormInput::text($request, self::SIGNER_FIELD) === AgreementSigner::Guardian->value ? AgreementSigner::Guardian : AgreementSigner::Person;
+        $form = $signer === AgreementSigner::Guardian ? self::GUARDIAN_FORM : self::FORM;
+        $minor = $signer === AgreementSigner::Guardian || FormInput::text($request, self::MINOR_FIELD) === '1';
+        if ($minor) {
+            $this->feedback->keep(self::MINOR, ['minor' => '1']);
+        }
         $name = trim(FormInput::text($request, self::NAME_FIELD));
         $faults = array_filter([
             AgreementTick::FIELD => AgreementTick::isTicked($request) ? null : self::NOT_TICKED,
             self::NAME_FIELD => $name === '' ? self::NO_NAME : null,
         ]);
         if ($faults !== []) {
-            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, (string) reset($faults), $faults, null), self::FORM);
+            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, (string) reset($faults), $faults, null), $form);
             $request->flashExcept(['_token']);
 
             return new RedirectResponse($page, 303);
@@ -104,7 +128,7 @@ final readonly class SignSignatureRequest
         $version = FormInput::text($request, self::VERSION_FIELD);
         $signed = $credential->api->signSignatureRequestAgreement(
             $signatureRequestId,
-            new SignSignatureRequestAgreementRequest(FormInput::text($request, self::KEY_FIELD), ctype_digit($version) ? (int) $version : 0, $name, $credential->secret ?? Omitted::Field),
+            new SignSignatureRequestAgreementRequest(FormInput::text($request, self::KEY_FIELD), ctype_digit($version) ? (int) $version : 0, $name, $credential->secret ?? Omitted::Field, $signer),
             FormInput::text($request, IdempotencyKeys::FIELD),
         );
         if ($signed instanceof Refusal) {
@@ -112,12 +136,39 @@ final readonly class SignSignatureRequest
                 $this->credentials->forget($signatureRequestId);
             }
 
-            return $this->outcome->refused($request, $signed, 'signSignatureRequestAgreement', self::FORM, $page);
+            return $this->outcome->refused($request, $signed, 'signSignatureRequestAgreement', $form, $page);
+        }
+        if ($signed->status === SignatureRequestStatus::Open && $signed->stillToSign !== []) {
+            $this->feedback->done($signer === AgreementSigner::Guardian ? self::guardianSigned($signed->forName) : self::personSigned($signed->forName));
+
+            return new RedirectResponse($page, 303);
         }
         $this->credentials->forget($signatureRequestId);
         $this->feedback->keep(self::SIGNED, ShowSignatureRequest::heading($signed, $this->time->zone()));
         $this->feedback->done($signed->event === null ? self::DONE_FOR_PERSON : self::DONE);
 
         return new RedirectResponse($page, 303);
+    }
+
+    /**
+     * The line after a minor's own part, with the parent or guardian's still to sign: "✓ Sample Child
+     * signed. Now a parent or guardian signs."
+     *
+     * @param  string  $name  The person's display name.
+     */
+    public static function personSigned(string $name): string
+    {
+        return '✓ '.$name.' signed. Now a parent or guardian signs.';
+    }
+
+    /**
+     * The line after a parent or guardian's part, with the minor's own still to sign: "✓ A parent or
+     * guardian signed. Now Sample Child signs."
+     *
+     * @param  string  $name  The person's display name.
+     */
+    public static function guardianSigned(string $name): string
+    {
+        return '✓ A parent or guardian signed. Now '.$name.' signs.';
     }
 }
