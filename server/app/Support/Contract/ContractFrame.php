@@ -148,7 +148,9 @@ OAuth's own names and are not operations of this API.
 
 - `x-permission`: a key from `permissions`, or `public`.
 - `x-rateLimitClass`: a key from `rateLimitClasses`.
-- `x-reauthentication`: `none`, `each` or `recent`, from `reauthentication`.
+- `x-reauthentication`: `none`, `each` or `recent`, from `reauthentication`. An install may switch
+  the asking off: an operation still declares what it asks, and a client is then never answered
+  `reauthenticationNeeded`.
 - `x-scopes`: the scopes of token that include the operation, from `scopes`. A public
   operation consults no scope and lists none. A call made with a key alone consults none.
 

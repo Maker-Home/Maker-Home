@@ -46,6 +46,18 @@ final class ReauthenticationsTest extends TestCase
         $this->assertSame([ReauthenticationType::Reauthentication, Harness::REAUTHENTICATION_ID, [ReauthenticationType::SecondFactor]], [$kept?->type, $kept?->reauthenticationId, $kept?->madeBefore]);
     }
 
+    public function test_while_the_server_asks_no_reauthentication_a_form_refused_for_the_second_factor_asks_the_second_factor_alone(): void
+    {
+        $transport = new FakeApiTransport([[200, Harness::token()], [200, (string) json_encode(['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false])]]);
+
+        $answer = Harness::reauthentications($this->session, $transport, signedIn: true, askReauthentication: false)->roundTrip(new ShownRefusal('secondFactorNeeded', 'Give it again.'), 'createRole', [], self::form());
+
+        $this->assertInstanceOf(RedirectResponse::class, $answer);
+        $this->assertSame(['/api/v1/tokens/current', '/api/v1/frontendReauthentications/secondFactorAgainSteps'], array_column($transport->calls, 'path'), 'createRole declares a reauthentication, which is not asked.');
+        $kept = PendingReauthentication::fromStored(array_values((array) $this->session->get(Reauthentications::SESSION_KEY))[0]);
+        $this->assertSame([ReauthenticationType::SecondFactor, []], [$kept?->type, $kept?->madeBefore]);
+    }
+
     public function test_a_page_refused_for_the_second_factor_begins_giving_it_again_and_is_drawn_refused_under_the_dialog(): void
     {
         $transport = new FakeApiTransport([[200, Harness::token()], [200, (string) json_encode(['state' => 'ask', 'ways' => ['authenticatorCode', 'emailedLink'], 'passkeyOptions' => null, 'elsewhere' => false])]]);

@@ -18,6 +18,7 @@ use App\Services\SignIn\SignInFlow;
 use App\Support\FrontendWiring;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
+use Illuminate\Config\Repository as Config;
 use Illuminate\Container\Container;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Events\Dispatcher;
@@ -95,8 +96,9 @@ final class ReauthenticationsHarness
      * @param  bool  $signedIn  Whether a person is signed in, whose token is the API's first answer.
      * @param  string  $cameFrom  The address the browser says it came from.
      * @param  ?FixedClock  $clock  The clock, which the test may move; now when none is given.
+     * @param  bool  $askReauthentication  Whether the server asks a reauthentication at all, as the tests' environment says it does.
      */
-    public static function reauthentications(Store $session, FakeApiTransport $transport, bool $signedIn = false, string $cameFrom = 'https://frontend.mh.test/page?tab=a', ?FixedClock $clock = null): Reauthentications
+    public static function reauthentications(Store $session, FakeApiTransport $transport, bool $signedIn = false, string $cameFrom = 'https://frontend.mh.test/page?tab=a', ?FixedClock $clock = null, bool $askReauthentication = true): Reauthentications
     {
         $routes = new RouteCollection;
         foreach (['public.home' => '/', 'admin.home' => '/admin', 'portal.home' => '/portal', 'confirm.again' => '/confirm/again', 'signIn.start' => '/signIn', 'page' => '/page', 'formPage' => '/form'] as $name => $path) {
@@ -118,7 +120,7 @@ final class ReauthenticationsHarness
         $wiring = new FrontendWiring('https://api.example', 'mhk_frontendKeyId_theSecret', 'frontendClient', 'clientSecret', 'https://source.example', '');
         $signIn = new SignInFlow(new SessionSignInStore($session, new Repository(new Dispatcher)), new FakeAuthorizationServer, new FixedRandomSource, $api, new BrowserHandle, new RefusalsForPeople(new MemoryLogger), $wiring, new MemoryLogger, $base);
 
-        return new Reauthentications($api, $session, new FixedRandomSource, $urls, $clock, $person, new RefusalsForPeople(new MemoryLogger), $signedInSession, new AdminFeedback($session), $router, $signIn, self::fields($session, $clock), new ReauthenticationLinks($session));
+        return new Reauthentications($api, $session, new FixedRandomSource, $urls, $clock, $person, new RefusalsForPeople(new MemoryLogger), $signedInSession, new AdminFeedback($session), $router, $signIn, self::fields($session, $clock), new ReauthenticationLinks($session), new Config(['frontend' => ['ask_reauthentication' => $askReauthentication]]));
     }
 
     /**

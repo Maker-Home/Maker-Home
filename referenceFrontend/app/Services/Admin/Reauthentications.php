@@ -35,6 +35,7 @@ use App\Support\ConfirmLink\LandingOutcome;
 use App\Support\LocalPath;
 use App\Support\Portal\PortalRefusals;
 use App\Support\SecretFields;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -98,6 +99,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final readonly class Reauthentications
 {
+    /** The configuration key of whether the server asks a reauthentication at all. */
+    public const string ASK_KEY = 'frontend.ask_reauthentication';
+
     /** The session key the waiting forms are kept under, by state. */
     public const string SESSION_KEY = 'reauthentications.pending';
 
@@ -181,6 +185,7 @@ final readonly class Reauthentications
      * @param  SignInFlow  $signIn  Ends the sign-in when the server no longer knows it.
      * @param  KeptFields  $fields  The fields of each kept form, apart from the session entry.
      * @param  ReauthenticationLinks  $links  The link that last landed in this browser, which a press by link must name.
+     * @param  Repository  $config  Whether the server asks a reauthentication at all, `frontend.ask_reauthentication`.
      */
     public function __construct(
         private ApiClient $api,
@@ -196,6 +201,7 @@ final readonly class Reauthentications
         private SignInFlow $signIn,
         private KeptFields $fields,
         private ReauthenticationLinks $links,
+        private Repository $config,
     ) {}
 
     /**
@@ -234,7 +240,7 @@ final readonly class Reauthentications
         if (SecretFields::neverKept($request) || $this->dialogStandsFor($request)) {
             return $refusal;
         }
-        $asksReauthentication = $reauthenticationFor !== null && ($type === ReauthenticationType::Reauthentication || self::asksAReauthentication($operationId));
+        $asksReauthentication = $reauthenticationFor !== null && ($type === ReauthenticationType::Reauthentication || $this->asksAReauthentication($operationId));
         if (! $asksReauthentication && $type === ReauthenticationType::Reauthentication) {
             return $refusal;
         }
@@ -1096,13 +1102,17 @@ final readonly class Reauthentications
     }
 
     /**
-     * Whether an operation also asks a reauthentication, as the contract declares it. An id the contract does
-     * not have, as a page's reading is named, asks none.
+     * Whether an operation also asks a reauthentication, as the contract declares it: the one place the dialog
+     * is asked ahead of the server's own refusal. An id the contract does not have, as a page's reading is
+     * named, asks none, and none does while the install asks no reauthentication (MH_ASK_REAUTHENTICATION).
      *
      * @param  string  $operationId  The operation.
      */
-    private static function asksAReauthentication(string $operationId): bool
+    private function asksAReauthentication(string $operationId): bool
     {
+        if ($this->config->get(self::ASK_KEY) !== true) {
+            return false;
+        }
         try {
             return OperationReauthentications::of($operationId) !== Reauthentication::None;
         } catch (\OutOfBoundsException) {

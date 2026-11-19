@@ -26,6 +26,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SignIn\CurrentAccessToken;
 use App\Support\SignIn\PendingReauthenticationUses;
+use App\Support\SignIn\ReauthenticationSwitch;
 use App\Support\SignIn\SignInPageAddresses;
 use App\Support\SignIn\SignInSettings;
 use Carbon\CarbonImmutable;
@@ -55,6 +56,9 @@ use Psr\Clock\ClockInterface;
  * otherwise their password or a new emailed link (SEC-59). One asked with a return address is given on
  * the server's reauthentication pages; one asked with none, by a first-party frontend for its own dialog, is given
  * only through that frontend's operations ({@see Reauthenticating}).
+ *
+ * While the install does not ask a reauthentication ({@see ReauthenticationSwitch}), one that counts is there for
+ * every caller and every operation, and the call has nothing to claim: nothing is read or written for it.
  */
 final readonly class ReauthenticationService implements Reauthentications, ReauthenticationVerifier
 {
@@ -69,6 +73,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
      * @param  OperationDeclarations  $operations  What each operation declares.
      * @param  SignInPageAddresses  $pages  Where a reauthentication is given.
      * @param  SecondFactorStates  $secondFactors  Whether a person proves with a second factor.
+     * @param  ReauthenticationSwitch  $switch  Whether a reauthentication is asked at all.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -81,10 +86,12 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
         private OperationDeclarations $operations,
         private SignInPageAddresses $pages,
         private SecondFactorStates $secondFactors,
+        private ReauthenticationSwitch $switch,
     ) {}
 
     /**
-     * Whether a reauthentication that counts is there for this call; one for `each` is named to be used.
+     * Whether a reauthentication that counts is there for this call; one for `each` is named to be used. Always
+     * there, and nothing named, while no reauthentication is asked.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  ReauthenticationAsked  $asked  `each`, or `recent` and `recentForOthers` alike: a recent one.
@@ -94,6 +101,9 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
     #[\Override]
     public function hasReauthentication(Caller $caller, ReauthenticationAsked $asked, string $operationId, array $recordIds): bool
     {
+        if (! $this->switch->isOn()) {
+            return true;
+        }
         if ($caller->credential !== CredentialType::Token || $caller->signInSessionId === null) {
             return false;
         }
@@ -130,11 +140,14 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
     /**
      * Claim every reauthentication the call named as used, as the first statement of its transaction. A claim
      * another call holds is waited on: the database holds the second insert of a key until the first
-     * transaction ends.
+     * transaction ends. Nothing is claimed while no reauthentication is asked.
      */
     #[\Override]
     public function claim(): bool
     {
+        if (! $this->switch->isOn()) {
+            return true;
+        }
         $reauthenticationIds = $this->pending->take();
         if ($reauthenticationIds === []) {
             return true;

@@ -47,5 +47,6 @@
 
     <php>
         <ini name="memory_limit" value="512M"/>
+        <env name="MH_ASK_REAUTHENTICATION" value="true" force="true"/>
     </php>
 </phpunit>

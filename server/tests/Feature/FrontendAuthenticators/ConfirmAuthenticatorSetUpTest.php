@@ -9,6 +9,7 @@ use App\Enums\SignIn\SignInFactor;
 use App\Models\SecondFactor\Authenticator;
 use App\Services\SecondFactor\WrongAnswers;
 use App\Support\SecondFactor\SecondFactorSettings;
+use App\Support\SignIn\ReauthenticationSwitch;
 
 /**
  * beginAuthenticatorSetUp and confirmAuthenticatorSetUp (docs/design.md SEC-2, SEC-59, R97, D170): a
@@ -169,6 +170,21 @@ final class ConfirmAuthenticatorSetUpTest extends FrontendAuthenticatorsTestCase
         $this->assertSame(['Tablet'], array_map(static fn (Authenticator $app): string => $app->name, $this->factors->authenticatorsOf($person)));
         $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor((string) $begun->json('secret'))])
             ->assertStatus(404);
+    }
+
+    public function test_while_no_reauthentication_is_asked_a_set_up_begun_without_a_second_factor_is_still_not_found_once_the_person_has_one(): void
+    {
+        config([ReauthenticationSwitch::KEY => false]);
+        $as = $this->signedIn(secondFactor: false);
+        $person = $as['person'];
+        $begun = $this->as('POST', $this->of($person, 'authenticatorSetUps'), $as);
+        $elsewhere = $this->factors->newAuthenticator($person)->secret;
+        $this->factors->setUpAuthenticator($person, 'Tablet', $elsewhere, $this->codes->getCurrentOtp($elsewhere));
+
+        $this->as('POST', $this->of($person, 'authenticators'), $as, ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone', 'code' => $this->codeFor((string) $begun->json('secret'))])
+            ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+
+        $this->assertSame(['Tablet'], array_map(static fn (Authenticator $app): string => $app->name, $this->factors->authenticatorsOf($person)));
     }
 
     public function test_another_persons_id_is_not_found_and_their_set_up_is_left_waiting(): void

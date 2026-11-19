@@ -77,5 +77,6 @@
         <ini name="memory_limit" value="1G"/>
         <env name="MH_CACHE_STORE" value="array" force="true"/>
         <env name="MH_SESSION_DRIVER" value="array" force="true"/>
+        <env name="MH_ASK_REAUTHENTICATION" value="true" force="true"/>
     </php>
 </phpunit>

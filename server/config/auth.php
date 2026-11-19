@@ -35,4 +35,7 @@ return [
     ],
     'passwords' => [],
     'password_timeout' => 10800,
+    // Whether the operations that declare a reauthentication ask it (App\Support\SignIn\ReauthenticationSwitch),
+    // from MH_ASK_REAUTHENTICATION; off where it is not set, by the project lead's word, for now.
+    'ask_reauthentication' => filter_var(env('MH_ASK_REAUTHENTICATION', false), FILTER_VALIDATE_BOOL),
 ];

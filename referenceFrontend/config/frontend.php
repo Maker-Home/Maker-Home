@@ -18,6 +18,9 @@
  * - MH_FRONTEND_ADDRESSES: the frontend's own addresses, separated by commas, such as
  *   https://members.example.org. A call that only a first-party frontend may make states the one the
  *   browser used where it is on the list, and otherwise the first, never the Host of a request (API-17).
+ * - MH_ASK_REAUTHENTICATION: true where the server asks a reauthentication of the operations that
+ *   declare one, so the dialog may be drawn ahead of its refusal; off where it is not set, by the project
+ *   lead's word, for now (App\Services\Admin\Reauthentications).
  *
  * Four numbers of time, in seconds, which are wiring and not the environment's. The web server's limit
  * is how long it waits for the frontend's answer (`fastcgi_read_timeout` in dev/site.conf and
@@ -57,6 +60,7 @@ return [
     'front_address_header' => $read('MH_FRONT_ADDRESS_HEADER'),
     'front_scheme_header' => $read('MH_FRONT_SCHEME_HEADER'),
     'frontend_addresses' => $read('MH_FRONTEND_ADDRESSES'),
+    'ask_reauthentication' => filter_var(env('MH_ASK_REAUTHENTICATION', false), FILTER_VALIDATE_BOOL),
     'web_server_limit_seconds' => 60,
     'request_deadline_seconds' => 50,
     'token_address_wait_seconds' => 35,

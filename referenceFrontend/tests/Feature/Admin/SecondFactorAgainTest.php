@@ -49,6 +49,23 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
         $this->assertEquals($sent[0]['body'], $sent[1]['body'], 'The form is sent again as it was typed.');
     }
 
+    public function test_while_the_server_asks_no_reauthentication_a_form_whose_operation_declares_one_is_sent_without_the_dialog(): void
+    {
+        config([Reauthentications::ASK_KEY => false]);
+        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
+        $this->api->answer('POST', '/api/v1/roles', 403, A::refusal('secondFactorNeeded', self::LAPSED));
+        $this->api->answer('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 204, null);
+
+        $this->from('/admin/roles/new')->post('/admin/roles', self::ROLE)->assertRedirect('/admin/roles/new');
+        $again = $this->from('/admin/roles/new')->post('/admin/roles', [Reauthentications::STATE_FIELD => $this->dialogState(), Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
+
+        $again->assertRedirect('/admin/roles/'.A::id('helpers'))->assertSessionHas(AdminFeedback::DONE, 'The role was created.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'), 'createRole declares a reauthentication, and none is asked.');
+        $this->assertCount(2, $this->api->callsTo('POST', '/api/v1/roles'));
+    }
+
     public function test_five_refused_pages_while_powers_are_lapsed_keep_one_page_and_leave_a_waiting_form_in_place(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
