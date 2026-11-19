@@ -11,6 +11,12 @@
     who wrote each and when, and Contact where it is one; their words are plain text. Where $noteKey, the
     notes' card holds the form that adds one, its fields and its submit drawn disabled without $mayWork. Then each line the case is about, with its invoice, and
     each charge that tried to pay them.
+
+    Every press acts in place (public/assets/parts.js). The page's parts, each drawn always, empty where it
+    shows nothing: the head, with a refusal of Send a reminder or Release under it (#caseHead), the summary
+    (#caseSummary), the messages (#messagesList) and the notes with their form (#notesList). The head's
+    presses and modals name them the head first (ShowRecoveryCase::HEAD), the note's form the notes first
+    (ShowRecoveryCase::NOTES). Send a reminder and Release keep their "are you sure".
 --}}
 @use('App\ApiClient\InvoiceLineType')
 @use('App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase')
@@ -25,51 +31,53 @@
     $open = BillingWords::caseIsOpen($case->standing);
 @endphp
 <x-layouts.admin :title="'Recovery case: '.$case->payer->name">
-    <x-page-header :title="'Recovery case: '.$case->payer->name" :back="route('admin.accounts.show', ['personId' => $case->payer->id])" :back-label="$case->payer->name.'\'s account'">
-        <span class="{{ BillingWords::caseBadge($case->standing) }}" data-testid="caseStanding">{{ BillingWords::caseStanding($case->standing) }}</span>
-        @if ($case->hold !== null)
-            <span class="badge bg-info-lt" data-testid="onHold">On hold</span>
-        @endif
-        @if ($open)
-            <x-slot:actions>
-                <x-permitted-action :when="$mayWork" label="Log a contact" testid="logContact">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-testid="logContact">Log a contact</a>
-                </x-permitted-action>
-                @if ($reminderKey !== null)
-                    <x-permitted-action :when="$mayWork" label="Send a reminder" testid="sendReminder">
-                        <x-confirm-action id="sendReminder" testid="sendReminder" label="Send a reminder" tone="primary"
-                                          :title="'Send '.$case->payer->name.' a reminder?'" confirm="Send the reminder"
-                                          :action="route('admin.recoveryCases.remind', ['recoveryCaseId' => $case->id])">
-                            <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $reminderKey }}"></x-slot:fields>
-                            <p class="text-secondary">They get the payment problem notice again, with a new link to pay {{ MoneyWords::money($case->owed) }}.</p>
-                        </x-confirm-action>
+    <div id="caseHead" data-mh-part>
+        <x-page-header :title="'Recovery case: '.$case->payer->name" :back="route('admin.accounts.show', ['personId' => $case->payer->id])" :back-label="$case->payer->name.'\'s account'">
+            <span class="{{ BillingWords::caseBadge($case->standing) }}" data-testid="caseStanding">{{ BillingWords::caseStanding($case->standing) }}</span>
+            @if ($case->hold !== null)
+                <span class="badge bg-info-lt" data-testid="onHold">On hold</span>
+            @endif
+            @if ($open)
+                <x-slot:actions>
+                    <x-permitted-action :when="$mayWork" label="Log a contact" testid="logContact">
+                        <a class="btn btn-outline-primary" href="{{ route('admin.recoveryCases.contact', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD }}" data-testid="logContact">Log a contact</a>
                     </x-permitted-action>
-                @endif
-                @if ($case->hold === null)
-                    <x-permitted-action :when="$mayWork" label="Hold" testid="holdCase">
-                        <a class="btn btn-outline-secondary" href="{{ route('admin.recoveryCases.hold', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-testid="holdCase">Hold</a>
+                    @if ($reminderKey !== null)
+                        <x-permitted-action :when="$mayWork" label="Send a reminder" testid="sendReminder">
+                            <x-confirm-action id="sendReminder" testid="sendReminder" label="Send a reminder" tone="primary"
+                                              :title="'Send '.$case->payer->name.' a reminder?'" confirm="Send the reminder"
+                                              :action="route('admin.recoveryCases.remind', ['recoveryCaseId' => $case->id])" :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD">
+                                <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $reminderKey }}"></x-slot:fields>
+                                <p class="text-secondary">They get the payment problem notice again, with a new link to pay {{ MoneyWords::money($case->owed) }}.</p>
+                            </x-confirm-action>
+                        </x-permitted-action>
+                    @endif
+                    @if ($case->hold === null)
+                        <x-permitted-action :when="$mayWork" label="Hold" testid="holdCase">
+                            <a class="btn btn-outline-secondary" href="{{ route('admin.recoveryCases.hold', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD }}" data-testid="holdCase">Hold</a>
+                        </x-permitted-action>
+                    @else
+                        <x-permitted-action :when="$mayWork" label="Release" testid="releaseHold">
+                            <x-confirm-action id="releaseHold" testid="releaseHold" label="Release" tone="primary" method="delete"
+                                              title="Release the hold?" confirm="Release the hold"
+                                              :action="route('admin.recoveryCases.release', ['recoveryCaseId' => $case->id])" :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD">
+                                <p class="text-secondary">The messages start again from the first, and the payment may be retried again.</p>
+                            </x-confirm-action>
+                        </x-permitted-action>
+                    @endif
+                    <x-permitted-action :when="$mayWork" label="Close" testid="closeCase">
+                        <a class="btn btn-outline-danger" href="{{ route('admin.recoveryCases.close', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD }}" data-testid="closeCase">Close</a>
                     </x-permitted-action>
-                @else
-                    <x-permitted-action :when="$mayWork" label="Release" testid="releaseHold">
-                        <x-confirm-action id="releaseHold" testid="releaseHold" label="Release" tone="primary" method="delete"
-                                          title="Release the hold?" confirm="Release the hold"
-                                          :action="route('admin.recoveryCases.release', ['recoveryCaseId' => $case->id])">
-                            <p class="text-secondary">The messages start again from the first, and the payment may be retried again.</p>
-                        </x-confirm-action>
-                    </x-permitted-action>
-                @endif
-                <x-permitted-action :when="$mayWork" label="Close" testid="closeCase">
-                    <a class="btn btn-outline-danger" href="{{ route('admin.recoveryCases.close', ['recoveryCaseId' => $case->id]) }}" data-mh-modal data-testid="closeCase">Close</a>
-                </x-permitted-action>
-            </x-slot:actions>
-        @endif
-    </x-page-header>
+                </x-slot:actions>
+            @endif
+        </x-page-header>
+        @include('admin.shared.formRefusal', ['form' => ShowRecoveryCase::REMINDER_FORM])
+        @include('admin.shared.formRefusal', ['form' => ShowRecoveryCase::RELEASE_FORM])
+    </div>
     @include('admin.shared.done')
-    @include('admin.shared.formRefusal', ['form' => ShowRecoveryCase::REMINDER_FORM])
-    @include('admin.shared.formRefusal', ['form' => ShowRecoveryCase::RELEASE_FORM])
     <x-split>
         <x-slot:side>
-            <x-card title="Summary" id="summaryTitle" testid="summary">
+            <x-card title="Summary" id="summaryTitle" part="caseSummary" testid="summary">
                 <dl class="mb-0">
                     <dt>Payer</dt><dd><a href="{{ route('admin.people.show', ['personId' => $case->payer->id]) }}" data-testid="payer">{{ $case->payer->name }}</a></dd>
                     <dt>For</dt>
@@ -138,6 +146,8 @@
                                    :next="$messages->nextCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'messages', $messages->nextCursor)) : null" label="Pages of the messages" />
                 @endif
             </x-card>
+        @else
+            <div id="messagesList" data-mh-part></div>
         @endif
         @if ($notes !== null)
             <x-card title="Notes" id="notesTitle" part="notesList" flush testid="caseNotes">
@@ -166,7 +176,7 @@
                     @if ($noteKey !== null)
                         <div class="card-body">
                             @include('admin.shared.formRefusal', ['form' => $noteForm])
-                            <form method="post" action="{{ route('admin.recoveryCases.notes', ['recoveryCaseId' => $case->id]) }}" data-testid="noteForm">
+                            <form method="post" action="{{ route('admin.recoveryCases.notes', ['recoveryCaseId' => $case->id]) }}" data-testid="noteForm" data-mh-target="{{ \App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::NOTES }}">
                                 <fieldset {{ $mayWork ? '' : 'disabled' }}>
                                     @csrf
                                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $noteKey }}">
@@ -187,6 +197,8 @@
                     @endif
                 @endif
             </x-card>
+        @else
+            <div id="notesList" data-mh-part></div>
         @endif
         <x-card title="What it owes" id="linesTitle" flush testid="caseLines">
             @if (($case->lines ?? []) === [])

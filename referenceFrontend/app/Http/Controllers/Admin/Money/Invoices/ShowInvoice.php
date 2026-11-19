@@ -34,6 +34,15 @@ final readonly class ShowInvoice
     /** The charge's form on the page, as its refusal names it. */
     public const string CHARGE_FORM = 'charge';
 
+    /** The parts a modal opened from the head redraws once it is saved (public/assets/parts.js): every part, the head first. */
+    public const string HEAD = 'invoiceHead invoiceCharge invoiceFacts';
+
+    /** The parts the charge of the saved card redraws where it is refused: every part, the charge's first. */
+    public const string CHARGE = 'invoiceCharge invoiceHead invoiceFacts';
+
+    /** The parts a line's Adjust redraws once it is saved: every part, the lines' first. */
+    public const string FACTS = 'invoiceFacts invoiceHead invoiceCharge';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.

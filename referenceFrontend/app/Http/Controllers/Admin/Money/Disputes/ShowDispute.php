@@ -27,6 +27,12 @@ final readonly class ShowDispute
     /** The note's form on the page, as its refusal names it. */
     public const string NOTE_FORM = 'note';
 
+    /** The parts the note's form redraws (public/assets/parts.js): the notes, with the form. */
+    public const string NOTES = 'disputeNotes';
+
+    /** The parts Record a chargeback names: the head. Its save leads on to the payment's page. */
+    public const string HEAD = 'disputeHead';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.

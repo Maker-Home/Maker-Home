@@ -101,6 +101,29 @@ final readonly class MoneyForms
     }
 
     /**
+     * The address of the list a press was made on, where the press came from it: the request's Referer,
+     * whole, where it is an address of this frontend at the list's own path, so a press made on a list
+     * comes back to the list as the person had it (its view, its filters, its page), and the redraw in
+     * place (public/assets/parts.js) draws the page the press was made on. Only the query is taken from the
+     * Referer; the place it leads is always the list's own.
+     *
+     * @param  Request  $request  The press.
+     * @param  string  $list  The list's address, whole, as the route draws it with no query.
+     * @return ?string The address; null where the press came from anywhere else.
+     */
+    public static function backToList(Request $request, string $list): ?string
+    {
+        $from = (string) $request->headers->get('referer', '');
+        $parts = parse_url($from);
+        if (! is_array($parts) || ! str_starts_with($from, $request->getSchemeAndHttpHost().'/') || ($parts['path'] ?? null) !== parse_url($list, PHP_URL_PATH)) {
+            return null;
+        }
+        $query = $parts['query'] ?? '';
+
+        return $query === '' ? $list : $list.'?'.$query;
+    }
+
+    /**
      * Back to the form, with the fields that cannot be sent marked and what was typed put back.
      *
      * @param  Request  $request  The form.

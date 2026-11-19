@@ -21,6 +21,9 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowCharge
 {
+    /** The parts Settle manually redraws once it is saved (public/assets/parts.js): every part, the head first. */
+    public const string HEAD = 'chargeHead chargeActs chargeFacts';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.

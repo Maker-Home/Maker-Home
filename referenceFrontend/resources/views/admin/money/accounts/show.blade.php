@@ -8,29 +8,35 @@
     the refusal in its place where the API refused it, or null for a person who may not pay credit out.
     $cases is a page of their cases of a failed payment ($casesCursor its cursor), its refusal, or null
     for a person who may not view them; Billing ($mayViewBilling) leads to their renewals.
+
+    The head (#accountHead) and the summary (#accountSummary) are parts (public/assets/parts.js), which the
+    two modals name (ShowAccount::HEAD); each save leads on to the page of what it made, the invoice or the
+    order to pay out.
 --}}
 @use('App\Support\Admin\BillingWords')
 @use('App\Support\Admin\MoneyWords')
 @use('App\Support\Api\ShownRefusal')
 <x-layouts.admin :title="$person->displayName.': account'">
-    <x-page-header :title="$person->displayName.'\'s account'" :back="route('admin.people.show', ['personId' => $person->id])" :back-label="$person->displayName">
-        <x-slot:actions>
-            <div class="btn-list">
-                <x-permitted-action :when="$mayRaise" label="Create an invoice" testid="raiseInvoice">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.invoices.create', ['personId' => $person->id]) }}" data-mh-modal data-testid="raiseInvoice">Create an invoice</a>
-                </x-permitted-action>
-                @if ($inCredit)
-                    <x-permitted-action :when="$mayPayOut" label="Pay out credit" testid="payOut">
-                        <a class="btn btn-primary" href="{{ route('admin.accounts.payout', ['personId' => $person->id]) }}" data-mh-modal data-testid="payOut">Pay out credit</a>
+    <div id="accountHead" data-mh-part>
+        <x-page-header :title="$person->displayName.'\'s account'" :back="route('admin.people.show', ['personId' => $person->id])" :back-label="$person->displayName">
+            <x-slot:actions>
+                <div class="btn-list">
+                    <x-permitted-action :when="$mayRaise" label="Create an invoice" testid="raiseInvoice">
+                        <a class="btn btn-outline-primary" href="{{ route('admin.invoices.create', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Accounts\ShowAccount::HEAD }}" data-testid="raiseInvoice">Create an invoice</a>
                     </x-permitted-action>
-                @endif
-            </div>
-        </x-slot:actions>
-    </x-page-header>
+                    @if ($inCredit)
+                        <x-permitted-action :when="$mayPayOut" label="Pay out credit" testid="payOut">
+                            <a class="btn btn-primary" href="{{ route('admin.accounts.payout', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Accounts\ShowAccount::HEAD }}" data-testid="payOut">Pay out credit</a>
+                        </x-permitted-action>
+                    @endif
+                </div>
+            </x-slot:actions>
+        </x-page-header>
+    </div>
     @include('admin.shared.done')
     <x-split>
         <x-slot:side>
-            <x-card title="Summary" id="summaryTitle" testid="summary">
+            <x-card title="Summary" id="summaryTitle" part="accountSummary" testid="summary">
                 <dl class="mb-0">
                     <dt>Owed</dt><dd data-testid="owed">{{ MoneyWords::money($account->owed) }}</dd>
                     <dt>Of which overdue</dt><dd data-testid="overdue">{{ MoneyWords::money($account->overdue) }}</dd>

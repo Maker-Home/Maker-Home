@@ -43,7 +43,7 @@ final readonly class SendRecoveryCaseReminder
         $sent = $this->api->sendRecoveryCaseReminder($recoveryCaseId, MoneyForms::key($request));
         if ($sent instanceof Refusal) {
             return $this->outcome->refused($request, $sent, 'sendRecoveryCaseReminder',
-                CaseForms::fromBoard($request) ? ListRecoveryCases::reminderForm($recoveryCaseId) : ShowRecoveryCase::REMINDER_FORM, $backTo);
+                $this->cases->backToBoard($request, $backTo) ? ListRecoveryCases::reminderForm($recoveryCaseId) : ShowRecoveryCase::REMINDER_FORM, $backTo);
         }
 
         return $this->outcome->done($request, $backTo, 'A reminder is on its way to '.$sent->payer->name.', with a new link.');

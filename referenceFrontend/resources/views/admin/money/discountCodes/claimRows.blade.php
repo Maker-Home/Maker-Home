@@ -3,8 +3,14 @@
     $discountCodeId the code's id, and a claim that counts offers Release, an "are you sure" box, drawn
     disabled where the person may not manage codes ($mayManage); releasing asks a reauthentication. The order reads its type beside its reference, and links
     nowhere. A purchase's buyer not yet on record has no payer until the purchase is completed.
+
+    Release acts in place (public/assets/parts.js), behind its "are you sure", and redraws the parts of the
+    page it is on: on every claim of the code ($everyClaim) the list's results, on the code's page its
+    claims and its summary (ShowDiscountCode::CLAIMS).
 --}}
 @use('App\Support\Admin\MoneyWords')
+@php($everyClaim = ($everyClaim ?? false) === true)
+@php($releaseWords = 'It no longer counts against the code\'s limits. The order is not changed: if it is charged later, it is charged at the price it was given. You may be asked to confirm it is you.')
 @foreach ($claims as $claim)
     <tr data-testid="claimRow">
         <td><x-moment :at="$claim->claimedAt" /></td>
@@ -33,11 +39,19 @@
         <td>
             @if ($claim->counts)
                 <x-permitted-action :when="$mayManage" label="Release" testid="releaseClaim" small>
-                    <x-confirm-action :id="'release'.$claim->id" testid="releaseClaim" label="Release" small
-                                      title="Release this use?" confirm="Release"
-                                      :action="route('admin.discountCodes.release', ['discountCodeId' => $discountCodeId, 'discountCodeClaimId' => $claim->id])">
-                        <p class="text-secondary">It no longer counts against the code's limits. The order is not changed: if it is charged later, it is charged at the price it was given. You may be asked to confirm it is you.</p>
-                    </x-confirm-action>
+                    @if ($everyClaim)
+                        <x-confirm-action :id="'release'.$claim->id" testid="releaseClaim" label="Release" small
+                                          title="Release this use?" confirm="Release"
+                                          :action="route('admin.discountCodes.release', ['discountCodeId' => $discountCodeId, 'discountCodeClaimId' => $claim->id])" :target="\App\Support\Admin\Lists\ListBar::RESULTS">
+                            <p class="text-secondary">{{ $releaseWords }}</p>
+                        </x-confirm-action>
+                    @else
+                        <x-confirm-action :id="'release'.$claim->id" testid="releaseClaim" label="Release" small
+                                          title="Release this use?" confirm="Release"
+                                          :action="route('admin.discountCodes.release', ['discountCodeId' => $discountCodeId, 'discountCodeClaimId' => $claim->id])" :target="\App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode::CLAIMS">
+                            <p class="text-secondary">{{ $releaseWords }}</p>
+                        </x-confirm-action>
+                    @endif
                 </x-permitted-action>
             @endif
         </td>

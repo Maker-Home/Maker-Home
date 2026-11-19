@@ -27,6 +27,9 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowTaxTable
 {
+    /** The part each form's save redraws (public/assets/parts.js): the whole table, under the head. */
+    public const string TABLE = 'taxTable';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.

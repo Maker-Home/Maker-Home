@@ -29,6 +29,12 @@ final readonly class ShowRefundOrder
     /** The confirmation's form on the page, as its refusal names it. */
     public const string CONFIRM_FORM = 'confirmRefund';
 
+    /** The parts the confirmation redraws (public/assets/parts.js): every part, where the refund stands first. */
+    public const string ACTS = 'refundActs refundHead refundFacts';
+
+    /** The parts Settle manually redraws once it is saved: every part, the head first. */
+    public const string HEAD = 'refundHead refundActs refundFacts';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.

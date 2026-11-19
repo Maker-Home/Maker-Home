@@ -47,6 +47,12 @@ final readonly class ShowRecoveryCase
     /** The release's form on the page. */
     public const string RELEASE_FORM = 'releaseHold';
 
+    /** The parts a press or a modal of the head redraws (public/assets/parts.js): every part, the head first. */
+    public const string HEAD = 'caseHead caseSummary messagesList notesList';
+
+    /** The parts the note's form redraws: every part, the notes first. */
+    public const string NOTES = 'notesList caseHead caseSummary messagesList';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.

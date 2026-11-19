@@ -7,15 +7,21 @@
     summary leads to the person, the charge and the payment; then every report of it, oldest first, with
     the amount each named, and the notes, with the form that adds one, carrying $noteKey, its field and its submit drawn
     disabled for a person who may not work disputes ($mayNote).
+
+    Add the note acts in place (public/assets/parts.js): it redraws the notes (#disputeNotes), with its
+    refusal beside it and what was typed put back (ShowDispute::NOTES). Record a chargeback names the head
+    (#disputeHead, ShowDispute::HEAD); its save leads on to the payment's page.
 --}}
 @use('App\ApiClient\PaymentDisputeState')
 @use('App\Http\Controllers\Admin\Money\Disputes\ShowDispute')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyWords')
 <x-layouts.admin :title="'Dispute by '.$dispute->payer->name">
-    <x-page-header :title="'Dispute by '.$dispute->payer->name" :back="route('admin.disputes.index')" back-label="Disputes">
-        <span class="{{ MoneyWords::disputeBadge($dispute->state) }}" data-testid="disputeState">{{ MoneyWords::disputeState($dispute->state) }}</span>
-    </x-page-header>
+    <div id="disputeHead" data-mh-part>
+        <x-page-header :title="'Dispute by '.$dispute->payer->name" :back="route('admin.disputes.index')" back-label="Disputes">
+            <span class="{{ MoneyWords::disputeBadge($dispute->state) }}" data-testid="disputeState">{{ MoneyWords::disputeState($dispute->state) }}</span>
+        </x-page-header>
+    </div>
     @include('admin.shared.done')
     <div @class(['alert', 'alert-warning' => MoneyWords::disputeStopsRefunds($dispute->state), 'alert-info' => ! MoneyWords::disputeStopsRefunds($dispute->state)]) role="status" data-testid="noRefund">
         @if ($dispute->state === PaymentDisputeState::Opened)
@@ -27,7 +33,7 @@
         @endif
         @if ($dispute->paymentId !== null && MoneyWords::disputeStopsRefunds($dispute->state))
             <x-permitted-action :when="$mayRecordRefund" label="Record a chargeback" testid="recordChargeback" small>
-                <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.payments.outsideRefund', ['paymentId' => $dispute->paymentId]) }}" data-mh-modal data-testid="recordChargeback">Record a chargeback</a>
+                <a class="btn btn-outline-secondary btn-sm" href="{{ route('admin.payments.outsideRefund', ['paymentId' => $dispute->paymentId]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Disputes\ShowDispute::HEAD }}" data-testid="recordChargeback">Record a chargeback</a>
             </x-permitted-action>
         @endif
     </div>
@@ -59,7 +65,7 @@
                 </x-table>
             @endif
         </x-card>
-        <x-card title="Notes" id="notesTitle" testid="disputeNotes">
+        <x-card title="Notes" id="notesTitle" part="disputeNotes" testid="disputeNotes">
             @if ($dispute->notes === null)
                 <p class="text-secondary" data-testid="notesHidden">The notes are not shown to you.</p>
             @elseif ($dispute->notes === [])
@@ -74,7 +80,7 @@
                     @endforeach
                 </ul>
             @endif
-            <form method="post" action="{{ route('admin.disputes.notes', ['disputeId' => $dispute->id]) }}" data-testid="noteForm">
+            <form method="post" action="{{ route('admin.disputes.notes', ['disputeId' => $dispute->id]) }}" data-testid="noteForm" data-mh-target="{{ \App\Http\Controllers\Admin\Money\Disputes\ShowDispute::NOTES }}">
                 @csrf
                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $noteKey }}">
                 @include('admin.shared.formRefusal', ['form' => ShowDispute::NOTE_FORM])

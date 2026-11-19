@@ -32,6 +32,9 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowAccount
 {
+    /** The parts the two modals name (public/assets/parts.js): the head first, then the summary. Each save leads on to the page of what it made. */
+    public const string HEAD = 'accountHead accountSummary';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.

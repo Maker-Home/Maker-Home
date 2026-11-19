@@ -926,7 +926,7 @@ body:has(.mh-menu:target) .mh-menu-button--close {
 }
 
 /* A page's cards and grids stand one under another with the grid's gap between them, in a form that holds
-   several cards too. */
+   several cards too, and in a part of the page a press redraws (public/assets/parts.js). */
 .mh-page > .mh-card + .mh-card,
 .mh-page > .mh-card + .mh-grid,
 .mh-page > .mh-grid + .mh-card,
@@ -934,7 +934,8 @@ body:has(.mh-menu:target) .mh-menu-button--close {
 .mh-page > form > .mh-card + .mh-card,
 .mh-page > form > .mh-card + .mh-grid,
 .mh-page > form > .mh-grid + .mh-card,
-.mh-page > form > .mh-grid + .mh-grid {
+.mh-page > form > .mh-grid + .mh-grid,
+.mh-page > [data-mh-part] > .mh-card + .mh-card {
     margin-top: var(--mh-gutter);
 }
 

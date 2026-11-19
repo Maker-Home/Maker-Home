@@ -29,6 +29,12 @@ final readonly class ShowDiscountCode
     /** The form that releases a claim, as its refusal names it. */
     public const string RELEASE_FORM = 'releaseClaim';
 
+    /** The parts Edit's save and End now redraw (public/assets/parts.js): the head first, then the summary. */
+    public const string HEAD = 'codeHead codeSummary';
+
+    /** The parts Release redraws on the code's page: its claims first, then the summary, whose uses it changes. */
+    public const string CLAIMS = 'claimsList codeSummary';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.

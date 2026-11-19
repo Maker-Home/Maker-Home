@@ -18,8 +18,8 @@ use Illuminate\Http\Response;
  * `GET /admin/people/{personId}/billing`: one payer's renewals (docs/design.md PAY-6, PAY-33, MIG-27,
  * R636, readAccount): their billing day and next charge, and each thing billed to them, with its term,
  * the last day paid for, the next day it falls due, and whether it is invoiced and paid by hand or
- * charged to the saved method. A membership offers Bill by invoice or Charge the saved method, each
- * behind an "are you sure", and one whose renewal is on hold because its last term was refunded or
+ * charged to the saved method. A membership offers Bill by invoice, one press, or Charge the saved
+ * method, behind an "are you sure", and one whose renewal is on hold because its last term was refunded or
  * voided says so and offers Resume renewal, which asks a reauthentication; each is drawn disabled for a
  * person who may not run billing.
  * It makes two calls, the person and the account, and one more for each membership among the things,
@@ -27,6 +27,9 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowPayerBilling
 {
+    /** The parts each press of a row redraws (public/assets/parts.js): what is billed, with the row's refusal, then the summary. */
+    public const string BILLED = 'billedList billingSummary';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.

@@ -31,7 +31,8 @@ use Illuminate\Http\Response;
  * no refund, and says why (PAY-11). A payment the import brought is refunded here once its charge's id
  * at the payment company is given and matches ({@see SetCompanyReference}); until then the page asks for
  * the id, and where the server refuses one, offers to refund it at the company and record that here. It
- * makes one call: the payment, whose read names its dispute to a caller who may see disputes.
+ * makes one call: the payment, whose read names its dispute to a caller who may see disputes. Each press
+ * of the page is answered in place, redrawing the parts {@see self::ACTS} and {@see self::HEAD} name.
  */
 final readonly class ShowPayment
 {
@@ -40,6 +41,12 @@ final readonly class ShowPayment
 
     /** The form that gives the payment company's id for the charge of a payment the import brought. */
     public const string COMPANY_REFERENCE_FORM = 'companyReference';
+
+    /** The parts a press made in what waits on the payment redraws (public/assets/parts.js): every part, that one first. */
+    public const string ACTS = 'paymentActs paymentHead paymentFacts';
+
+    /** The parts a modal opened from the head redraws once it is saved: every part, the head first. */
+    public const string HEAD = 'paymentHead paymentActs paymentFacts';
 
     /**
      * @param  ApiClient  $api  The API.

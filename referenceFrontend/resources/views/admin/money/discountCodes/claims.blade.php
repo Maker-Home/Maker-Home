@@ -5,7 +5,8 @@
     and the address's filters, for the pager; and $mayManage whether a claim that counts offers Release.
     Over it stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
     (App\Http\Controllers\Admin\Money\DiscountCodes\DiscountCodeClaimList), every address of it carrying
-    the code's id: one form with Order, sent by its one Apply, then Clear all.
+    the code's id: one form with Order, sent by its one Apply, then Clear all. Release acts in place and
+    redraws the results (public/assets/parts.js), with its refusal over the rows.
 --}}
 @use('App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode')
 <x-layouts.admin title="Claims of the discount code">
@@ -16,19 +17,19 @@
         Every use an order claimed, released ones included, the newest first.
     </x-page-header>
     @include('admin.shared.done')
-    @include('admin.shared.formRefusal', ['form' => ShowDiscountCode::RELEASE_FORM])
 
     <x-list-bar :bar="$bar" label="Claims" class="mb-3" />
 
     <x-list-bar.results>
         <x-card title="Claims" id="claimsTitle" flush testid="claims">
+            @include('admin.shared.formRefusal', ['form' => ShowDiscountCode::RELEASE_FORM])
             @if ($refusal !== null)
                 <div class="card-body"><x-refusal :refusal="$refusal" /></div>
             @elseif ($claims->items === [])
                 <x-empty testid="noClaims">No claim is in this list.</x-empty>
             @else
                 <x-table label="Claims" :headings="['Claimed', 'Payer', 'Order', 'Status', '']" actions>
-                    @include('admin.money.discountCodes.claimRows', ['claims' => $claims->items])
+                    @include('admin.money.discountCodes.claimRows', ['claims' => $claims->items, 'everyClaim' => true])
                 </x-table>
             @endif
             <x-admin.pager :target="\App\Support\Admin\Lists\ListBar::TARGET" footer :first="$cursor !== null ? route('admin.discountCodes.claims', $kept) : null"

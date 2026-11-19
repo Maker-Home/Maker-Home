@@ -9,6 +9,14 @@
     summary stands beside the lines, each with its price, its taxes, what voids and amounts waived took
     off it, what was paid and given back of it and what is owed, each line's corrections under it, and
     Adjust ($mayAdjust, drawn disabled where not) opening its form in a modal; then the payments that paid it, each leading to its page.
+
+    Every press acts in place (public/assets/parts.js). The page's parts, each drawn always: the head
+    (#invoiceHead), the charge of the saved card with the line that says the invoice was imported
+    (#invoiceCharge), and the summary with the lines and the payments (#invoiceFacts). A press names them
+    all, the part it is made in first: Record a payment by ShowInvoice::HEAD, Charge the saved card by
+    ShowInvoice::CHARGE, Adjust by ShowInvoice::FACTS. Charge the saved card keeps its "are you sure" and
+    leads on to the charge's own page; a press the API asks a reauthentication of loads the page with the
+    dialog that confirms it is you, as before.
 --}}
 @use('App\Http\Controllers\Admin\Money\Invoices\ShowInvoice')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -19,102 +27,109 @@
 @endphp
 <x-layouts.admin :title="$title">
     <x-stepping :steps="$steps" class="mb-2" />
-    <x-page-header :title="$title">
-        <span class="{{ MoneyWords::invoiceBadge($invoice->state) }}" data-testid="invoiceState">{{ MoneyWords::invoiceState($invoice->state) }}</span>
-        @if ($invoice->overdue)
-            <span class="badge bg-danger-lt" data-testid="overdue">Overdue</span>
+    <div id="invoiceHead" data-mh-part>
+        <x-page-header :title="$title">
+            <span class="{{ MoneyWords::invoiceBadge($invoice->state) }}" data-testid="invoiceState">{{ MoneyWords::invoiceState($invoice->state) }}</span>
+            @if ($invoice->overdue)
+                <span class="badge bg-danger-lt" data-testid="overdue">Overdue</span>
+            @endif
+            @if ($owes)
+                <x-slot:actions>
+                    <x-permitted-action :when="$mayRecordPayment" label="Record a payment" testid="recordPayment">
+                        <a class="btn btn-outline-primary" href="{{ route('admin.invoices.payment', ['invoiceId' => $invoice->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::HEAD }}" data-testid="recordPayment">Record a payment</a>
+                    </x-permitted-action>
+                </x-slot:actions>
+            @endif
+        </x-page-header>
+    </div>
+    @include('admin.shared.done')
+    <div id="invoiceCharge" data-mh-part>
+        @if ($invoice->broughtByImport)
+            <div class="alert alert-info" role="status" data-testid="imported">This invoice was imported. While the system it came from still bills it, it takes no payment here.</div>
         @endif
         @if ($owes)
-            <x-slot:actions>
-                <x-permitted-action :when="$mayRecordPayment" label="Record a payment" testid="recordPayment">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.invoices.payment', ['invoiceId' => $invoice->id]) }}" data-mh-modal data-testid="recordPayment">Record a payment</a>
+            <div class="mb-3" data-testid="chargeBox">
+                @include('admin.shared.formRefusal', ['form' => ShowInvoice::CHARGE_FORM])
+                <x-permitted-action :when="$mayCharge" label="Charge the saved card" testid="chargeForm">
+                    <x-confirm-action id="chargeInvoice" testid="chargeForm" label="Charge the saved card" tone="primary"
+                                      :title="'Charge '.MoneyWords::money($invoice->owed).' to '.$invoice->payer->name.'\'s saved card?'" :confirm="'Charge '.MoneyWords::money($invoice->owed)"
+                                      :action="route('admin.invoices.charge', ['invoiceId' => $invoice->id])" :open="$faults->refusalFor(ShowInvoice::CHARGE_FORM) !== null"
+                                      :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::CHARGE">
+                        <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $chargeKey }}"></x-slot:fields>
+                        <p class="text-secondary">The payment company charges the card {{ $invoice->payer->name }} saved for renewals, for what this invoice still owes. You may be asked to confirm it is you.</p>
+                    </x-confirm-action>
                 </x-permitted-action>
-            </x-slot:actions>
+            </div>
         @endif
-    </x-page-header>
-    @include('admin.shared.done')
-    @if ($invoice->broughtByImport)
-        <div class="alert alert-info" role="status" data-testid="imported">This invoice was imported. While the system it came from still bills it, it takes no payment here.</div>
-    @endif
-    @if ($owes)
-        <div class="mb-3" data-testid="chargeBox">
-            @include('admin.shared.formRefusal', ['form' => ShowInvoice::CHARGE_FORM])
-            <x-permitted-action :when="$mayCharge" label="Charge the saved card" testid="chargeForm">
-                <x-confirm-action id="chargeInvoice" testid="chargeForm" label="Charge the saved card" tone="primary"
-                                  :title="'Charge '.MoneyWords::money($invoice->owed).' to '.$invoice->payer->name.'\'s saved card?'" :confirm="'Charge '.MoneyWords::money($invoice->owed)"
-                                  :action="route('admin.invoices.charge', ['invoiceId' => $invoice->id])" :open="$faults->refusalFor(ShowInvoice::CHARGE_FORM) !== null">
-                    <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $chargeKey }}"></x-slot:fields>
-                    <p class="text-secondary">The payment company charges the card {{ $invoice->payer->name }} saved for renewals, for what this invoice still owes. You may be asked to confirm it is you.</p>
-                </x-confirm-action>
-            </x-permitted-action>
-        </div>
-    @endif
-    <x-split>
-        <x-slot:side>
-            <x-card title="Summary" id="summaryTitle" testid="summary">
-                <dl class="mb-0">
-                    <dt>Paid by</dt><dd><a href="{{ route('admin.people.show', ['personId' => $invoice->payer->id]) }}" data-testid="payer">{{ $invoice->payer->name }}</a></dd>
-                    <dt>Type</dt><dd>{{ MoneyWords::invoiceType($invoice->type) }}</dd>
-                    @if ($invoice->reason !== null)
-                        <dt>Reason</dt><dd data-testid="reason">{{ $invoice->reason }}</dd>
-                    @endif
-                    <dt>Created</dt><dd><x-moment :at="$invoice->raisedAt" /></dd>
-                    <dt>Due</dt><dd>{{ MembershipWords::day($invoice->dueOn) }}</dd>
-                    <dt>Total</dt><dd data-testid="total">{{ MoneyWords::money($invoice->total) }}</dd>
-                    <dt>Of which tax</dt><dd>{{ MoneyWords::money($invoice->tax) }}</dd>
-                    <dt>Paid</dt><dd data-testid="paid">{{ MoneyWords::money($invoice->paid) }}</dd>
-                    <dt>Owed</dt><dd class="mb-0" data-testid="owed">{{ MoneyWords::money($invoice->owed) }}</dd>
-                </dl>
-            </x-card>
-        </x-slot:side>
-        <x-card title="Lines" id="linesTitle" flush testid="lines">
-            <x-table label="Lines" :headings="['Line', 'Price', 'Tax', 'Discount', 'Paid', 'Refunded', 'Owed', 'Status']" :actions="true">
-                @foreach ($invoice->lines as $line)
-                    <tr data-testid="line">
-                        <td>
-                            {{ $line->words }}
-                            <div class="text-secondary small">{{ MoneyWords::lineType($line->type) }}@if ($line->termStartsOn !== null), {{ MembershipWords::day($line->termStartsOn) }} to {{ MembershipWords::day($line->termEndsOn) }}@endif</div>
-                            @foreach ($line->adjustments as $adjustment)
-                                <div class="small" data-testid="adjustment">{{ MoneyWords::adjustmentType($adjustment->type) }} {{ MoneyWords::money($adjustment->amount) }}, <x-moment :at="$adjustment->createdAt" />: {{ $adjustment->reason }}</div>
-                            @endforeach
-                        </td>
-                        <td data-testid="lineAmount">{{ MoneyWords::money($line->amount) }}</td>
-                        <td>
-                            @forelse ($line->taxes as $tax)
-                                <div>{{ $tax->name }} {{ MoneyWords::money($tax->amount) }}</div>
-                            @empty
-                                None
-                            @endforelse
-                        </td>
-                        <td>{{ MoneyWords::money($line->adjusted) }}</td>
-                        <td>{{ MoneyWords::money($line->paid) }}</td>
-                        <td>{{ MoneyWords::money($line->refunded) }}</td>
-                        <td data-testid="lineOwed">{{ MoneyWords::money($line->owed) }}</td>
-                        <td>{{ MoneyWords::lineState($line->state) }}</td>
-                        <td>
-                            <x-permitted-action :when="$mayAdjust" label="Adjust" testid="adjustLine" small>
-                                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.invoices.adjust', ['invoiceId' => $invoice->id, 'lineId' => $line->id]) }}" data-mh-modal data-testid="adjustLine">Adjust<span class="visually-hidden"> {{ $line->words }}</span></a>
-                            </x-permitted-action>
-                        </td>
-                    </tr>
-                @endforeach
-            </x-table>
-        </x-card>
-        <x-card title="Payments" id="paymentsTitle" flush testid="invoicePayments">
-            @if ($invoice->payments === [])
-                <x-empty testid="unpaid">Nothing has paid this invoice yet.</x-empty>
-            @else
-                <x-table label="Payments of this invoice" :headings="['Payment', 'Method', 'Received', 'Paid of this invoice']">
-                    @foreach ($invoice->payments as $paid)
-                        <tr data-testid="invoicePayment">
-                            <td><a href="{{ route('admin.payments.show', ['paymentId' => $paid->paymentId]) }}">{{ $paid->reference }}</a></td>
-                            <td>{{ MoneyWords::method($paid->method) }}</td>
-                            <td>{{ MembershipWords::day($paid->receivedOn) }}</td>
-                            <td>{{ MoneyWords::money($paid->amount) }}</td>
+    </div>
+    <div id="invoiceFacts" data-mh-part>
+        <x-split>
+            <x-slot:side>
+                <x-card title="Summary" id="summaryTitle" testid="summary">
+                    <dl class="mb-0">
+                        <dt>Paid by</dt><dd><a href="{{ route('admin.people.show', ['personId' => $invoice->payer->id]) }}" data-testid="payer">{{ $invoice->payer->name }}</a></dd>
+                        <dt>Type</dt><dd>{{ MoneyWords::invoiceType($invoice->type) }}</dd>
+                        @if ($invoice->reason !== null)
+                            <dt>Reason</dt><dd data-testid="reason">{{ $invoice->reason }}</dd>
+                        @endif
+                        <dt>Created</dt><dd><x-moment :at="$invoice->raisedAt" /></dd>
+                        <dt>Due</dt><dd>{{ MembershipWords::day($invoice->dueOn) }}</dd>
+                        <dt>Total</dt><dd data-testid="total">{{ MoneyWords::money($invoice->total) }}</dd>
+                        <dt>Of which tax</dt><dd>{{ MoneyWords::money($invoice->tax) }}</dd>
+                        <dt>Paid</dt><dd data-testid="paid">{{ MoneyWords::money($invoice->paid) }}</dd>
+                        <dt>Owed</dt><dd class="mb-0" data-testid="owed">{{ MoneyWords::money($invoice->owed) }}</dd>
+                    </dl>
+                </x-card>
+            </x-slot:side>
+            <x-card title="Lines" id="linesTitle" flush testid="lines">
+                <x-table label="Lines" :headings="['Line', 'Price', 'Tax', 'Discount', 'Paid', 'Refunded', 'Owed', 'Status']" :actions="true">
+                    @foreach ($invoice->lines as $line)
+                        <tr data-testid="line">
+                            <td>
+                                {{ $line->words }}
+                                <div class="text-secondary small">{{ MoneyWords::lineType($line->type) }}@if ($line->termStartsOn !== null), {{ MembershipWords::day($line->termStartsOn) }} to {{ MembershipWords::day($line->termEndsOn) }}@endif</div>
+                                @foreach ($line->adjustments as $adjustment)
+                                    <div class="small" data-testid="adjustment">{{ MoneyWords::adjustmentType($adjustment->type) }} {{ MoneyWords::money($adjustment->amount) }}, <x-moment :at="$adjustment->createdAt" />: {{ $adjustment->reason }}</div>
+                                @endforeach
+                            </td>
+                            <td data-testid="lineAmount">{{ MoneyWords::money($line->amount) }}</td>
+                            <td>
+                                @forelse ($line->taxes as $tax)
+                                    <div>{{ $tax->name }} {{ MoneyWords::money($tax->amount) }}</div>
+                                @empty
+                                    None
+                                @endforelse
+                            </td>
+                            <td>{{ MoneyWords::money($line->adjusted) }}</td>
+                            <td>{{ MoneyWords::money($line->paid) }}</td>
+                            <td>{{ MoneyWords::money($line->refunded) }}</td>
+                            <td data-testid="lineOwed">{{ MoneyWords::money($line->owed) }}</td>
+                            <td>{{ MoneyWords::lineState($line->state) }}</td>
+                            <td>
+                                <x-permitted-action :when="$mayAdjust" label="Adjust" testid="adjustLine" small>
+                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.invoices.adjust', ['invoiceId' => $invoice->id, 'lineId' => $line->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::FACTS }}" data-testid="adjustLine">Adjust<span class="visually-hidden"> {{ $line->words }}</span></a>
+                                </x-permitted-action>
+                            </td>
                         </tr>
                     @endforeach
                 </x-table>
-            @endif
-        </x-card>
-    </x-split>
+            </x-card>
+            <x-card title="Payments" id="paymentsTitle" flush testid="invoicePayments">
+                @if ($invoice->payments === [])
+                    <x-empty testid="unpaid">Nothing has paid this invoice yet.</x-empty>
+                @else
+                    <x-table label="Payments of this invoice" :headings="['Payment', 'Method', 'Received', 'Paid of this invoice']">
+                        @foreach ($invoice->payments as $paid)
+                            <tr data-testid="invoicePayment">
+                                <td><a href="{{ route('admin.payments.show', ['paymentId' => $paid->paymentId]) }}">{{ $paid->reference }}</a></td>
+                                <td>{{ MoneyWords::method($paid->method) }}</td>
+                                <td>{{ MembershipWords::day($paid->receivedOn) }}</td>
+                                <td>{{ MoneyWords::money($paid->amount) }}</td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
+            </x-card>
+        </x-split>
+    </div>
 </x-layouts.admin>

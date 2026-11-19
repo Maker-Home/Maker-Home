@@ -5,10 +5,16 @@
     id, null where it could not be read. The summary gives the billing day and what falls
     due next, and leads to their account. Each thing billed to them is a row: what it is, its term, the
     last day paid for, the next day it falls due, how it is billed and how it stands. A membership
-    offers Bill by invoice or Charge the saved method, each an "are you sure" box, and one held for a term
+    offers Bill by invoice, one press that the row's other press undoes, or Charge the saved method, an
+    "are you sure" box, since a charge on the next billing day cannot be undone once it has come; one held for a term
     refunded or voided says so and offers Resume renewal, which asks a reauthentication; each is drawn
     disabled for a person who may not run billing ($mayRun). A
-    refusal is drawn above the row it is about.
+    refusal is drawn in the row it is about.
+
+    Each of the three acts in place (public/assets/parts.js), the last two behind their "are you sure", and redraws what
+    is billed with its refusal in the row, then the summary (#billedList and #billingSummary,
+    ShowPayerBilling::BILLED). A press the API asks a reauthentication of loads the page with the dialog
+    that confirms it is you, as before.
 --}}
 @use('App\ApiClient\InvoiceLineType')
 @use('App\ApiClient\RenewalHoldReason')
@@ -28,12 +34,9 @@
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => 'suspend'])
     @include('admin.shared.formRefusal', ['form' => 'reinstate'])
-    @foreach ($holds as $membershipId => $reasons)
-        @include('admin.shared.formRefusal', ['form' => ShowPayerBilling::formFor($membershipId)])
-    @endforeach
     <x-split>
         <x-slot:side>
-            <x-card title="Summary" id="summaryTitle" testid="summary">
+            <x-card title="Summary" id="summaryTitle" part="billingSummary" testid="summary">
                 <dl class="mb-0">
                     <dt>Billing day</dt><dd data-testid="billingDay">{{ $account->billingDay !== null ? 'Counted from '.MembershipWords::day($account->billingDay) : 'None yet' }}</dd>
                     <dt>Next charge</dt>
@@ -49,7 +52,7 @@
                 <a class="btn btn-outline-secondary" href="{{ route('admin.accounts.show', ['personId' => $person->id]) }}" data-testid="toAccount">Account</a>
             </x-card>
         </x-slot:side>
-        <x-card title="What is billed" id="thingsTitle" flush testid="billedThings">
+        <x-card title="What is billed" id="thingsTitle" part="billedList" flush testid="billedThings">
             @if ($account->things === [])
                 <x-empty testid="noThings">Nothing is billed to {{ $person->displayName }}.</x-empty>
             @else
@@ -73,29 +76,29 @@
                             <td>{{ $thing->state }}</td>
                             <td>
                                 @if ($isMembership)
+                                    @include('admin.shared.formRefusal', ['form' => ShowPayerBilling::formFor($thing->forId)])
                                     <div class="btn-list flex-nowrap">
                                         @if ($thing->renewsByInvoice)
                                             <x-permitted-action :when="$mayRun" label="Charge the saved method" testid="chargeSavedMethod" small>
                                                 <x-confirm-action :id="'bySaved'.$thing->forId" testid="chargeSavedMethod" label="Charge the saved method" tone="primary" small
                                                                   :title="'Charge '.$thing->words.' to the saved method?'" confirm="Charge the saved method"
-                                                                  :action="route('admin.billing.bySavedMethod', ['personId' => $person->id, 'membershipId' => $thing->forId])">
+                                                                  :action="route('admin.billing.bySavedMethod', ['personId' => $person->id, 'membershipId' => $thing->forId])" :target="\App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling::BILLED">
                                                     <p class="text-secondary">From its next billing day, what falls due is charged to {{ $person->displayName }}'s saved payment method. Nothing is charged now.</p>
                                                 </x-confirm-action>
                                             </x-permitted-action>
                                         @else
                                             <x-permitted-action :when="$mayRun" label="Bill by invoice" testid="billByInvoice" small>
-                                                <x-confirm-action :id="'byInvoice'.$thing->forId" testid="billByInvoice" label="Bill by invoice" tone="primary" small
-                                                                  :title="'Bill '.$thing->words.' by invoice?'" confirm="Bill by invoice"
-                                                                  :action="route('admin.billing.byInvoice', ['personId' => $person->id, 'membershipId' => $thing->forId])">
-                                                    <p class="text-secondary">From its next billing day, what falls due is invoiced and sent to {{ $person->displayName }}, who pays it by cash, check or transfer. Nothing is charged to the saved method.</p>
-                                                </x-confirm-action>
+                                                <form method="post" action="{{ route('admin.billing.byInvoice', ['personId' => $person->id, 'membershipId' => $thing->forId]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling::BILLED }}">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary" data-testid="billByInvoice">Bill by invoice</button>
+                                                </form>
                                             </x-permitted-action>
                                         @endif
                                         @if (array_filter($reasons ?? [], static fn (RenewalHoldReason|string $reason): bool => BillingWords::holdIsResumed($reason)) !== [])
                                             <x-permitted-action :when="$mayRun" label="Resume renewal" testid="resumeRenewal" small>
                                                 <x-confirm-action :id="'resume'.$thing->forId" testid="resumeRenewal" label="Resume renewal" tone="primary" small
                                                                   :title="'Resume renewal of '.$thing->words.'?'" confirm="Resume renewal"
-                                                                  :action="route('admin.billing.resume', ['personId' => $person->id, 'membershipId' => $thing->forId])">
+                                                                  :action="route('admin.billing.resume', ['personId' => $person->id, 'membershipId' => $thing->forId])" :target="\App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling::BILLED">
                                                     <p class="text-secondary">The next term is invoiced at the next billing run. You may be asked to confirm it is you.</p>
                                                 </x-confirm-action>
                                             </x-permitted-action>

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Money\DiscountCodes;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -16,13 +17,15 @@ use Illuminate\Http\Request;
  * discount code that an order holds and will never charge nor end (docs/design.md PAY-17,
  * releaseDiscountCodeClaim). The order is not changed. The API asks a recent reauthentication, so the
  * first answer may draw the dialog that confirms it is you, and its one answer sends the press again.
- * Back on the code's page, where a refusal is drawn above its claims in the API's words.
+ * Back on the page it was pressed on, where a refusal is drawn above the claims in the API's words: every
+ * claim of the code, as the person had that list ({@see MoneyForms::backToList()}), or else the code's
+ * page. So the press is answered in place on either (public/assets/parts.js).
  */
 final readonly class ReleaseDiscountCodeClaim
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  UrlGenerator  $urls  The code's page.
+     * @param  UrlGenerator  $urls  The code's page, and the list of its claims.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      */
     public function __construct(
@@ -40,7 +43,8 @@ final readonly class ReleaseDiscountCodeClaim
      */
     public function __invoke(Request $request, string $discountCodeId, string $discountCodeClaimId): RedirectResponse
     {
-        $backTo = $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId]);
+        $backTo = MoneyForms::backToList($request, $this->urls->route('admin.discountCodes.claims', ['discountCodeId' => $discountCodeId]))
+            ?? $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId]);
         $released = $this->api->releaseDiscountCodeClaim($discountCodeClaimId);
         if ($released instanceof Refusal) {
             return $this->outcome->refused($request, $released, 'releaseDiscountCodeClaim', ShowDiscountCode::RELEASE_FORM, $backTo, ['discountCodeClaimId' => $discountCodeClaimId]);

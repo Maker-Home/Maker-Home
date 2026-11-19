@@ -7,6 +7,12 @@
     confirmed it says where the refund stands, and why it failed where it did. A refund stuck at the
     payment company says so, and it, or one a later report contradicts, offers Settle by hand ($needsSettling), its form in a modal.
     Both are drawn disabled for a person who may not refund ($mayRefund).
+
+    Every press acts in place (public/assets/parts.js). The page's parts, each drawn always: the head
+    (#refundHead), where the refund stands (#refundActs) and the summary with its lines (#refundFacts). A
+    press names them all, the part it is made in first: Confirm the refund by ShowRefundOrder::ACTS, Settle
+    manually by ShowRefundOrder::HEAD. Confirm the refund keeps its "are you sure", and a press the API asks
+    a reauthentication of loads the page with the dialog that confirms it is you, as before.
 --}}
 @use('App\ApiClient\PaymentReportsRefundState')
 @use('App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder')
@@ -18,82 +24,89 @@
     $waiting = $order->state === PaymentReportsRefundState::AwaitingConfirmation;
 @endphp
 <x-layouts.admin :title="'Refund of '.$amount">
-    <x-page-header :title="'Refund of '.$amount.' to '.$order->payer->name" :back="route('admin.payments.show', ['paymentId' => $order->paymentId])" :back-label="'Payment '.$payment->reference">
-        <span @class(['badge', 'bg-warning-lt' => $waiting, 'bg-success-lt' => $order->state === PaymentReportsRefundState::Succeeded, 'bg-danger-lt' => $order->state === PaymentReportsRefundState::Failed, 'bg-secondary-lt' => ! $waiting && $order->state !== PaymentReportsRefundState::Succeeded && $order->state !== PaymentReportsRefundState::Failed]) data-testid="refundState">{{ MoneyWords::refundState($order->state) }}</span>
-        @if ($needsSettling)
-            <x-slot:actions>
-                <x-permitted-action :when="$mayRefund" label="Settle manually" testid="settleRefund">
-                    <a class="btn btn-outline-primary" href="{{ route('admin.refundOrders.settle', ['refundOrderId' => $order->id]) }}" data-mh-modal data-testid="settleRefund">Settle manually</a>
-                </x-permitted-action>
-            </x-slot:actions>
-        @endif
-    </x-page-header>
+    <div id="refundHead" data-mh-part>
+        <x-page-header :title="'Refund of '.$amount.' to '.$order->payer->name" :back="route('admin.payments.show', ['paymentId' => $order->paymentId])" :back-label="'Payment '.$payment->reference">
+            <span @class(['badge', 'bg-warning-lt' => $waiting, 'bg-success-lt' => $order->state === PaymentReportsRefundState::Succeeded, 'bg-danger-lt' => $order->state === PaymentReportsRefundState::Failed, 'bg-secondary-lt' => ! $waiting && $order->state !== PaymentReportsRefundState::Succeeded && $order->state !== PaymentReportsRefundState::Failed]) data-testid="refundState">{{ MoneyWords::refundState($order->state) }}</span>
+            @if ($needsSettling)
+                <x-slot:actions>
+                    <x-permitted-action :when="$mayRefund" label="Settle manually" testid="settleRefund">
+                        <a class="btn btn-outline-primary" href="{{ route('admin.refundOrders.settle', ['refundOrderId' => $order->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder::HEAD }}" data-testid="settleRefund">Settle manually</a>
+                    </x-permitted-action>
+                </x-slot:actions>
+            @endif
+        </x-page-header>
+    </div>
     @include('admin.shared.done')
-    @if ($order->reportedOutcome !== null)
-        <div class="alert alert-danger" role="alert" data-testid="reportedOutcome">
-            {{ MoneyWords::reported($order->reportedOutcome, true) }} Look at the payment company's own records, then settle it manually.
-        </div>
-    @endif
-    @if ($waiting)
-        <div class="alert alert-info" role="status" data-testid="confirmation">
-            <h2 class="h3">Nothing has gone back yet</h2>
-            <p>Confirm it to refund {{ $amount }} to {{ $order->payer->name }}, through the payment company that charged the payment. You may be asked to confirm it is you.</p>
-            @include('admin.shared.formRefusal', ['form' => ShowRefundOrder::CONFIRM_FORM])
-            <x-permitted-action :when="$mayRefund" label="Confirm the refund" testid="confirmRefund">
-                <x-confirm-action id="confirmRefund" testid="confirmRefund" label="Confirm the refund" tone="primary"
-                                  :title="'Refund '.$amount.' to '.$order->payer->name.'?'" :confirm="'Refund '.$amount"
-                                  :action="route('admin.refundOrders.confirm', ['refundOrderId' => $order->id])" :open="$faults->refusalFor(ShowRefundOrder::CONFIRM_FORM) !== null">
-                    <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $confirmKey }}"></x-slot:fields>
-                    <p class="text-secondary">The payment company sends the money back to the card the payment came from. It cannot be undone here.</p>
-                </x-confirm-action>
-            </x-permitted-action>
-        </div>
-    @elseif ($order->state === PaymentReportsRefundState::Lapsed)
-        <div class="alert alert-warning" role="status" data-testid="lapsed">
-            This refund was never confirmed and is now too old to confirm. Nothing was refunded. Order it again from <a href="{{ route('admin.payments.show', ['paymentId' => $order->paymentId]) }}">the payment</a>.
-        </div>
-    @elseif ($order->state === PaymentReportsRefundState::Failed && $order->failureReason !== null)
-        <div class="alert alert-danger" role="status" data-testid="failure">Nothing was refunded. {{ MoneyWords::failure($order->failureReason) }}</div>
-    @elseif (MoneyWords::refundSent($order->state) || $order->state === PaymentReportsRefundState::Ordered)
-        <div class="alert alert-info" role="status" data-testid="underWay">
-            The payment company is giving the money back. <a href="{{ route('admin.refundOrders.show', ['refundOrderId' => $order->id]) }}">Check again</a>
-            @if ($order->stuck)
-                <div class="mt-1" data-testid="stuck">It has waited longer than it should. Look at the payment company's own records, then settle it manually.</div>
-            @endif
-        </div>
-    @endif
-    <x-split>
-        <x-slot:side>
-            <x-card title="Summary" id="summaryTitle" testid="summary">
-                <dl class="mb-0">
-                    <dt>Amount</dt><dd data-testid="amount">{{ $amount }}</dd>
-                    <dt>Goes back to</dt><dd><a href="{{ route('admin.people.show', ['personId' => $order->payer->id]) }}" data-testid="payer">{{ $order->payer->name }}</a></dd>
-                    @if (! MoneyWords::isNothing($order->creditAmount))
-                        <dt>Of the payment's credit</dt><dd data-testid="creditAmount">{{ MoneyWords::money($order->creditAmount) }}</dd>
-                    @endif
-                    <dt>Paid-through day</dt><dd data-testid="movesBack">{{ $order->movesPaidThroughBack ? 'Moves back once the money has gone back' : 'Stays where it is' }}</dd>
-                    <dt>Ordered</dt><dd><x-moment :at="$order->orderedAt" /></dd>
-                    <dt>Confirmed</dt><dd>@if ($order->confirmedAt !== null)<x-moment :at="$order->confirmedAt" />@else Not yet @endif</dd>
-                    @if ($order->givenBackOn !== null)
-                        <dt>Went back on</dt><dd data-testid="givenBackOn">{{ MembershipWords::day($order->givenBackOn) }}</dd>
-                    @endif
-                    <dt>Reason</dt><dd class="mb-0" data-testid="reason">{{ $order->reason }}</dd>
-                </dl>
+    <div id="refundActs" data-mh-part>
+        @if ($order->reportedOutcome !== null)
+            <div class="alert alert-danger" role="alert" data-testid="reportedOutcome">
+                {{ MoneyWords::reported($order->reportedOutcome, true) }} Look at the payment company's own records, then settle it manually.
+            </div>
+        @endif
+        @if ($waiting)
+            <div class="alert alert-info" role="status" data-testid="confirmation">
+                <h2 class="h3">Nothing has gone back yet</h2>
+                <p>Confirm it to refund {{ $amount }} to {{ $order->payer->name }}, through the payment company that charged the payment. You may be asked to confirm it is you.</p>
+                @include('admin.shared.formRefusal', ['form' => ShowRefundOrder::CONFIRM_FORM])
+                <x-permitted-action :when="$mayRefund" label="Confirm the refund" testid="confirmRefund">
+                    <x-confirm-action id="confirmRefund" testid="confirmRefund" label="Confirm the refund" tone="primary"
+                                      :title="'Refund '.$amount.' to '.$order->payer->name.'?'" :confirm="'Refund '.$amount"
+                                      :action="route('admin.refundOrders.confirm', ['refundOrderId' => $order->id])" :open="$faults->refusalFor(ShowRefundOrder::CONFIRM_FORM) !== null"
+                                      :target="\App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder::ACTS">
+                        <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $confirmKey }}"></x-slot:fields>
+                        <p class="text-secondary">The payment company sends the money back to the card the payment came from. It cannot be undone here.</p>
+                    </x-confirm-action>
+                </x-permitted-action>
+            </div>
+        @elseif ($order->state === PaymentReportsRefundState::Lapsed)
+            <div class="alert alert-warning" role="status" data-testid="lapsed">
+                This refund was never confirmed and is now too old to confirm. Nothing was refunded. Order it again from <a href="{{ route('admin.payments.show', ['paymentId' => $order->paymentId]) }}">the payment</a>.
+            </div>
+        @elseif ($order->state === PaymentReportsRefundState::Failed && $order->failureReason !== null)
+            <div class="alert alert-danger" role="status" data-testid="failure">Nothing was refunded. {{ MoneyWords::failure($order->failureReason) }}</div>
+        @elseif (MoneyWords::refundSent($order->state) || $order->state === PaymentReportsRefundState::Ordered)
+            <div class="alert alert-info" role="status" data-testid="underWay">
+                The payment company is giving the money back. <a href="{{ route('admin.refundOrders.show', ['refundOrderId' => $order->id]) }}">Check again</a>
+                @if ($order->stuck)
+                    <div class="mt-1" data-testid="stuck">It has waited longer than it should. Look at the payment company's own records, then settle it manually.</div>
+                @endif
+            </div>
+        @endif
+    </div>
+    <div id="refundFacts" data-mh-part>
+        <x-split>
+            <x-slot:side>
+                <x-card title="Summary" id="summaryTitle" testid="summary">
+                    <dl class="mb-0">
+                        <dt>Amount</dt><dd data-testid="amount">{{ $amount }}</dd>
+                        <dt>Goes back to</dt><dd><a href="{{ route('admin.people.show', ['personId' => $order->payer->id]) }}" data-testid="payer">{{ $order->payer->name }}</a></dd>
+                        @if (! MoneyWords::isNothing($order->creditAmount))
+                            <dt>Of the payment's credit</dt><dd data-testid="creditAmount">{{ MoneyWords::money($order->creditAmount) }}</dd>
+                        @endif
+                        <dt>Paid-through day</dt><dd data-testid="movesBack">{{ $order->movesPaidThroughBack ? 'Moves back once the money has gone back' : 'Stays where it is' }}</dd>
+                        <dt>Ordered</dt><dd><x-moment :at="$order->orderedAt" /></dd>
+                        <dt>Confirmed</dt><dd>@if ($order->confirmedAt !== null)<x-moment :at="$order->confirmedAt" />@else Not yet @endif</dd>
+                        @if ($order->givenBackOn !== null)
+                            <dt>Went back on</dt><dd data-testid="givenBackOn">{{ MembershipWords::day($order->givenBackOn) }}</dd>
+                        @endif
+                        <dt>Reason</dt><dd class="mb-0" data-testid="reason">{{ $order->reason }}</dd>
+                    </dl>
+                </x-card>
+            </x-slot:side>
+            <x-card title="Lines refunded" id="linesTitle" flush testid="refundLines">
+                @if ($order->lines === [])
+                    <x-empty testid="ofCredit">All of it is the credit the payment left. It paid no line.</x-empty>
+                @else
+                    <x-table label="Lines refunded" :headings="['Line', 'Amount']">
+                        @foreach ($order->lines as $line)
+                            <tr data-testid="refundLine">
+                                <td>{{ $lineWords[$line->lineId] ?? 'A line the payment paid' }}</td>
+                                <td>{{ MoneyWords::money($line->amount) }}</td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
             </x-card>
-        </x-slot:side>
-        <x-card title="Lines refunded" id="linesTitle" flush testid="refundLines">
-            @if ($order->lines === [])
-                <x-empty testid="ofCredit">All of it is the credit the payment left. It paid no line.</x-empty>
-            @else
-                <x-table label="Lines refunded" :headings="['Line', 'Amount']">
-                    @foreach ($order->lines as $line)
-                        <tr data-testid="refundLine">
-                            <td>{{ $lineWords[$line->lineId] ?? 'A line the payment paid' }}</td>
-                            <td>{{ MoneyWords::money($line->amount) }}</td>
-                        </tr>
-                    @endforeach
-                </x-table>
-            @endif
-        </x-card>
-    </x-split>
+        </x-split>
+    </div>
 </x-layouts.admin>
