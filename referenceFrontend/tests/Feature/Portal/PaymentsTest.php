@@ -55,7 +55,7 @@ final class PaymentsTest extends CheckoutTestCase
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
 
         return [
-            'id' => $id ?? $this->invoiceId, 'reference' => 'INV-7Q2M', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'renewal',
+            'id' => $id ?? $this->invoiceId, 'reference' => 'INV-7Q2M', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'reassigned' => false, 'type' => 'renewal',
             'state' => $owed > 0 ? 'open' : 'paid', 'reason' => null, 'raisedAt' => A::MOMENT, 'dueOn' => self::day('-3 days'), 'overdue' => $owed > 0,
             'lines' => [[
                 'id' => A::id('line'), 'type' => $lineType, 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'amount' => $money(2500),

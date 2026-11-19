@@ -25,6 +25,7 @@ use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsDropReason;
 use App\Jobs\Payments\CarryOutCharge;
 use App\Jobs\Payments\TellChargeFollowUp;
+use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
@@ -59,8 +60,8 @@ use Psr\Log\LoggerInterface;
  *
  * An order is dropped unsent where it was made with the payer there and its life has passed. Otherwise it
  * is read again in the short transaction that commits `sending`, under the payer's lock: an order whose
- * method has ended since, a line of which owes less than the charge's part of it, a line now billed
- * elsewhere, or a line of a term whose membership or service has ended since is dropped unsent and its
+ * method has ended since, an invoice of which passed to another payer since (MEM-2), a line of which
+ * owes less than the charge's part of it, a line now billed elsewhere, or a line of a term whose membership or service has ended since is dropped unsent and its
  * follow-up told, so nothing is sent that the order would no longer make. The plugin is called outside
  * any transaction, under the charge's own id as its reference and an idempotency key made from it, and
  * the answer is recorded in a second transaction. An answer the guard kept after its time limit is an
@@ -503,6 +504,9 @@ final readonly class ChargeWorker
             return PaymentsDropReason::PurchaseClosed;
         }
         $parts = $this->parts($charge);
+        if ($this->payerChanged($charge, $parts)) {
+            return PaymentsDropReason::PayerChanged;
+        }
         foreach ($parts as [, $line]) {
             if ($this->charger->isBilledElsewhere($line)) {
                 return PaymentsDropReason::BilledElsewhere;
@@ -519,6 +523,31 @@ final readonly class ChargeWorker
         }
 
         return null;
+    }
+
+    /**
+     * Whether an invoice a charge pays is no longer its payer's to pay (MEM-2, PAY-16): a household's
+     * invoice whose household's payer changed since the charge was ordered. Who pays each is read under a
+     * shared lock of its household's row, so a change of payer and the read before a send never overlap:
+     * the change waits for the send, or the send reads the new payer and is dropped. A charge of no payer
+     * on record has none to change.
+     *
+     * @param  Charge  $charge  The charge, locked.
+     * @param  list<array{0: ChargeLine, 1: InvoiceLine}>  $parts  Its parts with the lines they pay.
+     */
+    private function payerChanged(Charge $charge, array $parts): bool
+    {
+        if ($charge->person_id === null) {
+            return false;
+        }
+        $invoices = Invoice::query()->whereIn('id', array_map(static fn (array $part): int => $part[1]->invoice_id, $parts))->orderBy('id')->get();
+        foreach ($invoices as $invoice) {
+            if ($this->reader->lockedPayerKey($invoice) !== $charge->person_id) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

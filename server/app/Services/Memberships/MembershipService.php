@@ -215,6 +215,8 @@ final readonly class MembershipService implements Memberships
         $payer = $household === null ? $holder : $this->households->payer($household);
         try {
             return $this->database->transaction(function () use ($holder, $plan, $by, $household, $payer, $today): Membership {
+                // People, then the household, then the payer's ledger lock in the raise: the order a change
+                // of a household's payer keeps too (HouseholdService::changePayer()).
                 $this->people->hold($holder, $payer, $by);
                 $this->holdHousehold($household);
                 $refusal = $this->assigningRefusal($holder, $plan, $household);

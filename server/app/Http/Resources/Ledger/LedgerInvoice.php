@@ -20,7 +20,7 @@ use App\Support\Ledger\LineView;
 use App\Support\PublicId;
 
 /**
- * An invoice, as the API gives it (docs/design.md PAY-5, PAY-13, PAY-19, P6): who pays it, where it came
+ * An invoice, as the API gives it (docs/design.md PAY-5, PAY-13, PAY-19, MEM-2, P6): whose it is, where it came
  * from, why, its lines, what paid it, and what it comes to now, worked out from the ledger's rows when it
  * is read: its total, its tax, what was paid, what is still owed, where it stands and whether it is
  * overdue. Every field is the payer's money (D187): a person under 18 on the account reads none of it,
@@ -32,8 +32,9 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
     /**
      * @param  PublicId  $id  The invoice's id.
      * @param  string  $reference  The short reference it is named by to people, cut from its id.
-     * @param  PersonSummary  $payer  The person who pays it, named whole.
-     * @param  LedgerInvoiceRaisedFor  $raisedFor  The person it was raised for, with the legal name the invoice keeps of them. Given only to a caller who may see that person's contact details: that person, and an admin who reads people. A household's invoice is paid by the household's present payer, who may be someone else and is not given it for that.
+     * @param  PersonSummary  $payer  The person it belongs to now, named whole: once nothing is owed on it and money paid it, whoever paid it last, for good; otherwise who owes it now, a household's present payer for its membership.
+     * @param  LedgerInvoiceRaisedFor  $raisedFor  The person it was raised for, with the legal name the invoice keeps of them. Given only to a caller who may see that person's contact details: that person, and an admin who reads people. A household's invoice passes to the household's new payer, who may be someone else and is not given it for that.
+     * @param  bool  $reassigned  Whether it belongs to someone other than the person it was raised for, as an invoice of a household's membership does once it passed to the household's new payer. It says nothing of who that was.
      * @param  LedgerInvoiceType  $type  Where it came from.
      * @param  LedgerInvoiceState  $state  Where it stands now.
      * @param  ?string  $reason  Why, as an admin wrote it; null for one the system raised.
@@ -54,6 +55,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $reference,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PersonSummary $payer,
         #[Visibility(VisibilityClass::Money)] public LedgerInvoiceRaisedFor $raisedFor,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $reassigned,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerInvoiceType $type,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerInvoiceState $state,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $reason,
@@ -85,6 +87,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
             LedgerReferences::of($invoice->public_id),
             PersonSummary::of($view->payer),
             new LedgerInvoiceRaisedFor($view->raisedFor->publicId(), $view->payerLegalName),
+            $view->payer->id !== $view->raisedFor->id,
             $invoice->type,
             $view->state(),
             $invoice->reason,
@@ -103,7 +106,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
     }
 
     /**
-     * The person who pays it.
+     * The person it belongs to now.
      */
     #[\Override]
     public function belongsTo(): PublicId

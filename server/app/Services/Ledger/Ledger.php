@@ -274,6 +274,12 @@ final readonly class Ledger
         try {
             return $this->database->transaction(function () use ($invoice, $payer, $amount, $method, $receivedOn, $note, $recordedBy): Payment|Refusal {
                 $this->lock($payer);
+                // Read again under the lock: a change of the household's payer takes this lock before it
+                // commits, so what is read now stands until the payment is written (MEM-2).
+                while (($owing = $invoice->presentPayerKey()) !== $payer->id) {
+                    $payer = Person::query()->whereKey($owing)->first() ?? throw new \LogicException('An invoice\'s payer is always on file.');
+                    $this->lock($payer);
+                }
                 if ($this->reader->billedAtSource($invoice)) {
                     return self::billedAtSourceRefusal();
                 }
@@ -1344,7 +1350,9 @@ final readonly class Ledger
      * Check that each of a payment's lines is one the payment may pay: a line that charges something, of
      * one of the payer's invoices, and, for the import's payment, of an invoice an import brought. An
      * invoice is the payer's where it was raised for them or they pay it now, as a household's present
-     * payer does (D218), so a charge of the former payer ordered before the change is still recorded.
+     * payer does (D218), or where the payment is of a charge of theirs ordered for the line, whose lines
+     * were checked when it was ordered: a charge of a former payer sent before the household's payer
+     * changed is still recorded, however many times it changed since (MEM-2).
      *
      * @param  NewPayment  $payment  The payment.
      * @param  bool  $silent  Whether it is the import's.
@@ -1356,7 +1364,8 @@ final readonly class Ledger
         $invoices = [];
         foreach ($payment->lines as $line) {
             $invoice = $invoices[$line->invoice_id] ?? Invoice::query()->whereKey($line->invoice_id)->first();
-            if ($invoice === null || ! in_array($payment->payer->id, [$invoice->payer_person_id, $invoice->presentPayerKey()], true) || $line->amount <= 0) {
+            if ($invoice === null || $line->amount <= 0
+                || ! (in_array($payment->payer->id, [$invoice->payer_person_id, $invoice->presentPayerKey()], true) || $this->charges->orderedFor($payment->reference, $payment->payer->id, $line))) {
                 throw new \LogicException('A payment pays only lines of its payer\'s invoices that charge something.');
             }
             if ($silent && ! $invoice->brought_by_import) {

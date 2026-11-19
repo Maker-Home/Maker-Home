@@ -18,6 +18,7 @@ use App\Services\Ledger\Ledger;
 use App\Support\Audit\AuditReference;
 use App\Support\Audit\PersonField;
 use App\Support\Audit\PersonFields;
+use App\Support\Ledger\FiguresQuery;
 use App\Support\Ledger\PresentPayer;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -34,7 +35,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property int $payer_person_id Who it was raised for, as written; who pays it now is {@see presentPayerKey()}.
+ * @property int $payer_person_id Who it was raised for, as written; who pays it now is {@see presentPayerKey()}, and whose it is {@see personKey()}.
  * @property ?string $payer_legal_name The payer's legal name as it was when the row was written, never changed afterwards; null for a row written without it, before the name was kept or by older code while an update finishes, which is read with the person's legal name as it is now.
  * @property LedgerInvoiceType $type
  * @property ?string $origin_key What it was raised for, given by the code that raised it, so a second raise for the same thing answers this one; null where none was given.
@@ -122,18 +123,21 @@ final class Invoice extends Model implements AuditedRecord, RecordOfPerson
 
     /**
      * The row key of the person it belongs to now, whose relationship to the caller the permission
-     * function reads (PRM-15): who pays it now ({@see presentPayerKey()}).
+     * function reads (PRM-15, MEM-2): once nothing is owed on it and money paid it, the payer who paid it
+     * last, for good; otherwise who pays it now ({@see presentPayerKey()}). By the one rule of
+     * {@see PresentPayer::whoseInvoice()}, read over every line of it.
      */
     #[\Override]
     public function personKey(): int
     {
-        return $this->presentPayerKey();
+        return FiguresQuery::whose($this->getConnection(), [$this->id])[$this->id] ?? $this->payer_person_id;
     }
 
     /**
      * The row key of who pays it now, by the one rule of {@see PresentPayer}: a household's present
      * payer for one of a household's membership, the payer it was raised for otherwise. The payer written
-     * on the row is never rewritten (R207, D218).
+     * on the row is never rewritten (R207, D218). It is who owes it and whom it is charged to, which every
+     * write asks; whose it is to read is {@see personKey()}.
      */
     public function presentPayerKey(): int
     {

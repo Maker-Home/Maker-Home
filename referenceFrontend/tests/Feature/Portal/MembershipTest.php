@@ -82,7 +82,7 @@ final class MembershipTest extends PortalTestCase
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
 
         return [
-            'id' => A::id('invoice'), 'reference' => 'INV-7Q2M', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'joining',
+            'id' => A::id('invoice'), 'reference' => 'INV-7Q2M', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'reassigned' => false, 'type' => 'joining',
             'state' => 'open', 'reason' => null, 'raisedAt' => A::MOMENT, 'dueOn' => self::day('+0 days'), 'overdue' => false,
             'lines' => [[
                 'id' => A::id('line'), 'type' => 'membershipTerm', 'forId' => A::id('membershippending'), 'words' => 'Sample plan, first term', 'amount' => $money(2500),

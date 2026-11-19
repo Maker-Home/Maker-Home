@@ -18,9 +18,9 @@ use App\Models\Ledger\RefundCredit;
 use App\Models\Ledger\RefundLine;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Billing\Term;
+use App\Support\Ledger\FiguresQuery;
 use App\Support\Ledger\LedgerMovement;
 use App\Support\Ledger\OwedLine;
-use App\Support\Ledger\PresentPayer;
 use App\Support\Ledger\RefundShares;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -139,14 +139,17 @@ final readonly class LedgerPeriods
             $credit($day, $from->currency, -$allocation->amount, 0, LedgerMovementSource::CreditSpent, $from->payer_person_id, $from->from_payment_id, null, $from->id, $from->reason);
             $line($allocation->invoice_line_id, 1, "in:{$allocation->id}", $day, LedgerMovementSource::CreditSpent, $from->payer_person_id, $from->from_payment_id, $from->id);
         }
+        // What an invoice's own line that gives back paid of it is named to the person the invoice belongs to (MEM-2).
+        $whose = FiguresQuery::whose($this->database, array_values(array_unique(array_map(static fn (PaymentAllocation $allocation): int => (int) $lines->get($allocation->invoice_line_id)?->invoice_id, $lineSpent->all()))));
         foreach ($lineSpent as $allocation) {
             $invoice = $invoices->get($lines->get($allocation->invoice_line_id)?->invoice_id);
             if (! $invoice instanceof Invoice) {
                 continue;
             }
             $day = $this->days->dayOf($allocation->created_at);
-            $line((int) $allocation->from_line_id, -1, "out:a{$allocation->id}", $day, LedgerMovementSource::LineSpent, $invoice->payer_person_id, null, null);
-            $line($allocation->invoice_line_id, 1, "in:{$allocation->id}", $day, LedgerMovementSource::LineSpent, $invoice->payer_person_id, null, null);
+            $payerKey = $whose[$invoice->id] ?? $invoice->payer_person_id;
+            $line((int) $allocation->from_line_id, -1, "out:a{$allocation->id}", $day, LedgerMovementSource::LineSpent, $payerKey, null, null);
+            $line($allocation->invoice_line_id, 1, "in:{$allocation->id}", $day, LedgerMovementSource::LineSpent, $payerKey, null, null);
         }
         foreach ($credits as $row) {
             $day = $this->days->dayOf($row->created_at);
@@ -198,8 +201,8 @@ final readonly class LedgerPeriods
 
     /**
      * What was owed of each line at the end of a day, of the lines that owed something then (PAY-5,
-     * REP-2): read from the rows on file by that day's end, or now for today, with who pays its invoice
-     * now and its due day. The lines are read a batch at a time, so the cost of a batch does not grow with
+     * REP-2): read from the rows on file by that day's end, or now for today, with whose its invoice is
+     * now ({@see FiguresQuery::whose()}) and its due day. The lines are read a batch at a time, so the cost of a batch does not grow with
      * the ledger.
      *
      * @param  string  $day  The day, `Y-m-d`.
@@ -221,14 +224,17 @@ final readonly class LedgerPeriods
                     return;
                 }
                 $invoices = [];
-                foreach ($this->database->table('invoices')->whereIn('id', array_values(array_intersect_key($invoiceOf, $owing)))
-                    ->select(['invoices.id', 'invoices.currency', 'invoices.due_on'])->selectRaw(PresentPayer::ofInvoice().' as present_payer')->get() as $invoice) {
+                $keys = array_values(array_unique(array_intersect_key($invoiceOf, $owing)));
+                foreach ($this->database->table('invoices')->whereIn('id', $keys)->select(['invoices.id', 'invoices.payer_person_id', 'invoices.currency', 'invoices.due_on'])->get() as $invoice) {
                     $invoices[(int) $invoice->id] = $invoice;
                 }
+                // Whose each is now (MEM-2): one paid since by its payer then stays theirs, so the day's debt is
+                // named to them and not to a household's later payer.
+                $whose = FiguresQuery::whose($this->database, $keys);
                 foreach ($owing as $lineKey => $figure) {
                     $invoice = $invoices[$invoiceOf[$lineKey]] ?? null;
                     if ($invoice !== null) {
-                        $owed[] = new OwedLine((int) $invoice->present_payer, (int) $invoice->id, (string) $invoice->currency, (string) $invoice->due_on, $figure->owed());
+                        $owed[] = new OwedLine($whose[(int) $invoice->id] ?? (int) $invoice->payer_person_id, (int) $invoice->id, (string) $invoice->currency, (string) $invoice->due_on, $figure->owed());
                     }
                 }
             });

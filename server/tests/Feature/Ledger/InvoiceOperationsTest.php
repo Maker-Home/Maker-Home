@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
 final class InvoiceOperationsTest extends LedgerTestCase
 {
     /** The fields of an invoice, in their order, for a caller who sees the admin class too. */
-    private const array FIELDS = ['id', 'reference', 'payer', 'raisedFor', 'type', 'state', 'reason', 'raisedAt', 'dueOn', 'overdue', 'lines', 'total', 'tax', 'paid', 'owed', 'payments', 'broughtByImport'];
+    private const array FIELDS = ['id', 'reference', 'payer', 'raisedFor', 'reassigned', 'type', 'state', 'reason', 'raisedAt', 'dueOn', 'overdue', 'lines', 'total', 'tax', 'paid', 'owed', 'payments', 'broughtByImport'];
 
     public function test_an_admin_raises_an_invoice_by_hand_priced_through_the_quote_and_the_payer_is_told(): void
     {

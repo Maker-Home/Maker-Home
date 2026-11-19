@@ -82,7 +82,8 @@ final readonly class PayInvoiceWithSavedMethod
     {
         $caller = Caller::of($request);
         $by = $caller->personId === null ? null : $this->people->find($caller->personId->value);
-        $payer = $this->ledger->view($invoiceId)->payer;
+        $view = $this->ledger->view($invoiceId);
+        $payer = $view->payer;
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
@@ -102,6 +103,10 @@ final readonly class PayInvoiceWithSavedMethod
         }
         if ($lines === []) {
             return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this invoice, so there is nothing to pay.', 'The invoice has no line that charges anything.');
+        }
+        // An invoice that owes nothing may belong to a former payer of a household, who no longer owes it (MEM-2).
+        if ($view->owed() === 0) {
+            return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this invoice, so there is nothing to pay.', 'Every line of the invoice owes nothing.');
         }
         $charge = $this->charger->chargeSavedMethod(new ChargeOrder(
             $payer,

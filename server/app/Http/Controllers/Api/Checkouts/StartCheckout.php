@@ -22,6 +22,7 @@ use App\Services\Payments\PaymentMethods;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Checkouts\CheckoutBeginning;
+use App\Support\Ledger\InvoiceView;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Refusal;
 
@@ -88,7 +89,13 @@ final readonly class StartCheckout
             }
             $invoices[] = $invoice;
         }
-        $payer = $this->ledger->view($invoices[0])->payer;
+        // Who pays is read from an invoice that still owes: one that money paid belongs to whoever paid it,
+        // who need not be who owes the others now (MEM-2).
+        $views = array_values(array_filter(array_map($this->ledger->view(...), $invoices), static fn (InvoiceView $view): bool => $view->owed() > 0));
+        if ($views === []) {
+            return new Refusal(RefusalCode::NothingOwed, 'Nothing is owed on this, so there is nothing to pay.', 'Every line of the invoices owes nothing.');
+        }
+        $payer = $views[0]->payer;
         foreach ($invoices as $invoice) {
             if ($invoice->presentPayerKey() !== $payer->id) {
                 return StandardRefusals::malformed(['invoiceIds' => 'The invoices of one checkout are all of one payer.']);

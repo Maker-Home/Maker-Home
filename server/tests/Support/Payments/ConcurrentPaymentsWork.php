@@ -7,6 +7,7 @@ namespace Tests\Support\Payments;
 use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\NamedLock;
+use App\Contracts\People\Households;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PaymentMethodType;
@@ -46,6 +47,8 @@ use Tests\Support\StaticSettings;
  *   refusal's code.
  * - `carryOut` (charge, token): works the charge as the worker's job does, over a fake payment company
  *   of its own that holds the token, and prints `taken ` and how many times its company took the charge.
+ * - `changePayer` (household, payer): makes the person the household's payer, and prints `changed`, or
+ *   the refusal's code.
  */
 final class ConcurrentPaymentsWork
 {
@@ -94,6 +97,7 @@ final class ConcurrentPaymentsWork
             'order' => self::ordering($app, $values[0]),
             'merge' => self::merging($app, $values[0], $values[1]),
             'carryOut' => self::carrying($app, $company, $values[0], $values[1]),
+            'changePayer' => self::changingPayer($app, $values[0], $values[1]),
             default => throw new \LogicException("No such work: {$work}."),
         };
         $locks = $app->make(NamedLock::class);
@@ -172,6 +176,30 @@ final class ConcurrentPaymentsWork
             $worker->carryOut($chargeId);
 
             return 'taken '.($company->taken[$chargeId] ?? 0);
+        };
+    }
+
+    /**
+     * Make a person a household's payer.
+     *
+     * @param  Application  $app  The application.
+     * @param  string  $householdId  The household's public id.
+     * @param  string  $payerId  The new payer's public id.
+     * @return \Closure(): string The work, answering what it prints.
+     *
+     * @throws \RuntimeException When the household is not there.
+     */
+    private static function changingPayer(Application $app, string $householdId, string $payerId): \Closure
+    {
+        $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
+        $households = $app->make(Households::class);
+        $household = $households->find($householdId) ?? throw new \RuntimeException('No such household.');
+        $payer = self::person($payerId);
+
+        return static function () use ($households, $household, $payer): string {
+            $answer = $households->changePayer($household, $payer);
+
+            return $answer instanceof Refusal ? $answer->code->value : 'changed';
         };
     }
 

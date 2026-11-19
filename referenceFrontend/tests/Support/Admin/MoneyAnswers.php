@@ -171,6 +171,7 @@ final class MoneyAnswers
             'id' => A::id($word),
             'reference' => 'I-'.strtoupper(substr($word, 0, 6)),
             'payer' => A::personSummary('payer', 'Sample Payer'),
+            'reassigned' => false,
             'type' => 'byHand',
             'state' => 'open',
             'reason' => 'A blade broken in use.',

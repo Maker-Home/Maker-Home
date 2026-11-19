@@ -32,4 +32,7 @@ enum PaymentsDropReason: string
 
     /** It was not yet sent when its payer paid the same lines themselves, so it gave way to that payment. */
     case Replaced = 'replaced';
+
+    /** An invoice it pays passed to another payer before it was sent, as a household's invoice does when the household's payer changes, so the former payer's method is not charged for it (MEM-2). */
+    case PayerChanged = 'payerChanged';
 }

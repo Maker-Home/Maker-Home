@@ -170,6 +170,19 @@ final class EndedTermVoidsTest extends CheckoutsTestCase
 
                 return false;
             }
+
+            /**
+             * No charge is asked of here.
+             *
+             * @param  string  $chargeId  The charge's public id.
+             * @param  int  $payerKey  The payer's row key.
+             * @param  InvoiceLine  $line  The line.
+             */
+            #[\Override]
+            public function orderedFor(string $chargeId, int $payerKey, InvoiceLine $line): bool
+            {
+                return false;
+            }
         });
         $this->app->forgetInstance(EndedTermVoids::class);
 
