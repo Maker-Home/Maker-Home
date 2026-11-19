@@ -83,6 +83,22 @@ final class KitOnboardingTest extends TestCase
         $this->assertStringNotContainsString(NoPermission::WORDS, $html);
     }
 
+    public function test_more_holds_the_steps_other_acts_as_links_each_disabled_without_its_permission(): void
+    {
+        $html = (string) $this->blade('<x-onboarding.step id="stepAgreements" mark="toDo" title="Agreements" action="Show code to sign" href="/code" target="onboardingSteps" :more="$more" />',
+            ['more' => [['words' => 'Email the link', 'href' => '/email', 'permitted' => true], ['words' => 'Record paper signature', 'href' => '/paper', 'permitted' => false]]]);
+
+        $this->assertSeeInOrderIn($html, [
+            '<a class="btn btn-primary" href="/code" data-mh-modal data-mh-target="onboardingSteps" data-testid="onboardingStepAction">Show code to sign</a>',
+            '<details class="mh-onboarding__more" data-testid="onboardingStepMore">',
+            '<span aria-hidden="true">&hellip;</span><span class="visually-hidden">More</span></summary>',
+            '<a class="btn btn-outline-secondary" href="/email" data-mh-modal data-mh-target="onboardingSteps" data-testid="onboardingStepMore1">Email the link</a>',
+            'disabled title="'.NoPermission::WORDS.'" data-testid="onboardingStepMore2">Record paper signature',
+        ]);
+        $this->assertStringNotContainsString('href="/paper"', $html);
+        $this->get('/components/onboarding')->assertOk()->assertSee('data-testid="sampleStepSigningMore"', false);
+    }
+
     public function test_a_row_without_an_action_has_no_button(): void
     {
         $html = (string) $this->blade('<x-onboarding.step id="stepAgreements" mark="done" title="Agreements" line="Waiver signed at 9:58, on their phone" />');
@@ -106,7 +122,7 @@ final class KitOnboardingTest extends TestCase
         ]);
     }
 
-    public function test_the_kit_page_draws_one_card_with_its_five_rows_and_calls_nothing(): void
+    public function test_the_kit_page_draws_the_card_with_its_five_rows_and_the_step_with_more_and_calls_nothing(): void
     {
         $response = $this->get('/components/onboarding')->assertOk();
         $html = (string) $response->getContent();
@@ -116,7 +132,7 @@ final class KitOnboardingTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
         $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
         $this->assertStringContainsString('<body class="mh-portal mh-area-member">', $html);
-        $this->assertSame(5, substr_count($html, 'class="list-group-item mh-onboarding__step"'));
+        $this->assertSame(6, substr_count($html, 'class="list-group-item mh-onboarding__step"'), 'Five rows, and the step with More.');
         $this->assertSeeInOrderIn($html, [
             'data-testid="sampleOnboardingCount">2 of 5 done</p>',
             'data-testid="sampleStepAgreements"', 'Done: ', 'Agreements', 'Waiver signed at 9:58, on their phone',

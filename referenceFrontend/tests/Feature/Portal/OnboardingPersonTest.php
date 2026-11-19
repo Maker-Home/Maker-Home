@@ -32,7 +32,7 @@ final class OnboardingPersonTest extends PortalTestCase
 
     /** What a person who onboards holds. */
     private const array ONBOARDS = ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.agreement.recordPaper', 'members.identityCheck.view',
-        'members.identityCheck.record', 'members.orientationPhoto.set', 'certifications.holding.view'];
+        'members.identityCheck.record', 'members.orientationPhoto.set', 'certifications.holding.view', 'certifications.holding.grant'];
 
     /** A picture's bytes. */
     private const string PICTURE = "\x89PNG\r\n\x1a\nsample";
@@ -161,7 +161,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $page = $this->get(self::PAGE);
         self::assertPortalPage($page);
 
-        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings,signatureRequests'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame(['requiredToEnter' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/certifications')[0]['query']);
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/orientationPhoto'));
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/photo'), 'The own photo is read only where there is no orientation photo.');
@@ -182,13 +182,14 @@ final class OnboardingPersonTest extends PortalTestCase
 
         $this->assertStringContainsString('data-testid="onboardingCount">0 of 4 done</p>', $steps);
         $this->assertStringContainsString('data-testid="stepAgreementsLine">Not signed: Waiver.</span>', $steps);
-        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/paperSignatures/new" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepAgreementsAction">Record paper signature</a>', $steps);
+        $this->assertStringContainsString('data-testid="stepAgreementsAction" data-mh-target="'.ShowOnboardingPerson::CODE_AND_STEPS.'">', $steps);
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/paperSignatures/new" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepAgreementsMore2">Record paper signature</a>', $steps);
         $this->assertStringContainsString('data-testid="stepIdentityLine">Not checked yet.</span>', $steps);
         $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/identityChecks/new" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::HEAD_AND_STEPS.'" data-testid="stepIdentityAction">Check ID</a>', $steps);
         $this->assertStringContainsString('data-testid="stepPhotoLine">Not taken yet. It is not required.</span>', $steps);
         $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/orientationPhoto/edit" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::HEAD_AND_STEPS.'" data-testid="stepPhotoAction">Take photo</a>', $steps);
         $this->assertStringContainsString('data-testid="stepOrientationLine">Not granted yet.</span>', $steps);
-        $this->assertStringNotContainsString('stepOrientationAction', $steps, 'The orientation has no button here.');
+        $this->assertStringContainsString('disabled="" title="'.ShowOnboardingPerson::CHECK_ID_FIRST.'" data-testid="stepOrientationAction">Grant', $steps, 'Grant waits on the ID check.');
     }
 
     public function test_each_step_done_reads_who_did_it_and_when_from_its_record(): void

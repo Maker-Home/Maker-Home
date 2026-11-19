@@ -1,7 +1,7 @@
 {{--
     The list of onboarding's steps (App\Http\Controllers\Kit\ShowOnboardingParts), in the member's layout,
     with sample words: one card, two of five steps done, whose rows show between them every state of a
-    step. $form is where each working button leads (the kit's sample form), and $components the component
+    step; and a second with a step whose other acts are under More, one of them drawn disabled. $form is where each working button leads (the kit's sample form), and $components the component
     page in the member's layout.
 --}}
 <x-layouts.portal title="Onboarding parts" width="reading">
@@ -18,6 +18,15 @@
             <x-onboarding.step id="sampleStepPhoto" :mark="\App\Enums\OnboardingMark::Done" title="Orientation photo" line="Photo taken at 10:03 by Sample Staff" action="Replace" :href="$form" :permitted="false" testid="sampleStepPhoto" />
             <x-onboarding.step id="sampleStepCard" :mark="\App\Enums\OnboardingMark::ToDo" title="Access card" action="Assign card" :href="$form" refusal="This person is a child on a plan who has never signed in, so they get no card." testid="sampleStepCard" />
             <x-onboarding.step id="sampleStepOrientation" :mark="\App\Enums\OnboardingMark::ToDo" title="Orientation" action="Grant" :href="$form" waits-on="Check the ID first." testid="sampleStepOrientation" />
+        </x-onboarding>
+    </section>
+
+    <section class="mh-kit-part" aria-labelledby="onboardingMoreTitle" data-testid="onboardingMoreParts">
+        <h2 class="mh-kit-part__title" id="onboardingMoreTitle">A step with More</h2>
+        <p class="mh-kit-part__line">The step's other acts are under the three dots, each a link to its form.</p>
+        <x-onboarding id="sampleOnboardingMore" :done="0" :of="1" :level="3" testid="sampleOnboardingMore">
+            <x-onboarding.step id="sampleStepSigning" :mark="\App\Enums\OnboardingMark::ToDo" title="Agreements" line="Not signed: Waiver." action="Show code to sign" :href="$form" testid="sampleStepSigning"
+                               :more="[['words' => 'Email the link', 'href' => $form, 'permitted' => true], ['words' => 'Record paper signature', 'href' => $form, 'permitted' => false]]" />
         </x-onboarding>
     </section>
 </x-layouts.portal>

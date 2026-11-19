@@ -80,4 +80,16 @@ final class OnboardingWords
             null => Words::of($place),
         };
     }
+
+    /**
+     * Names as a sentence lists them: "Orientation", "Orientation and Shop safety", "A, B and C".
+     *
+     * @param  list<string>  $names  The names, in order.
+     */
+    public static function names(array $names): string
+    {
+        $last = array_pop($names);
+
+        return $names === [] ? (string) $last : implode(', ', $names).' and '.$last;
+    }
 }

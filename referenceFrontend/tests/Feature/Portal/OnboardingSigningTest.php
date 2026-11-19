@@ -1,0 +1,335 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson;
+use App\Http\Middleware\AnswerModal;
+use App\Services\Portal\OnboardingSignatureRequests;
+use Carbon\CarbonImmutable;
+use Psr\Log\LoggerInterface;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
+use Tests\Support\MemoryLogger;
+
+/**
+ * Step 1 of a person's onboarding, the code and the link (docs/design.md MEM-22, AGR-5, AGR-6), with the
+ * client faked: Show code to sign for the first agreement not signed, and the code's panel it draws open,
+ * with the steps reading themselves again only while it is shown; the panel signed and ended, and the reads stopped; New code and
+ * Close; the row's line once a link is sent, to the address on record and to one typed; Email the link
+ * with its choice of agreement, sent, and refused at its field; a refusal of the code in the row; and each
+ * control drawn disabled without the permission. And the code's secret: drawn only as what the script draws
+ * the QR code from, in no log line, and gone from the session after Close.
+ */
+final class OnboardingSigningTest extends PortalTestCase
+{
+    /** The person onboarded. */
+    private const string NEW_MEMBER = 'newMemberxxxxxxxxxxxxx';
+
+    /** Their page. */
+    private const string PAGE = '/portal/onboarding/'.self::NEW_MEMBER;
+
+    /** Their record on the API. */
+    private const string PERSON = '/api/v1/people/'.self::NEW_MEMBER;
+
+    /** What a person who onboards holds. */
+    private const array ONBOARDS = ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.agreement.recordPaper', 'members.identityCheck.view',
+        'members.identityCheck.record', 'members.orientationPhoto.set', 'certifications.holding.view', 'certifications.holding.grant'];
+
+    /** The secret the server gives with a code made. */
+    private const string SECRET = 'Sg7Rt2Lp9Qz4Xv6Nb1Hc8Jd3Fs5Gm0Ya2Ue7Ko4Wi9';
+
+    /** The secret of a second code. */
+    private const string OTHER_SECRET = 'Sz3Mq8Lw1Pe6Rn4Vx9Kc2Hb7Jd5Fs0Ga3Yu8Oi1Ew6';
+
+    /** Now: noon of today, where the organization is. */
+    private CarbonImmutable $now;
+
+    /** The frontend's log. */
+    private MemoryLogger $log;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
+        $this->travelTo($this->now);
+        $this->log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $this->log);
+    }
+
+    public function test_show_code_to_sign_makes_a_code_for_the_first_agreement_not_signed_and_the_panel_draws_it_open_with_the_steps_reading_again(): void
+    {
+        $this->scriptPage([]);
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $steps = InPlace::part($html, ShowOnboardingPerson::STEPS);
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost'.self::PAGE.'/signatureRequests" data-testid="stepAgreementsAction" data-mh-target="'.ShowOnboardingPerson::CODE_AND_STEPS.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="agreementKey" value="waiver">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary">Show code to sign</button>#', $steps);
+        $this->assertSeeInOrderIn($steps, ['data-testid="stepAgreementsMore"', '<span class="visually-hidden">More</span>',
+            'href="http://localhost'.self::PAGE.'/signatureRequests/email" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepAgreementsMore1">Email the link</a>',
+            'href="http://localhost'.self::PAGE.'/paperSignatures/new" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepAgreementsMore2">Record paper signature</a>']);
+        $this->assertStringNotContainsString('data-mh-read-again', $html, 'Nothing is open, so nothing reads again.');
+        $this->assertStringNotContainsString('data-testid="signingCodePanel"', InPlace::part($html, ShowOnboardingPerson::CODE), 'The code\'s part is empty.');
+
+        $key = str_repeat('c', 32);
+        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('first', 'open', ['secret' => self::SECRET]));
+        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'agreementKey' => 'waiver', 'idempotencyKey' => $key], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+
+        $call = $this->api->callsTo('POST', self::PERSON.'/signatureRequests')[0];
+        $this->assertSame(['agreementKey' => 'waiver', 'delivery' => 'code'], $call['body']);
+        $this->assertSame($key, $call['headers']['Idempotency-Key'] ?? null);
+        $this->scriptPage([$this->request('first', 'open')]);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::CODE_AND_STEPS))->assertOk()->getContent();
+        $parts = InPlace::parts($html, ShowOnboardingPerson::CODE_AND_STEPS);
+        $code = $parts[ShowOnboardingPerson::CODE];
+        $this->assertStringContainsString('<span data-mh-walk-in-code="'.e('http://localhost/sign?request='.A::id('first').'&secret='.self::SECRET).'"></span>', $code);
+        $this->assertMatchesRegularExpression('#\sid="signingCodePanel"[^>]*\sdata-mh-reveal#', $code);
+        $this->assertSeeInOrderIn($code, ['<li>They scan this code with their phone.</li>', '<li>They read it and sign it there.</li>', '<li>For Sam only. The code lasts 10 minutes.</li>', 'New code', 'Close']);
+        $this->assertMatchesRegularExpression('#id="signingNewCode" data-mh-target="'.ShowOnboardingPerson::CODE_AND_STEPS.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<input type="hidden" name="agreementKey" value="waiver">#', $code);
+        $this->assertMatchesRegularExpression('#id="'.ShowOnboardingPerson::STEPS.'" data-mh-part=""\s+data-mh-read-again="'.ShowOnboardingPerson::READ_AGAIN_SECONDS.'" data-mh-target="'.ShowOnboardingPerson::CODE.'"#', $parts[ShowOnboardingPerson::STEPS]);
+        $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
+        $this->assertSame(1, substr_count($html, self::SECRET), 'Drawn once, for the code alone.');
+        $this->assertStringNotContainsString(self::SECRET, print_r($this->log->entries(), true));
+    }
+
+    public function test_the_panel_says_once_that_the_person_signed_or_that_the_code_ran_out_and_the_reads_stop(): void
+    {
+        $this->makeCode('first', self::SECRET);
+        $this->scriptPage([$this->request('first', 'signed')], true);
+
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::CODE))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Used:</span>\s*Sam signed the Waiver\.</p>#', InPlace::part($html, ShowOnboardingPerson::CODE));
+        $this->assertStringContainsString('data-testid="stepAgreementsMark"><svg', $html);
+        $this->assertStringNotContainsString('data-mh-read-again', $html, 'The answer that shows the signature stops the reads.');
+        $this->assertStringNotContainsString(self::SECRET, $html);
+
+        $this->makeCode('second', self::OTHER_SECRET);
+        $this->scriptPage([$this->request('second', 'ended')]);
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Ended:</span>\s*The code ran out\. Sam hasn&\#039;t signed\.</p>#', $html);
+        $this->assertStringNotContainsString('data-mh-read-again', $html);
+        $this->assertNull(session(OnboardingSignatureRequests::SESSION));
+    }
+
+    public function test_new_code_makes_a_code_for_the_same_agreement_and_keeps_the_newer(): void
+    {
+        $this->makeCode('first', self::SECRET, 'rules');
+        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('second', 'open', ['secret' => self::OTHER_SECRET, 'agreement' => ['key' => 'rules', 'versionNumber' => 1, 'name' => 'House rules']]));
+
+        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'agreementKey' => 'rules', 'idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+
+        $this->assertSame(['agreementKey' => 'rules', 'delivery' => 'code'], $this->api->callsTo('POST', self::PERSON.'/signatureRequests')[1]['body']);
+        $this->scriptPage([$this->request('second', 'open'), $this->request('first', 'ended')]);
+        $code = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::CODE_AND_STEPS))->assertOk()->getContent(), ShowOnboardingPerson::CODE);
+        $this->assertStringContainsString('secret='.self::OTHER_SECRET, $code);
+        $this->assertStringContainsString('<input type="hidden" name="agreementKey" value="rules">', $code);
+        $this->assertStringNotContainsString(self::SECRET, serialize(session(OnboardingSignatureRequests::SESSION)));
+    }
+
+    public function test_close_forgets_the_code_calling_nothing_and_the_part_is_empty(): void
+    {
+        $this->makeCode('first', self::SECRET);
+
+        $calls = count($this->api->calls);
+        $this->call('DELETE', self::PAGE.'/signingCode', [], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+
+        $this->assertCount($calls, $this->api->calls, 'Close calls nothing.');
+        $this->assertNull(session(OnboardingSignatureRequests::SESSION));
+        $this->scriptPage([$this->request('first', 'open')]);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::CODE_AND_STEPS))->assertOk()->getContent();
+        $this->assertStringNotContainsString('data-testid="signingCodePanel"', InPlace::part($html, ShowOnboardingPerson::CODE));
+        $this->assertStringNotContainsString('data-mh-read-again', $html, 'No code is shown, so nothing reads again, though the request is still open on the server.');
+    }
+
+    public function test_the_rows_line_says_where_the_newest_open_link_went_on_record_or_typed_and_a_link_alone_reads_nothing_again(): void
+    {
+        $this->scriptPage([
+            $this->request('newest', 'open', ['delivery' => 'email', 'addressHint' => 's•••@e•••.org', 'createdAt' => $this->now->setTime(9, 58)->format(C::MOMENT)]),
+            $this->request('older', 'ended', ['delivery' => 'email', 'addressHint' => 'o•••@e•••.org', 'createdAt' => $this->now->setTime(9, 40)->format(C::MOMENT)]),
+        ]);
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="stepAgreementsLine">Not signed: Waiver, House rules. Link sent to s•••@e•••.org at 9:58 by Sample Admin.</span>', false)
+            ->assertDontSee('data-mh-read-again', false);
+
+        $this->scriptPage([$this->request('typed', 'open', ['delivery' => 'email', 'addressHint' => 't•••@e•••.org', 'addressTyped' => true, 'createdAt' => $this->now->setTime(10, 5)->format(C::MOMENT)])]);
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="stepAgreementsLine">Not signed: Waiver, House rules. Link sent to another address at 10:05 by Sample Admin.</span>', false);
+    }
+
+    public function test_email_the_link_offers_the_agreements_and_the_address_on_record_and_sends_from_the_modal(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->api->answer('GET', self::PERSON, 200, $this->newMember([]));
+        $form = $this->get(self::PAGE.'/signatureRequests/email');
+        self::assertPortalPage($form);
+        $form->assertSeeInOrder(['Email the link', 'It goes to the email address on their record.', 'Agreement', 'Waiver', 'House rules', 'Or another email address', 'Send'], false);
+
+        $this->api->forgetAnswers();
+        $this->api->answer('GET', self::PERSON, 200, $this->newMember([], ['email' => null], [$this->waiver(false)]));
+        $this->get(self::PAGE.'/signatureRequests/email')->assertOk()->assertSee('<input type="hidden" name="agreementKey" value="waiver">', false)
+            ->assertSee('Email address')->assertDontSee('Or another email address')->assertDontSee('It goes to the email address on their record.')->assertDontSee('data-testid="emailLinkAgreement"', false);
+
+        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 's•••@e•••.org']));
+        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'agreementKey' => 'rules', 'email' => '', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+        $this->api->forgetAnswers();
+        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request('typed', 'open', ['delivery' => 'email', 'addressTyped' => true]));
+        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'agreementKey' => 'waiver', 'email' => 'other@example.org', 'idempotencyKey' => str_repeat('f', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertNoContent();
+
+        $calls = $this->api->callsTo('POST', self::PERSON.'/signatureRequests');
+        $this->assertSame(['agreementKey' => 'rules', 'delivery' => 'email'], $calls[0]['body'], 'The address on record is not sent.');
+        $this->assertSame(str_repeat('d', 32), $calls[0]['headers']['Idempotency-Key'] ?? null);
+        $this->assertSame(['agreementKey' => 'waiver', 'delivery' => 'email', 'email' => 'other@example.org'], $calls[1]['body']);
+        $this->scriptPage([$this->request('typed', 'open', ['delivery' => 'email', 'addressTyped' => true])]);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent();
+        $this->assertStringContainsString('Link sent to another address at 12:00 by Sample Admin.', InPlace::part($html, ShowOnboardingPerson::STEPS));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">'.OnboardingSignatureRequests::SENT.'</div>', $html);
+    }
+
+    public function test_a_refused_email_stays_in_the_modal_at_its_field_with_what_was_typed(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->api->answer('POST', self::PERSON.'/signatureRequests', 400, A::refusal('malformed', 'Some of what you entered is not right.', ['email' => 'Type an email address.']));
+
+        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'email', 'agreementKey' => 'waiver', 'email' => 'not-an-address', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertRedirect('http://localhost'.self::PAGE.'/signatureRequests/email');
+        $this->api->answer('GET', self::PERSON, 200, $this->newMember([]));
+
+        $this->get(self::PAGE.'/signatureRequests/email')->assertOk()->assertSee('Type an email address.')->assertSee('value="not-an-address"', false)
+            ->assertDontSee('data-mh-modal-refusal', false);
+    }
+
+    public function test_a_refused_code_is_drawn_in_the_row_in_the_servers_words(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $words = 'Sam is under 18, so a guardian signs for them. Record the guardian\'s signature on paper.';
+        $this->api->answer('POST', self::PERSON.'/signatureRequests', 422, A::refusal('guardianNeeded', $words));
+
+        $this->call('POST', self::PAGE.'/signatureRequests', ['delivery' => 'code', 'agreementKey' => 'waiver', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowOnboardingPerson::CODE_AND_STEPS, 'http://localhost'.self::PAGE))
+            ->assertRedirect('http://localhost'.self::PAGE);
+        $this->scriptPage([], true);
+
+        $steps = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::CODE_AND_STEPS))->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+        $this->assertStringContainsString('data-testid="stepAgreementsRefusal">', $steps);
+        $this->assertStringContainsString($words, $steps);
+        $this->assertSame([], session(OnboardingSignatureRequests::SESSION) ?? [], 'No code is kept.');
+    }
+
+    public function test_show_code_to_sign_and_more_are_drawn_disabled_without_the_permission(): void
+    {
+        $this->scriptPage([], permissions: ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.identityCheck.view', 'members.identityCheck.record', 'certifications.holding.view']);
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        self::assertControlDisabled($page, 'stepAgreementsAction');
+        $page->assertSee('data-testid="stepAgreementsMore"', false);
+        self::assertControlDisabled($page, 'stepAgreementsMore1');
+        self::assertControlDisabled($page, 'stepAgreementsMore2');
+    }
+
+    /**
+     * Make a code as Show code to sign does, so the browser keeps its secret.
+     *
+     * @param  string  $word  The request's word.
+     * @param  string  $secret  Its secret.
+     * @param  string  $agreementKey  The agreement it asks.
+     */
+    private function makeCode(string $word, string $secret, string $agreementKey = 'waiver'): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->api->answer('POST', self::PERSON.'/signatureRequests', 201, $this->request($word, 'open', ['secret' => $secret, 'agreement' => ['key' => $agreementKey, 'versionNumber' => 1, 'name' => 'Waiver']]));
+        $this->post(self::PAGE.'/signatureRequests', ['delivery' => 'code', 'agreementKey' => $agreementKey, 'idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303);
+        $this->api->forgetAnswers();
+    }
+
+    /**
+     * Script the page's reads, for a person who onboards signed in.
+     *
+     * @param  list<array<string, mixed>>  $requests  The person's signature requests, newest first.
+     * @param  bool  $signed  Whether the person has signed every agreement.
+     * @param  list<string>  $permissions  What the person who onboards holds.
+     */
+    private function scriptPage(array $requests, bool $signed = false, array $permissions = self::ONBOARDS): void
+    {
+        $this->api->forgetAnswers();
+        $this->signInAsMember(permissions: $permissions);
+        $this->api->answer('GET', self::PERSON, 200, $this->newMember($requests, [], $signed ? [$this->waiver(true)] : null));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
+        $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
+    }
+
+    /**
+     * The person as the onboarding page reads them: two agreements not signed, the waiver first, unless
+     * others are given, and their signature requests.
+     *
+     * @param  list<array<string, mixed>>  $requests  Their signature requests, newest first.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @param  ?list<array<string, mixed>>  $agreements  Where they stand in each agreement; null for the two not signed.
+     * @return array<string, mixed>
+     */
+    private function newMember(array $requests, array $fields = [], ?array $agreements = null): array
+    {
+        return self::personAnswer(self::NEW_MEMBER, [
+            'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'email' => 'sam@example.org', 'legalNameLocked' => false, 'orientationPhoto' => null,
+            'standing' => 'good', 'guardians' => [],
+            'included' => [
+                'agreements' => A::list($agreements ?? [$this->waiver(false), ['agreementKey' => 'rules', 'name' => 'House rules'] + $this->waiver(false)]),
+                'identityChecks' => A::list([]), 'certificationHoldings' => A::list([]), 'signatureRequests' => A::list($requests),
+            ],
+            'includable' => ['agreements', 'identityChecks', 'certificationHoldings', 'signatureRequests'],
+            'includeWaiting' => [],
+            ...$fields,
+        ]);
+    }
+
+    /**
+     * Where the person stands in the waiver.
+     *
+     * @param  bool  $current  Whether they are current in it.
+     * @return array<string, mixed>
+     */
+    private function waiver(bool $current): array
+    {
+        $signatures = $current ? [['id' => A::id('signature'), 'personId' => self::NEW_MEMBER, 'agreementKey' => 'waiver', 'versionNumber' => 3, 'guardianPersonId' => null,
+            'place' => 'onboarding', 'nameAsSigned' => 'Samuel Sample', 'signedAt' => $this->now->format(C::MOMENT), 'voided' => false, 'hasScan' => false]] : [];
+
+        return ['personId' => self::NEW_MEMBER, 'agreementKey' => 'waiver', 'name' => 'Waiver', 'currentVersionNumber' => 3, 'current' => $current, 'signAgainBy' => null, 'signatures' => $signatures];
+    }
+
+    /**
+     * A signature request made for the person.
+     *
+     * @param  string  $word  The request's word.
+     * @param  string  $status  Where it stands.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private function request(string $word, string $status, array $fields = []): array
+    {
+        return [
+            'id' => A::id($word), 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
+            'agreement' => ['key' => 'waiver', 'versionNumber' => 3, 'name' => 'Waiver'], 'forName' => 'Sam', 'signer' => 'person',
+            'event' => null, 'eventCheckInId' => null, 'delivery' => 'code', 'createdBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin'],
+            'createdAt' => $this->now->format(C::MOMENT), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null, ...$fields,
+        ];
+    }
+
+    /**
+     * Assert that the markup holds each text, in order, as it is written.
+     *
+     * @param  string  $html  The page or part.
+     * @param  list<string>  $texts  The texts.
+     */
+    private function assertSeeInOrderIn(string $html, array $texts): void
+    {
+        $at = 0;
+        foreach ($texts as $text) {
+            $found = strpos($html, $text, $at);
+            $this->assertNotFalse($found, 'The markup holds '.$text.' after what came before.');
+            $at = (int) $found + strlen($text);
+        }
+    }
+}

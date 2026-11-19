@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Onboarding;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CertificationList;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\PersonList;
@@ -37,7 +38,10 @@ use Illuminate\Http\Response;
  * finds the page's title and the kit's sentence, with the field and Scan a code drawn disabled, and the
  * page calls nothing. Whether a person holds what entering requires is a filter of the list of people
  * that asks the permission to view holdings: a caller without it is given one read of the names found,
- * with no row marked Onboarded, and the kit's sentence in place of Waiting.
+ * with no row marked Onboarded, and the kit's sentence in place of Waiting. Where no certification is
+ * required to enter, the filter is true of everyone, though nobody was onboarded: for a caller who may
+ * read certifications, the page reads whether any is required (one row of the list), and where none is,
+ * it marks nobody Onboarded and says why Waiting is empty in place of reading it.
  *
  * Each part a press redraws is a part of the page ({@see self::RESULTS}, {@see self::WAITING},
  * {@see self::SCAN}): the name's form redraws the results and the address follows, More redraws Waiting
@@ -68,6 +72,12 @@ final readonly class ShowOnboarding
 
     /** How many people a page of results or of Waiting holds. */
     public const int PAGE = 25;
+
+    /** What Waiting says where nobody waits. */
+    public const string NOBODY_WAITING = 'Nobody is waiting.';
+
+    /** What Waiting says where no certification is required to enter, so nobody can be waiting. */
+    public const string NONE_REQUIRED = 'No certification is required to enter yet, so this list is empty. An admin sets one under Certifications.';
 
     /** The most pages of Waiting shown after the first, so a page asks the API a bounded number of times. */
     public const int MOST_MORE = 40;
@@ -101,6 +111,7 @@ final readonly class ShowOnboarding
         $permitted = $this->caller->holds(PermissionKey::MembersIdentityCheckRecord);
         $name = trim(FormInput::query($request, self::NAME) ?? '');
         $seesHoldings = $this->caller->holds(PermissionKey::CertificationsHoldingView);
+        $noneRequired = $permitted && $this->noneRequired();
         $after = self::after($request);
 
         return new Response($this->views->make('portal.onboarding.index', [
@@ -108,8 +119,8 @@ final readonly class ShowOnboarding
             'permitted' => $permitted,
             'noPermission' => $permitted ? null : NoPermission::WORDS,
             'name' => $name,
-            'results' => $permitted && $name !== '' ? $this->results($name, $seesHoldings) : null,
-            'waiting' => $permitted ? ($seesHoldings ? $this->waiting($name, $after) : NoPermission::WORDS) : null,
+            'results' => $permitted && $name !== '' ? $this->results($name, $seesHoldings && ! $noneRequired) : null,
+            'waiting' => $permitted ? ($seesHoldings ? ($noneRequired ? ['rows' => [], 'more' => null, 'refusal' => null, 'empty' => self::NONE_REQUIRED] : $this->waiting($name, $after)) : NoPermission::WORDS) : null,
             'scan' => [
                 'action' => $this->urls->route('portal.onboarding.scan'),
                 ...($this->scanned() ?? ['answer' => null, 'tone' => null]),
@@ -120,10 +131,11 @@ final readonly class ShowOnboarding
 
     /**
      * The people found by the name: those who do not hold what entering requires, then those who do,
-     * marked Onboarded; or, for a caller who may not view holdings, everyone found, none marked.
+     * marked Onboarded; or, for a caller who may not view holdings or where entering requires nothing,
+     * everyone found, none marked.
      *
      * @param  string  $name  The name typed.
-     * @param  bool  $seesHoldings  Whether the caller may filter by holdings.
+     * @param  bool  $seesHoldings  Whether the rows are read by holdings.
      * @return array{rows: list<array<string, mixed>>, refusal: ?ShownRefusal}
      */
     private function results(string $name, bool $seesHoldings): array
@@ -153,7 +165,7 @@ final readonly class ShowOnboarding
      *
      * @param  string  $name  The name typed, kept in More's address.
      * @param  list<string>  $after  The cursors of the pages already shown after the first.
-     * @return array{rows: list<array<string, mixed>>, more: ?string, refusal: ?ShownRefusal}
+     * @return array{rows: list<array<string, mixed>>, more: ?string, refusal: ?ShownRefusal, empty: string}
      */
     private function waiting(string $name, array $after): array
     {
@@ -163,7 +175,7 @@ final readonly class ShowOnboarding
         foreach ([null, ...$after] as $cursor) {
             $page = $this->api->listPeople(standing: Standing::Good, holdsCertificationsToEnter: false, sort: PersonSort::MinusCreatedAt, cursor: $cursor, limit: self::PAGE);
             if ($page instanceof Refusal) {
-                return ['rows' => $rows, 'more' => null, 'refusal' => $this->refusals->forPerson($page, 'listPeople')];
+                return ['rows' => $rows, 'more' => null, 'refusal' => $this->refusals->forPerson($page, 'listPeople'), 'empty' => self::NOBODY_WAITING];
             }
             $rows = [...$rows, ...$this->rows($page->items, false)];
             if ($cursor !== null) {
@@ -179,7 +191,22 @@ final readonly class ShowOnboarding
             ? $this->urls->route('portal.onboarding', [...$query, self::AFTER => [...$read, $next]])
             : null;
 
-        return ['rows' => $rows, 'more' => $more, 'refusal' => null];
+        return ['rows' => $rows, 'more' => $more, 'refusal' => null, 'empty' => self::NOBODY_WAITING];
+    }
+
+    /**
+     * Whether entering is known to require no certification: read, one row of the list, only for a caller
+     * who may read certifications. A refusal, or a caller who may not read them, counts as not known, and
+     * the page reads by holdings as before.
+     */
+    private function noneRequired(): bool
+    {
+        if (! $this->caller->holds(PermissionKey::CertificationsCertificationView)) {
+            return false;
+        }
+        $required = $this->api->listCertifications(requiredToEnter: true, limit: 1);
+
+        return $required instanceof CertificationList && $required->items === [];
     }
 
     /**

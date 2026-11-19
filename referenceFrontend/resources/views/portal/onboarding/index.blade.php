@@ -9,7 +9,8 @@
     $results are the people found by the name (null where none was typed): their rows
     (portal.onboarding.row), those who hold what entering requires marked Onboarded, "Nobody found." for
     none, and the server's refusal in its words. $waiting is Waiting: its rows, the newest joined first,
-    and More ($waiting['more']), a link that adds the next page; "Nobody is waiting." for none; or, as a
+    and More ($waiting['more']), a link that adds the next page; for none, $waiting['empty'], "Nobody is
+    waiting." or, where no certification is required to enter, that the list is empty for that; or, as a
     sentence, why it is not drawn for this person.
 
     Where the person may not record an ID check ($permitted false), the page draws its title, the kit's
@@ -87,7 +88,7 @@
                             @endforeach
                         </ul>
                     @elseif ($waiting['refusal'] === null)
-                        <x-empty icon="user" testid="nobodyWaiting">Nobody is waiting.</x-empty>
+                        <x-empty icon="user" testid="nobodyWaiting">{{ $waiting['empty'] }}</x-empty>
                     @endif
                     @if ($waiting['refusal'] !== null)
                         <div class="card-body"><x-refusal :refusal="$waiting['refusal']" /></div>

@@ -93,6 +93,23 @@ final class OnboardingTest extends PortalTestCase
         $this->assertSame(1, substr_count($results, 'data-testid="personLegalName"'), 'A legal name the same as the display name is not drawn again.');
     }
 
+    public function test_where_no_certification_is_required_to_enter_nobody_is_marked_onboarded_and_waiting_says_why_it_is_empty(): void
+    {
+        $this->signInAsMember(permissions: [...self::ONBOARDS, 'certifications.certification.view']);
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
+        $this->api->answer('GET', self::PEOPLE, 200, A::list([self::row('newMember', 'Sam'), self::row('oldMember', 'Sample Done')]));
+
+        $page = $this->get(self::PAGE.'?q=Sam')->assertOk();
+
+        $this->assertSame(['requiredToEnter' => 'true', 'limit' => '1'], $this->api->callsTo('GET', '/api/v1/certifications')[0]['query']);
+        $calls = $this->api->callsTo('GET', self::PEOPLE);
+        $this->assertCount(1, $calls, 'One read of the names, and Waiting is not read.');
+        $this->assertSame(['search' => 'Sam', 'limit' => '25'], $calls[0]['query']);
+        $page->assertDontSee('data-testid="personOnboarded"', false)
+            ->assertSee('data-testid="nobodyWaiting">', false)
+            ->assertSee(ShowOnboarding::NONE_REQUIRED)->assertDontSee(ShowOnboarding::NOBODY_WAITING);
+    }
+
     public function test_a_name_nobody_has_says_nobody_found(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);

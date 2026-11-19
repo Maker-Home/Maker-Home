@@ -3824,6 +3824,8 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
 }
 
 .mh-onboarding__action {
+    display: flex;
+    gap: 0.5rem;
     grid-column: 1 / -1;
     min-width: 0;
 }
@@ -3831,6 +3833,56 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
 .mh-onboarding__action .btn {
     width: 100%;
     min-height: var(--mh-control);
+}
+
+/*
+ * The button, or a step's own form in its place, and More beside it: a quiet button of three dots whose
+ * menu of full-width links opens under it, at the row's end.
+ */
+.mh-onboarding__action > :first-child:not(.mh-onboarding__more) {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.mh-onboarding__action form {
+    margin: 0;
+}
+
+.mh-onboarding__more {
+    position: relative;
+    flex: none;
+}
+
+.mh-onboarding__action .btn.mh-onboarding__more-toggle {
+    width: auto;
+    min-width: var(--mh-control);
+    padding-inline: 0;
+    border: 1px solid var(--mh-line);
+    list-style: none;
+}
+
+.mh-onboarding__more-toggle::-webkit-details-marker {
+    display: none;
+}
+
+.mh-onboarding__more-acts {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 14rem;
+    padding: 0.5rem;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius-control);
+    box-shadow: var(--tblr-box-shadow-dropdown, 0 0.5rem 1.5rem rgb(0 0 0 / 0.35));
+}
+
+.mh-onboarding__action .mh-onboarding__more-acts .btn {
+    width: 100%;
 }
 
 @media (min-width: 36rem) {

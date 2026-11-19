@@ -1,0 +1,263 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use App\Http\Controllers\Portal\Onboarding\ShowGrantOrientation;
+use App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson;
+use App\Http\Middleware\AnswerModal;
+use Carbon\CarbonImmutable;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\CalendarAnswers as C;
+use Tests\Support\InPlace;
+
+/**
+ * Step 5 of a person's onboarding, Grant (docs/design.md MEM-22, CERT-15, SEC-59), with the client faked:
+ * Grant opening the confirm once the ID is checked, and drawn disabled without the permission to grant;
+ * the confirm naming only what entering requires and the person does not hold, with Note filled in; the
+ * grants, one call for each with a key of its own, from the modal; a refusal after one went through; and
+ * a reauthentication asked before anything is granted.
+ */
+final class OnboardingGrantTest extends PortalTestCase
+{
+    /** The person onboarded. */
+    private const string NEW_MEMBER = 'newMemberxxxxxxxxxxxxx';
+
+    /** Their page. */
+    private const string PAGE = '/portal/onboarding/'.self::NEW_MEMBER;
+
+    /** Their record on the API. */
+    private const string PERSON = '/api/v1/people/'.self::NEW_MEMBER;
+
+    /** Where a grant is sent. */
+    private const string GRANTS = self::PERSON.'/certificationHoldings';
+
+    /** What a person who onboards holds. */
+    private const array ONBOARDS = ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.agreement.recordPaper', 'members.identityCheck.view',
+        'members.identityCheck.record', 'members.orientationPhoto.set', 'certifications.holding.view', 'certifications.holding.grant'];
+
+    /** Now: noon of today, where the organization is. */
+    private CarbonImmutable $now;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
+        $this->travelTo($this->now);
+    }
+
+    public function test_grant_opens_the_confirm_once_the_id_is_checked(): void
+    {
+        $this->scriptPage();
+
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/orientation/grant" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepOrientationAction">Grant</a>', $steps);
+    }
+
+    public function test_grant_is_drawn_disabled_without_the_permission_to_grant(): void
+    {
+        $this->scriptPage(array_values(array_diff(self::ONBOARDS, ['certifications.holding.grant'])));
+
+        self::assertControlDisabled($this->get(self::PAGE)->assertOk(), 'stepOrientationAction');
+    }
+
+    public function test_the_confirm_names_what_entering_requires_and_is_not_held_in_the_lists_order_with_note_filled_in(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->api->answer('GET', self::PERSON, 200, $this->newMember([$this->holding('safety', 'Shop safety', 'current'), $this->holding('tools', 'Hand tools', 'expired')]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation'), $this->certification('safety', 'Shop safety'), $this->certification('tools', 'Hand tools')]));
+
+        $form = $this->get(self::PAGE.'/orientation/grant');
+
+        self::assertPortalPage($form);
+        $form->assertSeeInOrder(['Grant orientation', 'This grants Orientation and Hand tools.', 'name="certificationIds[]" value="'.A::id('orientation').'"', 'name="certificationIds[]" value="'.A::id('tools').'"',
+            'Note', ShowGrantOrientation::NOTE, 'You can&#039;t undo this here. An admin can revoke it.', 'Cancel', 'Grant'], false)
+            ->assertDontSee('value="'.A::id('safety').'"', false);
+        $this->assertSame(['include' => 'certificationHoldings'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+    }
+
+    public function test_grant_sends_one_call_for_each_with_a_key_of_its_own_and_the_steps_say_so(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $key = str_repeat('a', 32);
+        $this->scriptReads([]);
+        $this->api->answer('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
+        $this->api->answer('POST', self::GRANTS, 200, $this->holding('tools', 'Hand tools', 'current'));
+
+        $this->call('POST', self::PAGE.'/orientation', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Toured with the shop lead.', 'idempotencyKey' => $key], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost'.self::PAGE);
+
+        $calls = $this->api->callsTo('POST', self::GRANTS);
+        $this->assertCount(2, $calls);
+        $this->assertSame(['certificationId' => A::id('orientation'), 'note' => 'Toured with the shop lead.'], $calls[0]['body']);
+        $this->assertSame($key.'.'.A::id('orientation'), $calls[0]['headers']['Idempotency-Key'] ?? null);
+        $this->assertSame(['certificationId' => A::id('tools'), 'note' => 'Toured with the shop lead.'], $calls[1]['body']);
+        $this->assertSame($key.'.'.A::id('tools'), $calls[1]['headers']['Idempotency-Key'] ?? null);
+        $this->scriptPage(holdings: [$this->holding('orientation', 'Orientation', 'current')]);
+        $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="stepOrientationLine">Granted at 12:00 by Sample Admin</span>', InPlace::part($html, ShowOnboardingPerson::STEPS));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Orientation and Hand tools granted.</div>', $html);
+    }
+
+    public function test_a_refusal_after_one_went_through_says_so_and_the_confirm_names_only_what_is_still_not_held(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->scriptReads([]);
+        $this->api->answer('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
+        $this->api->answer('POST', self::GRANTS, 409, A::refusal('certificationHeld', 'Sam already holds Hand tools.'));
+
+        $this->call('POST', self::PAGE.'/orientation', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Typed note.', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertRedirect('http://localhost'.self::PAGE.'/orientation/grant');
+        $this->api->forgetAnswers();
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->api->answer('GET', self::PERSON, 200, $this->newMember([$this->holding('orientation', 'Orientation', 'current')]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation'), $this->certification('tools', 'Hand tools')]));
+
+        $this->get(self::PAGE.'/orientation/grant')->assertOk()
+            ->assertSeeInOrder(['This grants Hand tools.', 'Granted: Orientation. Sam already holds Hand tools.', 'Typed note.'], false)
+            ->assertDontSee('value="'.A::id('orientation').'"', false);
+        $this->assertCount(2, $this->api->callsTo('POST', self::GRANTS), 'It stopped at the refusal.');
+    }
+
+    public function test_a_reauthentication_asked_before_anything_is_granted_draws_the_dialog(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->scriptReads([]);
+        $this->api->answer('POST', self::GRANTS, 403, A::refusal('reauthenticationNeeded', 'Confirm it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+
+        $this->from(self::PAGE)->post(self::PAGE.'/orientation', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Onboarded after the tour.', 'idempotencyKey' => str_repeat('c', 32)])
+            ->assertRedirect(self::PAGE);
+        $this->scriptPage();
+        $page = $this->get(self::PAGE);
+
+        self::assertPortalPage($page);
+        $page->assertSee('data-testid="confirmDialog"', false)->assertSee('action="/portal/onboarding/'.self::NEW_MEMBER.'/orientation"', false);
+        $this->assertCount(1, $this->api->callsTo('POST', self::GRANTS), 'The one call was refused, and nothing was granted.');
+    }
+
+    public function test_grant_sends_nothing_for_a_certification_that_is_not_required_or_already_held(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->scriptReads([$this->holding('tools', 'Hand tools', 'current')]);
+        $this->api->answer('POST', self::GRANTS, 200, $this->holding('orientation', 'Orientation', 'current'));
+
+        $this->call('POST', self::PAGE.'/orientation', ['certificationIds' => [A::id('laser'), A::id('tools'), A::id('orientation')], 'note' => 'Onboarded after the tour.', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertNoContent();
+
+        $calls = $this->api->callsTo('POST', self::GRANTS);
+        $this->assertCount(1, $calls, 'A certification not required to enter, or held, is not granted.');
+        $this->assertSame(A::id('orientation'), $calls[0]['body']['certificationId'] ?? null);
+    }
+
+    public function test_grant_waits_on_nothing_where_the_id_checks_are_not_given(): void
+    {
+        $this->scriptPage();
+        $this->api->forgetAnswers();
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $person = $this->newMember([]);
+        unset($person['included']['identityChecks']);
+        $this->api->answer('GET', self::PERSON, 200, $person);
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
+        $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
+
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringNotContainsString('stepIdentity', $steps, 'Step 2 is not drawn.');
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/orientation/grant" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepOrientationAction">Grant</a>', $steps);
+        $this->assertStringNotContainsString(ShowOnboardingPerson::CHECK_ID_FIRST, $steps);
+    }
+
+    public function test_the_confirm_with_nothing_left_to_grant_says_so_with_close_and_no_grant(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->api->answer('GET', self::PERSON, 200, $this->newMember([$this->holding('orientation', 'Orientation', 'current')]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
+
+        $form = $this->get(self::PAGE.'/orientation/grant');
+
+        self::assertPortalPage($form);
+        $form->assertSeeInOrder(['Grant orientation', ShowGrantOrientation::NOTHING_LEFT, 'data-mh-modal-close>Close</a>'], false)
+            ->assertDontSee('data-testid="grantOrientationForm"', false)->assertDontSee('>Grant</button>', false);
+    }
+
+    /**
+     * Script the reads a press of Grant makes again: the person with their certifications, and what
+     * entering requires, Orientation and Hand tools.
+     *
+     * @param  list<array<string, mixed>>  $holdings  The person's certifications.
+     */
+    private function scriptReads(array $holdings): void
+    {
+        $this->api->answer('GET', self::PERSON, 200, $this->newMember($holdings));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation'), $this->certification('tools', 'Hand tools')]));
+    }
+
+    /**
+     * Script the person's page, the ID checked, for a person who onboards signed in.
+     *
+     * @param  list<string>  $permissions  What the person who onboards holds.
+     * @param  list<array<string, mixed>>  $holdings  The person's certifications.
+     */
+    private function scriptPage(array $permissions = self::ONBOARDS, array $holdings = []): void
+    {
+        $this->api->forgetAnswers();
+        $this->signInAsMember(permissions: $permissions);
+        $this->api->answer('GET', self::PERSON, 200, $this->newMember($holdings, [['id' => A::id('check'), 'personId' => self::NEW_MEMBER, 'documentType' => 'drivingLicense',
+            'checkedBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin'], 'checkedAt' => $this->now->format(C::MOMENT)]]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
+        $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
+    }
+
+    /**
+     * The person as the onboarding pages read them.
+     *
+     * @param  list<array<string, mixed>>  $holdings  Their certifications.
+     * @param  list<array<string, mixed>>  $checks  Their ID checks.
+     * @return array<string, mixed>
+     */
+    private function newMember(array $holdings, array $checks = []): array
+    {
+        return self::personAnswer(self::NEW_MEMBER, [
+            'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'legalNameLocked' => $checks !== [], 'orientationPhoto' => null, 'standing' => 'good', 'guardians' => [],
+            'included' => ['agreements' => A::list([]), 'identityChecks' => A::list($checks), 'certificationHoldings' => A::list($holdings), 'signatureRequests' => A::list([])],
+            'includable' => ['agreements', 'identityChecks', 'certificationHoldings', 'signatureRequests'],
+            'includeWaiting' => [],
+        ]);
+    }
+
+    /**
+     * A certification required to enter.
+     *
+     * @param  string  $word  Its id's word.
+     * @param  string  $name  Its name.
+     * @return array<string, mixed>
+     */
+    private function certification(string $word, string $name): array
+    {
+        return ['id' => A::id($word), 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
+            'grantedByHand' => true, 'requiresIdCheck' => true, 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+    }
+
+    /**
+     * The person's holding of a certification, granted now by an admin.
+     *
+     * @param  string  $word  The certification's id's word.
+     * @param  string  $name  Its name.
+     * @param  string  $state  Where the holding stands.
+     * @return array<string, mixed>
+     */
+    private function holding(string $word, string $name, string $state): array
+    {
+        $at = $this->now->format(C::MOMENT);
+
+        return ['id' => A::id('holding'), 'person' => ['id' => self::NEW_MEMBER, 'name' => 'Sam'], 'certification' => ['id' => A::id($word), 'name' => $name],
+            'state' => $state, 'validFrom' => $this->now->format('Y-m-d'), 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
+            'lastGrant' => ['id' => A::id('grant'), 'method' => 'hand', 'grantedBy' => ['id' => A::id('admin'), 'name' => 'Sample Admin'], 'note' => null, 'grantedAt' => $at, 'periodStartsOn' => $this->now->format('Y-m-d'), 'sourceEvent' => null],
+            'refresher' => null, 'revocation' => null, 'createdAt' => $at, 'updatedAt' => $at];
+    }
+}

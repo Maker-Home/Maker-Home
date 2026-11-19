@@ -21,19 +21,23 @@ use App\Enums\OnboardingMark;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Portal\OnboardingSignatureRequests;
 use App\Services\Portal\PortalAnswers;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\IdentityDocuments;
 use App\Support\Portal\OnboardingWords;
 use App\Support\Portal\PictureData;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
  * `GET /portal/onboarding/{personId}`: one person's onboarding (docs/design.md MEM-22, MEM-13, MEM-18,
- * AGR-5, CERT-15, POR-12), made for a phone held beside them. It reads the person once with the records
- * the steps need (`readPerson` with their agreements, their ID checks and their certifications), what
+ * AGR-5, AGR-6, CERT-15, POR-12), made for a phone held beside them. It reads the person once with the
+ * records the steps need (`readPerson` with their agreements, their ID checks, their certifications and
+ * their signature requests), what
  * entering requires (`listCertifications` with `requiredToEnter`), and their orientation photo, or their
  * own photo where they have none, drawn inline.
  *
@@ -44,6 +48,14 @@ use Psr\Clock\ClockInterface;
  * entering requires any certification, the orientation that grants it. A step whose record the read does
  * not give this person is left out, as the record is. Each step's button opens its form in the modal,
  * naming the parts a save redraws, and is drawn disabled where the person lacks the permission it asks.
+ *
+ * Step 1, while an agreement is not signed, has Show code to sign, which makes a code for the person to
+ * scan with their own phone for the first agreement not signed, in the record's order, and under More,
+ * Email the link and Record paper signature. The code's panel ({@see self::CODE}) stands between the head
+ * and the steps, empty with no code kept ({@see OnboardingSignatureRequests}). While a request of the
+ * code is shown on the page, the steps read themselves again every few seconds, with the code's part, so
+ * a signature on the person's phone turns the row without a reload; an emailed link alone reads nothing.
+ * Step 5 has Grant, which opens the confirm, drawn disabled until the ID is checked where step 2 is drawn.
  */
 final readonly class ShowOnboardingPerson
 {
@@ -59,6 +71,18 @@ final readonly class ShowOnboardingPerson
     /** The parts a save that can change the legal name or the photo redraws: the head and the steps. */
     public const string HEAD_AND_STEPS = 'onboardingHead onboardingSteps';
 
+    /** The part that holds the code to sign, between the head and the steps. */
+    public const string CODE = 'onboardingCode';
+
+    /** The parts a press of the code redraws: the code's and the steps. */
+    public const string CODE_AND_STEPS = 'onboardingCode onboardingSteps';
+
+    /** The seconds between two reads of the steps while a request is open or a code is kept. */
+    public const int READ_AGAIN_SECONDS = 5;
+
+    /** What Grant says while the ID is not checked. */
+    public const string CHECK_ID_FIRST = 'Check the ID first.';
+
     /** The most certifications required to enter read: the largest page the API gives. */
     private const int REQUIRED = 200;
 
@@ -71,6 +95,8 @@ final readonly class ShowOnboardingPerson
      * @param  ClockInterface  $clock  Now, which says whether a time was today.
      * @param  UrlGenerator  $urls  The page's routes.
      * @param  Factory  $views  Blade.
+     * @param  OnboardingSignatureRequests  $signing  The code to sign and the links sent.
+     * @param  IdempotencyKeys  $keys  The key Show code to sign carries.
      */
     public function __construct(
         private ApiClient $api,
@@ -81,27 +107,32 @@ final readonly class ShowOnboardingPerson
         private ClockInterface $clock,
         private UrlGenerator $urls,
         private Factory $views,
+        private OnboardingSignatureRequests $signing,
+        private IdempotencyKeys $keys,
     ) {}
 
     /**
      * The page.
      *
+     * @param  Request  $request  The request, for the key each press carries.
      * @param  string  $personId  The person's id, from the path.
      */
-    public function __invoke(string $personId): Response
+    public function __invoke(Request $request, string $personId): Response
     {
-        $person = $this->api->readPerson($personId, implode(',', [PersonInclude::Agreements->value, PersonInclude::IdentityChecks->value, PersonInclude::CertificationHoldings->value]));
+        $person = $this->api->readPerson($personId, implode(',', [PersonInclude::Agreements->value, PersonInclude::IdentityChecks->value, PersonInclude::CertificationHoldings->value, PersonInclude::SignatureRequests->value]));
         if ($person instanceof Refusal) {
             return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
         }
         $required = $this->api->listCertifications(requiredToEnter: true, limit: self::REQUIRED);
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
         $zone = $this->organization->zone();
+        $signing = $this->signing->of($request, $person->id, $person->included?->signatureRequests?->items, $this->caller->holds(PermissionKey::MembersAgreementRecordPaper), $now, $zone);
+        $identity = $this->identity($person, $now, $zone);
         $steps = array_filter([
-            'agreements' => $this->agreements($person, $now, $zone),
-            'identity' => $this->identity($person, $now, $zone),
+            'agreements' => $this->agreements($request, $person, $signing['sent'], $now, $zone),
+            'identity' => $identity,
             'photo' => $this->photo($person, $now, $zone),
-            'orientation' => $this->orientation($person, $required, $now, $zone),
+            'orientation' => $this->orientation($person, $required, $identity === null ? null : $identity['mark'] === OnboardingMark::Done, $now, $zone),
         ], static fn (?array $step): bool => $step !== null);
 
         return new Response($this->views->make('portal.onboarding.person', [
@@ -111,20 +142,25 @@ final readonly class ShowOnboardingPerson
             'steps' => $steps,
             'done' => count(array_filter($steps, static fn (array $step): bool => $step['mark'] === OnboardingMark::Done)),
             'back' => $this->urls->route('portal.onboarding'),
+            'signing' => $signing,
         ])->render());
     }
 
     /**
      * Step 1, the agreements: done where the person is current in every agreement their record lists. Its
-     * line names the newest signature and how it was made, or the agreements not signed; its button
-     * records a paper signature of one not signed. Null where the read does not give the agreements.
+     * line names the newest signature and how it was made, or the agreements not signed and where the
+     * newest open link went. While one is not signed, its button is Show code to sign, a press that makes a
+     * code for the first not signed, in the record's order, and its More holds Email the link and Record
+     * paper signature, each opening its form in the modal. Null where the read does not give the agreements.
      *
+     * @param  Request  $request  The request, for the key Show code to sign carries.
      * @param  Person  $person  The person, as read.
+     * @param  ?string  $sent  Where the newest open link went, as a sentence; null where none is open.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool}
+     * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool, code: ?array{action: string, key: string, agreementKey: string}, more: list<array{words: string, href: string, permitted: bool}>}
      */
-    private function agreements(Person $person, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
+    private function agreements(Request $request, Person $person, ?string $sent, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
     {
         $agreements = $person->included?->agreements?->items;
         if ($agreements === null) {
@@ -144,14 +180,25 @@ final readonly class ShowOnboardingPerson
         $done = $pending === [];
         $line = $done
             ? ($newest instanceof AgreementSignature ? $newestOf.' signed '.OnboardingWords::when($newest->signedAt, $now, $zone).', '.OnboardingWords::how($newest->place) : null)
-            : 'Not signed: '.implode(', ', array_map(static fn (PersonAgreement $agreement): string => $agreement->name, $pending)).'.';
+            : 'Not signed: '.implode(', ', array_map(static fn (PersonAgreement $agreement): string => $agreement->name, $pending)).'.'.($sent === null ? '' : ' '.$sent);
+        $permitted = $this->caller->holds(PermissionKey::MembersAgreementRecordPaper);
+        $at = ['personId' => $person->id];
 
         return [
             'mark' => $done ? OnboardingMark::Done : OnboardingMark::ToDo,
             'line' => $line,
-            'action' => $done ? null : 'Record paper signature',
-            'href' => $this->urls->route('portal.onboarding.paperSignatures.create', ['personId' => $person->id]),
-            'permitted' => $this->caller->holds(PermissionKey::MembersAgreementRecordPaper),
+            'action' => $done ? null : 'Show code to sign',
+            'href' => $this->urls->route('portal.onboarding.paperSignatures.create', $at),
+            'permitted' => $permitted,
+            'code' => $done ? null : [
+                'action' => $this->urls->route('portal.onboarding.signatureRequests', $at),
+                'key' => $this->keys->forForm($request, OnboardingSignatureRequests::CODE_FORM),
+                'agreementKey' => $pending[0]->agreementKey,
+            ],
+            'more' => $done ? [] : [
+                ['words' => 'Email the link', 'href' => $this->urls->route('portal.onboarding.signatureRequests.email', $at), 'permitted' => $permitted],
+                ['words' => 'Record paper signature', 'href' => $this->urls->route('portal.onboarding.paperSignatures.create', $at), 'permitted' => $permitted],
+            ],
         ];
     }
 
@@ -214,24 +261,27 @@ final readonly class ShowOnboardingPerson
 
     /**
      * Step 5, the orientation: done where the person holds every certification required to enter, current.
-     * Its line says when and by whom the newest of those was granted. It has no button here. Null where
-     * entering requires nothing, or the read does not give the person's certifications; a refusal of what
-     * entering requires is drawn in the row.
+     * Its line says when and by whom the newest of those was granted. While it is not done, Grant opens the
+     * confirm in the modal, drawn disabled until the ID is checked, and without the permission to grant.
+     * Null where entering requires nothing, or the read does not give the person's certifications; a
+     * refusal of what entering requires is drawn in the row.
      *
      * @param  Person  $person  The person, as read.
      * @param  CertificationList|Refusal  $required  What entering requires, as the API answered.
+     * @param  ?bool  $checked  Whether the ID is checked, step 2 done; null where step 2 is not drawn, so
+     *                          Grant waits on nothing and the server's refusal says what is needed.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: ?string, permitted: bool, refusal: ?string}
+     * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: ?string, permitted: bool, waitsOn: ?string, refusal: ?string}
      */
-    private function orientation(Person $person, CertificationList|Refusal $required, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
+    private function orientation(Person $person, CertificationList|Refusal $required, ?bool $checked, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
     {
         $holdings = $person->included?->certificationHoldings?->items;
         if ($holdings === null || ($required instanceof CertificationList && $required->items === [])) {
             return null;
         }
         if ($required instanceof Refusal) {
-            return ['mark' => OnboardingMark::ToDo, 'line' => null, 'action' => null, 'href' => null, 'permitted' => true, 'refusal' => $this->refusals->forPerson($required, 'listCertifications')->message];
+            return ['mark' => OnboardingMark::ToDo, 'line' => null, 'action' => null, 'href' => null, 'permitted' => true, 'waitsOn' => null, 'refusal' => $this->refusals->forPerson($required, 'listCertifications')->message];
         }
         $held = [];
         foreach ($holdings as $holding) {
@@ -244,7 +294,12 @@ final readonly class ShowOnboardingPerson
         foreach ($required->items as $certification) {
             $holding = $held[$certification->id] ?? null;
             if (! $holding instanceof CertificationHolding) {
-                return ['mark' => OnboardingMark::ToDo, 'line' => 'Not granted yet.', 'action' => null, 'href' => null, 'permitted' => true, 'refusal' => null];
+                return [
+                    'mark' => OnboardingMark::ToDo, 'line' => 'Not granted yet.', 'action' => 'Grant',
+                    'href' => $this->urls->route('portal.onboarding.orientation.grant', ['personId' => $person->id]),
+                    'permitted' => $this->caller->holds(PermissionKey::CertificationsHoldingGrant),
+                    'waitsOn' => $checked === false ? self::CHECK_ID_FIRST : null, 'refusal' => null,
+                ];
             }
             if ($newest === null || $holding->lastGrant->grantedAt > $newest->lastGrant->grantedAt) {
                 $newest = $holding;
@@ -257,6 +312,7 @@ final readonly class ShowOnboardingPerson
             'action' => null,
             'href' => null,
             'permitted' => true,
+            'waitsOn' => null,
             'refusal' => null,
         ];
     }

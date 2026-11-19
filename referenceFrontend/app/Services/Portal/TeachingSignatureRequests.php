@@ -20,10 +20,8 @@ use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\RosterLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
-use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Psr\Clock\ClockInterface;
 
 /**
  * The signature requests of a roster (docs/design.md AGR-6, POR-12, EVT-9): Show code to sign on the row of
@@ -34,7 +32,7 @@ use Psr\Clock\ClockInterface;
  * attendance page both draw it, each with its own routes.
  *
  * The code's secret, which the server gives once, is kept in the session store on the frontend's own
- * server, encrypted, under {@see self::SESSION} by the event, and nowhere else: never in an address of the
+ * server, encrypted, under {@see self::SESSION} by the event ({@see SigningCodeKeeper}), and nowhere else: never in an address of the
  * roster, a link, a field or the log. The page puts it into the page only inside the address the script
  * draws the QR code from. It is kept while that code is open, with the moment the code runs out beside it,
  * and any read of the keeper past that moment drops it ({@see self::dropRunOut()}). It is forgotten sooner
@@ -71,28 +69,23 @@ final readonly class TeachingSignatureRequests
     /** How many of the class's requests are read: one page, as large as a list gives. */
     private const int MOST = 200;
 
-    /** The most codes one session keeps at once; the oldest goes first. */
-    private const int MOST_KEPT = 3;
-
     /** The minutes a code lasts where the request does not say when it was made. */
     private const int MINUTES = 10;
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  Session  $session  Where the code is kept.
+     * @param  SigningCodeKeeper  $codes  Where the code is kept.
      * @param  UrlGenerator  $urls  The address a code opens.
      * @param  FormOutcome  $outcome  Back to the roster or the sheet with a refusal, or with the sentence that a link was sent.
      * @param  IdempotencyKeys  $keys  The key each press carries.
-     * @param  ClockInterface  $clock  Now, against when each code runs out.
      * @param  OrganizationTime  $organization  The time zone the time a link was sent is shown in.
      */
     public function __construct(
         private ApiClient $api,
-        private Session $session,
+        private SigningCodeKeeper $codes,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private IdempotencyKeys $keys,
-        private ClockInterface $clock,
         private OrganizationTime $organization,
     ) {}
 
@@ -404,17 +397,14 @@ final readonly class TeachingSignatureRequests
     }
 
     /**
-     * Keep a code just made for its event, in place of one kept before for it, last, keeping at most a few.
+     * Keep a code just made for its event, in place of one kept before for it.
      *
      * @param  string  $eventId  The class.
      * @param  array{id: string, checkInId: string, name: string, secret: string, expiresAt: int}  $entry  The request, its check-in, the name it is for, its secret and when it runs out.
      */
     private function keep(string $eventId, #[\SensitiveParameter] array $entry): void
     {
-        $kept = $this->kept();
-        unset($kept[$eventId]);
-        $kept[$eventId] = $entry;
-        $this->session->put(self::SESSION, array_slice($kept, -self::MOST_KEPT, null, true));
+        $this->codes->keep(self::SESSION, $eventId, ['id' => $entry['id'], 'about' => $entry['checkInId'], 'name' => $entry['name'], 'secret' => $entry['secret'], 'expiresAt' => $entry['expiresAt']]);
     }
 
     /**
@@ -424,52 +414,17 @@ final readonly class TeachingSignatureRequests
      */
     private function forget(string $eventId): void
     {
-        $kept = $this->kept();
-        if (! isset($kept[$eventId])) {
-            return;
-        }
-        unset($kept[$eventId]);
-        if ($kept === []) {
-            $this->session->forget(self::SESSION);
-
-            return;
-        }
-        $this->session->put(self::SESSION, $kept);
+        $this->codes->forget(self::SESSION, $eventId);
     }
 
     /**
-     * Every code kept, by event; what is not of the form kept is left out. A secret kept past the moment its
-     * code runs out, or kept with no such moment, is dropped from the session, and the rest kept.
+     * Every code kept, by event, each with the check-in it waits on ({@see SigningCodeKeeper::kept()}).
      *
      * @return array<string, array{id: string, checkInId: string, name: string, secret: ?string, expiresAt: ?int}>
      */
     private function kept(): array
     {
-        $stored = $this->session->get(self::SESSION);
-        $now = $this->clock->now()->getTimestamp();
-        $kept = [];
-        $changed = false;
-        foreach (is_array($stored) ? $stored : [] as $eventId => $entry) {
-            if (! is_string($eventId) || ! is_array($entry) || ! is_string($entry['id'] ?? null) || ! is_string($entry['checkInId'] ?? null)) {
-                $changed = true;
-
-                continue;
-            }
-            $secret = is_string($entry['secret'] ?? null) ? $entry['secret'] : null;
-            $expiresAt = is_int($entry['expiresAt'] ?? null) ? $entry['expiresAt'] : null;
-            if ($secret !== null && ($expiresAt === null || $expiresAt <= $now)) {
-                $secret = null;
-                $changed = true;
-            }
-            $kept[$eventId] = [
-                'id' => $entry['id'], 'checkInId' => $entry['checkInId'], 'name' => is_string($entry['name'] ?? null) ? $entry['name'] : '',
-                'secret' => $secret, 'expiresAt' => $secret === null ? null : $expiresAt,
-            ];
-        }
-        if ($changed) {
-            $this->session->put(self::SESSION, $kept);
-        }
-
-        return $kept;
+        return array_map(static fn (array $entry): array => ['id' => $entry['id'], 'checkInId' => $entry['about'], 'name' => $entry['name'], 'secret' => $entry['secret'], 'expiresAt' => $entry['expiresAt']],
+            $this->codes->kept(self::SESSION));
     }
 }

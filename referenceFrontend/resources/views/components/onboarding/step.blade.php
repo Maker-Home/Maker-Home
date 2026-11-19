@@ -17,16 +17,18 @@
     page gives it.
 
     `id` is the row's id, so the row can be drawn again alone. `testid` names the row, and with "Mark",
-    "Line", "Action" and "Refusal" its parts. On a phone, under 36rem, the mark, name and line stand on one
+    "Line", "Action", "More" and "Refusal" its parts. On a phone, under 36rem, the mark, name and line stand on one
     row and the button under them at the full width; wider, the button stands at the row's end.
 
         <x-onboarding.step id="stepId" :mark="\App\Enums\OnboardingMark::ToDo" title="ID and legal name" line="Not checked yet." action="Check ID" :href="$form" />
         <x-onboarding.step id="stepOrientation" :mark="\App\Enums\OnboardingMark::ToDo" title="Orientation" action="Grant" :href="$form" waits-on="Check the ID first." />
+        <x-onboarding.step id="stepAgreements" :mark="\App\Enums\OnboardingMark::ToDo" title="Agreements" :more="[['words' => 'Email the link', 'href' => $email, 'permitted' => true]]"><form …>…</form></x-onboarding.step>
 
     Classes: .mh-onboarding__step, .mh-onboarding__mark, .mh-onboarding__mark--done, .mh-onboarding__body,
-    .mh-onboarding__name, .mh-onboarding__line, .mh-onboarding__refusal, .mh-onboarding__action.
+    .mh-onboarding__name, .mh-onboarding__line, .mh-onboarding__refusal, .mh-onboarding__action,
+    .mh-onboarding__more, .mh-onboarding__more-toggle, .mh-onboarding__more-acts.
 --}}
-@props(['id', 'mark', 'title', 'line' => null, 'action' => null, 'href' => null, 'target' => null, 'permitted' => true, 'waitsOn' => null, 'refusal' => null, 'testid' => 'onboardingStep'])
+@props(['id', 'mark', 'title', 'line' => null, 'action' => null, 'href' => null, 'target' => null, 'permitted' => true, 'waitsOn' => null, 'refusal' => null, 'more' => [], 'testid' => 'onboardingStep'])
 @php
     $mark = $mark instanceof \App\Enums\OnboardingMark ? $mark : \App\Enums\OnboardingMark::from((string) $mark);
     $done = $mark === \App\Enums\OnboardingMark::Done;
@@ -37,6 +39,9 @@
     $leads = is_string($href) && $href !== '';
     $hasAction = is_string($action) && $action !== '' && ($leads || ! $isPermitted || $waits);
     $opens = is_string($target) && trim($target) !== '';
+    $own = trim((string) $slot) !== '';
+    $acts = array_values(array_filter(is_array($more) ? $more : [], static fn (mixed $act): bool => is_array($act) && is_string($act['words'] ?? null) && is_string($act['href'] ?? null)));
+    $hasAction = $hasAction || $own;
 @endphp
 <li {{ $attributes->class(['list-group-item', 'mh-onboarding__step']) }} id="{{ $id }}" data-testid="{{ $testid }}">
     <span @class(['mh-onboarding__mark', 'mh-onboarding__mark--done' => $done]) data-testid="{{ $testid }}Mark"><x-icon :name="$mark->icon()" /><span class="visually-hidden">{{ $mark->word() }}: </span></span>
@@ -49,15 +54,31 @@
             <p class="mh-onboarding__refusal" data-testid="{{ $testid }}Refusal"><x-icon name="alert-circle" /> <span><span class="visually-hidden">Error: </span>{{ $refusal }}</span></p>
         @endif
     </div>
-    @if ($hasAction)
+    @if ($hasAction || $acts !== [])
         <div class="mh-onboarding__action">
-            <x-permitted-action :when="$isPermitted" :label="$action" :testid="$testid.'Action'">
-                @if ($waits)
-                    <button type="button" class="btn btn-outline-secondary" disabled title="{{ $waitsOn }}" data-testid="{{ $testid }}Action">{{ $action }}<span class="visually-hidden">, {{ $waitsOn }}</span></button>
-                @else
-                    <a @class(['btn', 'btn-primary' => ! $done, 'btn-outline-secondary' => $done]) href="{{ $href }}"@if ($opens) data-mh-modal data-mh-target="{{ $target }}"@endif data-testid="{{ $testid }}Action">{{ $action }}</a>
-                @endif
-            </x-permitted-action>
+            @if ($own)
+                {{ $slot }}
+            @elseif ($hasAction)
+                <x-permitted-action :when="$isPermitted" :label="$action" :testid="$testid.'Action'">
+                    @if ($waits)
+                        <button type="button" class="btn btn-outline-secondary" disabled title="{{ $waitsOn }}" data-testid="{{ $testid }}Action">{{ $action }}<span class="visually-hidden">, {{ $waitsOn }}</span></button>
+                    @else
+                        <a @class(['btn', 'btn-primary' => ! $done, 'btn-outline-secondary' => $done]) href="{{ $href }}"@if ($opens) data-mh-modal data-mh-target="{{ $target }}"@endif data-testid="{{ $testid }}Action">{{ $action }}</a>
+                    @endif
+                </x-permitted-action>
+            @endif
+            @if ($acts !== [])
+                <details class="mh-onboarding__more" data-testid="{{ $testid }}More">
+                    <summary class="btn btn-ghost-secondary mh-onboarding__more-toggle"><span aria-hidden="true">&hellip;</span><span class="visually-hidden">More</span></summary>
+                    <div class="mh-onboarding__more-acts">
+                        @foreach ($acts as $act)
+                            <x-permitted-action :when="($act['permitted'] ?? true) === true" :label="$act['words']" :testid="$testid.'More'.$loop->iteration">
+                                <a class="btn btn-outline-secondary" href="{{ $act['href'] }}"@if ($opens) data-mh-modal data-mh-target="{{ $target }}"@endif data-testid="{{ $testid }}More{{ $loop->iteration }}">{{ $act['words'] }}</a>
+                            </x-permitted-action>
+                        @endforeach
+                    </div>
+                </details>
+            @endif
         </div>
     @endif
 </li>

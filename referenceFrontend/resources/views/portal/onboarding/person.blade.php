@@ -7,11 +7,24 @@
     modal and naming the parts a save redraws: the steps, and the head too where the form can change the
     legal name or the photo. A step the person lacks the permission for keeps its button, disabled. The
     page loads public/assets/camera.js for the photo's form, which the modal draws over it.
+
+    Step 1, while not done, has Show code to sign, a press with its key and the agreement it asks
+    ($steps['agreements']['code']) that redraws the code's part and the steps, its refusal drawn in the row
+    in the server's words, and More, with Email the link and Record paper signature. The code's part
+    (#onboardingCode), between the head and the steps, holds the code to sign (portal.teaching.signingPanel,
+    given onboarding's target and words, $signing), empty with no code kept; public/assets/portal/walkIn.js
+    draws its QR code. While a code is shown ($signing['live']), the steps read themselves again every few seconds with the
+    code's part. Step 5, while not done, has Grant, which opens the confirm in the modal, drawn disabled
+    until the ID is checked.
 --}}
 @use('App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson')
+@use('App\Services\Portal\OnboardingSignatureRequests')
+@use('App\Services\Portal\TeachingSignatureRequests')
+@use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.portal :title="'Onboarding '.$person->displayName">
     <x-slot:scripts>
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
+        <script src="/assets/portal/walkIn.js?v={{ (int) filemtime(public_path('assets/portal/walkIn.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header :title="$person->displayName" :back="$back" back-label="Onboarding" />
     @include('admin.shared.done')
@@ -31,12 +44,33 @@
             @endif
         </div>
     </div>
-    <div id="onboardingSteps" data-mh-part>
+    <div id="onboardingCode" data-mh-part data-testid="onboardingCode">
+        @include('portal.teaching.signingPanel', ['signing' => $signing, 'target' => ShowOnboardingPerson::CODE_AND_STEPS, 'words' => $signing['words'], 'class' => 'mb-3'])
+    </div>
+    <div id="onboardingSteps" data-mh-part @if ($signing['live']) data-mh-read-again="{{ ShowOnboardingPerson::READ_AGAIN_SECONDS }}" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::CODE }}"@endif>
         <x-onboarding id="onboardingStepsTitle" :done="$done" :of="count($steps)">
             @isset($steps['agreements'])
+                @php
+                    $code = $steps['agreements']['code'];
+                    $codeRefusal = $faults->refusalFor(OnboardingSignatureRequests::CODE_FORM);
+                @endphp
                 <x-onboarding.step id="stepAgreements" testid="stepAgreements" title="Agreements" :mark="$steps['agreements']['mark']" :line="$steps['agreements']['line']"
-                                   :action="$steps['agreements']['action']" :href="$steps['agreements']['href']" :permitted="$steps['agreements']['permitted']"
-                                   :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS" />
+                                   :refusal="$codeRefusal?->message" :more="$steps['agreements']['more']"
+                                   :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS">
+                    @if ($code !== null)
+                        <x-permitted-action :when="$steps['agreements']['permitted']" :label="$steps['agreements']['action']" testid="stepAgreementsAction">
+                            <form method="post" action="{{ $code['action'] }}" data-testid="stepAgreementsAction" data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::CODE_AND_STEPS }}">
+                                @csrf
+                                <input type="hidden" name="{{ TeachingSignatureRequests::DELIVERY }}" value="code">
+                                <input type="hidden" name="{{ OnboardingSignatureRequests::AGREEMENT }}" value="{{ $code['agreementKey'] }}">
+                                @if ($code['key'] !== '')
+                                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $code['key'] }}">
+                                @endif
+                                <button type="submit" class="btn btn-primary">{{ $steps['agreements']['action'] }}</button>
+                            </form>
+                        </x-permitted-action>
+                    @endif
+                </x-onboarding.step>
             @endisset
             @isset($steps['identity'])
                 <x-onboarding.step id="stepIdentity" testid="stepIdentity" title="ID and legal name" :mark="$steps['identity']['mark']" :line="$steps['identity']['line']"
@@ -48,7 +82,9 @@
                                :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::HEAD_AND_STEPS" />
             @isset($steps['orientation'])
                 <x-onboarding.step id="stepOrientation" testid="stepOrientation" title="Orientation" :mark="$steps['orientation']['mark']" :line="$steps['orientation']['line']"
-                                   :refusal="$steps['orientation']['refusal']" />
+                                   :refusal="$steps['orientation']['refusal']" :action="$steps['orientation']['action']" :href="$steps['orientation']['href']"
+                                   :permitted="$steps['orientation']['permitted']" :waits-on="$steps['orientation']['waitsOn']"
+                                   :target="\App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS" />
             @endisset
         </x-onboarding>
     </div>

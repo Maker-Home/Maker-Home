@@ -10,6 +10,7 @@ use App\Http\Controllers\Public\Events\WalkInCodes;
 use App\Http\Controllers\Public\Signing\SigningCodes;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Links\LinkTokens;
+use App\Services\Portal\OnboardingSignatureRequests;
 use App\Services\Purchases\PurchaseSessions;
 use Closure;
 use Illuminate\Contracts\Session\Session;
@@ -20,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * `Cache-Control: no-store` on everything served to a signed-in person (docs/design.md SEC-62), and on
  * everything served to a browser whose session holds what one person typed or started: a form's old
- * input, a seat held, a joining, a checkout, a link's token, an event walk-in code or a code to sign the waiver. So neither the browser, nor the front, nor
+ * input, a seat held, a joining, a checkout, a link's token, an event walk-in code, a code to sign the waiver or a code to sign at onboarding. So neither the browser, nor the front, nor
  * anything between keeps a copy that the next person at a shared computer could open. It is the outermost step of
  * the web group, so an answer the steps inside it make (the forgery check's 419) passes it too, and
  * every address no page has is answered inside that group (bootstrap/app.php). It asks after the page
@@ -34,7 +35,7 @@ final readonly class MarkNoStore
      *
      * @var list<string>
      */
-    private const array PERSONAL_KEYS = ['_old_input', HeldPurchases::SESSION, PurchaseSessions::SESSION, CheckoutSessions::SESSION, LinkTokens::SESSION, WalkInCodes::SESSION, SigningCodes::SESSION];
+    private const array PERSONAL_KEYS = ['_old_input', HeldPurchases::SESSION, PurchaseSessions::SESSION, CheckoutSessions::SESSION, LinkTokens::SESSION, WalkInCodes::SESSION, SigningCodes::SESSION, OnboardingSignatureRequests::SESSION];
 
     /** The hidden context key that notes the session held what a person typed or started. */
     public const string HELD_PERSONAL = 'noStore.heldPersonal';
