@@ -43,7 +43,9 @@ use App\Support\Refusal;
  * taking the last unit at once: one holds it and the other
  * is answered that none is free. The units the item's waitlist asks are free to nobody else; a person
  * offered a unit takes it here, which ends their entry whether or not the charge then succeeds, and one
- * whose offer ran out is answered so, and keeps their place (SVC-10). An item only admins give is not taken this way. It is refused without an
+ * whose offer ran out is answered so, and keeps their place (SVC-10). While the charge an earlier take or
+ * assignment of the same item for the same person ordered is not settled, a take that would charge is
+ * refused as `paymentUnderWay`, and nothing is charged (PAY-16). An item only admins give is not taken this way. It is refused without an
  * `Idempotency-Key` (API-4).
  */
 final readonly class TakeItem
@@ -76,7 +78,9 @@ final readonly class TakeItem
      *                           `notInGoodStanding` for a person not in good standing;
      *                           `noUnitFree` where every unit is taken; `permissionMissing` for a
      *                           caller who does not pay for the holder and may not charge every
-     *                           record, or the permission of an item's matter, naming it; what the
+     *                           record, or the permission of an item's matter, naming it;
+     *                           `paymentUnderWay` while an earlier take's charge for the same item and
+     *                           person is not settled; what the
      *                           price quote, the ledger and the charger refuse, `noSavedMethod` among them.
      */
     public function __invoke(TakeItemRequest $request, Person $personId): ItemTaken|Refusal

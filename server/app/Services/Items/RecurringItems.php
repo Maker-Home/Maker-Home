@@ -90,7 +90,9 @@ use Psr\Log\LoggerInterface;
  * into step and renews with whatever else is due on that day; a take the price quote prices at nothing
  * raises no invoice and orders no charge, and its days are recorded at once. A take whose charge fails or
  * is dropped is undone: the holding ends, its unit is free at once, and its line is voided, so nobody is
- * chased for an item they never held; it opens no recovery case. Everything that can refuse is checked
+ * chased for an item they never held; it opens no recovery case. While the charge a take ordered is not
+ * settled, a second take of the same item for the same person that would order a charge is refused, by
+ * whichever operation and whoever calls, and is taken as any take once it settles (PAY-16). Everything that can refuse is checked
  * inside the take's transaction, and a refusal there undoes the whole take ({@see TakeRefused}).
  */
 final readonly class RecurringItems
@@ -497,7 +499,7 @@ final readonly class RecurringItems
             return new ItemTaken($holding, null);
         }
 
-        return new ItemTaken($holding, $this->charged($take, $payer, $line, $words, self::ORIGIN_KEY_PREFIX.$holding->public_id, $days->startsOn));
+        return new ItemTaken($holding, $this->charged($take, $item, $payer, $line, $words, self::ORIGIN_KEY_PREFIX.$holding->public_id, $days->startsOn));
     }
 
     /**
@@ -523,26 +525,36 @@ final readonly class RecurringItems
             return new ItemTaken(null, null);
         }
 
-        return new ItemTaken(null, $this->charged($take, $payer, $line, $words, self::ORIGIN_KEY_PREFIX.PublicId::fromBits($this->random->bytes(16))->value, $today));
+        return new ItemTaken(null, $this->charged($take, $item, $payer, $line, $words, self::ORIGIN_KEY_PREFIX.PublicId::fromBits($this->random->bytes(16))->value, $today));
     }
 
     /**
      * Raise a take's invoice of one line and order its charge to the saved method of the person who pays,
-     * recorded under whoever orders it for them.
+     * recorded under whoever orders it for them. While a charge an earlier take of the same item for the
+     * same person ordered is not settled, nothing is charged (PAY-16).
      *
      * @param  ItemTake  $take  The take.
+     * @param  Item  $item  The item, its row locked.
      * @param  Person  $payer  Who pays.
      * @param  PricedLine  $line  The line, costing something.
      * @param  string  $words  What the charge says.
      * @param  string  $originKey  The origin key of the invoice and the charge.
      * @param  string  $onDay  The day it is raised on, `Y-m-d`.
      *
-     * @throws TakeRefused Where nobody but a key acts, or the ledger or the charger refuses.
+     * @throws TakeRefused Where nobody but a key acts, with `paymentUnderWay` while that earlier charge is not
+     *                     settled, or where the ledger or the charger refuses.
      */
-    private function charged(ItemTake $take, Person $payer, PricedLine $line, string $words, string $originKey, string $onDay): Charge
+    private function charged(ItemTake $take, Item $item, Person $payer, PricedLine $line, string $words, string $originKey, string $onDay): Charge
     {
         if ($take->by === null) {
             throw new TakeRefused(StandardRefusals::permissionMissing(Permission::MoneyInvoicePay));
+        }
+        if ($this->reader->takeChargeUnderWay($item, $take->holder, $payer)) {
+            $message = $take->by->id === $take->holder->id
+                ? "You can't buy this again until your first payment for it has gone through."
+                : "You can't give {$take->holder->display_name} this again until their first payment for it has gone through.";
+
+            throw new TakeRefused(new Refusal(RefusalCode::PaymentUnderWay, $message, 'A charge an earlier take of the same item for the same person ordered is not settled.'));
         }
         $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceType::PlanChange, [$line], $onDay, originKey: $originKey, chargeOrdered: true));
         if ($invoice instanceof Refusal) {

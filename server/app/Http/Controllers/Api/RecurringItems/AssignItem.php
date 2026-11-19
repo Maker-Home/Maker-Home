@@ -28,7 +28,9 @@ use App\Support\Refusal;
  * charged to the saved method of the person who pays for the holder, the charge recorded under the admin,
  * who holds the permission to charge every record; given without charge, with the reason, the first part
  * of a term is recorded as given, under the permission to waive an amount; its later terms are billed as
- * any other. The answer is the holding and its charge, or none.
+ * any other. The answer is the holding and its charge, or none. While the charge an earlier take or
+ * assignment of the same item for the same person ordered is not settled, an assignment that would charge
+ * is refused as `paymentUnderWay`, and nothing is charged (PAY-16).
  *
  * A person who does not exist, or whom the caller may not be given, is `unknownReference`, exactly as one
  * not on file, before anything is written (R129, SEC-10). It asks a recent reauthentication, and is refused without
@@ -58,7 +60,9 @@ final readonly class AssignItem
      * @return ItemTaken|Refusal A refusal: `unknownReference` for a person or a term not on file,
      *                           or a term or an item not offered; `noUnitFree` where every unit
      *                           is taken; `permissionMissing` where the admin may not charge every
-     *                           record, or for one given without charge, waive an amount; what the
+     *                           record, or for one given without charge, waive an amount;
+     *                           `paymentUnderWay` while an earlier take's charge for the same item and
+     *                           person is not settled; what the
      *                           price quote, the ledger and the charger refuse, `noSavedMethod`
      *                           among them.
      */

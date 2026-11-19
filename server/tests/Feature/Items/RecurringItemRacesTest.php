@@ -17,7 +17,8 @@ use Tests\Support\Items\ConcurrentItemUnitChange;
  * runs in a process of its own, released together from a gate, so they truly meet. Of two people taking
  * the last unit, the lock on the item's row lets one hold it and order its charge, and the other is
  * refused that no unit is free before any charge of theirs is ordered; a unit retired as it is taken is
- * either held or retired, never both.
+ * either held or retired, never both; and of two takes of the same item by one person, the second waits on
+ * the lock and is refused while the first one's charge is under way, so one charge is ordered.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -48,6 +49,24 @@ final class RecurringItemRacesTest extends RecurringItemsTestCase
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $winner->id)->count());
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $loser->id)->count());
         $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $loser->id)->count());
+        DB::table('jobs')->where('payload', 'like', '%'.$holding->public_id.'%')->delete();
+    }
+
+    public function test_two_takes_of_the_same_item_by_one_person_at_once_end_in_one_charge(): void
+    {
+        $member = $this->member();
+        $term = $this->yearly($this->items->item(numbered: false));
+        $gate = 'test.gate:itemTakeTwice-'.bin2hex(random_bytes(4));
+
+        $answers = $this->runTogether($gate, [
+            ConcurrentItemTake::command($member->public_id, $term->public_id, self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentItemTake::command($member->public_id, $term->public_id, self::CURRENCY, $this->folders->root, $gate),
+        ]);
+
+        sort($answers);
+        $this->assertSame(['paymentUnderWay', 'taken'], $answers);
+        $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
+        $holding = $this->stored(RecurringItem::class)->where('holder_person_id', $member->id)->sole();
         DB::table('jobs')->where('payload', 'like', '%'.$holding->public_id.'%')->delete();
     }
 

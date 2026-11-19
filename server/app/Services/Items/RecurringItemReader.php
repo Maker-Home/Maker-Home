@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
+use App\Enums\Payments\PaymentsChargeOrigin;
+use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
 use App\Models\Items\ItemUnit;
 use App\Models\Items\RecurringItem;
 use App\Models\Items\RecurringItemPeriod;
 use App\Models\Items\UnitRelease;
+use App\Models\Payments\Charge;
+use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Api\CursorPager;
@@ -183,6 +187,31 @@ final readonly class RecurringItemReader
     public function holdingOfUnit(ItemUnit $unit): ?RecurringItem
     {
         return $this->holding()->where('item_unit_id', $unit->id)->orderByDesc('id')->first();
+    }
+
+    /**
+     * Whether a charge ordered by a take of an item for a person is not settled yet: ordered, being sent
+     * or waiting on the payment company (PAY-16). It is a charge of a holding of the item that the person
+     * holds, or, for a price paid once, which makes no holding and records no holder, a charge of the item
+     * to the person who pays for them. Read under the item's lock that every take takes first, so of two
+     * takes the second sees the first one's charge.
+     *
+     * @param  Item  $item  The item.
+     * @param  Person  $holder  Who the take is for.
+     * @param  Person  $payer  Who pays for them.
+     */
+    public function takeChargeUnderWay(Item $item, Person $holder, Person $payer): bool
+    {
+        $holdings = RecurringItem::query()->where('item_id', $item->id)->where('holder_person_id', $holder->id)->select('public_id');
+        $chargedFor = static fn (): Builder => ChargeLine::query()->join('invoice_lines', 'invoice_lines.id', '=', 'charge_lines.invoice_line_id')->select('charge_lines.charge_id');
+
+        return Charge::query()
+            ->where('origin', PaymentsChargeOrigin::ItemTaken->value)
+            ->whereIn('state', [PaymentsChargeState::Ordered->value, PaymentsChargeState::Sending->value, PaymentsChargeState::Pending->value])
+            ->where(static fn (Builder $either): Builder => $either
+                ->whereIn('id', $chargedFor()->whereIn('invoice_lines.for_record', $holdings))
+                ->orWhere(static fn (Builder $once): Builder => $once->where('person_id', $payer->id)->whereIn('id', $chargedFor()->where('invoice_lines.for_record', $item->public_id))))
+            ->exists();
     }
 
     /**

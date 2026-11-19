@@ -565,8 +565,9 @@ enum RefusalCode: string
     case AgeLineExcludes = 'ageLineExcludes';
 
     /**
-     * The payment for the registration is still going through, so it is not canceled yet: once the payment
-     * company answers, it can be (PAY-16, EVT-7).
+     * A payment is still going through, so this is not done yet: once the payment company answers, it can
+     * be. A registration is not canceled, and the same item of the Store is not taken again for the same
+     * person, while one is (PAY-16, EVT-7, SVC-2).
      */
     case PaymentUnderWay = 'paymentUnderWay';
 
