@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Jobs;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\QueryText;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -26,12 +28,14 @@ final readonly class ListSchedulableJobs
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  Factory  $views  Blade.
+     * @param  CurrentPerson  $access  Whether the person may schedule or run a job.
      */
     public function __construct(
         private ApiClient $api,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
         private Factory $views,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -46,6 +50,7 @@ final readonly class ListSchedulableJobs
         $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listSchedulableJobs') : null;
 
         return new Response($this->views->make('admin.jobs.schedulable', [
+            'maySchedule' => $this->access->holds(PermissionKey::SystemJobSchedule),
             'jobs' => $list instanceof Refusal ? [] : $list->items,
             'listRefusal' => $refused,
             'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.jobs.schedulable', ['cursor' => $list->nextCursor]),

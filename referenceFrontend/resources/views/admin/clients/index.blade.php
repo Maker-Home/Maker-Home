@@ -1,17 +1,17 @@
 {{--
     The registered clients (App\Http\Controllers\Admin\Clients\ListClients), a page at a time: the
     frontends of this system that may send people to sign in. A client's token is all its person may do.
-    On a phone the table's rows stack. Register an app, offered where $mayManage says the API lets the
-    person register one, opens the form in a modal.
+    On a phone the table's rows stack. Register an app opens the form in a modal, and is drawn disabled,
+    with the kit's sentence, where $mayManage says the person lacks the permission to register one.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin title="Apps">
     <x-page-header title="Apps">
         Frontends of this system. An app registered here acts as each person who signs in through it.
         <x-slot:actions>
-            @if ($mayManage)
+            <x-permitted-action :when="$mayManage" label="Register an app" testid="newClient">
                 <a class="btn btn-primary" href="{{ route('admin.clients.new') }}" data-mh-modal data-testid="newClient">Register an app</a>
-            @endif
+            </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
@@ -19,9 +19,11 @@
         @if ($clients->items === [])
             <x-empty testid="noClients">
                 No app is registered yet.
-                @if ($mayManage)
-                    <x-slot:action><a class="btn btn-outline-primary" href="{{ route('admin.clients.new') }}" data-mh-modal>Register an app</a></x-slot:action>
-                @endif
+                <x-slot:action>
+                    <x-permitted-action :when="$mayManage" label="Register an app" testid="newClientFromEmpty">
+                        <a class="btn btn-outline-primary" href="{{ route('admin.clients.new') }}" data-mh-modal data-testid="newClientFromEmpty">Register an app</a>
+                    </x-permitted-action>
+                </x-slot:action>
             </x-empty>
         @else
             <x-table label="Apps" :headings="['Name', 'Redirect URIs', 'Registered']">

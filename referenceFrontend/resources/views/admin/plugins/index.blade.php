@@ -5,14 +5,15 @@
     the plugin's page says it whole) and its problems in the last day, filtered by status
     with plain choices that are links, a page at a time. The list holds the plugins the API shows the
     person something of; a plugin whose settings the person may not see has no status or problems drawn,
-    and the choices of status are offered only to a person who may see them. On a phone the table stacks.
+    and the choices of status are $states, every status for a person who may see them and none for
+    anyone else, who is drawn no choices. On a phone the table stacks.
 --}}
 @php
     use App\ApiClient\PluginState;
     use App\Support\Admin\IntegrationWords;
     use App\Support\Admin\PluginPage;
     $chips = [['label' => 'All', 'href' => route('admin.plugins'), 'current' => $state === null]];
-    foreach (PluginState::cases() as $case) {
+    foreach ($states as $case) {
         $chips[] = ['label' => IntegrationWords::pluginState($case), 'href' => route('admin.plugins', ['state' => $case->value]), 'current' => $state === $case];
     }
     $filtered = $state !== null || $capability !== null;
@@ -20,7 +21,7 @@
 <x-layouts.admin title="Plugins">
     <x-page-header title="Plugins">Each plugin connects one outside system, such as a payment company, email or chat.</x-page-header>
 
-    @if ($mayFilterByState)
+    @if ($states !== [])
         <x-chips label="Show plugins by status" :chips="$chips" class="mb-3" data-testid="pluginFilters" />
     @endif
 

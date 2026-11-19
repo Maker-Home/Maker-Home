@@ -1,11 +1,12 @@
 {{--
-    One import run (App\Http\Controllers\Admin\Imports\ShowImportRun). A finished trial run leads with the
-    real run of its plugin, in the page's header, behind an "are you sure" that names the plugin and says
-    it writes. Then why it failed; beside the main column the run's facts with what it made, changed, left
+    One import run (App\Http\Controllers\Admin\Imports\ShowImportRun). A finished dry run of every record
+    ($realRunReady) leads with the real run of its plugin, in the page's header, behind an "are you sure"
+    that names the plugin and says it writes, drawn disabled, with the kit's sentence, where
+    $mayStartRealRun says the person lacks the permission. Then why it failed; beside the main column the run's facts with what it made, changed, left
     and was refused (what it would do, for a trial run); in the main column its comparison with the outside
     system, which stacks into one block a line on a phone, and the records it could not place, a page at a
     time, each settled by hand from its row as the API says it can be (admin/imports/unplacedActions.blade.php,
-    offered where $mayLink).
+    drawn disabled where $mayLink says the person lacks the permission).
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
@@ -17,12 +18,14 @@
             <span class="badge bg-info-lt me-1" data-testid="dryRun">A dry run changes nothing</span>
         @endif
         <span class="badge {{ IntegrationWords::stateBadge($run->state) }}" data-testid="runState">{{ IntegrationWords::importState($run->state) }}</span>
-        @if ($offerRealRun)
+        @if ($realRunReady)
             <x-slot:actions>
-                <x-confirm-action id="realRun" testid="realRunForm" tone="primary" label="Start the real run" :title="'Start the real import from '.($sourceName ?? 'this system').'?'" confirm="Start the real run" :action="route('admin.plugins.runs.startReal', ['pluginId' => $run->pluginId])">
-                    <p>A real run reads {{ $source }} again and saves what it finds here. This dry run would add {{ $run->madeCount }} records, change {{ $run->changedCount }} and skip {{ $run->refusedCount }}. The numbers may differ if anything changed there since.</p>
-                    <p class="mb-0">It starts immediately and runs in the background.</p>
-                </x-confirm-action>
+                <x-permitted-action :when="$mayStartRealRun" label="Start the real run" testid="realRunForm">
+                    <x-confirm-action id="realRun" testid="realRunForm" tone="primary" label="Start the real run" :title="'Start the real import from '.($sourceName ?? 'this system').'?'" confirm="Start the real run" :action="route('admin.plugins.runs.startReal', ['pluginId' => $run->pluginId])">
+                        <p>A real run reads {{ $source }} again and saves what it finds here. This dry run would add {{ $run->madeCount }} records, change {{ $run->changedCount }} and skip {{ $run->refusedCount }}. The numbers may differ if anything changed there since.</p>
+                        <p class="mb-0">It starts immediately and runs in the background.</p>
+                    </x-confirm-action>
+                </x-permitted-action>
             </x-slot:actions>
         @endif
     </x-page-header>

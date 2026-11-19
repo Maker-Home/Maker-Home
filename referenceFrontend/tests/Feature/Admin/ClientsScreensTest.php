@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\Services\Admin\AdminFeedback;
 use App\Support\FrontendWiring;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -106,7 +107,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $form->assertSee('data-mh-modal-body', false)->assertSee("https://app.example.org/a\nhttps://app.example.org/b", false)->assertSee('name="_method" value="PATCH"', false);
     }
 
-    public function test_a_person_who_may_only_view_clients_is_offered_no_change_registering_or_removing(): void
+    public function test_a_person_who_may_only_view_clients_is_drawn_registering_changing_and_removing_disabled(): void
     {
         $this->signInHolding(['system.client.view']);
         $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app'));
@@ -116,9 +117,23 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $list = $this->get('/admin/clients');
 
         self::assertAdminPage($page);
-        $page->assertSee('Sample app')->assertDontSee('Remove the app')->assertDontSee('/admin/clients/'.A::id('app').'/edit', false);
+        $page->assertSee('Sample app')->assertDontSee('/admin/clients/'.A::id('app').'/edit', false)->assertDontSee(' id="removeClient"', false);
+        foreach (['changeClient', 'removeClient'] as $control) {
+            $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="'.$control.'">/', (string) $page->getContent());
+        }
         self::assertAdminPage($list);
-        $list->assertSee('Sample app')->assertDontSee('Register an app')->assertDontSee('href="http://localhost/admin/clients/new"', false);
+        $list->assertSee('Sample app')->assertDontSee('href="http://localhost/admin/clients/new"', false);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="newClient">Register an app/', (string) $list->getContent());
+    }
+
+    public function test_the_pages_of_the_apps_drawn_with_the_view_permission_alone_leave_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/clients', [PermissionKey::SystemClientView], function (): void {
+            $this->api->answer('GET', '/api/v1/clients', 200, A::list([]));
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/clients/'.A::id('app'), [PermissionKey::SystemClientView], function (): void {
+            $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app'));
+        });
     }
 
     public function test_a_client_the_api_does_not_find_is_not_found(): void

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Jobs;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\QueryText;
@@ -31,6 +33,7 @@ final readonly class ListScheduledJobs
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  Factory  $views  Blade.
+     * @param  CurrentPerson  $access  Whether the person may take a job off the schedule.
      */
     public function __construct(
         private ApiClient $api,
@@ -39,6 +42,7 @@ final readonly class ListScheduledJobs
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
         private Factory $views,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -53,6 +57,7 @@ final readonly class ListScheduledJobs
         $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listScheduledJobs') : null;
 
         return new Response($this->views->make('admin.jobs.index', [
+            'maySchedule' => $this->access->holds(PermissionKey::SystemJobSchedule),
             'jobs' => $list instanceof Refusal ? [] : $list->items,
             'listRefusal' => $refused,
             'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.jobs', ['cursor' => $list->nextCursor]),

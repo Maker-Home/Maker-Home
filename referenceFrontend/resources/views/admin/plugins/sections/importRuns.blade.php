@@ -1,8 +1,8 @@
 {{--
     An import source's section of its plugin's page (App\Http\Controllers\Admin\Plugins\ShowPlugin): its
     runs, each with what it did or would do and why it failed, filtered by status with plain choices that
-    are links, and, where the API says the person may start a run, the form that starts a dry run of this
-    source. A real run is started from a finished dry run's page, behind a confirm; one person is brought
+    are links, and the form that starts a dry run of this source, its submit drawn disabled, with the
+    kit's sentence, where the API says the person may not start a run. A real run is started from a finished dry run's page, behind a confirm; one person is brought
     up to date from their own page. On a phone the table stacks.
 --}}
 @php
@@ -14,18 +14,18 @@
         $stateChips[] = ['label' => IntegrationWords::importState($case), 'href' => route('admin.plugins.show', ['pluginId' => $plugin->id, 'runState' => $case->value]), 'current' => $runState === $case];
     }
 @endphp
-@if ($importRuns->mayStartRuns)
-    <section class="card mb-3" aria-labelledby="startTitle">
-        <div class="card-header"><h2 class="card-title" id="startTitle">Start a dry run</h2></div>
-        <div class="card-body">
-            <form method="post" action="{{ route('admin.plugins.runs.start', ['pluginId' => $plugin->id]) }}" data-testid="startForm" novalidate>
-                @csrf
-                <p class="form-hint">A dry run changes nothing. It shows what a real run would do. Start the real run from the finished dry run's page, once you have checked its numbers.</p>
-                <button type="submit" class="btn btn-primary">Start a dry run</button>
-            </form>
-        </div>
-    </section>
-@endif
+<section class="card mb-3" aria-labelledby="startTitle">
+    <div class="card-header"><h2 class="card-title" id="startTitle">Start a dry run</h2></div>
+    <div class="card-body">
+        <form method="post" action="{{ route('admin.plugins.runs.start', ['pluginId' => $plugin->id]) }}" data-testid="startForm" novalidate>
+            @csrf
+            <p class="form-hint">A dry run changes nothing. It shows what a real run would do. Start the real run from the finished dry run's page, once you have checked its numbers.</p>
+            <x-permitted-action :when="$importRuns->mayStartRuns" label="Start a dry run" testid="startRun">
+                <button type="submit" class="btn btn-primary" data-testid="startRun">Start a dry run</button>
+            </x-permitted-action>
+        </form>
+    </div>
+</section>
 
 <div class="d-flex flex-column gap-2 mb-3" data-testid="runFilters">
     <x-chips label="Show runs by status" :chips="$stateChips" />

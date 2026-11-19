@@ -1,8 +1,9 @@
 {{--
     The background tasks (App\Http\Controllers\Admin\Jobs\ListJobQueueItems): the work the system does in
     the background, filtered by status with plain choices that are links, and by the type of task with
-    one field. Each task is shown by its type in words. A failed task can be tried again, and See the log
-    leads to its lines in the system log.
+    one field. Each task is shown by its type in words. A failed task can be tried again, drawn disabled,
+    with the kit's sentence, where $mayRetry says the person lacks the permission, and See the log leads
+    to its lines in the system log.
 --}}
 @php
     $stateNow = $filters['state'] ?? '';
@@ -51,10 +52,12 @@
                         </td>
                         <td>
                             @if ($itemState === 'failed')
-                                <form method="post" action="{{ route('admin.jobs.retry', ['jobQueueItemId' => $item->id]) }}">
-                                    @csrf
-                                    <button type="submit" class="btn btn-outline-primary btn-sm">Try again<span class="visually-hidden">: {{ \App\Support\Admin\Words::of($item->type) }}</span></button>
-                                </form>
+                                <x-permitted-action :when="$mayRetry" label="Try again" :testid="'retry-'.$item->id" small>
+                                    <form method="post" action="{{ route('admin.jobs.retry', ['jobQueueItemId' => $item->id]) }}">
+                                        @csrf
+                                        <button type="submit" class="btn btn-outline-primary btn-sm" data-testid="retry-{{ $item->id }}">Try again<span class="visually-hidden">: {{ \App\Support\Admin\Words::of($item->type) }}</span></button>
+                                    </form>
+                                </x-permitted-action>
                             @endif
                         </td>
                     </tr>

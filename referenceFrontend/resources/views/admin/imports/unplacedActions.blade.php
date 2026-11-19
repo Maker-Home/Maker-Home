@@ -1,6 +1,7 @@
 {{--
-    How one line a run could not place is settled (docs/design.md MIG-3, MIG-25), each offered only where
-    $mayLink and where the API says the line takes it:
+    How one line a run could not place is settled (docs/design.md MIG-3, MIG-25), each offered where the
+    API says the line takes it, and drawn disabled, with the kit's sentence, where $mayLink says the person
+    lacks the permission:
     - a person's record linked by hand says so, with its person, and offers the undo of a link made by
       mistake (App\Http\Controllers\Admin\Imports\UnlinkImportedRecord) behind an "are you sure" that says
       what follows;
@@ -26,38 +27,44 @@
     <span class="badge bg-success-lt" data-testid="unplacedSettled">{{ $record->gone ? 'Resolved' : 'Linked by an admin' }}</span>
     @if ($record->personId !== null)
         <a href="{{ route('admin.people.show', ['personId' => $record->personId]) }}">The person</a>
-        @if ($mayLink && ! $record->gone && $record->type === ImportLineType::People->value)
-            <x-confirm-action :id="'unlink-'.$rowId" testid="unlinkForm" small label="Undo the link" :title="'Undo the link for record '.$record->sourceReference.'?'" confirm="Undo the link" :action="route('admin.plugins.runs.unlink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $record->personId])" method="delete" :level="3">
-                <x-slot:fields><input type="hidden" name="pluginId" value="{{ $run->pluginId }}"></x-slot:fields>
-                <p>Nothing from this import is linked to the person any more. Their details stay as they are now, and later imports no longer update them.</p>
-                <p class="mb-0">The record then waits here for you to link it to the right person. You may be asked to confirm it is you.</p>
-            </x-confirm-action>
+        @if (! $record->gone && $record->type === ImportLineType::People->value)
+            <x-permitted-action :when="$mayLink" label="Undo the link" testid="unlinkForm" small>
+                <x-confirm-action :id="'unlink-'.$rowId" testid="unlinkForm" small label="Undo the link" :title="'Undo the link for record '.$record->sourceReference.'?'" confirm="Undo the link" :action="route('admin.plugins.runs.unlink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $record->personId])" method="delete" :level="3">
+                    <x-slot:fields><input type="hidden" name="pluginId" value="{{ $run->pluginId }}"></x-slot:fields>
+                    <p>Nothing from this import is linked to the person any more. Their details stay as they are now, and later imports no longer update them.</p>
+                    <p class="mb-0">The record then waits here for you to link it to the right person. You may be asked to confirm it is you.</p>
+                </x-confirm-action>
+            </x-permitted-action>
         @endif
     @endif
-@elseif ($mayLink && $record->linkable)
-    <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'sourceReference' => $record->sourceReference]) }}" data-testid="findPersonToLink">Find the person</a>
+@elseif ($record->linkable)
+    <x-permitted-action :when="$mayLink" label="Find the person" testid="findPersonToLink" small>
+        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.plugins.runs.findPerson', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'sourceReference' => $record->sourceReference]) }}" data-testid="findPersonToLink">Find the person</a>
+    </x-permitted-action>
 @elseif ($record->gone && $record->linkEnd === \App\ApiClient\ImportLinkEnd::Undone)
     <span class="text-secondary" data-testid="unplacedLinkEnded">Gone from the system you are importing from. An admin undid its link</span>
 @elseif ($record->gone && $record->linkEnd === \App\ApiClient\ImportLinkEnd::LeftHousehold)
     <span class="text-secondary" data-testid="unplacedLinkEnded">Gone from the system you are importing from. Its link ended when the person left the household</span>
-@elseif ($mayLink && $record->gone)
-    <x-confirm-action :id="'settle-'.$rowId" testid="settleForm" tone="primary" small label="Mark as resolved" :title="'Mark record '.$record->sourceReference.' as resolved?'" confirm="Mark as resolved" :action="route('admin.plugins.runs.settle', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" :level="3" :open="$thisRow">
-        <x-slot:fields>
-            <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
-            <input type="hidden" name="type" value="{{ $record->type }}">
-            <input type="hidden" name="sourceReference" value="{{ $record->sourceReference }}">
-        </x-slot:fields>
-        <p>This record is gone from the system you are importing from. Marking it as resolved takes it off this list and out of the counts.</p>
-        @if ($isMembership)
-            <label class="form-label" for="endsOn-{{ $rowId }}">The membership's last day</label>
-            <input type="date" @class(['form-control', 'is-invalid' => $endsOnAtFault]) id="endsOn-{{ $rowId }}" name="{{ $endsOnField }}" value="{{ $thisRow ? old($endsOnField, '') : '' }}" aria-describedby="endsOn-{{ $rowId }}Hint{{ $endsOnAtFault ? ' endsOn-'.$rowId.'Error' : '' }}" @if ($endsOnAtFault) aria-invalid="true" @endif>
-            <div class="form-hint" id="endsOn-{{ $rowId }}Hint">Give a day and the membership ends on it. It then has its plan's grace period, then lapses. Leave it empty to change nothing about the membership.</div>
-            @if ($endsOnAtFault)
-                <div class="invalid-feedback" id="endsOn-{{ $rowId }}Error">{{ $refusal->fields[$endsOnField] }}</div>
+@elseif ($record->gone)
+    <x-permitted-action :when="$mayLink" label="Mark as resolved" testid="settleForm" small>
+        <x-confirm-action :id="'settle-'.$rowId" testid="settleForm" tone="primary" small label="Mark as resolved" :title="'Mark record '.$record->sourceReference.' as resolved?'" confirm="Mark as resolved" :action="route('admin.plugins.runs.settle', ['pluginId' => $run->pluginId, 'importRunId' => $run->id])" :level="3" :open="$thisRow">
+            <x-slot:fields>
+                <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
+                <input type="hidden" name="type" value="{{ $record->type }}">
+                <input type="hidden" name="sourceReference" value="{{ $record->sourceReference }}">
+            </x-slot:fields>
+            <p>This record is gone from the system you are importing from. Marking it as resolved takes it off this list and out of the counts.</p>
+            @if ($isMembership)
+                <label class="form-label" for="endsOn-{{ $rowId }}">The membership's last day</label>
+                <input type="date" @class(['form-control', 'is-invalid' => $endsOnAtFault]) id="endsOn-{{ $rowId }}" name="{{ $endsOnField }}" value="{{ $thisRow ? old($endsOnField, '') : '' }}" aria-describedby="endsOn-{{ $rowId }}Hint{{ $endsOnAtFault ? ' endsOn-'.$rowId.'Error' : '' }}" @if ($endsOnAtFault) aria-invalid="true" @endif>
+                <div class="form-hint" id="endsOn-{{ $rowId }}Hint">Give a day and the membership ends on it. It then has its plan's grace period, then lapses. Leave it empty to change nothing about the membership.</div>
+                @if ($endsOnAtFault)
+                    <div class="invalid-feedback" id="endsOn-{{ $rowId }}Error">{{ $refusal->fields[$endsOnField] }}</div>
+                @endif
             @endif
-        @endif
-        <p class="mt-3 mb-0">You may be asked to confirm it is you.</p>
-    </x-confirm-action>
+            <p class="mt-3 mb-0">You may be asked to confirm it is you.</p>
+        </x-confirm-action>
+    </x-permitted-action>
 @else
     <span class="text-secondary">Not resolved</span>
 @endif

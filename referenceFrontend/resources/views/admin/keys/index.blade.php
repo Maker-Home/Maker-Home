@@ -4,8 +4,8 @@
     name by its id). The filters are links above the list (<x-chips>), each adding or dropping one word of
     the address, as the API filters: $quiet, $revoked, $readsPersonalData and $outlivesMaker, each null
     where it is not chosen. A filter the address holds that no chip offers is still shown, so it can be
-    dropped. The Key ID is on the key's own page only. On a phone the table's rows stack. New key, offered where $mayManage says the API lets the
-    person make one, opens the form in a modal.
+    dropped. The Key ID is on the key's own page only. On a phone the table's rows stack. New key opens the form in a modal, and is drawn
+    disabled, with the kit's sentence, where $mayManage says the person lacks the permission to make one.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -44,9 +44,9 @@
     <x-page-header title="API keys">
         An API key lets a script, a door reader or another system use MakerHome without a person signing in.
         <x-slot:actions>
-            @if ($mayManage)
+            <x-permitted-action :when="$mayManage" label="New key" testid="newKey">
                 <a class="btn btn-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-testid="newKey">New key</a>
-            @endif
+            </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
@@ -61,9 +61,11 @@
             @else
                 <x-empty testid="noKeys">
                     No key has been created yet.
-                    @if ($mayManage)
-                        <x-slot:action><a class="btn btn-outline-primary" href="{{ route('admin.keys.new') }}" data-mh-modal>New key</a></x-slot:action>
-                    @endif
+                    <x-slot:action>
+                        <x-permitted-action :when="$mayManage" label="New key" testid="newKeyFromEmpty">
+                            <a class="btn btn-outline-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-testid="newKeyFromEmpty">New key</a>
+                        </x-permitted-action>
+                    </x-slot:action>
                 </x-empty>
             @endif
         @else

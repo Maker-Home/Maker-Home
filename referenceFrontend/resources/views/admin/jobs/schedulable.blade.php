@@ -1,7 +1,8 @@
 {{--
     The tasks that may be put on a schedule (App\Http\Controllers\Admin\Jobs\ListSchedulableJobs), each
     by its name in words and what it does, with Schedule or run, which opens the form in a modal over this
-    page (a page of its own with script off). What a task asks for is asked on the form.
+    page (a page of its own with script off), drawn disabled, with the kit's sentence, where $maySchedule
+    says the person lacks the permission. What a task asks for is asked on the form.
 --}}
 <x-layouts.admin title="Schedule a task">
     <x-page-header title="Schedule a task">Tasks you can put on a schedule or run now.</x-page-header>
@@ -18,7 +19,11 @@
                     <tr data-testid="schedulableJob" data-job="{{ $job->job }}">
                         <td>{{ $jobName }}</td>
                         <td>{{ $job->description }}</td>
-                        <td><a class="btn btn-primary btn-sm" href="{{ route('admin.jobs.schedule', ['job' => $job->job]) }}" data-mh-modal>Schedule or run<span class="visually-hidden"> {{ $jobName }}</span></a></td>
+                        <td>
+                            <x-permitted-action :when="$maySchedule" label="Schedule or run" :testid="'schedule-'.$job->job" small>
+                                <a class="btn btn-primary btn-sm" href="{{ route('admin.jobs.schedule', ['job' => $job->job]) }}" data-mh-modal data-testid="schedule-{{ $job->job }}">Schedule or run<span class="visually-hidden"> {{ $jobName }}</span></a>
+                            </x-permitted-action>
+                        </td>
                     </tr>
                 @endforeach
             </x-table>

@@ -7,7 +7,9 @@
     person changes is sent (a yes or no as three plain choices: not set, yes, no); and its recent
     problems. A key (a secret setting) is never drawn back: the API sends none, its field is always empty
     and kept out of the browser's password store, and it is removed only by its tick. The settings form
-    holds keys, so it is never opened in a modal.
+    holds keys, so it is never opened in a modal. For a person who lacks the permission to change them
+    ($mayChangeSettings) the form is drawn inside a disabled fieldset with its values, a key's field still
+    empty, and Save the settings drawn disabled with the kit's sentence.
 --}}
 @php
     use App\ApiClient\PluginSetting;
@@ -56,56 +58,53 @@
         @endif
         @if ($changeable === [])
             <p class="mb-0">This plugin has no settings.</p>
-        @elseif ($mayChangeSettings)
+        @else
             <form method="post" action="{{ route('admin.plugins.settings', ['pluginId' => $plugin->id]) }}" data-testid="settingsForm" novalidate>
                 @csrf
                 @method('PUT')
-                @foreach ($changeable as $setting)
-                    @php
-                        $fieldId = 'setting'.$loop->index;
-                        $fieldName = 'settings.'.$setting->key;
-                        $atFault = $refusal !== null && $refusal->concerns($fieldName);
-                        $type = ChangePluginSettings::fieldType($setting);
-                        $describedBy = $fieldId.'Hint'.($atFault ? ' '.$fieldId.'Error' : '');
-                        $label = Words::of($setting->key);
-                    @endphp
-                    <div class="mb-3" data-testid="pluginSetting" data-key="{{ $setting->key }}">
-                        @if ($setting->secret)
-                            <label class="form-label" for="{{ $fieldId }}">{{ $label }}</label>
-                            <input type="password" @class(['form-control', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="" autocomplete="new-password" aria-describedby="{{ $describedBy }}" @if ($atFault) aria-invalid="true" @endif>
-                            <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }} {{ $setting->isSet ? 'Saved. It is never shown again. Type a new one to replace it, or leave this empty to keep it.' : 'Not set yet. Once saved, it is never shown again.' }}</div>
-                            @if ($setting->isSet)
-                                <label class="form-check mt-2">
-                                    <input class="form-check-input" type="checkbox" name="clear[{{ $setting->key }}]" value="1">
-                                    <span class="form-check-label">Remove the saved value</span>
-                                </label>
+                <fieldset {{ $mayChangeSettings ? '' : 'disabled' }}>
+                    @foreach ($changeable as $setting)
+                        @php
+                            $fieldId = 'setting'.$loop->index;
+                            $fieldName = 'settings.'.$setting->key;
+                            $atFault = $refusal !== null && $refusal->concerns($fieldName);
+                            $type = ChangePluginSettings::fieldType($setting);
+                            $describedBy = $fieldId.'Hint'.($atFault ? ' '.$fieldId.'Error' : '');
+                            $label = Words::of($setting->key);
+                        @endphp
+                        <div class="mb-3" data-testid="pluginSetting" data-key="{{ $setting->key }}">
+                            @if ($setting->secret)
+                                <label class="form-label" for="{{ $fieldId }}">{{ $label }}</label>
+                                <input type="password" @class(['form-control', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="" autocomplete="new-password" aria-describedby="{{ $describedBy }}" @if ($atFault) aria-invalid="true" @endif>
+                                <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }} {{ $setting->isSet ? 'Saved. It is never shown again. Type a new one to replace it, or leave this empty to keep it.' : 'Not set yet. Once saved, it is never shown again.' }}</div>
+                                @if ($setting->isSet)
+                                    <label class="form-check mt-2">
+                                        <input class="form-check-input" type="checkbox" name="clear[{{ $setting->key }}]" value="1">
+                                        <span class="form-check-label">Remove the saved value</span>
+                                    </label>
+                                @endif
+                            @elseif ($type === PluginSettingType::Boolean)
+                                @php($chosen = old($fieldName, ChangePluginSettings::shown($setting->value)))
+                                <input type="hidden" name="drawn[{{ $setting->key }}]" value="{{ ChangePluginSettings::shown($setting->value) }}">
+                                <x-choices :name="'settings['.$setting->key.']'" :id="$fieldId" :label="$label" :choices="['' => 'Not set', '1' => 'Yes', '0' => 'No']" :value="is_string($chosen) ? $chosen : ''" aria-describedby="{{ $describedBy }}" />
+                                <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }}</div>
+                            @else
+                                <input type="hidden" name="drawn[{{ $setting->key }}]" value="{{ ChangePluginSettings::shown($setting->value) }}">
+                                <label class="form-label" for="{{ $fieldId }}">{{ $label }}</label>
+                                <input type="{{ match ($type) { PluginSettingType::Integer, PluginSettingType::Number => 'number', PluginSettingType::Address => 'url', default => 'text' } }}" @if ($type === PluginSettingType::Integer) step="1" @elseif ($type === PluginSettingType::Number) step="any" @endif @class(['form-control', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="{{ old($fieldName, ChangePluginSettings::shown($setting->value)) }}" autocomplete="off" spellcheck="false" aria-describedby="{{ $describedBy }}" @if ($atFault) aria-invalid="true" @endif>
+                                <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }} {{ $setting->isSet ? '' : 'Not set yet.' }}</div>
                             @endif
-                        @elseif ($type === PluginSettingType::Boolean)
-                            @php($chosen = old($fieldName, ChangePluginSettings::shown($setting->value)))
-                            <input type="hidden" name="drawn[{{ $setting->key }}]" value="{{ ChangePluginSettings::shown($setting->value) }}">
-                            <x-choices :name="'settings['.$setting->key.']'" :id="$fieldId" :label="$label" :choices="['' => 'Not set', '1' => 'Yes', '0' => 'No']" :value="is_string($chosen) ? $chosen : ''" aria-describedby="{{ $describedBy }}" />
-                            <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }}</div>
-                        @else
-                            <input type="hidden" name="drawn[{{ $setting->key }}]" value="{{ ChangePluginSettings::shown($setting->value) }}">
-                            <label class="form-label" for="{{ $fieldId }}">{{ $label }}</label>
-                            <input type="{{ match ($type) { PluginSettingType::Integer, PluginSettingType::Number => 'number', PluginSettingType::Address => 'url', default => 'text' } }}" @if ($type === PluginSettingType::Integer) step="1" @elseif ($type === PluginSettingType::Number) step="any" @endif @class(['form-control', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="{{ old($fieldName, ChangePluginSettings::shown($setting->value)) }}" autocomplete="off" spellcheck="false" aria-describedby="{{ $describedBy }}" @if ($atFault) aria-invalid="true" @endif>
-                            <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }} {{ $setting->isSet ? '' : 'Not set yet.' }}</div>
-                        @endif
-                        @if ($atFault)
-                            <div class="invalid-feedback d-block" id="{{ $fieldId }}Error">{{ $refusal->fields[$fieldName] }}</div>
-                        @endif
-                    </div>
-                @endforeach
-                <p class="text-secondary">You will be asked to confirm it is you.</p>
-                <button type="submit" class="btn btn-primary">Save the settings</button>
+                            @if ($atFault)
+                                <div class="invalid-feedback d-block" id="{{ $fieldId }}Error">{{ $refusal->fields[$fieldName] }}</div>
+                            @endif
+                        </div>
+                    @endforeach
+                    <p class="text-secondary">You will be asked to confirm it is you.</p>
+                    <x-permitted-action :when="$mayChangeSettings" label="Save the settings" testid="saveSettings">
+                        <button type="submit" class="btn btn-primary" data-testid="saveSettings">Save the settings</button>
+                    </x-permitted-action>
+                </fieldset>
             </form>
-        @else
-            <dl class="mb-0" data-testid="settingsList">
-                @foreach ($changeable as $setting)
-                    <dt>{{ Words::of($setting->key) }}</dt>
-                    <dd @class(['mb-0' => $loop->last])>{{ $setting->secret ? ($setting->isSet ? 'saved, hidden' : 'not set') : ($setting->isSet ? ChangePluginSettings::shown($setting->value) : 'not set') }}<div class="text-secondary">{{ $setting->description }}</div></dd>
-                @endforeach
-            </dl>
         @endif
     </x-card>
 

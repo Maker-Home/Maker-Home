@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -71,7 +72,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $this->get('/admin/limits/checkout')->assertOk()->assertSeeInOrder(['Paused', 'An admin paused it.'])->assertSee('data-testid="resumeForm"', false);
     }
 
-    public function test_a_person_who_may_only_look_is_offered_neither_pause_nor_resume(): void
+    public function test_a_person_who_may_only_look_is_drawn_pause_and_resume_disabled(): void
     {
         $this->signInHolding(['system.checkout.view']);
         $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
@@ -84,8 +85,20 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($paused);
         $paused->assertDontSee('<span class="nav-link-title">Public checkout</span>', false);
-        $paused->assertSee('Paused')->assertDontSee('data-testid="resumeForm"', false)->assertDontSee('data-testid="openPauseForm"', false);
-        $open->assertOk()->assertSee('Open')->assertDontSee('data-testid="resumeForm"', false)->assertDontSee('data-testid="openPauseForm"', false);
+        $paused->assertSee('Paused')->assertDontSee('data-testid="openPauseForm"', false);
+        $this->assertDoesNotMatchRegularExpression('/<form [^>]*data-testid="resumeForm"/', (string) $paused->getContent());
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="resumeForm">Resume checkout/', (string) $paused->getContent());
+        $open->assertOk()->assertSee('Open')->assertDontSee('data-testid="resumeForm"', false);
+        $this->assertDoesNotMatchRegularExpression('/<a [^>]*data-testid="openPauseForm"/', (string) $open->getContent());
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="openPauseForm">Pause checkout/', (string) $open->getContent());
+    }
+
+    public function test_the_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/limits/checkout', [PermissionKey::SystemCheckoutView], function (): void {
+            $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
+            $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
+        });
     }
 
     public function test_a_person_who_may_not_see_the_alerts_is_shown_the_refusal(): void

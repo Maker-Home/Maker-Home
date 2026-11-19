@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin\Hooks;
 use App\ApiClient\HookName;
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\Reauthentications;
+use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
 use Tests\Support\PluginAnswers;
 
@@ -46,7 +47,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $response->assertSee('href="http://localhost/admin/webhooks?cursor=nextSubscriptions"', false);
     }
 
-    public function test_a_person_without_the_permissions_is_offered_none_of_the_screens(): void
+    public function test_a_person_without_the_permissions_is_drawn_the_other_screens_and_adding_disabled(): void
     {
         $this->holding(PermissionKey::SystemWebhookSubscriptionView);
         $this->api->answer('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [], 'nextCursor' => null]);
@@ -55,6 +56,44 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         self::assertMenuOffers($response, 'Webhooks', true);
         $response->assertDontSee('href="http://localhost/admin/webhooks/new"', false);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="newSubscription">Add a webhook/', (string) $response->getContent());
+        foreach (['Deliveries', 'Incoming'] as $tab) {
+            $response->assertSee('<a class="opacity-50" aria-disabled="true" title="'.NoPermission::WORDS.'">'.$tab.'<span', false);
+        }
+        $response->assertDontSee('href="http://localhost/admin/webhookDeliveries"', false)->assertDontSee('href="http://localhost/admin/incomingWebhooks"', false);
+    }
+
+    public function test_the_pages_of_the_webhooks_drawn_with_their_view_permission_alone_leave_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/webhooks', [PermissionKey::SystemWebhookSubscriptionView], function (): void {
+            $this->api->answer('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [self::subscription()], 'nextCursor' => null]);
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/webhooks/'.self::SUBSCRIPTION_ID, [PermissionKey::SystemWebhookSubscriptionView], function (): void {
+            $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/webhookDeliveries', [PermissionKey::SystemWebhookDeliveryView], function (): void {
+            $this->api->answer('GET', '/api/v1/webhookDeliveries', 200, ['items' => [self::delivery()], 'nextCursor' => null]);
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/webhookDeliveries/'.self::DELIVERY_ID, [PermissionKey::SystemWebhookDeliveryView], function (): void {
+            $this->api->answer('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery());
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/incomingWebhooks/'.self::INCOMING_ID, [PermissionKey::SystemIncomingWebhookView], function (): void {
+            $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}', 'mayBeGivenUp' => true]));
+        });
+    }
+
+    public function test_a_subscription_is_drawn_its_deliveries_removing_and_its_form_disabled_for_a_person_who_may_only_look(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionView);
+        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+
+        $html = (string) $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertOk()->getContent();
+
+        foreach (['subscriptionDeliveries', 'removeSubscriptionForm', 'saveSubscription'] as $control) {
+            $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="'.$control.'">/', $html);
+        }
+        $this->assertMatchesRegularExpression('/<fieldset\s+disabled>/', $html);
+        $this->assertStringContainsString('value="person.created" checked', $html);
     }
 
     public function test_the_api_refusing_the_list_is_shown_in_its_words(): void
@@ -298,12 +337,15 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             ->assertSessionHas('admin.done', 'The message will be resent shortly, with the same id as before.');
     }
 
-    public function test_a_delivery_is_not_offered_a_replay_without_the_permission(): void
+    public function test_a_delivery_is_drawn_resend_disabled_without_the_permission(): void
     {
         $this->holding(PermissionKey::SystemWebhookDeliveryView);
         $this->api->answer('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery());
 
-        $this->get('/admin/webhookDeliveries/'.self::DELIVERY_ID)->assertOk()->assertDontSee('data-testid="replayForm"', false);
+        $html = (string) $this->get('/admin/webhookDeliveries/'.self::DELIVERY_ID)->assertOk()->getContent();
+
+        $this->assertDoesNotMatchRegularExpression('/<form [^>]*data-testid="replayForm"/', $html);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="replayForm">Resend/', $html);
     }
 
     public function test_the_incoming_webhooks_are_listed_with_their_filters(): void
@@ -429,12 +471,16 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             ->assertSessionHas('admin.refusal', ['code' => 'notFailed', 'message' => 'Only a call that failed can be given up.', 'fields' => []]);
     }
 
-    public function test_giving_up_is_not_offered_to_a_person_who_may_not_replay(): void
+    public function test_retrying_and_giving_up_are_drawn_disabled_for_a_person_who_may_not_replay(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
         $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}', 'mayBeGivenUp' => true]));
 
-        $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->assertDontSee('data-testid="refuseForm"', false)->assertDontSee('data-testid="replayForm"', false);
+        $html = (string) $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->getContent();
+
+        $this->assertDoesNotMatchRegularExpression('/<(form|details) [^>]*data-testid="(replayForm|refuseForm)"/', $html);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="replayForm">Retry/', $html);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="refuseForm">Give it up/', $html);
     }
 
     public function test_reading_an_incoming_webhook_asks_for_a_recent_reauthentication_for_that_call(): void

@@ -1,22 +1,21 @@
 {{--
     The outgoing webhook subscriptions (App\Http\Controllers\Admin\Hooks\ShowWebhookSubscriptions), a
-    page at a time, with a new one offered in the page's header to a person who may manage them. On a
-    phone the table stacks.
+    page at a time, with Add a webhook in the page's header, drawn disabled, with the kit's sentence, for a
+    person who lacks the permission to manage them. On a phone the table stacks.
 --}}
 <x-layouts.admin title="Outgoing webhooks">
     <x-page-header title="Outgoing webhooks">URLs of other systems that are sent a message when something happens here.
-        @if ($mayManage)
-            <x-slot:actions>
-                <a class="btn btn-primary" href="{{ route('admin.webhooks.new') }}">Add a webhook</a>
-            </x-slot:actions>
-        @endif
+        <x-slot:actions>
+            <x-permitted-action :when="$mayManage" label="Add a webhook" testid="newSubscription">
+                <a class="btn btn-primary" href="{{ route('admin.webhooks.new') }}" data-testid="newSubscription">Add a webhook</a>
+            </x-permitted-action>
+        </x-slot:actions>
     </x-page-header>
     @include('admin.hooks.pages', ['at' => 'outgoing'])
 
     @inject('access', 'App\Services\Admin\CurrentPerson')
-    @if ($access->holds(\App\ApiClient\PermissionKey::SystemWebhookSubscriptionView) && $access->holds(\App\ApiClient\PermissionKey::SystemWebhookDeliveryView))
-        <x-tabs label="Outgoing webhooks" :tabs="['admin.webhooks' => 'Webhooks', 'admin.webhookDeliveries' => 'Deliveries']" class="mb-3" />
-    @endif
+    <x-tabs label="Outgoing webhooks" :tabs="['admin.webhooks' => 'Webhooks', 'admin.webhookDeliveries' => 'Deliveries']" class="mb-3"
+            :disabled="\App\Support\Kit\NoPermission::tabs(['admin.webhooks' => \App\ApiClient\PermissionKey::SystemWebhookSubscriptionView, 'admin.webhookDeliveries' => \App\ApiClient\PermissionKey::SystemWebhookDeliveryView], $access->holds(...))" />
 
     <x-admin.feedback :refusal="$refusal" :notice="$notice" />
 

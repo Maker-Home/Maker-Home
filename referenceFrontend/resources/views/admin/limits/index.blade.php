@@ -1,7 +1,8 @@
 {{--
     Who is over a rate limit now (App\Http\Controllers\Admin\Limits\ListRateLimitHits), filtered by the
     type of limit with plain choices that are links, a page at a time, each limit and what it counts by
-    in words. On a phone the table stacks.
+    in words. Public checkout, in the header, is drawn disabled, with the kit's sentence, for a person who
+    lacks the permission to manage it. On a phone the table stacks.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -16,9 +17,9 @@
     <x-page-header title="Limits">Who has made too many attempts now, and when each can try again.
         <x-slot:actions>
             <a class="btn btn-outline-secondary" href="{{ route('admin.limits.blocked') }}">Blocked IP addresses</a>
-            @if (app(\App\Services\Admin\CurrentPerson::class)->holds(\App\ApiClient\PermissionKey::SystemCheckoutManage))
+            <x-permitted-action :when="app(\App\Services\Admin\CurrentPerson::class)->holds(\App\ApiClient\PermissionKey::SystemCheckoutManage)" label="Public checkout" testid="toPublicCheckout">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.limits.checkout') }}" data-testid="toPublicCheckout">Public checkout</a>
-            @endif
+            </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     <x-chips label="Show by limit type" :chips="$chips" class="mb-3" data-testid="limitFilters" />

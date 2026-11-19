@@ -1,8 +1,8 @@
 {{--
     One client (App\Http\Controllers\Admin\Clients\ShowClient): its name, its id, when it was registered and
-    its return addresses. Its actions lead, in the page's header, for a person the API lets manage clients
-    ($mayManage): Change, which opens the client's form in a modal, and Remove, an "are you sure" box that
-    says what stops. For this site's own client ($ownClient) the page and the box say what stops working
+    its return addresses. Its actions lead, in the page's header: Edit, which opens the client's form in a modal,
+    and Remove, an "are you sure" box that says what stops. Each is drawn disabled, with the kit's sentence,
+    where $mayManage says the person lacks the permission to manage clients. For this site's own client ($ownClient) the page and the box say what stops working
     and that only a system admin, on the server, restores it; $ownAddresses are the return addresses this
     site uses, one for each of its own addresses.
 --}}
@@ -10,8 +10,10 @@
 <x-layouts.admin :title="$client->name">
     <x-page-header :title="$client->name" :back="route('admin.clients.index')" back-label="Apps">
         <x-slot:actions>
-            @if ($mayManage)
+            <x-permitted-action :when="$mayManage" label="Edit" testid="changeClient">
                 <a class="btn btn-outline-primary" href="{{ route('admin.clients.edit', ['clientId' => $client->id]) }}" data-mh-modal data-testid="changeClient">Edit</a>
+            </x-permitted-action>
+            <x-permitted-action :when="$mayManage" label="Remove the app" testid="removeClient">
                 <x-confirm-action id="removeClient" testid="removeClient" label="Remove the app" :title="'Remove '.$client->name.'?'" confirm="Remove" method="delete"
                                   :action="route('admin.clients.remove', ['clientId' => $client->id])">
                     @if ($ownClient)
@@ -19,7 +21,7 @@
                     @endif
                     <p class="mb-0">People can no longer sign in to this app, and it can no longer keep anyone signed in. You may be asked to confirm it is you.</p>
                 </x-confirm-action>
-            @endif
+            </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     <x-admin.flash />

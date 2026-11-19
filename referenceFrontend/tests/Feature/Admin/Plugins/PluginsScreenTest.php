@@ -238,7 +238,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
 
-        $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk()->assertDontSee('pluginSiteUse', false)->assertDontSee('pluginDevMode', false)->assertSeeInOrder(['data-testid="settingsList"', 'Sandbox'], false);
+        $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk()->assertDontSee('pluginSiteUse', false)->assertDontSee('pluginDevMode', false)->assertSeeInOrder(['data-testid="settingsForm"', 'Sandbox'], false);
     }
 
     public function test_a_setting_the_site_decides_is_never_sent_even_if_a_form_carries_it(): void
@@ -261,16 +261,30 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response->assertOk()->assertDontSee('data-testid="pluginUnfit"', false)->assertDontSee('data-testid="unfitReason"', false);
     }
 
-    public function test_a_person_who_may_only_look_sees_no_form(): void
+    public function test_a_person_who_may_only_look_is_drawn_the_form_and_the_actions_disabled(): void
     {
         $this->holding(PermissionKey::SystemPluginView);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
+        $html = (string) $response->getContent();
 
-        $response->assertOk()->assertSee('data-testid="settingsList"', false)->assertSee('saved, hidden')->assertDontSee('a secret, set');
-        $response->assertDontSee('data-testid="settingsForm"', false)->assertDontSee('data-testid="windDownForm"', false)->assertDontSee('data-testid="testForm"', false);
+        $response->assertOk()->assertSee('data-testid="settingsForm"', false)->assertDontSee('a secret, set');
+        $this->assertMatchesRegularExpression('/<fieldset\s+disabled>/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<input type="password"[^>]*value="[^"]/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<(form|details) [^>]*data-testid="(windDownForm|testForm|switchOffForm)"/', $html);
+        foreach (['saveSettings', 'switchOffForm', 'testForm', 'windDownForm'] as $control) {
+            $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="'.$control.'">/', $html);
+        }
+    }
+
+    public function test_the_pages_of_the_plugins_drawn_with_the_view_permission_alone_leave_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/plugins/'.self::PLUGIN_ID, [PermissionKey::SystemPluginView], function (): void {
+            $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
+            $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        });
     }
 
     public function test_a_plugin_the_api_does_not_find_is_its_refusal(): void

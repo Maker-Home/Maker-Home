@@ -23,7 +23,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_the_schedule_shows_built_in_and_scheduled_jobs_with_their_runs_and_a_confirmed_remove(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [
             self::scheduledJob(null, 'scheduling.purgeRuns', 'daily', builtIn: true),
@@ -71,13 +71,41 @@ final class JobsScreensTest extends SystemScreenTestCase
 
     public function test_the_jobs_that_can_be_scheduled_are_listed_with_their_parameters(): void
     {
-        $this->signInHolding(PermissionKey::SystemJobView);
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
         $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
 
         $response = $this->get('/admin/jobs/schedulable')->assertOk();
 
         $response->assertSee('Announces each quiet key once.')->assertSee('<td data-label="Task">Announce quiet keys</td>', false)->assertDontSee('Dry run');
-        $response->assertSee('href="http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys" data-mh-modal="">Schedule or run', false);
+        $response->assertSee('href="http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys" data-mh-modal="" data-testid="schedule-integrationKeys.announceQuietKeys">Schedule or run', false);
+    }
+
+    public function test_a_person_who_may_only_look_is_drawn_removing_scheduling_and_trying_again_disabled(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning')], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'nextCursor' => null]);
+
+        $schedule = (string) $this->get('/admin/jobs')->assertOk()->assertDontSee('action="http://localhost/admin/jobs/'.self::SCHEDULED_ID.'/remove"', false)->getContent();
+        $schedulable = (string) $this->get('/admin/jobs/schedulable')->assertOk()->assertDontSee('href="http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys"', false)->getContent();
+        $queue = (string) $this->get('/admin/jobs/queue')->assertOk()->assertDontSee('/retry"', false)->getContent();
+
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="remove-'.self::SCHEDULED_ID.'">Remove/', $schedule);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="schedule-integrationKeys.announceQuietKeys">Schedule or run/', $schedulable);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="retry-'.self::ITEM_ID.'">Try again/', $queue);
+    }
+
+    public function test_the_pages_of_the_jobs_drawn_with_the_view_permission_alone_leave_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/jobs/schedulable', [PermissionKey::SystemJobView], function (): void {
+            $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/jobs/queue', [PermissionKey::SystemJobView], function (): void {
+            $this->organizationIn();
+            $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed')], 'nextCursor' => null]);
+        });
     }
 
     public function test_the_form_finds_its_job_on_a_later_page_and_has_a_field_for_each_parameter(): void

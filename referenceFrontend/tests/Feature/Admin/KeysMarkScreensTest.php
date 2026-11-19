@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\Support\Kit\NoPermission;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\MemoryLogger;
@@ -136,6 +137,8 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         self::assertAdminPage($refused);
         $refused->assertSee('You do not have permission to see the apps')->assertDontSee('value="system.signIn.pass"', false)->assertDontSee('name="clientId"', false);
         $refused->assertDontSee('You may not see the clients.');
+        $this->assertMatchesRegularExpression('/<select class="form-select" id="keyClient" disabled[^>]*data-testid="keyClient">/', (string) $refused->getContent());
+        $refused->assertSee('<div class="form-hint" id="keyClientHint">'.NoPermission::WORDS.'</div>', false);
     }
 
     public function test_a_catalogue_without_the_mark_offers_no_mark_and_asks_for_no_clients(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\Services\Admin\AdminFeedback;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -254,7 +255,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page->assertSee('The expiration cannot be changed.');
     }
 
-    public function test_a_person_who_may_only_view_keys_is_offered_no_change_replacement_or_revocation(): void
+    public function test_a_person_who_may_only_view_keys_is_drawn_changing_replacing_and_revoking_disabled(): void
     {
         $this->signInHolding(['system.integrationKey.view']);
         $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
@@ -264,9 +265,23 @@ final class KeysScreensTest extends AdminScreenTestCase
         $list = $this->get('/admin/keys');
 
         self::assertAdminPage($page);
-        $page->assertSee('Door reader')->assertDontSee('Revoke the key')->assertDontSee('Replace the key')->assertDontSee('/admin/keys/'.A::id('door').'/edit', false);
+        $page->assertSee('Door reader')->assertDontSee(' id="revokeKey"', false)->assertDontSee(' id="replaceKey"', false)->assertDontSee('/admin/keys/'.A::id('door').'/edit', false);
+        foreach (['changeKey', 'replaceKey', 'revokeKey'] as $control) {
+            $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="'.$control.'">/', (string) $page->getContent());
+        }
         self::assertAdminPage($list);
-        $list->assertSee('Door reader')->assertDontSee('New key')->assertDontSee('href="http://localhost/admin/keys/new"', false);
+        $list->assertSee('Door reader')->assertDontSee('href="http://localhost/admin/keys/new"', false);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="newKey">New key/', (string) $list->getContent());
+    }
+
+    public function test_the_pages_of_the_keys_drawn_with_the_view_permission_alone_leave_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/keys', [PermissionKey::SystemIntegrationKeyView], function (): void {
+            $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([]));
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/keys/'.A::id('door'), [PermissionKey::SystemIntegrationKeyView], function (): void {
+            $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+        });
     }
 
     public function test_the_form_that_changes_a_key_holds_its_name_and_how_often_it_calls(): void

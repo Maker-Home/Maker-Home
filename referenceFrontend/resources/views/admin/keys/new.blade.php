@@ -8,7 +8,8 @@
 
     The mark of a first-party frontend ($mark, null where the catalogue does not hold it) stands apart,
     under the words that say such a key can sign people in, and is offered only beside the apps it may
-    serve ($clients; $clientsRefused where the caller may not list them).
+    serve ($clients). Where the caller may not list them ($clientsRefused), the box and the app's field are
+    drawn disabled, with the kit's sentence, and the form says to ask a system admin.
 --}}
 @use('App\Support\Admin\Words')
 @php
@@ -68,7 +69,16 @@
                     <div class="form-hint" id="keyClientHint">Choose an app only if you ticked the box above. The key works for that app only, and that cannot be changed. Removing the app revokes the key.</div>
                     <x-admin.field-error field="clientId" id="keyClientError" />
                 @elseif ($clientsRefused)
-                    <p class="mb-0" data-testid="keyMarkNoClients">You do not have permission to see the apps, so you cannot create a key that signs people in. Ask a system admin.</p>
+                    <label class="form-check">
+                        <input class="form-check-input" type="checkbox" disabled>
+                        <span class="form-check-label">Let this key sign people in</span>
+                    </label>
+                    <label class="form-label mt-2" for="keyClient">The app it is for</label>
+                    <select class="form-select" id="keyClient" disabled aria-describedby="keyClientHint" data-testid="keyClient">
+                        <option value="">None: this key signs nobody in</option>
+                    </select>
+                    <div class="form-hint" id="keyClientHint">{{ \App\Support\Kit\NoPermission::WORDS }}</div>
+                    <p class="mb-0 mt-2" data-testid="keyMarkNoClients">You do not have permission to see the apps, so you cannot create a key that signs people in. Ask a system admin.</p>
                 @else
                     <p class="mb-0" data-testid="keyMarkNoClients">No app is registered yet. <a href="{{ route('admin.clients.new') }}">Register the site as an app</a> first, then come back to create its key.</p>
                 @endif

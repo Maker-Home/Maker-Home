@@ -59,7 +59,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->assertSame(['pluginId' => self::SOURCE_ID, 'state' => 'finished'], $this->onlyCallTo('GET', '/api/v1/importRuns')['query']);
     }
 
-    public function test_a_person_who_may_see_only_the_runs_is_shown_the_runs_and_no_setting_status_or_form(): void
+    public function test_a_person_who_may_see_only_the_runs_is_shown_the_runs_no_setting_or_status_and_a_dry_run_drawn_disabled(): void
     {
         $this->holding(PermissionKey::SystemImportView);
         $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [], 'nextCursor' => null]);
@@ -69,7 +69,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertOk()->assertSee('No import has run yet.')->assertSee('Import runs')->assertSee('Sample source');
         self::assertMenuOffers($response, 'Plugins', true);
         $response->assertDontSee('Settings and keys')->assertDontSee('Recent problems')->assertDontSee('data-testid="pluginState"', false);
-        $response->assertDontSee('data-testid="startForm"', false)->assertDontSee('data-testid="switchOffForm"', false)->assertDontSee('data-testid="switchOnForm"', false);
+        $response->assertDontSee('data-testid="switchOffForm"', false)->assertDontSee('data-testid="switchOnForm"', false);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="startRun">Start a dry run/', (string) $response->getContent());
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plugins/'.self::SOURCE_ID.'/faults'), 'The faults are not asked of a person shown no settings.');
     }
 
@@ -148,7 +149,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk()->assertDontSee('data-testid="realRunForm"', false);
     }
 
-    public function test_a_dry_run_is_not_offered_as_real_to_a_person_who_may_only_look(): void
+    public function test_the_real_run_is_drawn_disabled_for_a_person_who_may_only_look(): void
     {
         $this->holding(PermissionKey::SystemImportView);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
@@ -156,7 +157,9 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
         $this->api->answer('GET', '/api/v1/plugins/'.self::SOURCE_ID, 404, self::refusal('notFound', 'That was not found.'));
 
-        $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk()->assertDontSee('data-testid="realRunForm"', false)->assertSee('A plugin you may not see')->assertDontSee('>'.self::SOURCE_ID.'<', false);
+        $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk()->assertSee('A plugin you may not see')->assertDontSee('>'.self::SOURCE_ID.'<', false)->assertDontSee(' id="realRun"', false);
+
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="realRunForm">Start the real run/', (string) $response->getContent());
     }
 
     public function test_the_confirmed_real_run_is_sent_as_one_that_writes_and_a_refusal_goes_back_to_the_run(): void
@@ -245,7 +248,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertDontSee('data-testid="settleForm"', false);
     }
 
-    public function test_a_person_who_may_only_look_is_not_offered_the_link(): void
+    public function test_a_person_who_may_only_look_is_drawn_finding_undoing_and_resolving_disabled(): void
     {
         $this->holding(PermissionKey::SystemImportView);
         $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
@@ -255,9 +258,29 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             self::line(['sourceReference' => 'source-4714', 'personId' => self::LINKED_ID, 'gone' => true]),
         ], 'nextCursor' => null]);
 
-        $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk()
-            ->assertDontSee('data-testid="findPersonToLink"', false)->assertDontSee('data-testid="unlinkForm"', false)->assertDontSee('data-testid="settleForm"', false)
-            ->assertSee('Not resolved');
+        $html = (string) $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk()->getContent();
+
+        $this->assertDoesNotMatchRegularExpression('/<(a|details) [^>]*data-testid="(findPersonToLink|unlinkForm|settleForm)"/', $html);
+        foreach (['findPersonToLink' => 'Find the person', 'unlinkForm' => 'Undo the link', 'settleForm' => 'Mark as resolved'] as $control => $label) {
+            $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="'.$control.'">'.$label.'/', $html);
+        }
+    }
+
+    public function test_the_pages_of_the_imports_drawn_with_the_view_permission_alone_leave_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID, [PermissionKey::SystemImportView], function (): void {
+            $this->api->always('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::onlyRuns());
+            $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
+            $this->api->answer('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
+                self::line(['linkable' => true]),
+                self::line(['sourceReference' => 'source-4713', 'personId' => self::LINKED_ID, 'settled' => true]),
+                self::line(['sourceReference' => 'source-4714', 'personId' => self::LINKED_ID, 'gone' => true]),
+            ], 'nextCursor' => null]);
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/plugins/'.self::SOURCE_ID, [PermissionKey::SystemImportView], function (): void {
+            $this->api->always('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::onlyRuns());
+            $this->api->answer('GET', '/api/v1/importRuns', 200, ['items' => [], 'nextCursor' => null]);
+        });
     }
 
     public function test_the_person_to_link_is_found_by_search_and_leads_to_the_confirm(): void

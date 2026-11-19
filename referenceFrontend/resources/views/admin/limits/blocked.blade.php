@@ -1,17 +1,18 @@
 {{--
     The blocked addresses (App\Http\Controllers\Admin\Limits\ListBlockedAddresses), a page at a time, each
-    with lifting it behind an "are you sure". Blocking one leads, in the page's header, for a person who
-    may: a link to the form's own page (admin.limits.blockForm) that opens it in a modal over this page,
-    and is that page with script off. On a phone the table stacks.
+    with lifting it behind an "are you sure". Blocking one leads, in the page's header: a link to the form's
+    own page (admin.limits.blockForm) that opens it in a modal over this page, and is that page with script
+    off. Block an IP address and each Unblock are drawn disabled, with the kit's sentence, where $mayBlock
+    says the person lacks the permission. On a phone the table stacks.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin title="Blocked IP addresses">
     <x-page-header title="Blocked IP addresses">These IP addresses cannot reach the site.
         <x-slot:actions>
             <a class="btn btn-outline-secondary" href="{{ route('admin.limits.index') }}">Limits</a>
-            @if ($mayBlock)
+            <x-permitted-action :when="$mayBlock" label="Block an IP address" testid="openBlockForm">
                 <a class="btn btn-danger" href="{{ route('admin.limits.blockForm') }}" data-mh-modal data-testid="openBlockForm">Block an IP address</a>
-            @endif
+            </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
@@ -28,9 +29,11 @@
                         <td>{{ $moments->show($block->createdAt) }}</td>
                         <td>{{ $block->endsAt === null ? 'Stays until an admin unblocks it' : $moments->show($block->endsAt) }}</td>
                         <td>
-                            <x-confirm-action :id="'lift-'.$block->id" :testid="'lift-'.$block->id" tone="primary" small :label="'Unblock'" :title="'Unblock '.$block->range.'?'" confirm="Unblock" :action="route('admin.limits.unblock', ['blockedAddressId' => $block->id])" method="delete">
-                                <p class="mb-0">It can reach the site again. The usual limits still apply.</p>
-                            </x-confirm-action>
+                            <x-permitted-action :when="$mayBlock" label="Unblock" :testid="'lift-'.$block->id" small>
+                                <x-confirm-action :id="'lift-'.$block->id" :testid="'lift-'.$block->id" tone="primary" small :label="'Unblock'" :title="'Unblock '.$block->range.'?'" confirm="Unblock" :action="route('admin.limits.unblock', ['blockedAddressId' => $block->id])" method="delete">
+                                    <p class="mb-0">It can reach the site again. The usual limits still apply.</p>
+                                </x-confirm-action>
+                            </x-permitted-action>
                         </td>
                     </tr>
                 @endforeach

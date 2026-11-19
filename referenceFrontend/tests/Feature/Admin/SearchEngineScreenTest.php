@@ -32,7 +32,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         self::assertNothingInline($response);
     }
 
-    public function test_a_down_engine_says_not_working_and_not_known_and_while_a_run_is_at_work_it_says_so(): void
+    public function test_a_down_engine_says_not_working_and_not_known_while_a_run_is_at_work_it_says_so_and_rebuilds_are_drawn_disabled_without_the_permission(): void
     {
         $this->signInHolding(PermissionKey::SystemSearchView);
         $this->organizationIn();
@@ -42,7 +42,17 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
 
         $response->assertSee('Not working. The search engine does not answer right now.')->assertSee('The search index is being brought up to date now.');
         $response->assertSeeInOrder(['>People</td>', '>12</td>', '>Not known</td>'], false);
-        $response->assertDontSee('data-testid="rebuildAll"', false)->assertDontSee('name="group"', false);
+        $response->assertDontSee(' id="rebuildAll"', false)->assertDontSee('name="group"', false);
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="rebuildAll">Rebuild all/', (string) $response->getContent());
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="rebuild-people">Rebuild/', (string) $response->getContent());
+    }
+
+    public function test_the_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/searchEngine', [PermissionKey::SystemSearchView], function (): void {
+            $this->organizationIn();
+            $this->answer('GET', '/api/v1/searchState', 200, self::state(true, true, false, [['group' => 'people', 'records' => 12, 'documents' => 12]]));
+        });
     }
 
     public function test_where_search_is_not_set_up_it_says_so_and_offers_no_rebuild(): void

@@ -19,9 +19,8 @@
     @include('admin.hooks.pages', ['at' => 'deliveries'])
 
     @inject('access', 'App\Services\Admin\CurrentPerson')
-    @if ($access->holds(\App\ApiClient\PermissionKey::SystemWebhookSubscriptionView) && $access->holds(\App\ApiClient\PermissionKey::SystemWebhookDeliveryView))
-        <x-tabs label="Outgoing webhooks" :tabs="['admin.webhooks' => 'Webhooks', 'admin.webhookDeliveries' => 'Deliveries']" class="mb-3" />
-    @endif
+    <x-tabs label="Outgoing webhooks" :tabs="['admin.webhooks' => 'Webhooks', 'admin.webhookDeliveries' => 'Deliveries']" class="mb-3"
+            :disabled="\App\Support\Kit\NoPermission::tabs(['admin.webhooks' => \App\ApiClient\PermissionKey::SystemWebhookSubscriptionView, 'admin.webhookDeliveries' => \App\ApiClient\PermissionKey::SystemWebhookDeliveryView], $access->holds(...))" />
 
     @if ($subscriptionId !== null)
         <p data-testid="oneSubscription">Showing only the deliveries to <a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscriptionId]) }}">one outgoing webhook</a>. <a href="{{ route('admin.webhookDeliveries') }}">Show all deliveries</a>.</p>

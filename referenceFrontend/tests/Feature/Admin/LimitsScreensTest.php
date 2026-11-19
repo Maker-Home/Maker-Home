@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -113,12 +114,25 @@ final class LimitsScreensTest extends AdminScreenTestCase
         $page->assertDontSee('data-testid="blockForm"', false);
     }
 
-    public function test_a_person_who_may_only_look_is_not_offered_blocking(): void
+    public function test_a_person_who_may_only_look_is_drawn_blocking_and_unblocking_disabled(): void
     {
         $this->signInHolding(['system.rateLimit.view']);
-        $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([A::blockedAddress('block', '198.51.100.0/24', 'Guessing passwords')]));
 
-        $this->get('/admin/limits/blocked')->assertOk()->assertDontSee('data-testid="openBlockForm"', false)->assertSee('Nothing is blocked.');
+        $page = $this->get('/admin/limits/blocked')->assertOk()->assertDontSee('href="http://localhost/admin/limits/blocked/new"', false)->assertDontSee(' id="lift-'.A::id('block').'"', false);
+
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="openBlockForm">Block an IP address/', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="lift-'.A::id('block').'">Unblock/', (string) $page->getContent());
+    }
+
+    public function test_the_pages_of_the_limits_drawn_with_the_view_permission_alone_leave_out_no_control(): void
+    {
+        $this->assertControlsDisabledNotLeftOut('/admin/limits', [PermissionKey::SystemRateLimitView], function (): void {
+            $this->api->answer('GET', '/api/v1/rateLimitHits', 200, A::list([]));
+        });
+        $this->assertControlsDisabledNotLeftOut('/admin/limits/blocked', [PermissionKey::SystemRateLimitView], function (): void {
+            $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([A::blockedAddress('block', '198.51.100.0/24', 'Guessing passwords')]));
+        });
     }
 
     public function test_the_block_form_in_the_modal_is_one_body_a_refusal_comes_back_to_it_and_a_block_made_closes_it(): void

@@ -1,9 +1,11 @@
 {{--
     One outgoing webhook subscription (App\Http\Controllers\Admin\Hooks\ShowWebhookSubscription). Its
-    actions lead, in the page's header: its deliveries, and removing it behind an "are you sure", for a
-    person who may manage subscriptions. Beside the main column what it is sent, each event in words with
-    its name; in the main column the form that changes it. The form is a page's part and not a modal: a
-    new address answers with the page that shows its new signing secret once.
+    actions lead, in the page's header: its deliveries, and removing it behind an "are you sure". Beside
+    the main column what it is sent, each event in words with its name; in the main column the form that
+    changes it. Its deliveries, Remove it and the form's submit are each drawn disabled, with the kit's
+    sentence, for a person who lacks the permission, and the form's fields inside a disabled fieldset. The
+    form is a page's part and not a modal: a new address answers with the page that shows its new signing
+    secret once.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
@@ -17,14 +19,14 @@
             <span class="badge bg-secondary-lt">No personal data: record ids and field names only</span>
         @endif
         <x-slot:actions>
-            @if ($mayReadDeliveries)
-                <a class="btn btn-outline-primary" href="{{ route('admin.webhookDeliveries', ['webhookSubscriptionId' => $subscription->id]) }}">Its deliveries</a>
-            @endif
-            @if ($mayManage)
+            <x-permitted-action :when="$mayReadDeliveries" label="Its deliveries" testid="subscriptionDeliveries">
+                <a class="btn btn-outline-primary" href="{{ route('admin.webhookDeliveries', ['webhookSubscriptionId' => $subscription->id]) }}" data-testid="subscriptionDeliveries">Its deliveries</a>
+            </x-permitted-action>
+            <x-permitted-action :when="$mayManage" label="Remove it" testid="removeSubscriptionForm">
                 <x-confirm-action id="removeSubscription" testid="removeSubscriptionForm" label="Remove it" title="Remove this webhook?" confirm="Remove it" :action="route('admin.webhooks.remove', ['webhookSubscriptionId' => $subscription->id])" method="delete">
                     <p class="mb-0">Nothing more is sent to {{ $subscription->address }}.</p>
                 </x-confirm-action>
-            @endif
+            </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
 
@@ -51,19 +53,21 @@
                 </dl>
             </x-card>
         </x-slot:side>
-        @if ($mayManage)
-            <x-card title="Edit" id="changeTitle">
-                <form method="post" action="{{ route('admin.webhooks.change', ['webhookSubscriptionId' => $subscription->id]) }}" data-testid="changeSubscriptionForm" novalidate>
-                    @csrf
-                    @method('PATCH')
+        <x-card title="Edit" id="changeTitle">
+            <form method="post" action="{{ route('admin.webhooks.change', ['webhookSubscriptionId' => $subscription->id]) }}" data-testid="changeSubscriptionForm" novalidate>
+                @csrf
+                @method('PATCH')
+                <fieldset {{ $mayManage ? '' : 'disabled' }}>
                     <input type="hidden" name="drawn[address]" value="{{ $subscription->address }}">
                     <input type="hidden" name="drawn[hooks]" value="{{ implode(' ', $hookNames) }}">
                     <input type="hidden" name="drawn[carriesPersonalData]" value="{{ $subscription->carriesPersonalData ? '1' : '0' }}">
                     @include('admin.hooks.hookChoices', ['address' => old('address', $subscription->address), 'chosen' => array_values(array_filter((array) old('hooks', $hookNames), is_string(...))), 'carries' => old('carriesPersonalData', $subscription->carriesPersonalData ? '1' : '0') === '1'])
                     <p class="text-secondary">A new URL gets a new signing secret, shown once. You may be asked to confirm it is you.</p>
-                    <button type="submit" class="btn btn-primary">Save the webhook</button>
-                </form>
-            </x-card>
-        @endif
+                    <x-permitted-action :when="$mayManage" label="Save the webhook" testid="saveSubscription">
+                        <button type="submit" class="btn btn-primary" data-testid="saveSubscription">Save the webhook</button>
+                    </x-permitted-action>
+                </fieldset>
+            </form>
+        </x-card>
     </x-split>
 </x-layouts.admin>

@@ -3,8 +3,8 @@
     their order, and nothing else (docs/design.md R575). A person shown no settings sees no status, no
     action and no setting.
 
-    Where the settings are shown, its actions lead, in the page's header, for a person who may manage
-    plugins. Its state is one plain control: Switch on where it is not in use, Switch off behind an "are
+    Where the settings are shown, its actions lead, in the page's header, each drawn disabled, with the
+    kit's sentence, where $mayManage says the person lacks the permission to manage plugins. Its state is one plain control: Switch on where it is not in use, Switch off behind an "are
     you sure" where it is, and Switch on again where it is in use and not used here, since giving it its
     state again is how an update waiting is approved, as the API's reason says. Test it now where it can
     run. Wind it down, for a plugin not off, offers the two states between on and off with what each
@@ -37,42 +37,50 @@
             <span class="text-secondary">{{ IntegrationWords::capability($plugin->capability) }}</span>
         @endif
         <x-slot:actions>
-            @if ($settings !== null && $mayManage)
+            @if ($settings !== null)
                 @if ($settings->state === PluginState::InUse)
-                    <x-confirm-action id="switchOff" testid="switchOffForm" label="Disable" :title="'Disable '.$plugin->name.'?'" confirm="Disable" :action="$stateRoute" method="put">
-                        <x-slot:fields><input type="hidden" name="state" value="{{ PluginState::Off->value }}"></x-slot:fields>
-                        <p>{{ IntegrationWords::pluginStateMeaning(PluginState::Off) }}</p>
-                        <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
-                    </x-confirm-action>
+                    <x-permitted-action :when="$mayManage" label="Disable" testid="switchOffForm">
+                        <x-confirm-action id="switchOff" testid="switchOffForm" label="Disable" :title="'Disable '.$plugin->name.'?'" confirm="Disable" :action="$stateRoute" method="put">
+                            <x-slot:fields><input type="hidden" name="state" value="{{ PluginState::Off->value }}"></x-slot:fields>
+                            <p>{{ IntegrationWords::pluginStateMeaning(PluginState::Off) }}</p>
+                            <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
+                        </x-confirm-action>
+                    </x-permitted-action>
                 @endif
                 @if ($settings->state !== PluginState::InUse || ! $settings->fits)
-                    <form method="post" action="{{ $stateRoute }}" data-testid="switchOnForm">
-                        @csrf
-                        @method('PUT')
-                        <input type="hidden" name="state" value="{{ PluginState::InUse->value }}">
-                        <button type="submit" class="btn btn-primary">{{ $settings->state === PluginState::InUse ? 'Approve update' : 'Enable' }}</button>
-                    </form>
+                    <x-permitted-action :when="$mayManage" :label="$settings->state === PluginState::InUse ? 'Approve update' : 'Enable'" testid="switchOnForm">
+                        <form method="post" action="{{ $stateRoute }}" data-testid="switchOnForm">
+                            @csrf
+                            @method('PUT')
+                            <input type="hidden" name="state" value="{{ PluginState::InUse->value }}">
+                            <button type="submit" class="btn btn-primary">{{ $settings->state === PluginState::InUse ? 'Approve update' : 'Enable' }}</button>
+                        </form>
+                    </x-permitted-action>
                 @endif
                 @if ($settings->fits)
-                    <form method="post" action="{{ route('admin.plugins.test', ['pluginId' => $plugin->id]) }}" data-testid="testForm">
-                        @csrf
-                        <input type="hidden" name="idempotencyKey" value="{{ $testKey }}">
-                        <button type="submit" class="btn btn-outline-secondary">Test it now</button>
-                    </form>
+                    <x-permitted-action :when="$mayManage" label="Test it now" testid="testForm">
+                        <form method="post" action="{{ route('admin.plugins.test', ['pluginId' => $plugin->id]) }}" data-testid="testForm">
+                            @csrf
+                            <input type="hidden" name="idempotencyKey" value="{{ $testKey }}">
+                            <button type="submit" class="btn btn-outline-secondary">Test it now</button>
+                        </form>
+                    </x-permitted-action>
                 @endif
                 @if ($settings->state !== PluginState::Off)
-                    <x-confirm-action id="windDown" testid="windDownForm" tone="secondary" label="Wind it down" :title="'Wind '.$plugin->name.' down'" confirm="Save" :action="$stateRoute" method="put">
-                        <fieldset>
-                            <legend class="form-label">Set it to</legend>
-                            @foreach ([PluginState::Closing, PluginState::HistoryOnly] as $case)
-                                <label class="form-check">
-                                    <input class="form-check-input" type="radio" name="state" value="{{ $case->value }}" @checked($settings->state === $case || ($settings->state === PluginState::InUse && $loop->first))>
-                                    <span class="form-check-label">{{ IntegrationWords::pluginState($case) }}: {{ IntegrationWords::pluginStateMeaning($case) }}</span>
-                                </label>
-                            @endforeach
-                        </fieldset>
-                        <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
-                    </x-confirm-action>
+                    <x-permitted-action :when="$mayManage" label="Wind it down" testid="windDownForm">
+                        <x-confirm-action id="windDown" testid="windDownForm" tone="secondary" label="Wind it down" :title="'Wind '.$plugin->name.' down'" confirm="Save" :action="$stateRoute" method="put">
+                            <fieldset>
+                                <legend class="form-label">Set it to</legend>
+                                @foreach ([PluginState::Closing, PluginState::HistoryOnly] as $case)
+                                    <label class="form-check">
+                                        <input class="form-check-input" type="radio" name="state" value="{{ $case->value }}" @checked($settings->state === $case || ($settings->state === PluginState::InUse && $loop->first))>
+                                        <span class="form-check-label">{{ IntegrationWords::pluginState($case) }}: {{ IntegrationWords::pluginStateMeaning($case) }}</span>
+                                    </label>
+                                @endforeach
+                            </fieldset>
+                            <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
+                        </x-confirm-action>
+                    </x-permitted-action>
                 @endif
             @endif
         </x-slot:actions>

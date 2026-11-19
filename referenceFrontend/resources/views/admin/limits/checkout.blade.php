@@ -1,8 +1,9 @@
 {{--
     Public checkout (App\Http\Controllers\Admin\Limits\ShowPublicCheckout): $state, how it stands as
-    readCheckoutState answers it, with since when and why; for a person who may manage it ($mayManage),
-    "Pause checkout", a link to the form's own page (admin.limits.pauseForm) that opens it in a modal
-    over this page, while no pause holds, and "Resume checkout", one press, while one does; then $alerts,
+    readCheckoutState answers it, with since when and why; "Pause checkout", a link to the form's own page
+    (admin.limits.pauseForm) that opens it in a modal over this page, while no pause holds, and "Resume
+    checkout", one press, while one does, each drawn disabled, with the kit's sentence, where $mayManage
+    says the person lacks the permission to manage it; then $alerts,
     the checkout guard's alerts a page at a time. On a phone the table stacks.
 --}}
 @use('App\ApiClient\CheckoutGuardSource')
@@ -11,15 +12,18 @@
     <x-page-header title="Public checkout">Whether visitors can pay on the public pages, and the declined payments the site is counting.
         <x-slot:actions>
             <a class="btn btn-outline-secondary" href="{{ route('admin.limits.index') }}">Limits</a>
-            @if ($mayManage && $state->pausedAt === null)
-                <a class="btn btn-danger" href="{{ route('admin.limits.pauseForm') }}" data-mh-modal data-testid="openPauseForm">Pause checkout</a>
-            @endif
-            @if ($mayManage && $state->pausedAt !== null)
-                <form method="post" action="{{ route('admin.limits.resume') }}" data-testid="resumeForm">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-primary">Resume checkout</button>
-                </form>
+            @if ($state->pausedAt === null)
+                <x-permitted-action :when="$mayManage" label="Pause checkout" testid="openPauseForm">
+                    <a class="btn btn-danger" href="{{ route('admin.limits.pauseForm') }}" data-mh-modal data-testid="openPauseForm">Pause checkout</a>
+                </x-permitted-action>
+            @else
+                <x-permitted-action :when="$mayManage" label="Resume checkout" testid="resumeForm">
+                    <form method="post" action="{{ route('admin.limits.resume') }}" data-testid="resumeForm">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-primary">Resume checkout</button>
+                    </form>
+                </x-permitted-action>
             @endif
         </x-slot:actions>
     </x-page-header>
