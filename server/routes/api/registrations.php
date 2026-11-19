@@ -7,7 +7,7 @@
  * registration's address, who is registered for an event, and taking a class's attendance: checking
  * people in, marking no-shows and who completed, the ID check step with the orientation photo (CERT-15),
  * and submitting it (EVT-9, EVT-10); and the event walk-in codes an instructor makes to let a person in at
- * the door (EVT-40). Loaded under /api/v1 in the api group.
+ * the door (EVT-40); and a person acknowledging the warning for a missed class (EVT-21). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -18,6 +18,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Registrations\AcceptWaitlistOffer;
+use App\Http\Controllers\Api\Registrations\AcknowledgeNoShow;
 use App\Http\Controllers\Api\Registrations\CancelEventPurchase;
 use App\Http\Controllers\Api\Registrations\CancelEventRegistration;
 use App\Http\Controllers\Api\Registrations\ChangeEventCheckIn;
@@ -67,7 +68,7 @@ Route::post('/people/{personId}/eventRegistrations', [RegisterForEvent::class, '
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     // notFound is the charger's, for a payer merged away while the charge was on its way.
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::NotFound, RefusalCode::WalkInCodeRefused, RefusalCode::PriceChanged),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::NotFound, RefusalCode::WalkInCodeRefused, RefusalCode::PriceChanged),
     KeepIdempotency::class,
     // A repeat sent without a key would register, and charge for the seats, twice (PAY-16).
     RequireIdempotencyKey::class,
@@ -129,11 +130,19 @@ Route::post('/events/{eventId}/registrations', [RegisterPersonForEvent::class, '
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     // A person the caller may not see is unknownReference, as one not on file (R129).
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound),
     KeepIdempotency::class,
     // A repeat sent without a key would register the person twice, or leave two invoices (PAY-16).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+]);
+// The person, or their guardian, acknowledges the warning for a missed class (EVT-21). A repeat changes nothing.
+Route::put('/eventRegistrations/{eventRegistrationId}/noShowAcknowledgment', [AcknowledgeNoShow::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsRegistrationRegister),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NotANoShow),
 ]);
 // The press on the page the link in a purchase's confirmation opens, with that link's token alone (SEC-32).
 Route::put('/eventRegistrations/{eventRegistrationId}/addressConfirmation', [ConfirmRegistrationAddress::class, '__invoke'])->middleware([
@@ -150,7 +159,7 @@ Route::post('/events/{eventId}/purchases', [StartEventPurchase::class, '__invoke
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::WalkInCodeRefused),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::WalkInCodeRefused),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);
@@ -176,7 +185,7 @@ Route::post('/events/{eventId}/waitlistEntries', [JoinEventWaitlist::class, '__i
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AudienceExcludes, RefusalCode::CertificationRequired, RefusalCode::AlreadyRegistered, RefusalCode::EventNotFull),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::CertificationRequired, RefusalCode::AlreadyRegistered, RefusalCode::EventNotFull),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);
@@ -198,7 +207,7 @@ Route::post('/eventWaitlistEntries/{eventWaitlistEntryId}/purchases', [AcceptWai
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::WaitlistEntryLink),
-    DeclareRefusals::using(RefusalCode::OfferRanOut, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
+    DeclareRefusals::using(RefusalCode::OfferRanOut, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
     KeepIdempotency::class,
     AnswerStatus::using(201),
 ]);

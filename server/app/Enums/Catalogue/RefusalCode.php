@@ -683,6 +683,19 @@ enum RefusalCode: string
      */
     case RegistrationBlockDecided = 'registrationBlockDecided';
 
+    /**
+     * The person is blocked from registering for missed classes, so they are not registered, and nothing
+     * they hold already is changed. The refusal carries `blockedUntil`, when the block ends, and names the
+     * person's field (EVT-21).
+     */
+    case RegistrationBlocked = 'registrationBlocked';
+
+    /**
+     * The address typed by a caller nobody signed in cannot register online now. The refusal gives no
+     * reason and names nobody (EVT-4, EVT-21).
+     */
+    case EmailRefused = 'emailRefused';
+
     /** The registration is not a no-show, so nothing of one is excused or acknowledged (EVT-21). */
     case NotANoShow = 'notANoShow';
 
@@ -1043,6 +1056,8 @@ enum RefusalCode: string
             self::ChangeRequestDecided => RefusalType::Conflict,
             // The no-shows part.
             self::RegistrationBlockDecided => RefusalType::Conflict,
+            self::RegistrationBlocked,
+            self::EmailRefused,
             self::NotANoShow => RefusalType::Rule,
             // The time entries part.
             self::NotTeachingTime => RefusalType::Rule,

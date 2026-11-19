@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\NoShows\RegistrationBlocks;
 use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\Notifications\TextConsents;
 use App\Contracts\People\ChatAccounts;
@@ -29,6 +30,7 @@ use App\Support\People\GuardianView;
 use App\Support\People\PersonView;
 use App\Support\People\PersonWhole;
 use App\Support\People\ReachablePoint;
+use Psr\Clock\ClockInterface;
 
 /**
  * Reads together what an answer says about a person (docs/design.md MEM-1, MEM-13, SEC-10), for one
@@ -49,7 +51,8 @@ use App\Support\People\ReachablePoint;
  * are; with it, the plan and the paid-through day of the membership it comes from, read from the same
  * facts and never stored. Whether they leave is the visibility class `account`, the class of the
  * person's memberships. A page of a list reads its plans in one read, and whether each person may be
- * texted in one read of the consents.
+ * texted in one read of the consents. Until when a block from registering holds (EVT-21) is of the same
+ * class, and a page reads it in one statement for everyone on it.
  *
  * One person read alone is read whole: with what a row of a list leaves out ({@see PersonWholeFields}).
  */
@@ -71,6 +74,8 @@ final readonly class PersonViews
      * @param  PersonWholeFields  $wholeFields  What a person's own read says beyond a row.
      * @param  VisibleClassesOfMany  $many  Whose names the caller may see, of many people at once.
      * @param  MembershipPlans  $plans  The plan a membership is on today.
+     * @param  RegistrationBlocks  $blocks  The blocks from registering that hold now.
+     * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private PersonRecords $people,
@@ -88,6 +93,8 @@ final readonly class PersonViews
         private PersonWholeFields $wholeFields,
         private VisibleClassesOfMany $many,
         private MembershipPlans $plans,
+        private RegistrationBlocks $blocks,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -103,7 +110,7 @@ final readonly class PersonViews
 
         $phone = $this->people->phone($person);
 
-        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $this->wholeFields->of($person, $caller));
+        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $this->wholeFields->of($person, $caller), $this->blockedUntil([$person])[$person->id] ?? null);
     }
 
     /**
@@ -130,13 +137,32 @@ final readonly class PersonViews
             $phones[$person->id] = $this->people->phone($person);
         }
         $textable = $this->consents->mayBeTexted($people, $phones);
+        $blocked = $this->blockedUntil($people);
 
-        return array_map(function (Person $person) use ($caller, $standings, $plans, $phones, $textable): PersonView {
+        return array_map(function (Person $person) use ($caller, $standings, $plans, $phones, $textable, $blocked): PersonView {
             $standing = $standings[$person->id] ?? new PersonStanding(null, null);
             $membershipKey = $standing->membership?->id;
 
-            return $this->built($person, $caller, $standing, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null);
+            return $this->built($person, $caller, $standing, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null, $blocked[$person->id] ?? null);
         }, $people);
+    }
+
+    /**
+     * When the block from registering that holds now ends, for each of some people, read in one statement.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, \DateTimeImmutable> By the people's row keys; anyone no block holds for is left out.
+     */
+    private function blockedUntil(array $people): array
+    {
+        $until = [];
+        foreach ($this->blocks->holdingOf(array_map(static fn (Person $person): int => $person->id, $people), $this->clock->now()) as $key => $block) {
+            if ($block->ends_at !== null) {
+                $until[$key] = $block->ends_at->toDateTimeImmutable();
+            }
+        }
+
+        return $until;
     }
 
     /**
@@ -149,8 +175,9 @@ final readonly class PersonViews
      * @param  ?ContactPoint  $phone  Their number for messages; null for none.
      * @param  bool  $mayBeTexted  Whether they may be texted now.
      * @param  ?PersonWhole  $whole  What their own read says beyond a row; null for a row.
+     * @param  ?\DateTimeImmutable  $blockedUntil  When the block from registering that holds now ends; null where none holds.
      */
-    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole): PersonView
+    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil): PersonView
     {
         $email = $this->people->email($person);
         $points = [];
@@ -181,6 +208,7 @@ final readonly class PersonViews
             $standing->membership === null ? null : $standing->paidThrough,
             $mayBeTexted,
             $whole,
+            $blockedUntil,
         );
     }
 

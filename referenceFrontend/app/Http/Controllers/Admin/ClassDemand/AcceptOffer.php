@@ -102,7 +102,7 @@ final readonly class AcceptOffer
             }
         }
         if ($faults !== [] || ! $starts instanceof \DateTimeImmutable || $ends instanceof ShownRefusal) {
-            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was sent is not right.', 'The frontend did not send the form: the start is missing or a moment is not a date and time.', $faults, null, null, null, null, null, null, null, null, null, null));
+            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was sent is not right.', 'The frontend did not send the form: the start is missing or a moment is not a date and time.', $faults, null, null, null, null, null, null, null, null, null, null, null));
         }
         $areaId = FormInput::text($request, 'areaId');
 

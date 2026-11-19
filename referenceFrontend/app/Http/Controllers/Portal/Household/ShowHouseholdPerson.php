@@ -123,7 +123,7 @@ final readonly class ShowHouseholdPerson
         $coming = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $this->api->listPersonEventRegistrations($personId, $cursor, self::REGISTRATIONS_PAGE);
+            $list = $this->api->listPersonEventRegistrations($personId, cursor: $cursor, limit: self::REGISTRATIONS_PAGE);
             if ($list instanceof Refusal) {
                 return $this->refusals->forPerson($list, 'listPersonEventRegistrations');
             }

@@ -173,6 +173,8 @@ enum RefusalCode: string
     case ChangeRequestPending = 'changeRequestPending';
     case ChangeRequestDecided = 'changeRequestDecided';
     case RegistrationBlockDecided = 'registrationBlockDecided';
+    case RegistrationBlocked = 'registrationBlocked';
+    case EmailRefused = 'emailRefused';
     case NotANoShow = 'notANoShow';
     case NotTeachingTime = 'notTeachingTime';
     case SettingsNeeded = 'settingsNeeded';

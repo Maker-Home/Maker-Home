@@ -362,7 +362,7 @@ final class SampleSetTest extends ApiTestCase
         $this->assertGreaterThan(0, DB::table('event_registrations')->where('event_id', $submitted[0])->whereNotNull('completed_at')->count());
     }
 
-    public function test_six_sample_people_missed_classes_with_a_warning_a_block_that_waits_one_approved_one_declined_and_one_excused(): void
+    public function test_six_sample_people_missed_classes_with_a_warning_one_acknowledged_a_block_that_waits_one_approved_one_declined_and_one_excused(): void
     {
         $names = [];
         foreach (SampleRoster::people() as $sample) {
@@ -373,8 +373,12 @@ final class SampleSetTest extends ApiTestCase
         foreach (NoShowSamples::PEOPLE as $purpose => $number) {
             $person = $this->person($names[$number]);
             $blocks = DB::table('registration_blocks')->where('person_id', $person->id)->orderBy('id')->pluck('state')->all();
-            if (in_array($purpose, ['warning', 'acknowledged'], true)) {
-                $this->assertNotNull($noShows->warningOf($person), "{$purpose} has a warning.");
+            if ($purpose === 'warning') {
+                $this->assertNotNull($noShows->warningOf($person), 'The warning is not acknowledged.');
+                $this->assertSame([], $blocks, "{$purpose} has no block.");
+            } elseif ($purpose === 'acknowledged') {
+                $this->assertNull($noShows->warningOf($person), 'The warning is acknowledged.');
+                $this->assertSame(1, DB::table('event_registrations')->where('person_id', $person->id)->where('no_show_acknowledged_by_person_id', $person->id)->count());
                 $this->assertSame([], $blocks, "{$purpose} has no block.");
             } else {
                 $this->assertSame($expected[$purpose], $blocks, "{$purpose}'s block.");
@@ -530,7 +534,9 @@ final class SampleSetTest extends ApiTestCase
         $ages = $this->app->make(PersonAges::class);
         $book = $this->app->make(EventBook::class);
         $checked = 0;
-        foreach (DB::table('event_registrations')->whereNull('canceled_at')->get() as $row) {
+        // The sample people's registrations alone: other tests of the run leave registrations of their own.
+        $samples = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@example.org')->pluck('person_id')->all();
+        foreach (DB::table('event_registrations')->whereNull('canceled_at')->whereIn('person_id', $samples)->get() as $row) {
             $event = $book->byKeys([(int) $row->event_id])[0];
             $person = (new Person)->newQuery()->whereKey((int) $row->person_id)->sole();
             $start = ($book->meetingsOf([$event])[$event->id] ?? [])[0]->starts_at->toDateTimeImmutable();

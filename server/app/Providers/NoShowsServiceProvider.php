@@ -12,6 +12,7 @@ use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
 use App\Jobs\NoShows\AnnounceRegistrationBlocksEnded;
 use App\Models\NoShows\RegistrationBlock;
+use App\Services\NoShows\BlockedRegistrationNotices;
 use App\Services\NoShows\NoShowLadder;
 use App\Services\NoShows\NoShowNotices;
 use App\Services\NoShows\NoShowReferenceHolder;
@@ -37,12 +38,14 @@ use Illuminate\Support\ServiceProvider;
 /**
  * The no-show policy (docs/design.md EVT-21): the ladder of each person's no-shows, the block from
  * registering it calls for, which waits for an admin, the admin's decisions on it and on a no-show's
- * excuse, and the notices of a no-show that counts, of a block approved and of one ended.
+ * excuse, the notices of a no-show that counts, of a block approved and of one ended, and the email to an
+ * address refused for a block.
  *
  * It fulfils the contracts of the no-shows and of the blocks that hold, declares and checks the policy's
  * settings, resolves the path parameter `registrationBlockId`, registers its holder of references to
- * people for a merge and the person fields of a block's trail, declares the board's queue of no-shows to confirm and its notices, and schedules the
- * daily job that tells of each block that ran out ({@see AnnounceRegistrationBlocksEnded}).
+ * people for a merge and the person fields of a block's trail, declares the board's queue of no-shows to
+ * confirm and its notices, and schedules the daily job that tells of each block that ran out
+ * ({@see AnnounceRegistrationBlocksEnded}).
  */
 final class NoShowsServiceProvider extends ServiceProvider
 {
@@ -76,7 +79,7 @@ final class NoShowsServiceProvider extends ServiceProvider
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::NoShows, 'No-shows to confirm', [QueueKey::NoShows->startingRole()], fn (): QueueReader => $this->app->make(NoShowsQueue::class)));
 
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach ([...NoShowNotices::entries(), ...RegistrationBlockNotices::entries()] as $entry) {
+        foreach ([...NoShowNotices::entries(), ...RegistrationBlockNotices::entries(), ...BlockedRegistrationNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
 

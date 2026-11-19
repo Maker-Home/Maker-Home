@@ -103,7 +103,7 @@ final readonly class RegisterForEvent
         }
         $coming = $this->coming($request, $token->personId);
         if ($coming === []) {
-            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOBODY, 'No one who may be registered was ticked.', ['who' => self::NOBODY], null, null, null, null, null, null, null, null, null, null)), 'registerForEvent', MemberSide::REGISTER_FORM, $backTo);
+            return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOBODY, 'No one who may be registered was ticked.', ['who' => self::NOBODY], null, null, null, null, null, null, null, null, null, null, null)), 'registerForEvent', MemberSide::REGISTER_FORM, $backTo);
         }
         $walkIn = $this->walkIns->find($eventId);
         $amountSent = FormInput::text($request, MemberSide::AMOUNT_FIELD) !== '';

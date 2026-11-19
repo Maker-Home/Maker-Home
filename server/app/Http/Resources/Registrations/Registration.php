@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Registrations;
 
 use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\EventGround\Attendance;
 use App\Enums\EventGround\RegistrationState;
@@ -13,12 +14,13 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
  * A registration for an event, as the API gives it (docs/design.md EVT-3, EVT-7, POR-8): the event, the
  * person and who registered them, where it stands, whether it may be canceled now and until when, until when a cancel gives back everything, the price the seat was given and whether as a member's
- * or a nonmember's, the invoice it is on, its moments, whether the person attended and completed it, and what it rests on and what rests on it (CERT-5). It is its person's record, given only to a
+ * or a nonmember's, the invoice it is on, its moments, whether the person attended and completed it, what it rests on and what rests on it (CERT-5), and, for a no-show, where it stands on the no-show policy's ladder and why an admin excused it (EVT-21). It is its person's record, given only to a
  * caller who may see that person's name (SEC-10); the price and the invoice only to one who may see their
  * money, and who registered them only to one who may see that person.
  */
@@ -51,6 +53,8 @@ final readonly class Registration implements PersonRecordAnswer
      * @param  ?\DateTimeInterface  $completedAt  When they were marked completed, once the class's attendance is submitted; null before that, and for one not marked.
      * @param  list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration that gives it (CERT-5); empty where it rests on nothing.
      * @param  list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, and that a person's cancel of it cancels too, down the chain (CERT-5, EVT-7); empty where none does.
+     * @param  ?RegistrationNoShow  $noShow  Where it stands on the no-show policy's ladder (EVT-21): whether it counts, its step, and when it was acknowledged and excused. Null unless attendance is noShow.
+     * @param  ?NoShowExcuse  $noShowExcuse  Why an admin excused it as a no-show, and who did; null where it is not excused. Given to a caller who sees who is registered for every event.
      * @param  PublicId  $personId  Who is registered, whose record it is, whether named or not.
      */
     public function __construct(
@@ -79,6 +83,8 @@ final readonly class Registration implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?\DateTimeInterface $completedAt,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public array $restsOn,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public array $heldUp,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public ?RegistrationNoShow $noShow,
+        #[Visibility(VisibilityClass::Name)] #[ShownWith(Permission::EventsRegistrationViewAll)] public ?NoShowExcuse $noShowExcuse,
         private PublicId $personId,
     ) {}
 

@@ -11,6 +11,7 @@ use App\Enums\Events\EventPriceFor;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Purchases\PurchaseSubjectType;
 use App\Enums\Purchases\PurchaseType;
+use App\Jobs\NoShows\SendBlockedRegistrationNotice;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
@@ -21,6 +22,7 @@ use App\Services\Events\EventBook;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\Purchases;
+use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\GuestRule;
 use App\Support\Ledger\DueItem;
@@ -34,6 +36,7 @@ use App\Support\Registrations\EventPurchaseDetails;
 use App\Support\Registrations\RegistrationRefused;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Registrations\TypedAttendee;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -47,8 +50,10 @@ use Psr\Log\LoggerInterface;
  * {@see EventPurchaseType}.
  *
  * Opening locks the event's row, so of two buyers wanting its last seat one holds it and the other is
- * refused before anything is made. Its answer and its time are the same whatever is on file: it looks no
- * address up (SEC-16, D214).
+ * refused before anything is made. The address a buyer nobody signed in types is looked up once, for a
+ * block from registering (EVT-4, EVT-21): an address on file for a person a block holds for is refused in
+ * words that give no reason, and an email to that address says why and until when. Every other answer is
+ * the same whatever is on file (SEC-16, D214).
  *
  * A person let in at the door opens one with an event walk-in code (EVT-40), for their own one seat: under
  * the event's lock, once the caller's earlier purchases there are let go, the code must still be open, and
@@ -86,6 +91,8 @@ final readonly class EventPurchases
      * @param  Waitlists  $waitlists  Ends the place whose offered seat a purchase takes.
      * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
      * @param  EventWalkInCodes  $walkInCodes  Whether an event walk-in code still lets a person in.
+     * @param  Dispatcher  $jobs  Pushes the email to an address refused for a block.
+     * @param  AfterTransactions  $after  Pushes it once the call's transaction has ended.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -102,6 +109,8 @@ final readonly class EventPurchases
         private Waitlists $waitlists,
         private WaitlistOpenings $openings,
         private EventWalkInCodes $walkInCodes,
+        private Dispatcher $jobs,
+        private AfterTransactions $after,
     ) {}
 
     /**
@@ -118,17 +127,27 @@ final readonly class EventPurchases
      *                                 event walk-in code; `paymentUnderWay` while a charge for the caller's
      *                                 earlier purchase there is not settled; `walkInCodeRefused` for a code
      *                                 that no longer lets the buyer in; what {@see RegistrationChecks}
-     *                                 refuses, in its order; `overLimit` past the seats one address holds
+     *                                 refuses, in its order, `emailRefused` among it, after which the email
+     *                                 to the address is pushed; `overLimit` past the seats one address holds
      *                                 or lets lapse there, past the free seats for one address, or past the
      *                                 bounds on open purchases; what the price quote refuses.
      */
     public function start(EventPurchaseAsk $ask): StartedPurchase|Refusal
     {
         try {
-            return $this->database->transaction(fn (): StartedPurchase|Refusal => $this->opening($ask));
+            $started = $this->database->transaction(fn (): StartedPurchase|Refusal => $this->opening($ask));
         } catch (RegistrationRefused $refused) {
-            return $refused->refusal;
+            $started = $refused->refusal;
         }
+        if ($started instanceof Refusal && $started->code === RefusalCode::EmailRefused && $ask->email !== null) {
+            // Pushed once the outermost transaction has ended, since the refusal rolls the call back.
+            $email = $ask->email;
+            $this->after->run(function () use ($email): void {
+                $this->jobs->dispatch(new SendBlockedRegistrationNotice($email));
+            });
+        }
+
+        return $started;
     }
 
     /**
@@ -501,7 +520,7 @@ final readonly class EventPurchases
             $attendees[] = new TypedAttendee($child->name, $child->dateOfBirth, false, "children.{$place}");
         }
 
-        return $this->checks->firstRefusalOfTyped($event, $attendees, $ask->attends, $ask->guestCount, $ask->waitlistEntry === null ? null : $this->waitlist->find($ask->waitlistEntry->public_id), $ask->walkInCode !== null);
+        return $this->checks->firstRefusalOfTyped($event, $attendees, $ask->attends, $ask->guestCount, $ask->waitlistEntry === null ? null : $this->waitlist->find($ask->waitlistEntry->public_id), $ask->walkInCode !== null, $ask->email);
     }
 
     /**

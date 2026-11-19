@@ -14,6 +14,7 @@ use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
+use App\Services\NoShows\NoShowAcknowledgments;
 use App\Services\NoShows\NoShowExcuses;
 use App\Services\NoShows\NoShowLadder;
 use App\Services\NoShows\RegistrationBlockDecisions;
@@ -35,7 +36,8 @@ use App\Support\Registrations\RegistrationAsk;
  * the attendance chapter took counted already; and each of the six is settled on the ladder: one counted no-show
  * gives a warning, and two give a block that waits for an admin. Then the sample admin decides: the
  * block of `blocked` is approved, that of `declined` declined, and the latest no-show of `excused` is
- * excused, which withdraws its block. A class the attendance chapter's teacher
+ * excused, which withdraws its block; and the person whose warning is to show as acknowledged
+ * acknowledges it themselves. A class the attendance chapter's teacher
  * teaches, or whose attendance is submitted already, is left as it is. A person registered so once is
  * registered no more, a class submitted is taken no more, a block decided waits no more and a person
  * with a no-show excused is excused no more, so a second load, or a load weeks on, adds nothing.
@@ -73,6 +75,7 @@ final readonly class NoShowSamples implements SampleChapter
      * @param  NoShowLadder  $ladder  Settles each of them.
      * @param  RegistrationBlockDecisions  $decisions  Approves and declines a block.
      * @param  NoShowExcuses  $excuses  Excuses a no-show.
+     * @param  NoShowAcknowledgments  $acknowledgments  Acknowledges the warning of the one whose warning is acknowledged.
      */
     public function __construct(
         private Registrations $registrations,
@@ -82,6 +85,7 @@ final readonly class NoShowSamples implements SampleChapter
         private NoShowLadder $ladder,
         private RegistrationBlockDecisions $decisions,
         private NoShowExcuses $excuses,
+        private NoShowAcknowledgments $acknowledgments,
     ) {}
 
     /**
@@ -210,6 +214,7 @@ final readonly class NoShowSamples implements SampleChapter
             $this->ladder->settle($person);
         }
         $made += $this->decide($context);
+        $made += $this->acknowledged($context);
 
         return $made + (new RegistrationBlock)->newQuery()->whereIn('person_id', $keys)->count() - $blocks;
     }
@@ -285,6 +290,27 @@ final readonly class NoShowSamples implements SampleChapter
         }
 
         return $made;
+    }
+
+    /**
+     * The person whose warning is to show as acknowledged acknowledges it, where it is not yet.
+     *
+     * @param  SampleContext  $context  The load.
+     * @return int 1 where it was acknowledged now, otherwise 0.
+     */
+    private function acknowledged(SampleContext $context): int
+    {
+        $person = $context->people[self::PEOPLE['acknowledged']] ?? null;
+        $warning = $person === null ? null : $this->ladder->warningOf($person);
+        if ($person === null || $warning === null) {
+            return 0;
+        }
+        $done = $this->acknowledgments->acknowledge($warning->registration, $person);
+        if ($done instanceof Refusal) {
+            throw new \LogicException('A sample warning refused its acknowledgment: '.$done->devMessage);
+        }
+
+        return 1;
     }
 
     /**

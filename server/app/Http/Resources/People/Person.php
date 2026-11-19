@@ -37,7 +37,8 @@ use App\Support\PublicId;
  *
  * The fields read alone ({@see ReadAlone}) are given by the person's own read and by every answer that
  * gives the record as its read does, and a row of the list of people leaves them out: their values of the
- * organization's fields, their household, their memberships not ended, their roles and their balance. A
+ * organization's fields, their household, their memberships not ended, their warning for a missed class,
+ * their roles and their balance. A
  * row is built without them, so each is null here where it was not read: in a row, and for a class the
  * caller does not see of the person ({@see PersonWhole}). What the answer holds is each one's `@var`.
  */
@@ -123,6 +124,10 @@ final readonly class Person implements PersonRecordAnswer
     #[Visibility(VisibilityClass::Account)] #[Format(StringFormat::Date)]
     public ?string $paidThrough;
 
+    /** @var ?\DateTimeInterface When the block from registering for missed classes that holds now ends, from which moment they can register again; null where none holds (EVT-21). Registrations they hold stay theirs. Derived. */
+    #[Visibility(VisibilityClass::Account)]
+    public ?\DateTimeInterface $registrationBlockedUntil;
+
     /** @var ?Suspension The suspension that holds now. */
     #[Visibility(VisibilityClass::Admin)]
     public ?Suspension $suspension;
@@ -166,6 +171,10 @@ final readonly class Person implements PersonRecordAnswer
     /** @var list<GivenRole> The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here. */
     #[Visibility(VisibilityClass::Roles)] #[ReadAlone]
     public ?array $roles;
+
+    /** @var ?NoShowWarning Their warning for a missed class: the first counted no-show of the no-show policy's ladder that they, or their guardian, have not acknowledged yet (acknowledgeNoShow). Null for none. It holds nothing back (EVT-21). */
+    #[Visibility(VisibilityClass::Account)] #[ReadAlone]
+    public ?NoShowWarning $noShowWarning;
 
     /** @var LedgerBalance What they owe, what of it is overdue and what they have in credit, added up from the ledger when read (PAY-5, PAY-32). Worked out only for a caller who sees their money. */
     #[Visibility(VisibilityClass::Money)] #[ReadAlone]
@@ -213,6 +222,7 @@ final readonly class Person implements PersonRecordAnswer
         $this->standing = $view->standing;
         $this->plan = $view->plan === null ? null : PlanSummary::of($view->plan);
         $this->paidThrough = $view->paidThrough;
+        $this->registrationBlockedUntil = $view->registrationBlockedUntil;
         $this->suspension = Suspension::of($view->suspension, $view->suspendedBy);
         $this->createdAt = $person->created_at;
         $this->updatedAt = $person->updated_at;
@@ -231,6 +241,7 @@ final readonly class Person implements PersonRecordAnswer
         $this->household = $whole === null || $household === null || $payer === null ? null : Household::of($household->publicId(), $payer, $whole->householdPeople, $whole->householdPlan, $person);
         $this->memberships = $whole?->has(VisibilityClass::Account) === true ? array_map(Membership::of(...), $whole->memberships) : null;
         $this->roles = $whole?->has(VisibilityClass::Roles) === true ? array_map(static fn (GivenRoleView $held): GivenRole => GivenRole::of($held, $whole->nameable), $whole->roles) : null;
+        $this->noShowWarning = NoShowWarning::of($whole?->noShowWarning);
         $this->balance = $whole?->balance === null ? null : LedgerBalance::of($whole->balance);
         $this->included = $included?->values;
         /** @var ?list<PersonInclude> $includable */

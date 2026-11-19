@@ -12,9 +12,12 @@ use App\Models\People\Person;
  * with no address yet and holds it confirmed, since that record is still the person's. An address typed
  * elsewhere that nobody proved is on file for nobody.
  *
- * Joining asks it before a visitor joins as someone new, and the press that confirms a registration's
- * address asks it for the record the registrations move to. No other code decides it. What it answers is never told to a
- * caller who could not already show the address is theirs, but where joining accepts that (D224).
+ * Joining asks it before a visitor joins as someone new, the press that confirms a registration's
+ * address asks it for the record the registrations move to, and registering without signing in asks it
+ * of the address typed, for a block from registering (EVT-4, EVT-21). No other code decides it. What it
+ * answers is never told to a caller who could not already show the address is theirs, but where joining
+ * accepts that (D224), and but for the one fact a blocked address is refused by, in words that give no
+ * reason and name nobody (EVT-4).
  */
 interface AddressOnFile
 {

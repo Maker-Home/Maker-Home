@@ -30,7 +30,8 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * or cancel it waiting already carries that request, by its id and type (EVT-11). One that a person whose
  * code was scanned is not registered says whether a seat is free, and one that a scanned code is not
  * taken says why (POR-12). One that what registering with an event walk-in code would charge is not the
- * amount the person was shown carries that total (EVT-40).
+ * amount the person was shown carries that total (EVT-40). One that a person is blocked from registering
+ * carries when the block ends (EVT-21).
  */
 final readonly class Refusal
 {
@@ -49,8 +50,9 @@ final readonly class Refusal
      * @param  ?CredentialNotAcceptedReason  $reason  Why a scanned code is not taken, for the code `credentialNotAccepted` alone, which always carries it.
      * @param  list<array{id: string, person: array{id: string, name: string}}>  $registrations  The registrations marked completed whose person's identity check is not on record, each by its id and with its person by id and name, that the caller is given, for the code `identityCheckNeeded` alone.
      * @param  ?Money  $total  What the call would charge, tax included, for the code `priceChanged` alone, which always carries it.
+     * @param  ?\DateTimeImmutable  $blockedUntil  When the person's block from registering ends, for the code `registrationBlocked` alone, which always carries it.
      *
-     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a later registration, a request, a seat, a reason or a total is named on a refusal of any other code, or a refusal of one of the three codes that always carry theirs lacks it.
+     * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a later registration, a request, a seat, a reason, a total or a block's end is named on a refusal of any other code, or a refusal of one of the four codes that always carry theirs lacks it.
      */
     public function __construct(
         public RefusalCode $code,
@@ -67,6 +69,7 @@ final readonly class Refusal
         public ?CredentialNotAcceptedReason $reason = null,
         public array $registrations = [],
         public ?Money $total = null,
+        public ?\DateTimeImmutable $blockedUntil = null,
     ) {
         if ($permission !== null && $code !== RefusalCode::PermissionMissing) {
             throw new \InvalidArgumentException('Only a refusal for a missing permission names a permission.');
@@ -97,6 +100,9 @@ final readonly class Refusal
         }
         if (($total !== null) !== ($code === RefusalCode::PriceChanged)) {
             throw new \InvalidArgumentException('A refusal that the price is not the one shown, and no other, carries the total.');
+        }
+        if (($blockedUntil !== null) !== ($code === RefusalCode::RegistrationBlocked)) {
+            throw new \InvalidArgumentException('A refusal that a person is blocked from registering, and no other, carries when the block ends.');
         }
     }
 

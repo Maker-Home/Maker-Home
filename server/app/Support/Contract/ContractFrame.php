@@ -661,6 +661,11 @@ TEXT;
                                 ],
                             ],
                         ],
+                        'blockedUntil' => [
+                            'type' => 'string',
+                            'format' => 'date-time',
+                            'description' => 'For the code registrationBlocked alone: when the person\'s block from registering ends (EVT-21), so a screen can say from when they can register again.',
+                        ],
                     ],
                 ],
             ],

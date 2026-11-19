@@ -10723,6 +10723,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Acknowledge the warning for a missed class.
+     *
+     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/noShowAcknowledgment`, permission events.registration.register.
+     *
+     * @param  string  $eventRegistrationId  The event registration's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function acknowledgeNoShow(string $eventRegistrationId): Registration|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShowAcknowledgment', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Registration::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Mark a person a no-show at a meeting of a class, there and then, from the roster of the teacher card or the roster's page.
      *
      * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}`, permission events.attendance.take.
@@ -11236,14 +11255,18 @@ final readonly class ApiClient
      * `GET /api/v1/people/{personId}/eventRegistrations`, permission events.registration.view.
      *
      * @param  string  $personId  The person's id.
+     * @param  Attendance|null  $attendance  Only registrations with this attendance: noShow keeps the person's no-shows, excused ones among them; attended keeps those checked in at a meeting. Every registration where left out.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonEventRegistrations(string $personId, ?string $cursor = null, ?int $limit = null): RegistrationList|Refusal
+    public function listPersonEventRegistrations(string $personId, ?Attendance $attendance = null, ?string $cursor = null, ?int $limit = null): RegistrationList|Refusal
     {
         $query = [];
+        if ($attendance !== null) {
+            $query['attendance'] = $attendance->value;
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }

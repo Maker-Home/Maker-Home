@@ -32,7 +32,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
     private const array OWN_FIELDS = [
         'id', 'name', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf',
         'inChargeElsewhere', 'importedAt', 'dateOfBirth', 'signInAddress', 'secondFactorSetUp', 'householdId', 'suspended', 'standing',
-        'plan', 'paidThrough', 'untiedChatAccounts', 'nameFields', 'profileFields', 'mayBeTexted', 'household', 'memberships', 'roles', 'balance',
+        'plan', 'paidThrough', 'registrationBlockedUntil', 'untiedChatAccounts', 'nameFields', 'profileFields', 'mayBeTexted', 'household', 'memberships', 'roles', 'noShowWarning', 'balance',
     ];
 
     public function test_a_member_reads_their_own_record_with_the_fields_of_their_classes(): void
@@ -92,9 +92,9 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $byPayer = $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $this->signedIn($payer))->assertStatus(200);
         $byAdult = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $this->signedIn($adult))->assertStatus(200);
 
-        $this->assertSame(['id', 'name', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'nameFields', 'household', 'memberships', 'balance'], array_keys((array) $byPayer->json()));
+        $this->assertSame(['id', 'name', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'nameFields', 'household', 'memberships', 'noShowWarning', 'balance'], array_keys((array) $byPayer->json()));
         $this->assertSame($household->public_id, $byPayer->json('householdId'));
-        $this->assertSame(['id', 'name', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'nameFields', 'household', 'memberships', 'balance'], array_keys((array) $byAdult->json()));
+        $this->assertSame(['id', 'name', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'nameFields', 'household', 'memberships', 'noShowWarning', 'balance'], array_keys((array) $byAdult->json()));
     }
 
     public function test_a_guardian_reads_their_child_s_profile_and_stops_on_the_child_s_eighteenth_birthday(): void

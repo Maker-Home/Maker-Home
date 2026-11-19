@@ -220,6 +220,8 @@ final class RefusalCodes
 
         // The no-shows part.
         'registrationBlockDecided' => 409,
+        'registrationBlocked' => 422,
+        'emailRefused' => 422,
         'notANoShow' => 422,
 
         // The time entries part.

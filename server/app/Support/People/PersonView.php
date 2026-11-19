@@ -15,7 +15,7 @@ use App\Support\PublicId;
  * asked and never stored: the record, the ways to reach them, their guardians with the ways to reach
  * each, the children they are a guardian of, how they sign in, their household, the suspension that
  * holds, where they stand now, with the plan and the paid-through day of the membership that standing
- * comes from, the chat accounts an admin untied from them by hand, whether they may be texted, and for their own read what a row of a list leaves out. The people named in it are only those whose name the caller may see.
+ * comes from, until when a block from registering holds (EVT-21), the chat accounts an admin untied from them by hand, whether they may be texted, and for their own read what a row of a list leaves out. The people named in it are only those whose name the caller may see.
  */
 final readonly class PersonView
 {
@@ -41,6 +41,7 @@ final readonly class PersonView
      * @param  ?string  $paidThrough  That membership's paid-through day, `Y-m-d`; null where none covers them or none is recorded.
      * @param  bool  $mayBeTexted  Whether a text may be sent to them now: their consent stands at their own confirmed number.
      * @param  ?PersonWhole  $whole  What their own read says beyond a row of a list; null for a row.
+     * @param  ?\DateTimeImmutable  $registrationBlockedUntil  When the block from registering that holds now ends; null where none holds.
      */
     public function __construct(
         public Person $person,
@@ -63,5 +64,6 @@ final readonly class PersonView
         public ?string $paidThrough = null,
         public bool $mayBeTexted = false,
         public ?PersonWhole $whole = null,
+        public ?\DateTimeImmutable $registrationBlockedUntil = null,
     ) {}
 }

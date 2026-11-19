@@ -52,9 +52,11 @@ use App\Support\Registrations\EventPurchaseAsk;
  * where the new one is refused, and one whose charge is not settled refuses `paymentUnderWay`. A wrong
  * secret is answered as a purchase that does not exist, and counted against the caller's address.
  *
- * The answer and its time are the same whatever is on file: no address typed is looked up. The email
- * typed is counted under the one count every message to a typed address shares, and one address is given
- * only a few free seats at one event in a day.
+ * The email typed is looked up for one thing alone: an address on file for a person blocked from
+ * registering is refused in words that give no reason, and an email to it says why and until when
+ * (EVT-4, EVT-21). Every other answer is the same whatever is on file. The email typed is counted under
+ * the one count every message to a typed address shares, and one address is given only a few free seats
+ * at one event in a day.
  *
  * A person let in at the door sends the event walk-in code the instructor's card showed (EVT-40), and buys
  * their own one seat with it, signed in or not: it lifts registration that has closed, an event that has

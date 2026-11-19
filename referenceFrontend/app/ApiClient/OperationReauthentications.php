@@ -474,6 +474,7 @@ final class OperationReauthentications
         'setRegistrationCompletion' => Reauthentication::None,
         'clearRegistrationCompletion' => Reauthentication::None,
         'recordRegistrationIdentityCheck' => Reauthentication::None,
+        'acknowledgeNoShow' => Reauthentication::None,
         'markRegistrationNoShow' => Reauthentication::None,
         'clearRegistrationNoShow' => Reauthentication::None,
         'setRegistrationOrientationPhoto' => Reauthentication::None,

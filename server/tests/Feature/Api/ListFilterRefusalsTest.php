@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPlaceType;
 use App\Support\Events\EventPlaceInput;
@@ -25,7 +26,8 @@ use Tests\Feature\Reports\ReportsTestCase;
  * without that permission is answered not found, as it is with no filter at all. The test walks the committed contract, which a test of the default run
  * holds to what the code declares, so a filter declared later is held to it with no line added here. A
  * list that leaves out the rows a caller may not be given before it is paged is let off by name, with
- * its reason.
+ * its reason. A list whose own permission only a relationship gives, never a role, is called by no key,
+ * and is passed over.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -57,6 +59,12 @@ final class ListFilterRefusalsTest extends ReportsTestCase
                 continue;
             }
             $uri = $this->uri((string) $path);
+            if (Permission::from((string) $operation['x-permission'])->level() === Level::None) {
+                // Only a relationship gives the list's permission, never a role, so no key holds it and no key calls the list.
+                $unreached[] = (string) $operation['operationId'];
+
+                continue;
+            }
             $everyOther = array_values(array_unique(array_merge(...array_map(static fn (array $one): array => $one['permissions'], $asked))));
             foreach ($asked as $one) {
                 $name = "{$operation['operationId']} {$one['field']}";

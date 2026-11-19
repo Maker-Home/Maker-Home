@@ -18,7 +18,7 @@ use App\Support\Permissions\GivenRoleView;
  * What a person's own read says of them beyond what a row of a list says (docs/design.md R581, R585), read
  * for one caller and never stored: their values of the fields the organization defines, their household
  * with its people, the memberships that cover them and have not ended, the roles they hold now, and what
- * they owe and have in credit. Each is worked out only where the caller sees its visibility class of the
+ * they owe and have in credit, and their warning for a missed class. Each is worked out only where the caller sees its visibility class of the
  * person, so what a caller may not see is never read, their money above all.
  */
 final readonly class PersonWhole
@@ -34,6 +34,7 @@ final readonly class PersonWhole
      * @param  list<GivenRoleView>  $roles  The holdings of theirs that count now, oldest first.
      * @param  \Closure(Person): bool  $nameable  Whether the caller may see a person's name, which decides who gave a role is named.
      * @param  ?PayerBalance  $balance  What they owe and have in credit; null where it was not worked out.
+     * @param  ?NoShowWarningView  $noShowWarning  Their warning for a missed class not acknowledged; null for none, and where it was not worked out.
      */
     public function __construct(
         public array $worked,
@@ -46,6 +47,7 @@ final readonly class PersonWhole
         public array $roles,
         public \Closure $nameable,
         public ?PayerBalance $balance,
+        public ?NoShowWarningView $noShowWarning = null,
     ) {}
 
     /**

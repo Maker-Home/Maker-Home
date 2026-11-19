@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Agreements\Agreements;
+use App\Contracts\NoShows\RegistrationBlocks;
+use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonAges;
 use App\Contracts\SettingsReader;
@@ -24,6 +26,7 @@ use App\Services\Agreements\AgreementBook;
 use App\Services\Courses\CourseCertifications;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventDays;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Events\EventRuleSet;
 use App\Support\Events\EventsForMembers;
@@ -42,8 +45,15 @@ use App\Support\Registrations\TypedAttendee;
  * the age line of each person's band on the day of the first meeting, a person who comes with a guardian
  * coming with one registered in the same call; the certifications a class's course requires before
  * registering, each person judged by their own holdings and registrations, a certification on its way
- * counting as held (CERT-5), which an admin's registration is not asked; that the waiver an event asks is set up; that nobody is registered twice; and the seats. An
- * unpaid fee is not checked yet.
+ * counting as held (CERT-5), which an admin's registration is not asked; that the waiver an event asks is set up; that nobody is registered twice; and the seats.
+ *
+ * Right after the event's own check comes the block from registering for missed classes (EVT-21): each
+ * person who would hold a seat is refused while an approved block of theirs holds, whatever a walk-in code
+ * or an admin's registration lifts, and the blocks are read once for a call. A blocked guardian still
+ * registers a child who is not blocked. Where a caller nobody signed in types an email, the records that
+ * address is on file for ({@see AddressOnFile}) are asked the same, and a block of any of them refuses the
+ * address in words that give no reason and name nobody (EVT-4). Nothing a person holds already is
+ * touched.
  *
  * An event walk-in code (EVT-40) is one input of these checks, `walkIn`, which both ways of registering
  * pass with a code that works, and the check before a purchase with one is paid passes too. It lifts
@@ -79,6 +89,9 @@ final readonly class RegistrationChecks
      * @param  WaitlistReader  $waitlist  The seats a place on the waitlist with an offer may take.
      * @param  CourseCertifications  $certifications  What a class's course requires, and what a person lacks of it.
      * @param  CertificationsOnTheWay  $onItsWay  What a person lacks of it that is not on its way either.
+     * @param  RegistrationBlocks  $blocks  The blocks from registering that hold.
+     * @param  AddressOnFile  $onFile  The records an address typed is on file for.
+     * @param  EventDays  $eventDays  The organization's day a block ends on.
      */
     public function __construct(
         private EventBook $events,
@@ -95,6 +108,9 @@ final readonly class RegistrationChecks
         private WaitlistReader $waitlist,
         private CourseCertifications $certifications,
         private CertificationsOnTheWay $onItsWay,
+        private RegistrationBlocks $blocks,
+        private AddressOnFile $onFile,
+        private EventDays $eventDays,
     ) {}
 
     /**
@@ -109,7 +125,7 @@ final readonly class RegistrationChecks
      * @param  bool  $lock  Whether the earlier registrations that give a certification on its way are taken for share, as they are where a seat is given; false for a read, which locks nothing.
      * @param  bool  $walkIn  Whether an event walk-in code that works lets the person in, lifting what it lifts.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded` or `registrationClosed` for
-     *                  the event; `audienceExcludes`, `ageLineExcludes`, `guardianNeeded` or
+     *                  the event; `registrationBlocked`, `audienceExcludes`, `ageLineExcludes`, `guardianNeeded` or
      *                  `certificationRequired` naming the person; `guestsNotAllowed` naming `guestCount` for more guests than it takes;
      *                  `agreementNeeded` where the event asks a waiver that is not set up;
      *                  `alreadyRegistered`; `eventFull` for the people and the guests together.
@@ -117,7 +133,7 @@ final readonly class RegistrationChecks
     public function firstRefusal(Event $event, array $people, Person $registrar, int $guestCount = 0, bool $certificationsAsked = true, bool $lock = false, bool $walkIn = false): ?Refusal
     {
         $meetings = $this->events->meetingsOf([$event])[$event->id] ?? [];
-        $refusal = $this->open($event, $meetings, $walkIn);
+        $refusal = $this->open($event, $meetings, $walkIn) ?? $this->blockedRefusal($people, $registrar, ! $certificationsAsked);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -164,14 +180,16 @@ final readonly class RegistrationChecks
      * @param  int  $guestCount  How many guests the buyer brings.
      * @param  ?EventWaitlistEntry  $offer  The place on the waitlist whose offer the seats take; null for none.
      * @param  bool  $walkIn  Whether an event walk-in code that works lets the buyer in, lifting what it lifts.
-     * @return ?Refusal As {@see firstRefusal()}, naming the field of the person typed; never `alreadyRegistered`;
+     * @param  ?string  $email  The email the buyer typed; null for none.
+     * @return ?Refusal As {@see firstRefusal()}, naming the field of the person typed; `emailRefused` for an
+     *                  address on file for a person a block holds for; never `alreadyRegistered`;
      *                  `certificationRequired` wherever the class's course requires any, since nobody typed
      *                  holds one, but with a walk-in code.
      */
-    public function firstRefusalOfTyped(Event $event, array $attendees, bool $buyerAttends, int $guestCount = 0, ?EventWaitlistEntry $offer = null, bool $walkIn = false): ?Refusal
+    public function firstRefusalOfTyped(Event $event, array $attendees, bool $buyerAttends, int $guestCount = 0, ?EventWaitlistEntry $offer = null, bool $walkIn = false, ?string $email = null): ?Refusal
     {
         $meetings = $this->events->meetingsOf([$event])[$event->id] ?? [];
-        $refusal = $this->open($event, $meetings, $walkIn);
+        $refusal = $this->open($event, $meetings, $walkIn) ?? $this->emailRefusal($email);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -257,12 +275,14 @@ final readonly class RegistrationChecks
      * @param  Event  $event  The event, locked.
      * @param  ?Person  $person  Who joins; null for a caller nobody signed in.
      * @param  int  $quantity  The seats wanted.
+     * @param  ?string  $email  The email a caller nobody signed in typed; null for a person.
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded`, `registrationClosed`,
+     *                  `registrationBlocked` for a person signed in, `emailRefused` for an address typed,
      *                  `audienceExcludes`, `certificationRequired`, `alreadyRegistered` or `eventNotFull`.
      */
-    public function joinRefusal(Event $event, ?Person $person, int $quantity): ?Refusal
+    public function joinRefusal(Event $event, ?Person $person, int $quantity, ?string $email = null): ?Refusal
     {
-        $refusal = $this->openRefusal($event);
+        $refusal = $this->openRefusal($event) ?? ($person === null ? $this->emailRefusal($email) : $this->blockedRefusal([$person], $person, false, false));
         if ($refusal !== null) {
             return $refusal;
         }
@@ -379,6 +399,70 @@ final readonly class RegistrationChecks
             $for === EventPriceFor::Member ? $rules->memberPrice : ($rules->nonmemberPrice ?? $rules->memberPrice),
             $fee !== null && $fee->amount > 0 ? $fee : null,
         );
+    }
+
+    /**
+     * The refusal of the first of some people a block from registering holds for now (EVT-21), the blocks
+     * read in one statement for them all.
+     *
+     * @param  list<Person>  $people  Who would hold a seat, the person the call names first.
+     * @param  Person  $registrar  Who registers them.
+     * @param  bool  $byAdmin  Whether an admin registers them, who is told to end the block first.
+     * @param  bool  $named  Whether the refusal names the person's field; false where the call has none.
+     * @return ?Refusal `registrationBlocked`, carrying when the block ends.
+     */
+    private function blockedRefusal(array $people, Person $registrar, bool $byAdmin, bool $named = true): ?Refusal
+    {
+        $holding = $this->blocks->holdingOf(array_map(static fn (Person $person): int => $person->id, $people), $this->days->now());
+        if ($holding === []) {
+            return null;
+        }
+        foreach ($people as $place => $person) {
+            $block = $holding[$person->id] ?? null;
+            if ($block === null) {
+                continue;
+            }
+            $endsAt = $block->ends_at?->toDateTimeImmutable() ?? throw new \LogicException('An approved block has an end.');
+            $day = $this->eventDays->local($endsAt)->format('l, F j');
+            $message = match (true) {
+                $byAdmin => "{$person->name} can't register for classes until {$day}. End their block first, then register them.",
+                $person->id === $registrar->id => "You can't register for classes until {$day}.",
+                default => "{$person->name} can't register for classes until {$day}.",
+            };
+
+            return new Refusal(RefusalCode::RegistrationBlocked, $message, 'An approved block from registering holds for the person; blockedUntil is when it ends.', $named ? self::field($place, 'Blocked from registering.') : [], blockedUntil: $endsAt);
+        }
+
+        return null;
+    }
+
+    /**
+     * The refusal of an email a caller nobody signed in typed, where it is on file for a person a block
+     * from registering holds for now (EVT-4, EVT-21): in words that give no reason and name nobody.
+     *
+     * @param  ?string  $email  The address typed; null for none.
+     * @return ?Refusal `emailRefused`, naming `email`.
+     */
+    private function emailRefusal(?string $email): ?Refusal
+    {
+        if ($email === null || ! $this->addressBlocked($email)) {
+            return null;
+        }
+        $words = 'We can\'t register this address online. Please contact us.';
+
+        return new Refusal(RefusalCode::EmailRefused, $words, $words, ['email' => $words]);
+    }
+
+    /**
+     * Whether an email typed is on file for a person a block from registering holds for now (EVT-21).
+     *
+     * @param  string  $email  The address typed.
+     */
+    private function addressBlocked(string $email): bool
+    {
+        $records = $this->onFile->recordsOf($email);
+
+        return $records !== [] && $this->blocks->holdingOf(array_map(static fn (Person $person): int => $person->id, $records), $this->days->now()) !== [];
     }
 
     /**

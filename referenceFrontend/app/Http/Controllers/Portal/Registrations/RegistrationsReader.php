@@ -118,7 +118,7 @@ final readonly class RegistrationsReader
         if (! $token instanceof CurrentToken) {
             return $this->refusals->forPerson($token ?? PortalRefusals::unreadable(), 'readCurrentToken');
         }
-        $list = $this->api->listPersonEventRegistrations($token->personId, $cursor, self::PAGE);
+        $list = $this->api->listPersonEventRegistrations($token->personId, cursor: $cursor, limit: self::PAGE);
 
         return $list instanceof Refusal ? $this->refusals->forPerson($list, 'listPersonEventRegistrations') : $list;
     }

@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\NoShows\NoShows;
 use App\Contracts\People\Households;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Services\Events\EventDays;
+use App\Services\Events\EventRules;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipService;
 use App\Services\Permissions\HoldingNames;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\Api\Caller;
+use App\Support\People\NoShowWarningView;
 use App\Support\People\PersonWhole;
 
 /**
@@ -21,7 +26,7 @@ use App\Support\People\PersonWhole;
  * PRM-15), for one caller: each whole field only where the caller sees its visibility class of the
  * person, as the one permission function says, so a field the caller may not see is never read. Their
  * values of the organization's fields are of the classes name, profile and admin; the household and the
- * memberships not ended, of the class account; the roles held now, of the class roles; and the balance,
+ * memberships not ended and the warning for a missed class not acknowledged (EVT-21), of the class account; the roles held now, of the class roles; and the balance,
  * of the class money, which is worked out only for a caller who sees it (D187). Each is read in a fixed
  * number of statements, none of them a call to an outside system.
  */
@@ -39,6 +44,9 @@ final readonly class PersonWholeFields
      * @param  RoleGrantService  $grants  The roles held now.
      * @param  HoldingNames  $names  Whose names the caller may see.
      * @param  LedgerReader  $ledger  What they owe and have in credit.
+     * @param  NoShows  $noShows  Their warning for a missed class.
+     * @param  EventRules  $rules  The missed class's title.
+     * @param  EventDays  $days  The day it ended where the organization is.
      */
     public function __construct(
         private PermissionAnswer $permissions,
@@ -49,6 +57,9 @@ final readonly class PersonWholeFields
         private RoleGrantService $grants,
         private HoldingNames $names,
         private LedgerReader $ledger,
+        private NoShows $noShows,
+        private EventRules $rules,
+        private EventDays $days,
     ) {}
 
     /**
@@ -87,6 +98,23 @@ final readonly class PersonWholeFields
             $sees(VisibilityClass::Roles) ? $this->grants->heldBy($person) : [],
             $nameable,
             $sees(VisibilityClass::Money) ? $this->ledger->balance($person) : null,
+            $sees(VisibilityClass::Account) ? $this->warningOf($person) : null,
         );
+    }
+
+    /**
+     * The person's warning for a missed class not acknowledged, with its class; null for none.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function warningOf(Person $person): ?NoShowWarningView
+    {
+        $warning = $this->noShows->warningOf($person);
+        if ($warning === null) {
+            return null;
+        }
+        $event = Event::query()->whereKey($warning->registration->event_id)->firstOrFail();
+
+        return new NoShowWarningView($warning->registration->publicId(), $event->publicId(), $this->rules->of([$event])[$event->id]->title, $this->days->dayOf($warning->classEndedAt));
     }
 }

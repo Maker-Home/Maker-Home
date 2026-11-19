@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Certifications\ClassCertifications;
+use App\Contracts\NoShows\NoShows;
 use App\Contracts\People\PersonPhotoFiles;
+use App\Enums\EventGround\Attendance;
 use App\Enums\EventGround\RegistrationState;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Memberships\Money;
@@ -13,10 +15,12 @@ use App\Http\Resources\Payments\PaymentsCharge;
 use App\Http\Resources\Registrations\AttendeeSummary;
 use App\Http\Resources\Registrations\CanceledRegistration;
 use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
+use App\Http\Resources\Registrations\NoShowExcuse;
 use App\Http\Resources\Registrations\Registrant;
 use App\Http\Resources\Registrations\RegistrantIdentityCheck;
 use App\Http\Resources\Registrations\Registration as RegistrationAnswer;
 use App\Http\Resources\Registrations\RegistrationCancellation;
+use App\Http\Resources\Registrations\RegistrationNoShow;
 use App\Http\Resources\Registrations\RegistrationsMade as RegistrationsMadeAnswer;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Agreements\AgreementVersion;
@@ -35,8 +39,10 @@ use App\Services\Payments\PaymentsReader;
 use App\Support\Certifications\ClassCertification;
 use App\Support\Events\EventRuleSet;
 use App\Support\Memberships\Money as MoneyValue;
+use App\Support\NoShows\NoShow;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use App\Support\Registrations\RegistrationAttendance;
 use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationsMade;
 
@@ -61,6 +67,7 @@ final readonly class RegistrationAnswers
      * @param  ClassCertifications  $certifications  The names of what was earned, and each person's identity check step.
      * @param  OnItsWayAnswers  $onItsWay  What each registration rests on, and what rests on it, as the API gives them.
      * @param  EventWalkInCodeColumns  $walkInColumns  Whether a registration and a purchase name their event walk-in code yet.
+     * @param  NoShows  $noShows  Where each no-show stands on the ladder.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -76,6 +83,7 @@ final readonly class RegistrationAnswers
         private ClassCertifications $certifications,
         private OnItsWayAnswers $onItsWay,
         private EventWalkInCodeColumns $walkInColumns,
+        private NoShows $noShows,
     ) {}
 
     /**
@@ -103,8 +111,9 @@ final readonly class RegistrationAnswers
         $passes = $this->passes->issuedAtOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $attended = $this->attendance->of($registrations);
         $onItsWay = $this->onItsWay->ofEach($registrations);
+        $ladder = $this->ladderOf($registrations, $attended, $people);
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $ladder): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -140,9 +149,71 @@ final readonly class RegistrationAnswers
                 $attended[$registration->id]->submitted ? $registration->completed_at : null,
                 $onItsWay[$registration->id]['restsOn'],
                 $onItsWay[$registration->id]['heldUp'],
+                $attended[$registration->id]->attendance === Attendance::NoShow ? self::noShow($registration, $ladder[$registration->id] ?? null) : null,
+                self::excuse($registration, $people),
                 $person->publicId(),
             );
         }, $registrations);
+    }
+
+    /**
+     * Where each of some registrations that are no-shows stands on the ladder (EVT-21), its people's
+     * ladders read together.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @param  array<int, RegistrationAttendance>  $attended  Each one's attendance, by row key.
+     * @param  array<int, Person>  $people  The people they name, by row key.
+     * @return array<int, NoShow> By the registration's row key; one that is no no-show, or on no ladder, is left out.
+     */
+    private function ladderOf(array $registrations, array $attended, array $people): array
+    {
+        $missed = [];
+        foreach ($registrations as $registration) {
+            $person = $people[$registration->person_id] ?? null;
+            if ($person !== null && $attended[$registration->id]->attendance === Attendance::NoShow) {
+                $missed[$person->id] = $person;
+            }
+        }
+        if ($missed === []) {
+            return [];
+        }
+        $ladder = [];
+        foreach ($this->noShows->of(array_values($missed)) as $noShows) {
+            foreach ($noShows as $noShow) {
+                $ladder[$noShow->registration->id] = $noShow;
+            }
+        }
+
+        return $ladder;
+    }
+
+    /**
+     * A no-show's place on the ladder as the API gives it; not counted where the ladder has none for it,
+     * as while the migration of the no-shows' records is pending.
+     *
+     * @param  Registration  $registration  The registration, a no-show.
+     * @param  ?NoShow  $noShow  Its place on the ladder; null for none.
+     */
+    private static function noShow(Registration $registration, ?NoShow $noShow): RegistrationNoShow
+    {
+        return new RegistrationNoShow($noShow !== null && $noShow->counts, $noShow?->step, $registration->no_show_acknowledged_at, $registration->no_show_excused_at);
+    }
+
+    /**
+     * Why an admin excused a no-show, and who did; null where it is not excused.
+     *
+     * @param  Registration  $registration  The registration.
+     * @param  array<int, Person>  $people  The people the registrations name, by row key, the admins who excused them among them.
+     */
+    private static function excuse(Registration $registration, array $people): ?NoShowExcuse
+    {
+        $reason = $registration->no_show_excuse_reason;
+        if ($registration->no_show_excused_at === null || $reason === null) {
+            return null;
+        }
+        $by = $registration->no_show_excused_by_person_id === null ? null : ($people[$registration->no_show_excused_by_person_id] ?? null);
+
+        return new NoShowExcuse($reason, $by === null ? null : PersonSummary::of($by));
     }
 
     /**
@@ -350,7 +421,8 @@ final readonly class RegistrationAnswers
     }
 
     /**
-     * The people the registrations name, by row key.
+     * The people the registrations name, by row key: who is registered, who registered them, and the admin
+     * who excused a no-show.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @return array<int, Person>
@@ -361,6 +433,9 @@ final readonly class RegistrationAnswers
         foreach ($registrations as $registration) {
             $keys[] = $registration->person_id;
             $keys[] = $registration->registered_by_person_id;
+            if ($registration->no_show_excused_by_person_id !== null) {
+                $keys[] = $registration->no_show_excused_by_person_id;
+            }
         }
 
         return Person::query()->whereKey(array_values(array_unique($keys)))->get()->keyBy('id')->all();

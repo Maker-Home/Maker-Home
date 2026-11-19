@@ -52,6 +52,14 @@ final class RefusalTest extends TestCase
         $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::Malformed, 'm', 'd', total: new Money(0, 'USD')), \InvalidArgumentException::class);
     }
 
+    public function test_a_refusal_that_a_person_is_blocked_and_no_other_carries_when_the_block_ends(): void
+    {
+        $ends = new \DateTimeImmutable('@0');
+        $this->assertSame($ends, (new Refusal(RefusalCode::RegistrationBlocked, 'm', 'd', blockedUntil: $ends))->blockedUntil);
+        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::RegistrationBlocked, 'm', 'd'), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::Malformed, 'm', 'd', blockedUntil: $ends), \InvalidArgumentException::class);
+    }
+
     public function test_every_core_code_is_lower_camel_case(): void
     {
         foreach (RefusalCode::cases() as $case) {

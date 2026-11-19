@@ -7,8 +7,10 @@ namespace App\Services\Registrations;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\WaitlistMode;
 use App\Enums\Registrations\WaitlistEntryEnd;
+use App\Jobs\NoShows\SendBlockedRegistrationNotice;
 use App\Jobs\Registrations\SendWaitlistNotice;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -18,6 +20,7 @@ use App\Services\EventGround\WaitlistModes;
 use App\Services\Events\EventBook;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Purchases\Purchases;
+use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\SeatsTaken;
 use App\Support\Refusal;
@@ -57,6 +60,7 @@ final readonly class Waitlists
      * @param  LoggerInterface  $log  The log.
      * @param  WaitlistModes  $modes  The way each event's waiting list works.
      * @param  WaitlistOpenings  $openings  The seats free at an event.
+     * @param  AfterTransactions  $after  Pushes the email to an address refused once the call's transaction has ended.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -73,6 +77,7 @@ final readonly class Waitlists
         private LoggerInterface $log,
         private WaitlistModes $modes,
         private WaitlistOpenings $openings,
+        private AfterTransactions $after,
     ) {}
 
     /**
@@ -87,12 +92,35 @@ final readonly class Waitlists
      * @param  ?string  $email  The email typed by a caller nobody signed in; null for a person.
      * @param  int  $quantity  The seats wanted, 1 to 9.
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it.
-     * @return EventWaitlistEntry|Refusal A refusal: what {@see RegistrationChecks::joinRefusal()} refuses;
-     *                                    `overLimit` past the places one address holds there.
+     * @return EventWaitlistEntry|Refusal A refusal: what {@see RegistrationChecks::joinRefusal()} refuses,
+     *                                    `emailRefused` among it, after which the email to the address is
+     *                                    pushed; `overLimit` past the places one address holds there.
      */
     public function join(Event $event, ?Person $person, ?string $email, int $quantity, string $callerAddress): EventWaitlistEntry|Refusal
     {
         $address = $person === null && $email !== null ? mb_strtolower(trim($email)) : null;
+        $joined = $this->joining($event, $person, $address, $quantity, $callerAddress);
+        if ($joined instanceof Refusal && $joined->code === RefusalCode::EmailRefused && $email !== null) {
+            // Pushed once the outermost transaction has ended, since the refusal rolls the call back.
+            $this->after->run(function () use ($email): void {
+                $this->jobs->dispatch(new SendBlockedRegistrationNotice($email));
+            });
+        }
+
+        return $joined;
+    }
+
+    /**
+     * Joining, inside its transaction.
+     *
+     * @param  Event  $event  The event.
+     * @param  ?Person  $person  Who joins; null for a caller nobody signed in.
+     * @param  ?string  $address  The address typed, in lower case; null for a person.
+     * @param  int  $quantity  The seats wanted.
+     * @param  string  $callerAddress  The caller's address.
+     */
+    private function joining(Event $event, ?Person $person, ?string $address, int $quantity, string $callerAddress): EventWaitlistEntry|Refusal
+    {
         try {
             return $this->database->transaction(function () use ($event, $person, $address, $quantity, $callerAddress): EventWaitlistEntry|Refusal {
                 $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
@@ -101,7 +129,7 @@ final readonly class Waitlists
                 if ($standing !== null) {
                     return $standing;
                 }
-                $refusal = $this->checks->joinRefusal($locked, $person, $quantity);
+                $refusal = $this->checks->joinRefusal($locked, $person, $quantity, $address);
                 if ($refusal !== null) {
                     return $refusal;
                 }

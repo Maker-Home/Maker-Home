@@ -34,6 +34,7 @@ final readonly class Person
      * @param  Standing|string|null  $standing  Where the person stands now: the best standing of the memberships that cover them, as holder or through their household, and suspended while they are. Null where no membership covers them. Derived (MEM-6).
      * @param  PlanSummary|null  $plan  The plan of the membership the standing comes from. Null where no membership covers them. Derived (ADM-1, MEM-6).
      * @param  string|null  $paidThrough  The last day that membership is paid for, by its periods' latest corrections and its end. Null where no membership covers them, or none is paid for yet. Derived (MEM-6).
+     * @param  \DateTimeImmutable|null  $registrationBlockedUntil  When the block from registering for missed classes that holds now ends, from which moment they can register again; null where none holds (EVT-21). Registrations they hold stay theirs. Derived.
      * @param  Suspension|null  $suspension  The suspension that holds now.
      * @param  \DateTimeImmutable|null  $createdAt  When the record was made.
      * @param  \DateTimeImmutable|null  $updatedAt  When it last changed.
@@ -45,6 +46,7 @@ final readonly class Person
      * @param  Household|null  $household  The household they are in, with its payer, the people on it whose name the caller may see and the plan its account is on. Null where they are in none.
      * @param  list<Membership>|null  $memberships  The memberships that cover them and have not ended, as holder or through their household, the newest first. Every one they ever held is the list of their memberships (listPersonMemberships).
      * @param  list<GivenRole>|null  $roles  The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here.
+     * @param  NoShowWarning|null  $noShowWarning  Their warning for a missed class: the first counted no-show of the no-show policy's ladder that they, or their guardian, have not acknowledged yet (acknowledgeNoShow). Null for none. It holds nothing back (EVT-21).
      * @param  LedgerBalance|null  $balance  What they owe, what of it is overdue and what they have in credit, added up from the ledger when read (PAY-5, PAY-32). Worked out only for a caller who sees their money.
      * @param  PersonIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  list<PersonInclude|string>|null  $includable  Every include this caller may be given for this person, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
@@ -71,6 +73,7 @@ final readonly class Person
         public Standing|string|null $standing,
         public ?PlanSummary $plan,
         public ?string $paidThrough,
+        public ?\DateTimeImmutable $registrationBlockedUntil,
         public ?Suspension $suspension,
         public ?\DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $updatedAt,
@@ -82,6 +85,7 @@ final readonly class Person
         public ?Household $household,
         public ?array $memberships,
         public ?array $roles,
+        public ?NoShowWarning $noShowWarning,
         public ?LedgerBalance $balance,
         public ?PersonIncluded $included,
         public ?array $includable,
@@ -118,6 +122,7 @@ final readonly class Person
             standing: ($data['standing'] ?? null) === null ? null : Decode::caseOrValue(Standing::class, Decode::asString($data['standing'] ?? null)),
             plan: ($data['plan'] ?? null) === null ? null : PlanSummary::fromArray(Decode::asObject($data['plan'] ?? null)),
             paidThrough: ($data['paidThrough'] ?? null) === null ? null : Decode::asString($data['paidThrough'] ?? null),
+            registrationBlockedUntil: ($data['registrationBlockedUntil'] ?? null) === null ? null : Decode::asMoment($data['registrationBlockedUntil'] ?? null),
             suspension: ($data['suspension'] ?? null) === null ? null : Suspension::fromArray(Decode::asObject($data['suspension'] ?? null)),
             createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
             updatedAt: ($data['updatedAt'] ?? null) === null ? null : Decode::asMoment($data['updatedAt'] ?? null),
@@ -129,6 +134,7 @@ final readonly class Person
             household: ($data['household'] ?? null) === null ? null : Household::fromArray(Decode::asObject($data['household'] ?? null)),
             memberships: ($data['memberships'] ?? null) === null ? null : array_map(static fn (mixed $item): Membership => Membership::fromArray(Decode::asObject($item)), Decode::asList($data['memberships'] ?? null)),
             roles: ($data['roles'] ?? null) === null ? null : array_map(static fn (mixed $item): GivenRole => GivenRole::fromArray(Decode::asObject($item)), Decode::asList($data['roles'] ?? null)),
+            noShowWarning: ($data['noShowWarning'] ?? null) === null ? null : NoShowWarning::fromArray(Decode::asObject($data['noShowWarning'] ?? null)),
             balance: ($data['balance'] ?? null) === null ? null : LedgerBalance::fromArray(Decode::asObject($data['balance'] ?? null)),
             included: ($data['included'] ?? null) === null ? null : PersonIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): PersonInclude|string => Decode::caseOrValue(PersonInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
@@ -164,6 +170,7 @@ final readonly class Person
         $fields['standing'] = $this->standing === null ? null : ($this->standing instanceof Standing ? $this->standing->value : $this->standing);
         $fields['plan'] = $this->plan === null ? null : $this->plan->toArray();
         $fields['paidThrough'] = $this->paidThrough;
+        $fields['registrationBlockedUntil'] = $this->registrationBlockedUntil === null ? null : Decode::moment($this->registrationBlockedUntil);
         $fields['suspension'] = $this->suspension === null ? null : $this->suspension->toArray();
         $fields['createdAt'] = $this->createdAt === null ? null : Decode::moment($this->createdAt);
         $fields['updatedAt'] = $this->updatedAt === null ? null : Decode::moment($this->updatedAt);
@@ -175,6 +182,7 @@ final readonly class Person
         $fields['household'] = $this->household === null ? null : $this->household->toArray();
         $fields['memberships'] = $this->memberships === null ? null : array_map(static fn (Membership $item): array => $item->toArray(), $this->memberships);
         $fields['roles'] = $this->roles === null ? null : array_map(static fn (GivenRole $item): array => $item->toArray(), $this->roles);
+        $fields['noShowWarning'] = $this->noShowWarning === null ? null : $this->noShowWarning->toArray();
         $fields['balance'] = $this->balance === null ? null : $this->balance->toArray();
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (PersonInclude|string $item): string => ($item instanceof PersonInclude ? $item->value : $item), $this->includable);

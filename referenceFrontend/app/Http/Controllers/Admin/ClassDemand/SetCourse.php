@@ -48,7 +48,7 @@ final readonly class SetCourse
         $form = $this->urls->route('admin.classDemand.suggestions.course', ['classRequestId' => $classRequestId]);
         $courseId = FormInput::text($request, 'courseId');
         $changed = $courseId === ''
-            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Choose a course.', 'The frontend did not send the form: no course was chosen.', ['courseId' => 'Choose a course.'], null, null, null, null, null, null, null, null, null, null))
+            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Choose a course.', 'The frontend did not send the form: no course was chosen.', ['courseId' => 'Choose a course.'], null, null, null, null, null, null, null, null, null, null, null))
             : $this->api->changeClassRequest($classRequestId, new ChangeClassRequestRequest(courseId: $courseId));
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeClassRequest', self::FORM, $form);

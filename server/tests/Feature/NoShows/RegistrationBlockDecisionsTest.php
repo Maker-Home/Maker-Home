@@ -116,6 +116,8 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
     {
         [$person, $block, $missed] = $this->waitingBlock();
         [$admin, $as] = $this->signedIn([Permission::EventsRegistrationBlockDecide, Permission::MembersPersonView]);
+        // Registered while the block waits, since an approved one refuses a registration.
+        $attended = $this->registered($this->aClass(60), $person);
 
         $this->excuseThrough($missed[1], $as)->assertStatus(200)->assertJsonPath('id', $missed[1]->public_id);
         $excused = $this->stored(Registration::class)->whereKey($missed[1]->id)->sole();
@@ -131,7 +133,6 @@ final class RegistrationBlockDecisionsTest extends RegistrationBlocksTestCase
         $this->excuseThrough($missed[1], $as)->assertStatus(200);
         $this->assertSame('active', $this->read($again, $this->reader())->assertStatus(200)->json('status'), 'An excuse ends no approved block.');
 
-        $attended = $this->registered($this->aClass(60), $person);
         $this->excuseThrough($attended, $as)->assertStatus(422)->assertJsonPath('error.code', 'notANoShow')
             ->assertJsonPath('error.message', 'You can\'t excuse this registration, because it isn\'t a no-show.');
         $this->assertNull($this->stored(Registration::class)->whereKey($attended->id)->sole()->no_show_excused_at);

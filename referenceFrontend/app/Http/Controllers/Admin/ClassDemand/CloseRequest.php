@@ -54,7 +54,7 @@ final readonly class CloseRequest
         $backTo = $this->urls->route(FormInput::text($request, 'from') === 'suggestions' ? ShowClassRequests::SUGGESTIONS : 'admin.classDemand.requests');
         $reason = FormInput::text($request, 'reason');
         $closed = $reason === ''
-            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Give the reason.', 'The frontend did not send the form: the reason is empty.', ['reason' => 'Give the reason.'], null, null, null, null, null, null, null, null, null, null))
+            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Give the reason.', 'The frontend did not send the form: the reason is empty.', ['reason' => 'Give the reason.'], null, null, null, null, null, null, null, null, null, null, null))
             : $this->api->withdrawClassRequest($classRequestId, $reason);
         if ($closed instanceof Refusal) {
             return $this->outcome->refused($request, $closed, 'withdrawClassRequest', self::form($classRequestId), $backTo);
