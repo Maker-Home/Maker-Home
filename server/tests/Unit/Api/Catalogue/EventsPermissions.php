@@ -29,7 +29,7 @@ final class EventsPermissions
         'events.event.read' => ['level' => 'none', 'relationships' => ['audience'], 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.class.schedule' => ['level' => 'none', 'relationships' => ['own', 'courseInstructor'], 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.registration.register' => ['level' => 'none', 'relationships' => ['own', 'guardian'], 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
-        'events.registration.view' => ['level' => 'none', 'relationships' => ['own', 'payer', 'householdAdult', 'guardian', 'scopeSubject'], 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
+        'events.registration.view' => ['level' => 'view', 'relationships' => ['own', 'payer', 'householdAdult', 'guardian', 'scopeSubject'], 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.registration.cancel' => ['level' => 'manage', 'relationships' => ['own', 'guardian', 'scopeSubject'], 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.registration.reissuePass' => ['level' => 'manage', 'relationships' => ['own', 'guardian'], 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.registration.viewAll' => ['level' => 'view', 'relationships' => [], 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],

@@ -11387,16 +11387,20 @@ final readonly class ApiClient
      *
      * @param  string  $personId  The person's id.
      * @param  Attendance|null  $attendance  Only registrations with this attendance: noShow keeps the person's no-shows, excused ones among them; attended keeps those checked in at a meeting. Every registration where left out.
+     * @param  RegistrationSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonEventRegistrations(string $personId, ?Attendance $attendance = null, ?string $cursor = null, ?int $limit = null): RegistrationList|Refusal
+    public function listPersonEventRegistrations(string $personId, ?Attendance $attendance = null, ?RegistrationSort $sort = null, ?string $cursor = null, ?int $limit = null): RegistrationList|Refusal
     {
         $query = [];
         if ($attendance !== null) {
             $query['attendance'] = $attendance->value;
+        }
+        if ($sort !== null) {
+            $query['sort'] = $sort->value;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;

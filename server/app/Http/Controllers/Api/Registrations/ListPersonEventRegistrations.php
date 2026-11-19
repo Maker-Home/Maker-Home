@@ -18,11 +18,11 @@ use App\Support\Refusal;
 use App\Support\Registrations\RegistrationFilter;
 
 /**
- * List a person's registrations for events (docs/design.md POR-8): every one, canceled ones included, the
- * oldest first, with where each stands; or those with one attendance (EVT-21): the person's no-shows, as
- * the no-show policy's ladder names them, or those checked in at a meeting, kept before the page is cut.
- * A person reads their own, a guardian their child's, and an adult
- * on a family account those of everyone on it (PRM-15, D142); a person the caller may not be given is
+ * List a person's registrations for events (docs/design.md POR-8, ADM-2): every one, canceled ones included,
+ * by when each was made, the oldest first or, asked, the newest first, with where each stands and when its
+ * event starts; or those with one attendance (EVT-21): the person's no-shows, as the no-show policy's
+ * ladder names them, or those checked in at a meeting, kept before the page is cut. A person reads their
+ * own, a guardian their child's, and an adult on a family account those of everyone on it (PRM-15, D142); a person the caller may not be given is
  * answered not found, as an id that names nobody (R129).
  */
 final readonly class ListPersonEventRegistrations
@@ -43,7 +43,7 @@ final readonly class ListPersonEventRegistrations
     /**
      * One page of the person's registrations.
      *
-     * @param  ListPersonEventRegistrationsRequest  $request  The attendance asked for, and the page.
+     * @param  ListPersonEventRegistrationsRequest  $request  The attendance and the order asked for, and the page.
      * @param  Person  $personId  The person the path named.
      * @return RegistrationList|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
@@ -51,7 +51,7 @@ final readonly class ListPersonEventRegistrations
     {
         $attendance = $request->attendance();
         $shown = $attendance === null ? null : fn (array $registrations): array => $this->withAttendance($attendance, $personId, array_values($registrations));
-        $page = $this->reader->page(new RegistrationFilter(personKey: $personId->id), $request->page(), $shown);
+        $page = $this->reader->page(new RegistrationFilter(personKey: $personId->id, sort: $request->sort()), $request->page(), $shown);
         if ($page instanceof Refusal) {
             return $page;
         }

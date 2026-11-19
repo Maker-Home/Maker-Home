@@ -32,7 +32,7 @@ final class RegistrationsCatalogueTest extends TestCase
     /** @var array<string, Level> Each key of registrations, with its level. */
     private const array KEYS = [
         'events.registration.register' => Level::None,
-        'events.registration.view' => Level::None,
+        'events.registration.view' => Level::View,
         'events.registration.cancel' => Level::Manage,
         'events.registration.reissuePass' => Level::Manage,
         'events.registration.viewAll' => Level::View,
@@ -66,7 +66,7 @@ final class RegistrationsCatalogueTest extends TestCase
         $this->assertTrue(Permission::EventsRegistrationViewAll->readsPersonalData());
     }
 
-    public function test_a_person_registers_reads_and_cancels_their_own_or_a_childs_an_adult_reads_the_family_accounts_and_no_role_registers_or_reads_for_them(): void
+    public function test_a_person_registers_reads_and_cancels_their_own_or_a_childs_an_adult_reads_the_family_accounts_no_role_registers_for_them_and_a_role_that_views_events_reads_everyones(): void
     {
         $this->assertSame([Relationship::Own, Relationship::Guardian], Permission::EventsRegistrationRegister->relationships());
         $this->assertSame([Relationship::Own, Relationship::Guardian, Relationship::ScopeSubject], Permission::EventsRegistrationCancel->relationships(), 'And the link that manages one registration.');
@@ -74,7 +74,7 @@ final class RegistrationsCatalogueTest extends TestCase
         $this->assertSame([Relationship::ScopeSubject], Permission::EventsRegistrationConfirmAddress->relationships(), 'Only the link that proves an address presses its button.');
         $everything = LevelPermissions::givenBy(AreaLevels::everywhere(Level::Manage), []);
         $this->assertNotContains(Permission::EventsRegistrationRegister, $everything);
-        $this->assertNotContains(Permission::EventsRegistrationView, $everything);
+        $this->assertContains(Permission::EventsRegistrationView, LevelPermissions::givenBy(AreaLevels::everywhere(Level::View), []), 'A role that views events reads every person\'s registrations.');
         $this->assertContains(Permission::EventsRegistrationCancel, $everything, 'A role that manages events cancels every registration.');
         $this->assertSame([Relationship::Own, Relationship::Guardian], Permission::EventsRegistrationReissuePass->relationships(), 'A new pass is sent for one\'s own or a child\'s, and never by a link.');
         $this->assertContains(Permission::EventsRegistrationReissuePass, $everything, 'A role that manages events sends a new pass for any registration.');

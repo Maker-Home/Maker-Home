@@ -173,8 +173,9 @@ final readonly class RegistrationReader
     }
 
     /**
-     * One page of registrations, the oldest first. Where only some may be shown, the others are left out
-     * before the page is cut, so neither a count nor an empty page tells of them.
+     * One page of registrations, in the filter's order, the oldest first where it names none. Where only
+     * some may be shown, the others are left out before the page is cut, so neither a count nor an empty
+     * page tells of them.
      *
      * @param  RegistrationFilter  $filter  Which.
      * @param  PageRequest  $page  The page asked for.
@@ -183,7 +184,15 @@ final readonly class RegistrationReader
      */
     public function page(RegistrationFilter $filter, PageRequest $page, ?\Closure $shown = null): Page|Refusal
     {
-        $query = Registration::query()->orderBy('id');
+        $query = Registration::query();
+        if ($filter->sort === null) {
+            $query->orderBy('id');
+        } else {
+            $direction = $filter->sort->isDescending() ? 'desc' : 'asc';
+            foreach ($filter->sort->columns() as $column) {
+                $query->orderBy($column, $direction);
+            }
+        }
         if ($filter->personKey !== null) {
             $query->where('person_id', $filter->personKey);
         }

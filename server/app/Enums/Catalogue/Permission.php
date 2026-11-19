@@ -1274,9 +1274,10 @@ enum Permission: string
 
     /**
      * Read one's own registrations for events, a child's, or those of the others on a family account where
-     * one is an adult on it. No role gives it.
+     * one is an adult on it; and every person's, for a role at the view level of events, as the person
+     * page's registrations and activity read them.
      *
-     * @see docs/design.md POR-8, PRM-15, D142
+     * @see docs/design.md POR-8, PRM-15, D142, ADM-2
      */
     case EventsRegistrationView = 'events.registration.view';
 
@@ -2176,11 +2177,12 @@ enum Permission: string
             self::EventsEventRead,
             // An instructor of a course schedules a class of it through a relationship alone.
             self::EventsClassSchedule => Level::None,
-            // The registrations part: a person registers, reads and cancels their own through a
-            // relationship alone; a role that manages events cancels every registration.
+            // The registrations part: a person registers and cancels their own through a relationship
+            // alone; a role that views events reads every person's registrations, and a role that
+            // manages events cancels every registration.
             self::EventsRegistrationRegister,
-            self::EventsRegistrationView,
             self::EventsRegistrationConfirmAddress => Level::None,
+            self::EventsRegistrationView,
             self::EventsRegistrationViewAll,
             self::EventsRosterView,
             self::EventsWaitlistView => Level::View,

@@ -141,6 +141,7 @@ final readonly class RegistrationAnswers
                 $registration->publicId(),
                 $event->publicId(),
                 $titles[$event->id],
+                $terms[$registration->id]->startsAt,
                 $byLink && $registration->address_confirmed_at === null ? null : PersonSummary::of($person),
                 $registrar === null ? null : PersonSummary::of($registrar),
                 $keyId instanceof PublicId ? $keyId : null,
