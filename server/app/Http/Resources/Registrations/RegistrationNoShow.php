@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
+use App\Models\Registrations\Registration;
+use App\Support\NoShows\NoShow;
+
 /**
  * A registration that is a no-show, on the ladder of the no-show policy (docs/design.md EVT-21): whether
  * it counts and its step, both worked out when read and never stored, and when it was acknowledged and
@@ -23,4 +26,16 @@ final readonly class RegistrationNoShow
         public ?\DateTimeInterface $acknowledgedAt,
         public ?\DateTimeInterface $excusedAt,
     ) {}
+
+    /**
+     * A no-show's place on the ladder as the API gives it; not counted where the ladder has none for it,
+     * as while the migration of the no-shows' records is pending.
+     *
+     * @param  Registration  $registration  The registration, a no-show.
+     * @param  ?NoShow  $noShow  Its place on the ladder; null for none.
+     */
+    public static function of(Registration $registration, ?NoShow $noShow): self
+    {
+        return new self($noShow !== null && $noShow->counts, $noShow?->step, $registration->no_show_acknowledged_at, $registration->no_show_excused_at);
+    }
 }

@@ -60,6 +60,61 @@ final readonly class RegistrationBlockAnswers
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
         /** @var array<int, Registration> $registrations */
         $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (RegistrationBlock $block): int => $block->event_registration_id, $blocks))))->get()->keyBy('id')->all();
+        $answered = $this->registrationsOf(array_values($registrations));
+        $blocked = [];
+        foreach ($blocks as $block) {
+            $blocked[$block->person_id] = $people[$block->person_id];
+        }
+        $steps = [];
+        foreach ($this->noShows->of(array_values($blocked)) as $ladder) {
+            foreach ($ladder as $noShow) {
+                /** @var NoShow $noShow */
+                $steps[$noShow->registration->id] = $noShow->step;
+            }
+        }
+        $now = $this->terms->now();
+
+        return array_map(function (RegistrationBlock $block) use ($people, $registrations, $answered, $steps, $now): RegistrationBlockAnswer {
+            $registration = $registrations[$block->event_registration_id];
+            $step = $steps[$registration->id] ?? null;
+            [$days, $startsAt, $endsAt] = match ($block->state) {
+                RegistrationBlockState::Pending => self::waiting($this->terms->daysOf($step), $now, $this->terms),
+                RegistrationBlockState::Approved => [$block->days, $block->starts_at, $block->ends_at],
+                default => [null, null, null],
+            };
+            $decider = $block->decided_by_person_id === null ? null : ($people[$block->decided_by_person_id] ?? null);
+            $ender = $block->ended_by_person_id === null ? null : ($people[$block->ended_by_person_id] ?? null);
+
+            return new RegistrationBlockAnswer(
+                $block->publicId(),
+                PersonSummary::of($people[$block->person_id]),
+                RegistrationBlockStatus::of($block->state, $block->ends_at, $now),
+                $answered[$registration->id],
+                $step,
+                $days,
+                $startsAt,
+                $endsAt,
+                $decider === null ? null : PersonSummary::of($decider),
+                $block->decided_at,
+                $block->decline_reason,
+                $ender === null ? null : PersonSummary::of($ender),
+                $block->end_reason,
+            );
+        }, $blocks);
+    }
+
+    /**
+     * Some registrations as a block and a person's history of no-shows give them: each with its class's
+     * title and the day the class's last meeting ended, in a fixed number of statements.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, RegistrationBlockRegistration> By the registration's row key.
+     */
+    public function registrationsOf(array $registrations): array
+    {
+        if ($registrations === []) {
+            return [];
+        }
         $events = array_values(Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->all());
         $titles = [];
         foreach ($this->rules->of($events) as $key => $set) {
@@ -77,46 +132,12 @@ final readonly class RegistrationBlockAnswers
         foreach ($events as $event) {
             $eventIds[$event->id] = $event->publicId();
         }
-        $blocked = [];
-        foreach ($blocks as $block) {
-            $blocked[$block->person_id] = $people[$block->person_id];
+        $answered = [];
+        foreach ($registrations as $registration) {
+            $answered[$registration->id] = new RegistrationBlockRegistration($registration->publicId(), $eventIds[$registration->event_id], $titles[$registration->event_id] ?? '', $endsOn[$registration->event_id] ?? null);
         }
-        $steps = [];
-        foreach ($this->noShows->of(array_values($blocked)) as $ladder) {
-            foreach ($ladder as $noShow) {
-                /** @var NoShow $noShow */
-                $steps[$noShow->registration->id] = $noShow->step;
-            }
-        }
-        $now = $this->terms->now();
 
-        return array_map(function (RegistrationBlock $block) use ($people, $registrations, $titles, $endsOn, $eventIds, $steps, $now): RegistrationBlockAnswer {
-            $registration = $registrations[$block->event_registration_id];
-            $step = $steps[$registration->id] ?? null;
-            [$days, $startsAt, $endsAt] = match ($block->state) {
-                RegistrationBlockState::Pending => self::waiting($this->terms->daysOf($step), $now, $this->terms),
-                RegistrationBlockState::Approved => [$block->days, $block->starts_at, $block->ends_at],
-                default => [null, null, null],
-            };
-            $decider = $block->decided_by_person_id === null ? null : ($people[$block->decided_by_person_id] ?? null);
-            $ender = $block->ended_by_person_id === null ? null : ($people[$block->ended_by_person_id] ?? null);
-
-            return new RegistrationBlockAnswer(
-                $block->publicId(),
-                PersonSummary::of($people[$block->person_id]),
-                RegistrationBlockStatus::of($block->state, $block->ends_at, $now),
-                new RegistrationBlockRegistration($registration->publicId(), $eventIds[$registration->event_id], $titles[$registration->event_id] ?? '', $endsOn[$registration->event_id] ?? null),
-                $step,
-                $days,
-                $startsAt,
-                $endsAt,
-                $decider === null ? null : PersonSummary::of($decider),
-                $block->decided_at,
-                $block->decline_reason,
-                $ender === null ? null : PersonSummary::of($ender),
-                $block->end_reason,
-            );
-        }, $blocks);
+        return $answered;
     }
 
     /**

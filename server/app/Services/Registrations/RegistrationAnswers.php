@@ -149,8 +149,8 @@ final readonly class RegistrationAnswers
                 $attended[$registration->id]->submitted ? $registration->completed_at : null,
                 $onItsWay[$registration->id]['restsOn'],
                 $onItsWay[$registration->id]['heldUp'],
-                $attended[$registration->id]->attendance === Attendance::NoShow ? self::noShow($registration, $ladder[$registration->id] ?? null) : null,
-                self::excuse($registration, $people),
+                $attended[$registration->id]->attendance === Attendance::NoShow ? RegistrationNoShow::of($registration, $ladder[$registration->id] ?? null) : null,
+                NoShowExcuse::of($registration, $people),
                 $person->publicId(),
             );
         }, $registrations);
@@ -185,35 +185,6 @@ final readonly class RegistrationAnswers
         }
 
         return $ladder;
-    }
-
-    /**
-     * A no-show's place on the ladder as the API gives it; not counted where the ladder has none for it,
-     * as while the migration of the no-shows' records is pending.
-     *
-     * @param  Registration  $registration  The registration, a no-show.
-     * @param  ?NoShow  $noShow  Its place on the ladder; null for none.
-     */
-    private static function noShow(Registration $registration, ?NoShow $noShow): RegistrationNoShow
-    {
-        return new RegistrationNoShow($noShow !== null && $noShow->counts, $noShow?->step, $registration->no_show_acknowledged_at, $registration->no_show_excused_at);
-    }
-
-    /**
-     * Why an admin excused a no-show, and who did; null where it is not excused.
-     *
-     * @param  Registration  $registration  The registration.
-     * @param  array<int, Person>  $people  The people the registrations name, by row key, the admins who excused them among them.
-     */
-    private static function excuse(Registration $registration, array $people): ?NoShowExcuse
-    {
-        $reason = $registration->no_show_excuse_reason;
-        if ($registration->no_show_excused_at === null || $reason === null) {
-            return null;
-        }
-        $by = $registration->no_show_excused_by_person_id === null ? null : ($people[$registration->no_show_excused_by_person_id] ?? null);
-
-        return new NoShowExcuse($reason, $by === null ? null : PersonSummary::of($by));
     }
 
     /**

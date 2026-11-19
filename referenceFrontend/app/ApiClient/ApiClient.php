@@ -12135,6 +12135,34 @@ final readonly class ApiClient
     }
 
     /**
+     * List a person's history of no-shows, for the admin who decides their blocks.
+     *
+     * `GET /api/v1/people/{personId}/noShows`, permission events.registrationBlock.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonNoShows(string $personId, ?string $cursor = null, ?int $limit = null): PersonNoShowList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/noShows', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonNoShowList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the blocks from registering that missed classes called for, the newest made first.
      *
      * `GET /api/v1/registrationBlocks`, permission events.registrationBlock.view.

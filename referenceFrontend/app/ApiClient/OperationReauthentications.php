@@ -529,6 +529,7 @@ final class OperationReauthentications
         'requestEventChange' => Reauthentication::None,
         'excuseNoShow' => Reauthentication::None,
         'clearNoShowExcuse' => Reauthentication::None,
+        'listPersonNoShows' => Reauthentication::None,
         'listRegistrationBlocks' => Reauthentication::None,
         'readRegistrationBlock' => Reauthentication::None,
         'approveRegistrationBlock' => Reauthentication::None,

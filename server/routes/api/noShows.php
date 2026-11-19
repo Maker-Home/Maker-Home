@@ -2,8 +2,9 @@
 
 /*
  * The operations of the no-shows tag (docs/design.md EVT-21, QUE-3): the blocks from registering that
- * missed classes call for, listed and read by an admin who sees events, and approved, declined or ended
- * early by an admin who decides them; and a no-show excused, or its excuse cleared, by the same admin.
+ * missed classes call for, listed and read by an admin who sees events, as a person's history of no-shows
+ * is, and approved, declined or ended early by an admin who decides them; and a no-show excused, or its
+ * excuse cleared, by the same admin.
  * Loaded under /api/v1 in the api group.
  */
 
@@ -19,6 +20,7 @@ use App\Http\Controllers\Api\NoShows\ClearNoShowExcuse;
 use App\Http\Controllers\Api\NoShows\DeclineRegistrationBlock;
 use App\Http\Controllers\Api\NoShows\EndRegistrationBlock;
 use App\Http\Controllers\Api\NoShows\ExcuseNoShow;
+use App\Http\Controllers\Api\NoShows\ListPersonNoShows;
 use App\Http\Controllers\Api\NoShows\ListRegistrationBlocks;
 use App\Http\Controllers\Api\NoShows\ReadRegistrationBlock;
 use App\Http\Middleware\CheckPermission;
@@ -77,6 +79,13 @@ Route::put('/eventRegistrations/{eventRegistrationId}/noShowExcuse', [ExcuseNoSh
 ]);
 Route::delete('/eventRegistrations/{eventRegistrationId}/noShowExcuse', [ClearNoShowExcuse::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsRegistrationBlockDecide),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A person whose name the caller may not see is answered as one that does not exist.
+Route::get('/people/{personId}/noShows', [ListPersonNoShows::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::EventsRegistrationBlockView),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
